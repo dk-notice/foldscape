@@ -120,4 +120,32 @@ struct PipelineCacheTests {
         _ = await probing.getOut(scene: tiled)
         #expect(probing.compilesWhileEncoding == 0)
     }
+
+    /// An archive at its size ceiling records nothing more, so the next launch starts a fresh one:
+    /// what that launch compiles is stored again instead of compiling at every launch for ever.
+    @Test func aFullArchiveIsStartedAfresh() throws {
+        let dir = makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let library = try #require(device.makeDefaultLibrary())
+        let old = try #require(library.makeFunction(name: "presentImage"))
+        let new = try #require(library.makeFunction(name: "clearAdaptiveBlocks"))
+
+        let filling = try #require(PipelineCache(device: device, directory: dir, cacheKey: "full"))
+        _ = try filling.makeComputePipelineState(function: old)
+        filling.flushNow()
+        #expect(FileManager.default.fileExists(atPath: filling.archiveURL.path))
+
+        // A ceiling of one byte: the archive just written is over it.
+        let full = try #require(PipelineCache(device: device, directory: dir, cacheKey: "full", maxArchiveBytes: 1))
+        #expect(!full.loadedFromDisk)
+        _ = try full.makeComputePipelineState(function: new)
+        full.flushNow()
+
+        let next = try #require(PipelineCache(device: device, directory: dir, cacheKey: "full"))
+        _ = try next.makeComputePipelineState(function: new)
+        #expect(next.hits == 1 && next.misses == 0, "the newly used pipeline was recorded")
+        _ = try next.makeComputePipelineState(function: old)
+        #expect(next.misses == 1, "the old archive's entries are gone")
+    }
 }

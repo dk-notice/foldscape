@@ -7,7 +7,10 @@ import Metal
 ///
 /// Keyed by the SHA-256 of the app's bundled `default.metallib`, the GPU name, and the macOS
 /// version string so any new build or OS driver update invalidates old archives automatically.
-/// Corrupt or incompatible archives are discarded and rebuilt transparently.
+/// Corrupt or incompatible archives are discarded and rebuilt transparently. So is one that has
+/// reached its size ceiling: an archive can't drop single entries, and a full one records nothing
+/// new, so without a fresh start every combination first used after that would compile from
+/// scratch at every launch.
 ///
 /// Uses a read-only `loadedArchive` for lock-free lookups on `@MainActor` and a separate
 /// `mutableArchive` owned exclusively by `ioQueue` so background `.utility` additions and disk
@@ -36,11 +39,17 @@ nonisolated final class PipelineCache: @unchecked Sendable {
     private var terminateObserver: NSObjectProtocol?
 
     static let defaultMaxEntriesPerLaunch = 512
-    /// Persistent on-disk size ceiling across launches (~160 compiled pipelines at ~400 KB each).
+    /// On-disk size ceiling (~160 compiled pipelines at ~400 KB each): past it nothing more is
+    /// recorded, and the next launch starts a fresh archive.
     static let defaultMaxArchiveBytes = 64 * 1024 * 1024
     private static let flushDebounceSeconds = 1.0
     private static let filePrefix = "pipelines-"
     private static let fileExtension = "binarchive"
+
+    /// Asked of the file system each time: a URL's own `resourceValues` remembers the size it first read.
+    private static func fileSize(_ url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int
+    }
 
     /// Cache directory for normal app runs (`~/Library/Caches/io.github.dk-notice.Foldscape/PipelineCache`).
     /// Returns `nil` under `xcodebuild test` so tests never read or modify the user's cache unless
@@ -94,6 +103,10 @@ nonisolated final class PipelineCache: @unchecked Sendable {
             }
         }
 
+        // Full: start again, so the combinations in use now get recorded.
+        let storedBytes = Self.fileSize(archiveURL) ?? 0
+        if storedBytes >= self.maxArchiveBytes { try? fileManager.removeItem(at: archiveURL) }
+
         let descriptor = MTLBinaryArchiveDescriptor()
         if fileManager.fileExists(atPath: archiveURL.path) {
             descriptor.url = archiveURL
@@ -102,7 +115,7 @@ nonisolated final class PipelineCache: @unchecked Sendable {
                 self.loadedArchive = reader
                 self.mutableArchive = writer
                 self.loadedFromDisk = true
-                self.currentArchiveBytes = (try? archiveURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                self.currentArchiveBytes = storedBytes
             } else {
                 // Corrupt or incompatible with the current Metal driver: wipe and start fresh.
                 try? fileManager.removeItem(at: archiveURL)
@@ -221,7 +234,7 @@ nonisolated final class PipelineCache: @unchecked Sendable {
                 try fileManager.moveItem(at: tempURL, to: archiveURL)
             }
             isDirty = false
-            currentArchiveBytes = (try? archiveURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? currentArchiveBytes
+            currentArchiveBytes = Self.fileSize(archiveURL) ?? currentArchiveBytes
         } catch {
             try? fileManager.removeItem(at: tempURL)
         }

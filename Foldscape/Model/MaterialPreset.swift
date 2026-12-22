@@ -76,6 +76,10 @@ nonisolated extension Material {
         material.roughnessDriver.source = nil
         material.metalDriver.source = nil
         material.coatDriver.source = nil
+        // And any fade a kept blend left part-way, so a driver turned on later is fully on.
+        material.roughnessDriver.amount = 1
+        material.metalDriver.amount = 1
+        material.coatDriver.amount = 1
         if let colour = preset.colour {
             material.gradientAmount = 0
             material.foldAmount = 0

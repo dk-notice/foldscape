@@ -1092,7 +1092,7 @@ final class AppState {
         var mixer = self.mixer
         mixer.amount = 0
         // Mix from `scene` (never `shownScene`), so an active Custom Camera never leaks into Camera keys.
-        let mixed = self.mixer.applied(to: scene).clamped().withPlaneListsSettled()
+        let mixed = self.mixer.applied(to: scene).clamped()
         var next = document.editing(mixed, at: currentTime, autoKey: true)
         next.mixer = mixer
         clearUnkeyedPreview()

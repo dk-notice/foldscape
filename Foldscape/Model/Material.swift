@@ -417,14 +417,3 @@ nonisolated extension Material {
     }
 }
 
-nonisolated extension SceneModel {
-    /// The same picture with the material's per-plane lists written in the planes' own order and no
-    /// color slots left. For a blend that becomes a scene to edit (Keep Mix): the inspector's
-    /// swatch `i` edits color `i`, which must be the one plane `i` shows.
-    func withPlaneListsSettled() -> SceneModel {
-        var scene = self
-        scene.material = material.withPlaneLists(orderedFor: fractal.planes)
-        for index in scene.fractal.planes.indices { scene.fractal.planes[index].colourSlot = nil }
-        return scene
-    }
-}

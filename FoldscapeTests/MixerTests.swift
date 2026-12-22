@@ -143,9 +143,6 @@ struct MixerTests {
             for (t, end) in [(0.001, a), (0.999, b)] {
                 let mix = SceneModel.blend(a, b, t)
                 let sent = mix.material.withPlaneLists(orderedFor: mix.fractal.planes)
-                // Settled into a scene to edit, it shows the same with nothing left to reorder.
-                let settled = mix.withPlaneListsSettled()
-                #expect(settled.material == sent && settled.fractal.planes.allSatisfy { $0.colourSlot == nil })
                 for (index, plane) in mix.fractal.planes.enumerated() {
                     let source = end.fractal.planes.indices.max {
                         simd_dot(end.fractal.planes[$0].normal, plane.normal) < simd_dot(end.fractal.planes[$1].normal, plane.normal)

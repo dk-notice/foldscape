@@ -115,7 +115,7 @@ extension Inspector {
             ) {
                 numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing,
                           help: "Calms the sparkle of fine shiny detail, so the picture settles sooner. Higher: calmer, slightly darker and softer. Grayed out while nothing shines.")
-                    .disabled(!material.hasShine(planeCount: state.scene.fractal.planes.count))
+                    .disabled(!material.withPlaneLists(orderedFor: state.scene.fractal.planes).hasShine(planeCount: state.scene.fractal.planes.count))
                     .marked("material.glitterSmoothing")
             }
         }
@@ -166,7 +166,14 @@ extension Inspector {
     ) -> some View {
         let driver = state.scene[keyPath: keyPath]
         row(label, help: driverHelp) {
-            Picker(label, selection: sceneValue(keyPath.appending(path: \.source), actionName: "Change \(label) Driver")) {
+            // Choosing a source ends a fade a kept blend left part-way (`MaterialDriver.amount`).
+            Picker(label, selection: Binding(get: { state.scene[keyPath: keyPath].source },
+                                             set: { source in
+                state.change(keyPath, actionName: "Change \(label) Driver") {
+                    $0.source = source
+                    $0.amount = 1
+                }
+            })) {
                 Text("Off").tag(Material.GradientSource?.none)
                 Divider()
                 ForEach(Material.GradientSource.allCases, id: \.self) { source in

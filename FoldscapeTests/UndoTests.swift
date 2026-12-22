@@ -298,6 +298,32 @@ struct UndoTests {
         #expect(state.mixer == Mixer())
     }
 
+    /// Keep Mix leaves the per-plane color lists as the blend made them, with each plane still
+    /// pointing at the color it shows (`FoldPlane.colourSlot`): written in the planes' order
+    /// instead, a Shape key elsewhere in the clip would show another plane's colors.
+    @Test func keepMixLeavesThePlaneColourListsAlone() throws {
+        // Six planes at both ends, in another order at B (as `MixerTests` blends them).
+        var fractal = Fractal()
+        fractal.planes = FoldPlane.mengerStyle
+        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Six Planes") }
+        var b = state.scene
+        b.fractal.planes = [3, 5, 0, 4, 1, 2].map { FoldPlane.mengerStyle[$0] }
+        b.material.planeColours.reverse()
+        undoManager.asOneEvent { state.fillMixerB(named: "B", from: b, actionName: "Load B") }
+        var mixer = state.mixer
+        // Past half-way the planes show B's colors; whichever end's order the blend keeps, at one
+        // of these two amounts some plane shows a color from another place in the list.
+        let amount = [0.25, 0.75].first { amount in
+            SceneModel.blend(state.scene, b, amount).fractal.planes.contains { $0.colourSlot != nil }
+        }
+        mixer.amount = try #require(amount, "the check needs planes that changed places")
+        undoManager.asOneEvent { state.setMixer(mixer, actionName: "Change Mix") }
+        let picture = state.shownScene
+        undoManager.asOneEvent { state.keepMix() }
+        #expect(state.scene.material.planeColours == picture.material.planeColours)
+        #expect(state.scene.fractal.planes.map(\.colourSlot) == picture.fractal.planes.map(\.colourSlot))
+    }
+
     /// Keep Mix changes the scene but not the picture; undo brings the mix back.
     @Test func keepMixKeepsThePicture() {
         fillB()

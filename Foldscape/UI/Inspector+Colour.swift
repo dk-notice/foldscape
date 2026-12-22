@@ -35,7 +35,7 @@ extension Inspector {
                 }
                 // Only the planes in use: the list keeps a color for every plane there could be.
                 .marked(["material.planeEmissions"] + (0..<min(state.scene.fractal.planes.count, Material.planeColourCount)).flatMap {
-                    ["material.planeColours[\($0)]", "material.planeFinishes[\($0)]"]
+                    ["material.planeColours[\(planeColourSlot($0))]", "material.planeFinishes[\(planeColourSlot($0))]"]
                 })
                 numberRow("Fold color", \.material.foldAmount, range: Material.amountRange, slider: Material.amountRange,
                           help: "How strongly the plane colors show. 0: only the banding's two colors. 1: the plane colors take over, keeping the banding's light and dark.")
@@ -236,7 +236,12 @@ extension Inspector {
 
     private func applyPlanesToGradient() {
         state.change(\.material, actionName: "Gradient from Plane Colors") {
-            $0.applyPlaneColoursToGradient(planeCount: state.scene.fractal.planes.count)
+            // From the colors as the planes show them; the stored lists stay as they are.
+            let planes = state.scene.fractal.planes
+            var shown = $0.withPlaneLists(orderedFor: planes)
+            shown.applyPlaneColoursToGradient(planeCount: planes.count)
+            (shown.planeColours, shown.planeEmissions, shown.planeFinishes) = ($0.planeColours, $0.planeEmissions, $0.planeFinishes)
+            $0 = shown
         }
     }
 
@@ -393,9 +398,20 @@ extension Inspector {
 
     /// Plane `index`'s swatch. Guarded like the fold plane rows: a material that somehow has
     /// fewer colours shows the default and gains the colour when edited.
-    private func planeSwatch(_ index: Int) -> some View {
-        let title = "Plane \(index + 1) Color"
+    /// Where plane `index`'s color, emission and finish are in the material's lists: its own
+    /// place, unless a blend left it showing another plane's (`FoldPlane.colourSlot`).
+    private func planeColourSlot(_ index: Int) -> Int {
+        let planes = state.scene.fractal.planes
+        guard planes.indices.contains(index), let slot = planes[index].colourSlot,
+              (0..<Material.planeColourCount).contains(slot) else { return index }
+        return slot
+    }
+
+    /// The swatch beside plane `plane`, editing the color that plane shows.
+    private func planeSwatch(_ plane: Int) -> some View {
+        let title = "Plane \(plane + 1) Color"
         let actionName = "Change \(title)"
+        let index = planeColourSlot(plane)
         return ColourSwatch(
             label: title,
             colour: state.scene.material.planeColour(at: index),

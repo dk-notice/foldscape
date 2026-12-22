@@ -54,16 +54,23 @@ struct ViewportRendererTests {
 
         /// Draws one frame and waits until the GPU is done with it. Paused around it: awake, the
         /// view may draw frames of its own.
+        /// Asks again until a frame goes out: the view has no drawable to give now and then, and
+        /// `draw` returns without drawing (it also does while a frame is on the GPU, so this
+        /// never draws two). Gives up after 30 s instead of hanging the run.
         func drawOneFrame() async {
             view.isPaused = true
-            await withCheckedContinuation { continuation in
-                renderer.onFrameCompleted = { [unowned self] in
-                    renderer.onFrameCompleted = nil
-                    view.isPaused = true
-                    continuation.resume()
-                }
-                renderer.draw(in: view)
+            var done = false
+            renderer.onFrameCompleted = { [unowned self] in
+                renderer.onFrameCompleted = nil
+                view.isPaused = true
+                done = true
             }
+            let deadline = ContinuousClock.now + .seconds(30)
+            while !done, ContinuousClock.now < deadline {
+                renderer.draw(in: view)
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+            #expect(done, "no frame was drawn in 30 s")
         }
 
         func picture() async throws -> PixelImage {

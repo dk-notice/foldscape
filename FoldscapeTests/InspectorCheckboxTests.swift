@@ -9,6 +9,7 @@ import Testing
 /// `Foldscape/UI/Inspector*.swift` file. A checkbox or button in another file escapes it, so keep the
 /// inspector's sections in `Inspector+…` files (toolbar and dialog toggles are viewing choices: no
 /// undo, not checked).
+/// The last two tests read all of `Foldscape/UI` outside `AppState`, by the name of the method called.
 @Suite(.tags(.model))
 struct InspectorCheckboxTests {
     static let uiFolder = URL(filePath: #filePath)
@@ -83,5 +84,40 @@ struct InspectorCheckboxTests {
             }
         }
         #expect(movesSeen > 10, "found the cursor moves")
+    }
+
+    /// The same for everything else a button or menu item outside `AppState` does to the document
+    /// (load a preset or snapshot, fill or keep the mixer, mutate, add or delete a key, a camera
+    /// slot, an undo jump) or to start an export (the Render dialogs): a half-typed number must
+    /// land first, or the preset is loaded and the typed value written onto it afterwards. Such a
+    /// call sits inside a `FileMenu.afterEditing { }` that opens at most three lines above it. A
+    /// new scene-changing `AppState` method called from a button gets its name added here.
+    /// Not listed, because they run at drag or typing rate and have no box to wait for: sliders
+    /// and number boxes (`set`, `setMixer`, `retimeKey`, `beginEditDrag`…) and viewport drags.
+    @Test func everySceneChangeFromAButtonOrMenuWaitsForTyping() throws {
+        let change = try Regex(#"state\.(load|loadSnapshot|fillMixerB|keepMix|swapMixerEnds|shuffleMixerB|sendSnapshotsToMixer|addSnapshotToTimeline|addAllSnapshotsToTimeline|mutate|openVariations|applyVariation|applySymmetry|applyMaterialPreset|applyLightingMood|applyQuickLoop|closeLoop|stretchKeysToLength|smoothTangents|initCurveKeys|resetCurveHandles|addKey|addCurveKey|duplicateKey|duplicateSelectedKey|deleteSelectedKey|addLight|removeLight|flipLight|switchHeadlight|setLightSide|recallCameraSlot|saveCameraSlot|clearCameraSlot|clearAllCameraSlots|clickCameraSlot|jumpToUndoHistory|saveUnsavedFinalRenderAsPNG)\(|state\.shows(FinalRender|VideoRender)Dialog = true"#)
+        let files = try FileManager.default.contentsOfDirectory(at: Self.uiFolder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" && !$0.lastPathComponent.hasPrefix("AppState") } + [Self.appFile]
+        var changesSeen = 0
+        var filesWithChanges = Set<String>()
+        for file in files {
+            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() where line.contains(change) {
+                // PresetsMenu's `choose(_:)` holds the load; both of its callers wait.
+                if line.contains("state.load(") && i > 0 && lines[i - 1].contains("isn't the user's to overwrite") { continue }
+                changesSeen += 1
+                filesWithChanges.insert(file.lastPathComponent)
+                let waits = lines[max(0, i - 3)...i].contains { $0.contains("afterEditing") }
+                #expect(waits, "\(file.lastPathComponent):\(i + 1) changes the scene or starts an export without FileMenu.afterEditing")
+            }
+        }
+        #expect(changesSeen > 60, "found the scene changes")
+        // The places the first version of this check didn't reach.
+        for name in ["MixerStrip.swift", "ContentView.swift", "PinsStrip.swift", "StudioBrowser.swift"] {
+            #expect(filesWithChanges.contains(name), "\(name) has scene changes this test reads")
+        }
+        let presets = try String(contentsOf: Self.uiFolder.appending(path: "PresetsMenu.swift"), encoding: .utf8)
+        #expect(presets.components(separatedBy: "FileMenu.afterEditing { choose(preset) }").count == 3,
+                "both preset menu buttons wait before choose(_:)")
     }
 }

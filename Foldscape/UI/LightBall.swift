@@ -379,7 +379,8 @@ struct LightBall: View {
             pressedAt = drag.startLocation
             let lighting = state.scene.lighting
             if let hit = dot(at: drag.startLocation) {
-                state.selectedLight = hit.light
+                // After the typed number has gone to the light it was typed for.
+                FileMenu.afterEditing { state.selectedLight = hit.light }
                 if let last = lastDotClick, last.light == hit.light,
                    Date.now.timeIntervalSince(last.time) <= NSEvent.doubleClickInterval,
                    hypot(drag.startLocation.x - last.at.x, drag.startLocation.y - last.at.y) <= 4 {

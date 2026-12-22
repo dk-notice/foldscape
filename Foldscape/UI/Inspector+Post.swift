@@ -76,7 +76,9 @@ extension Inspector {
     /// and each colour's own settings go on top (see `Grade`).
     @ViewBuilder var gradeRows: some View {
         row("Grade", help: "Which colors the three rows below change: All, or only red, green or blue. Warm highlights over cool shadows is a classic look.") {
-            Picker("Grade", selection: $gradeChannel) {
+            // The boxes below are the picked channel's: a half-typed number goes to its own first.
+            Picker("Grade", selection: Binding(get: { gradeChannel },
+                                               set: { channel in FileMenu.afterEditing { gradeChannel = channel } })) {
                 // "R G B" rather than the names, so the switch fits a 320-point panel.
                 ForEach(GradeChannel.allCases, id: \.self) { Text($0 == .all ? "All" : String($0.rawValue.prefix(1))).tag($0) }
             }

@@ -46,7 +46,9 @@ extension Inspector {
     /// Sun, 1, 2, 3, then add and remove.
     private var lightPicker: some View {
         HStack(spacing: 6) {
-            Picker("Light", selection: Binding(get: { state.shownLight }, set: { state.selectedLight = $0 })) {
+            // The boxes below are the picked light's: a half-typed number goes to its own light first.
+            Picker("Light", selection: Binding(get: { state.shownLight },
+                                               set: { choice in FileMenu.afterEditing { state.selectedLight = choice } })) {
                 ForEach(state.scene.lighting.choices, id: \.self) { choice in
                     Text(choice.shortName)
                         .help(state.scene.lighting.describe(choice, seenFrom: state.activeViewportCamera))

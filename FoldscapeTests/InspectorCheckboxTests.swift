@@ -132,6 +132,28 @@ struct InspectorCheckboxTests {
             .filter { $0.pathExtension == "swift" && !$0.lastPathComponent.hasPrefix("AppState") }
     }
 
+    /// Changing which light, grade channel or camera the number boxes show must wait too: the box
+    /// keeps its text while what it is bound to changes, so the number typed for the sun would be
+    /// set on light 1. (A picker that sets a scene value changes no other box's target.)
+    @Test func everyChangeOfWhatTheBoxesShowWaitsForTyping() throws {
+        let selection = try Regex(#"(state\.selectedLight|\bgradeChannel)\s*=[^=]|\$gradeChannel|state\.setCustomCamera\("#)
+        // The declaration, and two that nothing typed can be waiting for: Reset (its button waits)
+        // and Only Animated picking a light that changes in the clip.
+        let exempt = ["@State var gradeChannel = ", "state.selectedLight = .sun", "state.selectedLight = light"]
+        var seen = 0
+        for file in try Self.viewFiles() {
+            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() {
+                guard let match = line.firstMatch(of: selection) else { continue }
+                if exempt.contains(where: { line.trimmingCharacters(in: .whitespaces).hasPrefix($0) }) { continue }
+                seen += 1
+                #expect(line[..<match.range.lowerBound].contains("FileMenu.afterEditing {"),
+                        "\(file.lastPathComponent):\(i + 1) changes what number boxes show without FileMenu.afterEditing on its line")
+            }
+        }
+        #expect(seen >= 5, "found the light picker, the light ball, the grade channels and both Custom Camera buttons")
+    }
+
     /// While playing, `state.scene` is still the scene where Play began, until an edit pauses. A value
     /// worked out from it and handed to `state.set` would key those old settings at the paused
     /// moment. So no view passes `set` (or `fillMixerB`, or `state.scene.camera =`) a value that comes from

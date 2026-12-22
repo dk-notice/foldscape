@@ -76,3 +76,18 @@ kernel void multiCellMarchCheck(constant FractalUniforms& fractal [[buffer(0)]],
     }
     skipped[index] = status;
 }
+
+// Marches each ray with the real `march()` loop and `stepLimit` steps, no pixel cone (as a shadow
+// ray). Writes: x = 1 for a hit (running out of steps counts, as it does in the picture), 0 for a
+// miss; y = distance along the ray; z = steps taken.
+kernel void longTileMarchCheck(constant FractalUniforms& fractal [[buffer(0)]],
+                               constant float4* origins [[buffer(1)]],
+                               constant float4* directions [[buffer(2)]],
+                               constant uint& stepLimit [[buffer(3)]],
+                               device float4* results [[buffer(4)]],
+                               uint index [[thread_position_in_grid]])
+{
+    Ray ray = { origins[index].xyz, normalize(directions[index].xyz) };
+    March marched = march(ray, fractal, 0.0, 1e-4, stepLimit);
+    results[index] = float4(marched.end == MarchEnd::leftBounds ? 0.0 : 1.0, marched.t, float(marched.steps), 0.0);
+}

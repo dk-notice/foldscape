@@ -1,4 +1,5 @@
 import Metal
+import simd
 import Testing
 @testable import Foldscape
 
@@ -525,5 +526,171 @@ struct SafeDistanceTests {
                 #expect(stalledCount == 0, "\(label): \(stalledCount) of \(rayCount) rays stalled on a cell seam")
             }
         }
+    }
+
+    /// Tile mode with small copies close together: boxes of half-side 0.2, one per unit, on x and z.
+    /// A ray 200 long can cross more cell walls than it has steps.
+    static var denseTiles: Fractal {
+        var fractal = Fractal(iterations: 1, planes: [FoldPlane(normal: [1, 0, 0]), FoldPlane(normal: [0, 1, 0])],
+                              preTransform: FractalTransform(), postTransform: FractalTransform(),
+                              scale: 1, centre: [0, 0, 0], shape: BaseShape(size: 0.2))
+        fractal.warp.repeatMode = .tile
+        fractal.warp.repeatSpacing = [1, 1, 1]
+        fractal.warp.maxMarchDistance = 200
+        return fractal
+    }
+
+    /// Open sky must not count as a hit because the ray ran out of steps: sunlit ground went black
+    /// and false surfaces stood at the horizon.
+    @Test func longRaysOverDenseTilesReachTheSky() throws {
+        let rays: [(String, SIMD3<Float>, SIMD3<Float>)] = [
+            ("level, over the boxes", [0.3, 0.8, 0.1], [1, 0, 0.4]),
+            ("rising slowly from just over them", [0.3, 0.5, 0.1], [1, 0.01, 1]),
+            ("from under them, going away", [0.3, -0.6, 0.1], [1, -0.02, -1]),
+            ("along the open lane between two rows", [0.3, 0, 0.45], [1, 0, 0]),
+            ("rising out of the lane", [0.3, 0, 0.45], [1, 0.001, 0]),
+        ]
+        for placement in [Placement(), Placement(position: [0, 0, 0], rotation: .zero, size: 2)] {
+            let size = Float(placement.size)
+            for stepLimit: UInt32 in [160, 256] {
+                let results = try Self.longMarch(Self.denseTiles, placement, stepLimit: stepLimit,
+                                                 origins: rays.map { $0.1 * size }, directions: rays.map(\.2))
+                let hits = zip(rays, results).filter { $0.1.x != 0 }.map { "\($0.0.0) after \($0.1.z) steps" }
+                #expect(hits.isEmpty, "size \(size), \(stepLimit) steps, open sky counted as a hit: \(hits)")
+            }
+        }
+    }
+
+    /// The other way round: skipping the empty space must not lose a far copy. Rays from high up come
+    /// down among the boxes 60 to 180 away; each must hit where walking the same ray in tiny steps
+    /// through boxes laid out by hand does.
+    @Test func longRaysOverDenseTilesStillHitFarCopies() throws {
+        var random = SplitMix64(seed: 2112)
+        var origins: [SIMD3<Float>] = [], directions: [SIMD3<Float>] = [], expected: [Double] = []
+        while origins.count < 48 {
+            let origin = SIMD3<Double>(.random(in: -1...1, using: &random), .random(in: 10...30, using: &random),
+                                       .random(in: -1...1, using: &random))
+            let far = Double.random(in: 60...180, using: &random), angle = Double.random(in: 0...(2 * .pi), using: &random)
+            let direction = simd_normalize(SIMD3(far * cos(angle), 0, far * sin(angle)) - origin)
+            // Only between the heights of the boxes' tops and bottoms can there be a hit.
+            let top = (0.2 - origin.y) / direction.y, bottom = (-0.2 - origin.y) / direction.y
+            guard let hit = stride(from: top, to: bottom, by: 0.0005).first(where: { t in
+                let p = origin + t * direction
+                return abs(p.x - p.x.rounded()) < 0.2 && abs(p.z - p.z.rounded()) < 0.2
+            }) else { continue }
+            origins.append(SIMD3<Float>(origin))
+            directions.append(SIMD3<Float>(direction))
+            expected.append(hit)
+        }
+        let results = try Self.longMarch(Self.denseTiles, Placement(), stepLimit: 160,
+                                         origins: origins, directions: directions)
+        // A ray that only clips a corner may pass by a hair in float: at most one of them.
+        let wrong = zip(results, expected).filter { $0.x == 0 || abs(Double($0.y) - $1) > 0.01 }
+        #expect(wrong.count <= 1, "\(wrong.count) of \(expected.count) rays missed their box: \(wrong.prefix(4))")
+    }
+
+    /// `tiledAsymmetricFractalsNeverSkipAcrossCellSeams` sees a ray stuck on a cell wall as one that
+    /// ran out of steps, and in open air that now ends as a miss: so the steps are counted here. The
+    /// rays graze the walls far out, where float is coarse.
+    @Test func grazingRaysDoNotStallOnCellWalls() throws {
+        var fractal = Self.denseTiles
+        fractal.warp.repeatSpacing = [6, 6, 6]
+        fractal.warp.maxMarchDistance = 40
+        let results = try Self.longMarch(
+            fractal, Placement(), stepLimit: 256,
+            origins: [[99, 0, 1], [-99, 0, 1], [3, 0, 99], [99, 0, 99]],
+            directions: [[-1.1e-7, 0, 1], [1.1e-7, 0, -1], [1, 0, -2e-7], [-2e-7, 0, -1.1e-7]])
+        #expect(results.allSatisfy { $0.z < 60 }, "steps to cross 40 units, some 7 walls: \(results.map(\.z))")
+    }
+
+    /// The empty space skipped beside the copies must hold no part of them: one repeated axis (a
+    /// cylinder), a twisted copy, and one turned inside out, whose reach is not its bounding radius.
+    @Test func nothingLiesInTheSpaceSkippedBesideTheCopies() throws {
+        // Solid boxes that nearly fill their bounding radius, so a reach taken too small cuts them.
+        var row = Self.denseTiles
+        row.shape = BaseShape(size: 1)
+        row.warp.repeatZ = false
+        row.warp.repeatSpacing = [5, 5, 5]
+        var twisted = row
+        twisted.warp.repeatZ = true
+        twisted.warp.twist = 50
+        twisted.warp.bend = 20
+        // The box's near face lands at y = -2.2 + 9 / 1.3 = 4.7, far outside its bounding radius of 1.6.
+        var inverted = Self.denseTiles
+        inverted.shape = BaseShape(size: 0.9)
+        inverted.warp.repeatSpacing = [12, 12, 12]
+        inverted.warp.inversionEnabled = true
+        inverted.warp.inversionCenter = [0, -2.2, 0]
+        inverted.warp.inversionRadius = 3
+        #expect(simd_length(inverted.warp.inversionCenter) > inverted.unwarpedEstimatedBoundingRadius + 0.05,
+                "the test wants an inversion with a finite reach")
+        let gpu = try BoundingBallTests.GPU()
+        var random = SplitMix64(seed: 2113)
+        let count = 1024
+        var origins: [SIMD4<Float>] = [], directions: [SIMD4<Float>] = []
+        for _ in 0..<count {
+            // From well outside, aimed at somewhere among the copies.
+            let side: Float = Bool.random(using: &random) ? 1 : -1
+            let origin = SIMD3(Float.random(in: -8...8, using: &random), side * Float.random(in: 8...12, using: &random),
+                               Float.random(in: -12...12, using: &random))
+            let target = SIMD3(Float.random(in: -8...8, using: &random), Float.random(in: -6...6, using: &random),
+                               Float.random(in: -4...4, using: &random))
+            origins.append(SIMD4(origin, 0))
+            directions.append(SIMD4(simd_normalize(target - origin), 0))
+        }
+        for (label, fractal) in [("row", row), ("twisted", twisted), ("inverted", inverted)] {
+            var uniforms = FractalUniforms(fractal, placement: Placement(position: [0.3, 0.2, -0.4], rotation: [10, 20, 5], size: 1.3))
+            var maxDistance: Float = 30
+            let skipped: [UInt32] = try Self.run("multiCellMarchCheck", for: fractal, count: count, gpu) { encoder, output in
+                encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
+                encoder.setBytes(&maxDistance, length: MemoryLayout<Float>.stride, index: 3)
+                encoder.setBuffer(output, offset: 0, index: 4)
+                try Self.setRays(origins, directions, on: encoder, gpu)
+            }
+            let through = skipped.count { $0 == 1 }
+            #expect(through == 0, "\(label): \(through) of \(count) rays went through a copy")
+        }
+    }
+
+    /// `longTileMarchCheck` for each ray: x = 1 hit or 0 miss, y = distance along the ray, z = steps.
+    static func longMarch(_ fractal: Fractal, _ placement: Placement, stepLimit: UInt32,
+                          origins: [SIMD3<Float>], directions: [SIMD3<Float>]) throws -> [SIMD4<Float>] {
+        let gpu = try BoundingBallTests.GPU()
+        var uniforms = FractalUniforms(fractal, placement: placement)
+        var stepLimit = stepLimit
+        return try run("longTileMarchCheck", for: fractal, count: origins.count, gpu) { encoder, output in
+            encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
+            encoder.setBytes(&stepLimit, length: MemoryLayout<UInt32>.stride, index: 3)
+            encoder.setBuffer(output, offset: 0, index: 4)
+            try setRays(origins.map { SIMD4($0, 0) }, directions.map { SIMD4($0, 0) }, on: encoder, gpu)
+        }
+    }
+
+    private static func setRays(_ origins: [SIMD4<Float>], _ directions: [SIMD4<Float>],
+                                on encoder: MTLComputeCommandEncoder, _ gpu: BoundingBallTests.GPU) throws {
+        let length = origins.count * MemoryLayout<SIMD4<Float>>.stride
+        encoder.setBuffer(try #require(gpu.device.makeBuffer(bytes: origins, length: length, options: .storageModeShared)),
+                          offset: 0, index: 1)
+        encoder.setBuffer(try #require(gpu.device.makeBuffer(bytes: directions, length: length, options: .storageModeShared)),
+                          offset: 0, index: 2)
+    }
+
+    /// Runs a test kernel once per ray and returns what it wrote, one `Value` each.
+    private static func run<Value>(_ kernel: String, for fractal: Fractal, count: Int, _ gpu: BoundingBallTests.GPU,
+                                   bind: (MTLComputeCommandEncoder, MTLBuffer) throws -> Void) throws -> [Value] {
+        let function = try gpu.library.makeFunction(name: kernel, constantValues: PipelineKey(for: fractal).constantValues)
+        let pipeline = try gpu.device.makeComputePipelineState(function: function)
+        let output = try #require(gpu.device.makeBuffer(length: count * MemoryLayout<Value>.stride, options: .storageModeShared))
+        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
+        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
+        encoder.setComputePipelineState(pipeline)
+        try bind(encoder, output)
+        encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+        encoder.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        #expect(commandBuffer.status == .completed)
+        return Array(UnsafeBufferPointer(start: output.contents().bindMemory(to: Value.self, capacity: count), count: count))
     }
 }

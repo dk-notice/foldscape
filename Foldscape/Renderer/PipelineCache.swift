@@ -163,10 +163,8 @@ nonisolated final class PipelineCache: @unchecked Sendable {
         let built = try device.makeComputePipelineState(function: function)
         statsLock.withLock { _misses += 1 }
 
-        let archiveDescriptor = MTLComputePipelineDescriptor()
-        archiveDescriptor.computeFunction = function
         ioQueue.async { [weak self] in
-            self?.recordPipelineOnIOQueue(descriptor: archiveDescriptor)
+            self?.recordPipelineOnIOQueue(function: function)
         }
         return built
     }
@@ -179,8 +177,10 @@ nonisolated final class PipelineCache: @unchecked Sendable {
         }
     }
 
-    private func recordPipelineOnIOQueue(descriptor: MTLComputePipelineDescriptor) {
+    private func recordPipelineOnIOQueue(function: MTLFunction) {
         guard addedEntries < maxEntriesPerLaunch, currentArchiveBytes < maxArchiveBytes else { return }
+        let descriptor = MTLComputePipelineDescriptor()
+        descriptor.computeFunction = function
         guard (try? mutableArchive.addComputePipelineFunctions(descriptor: descriptor)) != nil else { return }
         addedEntries += 1
         isDirty = true

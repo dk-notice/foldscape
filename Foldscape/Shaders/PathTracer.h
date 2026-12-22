@@ -549,7 +549,7 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
 // off the ground not counted). Every path is an unbiased estimate of the light (for that many
 // bounces); averaging many gives the picture.
 // `firstHit` reports the first surface (or the sky) for the denoiser's guide images.
-static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal,
+static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal,
                        constant LightingUniforms& lighting, constant MaterialUniforms& material,
                        float pixelAngle, thread RandomStream& random, thread FirstHit& firstHit,
                        bool firstHitOnly = false)

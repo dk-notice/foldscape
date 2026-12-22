@@ -68,7 +68,7 @@ constant float smallestLightAlpha = 0.03;
 // "Microfacet Model Regularization for Robust Light Transport", 2019.)
 constant float highlightAlphaAfterMatte = 0.4;
 
-static bool hasGloss(constant MaterialUniforms& material)
+static inline bool hasGloss(constant MaterialUniforms& material)
 {
     return material.roughness < 1.0 || material.metal > 0.0;
 }
@@ -212,8 +212,8 @@ static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness,
     return gloss;
 }
 
-static Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness, float metal,
-                     thread RandomStream& random)
+static inline Gloss glossAt(float3 normal, float3 view, float3 colour, float roughness, float metal,
+                            thread RandomStream& random)
 {
     return glossAt(normal, view, colour, roughness, metal, random.next2());
 }
@@ -242,7 +242,7 @@ static Gloss coatAt(float3 normal, float3 view, float strength, float roughness,
     return coat;
 }
 
-static Gloss coatAt(float3 normal, float3 view, float strength, float roughness, thread RandomStream& random)
+static inline Gloss coatAt(float3 normal, float3 view, float strength, float roughness, thread RandomStream& random)
 {
     return coatAt(normal, view, strength, roughness, random.next2());
 }
@@ -313,8 +313,8 @@ static float3 glossBounce(Gloss gloss, float3 evenDirection, float choice, threa
     return gloss.mirrorDirection;
 }
 
-static float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream& random, thread float3& weight,
-                          thread bool& offMirror)
+static inline float3 glossBounce(Gloss gloss, float3 evenDirection, thread RandomStream& random, thread float3& weight,
+                                 thread bool& offMirror)
 {
     return glossBounce(gloss, evenDirection, random.next(), weight, offMirror);
 }

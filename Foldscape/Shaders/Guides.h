@@ -49,7 +49,7 @@ static float2 imagePosition(float3 v, float w, constant CameraUniforms& camera)
 // denoisers and upscalers (MetalFX's default, `depthReversed`), and it keeps float precision
 // where it's needed, close up. The sky is 0. Not clamped at 1, so a surface inside the near
 // plane still matches the projection matrix MetalFX is given.
-static float reversedDepth(FirstHit hit, constant CameraUniforms& camera)
+static inline float reversedDepth(FirstHit hit, constant CameraUniforms& camera)
 {
     if (!hit.hitSurface) return 0.0;
     float ahead = dot(hit.position - camera.position, camera.forward);
@@ -64,7 +64,7 @@ static float reversedDepth(FirstHit hit, constant CameraUniforms& camera)
 // shape, or turning more than 90° in one frame) has no position in that image: projecting it
 // would divide by zero or flip. It gets no motion, which the denoiser treats as new content
 // once it finds the colours don't match.
-static float2 motion(FirstHit hit, float3 rayDirection, constant CameraUniforms& camera,
+static inline float2 motion(FirstHit hit, float3 rayDirection, constant CameraUniforms& camera,
                      constant CameraUniforms& previousCamera)
 {
     float3 v = hit.hitSurface ? hit.position : rayDirection;

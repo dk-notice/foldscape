@@ -60,7 +60,7 @@ static float surfaceTolerance(float t, float3 p, float coneAngle, float minToler
 // Size of the tetrahedron used for the normal: one pixel, like the hit tolerance, but with
 // a floor 10× higher. The normal is a difference of nearly equal distances, so it needs
 // more headroom above float rounding than the hit test does.
-static float normalOffset(float t, float3 p, float pixelAngle)
+static inline float normalOffset(float t, float3 p, float pixelAngle)
 {
     return max(pixelAngle * t, 1e-6 * (1.0 + length(p)));
 }
@@ -106,7 +106,7 @@ constant uint maxBounceSteps = 160;
 // than d, so stepping d along the ray can never overshoot. Repeat until close enough.
 // `glowSize` above 0 (camera rays only) also adds up the glow (glowAlong) while t < `glowEnd`
 // (where the ground hides the rest).
-static March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit,
+static inline March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit,
                    float glowSize = 0.0, float glowEnd = 0.0, float tMax = 1e30, float tMin = 0.0,
                    float maxCone = 1e30)
 {
@@ -167,7 +167,7 @@ static float3 normalFromGradient(float3 gradient)
     return normalize(select(gradient, float3(0.0, 1.0, 0.0), zero));
 }
 
-static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float offset)
+static inline float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float offset)
 {
     return normalFromGradient(surfaceGradient(p, fractal, offset));
 }
@@ -179,7 +179,7 @@ static float3 surfaceNormal(float3 p, constant FractalUniforms& fractal, float o
 // sum comes out shorter. With L that length as a share of the flat one, bend = (1 − L) / L
 // (Toksvig, "Mipmapping Normal Maps", 2005). Computed from the gradient `surfaceGradient()`
 // already evaluated for the normal, at zero extra distance evaluations.
-static float bendFromGradient(float3 p, float3 gradient, float offset)
+static inline float bendFromGradient(float3 p, float3 gradient, float offset)
 {
     float agreement = min(length(gradient) / (4.0 * offset), 1.0);
     // Less what rounding alone can make of a flat face, so that reads exactly 0.
@@ -193,7 +193,7 @@ static float bendFromGradient(float3 p, float3 gradient, float offset)
 // shape by an amount set by the pixel size. Stepping against the normal by the distance
 // estimate closes the gap (GradientSizeTests); exits early once |d| is already at the float32
 // precision floor so converged hits skip extra distance evaluations.
-static float3 onSurface(float3 p, float3 normal, constant FractalUniforms& fractal)
+static inline float3 onSurface(float3 p, float3 normal, constant FractalUniforms& fractal)
 {
     const float eps = 1e-7 * (1.0 + length(p));
     for (uint step = 0; step < 3; step++) {

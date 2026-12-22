@@ -19,7 +19,7 @@ using namespace metal;
 // one-sample image (every debug view, the Normals reference image) is exactly the
 // unjittered one, and later samples spread uniformly over the pixel, so the average
 // smooths edges: each pixel ends up as the mean of what it covers (anti-aliasing).
-static float2 subpixelOffset(constant FrameUniforms& frame, thread RandomStream& random)
+static inline float2 subpixelOffset(constant FrameUniforms& frame, thread RandomStream& random)
 {
     if (frame.jitter.x >= 0.0) return frame.jitter;
     return frame.sampleIndex == 0 ? float2(0.5) : random.sample2D(DimSubpixel);
@@ -32,7 +32,7 @@ static float2 subpixelOffset(constant FrameUniforms& frame, thread RandomStream&
 // through the lens centre are sharp where the colour is blurred, so the denoiser
 // re-sharpens the blur (measured, step 8; docs/features/lens-and-post.md). Concentric disc
 // mapping keeps 2D Owen-Sobol strata contiguous over the aperture for faster DOF convergence.
-static float2 lensOffset(constant FrameUniforms& frame, constant CameraUniforms& camera,
+static inline float2 lensOffset(constant FrameUniforms& frame, constant CameraUniforms& camera,
                          thread RandomStream& random)
 {
     if (camera.lensRadius <= 0.0 || frame.debugView != DebugViewShaded) return 0.0;

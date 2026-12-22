@@ -135,10 +135,12 @@ final class FinalRender {
         guard let accumulation = renderer.makeAccumulationIfPossible(width: width, height: height) else {
             throw RenderError.tooBig
         }
-        let beamDepth: MTLTexture? = renderer.canUseBeamPrepass(scene: scene, debugView: .shaded,
-                                                                width: width, height: height)
-            ? renderer.makeBeamDepth(width: width, height: height)
-            : nil
+        let usesBeam = renderer.canUseBeamPrepass(scene: scene, debugView: .shaded, width: width, height: height)
+        // Compiled before the first job is encoded, off the main thread: a video whose later
+        // frames switch on a function-constant option would otherwise freeze the window there.
+        await renderer.ensurePipeline(for: scene.fractal, beam: usesBeam)
+        try Task.checkCancellation()
+        let beamDepth: MTLTexture? = usesBeam ? renderer.makeBeamDepth(width: width, height: height) : nil
         let useAdaptive = adaptiveSampling && targetSamples > Self.adaptiveMinSamples
         if useAdaptive {
             try await runAdaptive(accumulation: accumulation, beamDepth: beamDepth, shouldPause: shouldPause)

@@ -91,4 +91,33 @@ struct PipelineCacheTests {
         #expect(key1.count == 32)
         #expect(key1 == key2)
     }
+
+    /// Background jobs compile what they need off the main thread, the beam prepass's kernel too:
+    /// on a cold renderer neither a final render nor the camera probes compile while encoding,
+    /// which would freeze the window. The tiled scene's probes turn the tiling off, so they need a
+    /// kernel the scene itself doesn't.
+    @Test func backgroundJobsNeverCompileWhileEncoding() async throws {
+        var smooth = SceneModel()
+        smooth.fractal.foldSmoothness = 0.08
+        let ensured = Renderer(cacheDirectory: nil)
+        await ensured.ensurePipeline(for: smooth.fractal)
+        #expect(ensured.hasCachedPipeline(for: smooth.fractal) && !ensured.hasCachedBeamPipeline(for: smooth.fractal))
+        await ensured.ensurePipeline(for: smooth.fractal, beam: true)
+        #expect(ensured.hasCachedBeamPipeline(for: smooth.fractal))
+
+        let rendering = Renderer(cacheDirectory: nil)
+        #expect(rendering.canUseBeamPrepass(scene: smooth, debugView: .shaded, width: 64, height: 64))
+        try await FinalRender(renderer: rendering, scene: smooth, width: 64, height: 64, samples: 1).run()
+        #expect(rendering.compilesWhileEncoding == 0)
+        #expect(rendering.hasCachedBeamPipeline(for: smooth.fractal), "the render used the beam prepass")
+
+        var tiled = SceneModel(camera: OrbitCamera(distance: 6), fractal: FurnaceTests.box)
+        tiled.fractal.warp.repeatMode = .mirror
+        try #require(tiled.fractal.warp.isTiled)
+        let probing = Renderer(cacheDirectory: nil)
+        #expect(await probing.frameShape(scene: tiled, aspect: 1.5) != nil)
+        #expect(await probing.lowestPoint(scene: tiled) != nil)
+        _ = await probing.getOut(scene: tiled)
+        #expect(probing.compilesWhileEncoding == 0)
+    }
 }

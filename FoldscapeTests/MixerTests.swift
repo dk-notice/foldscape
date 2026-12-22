@@ -177,6 +177,25 @@ struct MixerTests {
         #expect(simd_distance(Fractal.blend(a, b, 0.999).centre, b.centre) < 0.02)
     }
 
+    /// A Hybrid Schedule whose detail runs on the main planes has a centre of its own, which must
+    /// stay inside the blended wedge too: with the schedule on at both ends, or at one.
+    @Test(.tags(.model)) func blendedDetailCentreStaysInsideWedgeAndSwapsCleanly() throws {
+        var a = Fractal(), b = try SceneModel.builtInPreset("Sierpinski Octahedron").fractal
+        let plain = a
+        a.schedule = IterationSchedule(isEnabled: true, fold: .same, scale: 2, centre: a.centre)
+        b.schedule = IterationSchedule(isEnabled: true, fold: .same, scale: 2, centre: b.centre)
+        for start in [a, plain] {
+            for amount in [0.001, 0.25, 0.5, 0.75, 0.999] {
+                let mid = Fractal.blend(start, b, amount)
+                let depth = try #require(mid.planes.map { simd_dot(mid.schedule.centre, $0.normal) - $0.offset }.min())
+                #expect(depth >= -1e-6, "detail centre \(mid.schedule.centre) is behind a plane at \(amount)")
+                #expect(simd_distance(mid.schedule.centre, Fractal.blend(b, start, 1 - amount).schedule.centre) < 1e-12)
+            }
+            #expect(simd_distance(Fractal.blend(start, b, 0.001).schedule.centre, start.centre) < 0.02)
+            #expect(simd_distance(Fractal.blend(start, b, 0.999).schedule.centre, b.schedule.centre) < 0.02)
+        }
+    }
+
     /// Morphing between built-in symmetries (default Icosahedral towards Octahedral presets,
     /// offset specimens, and Tetrahedral symmetry) stays solid at 50 % instead of vanishing into empty sky.
     @MainActor
@@ -236,6 +255,22 @@ struct MixerTests {
         c.boxFoldLimit = 2; c.sphereOuterRadius = 3
         let half = Fractal.blend(a, c, 0.5)
         #expect(half.boxFold == false && half.sphereFold == false && half.boxFoldLimit == 1.5 && half.sphereOuterRadius == 2)
+    }
+
+    /// Main and detail iterations share one pair of sphere fold radii. With the fold in the main
+    /// ones at one end and in the detail ones at the other, the radii blend and never reach 0, so
+    /// neither stage's fold grows in from nothing: both are on all the way between.
+    @Test(.tags(.model)) func sphereFoldInMainAtOneEndAndDetailAtTheOtherBlendsTheRadii() {
+        var main = Fractal.reference, detail = Fractal.reference
+        main.sphereFold = true; main.sphereInnerRadius = 0.4; main.sphereOuterRadius = 1.2
+        detail.schedule.isEnabled = true; detail.schedule.sphereFold = true
+        detail.sphereInnerRadius = 0.6; detail.sphereOuterRadius = 2
+        for t in [0.001, 0.5, 0.999] {
+            let mix = Fractal.blend(main, detail, t)
+            #expect(mix.sphereFold && mix.schedule.isEnabled && mix.schedule.sphereFold)
+            #expect(abs(mix.sphereInnerRadius - Blend.value(0.4, 0.6, t)) < 1e-12)
+            #expect(abs(mix.sphereOuterRadius - Blend.value(1.2, 2, t)) < 1e-12)
+        }
     }
 
     // MARK: Shape morph (step 12b)

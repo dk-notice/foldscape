@@ -148,7 +148,9 @@ nonisolated extension Fractal {
                                             aOn: aUsesBox, bOn: bUsesBox, with: Blend.value)
         // A side without the sphere fold (main or detail) counts as one with both radii 0, which
         // turns nothing inside out: the fold grows in smoothly from nothing. With neither using it,
-        // the stored radii blend as they are, so Keep Mix doesn't lose them.
+        // the stored radii blend as they are, so Keep Mix doesn't lose them. Main and detail share
+        // the radii, so main only at one end and detail only at the other can't both start from 0:
+        // the radii blend, and each stage's fold comes on at full size as the blend leaves an end.
         let aUsesSphere = a.sphereFold || (a.schedule.isEnabled && a.schedule.sphereFold)
         let bUsesSphere = b.sphereFold || (b.schedule.isEnabled && b.schedule.sphereFold)
         mix.sphereFold = a.sphereFold || b.sphereFold
@@ -174,6 +176,13 @@ nonisolated extension Fractal {
                                   sliceClearance: max(a.sliceClearance, b.sliceClearance))
         mix.slice4D = Slice4D.blend(a.slice4D, b.slice4D, t)
         mix.schedule = IterationSchedule.blend(a.schedule, b.schedule, t, mainA: a, mainB: b)
+        // Detail iterations on the main planes scale about their own centre, which needs the same
+        // care as the main one above. (A detail symmetry's planes don't move with the blend.)
+        if mix.schedule.isEnabled, mix.schedule.fold == .same,
+           a.isDetailCentreInsideWedge, b.isDetailCentreInsideWedge {
+            mix.schedule.centre = Self.foldPoint(mix.schedule.centre, through: mix.planes, passes: mix.foldPasses)
+                .clampedComponents(to: Fractal.centreRange)
+        }
         mix.warp = SpaceWarp.blend(a.warp, b.warp, t)
         return mix
     }
@@ -341,6 +350,13 @@ nonisolated extension Fractal {
 
     private static func isInsideWedge(_ point: SIMD3<Double>, planes: [FoldPlane]) -> Bool {
         planes.allSatisfy { simd_dot(point, $0.normal) - $0.offset >= -1e-4 }
+    }
+
+    /// Whether the centre the detail iterations scale about lies inside the wedge they fold into:
+    /// the main centre and planes while the Hybrid Schedule is off, as its blend counts that end.
+    private var isDetailCentreInsideWedge: Bool {
+        guard schedule.isEnabled else { return Self.isInsideWedge(centre, planes: planes) }
+        return Self.isInsideWedge(schedule.centre, planes: schedule.fold == .same ? planes : schedule.fold.planes)
     }
 
     private static func foldPoint(_ point: SIMD3<Double>, through planes: [FoldPlane], passes: Int) -> SIMD3<Double> {

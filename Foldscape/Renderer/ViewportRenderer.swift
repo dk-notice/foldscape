@@ -479,9 +479,10 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         }
         if case .preview = timed {
             drawable.addPresentedHandler { @Sendable [progress, benchmark] drawable in
-                // 0 if the frame was dropped, never shown; and for most frames of 200 ms or more
-                // that were shown, which only the benchmark sorts out (the key shows
-                // milliseconds, not a rate, for frames that slow).
+                // 0 if the frame was dropped, never shown; and for most frames of a very slow
+                // picture that were shown (seen at 212 and 315 ms a frame, not at 58 ms), which
+                // only the benchmark sorts out (the key shows milliseconds, not a rate, for
+                // frames that slow).
                 let time = drawable.presentedTime
                 let noticedAt = CACurrentMediaTime()
                 guard time > 0 || benchmark != nil else { return }

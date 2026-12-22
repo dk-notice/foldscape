@@ -155,9 +155,10 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   the screen. For repeatable numbers, `OrbitBenchmark` orbits at 30° a second (2 s warm-up, waiting up to 6 s for `Auto`
   preview scale to settle 0.5 s) and appends one line (`drawable`, `preview`, `denoise`, settled `scale` and `changes`,
   `fps`, `p95` frame gap, total `GPU`, separate `sample` vs `denoise+present` GPU medians, and `frames`; plus
-  "(N without a shown-time)" when macOS gave no `presentedTime` for frames that were shown, which it does for most
-  frames slower than about 200 ms: those are timed by when the app was told instead, and counted unless they came
-  within two 60 Hz refreshes of the last frame shown, which means dropped) to
+  "(N without a shown-time)" when macOS gave no `presentedTime` for frames that were shown (seen for most frames at
+  212 ms and 315 ms a frame, not at 58 ms or faster; in between wasn't measured): those are timed by when the app was
+  told instead, a few milliseconds earlier than the refresh that showed them, so single frame gaps and `p95` are
+  rougher there than `fps`; one that came within two 60 Hz refreshes of the last frame shown is taken as dropped) to
   `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeOrbitBenchmark.txt`:
   `open -n --env FOLDSCAPE_ORBIT_BENCHMARK=8 --env FOLDSCAPE_BENCHMARK_LABEL=mine --env FOLDSCAPE_BENCHMARK_PRESET="Obsidian Geode" --env FOLDSCAPE_BENCHMARK_PREVIEW=full --env FOLDSCAPE_BENCHMARK_DENOISE=off --env FOLDSCAPE_BENCHMARK_QUIT=1 build/Build/Products/Debug/Foldscape.app`
   `FOLDSCAPE_ORBIT_BENCHMARK` isolates `UserDefaults` and skips `Autosave/`, so preview/denoise overrides never change

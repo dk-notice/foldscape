@@ -62,6 +62,8 @@ nonisolated extension Lighting {
     func soloed(_ choice: LightChoice) -> Lighting {
         var solo = self
         solo.skyBrightness = 0
+        solo.backgroundBrightness = 0
+        solo.emissiveMultiplier = 0
         solo.fog.isShown = false
         if choice != .sun { solo.sunBrightness = 0 }
         for index in solo.lights.indices where choice != .extra(index) {

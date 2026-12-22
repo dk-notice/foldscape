@@ -36,6 +36,7 @@ struct SettingReachesGPUTests {
         var scene = lightKindsSwapped(EverySettingTests.other)
         scene.ground.isShown = false
         scene.lighting.fog.isShown = false
+        scene.lighting.separateBackground = false
         scene.post.glow.isShown = false
         scene.fractal.shapeMorph = ShapeMorph(
             shape: BaseShape(kind: .cylinder, size: 0.6, thickness: 0.4, rounding: 0.2, cutRadius: 0.3, cutAxis: .x),

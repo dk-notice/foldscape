@@ -95,6 +95,7 @@ nonisolated extension Lighting {
         lighting.skyBrightness = mood.skyBrightness
         lighting.skyHorizon = mood.skyHorizon
         lighting.skyZenith = mood.skyZenith
+        lighting.separateBackground = false
         lighting.haloStrength = mood.haloStrength
         lighting.haloSize = mood.haloSize
         return lighting.clamped()
@@ -117,6 +118,7 @@ nonisolated extension Lighting {
               abs(skyBrightness - mood.skyBrightness) < 1e-3,
               simd_distance(skyHorizon, mood.skyHorizon) < 1e-3,
               simd_distance(skyZenith, mood.skyZenith) < 1e-3,
+              !separateBackground,
               abs(haloStrength - mood.haloStrength) < 1e-3,
               mood.haloStrength == 0 || abs(haloSize - mood.haloSize) < 1e-3 else {
             return false

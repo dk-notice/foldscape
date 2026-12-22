@@ -48,6 +48,11 @@ struct EverySettingTests {
                                        repeatMode: .mirror, repeatX: false, repeatY: true, repeatZ: false,
                                        repeatSpacing: [5.5, 3.2, 6.1], maxMarchDistance: 95)
         scene.lighting.sunFollowsCamera = true
+        scene.lighting.separateBackground = true
+        scene.lighting.backgroundBrightness = 0.8
+        scene.lighting.backgroundHorizon = [0.2, 0.3, 0.5]
+        scene.lighting.backgroundZenith = [0.1, 0.15, 0.25]
+        scene.lighting.emissiveMultiplier = 2.5
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: 20, elevation: 10, size: 3, brightness: 0.7, colour: [1, 0.8, 0.6],
                   followsCamera: true, beamWidth: 80, beamEdge: 0.2, falloff: 0.3, distanceAhead: 0.4),
@@ -110,6 +115,10 @@ struct EverySettingTests {
                                        inversionRadius: 1.7, twist: -25, bend: 15, warpAxis: .z,
                                        repeatMode: .mirror, repeatX: true, repeatY: false, repeatZ: true,
                                        repeatSpacing: [3.8, 4.6, 4.2], maxMarchDistance: 45)
+        scene.lighting.separateBackground = true
+        scene.lighting.backgroundBrightness = 0.25
+        scene.lighting.backgroundHorizon = [0.6, 0.4, 0.2]
+        scene.lighting.backgroundZenith = [0.3, 0.2, 0.4]
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: -60, elevation: 40, size: 1, brightness: 1.5, colour: [0.9, 1, 0.7],
                   beamWidth: 40, beamEdge: 0.7, falloff: 0.8, distanceAhead: 0.2),
@@ -154,7 +163,7 @@ struct EverySettingTests {
         "fractal.shape.kind", "fractal.cutout.kind", "fractal.slice4D.isEnabled", "fractal.schedule.isEnabled",
         "fractal.warp.inversionEnabled", "fractal.warp.repeatMode",
         "material.cutFace.isEnabled",
-        "ground.isShown", "lighting.fog.isShown", "post.glow.isShown",
+        "ground.isShown", "lighting.fog.isShown", "lighting.separateBackground", "post.glow.isShown",
         "lighting.lights.0.kind", "lighting.lights.1.kind",
     ]
 

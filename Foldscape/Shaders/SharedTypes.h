@@ -402,6 +402,13 @@ typedef struct {
     float haloStrength;        // the sun's halo at its middle, × sunLight (0.08 is the reference's); 0 is off
     float haloPower;           // halo = haloStrength · sunLight · cos(angle from the sun)^haloPower
     FogUniforms fog;
+    // Master scale for all self-emitting surfaces (step 65a); 1 leaves emission as set, 0 mutes it.
+    float emissiveMultiplier;
+    // Decoupled backdrop (step 65a): 1 makes camera rays and fog see `backgroundHorizon`/`backgroundZenith`
+    // while bounce rays still see the illumination sky (`skyHorizon`/`skyZenith`).
+    uint32_t separateBackground;
+    simd_float3 backgroundHorizon;  // colour × brightness, below the horizon
+    simd_float3 backgroundZenith;   // colour × brightness, straight up
 } LightingUniforms;
 
 // How many colours the formula can choose between (ColourSources in DistanceEstimate.h).

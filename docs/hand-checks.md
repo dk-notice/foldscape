@@ -14,6 +14,9 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 65a — Separate backdrop & Emissive multiplier**:
+  1. In **Inspector → Light → Sky**, raise **Sky brightness** (e.g. `1.4`) and check **Separate backdrop** — the background should drop immediately to pure black while the fractal stays softly sky-lit, revealing **Backdrop brightness** and **Backdrop** swatches; try tinting the backdrop and confirm the specimen's illumination doesn't shift.
+  2. Open *Bioluminescent Cavern* and drag **Emissive multiplier** from `0` (mutes all glow) through `1` to `3+`, and confirm tooltips read clearly on hover. → `docs/features/sky-and-fog.md`
 - [ ] **Step 64b — True Geode Cutout (`Cut Face`) & decoupled material drivers**:
   1. Turn on **Shape → Cutout** (Slice or Sphere), then switch to **Surface**, flip **Cut Face** on, and sweep **Color mix** between `1` (solid geode core) and `0` (polished banded agate keeping interior bands) alongside **Roughness**, **Metal**, **Coat**, and **Emission**.
   2. Open **Surface → Finish → Material drivers**, pick a driver for **Roughness** (e.g. *Curvature*), **Metal** (e.g. *Creases*), **Coat** (*Cavity*), or **Emission** (*Creases* + custom **Glow color**), verify the corresponding uniform slider dims, drag **Max** below **Min** to invert, and confirm clicking a Material preset turns finish drivers off while keeping driven Emission. → `docs/features/surface.md`

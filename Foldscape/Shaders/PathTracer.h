@@ -20,13 +20,17 @@ using namespace metal;
 
 // The sky seen in a direction: a fade from the horizon colour to the zenith colour, halfway
 // at the horizon, all horizon colour from about 56° below it, all zenith from about 56° above.
-// Camera rays also see a halo around the sun, as in the reference (its size and strength are
-// settings since step 25a). Bounce rays don't: they get the sun's
-// light through next event estimation, and seeing it again in the sky would count it twice.
-static float3 sky(float3 direction, constant LightingUniforms& lighting, bool withHalo)
+// Camera rays (`cameraRay == true`, including camera-ray fog) use `backgroundHorizon` /
+// `backgroundZenith` instead when `separateBackground` is on, and also see a halo around the sun
+// (its size and strength are settings since step 25a). Bounce rays (`cameraRay == false`) always
+// see the illumination sky and never see the halo: they get the sun's light through next event
+// estimation, and seeing it again in the sky would count it twice.
+static float3 sky(float3 direction, constant LightingUniforms& lighting, bool cameraRay)
 {
-    float3 colour = mix(lighting.skyHorizon, lighting.skyZenith, saturate(direction.y * 0.6 + 0.5));
-    if (withHalo && lighting.haloStrength > 0.0) {
+    float3 horizon = (cameraRay && lighting.separateBackground != 0u) ? lighting.backgroundHorizon : lighting.skyHorizon;
+    float3 zenith = (cameraRay && lighting.separateBackground != 0u) ? lighting.backgroundZenith : lighting.skyZenith;
+    float3 colour = mix(horizon, zenith, saturate(direction.y * 0.6 + 0.5));
+    if (cameraRay && lighting.haloStrength > 0.0) {
         colour += lighting.sunLight * lighting.haloStrength
                 * pow(max(dot(direction, lighting.sunDirection), 0.0), lighting.haloPower);
     }
@@ -676,8 +680,8 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         // Emissive surfaces (step 50): added after camera-ray fog (so mist hides distant glow)
         // and on every bounce, so glowing crevices cast real bounce light and reflections onto
         // surrounding surfaces. Skipped completely when hasEmission == 0.
-        if (material.hasEmission != 0 && any(emission > 0.0)) {
-            light += throughput * emission;
+        if (material.hasEmission != 0 && lighting.emissiveMultiplier > 0.0 && any(emission > 0.0)) {
+            light += throughput * (emission * lighting.emissiveMultiplier);
         }
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         // A shiny ground is an exact plane: cap its lift so distant hits don't shift reflections

@@ -165,6 +165,54 @@ struct AutosaveTests {
         #expect(later.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
     }
 
+    /// Two copies of the app: the second leaves the first one's live backup alone and backs up
+    /// beside it. Once the first is no longer running, its backup is a crash's, offered as usual.
+    @Test func aSecondRunningCopyKeepsAwayFromTheFirstOnesBackup() throws {
+        let second = folder.deletingLastPathComponent().appending(path: folder.lastPathComponent + " 2")
+        defer { for url in [folder, second] { try? FileManager.default.removeItem(at: url) } }
+        // The first copy's backup, marked as another process's.
+        editScale()
+        state.backUpIfNeeded()
+        let other = Autosave.Owner(process: 1, started: 1)
+        try JSONEncoder().encode(other).write(to: folder.appending(path: Autosave.ownerFileName))
+
+        let mine = Autosave.forThisCopy(from: autosave) { $0 == other }
+        #expect(mine.folder.lastPathComponent == second.lastPathComponent)
+        #expect(mine.exists == false)  // nothing to offer
+        try mine.write(Autosave.Backup(contents: SceneFile.Contents(scene: SceneModelTests.edited)))
+        mine.remove()
+        mine.release()
+        #expect(autosave.read()?.contents.scene == state.scene)
+
+        let afterCrash = Autosave.forThisCopy(from: autosave) { _ in false }
+        #expect(afterCrash.folder.lastPathComponent == folder.lastPathComponent && afterCrash.exists)
+    }
+
+    /// A crash of the second copy leaves its backup in the second folder: the next launch finds it.
+    @Test func aBackupLeftInTheSecondFolderIsFound() throws {
+        let second = Autosave(folder: folder.deletingLastPathComponent().appending(path: folder.lastPathComponent + " 2"))
+        defer { try? FileManager.default.removeItem(at: second.folder) }
+        try second.write(Autosave.Backup(contents: SceneFile.Contents(scene: SceneModelTests.edited)))
+        #expect(Autosave.forThisCopy(from: autosave) { _ in false }.exists)
+    }
+
+    /// The system's own answer: this process runs; one that started at another time is a stranger
+    /// with a reused number.
+    @Test func anOwnerIsRunningOnlyAsTheSameProcess() {
+        let current = Autosave.Owner.current
+        #expect(current.isRunning)
+        #expect(!Autosave.Owner(process: current.process, started: current.started - 1).isRunning)
+    }
+
+    /// The backup folder deleted under a running copy comes back at the next tick, without an edit.
+    @Test func aBackupWhoseFolderIsGoneIsWrittenAgain() throws {
+        editScale()
+        state.backUpIfNeeded()
+        try FileManager.default.removeItem(at: folder)
+        state.backUpIfNeeded()
+        #expect(autosave.exists)
+    }
+
     /// Cancelling the autosave loop during a clean quit must not wake up and recreate the backup
     /// right after `removeBackup()`.
     @Test func cancellingAutosaveDoesNotRecreateBackup() async {

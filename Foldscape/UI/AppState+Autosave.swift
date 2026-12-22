@@ -12,6 +12,7 @@ extension AppState {
     func startAutosaving(to autosave: Autosave, interval: Duration = AppState.autosaveInterval) {
         autosaveTask?.cancel()
         self.autosave = autosave
+        try? autosave.claim()  // before the question, which can stay open: another copy mustn't ask it too
         offerBackup()
         autosaveTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -35,7 +36,8 @@ extension AppState {
             return
         }
         let backup = Autosave.Backup(contents: fileContents, file: fileURL)
-        guard backup != backedUp else { return }
+        // The folder no longer marked as ours was deleted or taken over: the backup went with it.
+        guard backup != backedUp || !autosave.isClaimed else { return }
         do {
             try autosave.write(backup)
             backedUp = backup

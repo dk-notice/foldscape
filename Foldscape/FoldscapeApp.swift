@@ -261,7 +261,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     controlSocketPath: ControlChannel.launchSocketPath(),
                     environment: ProcessInfo.processInfo.environment
                 ) {
-                    state.startAutosaving(to: .standard)
+                    state.startAutosaving(to: .forThisCopy())
                 }
                 isReady = true
                 state.requestBenchmarkQuit = { [weak self] in
@@ -346,6 +346,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controlChannel = nil
         state?.autosaveTask?.cancel()
         state?.removeBackup()
+        state?.autosave?.release()
         state?.cleanupEphemeralDefaults()
     }
 

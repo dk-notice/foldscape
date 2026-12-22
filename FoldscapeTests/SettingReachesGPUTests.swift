@@ -65,7 +65,7 @@ struct SettingReachesGPUTests {
             "camera": fields(CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)),
             "fractal": fields(FractalUniforms(scene.fractal, placement: scene.placement)),
             "lighting": fields(LightingUniforms(scene)),
-            "material": fields(MaterialUniforms(scene.material)),
+            "material": fields(MaterialUniforms(scene)),
             "present": fields(present),
             "glowSize": fields(Float(scene.post.glow.sampledSize)),
         ], PipelineKey(for: scene.fractal))

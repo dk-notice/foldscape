@@ -2,6 +2,12 @@ import Foundation
 import simd
 
 extension MaterialUniforms {
+    /// The scene's material with each plane's color, emission and finish where the shader looks for
+    /// it: at the plane's place in the list (`FoldPlane.colourSlot`).
+    nonisolated init(_ scene: SceneModel) {
+        self.init(scene.material.withPlaneLists(orderedFor: scene.fractal.planes))
+    }
+
     /// The GPU's float copy of the material (gradient colours in Oklab), with the friendly settings turned into
     /// what the shader uses: fold detail into a weight ratio between iterations, the slope
     /// angle into the two normal heights of its fade, Glitter smoothing into a spread.
@@ -100,6 +106,7 @@ extension MaterialDriverUniforms {
         rangeMax = Float(driver.rangeMax)
         low = Float(driver.low)
         high = Float(driver.high)
+        amount = Float(driver.amount)
     }
 }
 

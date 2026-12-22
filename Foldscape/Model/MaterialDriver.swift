@@ -18,6 +18,10 @@ nonisolated struct MaterialDriver: Codable, Equatable {
     var low: Double
     /// Output value at `rangeMax`.
     var high: Double
+    /// How far the driven value replaces the point's own (always 1 except in a blend, like
+    /// `CutFace.amount`). A blend uses it where the other end has a Roughness and Metal per color,
+    /// which no single `low` and `high` can stand in for.
+    var amount = 1.0
 
     var isEnabled: Bool { source != nil }
 
@@ -35,7 +39,7 @@ nonisolated struct MaterialDriver: Codable, Equatable {
 
 nonisolated extension MaterialDriver {
     private enum CodingKeys: String, CodingKey {
-        case source, rangeMin, rangeMax, low, high
+        case source, rangeMin, rangeMax, low, high, amount
     }
 
     func encode(to encoder: Encoder) throws {
@@ -45,19 +49,28 @@ nonisolated extension MaterialDriver {
         try c.encode(rangeMax, forKey: .rangeMax)
         try c.encode(low, forKey: .low)
         try c.encode(high, forKey: .high)
+        // Written only in a kept blend, so other files read as before.
+        if amount != 1 { try c.encode(amount, forKey: .amount) }
     }
 
     init(from decoder: Decoder) throws {
+        try self.init(from: decoder, defaults: MaterialDriver(low: 0, high: 1))
+    }
+
+    /// A field missing from the file takes `defaults`'s: each channel has its own `low` and `high`
+    /// (`defaultRoughness`, …), which only `Material` knows when it reads its drivers.
+    init(from decoder: Decoder, defaults: MaterialDriver) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         if let raw = try c.decodeIfPresent(String.self, forKey: .source) {
             source = Material.GradientSource(rawValue: raw)
         } else {
-            source = nil
+            source = defaults.source
         }
-        rangeMin = try c.decodeIfPresent(Double.self, forKey: .rangeMin) ?? 0.0
-        rangeMax = try c.decodeIfPresent(Double.self, forKey: .rangeMax) ?? 1.0
-        low = try c.decodeIfPresent(Double.self, forKey: .low) ?? 0.0
-        high = try c.decodeIfPresent(Double.self, forKey: .high) ?? 1.0
+        rangeMin = try c.decodeIfPresent(Double.self, forKey: .rangeMin) ?? defaults.rangeMin
+        rangeMax = try c.decodeIfPresent(Double.self, forKey: .rangeMax) ?? defaults.rangeMax
+        low = try c.decodeIfPresent(Double.self, forKey: .low) ?? defaults.low
+        high = try c.decodeIfPresent(Double.self, forKey: .high) ?? defaults.high
+        amount = try c.decodeIfPresent(Double.self, forKey: .amount) ?? defaults.amount
     }
 
     func clamped(valueRange: ClosedRange<Double>) -> MaterialDriver {
@@ -66,6 +79,7 @@ nonisolated extension MaterialDriver {
         copy.rangeMax = rangeMax.clamped(to: Material.gradientBoundRange)
         copy.low = low.clamped(to: valueRange)
         copy.high = high.clamped(to: valueRange)
+        copy.amount = amount.clamped(to: Material.amountRange)
         return copy
     }
 }

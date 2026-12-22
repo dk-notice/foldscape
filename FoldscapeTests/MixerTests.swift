@@ -120,6 +120,48 @@ struct MixerTests {
         }
     }
 
+    /// The material lists its colors by plane number, and a blend can put a plane at another number
+    /// than it has at an end. Leaving an end must not recolor it: next to A every blended plane
+    /// shows the color, emission and finish of the A plane it lies on, next to B of the B plane.
+    @Test(.tags(.model)) func blendedPlanesKeepTheirColoursAtBothEnds() {
+        var six = SceneModel.reference
+        six.material.planeColours = (0..<Material.planeColourCount).map { SIMD3(repeating: 0.1 + 0.1 * Double($0)) }
+        six.material.planeEmissions = (0..<Material.planeColourCount).map { Double($0) }
+        six.material.planeFinishes = (0..<Material.planeColourCount).map { Finish(roughness: 0.1 * Double($0), metal: 0) }
+        six.material.finishPerColour = true
+        // Three of the same planes in another order, with colors of their own.
+        var three = six
+        three.fractal.planes = [2, 0, 1].map { FoldPlane.mengerStyle[$0] }
+        three.material.planeColours.reverse()
+        three.material.planeEmissions.reverse()
+        three.material.planeFinishes.reverse()
+        // As many planes, in another order.
+        var reordered = three
+        reordered.fractal.planes = [3, 5, 0, 4, 1, 2].map { FoldPlane.mengerStyle[$0] }
+
+        for (a, b) in [(three, six), (six, three), (six, reordered), (reordered, six)] {
+            for (t, end) in [(0.001, a), (0.999, b)] {
+                let mix = SceneModel.blend(a, b, t)
+                let sent = mix.material.withPlaneLists(orderedFor: mix.fractal.planes)
+                // Settled into a scene to edit, it shows the same with nothing left to reorder.
+                let settled = mix.withPlaneListsSettled()
+                #expect(settled.material == sent && settled.fractal.planes.allSatisfy { $0.colourSlot == nil })
+                for (index, plane) in mix.fractal.planes.enumerated() {
+                    let source = end.fractal.planes.indices.max {
+                        simd_dot(end.fractal.planes[$0].normal, plane.normal) < simd_dot(end.fractal.planes[$1].normal, plane.normal)
+                    }!
+                    #expect(simd_distance(sent.planeColours[index], end.material.planeColours[source]) < 0.01)
+                    #expect(abs(sent.planeEmissions[index] - end.material.planeEmissions[source]) < 0.01)
+                    #expect(abs(sent.planeFinishes[index].roughness - end.material.planeFinishes[source].roughness) < 0.01)
+                }
+            }
+            #expect(Fractal.blend(a.fractal, b.fractal, 0.3).planes.map(\.colourSlot)
+                    == Fractal.blend(b.fractal, a.fractal, 0.7).planes.map(\.colourSlot))
+        }
+        // The same planes at both ends: nothing to reorder.
+        #expect(Fractal.blend(six.fractal, six.fractal, 0.3).planes == six.fractal.planes)
+    }
+
     /// When both ends place their scaling centre inside their own folded wedge (e.g. Default
     /// Icosahedral → Sierpinski Octahedron), the blended centre stays inside the blended wedge,
     /// remains continuous near both ends, and stays symmetric under Swap A and B.
@@ -136,6 +178,25 @@ struct MixerTests {
         }
         #expect(simd_distance(Fractal.blend(a, b, 0.001).centre, a.centre) < 0.02)
         #expect(simd_distance(Fractal.blend(a, b, 0.999).centre, b.centre) < 0.02)
+    }
+
+    /// A Hybrid Schedule whose detail runs on the main planes has a centre of its own, which must
+    /// stay inside the blended wedge too: with the schedule on at both ends, or at one.
+    @Test(.tags(.model)) func blendedDetailCentreStaysInsideWedgeAndSwapsCleanly() throws {
+        var a = Fractal(), b = try SceneModel.builtInPreset("Sierpinski Octahedron").fractal
+        let plain = a
+        a.schedule = IterationSchedule(isEnabled: true, fold: .same, scale: 2, centre: a.centre)
+        b.schedule = IterationSchedule(isEnabled: true, fold: .same, scale: 2, centre: b.centre)
+        for start in [a, plain] {
+            for amount in [0.001, 0.25, 0.5, 0.75, 0.999] {
+                let mid = Fractal.blend(start, b, amount)
+                let depth = try #require(mid.planes.map { simd_dot(mid.schedule.centre, $0.normal) - $0.offset }.min())
+                #expect(depth >= -1e-6, "detail centre \(mid.schedule.centre) is behind a plane at \(amount)")
+                #expect(simd_distance(mid.schedule.centre, Fractal.blend(b, start, 1 - amount).schedule.centre) < 1e-12)
+            }
+            #expect(simd_distance(Fractal.blend(start, b, 0.001).schedule.centre, start.centre) < 0.02)
+            #expect(simd_distance(Fractal.blend(start, b, 0.999).schedule.centre, b.schedule.centre) < 0.02)
+        }
     }
 
     /// Morphing between built-in symmetries (default Icosahedral towards Octahedral presets,
@@ -197,6 +258,22 @@ struct MixerTests {
         c.boxFoldLimit = 2; c.sphereOuterRadius = 3
         let half = Fractal.blend(a, c, 0.5)
         #expect(half.boxFold == false && half.sphereFold == false && half.boxFoldLimit == 1.5 && half.sphereOuterRadius == 2)
+    }
+
+    /// Main and detail iterations share one pair of sphere fold radii. With the fold in the main
+    /// ones at one end and in the detail ones at the other, the radii blend and never reach 0, so
+    /// neither stage's fold grows in from nothing: both are on all the way between.
+    @Test(.tags(.model)) func sphereFoldInMainAtOneEndAndDetailAtTheOtherBlendsTheRadii() {
+        var main = Fractal.reference, detail = Fractal.reference
+        main.sphereFold = true; main.sphereInnerRadius = 0.4; main.sphereOuterRadius = 1.2
+        detail.schedule.isEnabled = true; detail.schedule.sphereFold = true
+        detail.sphereInnerRadius = 0.6; detail.sphereOuterRadius = 2
+        for t in [0.001, 0.5, 0.999] {
+            let mix = Fractal.blend(main, detail, t)
+            #expect(mix.sphereFold && mix.schedule.isEnabled && mix.schedule.sphereFold)
+            #expect(abs(mix.sphereInnerRadius - Blend.value(0.4, 0.6, t)) < 1e-12)
+            #expect(abs(mix.sphereOuterRadius - Blend.value(1.2, 2, t)) < 1e-12)
+        }
     }
 
     // MARK: Shape morph (step 12b)

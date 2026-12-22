@@ -295,6 +295,31 @@ struct SceneFileTests {
         #expect(plane.offset == 0.35)
     }
 
+    /// Only a kept blend has color slots, so a file without them is written as before; one past
+    /// the lists' end is pulled back.
+    @Test func planeColourSlotsAreSavedOnlyWhenSetAndClamped() throws {
+        var scene = SceneModel()
+        #expect(String(decoding: try SceneFile.data(for: scene), as: UTF8.self).contains("colourSlot") == false)
+        scene.fractal.planes[1].colourSlot = 5
+        #expect(try SceneFile.scene(from: SceneFile.data(for: scene)) == scene)
+        scene.fractal.planes[1].colourSlot = 99
+        #expect(scene.clamped().fractal.planes[1].colourSlot == Material.planeColourCount - 1)
+    }
+
+    /// A driver that names only its source gets its own channel's Low and High, not 0 and 1: a
+    /// Roughness driver would otherwise come out upside down and a glow at a third of its strength.
+    @Test func aDriverMissingItsValuesTakesItsChannelsDefaults() throws {
+        let sourceOnly = #"{"source":"curvature"}"#
+        let json = #"{"roughnessDriver":\#(sourceOnly),"metalDriver":\#(sourceOnly),"coatDriver":\#(sourceOnly),"emissionDriver":\#(sourceOnly)}"#
+        let material = try JSONDecoder().decode(Material.self, from: Data(json.utf8))
+        for (driver, standard) in [(material.roughnessDriver, MaterialDriver.defaultRoughness), (material.metalDriver, .defaultMetal),
+                                   (material.coatDriver, .defaultCoat), (material.emissionDriver, .defaultEmission)] {
+            var expected = standard
+            expected.source = .curvature
+            #expect(driver == expected)
+        }
+    }
+
     @Test func defaultSceneIsAlreadyClamped() {
         #expect(SceneModel().clamped() == SceneModel())
     }

@@ -320,6 +320,14 @@ nonisolated extension Fractal {
         return 1.03 * invBound > warp.maxMarchDistance
     }
 
+    /// How far from the origin a Slice cutout must sit to remove nothing in view: just outside the
+    /// bounding ball, or, for a shape without end (whose radius is one copy's), past what a ray
+    /// can reach from a camera up to one march distance away. (From farther off the shape's middle
+    /// is itself out of reach.)
+    var sliceClearance: Double {
+        isUnbounded ? 2 * warp.maxMarchDistance : estimatedBoundingRadius + 0.05
+    }
+
     /// Conservative bounding-ball radius around the origin in fractal space, sent to the GPU in
     /// `FractalUniforms` and used by `Cutout` blending and Scoop Front so CPU and GPU share one source of truth.
     var estimatedBoundingRadius: Double {

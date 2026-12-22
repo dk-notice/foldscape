@@ -288,6 +288,13 @@ static float sampleMaterialDriver(MaterialDriverUniforms driver, float value)
     return mix(driver.low, driver.high, w);
 }
 
+// A channel's value with its driver laid over the point's own (per-colour or whole-surface) by the
+// driver's `amount`. At 1, always except mid-blend, exactly the driven value.
+static inline float overlaidDriver(float own, float driven, float amount)
+{
+    return amount < 1.0 ? mix(own, driven, amount) : driven;
+}
+
 static inline void accumulateDriverNeeds(MaterialDriverUniforms driver,
                                          thread bool& needsFormula, thread bool& needsCrease)
 {
@@ -367,25 +374,28 @@ static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float toler
 
     if (hasDrivers) {
         if (material.roughnessDriver.enabled != 0u) {
-            finish.x = saturate(evaluateMaterialDriver(material.roughnessDriver, hasCachedDriverA,
-                                                       material.gradientSourceA, cachedDriverA,
-                                                       sources, pSurf, normal, viewDir, fractal));
+            const float driven = saturate(evaluateMaterialDriver(material.roughnessDriver, hasCachedDriverA,
+                                                                 material.gradientSourceA, cachedDriverA,
+                                                                 sources, pSurf, normal, viewDir, fractal));
+            finish.x = overlaidDriver(finish.x, driven, material.roughnessDriver.amount);
         }
         if (material.metalDriver.enabled != 0u) {
-            finish.y = saturate(evaluateMaterialDriver(material.metalDriver, hasCachedDriverA,
-                                                       material.gradientSourceA, cachedDriverA,
-                                                       sources, pSurf, normal, viewDir, fractal));
+            const float driven = saturate(evaluateMaterialDriver(material.metalDriver, hasCachedDriverA,
+                                                                 material.gradientSourceA, cachedDriverA,
+                                                                 sources, pSurf, normal, viewDir, fractal));
+            finish.y = overlaidDriver(finish.y, driven, material.metalDriver.amount);
         }
         if (material.coatDriver.enabled != 0u) {
-            coatAmount = saturate(evaluateMaterialDriver(material.coatDriver, hasCachedDriverA,
-                                                         material.gradientSourceA, cachedDriverA,
-                                                         sources, pSurf, normal, viewDir, fractal));
+            const float driven = saturate(evaluateMaterialDriver(material.coatDriver, hasCachedDriverA,
+                                                                 material.gradientSourceA, cachedDriverA,
+                                                                 sources, pSurf, normal, viewDir, fractal));
+            coatAmount = overlaidDriver(coatAmount, driven, material.coatDriver.amount);
         }
         if (material.emissionDriver.enabled != 0u && material.hasEmission != 0) {
             const float strength = max(evaluateMaterialDriver(material.emissionDriver, hasCachedDriverA,
                                                               material.gradientSourceA, cachedDriverA,
                                                               sources, pSurf, normal, viewDir, fractal), 0.0);
-            if (strength > 0.0) emission += material.emissionDriverColour * strength;
+            if (strength > 0.0) emission += material.emissionDriverColour * (strength * material.emissionDriver.amount);
         }
     }
 

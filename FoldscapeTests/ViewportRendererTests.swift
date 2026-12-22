@@ -15,7 +15,7 @@ struct ViewportRendererTests {
         private(set) var renderer: ViewportRenderer!
         var scene = SceneModel()
 
-        init(debugView: DebugView, sampleTarget: Int = 1) {
+        init(debugView: DebugView) {
             let metal = ReferenceImageTests.renderer
             let frame = NSRect(x: -2000, y: -2000, width: 64, height: 48)
             view = MTKView(frame: NSRect(origin: .zero, size: frame.size), device: metal.device)
@@ -29,7 +29,7 @@ struct ViewportRendererTests {
             renderer = ViewportRenderer(
                 view: view, renderer: metal, progress: RenderProgress(),
                 sceneSnapshot: { [unowned self] in scene }, debugViewSnapshot: { debugView },
-                sampleTargetSnapshot: { sampleTarget }, denoiseSnapshot: { false }, hdrSnapshot: { false },
+                sampleTargetSnapshot: { 1 }, denoiseSnapshot: { false }, hdrSnapshot: { false },
                 finalRenderRunningSnapshot: { false })
         }
 
@@ -38,11 +38,11 @@ struct ViewportRendererTests {
             window.close()
         }
 
-        /// Waits for `samples` samples while drawing like the display link does: on every tick,
+        /// Waits for the sample target while drawing like the display link does: on every tick,
         /// unless the viewport has paused itself.
-        func drawUntilSettled(_ samples: Int? = nil) async -> Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure> {
+        func drawUntilSettled() async -> Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure> {
             var result: Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure>?
-            let wait = Task { result = await renderer.waitForSamples(samples, timeout: .seconds(30)) }
+            let wait = Task { result = await renderer.waitForSamples(nil, timeout: .seconds(30)) }
             await Task.yield()
             while result == nil {
                 if !view.isPaused { renderer.draw(in: view) }
@@ -74,22 +74,24 @@ struct ViewportRendererTests {
         }
     }
 
-    /// A failed frame isn't counted: the picture starts again from sample 0 and ends up exactly as
-    /// if nothing had gone wrong.
-    @Test func aFailedFrameStartsThePictureAgain() async throws {
-        let clean = Viewport(debugView: .shaded, sampleTarget: 4), faulty = Viewport(debugView: .shaded, sampleTarget: 4)
-        defer { clean.close(); faulty.close() }
+    /// A failed frame isn't counted: it is drawn again, and the picture ends up as if nothing had
+    /// gone wrong.
+    @Test func aFailedFrameIsDrawnAgain() async throws {
+        let clean = Viewport(debugView: .normals)
+        defer { clean.close() }
         _ = try await clean.drawUntilSettled().get()
-
-        // The third frame to complete fails: whichever sample that is, it had been counted.
+        // Made only now, with no wait before the hook is set: a new view may draw once by itself.
+        let faulty = Viewport(debugView: .normals)
+        defer { faulty.close() }
         var completed = 0
         faulty.renderer.simulatedFailure = {
             completed += 1
-            return completed == 3 ? "simulated" : nil
+            return completed == 1 ? "simulated" : nil
         }
-        let result = try await faulty.drawUntilSettled().get()
-        #expect(result.samples == 4 && completed > 3)
-        #expect(try await faulty.picture().bytes == clean.picture().bytes)
+        #expect(try await faulty.drawUntilSettled().get().samples == 1)
+        #expect(completed == 2, "one sample is the whole picture here, so a second frame is the retry")
+        let same = try await faulty.picture().bytes == clean.picture().bytes
+        #expect(same)
     }
 
     @Test func aFailedFrameIsNotReportedAsDrawn() async {

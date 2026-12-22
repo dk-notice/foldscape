@@ -325,7 +325,11 @@ struct CurveEditorTests {
         }
 
         // Reverse coverage: every user-editable numeric SettingName must have a CurveParameter.
-        let internalFades: Set<String> = ["fog.amount", "ground.amount", "material.cutFace.amount"]
+        // Values only a blend sets (fades, and which color a blended plane shows): nothing to plot.
+        let internalFades: Set<String> = ["fog.amount", "ground.amount", "material.cutFace.amount",
+                                          "material.roughnessDriver.amount", "material.metalDriver.amount",
+                                          "material.coatDriver.amount", "material.emissionDriver.amount",
+                                          "fractal.planes[#].colourSlot"]
         for entry in SettingName.all where !internalFades.contains(entry.path) {
             let concretePath = entry.path.replacingOccurrences(of: "#", with: "0")
             switch entry.style {

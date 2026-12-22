@@ -1341,6 +1341,14 @@ final class AppState {
         document = before.keepingCameras(of: document)
     }
 
+    /// Drops a light or fractal move under way in the picture or on the light ball. It holds the
+    /// whole lighting or placement from before the undo: committed at mouse-up, it would bring the
+    /// undone edit back as a new step and clear Redo.
+    private func discardPictureDrag() {
+        movingLighting = nil
+        movingPlacement = nil
+    }
+
     /// Single funnel for every `undoManager.registerUndo` call in `AppState`, guaranteeing
     /// `undoHistory` always stays synchronized with `undoManager` across document, file URL, and
     /// camera-fallback undo steps.
@@ -1374,6 +1382,7 @@ final class AppState {
             state.cancelShapeMutation()
             state.clearUnkeyedPreview()
             state.discardActiveEditDrag()
+            state.discardPictureDrag()
             state.set(before, actionName: actionName)
         }
     }
@@ -1390,6 +1399,7 @@ final class AppState {
         cancelShapeMutation()
         clearUnkeyedPreview()
         discardActiveEditDrag()
+        discardPictureDrag()
         var safety = undoHistory.entries.count
         while undoHistory.currentIndex > target, undoManager.canUndo, safety > 0 {
             safety -= 1

@@ -118,9 +118,13 @@ nonisolated struct VideoFolder {
 
     /// Writes the record and the timeline (before the first frame, so a render stopped at any
     /// point can be recognised), and clears frames left half-written by an earlier run.
-    func prepare(record: Record, timeline: Timeline, scene: SceneModel) throws {
+    /// `replacing`: the frames about to be rendered again, deleted first. A frame counts as finished
+    /// because its file is there, so under the new record an old one would pass for the new video's.
+    /// Before the record is written: stopped in between, the frames left still match the old one.
+    func prepare(record: Record, timeline: Timeline, scene: SceneModel, replacing: Range<Int> = 0..<0) throws {
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+        try deleteFrameFiles(replacing)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(record).write(to: recordURL, options: .atomic)
@@ -147,9 +151,7 @@ nonisolated struct VideoFolder {
     /// folder. (Finder's `.DS_Store` doesn't count as anything else.)
     func removeFrames(_ frames: Range<Int>) throws {
         let fileManager = FileManager.default
-        for frame in frames where fileManager.fileExists(atPath: frameURL(frame).path) {
-            try fileManager.removeItem(at: frameURL(frame))
-        }
+        try deleteFrameFiles(frames)
         func names() throws -> [String] { try fileManager.contentsOfDirectory(atPath: url.path) }
         guard try !names().contains(where: { $0.hasPrefix("frame_") }) else { return }
         for file in [recordURL, sceneURL] where fileManager.fileExists(atPath: file.path) {
@@ -158,6 +160,12 @@ nonisolated struct VideoFolder {
         let left = try names()
         guard left.allSatisfy({ $0 == ".DS_Store" }) else { return }
         try fileManager.removeItem(at: url)
+    }
+
+    private func deleteFrameFiles(_ frames: Range<Int>) throws {
+        for frame in finishedFrames(in: frames) {
+            try FileManager.default.removeItem(at: frameURL(frame))
+        }
     }
 
     /// Free space on the folder's disk, in bytes (nil if unknown). Asks for an existing parent

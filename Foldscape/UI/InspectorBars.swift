@@ -24,6 +24,8 @@ nonisolated extension SliderTravel {
     static let headlightSize = SliderTravel(range: Lighting.sunSizeRange)
     static let lightSize = SliderTravel(range: 0...15, scale: .curved)
     static let skyBrightness = SliderTravel(range: 0...2, scale: .curved)
+    /// Curved so 0 mutes all surface emission, 0…2 has room around default 1, and strong boosts stay reachable.
+    static let emissiveMultiplier = SliderTravel(range: 0...8, scale: .curved)
     static let halo = SliderTravel(range: 0...5)
     static let haloSize = SliderTravel(range: 2...45)
     static let fogDistance = SliderTravel(range: 1...1000, scale: .logarithmic)

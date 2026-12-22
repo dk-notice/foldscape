@@ -31,6 +31,11 @@ nonisolated extension Lighting {
             skyBrightness = other.skyBrightness
             skyHorizon = other.skyHorizon
             skyZenith = other.skyZenith
+            separateBackground = other.separateBackground
+            backgroundBrightness = other.backgroundBrightness
+            backgroundHorizon = other.backgroundHorizon
+            backgroundZenith = other.backgroundZenith
+            emissiveMultiplier = other.emissiveMultiplier
             haloStrength = other.haloStrength
             haloSize = other.haloSize
             bounces = other.bounces

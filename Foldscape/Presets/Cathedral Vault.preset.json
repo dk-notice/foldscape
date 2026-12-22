@@ -208,7 +208,19 @@
       "focus" : 1
     },
     "lighting" : {
+      "backgroundBrightness" : 0,
+      "backgroundHorizon" : [
+        0,
+        0,
+        0
+      ],
+      "backgroundZenith" : [
+        0,
+        0,
+        0
+      ],
       "bounces" : 5,
+      "emissiveMultiplier" : 1,
       "fog" : {
         "amount" : 1,
         "distance" : 40,
@@ -236,6 +248,7 @@
           "size" : 18
         }
       ],
+      "separateBackground" : false,
       "skyBrightness" : 0.12,
       "skyHorizon" : [
         0.14,

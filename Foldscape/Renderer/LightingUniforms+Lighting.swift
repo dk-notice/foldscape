@@ -28,6 +28,10 @@ extension LightingUniforms {
         }
         ground = GroundUniforms(scene.ground, placement: scene.placement)
         fog = FogUniforms(lighting.fog, groundHeight: scene.ground.height)
+        emissiveMultiplier = Float(lighting.emissiveMultiplier)
+        separateBackground = lighting.separateBackground ? 1 : 0
+        backgroundHorizon = simd_float3(lighting.backgroundHorizon * lighting.backgroundBrightness)
+        backgroundZenith = simd_float3(lighting.backgroundZenith * lighting.backgroundBrightness)
     }
 }
 

@@ -25,7 +25,9 @@ using namespace metal;
 // light through next event estimation, and seeing it again in the sky would count it twice.
 static float3 sky(float3 direction, constant LightingUniforms& lighting, bool withHalo)
 {
-    float3 colour = mix(lighting.skyHorizon, lighting.skyZenith, saturate(direction.y * 0.6 + 0.5));
+    float3 horizon = (withHalo && lighting.separateBackground != 0u) ? lighting.backgroundHorizon : lighting.skyHorizon;
+    float3 zenith = (withHalo && lighting.separateBackground != 0u) ? lighting.backgroundZenith : lighting.skyZenith;
+    float3 colour = mix(horizon, zenith, saturate(direction.y * 0.6 + 0.5));
     if (withHalo && lighting.haloStrength > 0.0) {
         colour += lighting.sunLight * lighting.haloStrength
                 * pow(max(dot(direction, lighting.sunDirection), 0.0), lighting.haloPower);
@@ -676,8 +678,8 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         // Emissive surfaces (step 50): added after camera-ray fog (so mist hides distant glow)
         // and on every bounce, so glowing crevices cast real bounce light and reflections onto
         // surrounding surfaces. Skipped completely when hasEmission == 0.
-        if (material.hasEmission != 0 && any(emission > 0.0)) {
-            light += throughput * emission;
+        if (material.hasEmission != 0 && lighting.emissiveMultiplier > 0.0 && any(emission > 0.0)) {
+            light += throughput * (emission * lighting.emissiveMultiplier);
         }
         // Start the next rays a few tolerances off the surface, so they don't hit it at once.
         // A shiny ground is an exact plane: cap its lift so distant hits don't shift reflections

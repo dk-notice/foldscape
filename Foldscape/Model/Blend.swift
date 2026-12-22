@@ -748,6 +748,26 @@ nonisolated extension Lighting {
         mix.skyBrightness = Blend.value(a.skyBrightness, b.skyBrightness, t)
         mix.skyHorizon = Blend.vector(a.skyHorizon, b.skyHorizon, t)
         mix.skyZenith = Blend.vector(a.skyZenith, b.skyZenith, t)
+        if a.separateBackground == b.separateBackground {
+            mix.separateBackground = a.separateBackground
+            mix.backgroundBrightness = Blend.value(a.backgroundBrightness, b.backgroundBrightness, t)
+            mix.backgroundHorizon = Blend.vector(a.backgroundHorizon, b.backgroundHorizon, t)
+            mix.backgroundZenith = Blend.vector(a.backgroundZenith, b.backgroundZenith, t)
+        } else {
+            // One end uses the sky as its backdrop, the other a separate backdrop: blend from the
+            // sky end's visible sky into the separate backdrop so there is no pop at either end.
+            mix.separateBackground = true
+            let aBrightness = a.separateBackground ? a.backgroundBrightness : a.skyBrightness
+            let bBrightness = b.separateBackground ? b.backgroundBrightness : b.skyBrightness
+            let aHorizon = a.separateBackground ? a.backgroundHorizon : a.skyHorizon
+            let bHorizon = b.separateBackground ? b.backgroundHorizon : b.skyHorizon
+            let aZenith = a.separateBackground ? a.backgroundZenith : a.skyZenith
+            let bZenith = b.separateBackground ? b.backgroundZenith : b.skyZenith
+            mix.backgroundBrightness = Blend.value(aBrightness, bBrightness, t)
+            mix.backgroundHorizon = Blend.vector(aHorizon, bHorizon, t)
+            mix.backgroundZenith = Blend.vector(aZenith, bZenith, t)
+        }
+        mix.emissiveMultiplier = Blend.value(a.emissiveMultiplier, b.emissiveMultiplier, t)
         mix.bounces = Blend.whole(a.bounces, b.bounces, t)
         mix.haloStrength = Blend.value(a.haloStrength, b.haloStrength, t)
         mix.haloSize = Blend.value(a.haloSize, b.haloSize, t)

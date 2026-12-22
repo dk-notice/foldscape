@@ -143,6 +143,7 @@ nonisolated enum InspectorStatus {
         if let mood = LightingMood.all.first(where: { lighting.matches($0) }) {
             return mood.name
         }
+        if lighting.separateBackground { return "Backdrop" }
         if lighting.skyBrightness <= 0 { return "Black" }
         return "Modified"
     }

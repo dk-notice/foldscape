@@ -46,6 +46,16 @@ nonisolated struct Lighting: Codable, Equatable {
     var sunFollowsCamera = false
     /// Extra lights beside the sun, up to `maxExtraLights` (step 23a). Older files have none.
     var lights: [Light] = []
+    /// Whether camera rays and fog see a separate backdrop instead of the illumination sky
+    /// (step 65a). Bounce rays and reflections always see the sky above.
+    var separateBackground = false
+    /// Brightness of the separate backdrop (0 is pure black). Used only while `separateBackground` is on.
+    var backgroundBrightness = 0.0
+    /// Separate backdrop colours from horizon to zenith. Used only while `separateBackground` is on.
+    var backgroundHorizon = SIMD3<Double>(0, 0, 0)
+    var backgroundZenith = SIMD3<Double>(0, 0, 0)
+    /// Master multiplier for all self-emitting surfaces (per-colour emission, Emission driver, and Cut Face).
+    var emissiveMultiplier = 1.0
     /// Distance fog, coloured like the sky (step 25a). Off by default.
     var fog = Fog()
 
@@ -62,6 +72,7 @@ nonisolated struct Lighting: Codable, Equatable {
     static let colourRange: ClosedRange<Double> = 0...1
     static let haloStrengthRange: ClosedRange<Double> = 0...20
     static let haloSizeRange: ClosedRange<Double> = 1...60
+    static let emissiveMultiplierRange: ClosedRange<Double> = 0...20
 
     /// The reference's halo, cos(θ)^24, is half as bright at θ = acos(0.5^(1/24)) ≈ 13.7°.
     static let referenceHaloSize = acos(pow(0.5, 1.0 / 24)).degrees
@@ -139,6 +150,11 @@ nonisolated extension Lighting {
         lights = try c.decodeIfPresent([Light].self, forKey: .lights) ?? d.lights
         haloStrength = try c.decodeIfPresent(Double.self, forKey: .haloStrength) ?? d.haloStrength
         haloSize = try c.decodeIfPresent(Double.self, forKey: .haloSize) ?? d.haloSize
+        separateBackground = try c.decodeIfPresent(Bool.self, forKey: .separateBackground) ?? d.separateBackground
+        backgroundBrightness = try c.decodeIfPresent(Double.self, forKey: .backgroundBrightness) ?? d.backgroundBrightness
+        backgroundHorizon = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .backgroundHorizon) ?? d.backgroundHorizon
+        backgroundZenith = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .backgroundZenith) ?? d.backgroundZenith
+        emissiveMultiplier = try c.decodeIfPresent(Double.self, forKey: .emissiveMultiplier) ?? d.emissiveMultiplier
         fog = try c.decodeIfPresent(Fog.self, forKey: .fog) ?? d.fog
     }
 
@@ -154,6 +170,10 @@ nonisolated extension Lighting {
         lighting.lights = lights.prefix(Self.maxExtraLights).map { $0.clamped() }
         lighting.haloStrength = haloStrength.clamped(to: Self.haloStrengthRange)
         lighting.haloSize = haloSize.clamped(to: Self.haloSizeRange)
+        lighting.backgroundBrightness = backgroundBrightness.clamped(to: Self.skyBrightnessRange)
+        lighting.backgroundHorizon = backgroundHorizon.clampedComponents(to: Self.colourRange)
+        lighting.backgroundZenith = backgroundZenith.clampedComponents(to: Self.colourRange)
+        lighting.emissiveMultiplier = emissiveMultiplier.clamped(to: Self.emissiveMultiplierRange)
         lighting.fog = fog.clamped()
         return lighting
     }

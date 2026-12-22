@@ -44,6 +44,9 @@ nonisolated struct Cutout: Codable, Equatable {
     static let azimuthRange: ClosedRange<Double> = -180...180
     static let elevationRange: ClosedRange<Double> = -90...90
     static let offsetRange: ClosedRange<Double> = -20...20
+    /// The farthest a blend parks a Slice it is bringing in or out (`Fractal.sliceClearance`), past
+    /// what the inspector offers. `clamped()` allows it, so Keep Mix part-way keeps the picture.
+    static let parkedOffsetLimit = 2 * SpaceWarp.maxMarchDistanceRange.upperBound
     static let centerRange: ClosedRange<Double> = -20...20
     static let radiusRange: ClosedRange<Double> = 0...30
 
@@ -115,7 +118,7 @@ nonisolated extension Cutout {
         var copy = self
         copy.azimuth = Self.wrappedAzimuth(azimuth)
         copy.elevation = elevation.clamped(to: Self.elevationRange)
-        copy.offset = offset.clamped(to: Self.offsetRange)
+        copy.offset = offset.clamped(to: Self.offsetRange.lowerBound...Self.parkedOffsetLimit)
         copy.center = center.clampedComponents(to: Self.centerRange)
         copy.radius = radius.clamped(to: Self.radiusRange)
         return copy

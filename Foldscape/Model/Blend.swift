@@ -171,7 +171,7 @@ nonisolated extension Fractal {
         }
         (mix.shape, mix.shapeMorph) = blendShapes(a, b, t)
         mix.cutout = Cutout.blend(a.cutout, b.cutout, t,
-                                  boundingRadius: max(a.estimatedBoundingRadius, b.estimatedBoundingRadius))
+                                  sliceClearance: max(a.sliceClearance, b.sliceClearance))
         mix.slice4D = Slice4D.blend(a.slice4D, b.slice4D, t)
         mix.schedule = IterationSchedule.blend(a.schedule, b.schedule, t, mainA: a, mainB: b)
         mix.warp = SpaceWarp.blend(a.warp, b.warp, t)
@@ -383,10 +383,10 @@ nonisolated extension Cutout {
     /// Blends two cutouts without popping (step 54) while staying symmetric under Swap A and B:
     /// - Both the same kind (including both off): every field blends smoothly.
     /// - Off ↔ Sphere: stays `.sphere` and grows `radius` from 0 to the active end's radius.
-    /// - Off ↔ Slice: stays `.slice` and sweeps `offset` from just outside the fractal's bounding
-    ///   ball to the active end's offset.
+    /// - Off ↔ Slice: stays `.slice` and sweeps `offset` from where it removes nothing
+    ///   (`Fractal.sliceClearance`, the larger of the two ends') to the active end's offset.
     /// - Slice ↔ Sphere: retracts A smoothly to intact at t = 0.5, then opens B from t = 0.5 to 1.
-    static func blend(_ a: Cutout, _ b: Cutout, _ t: Double, boundingRadius: Double) -> Cutout {
+    static func blend(_ a: Cutout, _ b: Cutout, _ t: Double, sliceClearance: Double) -> Cutout {
         if t <= 0 { return a }
         if t >= 1 { return b }
         func blendAllFields() -> Cutout {
@@ -404,7 +404,7 @@ nonisolated extension Cutout {
             case .off:
                 break
             case .slice:
-                let clear = max(cutout.offset, min(boundingRadius + 0.05, Cutout.offsetRange.upperBound))
+                let clear = max(cutout.offset, min(sliceClearance, Cutout.parkedOffsetLimit))
                 mix.offset = Blend.value(cutout.offset, clear, fraction)
             case .sphere:
                 mix.radius = Blend.value(cutout.radius, 0, fraction)

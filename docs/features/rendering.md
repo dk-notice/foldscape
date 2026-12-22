@@ -180,7 +180,7 @@ Not verified:
   (`GuideImages`, `writeGuides()` in `Render.metal`). A matte surface, a matte ground and the sky
   write specular albedo 0 and roughness 1; a surface with a shine writes its mirror color seen
   head on (4 % for a non-metal, less where its shine fades out above Roughness 0.7; the surface color for a metal), no diffuse albedo for a metal,
-  and the surface's roughness (the Roughness slider's, or a per-color finish's; roughened on rippled water) (whether MetalFX wants that or its square is not in its
+  and the surface's roughness (the Roughness slider's, or a material driver's; roughened on rippled water) (whether MetalFX wants that or its square is not in its
   header: a guess). Under a coat the roughness written moves from the surface's towards the sharper of the coat's (at most 0.7) and the surface's, by the Coat amount, and a non-metal's mirror color fades with that roughness: a coat over a matte surface writes the coat's 4 % × Coat, or less once that roughness passes 0.7 (Coat below about ⅓ at the default Coat roughness) ([Surface](surface.md)). Fog fades all of it towards "no shine", as it fades the color (steps 6, 30a). It also wants a 1 × 1 exposure texture holding the post exposure.
   (step 6)
 - **The denoiser averages and clamps its input to finite half-float headroom (`65,000`) before
@@ -188,8 +188,7 @@ Not verified:
   `preExposure = sampleCount` caused bright specular highlights or large sample counts to overflow
   MetalFX's `rgba16Float` output (`65,504` max) into `+INF`/`NaN` black pixels. Unused denoiser
   instances are also released when Denoise is off, in debug views, or once the still denoiser fades
-  out at 128 samples; during denoised preview the glow channel's sample coordinate is un-jittered
-  (`PresentUniforms.glowJitterOffset`) to stay locked to MetalFX's un-jittered RGB. (steps 6, 48)
+  out at 128 samples. (steps 6, 48)
 - **Motion vectors point from this frame back to the last** (conventions in
   [math.md](../math.md#guide-images)). Measured while orbiting, 12 frames, error against a clean
   render: 7.8 this way, 12.7 reversed, 12.0 with none. A point that was beside or behind last

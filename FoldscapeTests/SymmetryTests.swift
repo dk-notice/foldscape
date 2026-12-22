@@ -131,11 +131,8 @@ struct SymmetryTests {
     }
 
     @Test func foldPassesLoadAndClamp() throws {
-        // Before step 11a: one pass through the file's own planes. With no planes either, today's planes and passes.
-        let old = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "planes": [ { "normal": [1, 0, 0] }, { "normal": [0, 1, 0] } ] } } }"#
-        #expect(try SceneFile.scene(from: Data(old.utf8)).fractal.foldPasses == 1)
-        let noPlanes = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } } }"#
-        #expect(try SceneFile.scene(from: Data(noPlanes.utf8)).fractal.foldPasses == Fractal().foldPasses)
+        let missing = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } } }"#
+        #expect(try SceneFile.scene(from: Data(missing.utf8)).fractal.foldPasses == Fractal().foldPasses)
         for (written, read) in [(0, 1), (9, 5), (3, 3)] {
             let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "foldPasses": \#(written) } } }"#
             #expect(try SceneFile.scene(from: Data(json.utf8)).fractal.foldPasses == read)

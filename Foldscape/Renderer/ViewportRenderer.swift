@@ -60,8 +60,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// frame before it moves on.
     private static let stillDelay: CFTimeInterval = 0.15
 
-    /// Everything the samples depend on (the scene without its post settings, but for the glow's
-    /// size: `Post.forSamples`). Any change means a restart.
+    /// Everything the samples depend on (the scene without its post settings). Any change means a restart.
     private struct Inputs: Equatable {
         var scene: SceneModel
         var debugView: DebugView
@@ -191,9 +190,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     func draw(in view: MTKView) {
         // Post settings and the screen's HDR headroom only change the present pass, so they're
-        // kept out of `Inputs`: changing them never restarts the picture (turning the glow on and
-        // its size do: the samples gather it). The next present picks them up, or, once nothing
-        // else is being drawn, `presentAgain`.
+        // kept out of `Inputs`: changing them never restarts the picture. The next present picks
+        // them up, or, once nothing else is being drawn, `presentAgain`.
         let now = CACurrentMediaTime()
         var scene = sceneSnapshot()
         let debugView = debugViewSnapshot()
@@ -227,7 +225,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         }
         if let benchmark { scene.camera = benchmark.camera(scene.camera, at: now) }
         let look = Look(post: scene.post, headroom: headroom(of: view))
-        scene.post = scene.post.forSamples
+        scene.post = Post()
         let inputs = Inputs(scene: scene, debugView: debugView, denoise: denoise,
                             width: width, height: height)
         guard inputs.width > 0, inputs.height > 0 else { return }
@@ -344,7 +342,6 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                    exposureScale: Float(look.post.exposureScale), on: commandBuffer)
             presented.sampleCount = 1
             presented.denoised = previewDenoiser.output
-            presented.glowJitterOffset = SIMD2(0.5, 0.5) - jitter
             previewHistoryIsValid = true
             sampleCount = 0  // each frame stands alone; the count below makes it 1
         } else {
@@ -394,7 +391,6 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         var denoised: MTLTexture?
         var denoisedSampleCount = 1
         var denoisedWeight: Float = 1
-        var glowJitterOffset: SIMD2<Float> = .zero
     }
     private var lastPresented: Presented?
 
@@ -402,7 +398,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         renderer.encodePresent(from: presented.accumulation, sampleCount: presented.sampleCount, into: output,
                                on: commandBuffer, debugView: presented.debugView, post: presented.look.post,
                                headroom: presented.look.headroom, denoised: presented.denoised, denoisedSampleCount: presented.denoisedSampleCount,
-                               denoisedWeight: presented.denoisedWeight, glowJitterOffset: presented.glowJitterOffset)
+                               denoisedWeight: presented.denoisedWeight)
         lastPresented = presented
     }
 
@@ -685,7 +681,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     private func currentInputs(for view: MTKView, scene: SceneModel? = nil) -> Inputs {
         var scene = scene ?? sceneSnapshot()
-        scene.post = scene.post.forSamples
+        scene.post = Post()
         return Inputs(scene: scene, debugView: debugViewSnapshot(), denoise: denoiseSnapshot(),
                       width: Int(view.drawableSize.width), height: Int(view.drawableSize.height))
     }
@@ -726,8 +722,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                into: output, on: commandBuffer, debugView: presented.debugView,
                                post: scene.post, headroom: 1, denoised: presented.denoised,
                                denoisedSampleCount: presented.denoisedSampleCount,
-                               denoisedWeight: presented.denoisedWeight,
-                               glowJitterOffset: presented.glowJitterOffset)
+                               denoisedWeight: presented.denoisedWeight)
         let failedFramesBefore = failedFrames
         let failed: Bool = await withCheckedContinuation { continuation in
             commandBuffer.addCompletedHandler { @Sendable buffer in

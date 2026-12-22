@@ -44,15 +44,11 @@ nonisolated extension SliderTravel {
     static let vignette = SliderTravel(range: 0...2)
     static let grain = SliderTravel(range: 0...5)
     static let chromaticAberration = SliderTravel(range: 0...0.5)
-    static let glowStrength = SliderTravel(range: 0...1, scale: .curved)
-    static let glowSize = SliderTravel(range: 0.1...5, scale: .logarithmic)
     static let gradeLift = SliderTravel(range: -0.2...0.2)
     static let gradeGamma = SliderTravel(range: 0.5...2, scale: .logarithmic)
     static let gradeGain = SliderTravel(range: 0.5...1.5)
 
     // Surface and placement.
-    static let foldDetail = SliderTravel(range: Material.amountRange)
-    static let foldBlend = SliderTravel(range: Material.amountRange)
     static let slopeAmount = SliderTravel(range: Material.amountRange)
     static let slopeAngle = SliderTravel(range: Material.slopeAngleRange)
     static let gradientRepeat = SliderTravel(range: Material.gradientRepeatRange, scale: .logarithmic)

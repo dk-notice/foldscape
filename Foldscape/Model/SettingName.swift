@@ -75,8 +75,6 @@ nonisolated struct SettingName: Sendable {
         SettingName("fractal.shape.size", "Base shape size"),
         SettingName("fractal.shape.thickness", "Thickness"),
         SettingName("fractal.shape.rounding", "Rounding"),
-        SettingName("fractal.shape.cutRadius", "Cut radius"),
-        SettingName("fractal.shape.cutAxis", "Cut along", .choice { $0 }),
         SettingName("fractal.shapeMorph", "Shape morph", .whole),
         SettingName("fractal.cutout.kind", "Cutout",
                     .choice { Cutout.Kind(rawValue: $0)?.name ?? $0 }),
@@ -95,7 +93,6 @@ nonisolated struct SettingName: Sendable {
         SettingName("fractal.planes", "Fold planes", .count),
         SettingName("fractal.planes[#].normal", "Fold plane #", .colour),
         SettingName("fractal.planes[#].offset", "Fold plane # offset"),
-        SettingName("fractal.planes[#].colourSlot", "Fold plane # shows color", .named { "\(Int($0) + 1)" }),
         SettingName("fractal.foldPasses", "Fold passes"),
         SettingName("fractal.mengerFold", "Menger fold", .onOff),
         SettingName("fractal.mengerOffset", "Menger split"),
@@ -139,21 +136,6 @@ nonisolated struct SettingName: Sendable {
     ]
 
     private static let material: [SettingName] = [
-        SettingName("material.gradientAmount", "Coloring", .named { amount in
-            switch amount {
-            case 0: "Planes"
-            case 1: "Gradient"
-            // Left part-way by Keep Mix: the share of Gradient, so two mixes tell apart.
-            default: "Mixed \(Int((amount * 100).rounded()))%"
-            }
-        }),
-        SettingName("material.planeColours[#]", "Plane # color", .colour),
-        SettingName("material.planeEmissions", "Plane emissions", .whole),
-        SettingName("material.foldAmount", "Fold color"),
-        SettingName("material.foldDetail", "Fold detail"),
-        SettingName("material.foldBlend", "Plane blend"),
-        SettingName("material.dark", "Banding dark color", .colour),
-        SettingName("material.light", "Banding light color", .colour),
         SettingName("material.gradientColours[#]", "Gradient color #", .colour),
         SettingName("material.gradientEmissions", "Gradient emissions", .whole),
         SettingName("material.gradientCount", "Gradient colors"),
@@ -168,15 +150,8 @@ nonisolated struct SettingName: Sendable {
         SettingName("material.top", "Top color", .colour),
         SettingName("material.slopeAmount", "Slope amount"),
         SettingName("material.slopeAngle", "Slope angle", degrees),
-        SettingName("material.finishPerColour", "Roughness and Metal per color", .onOff),
         SettingName("material.roughness", "Roughness"),
         SettingName("material.metal", "Metal"),
-        SettingName("material.planeFinishes[#].roughness", "Plane # roughness"),
-        SettingName("material.planeFinishes[#].metal", "Plane # metal"),
-        SettingName("material.gradientFinishes[#].roughness", "Gradient color # roughness"),
-        SettingName("material.gradientFinishes[#].metal", "Gradient color # metal"),
-        SettingName("material.topFinish.roughness", "Top roughness"),
-        SettingName("material.topFinish.metal", "Top metal"),
         SettingName("material.glitterSmoothing", "Glitter smoothing"),
         SettingName("material.coat", "Coat"),
         SettingName("material.coatRoughness", "Coat roughness"),
@@ -186,28 +161,24 @@ nonisolated struct SettingName: Sendable {
         SettingName("material.roughnessDriver.rangeMax", "Roughness driver max"),
         SettingName("material.roughnessDriver.low", "Roughness driver low"),
         SettingName("material.roughnessDriver.high", "Roughness driver high"),
-        SettingName("material.roughnessDriver.amount", "Roughness driver fade", percent),
         SettingName("material.metalDriver.source", "Metal driver",
                     .choice { $0 == "off" ? "Off" : (Material.GradientSource(rawValue: $0)?.name ?? $0) }),
         SettingName("material.metalDriver.rangeMin", "Metal driver min"),
         SettingName("material.metalDriver.rangeMax", "Metal driver max"),
         SettingName("material.metalDriver.low", "Metal driver low"),
         SettingName("material.metalDriver.high", "Metal driver high"),
-        SettingName("material.metalDriver.amount", "Metal driver fade", percent),
         SettingName("material.coatDriver.source", "Coat driver",
                     .choice { $0 == "off" ? "Off" : (Material.GradientSource(rawValue: $0)?.name ?? $0) }),
         SettingName("material.coatDriver.rangeMin", "Coat driver min"),
         SettingName("material.coatDriver.rangeMax", "Coat driver max"),
         SettingName("material.coatDriver.low", "Coat driver low"),
         SettingName("material.coatDriver.high", "Coat driver high"),
-        SettingName("material.coatDriver.amount", "Coat driver fade", percent),
         SettingName("material.emissionDriver.source", "Emission driver",
                     .choice { $0 == "off" ? "Off" : (Material.GradientSource(rawValue: $0)?.name ?? $0) }),
         SettingName("material.emissionDriver.rangeMin", "Emission driver min"),
         SettingName("material.emissionDriver.rangeMax", "Emission driver max"),
         SettingName("material.emissionDriver.low", "Emission driver low"),
         SettingName("material.emissionDriver.high", "Emission driver high"),
-        SettingName("material.emissionDriver.amount", "Emission driver fade", percent),
         SettingName("material.emissionDriverColour", "Emission driver color", .colour),
         SettingName("material.cutFace.isEnabled", "Cut face", .onOff),
         SettingName("material.cutFace.amount", "Cut face fade", percent),
@@ -288,12 +259,7 @@ nonisolated struct SettingName: Sendable {
         return [SettingName("post.grade.\(channel).lift", "Lift\(name)"),
                 SettingName("post.grade.\(channel).gamma", "Gamma\(name)"),
                 SettingName("post.grade.\(channel).gain", "Gain\(name)")]
-    } + [
-        SettingName("post.glow.isShown", "Glow", .onOff),
-        SettingName("post.glow.strength", "Glow strength"),
-        SettingName("post.glow.size", "Glow size", percent),
-        SettingName("post.glow.colour", "Glow color", .colour),
-    ]
+    }
 
     // MARK: Looking up
 

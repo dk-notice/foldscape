@@ -46,7 +46,7 @@ Read before adding or changing a test.
   access. Read from the test bundle, write to the temp folder. (The exceptions, all through `#filePath`:
   the source checks `InspectorCheckboxTests`, `InspectorHelpTests` and `InspectorMarkTests` read
   `Foldscape/UI` (`InspectorCheckboxTests` also `Foldscape/FoldscapeApp.swift`); `BuiltInPresetTests` reads `Foldscape/Presets`, and its `writePresetsOut` writes
-  it; `TrackTests.theFlyAroundClipConvertsAndPlaysAsBefore` reads a file in `FoldscapeTests/Gallery/`.)
+  it.)
 - Never put a failing-prone `#expect` inside a per-pixel loop: each failure is symbolicated (~0.1 s)
   and the run looks hung for minutes. Count mismatches, expect once.
 - Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored
@@ -277,9 +277,9 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   `TEST_RUNNER_MORPH_SHEETS=1 scripts/test.sh MorphSheets`. Writes
   `FoldscapeMorphs/symmetry-morphs.png` (0 %, 25 %, 50 %, 75 %, 100 % across built-in symmetry and
   offset pairs).
-- `StructuralColorSheets` (structural gradient sources, emissive showcase previews, and soft plane
-  blending, step 50): `TEST_RUNNER_STRUCTURAL_SHEETS=1 scripts/test.sh StructuralColorSheets`.
-  Writes `FoldscapeStructural/gradient-sources.png`, `showcase-looks.png`, and `plane-blend.png`.
+- `StructuralColorSheets` (structural gradient sources, expanded drivers, and emissive showcase
+  previews, step 50): `TEST_RUNNER_STRUCTURAL_SHEETS=1 scripts/test.sh StructuralColorSheets`.
+  Writes `FoldscapeStructural/gradient-sources.png`, `expanded-drivers.png`, and `showcase-looks.png`.
 - `PresetStudioSheets` (curated preset hunting contact sheets and museum-specimen morph strips,
   step 51b): `TEST_RUNNER_PRESET_STUDIO_SHEETS=1 scripts/test.sh PresetStudioSheets`. Writes
   `FoldscapePresetStudio/01-new-specimens.png` through `05-specimen-morphs.png`.
@@ -288,21 +288,12 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   `FoldscapeHeadlight/<setting>.png` (`new-and-old.png`, `fall-off.png`, `brightness.png`,
   `beam-width.png`, `distance.png`, `size.png`, `soft-edge.png`). Its five views (`HeadlightSheets.caves`) are the ones to
   borrow for anything else that must look right in the dark inside a shape.
-- `GlowSheets` (glow sizes on several presets, step 25b): `TEST_RUNNER_GLOW_SHEETS=1`, optional
-  `TEST_RUNNER_GLOW_PRESETS="Megastructure,Brain Coral"` and `TEST_RUNNER_GLOW_STRENGTH`. Writes
-  `FoldscapeGlow/glow-sizes.png`.
 - `GroundSheets` (kinds of ground, colors and heights, step 24a; the ground's shine, step 30b; ripples, step 30c):
   `TEST_RUNNER_GROUND_SHEETS=1`. Writes `FoldscapeGround/ground-options.png` and
   `ground-shine-default.png`, `ground-shine-megastructure.png` (the ground's Roughness across,
   its Metal and color down), and `ripple-steepness-<scene>-<ground>.png` and
   `ripple-size-<scene>-<ground>.png` (the three patterns down; the scene is `default` or
   `megastructure`, the ground `mirror` or `water`).
-- `FinishSheets` (Roughness and Metal per color, step 33b): `TEST_RUNNER_FINISH_SHEETS=1 scripts/test.sh FinishSheets`.
-  Writes `FoldscapeFinishes/trial.png` (per-color looks on four scenes) and `plane-coverage.png`
-  (which plane colors the default scene and each preset show at three Fold details: look here before giving a plane
-  its own material, or for anything else that depends on which planes show).
-- `PresetColoringSheets` (each preset in Planes beside Gradient, step 27a):
-  `TEST_RUNNER_PRESET_SHEETS=1`. Writes `FoldscapePresets/preset-coloring.png`.
 - `MaterialSheets` (Roughness against Metal, step 30a): `TEST_RUNNER_MATERIAL_SHEETS=1 scripts/test.sh MaterialSheets`.
   Writes `FoldscapeMaterials/<scene>.png` (`default.png`, `gold.png`, `megastructure.png`,
   `megastructure-steel.png`, `hollow.png`): seven Roughness values across, three Metal values
@@ -321,7 +312,7 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   `chosen-numbers….md`, beside the full one).
 
 **Making a new sheet.** Two patterns to copy: `FoldscapeTests/RangeSheets.swift` (one sheet per
-setting, a row of tiles along its values) and `FoldscapeTests/GlowSheets.swift` (one sheet, scenes
+setting, a row of tiles along its values) and `FoldscapeTests/MaterialSheets.swift` (one sheet, scenes
 down and values across).
 
 1. A new file `FoldscapeTests/XSheets.swift` holding
@@ -333,7 +324,7 @@ down and values across).
    `ReferenceImageTests.renderer.renderOffscreen(width:height:samples:scene:debugView:)` (`.shaded`),
    wrapped in `PixelImage(texture:)`. Offscreen renders are never denoised, so a tile needs enough
    samples to be judged: the kept suites use 240 × 160 at 48 samples up to 360 × 240 at 512
-   (32 for `FinishSheets`' plane-coverage sheet, which only shows which colors appear; all but `SampleSheets`, which crops bigger renders and runs the denoiser itself). Use
+   (all but `SampleSheets`, which crops bigger renders and runs the denoiser itself). Use
    the default scene and at least one preset (or the architectural `try SceneModel.megastructureFixture()`).
    A preset's scene: `try SceneModel.builtInPreset("Brain Coral")` (`FoldscapeTests/BuiltInPreset.swift`).
 3. For equal tiles in rows and columns, each under a caption, use `TileGrid`
@@ -783,7 +774,7 @@ Foldscape's own steps for the shared procedures above.
 - One-off checks: a sheet suite that will be used again is the exception. It stays, off unless
   its environment variable is set, listed in `docs/testing.md` ("Opt-in sheets and pictures")
   and above ("Choosing a look from render sheets"): the next new row's bar on `RangeSheets`, the
-  next preset's coloring on `PresetColoringSheets`. A sheet made to settle one choice that won't
+  next material preset on `MaterialSheets`. A sheet made to settle one choice that won't
   come up again is deleted like any other one-off.
 - Fact-check: `scripts/check-docs.py` here also checks that every test suite and test the docs
   name exists, and that the number of tests in `docs/testing.md` is the number in the code.

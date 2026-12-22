@@ -227,19 +227,14 @@ final class Renderer {
     }
 
     /// True when the conservative coarse beam prepass is safe and worthwhile for this render:
-    /// shaded pinhole views large enough to amortize the pass, with no glow (which integrates
-    /// empty-space steps), no sphere fold (whose running derivative is approximate), and no
-    /// Space Warp `Tile` repeat (whose distance field jumps discontinuously across cell seams,
-    /// so a cone spanning a seam cannot bound corner rays from the centre ray alone).
+    /// shaded pinhole views large enough to amortize the pass, with no sphere fold (whose running
+    /// derivative is approximate).
     func canUseBeamPrepass(scene: SceneModel, debugView: DebugView, width: Int, height: Int) -> Bool {
         guard debugView == .shaded, width >= 64, height >= 64 else { return false }
-        guard scene.post.glow.sampledSize == 0 else { return false }
         guard scene.lens.aperture <= 0 else { return false }
         let hasSphereFold = scene.fractal.sphereFold
             || (scene.fractal.schedule.isEnabled && scene.fractal.schedule.sphereFold)
-        let hasTiledRepeat = scene.fractal.warp.repeatMode == .tile
-            && scene.fractal.warp.repeatAxisMask != 0
-        return !hasSphereFold && !hasTiledRepeat
+        return !hasSphereFold
     }
 
     /// Allocates a coarse beam-depth texture sized for a `width × height` render.
@@ -262,11 +257,9 @@ final class Renderer {
             debugView: .shaded,
             writesGuides: 0,
             tileOrigin: simd_uint2(0, 0),
-            glowSize: 0,
             detailHeight: 0,
             beamBlockSize: UInt32(Self.beamBlockSize),
-            adaptiveBlockSize: 0,
-            adaptiveGlowScale: 0
+            adaptiveBlockSize: 0
         )
         let aspect = Double(width) / Double(height)
         var cameraUniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
@@ -331,7 +324,7 @@ final class Renderer {
     func encodeEvaluateAdaptiveBlocks(accumulation: MTLTexture, variance: MTLTexture, blockCounts: MTLTexture,
                                       tileActiveBuffer: MTLBuffer, sampleCount: Int, tileSide: Int,
                                       tilesWide: Int, totalTiles: Int, exposureScale: Float, noiseThreshold: Float,
-                                      glowLightScale: Float = 0, on commandBuffer: MTLCommandBuffer) {
+                                      on commandBuffer: MTLCommandBuffer) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         var params = AdaptiveEvaluateUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
@@ -341,8 +334,7 @@ final class Renderer {
             tilesWide: UInt32(max(tilesWide, 1)),
             totalTiles: UInt32(max(totalTiles, 1)),
             exposureScale: exposureScale,
-            noiseThreshold: noiseThreshold,
-            glowLightScale: glowLightScale
+            noiseThreshold: noiseThreshold
         )
         encoder.setComputePipelineState(evaluateAdaptiveBlocksPipeline)
         encoder.setTexture(accumulation, index: 0)
@@ -400,9 +392,6 @@ final class Renderer {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         let useAdaptive = adaptiveVariance != nil && adaptiveBlockCounts != nil
-        // The glow is added after exposure, so it is brought back to the samples' own scale.
-        let adaptiveGlowScale = useAdaptive
-            ? Float(scene.post.glow.peakLight) / max(Float(scene.post.exposureScale), 1e-4) : 0
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
             sampleIndex: UInt32(clamping: sampleIndex),
@@ -411,11 +400,9 @@ final class Renderer {
             debugView: debugView,
             writesGuides: guides == nil ? 0 : 1,
             tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y)),
-            glowSize: Float(scene.post.glow.sampledSize),
             detailHeight: detailHeight.isFinite && detailHeight > 0 ? detailHeight : 0,
             beamBlockSize: beamDepth == nil ? 0 : UInt32(Self.beamBlockSize),
-            adaptiveBlockSize: useAdaptive ? UInt32(Self.adaptiveBlockSize) : 0,
-            adaptiveGlowScale: adaptiveGlowScale
+            adaptiveBlockSize: useAdaptive ? UInt32(Self.adaptiveBlockSize) : 0
         )
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         let aspect = Double(accumulation.width) / Double(accumulation.height)
@@ -460,13 +447,13 @@ final class Renderer {
     func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
                        on commandBuffer: MTLCommandBuffer, debugView: DebugView, post: Post, headroom: Float = 1,
                        denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1,
-                       mode: PresentOutput = .picture, glowJitterOffset: SIMD2<Float> = .zero) {
+                       mode: PresentOutput = .picture) {
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         var present = PresentUniforms(sampleCount: sampleCount, debugView: debugView,
                                       denoisedWeight: denoised == nil ? 0 : denoisedWeight,
                                       denoisedSampleCount: denoisedSampleCount, post: post, headroom: headroom,
-                                      output: mode, height: output.height, glowJitterOffset: glowJitterOffset)
+                                      output: mode, height: output.height)
         encoder.setComputePipelineState(presentPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(output, index: 1)

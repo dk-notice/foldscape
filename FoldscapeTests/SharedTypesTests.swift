@@ -5,8 +5,11 @@ import Testing
 
 /// Metal lays out FrameUniforms as: resolution (uint2, 8 bytes) at offset 0, sampleIndex and
 /// randomOffset (uint) at 8 and 12, jitter (float2, 8-byte aligned) at 16, debugView (a 4-byte
-/// enum) at 24, writesGuides at 28, tileOrigin (uint2) at 32, glowSize at 40, detailHeight at 44,
-/// beamBlockSize at 48, 56 bytes in all (uint2 alignment); PresentUniforms as nine 4-byte values, then three float3 (16-byte aligned) from 48, the headroom, output and grain size at 96–104, glowLight (float3) at 112, 128 in all. If Swift ever disagrees, the GPU reads garbage.
+/// enum) at 24, writesGuides at 28, tileOrigin (uint2) at 32, detailHeight at 40,
+/// beamBlockSize at 44, adaptiveBlockSize at 48, 56 bytes in all (uint2 alignment);
+/// PresentUniforms as nine 4-byte values, then three float3 (16-byte aligned) from 48, and
+/// headroom, output and grain size at 96–104, 112 in all. If Swift ever disagrees, the GPU reads
+/// garbage.
 @Suite(.tags(.model))
 struct SharedTypesTests {
     @Test func frameUniformsMatchesMetalLayout() {
@@ -18,12 +21,10 @@ struct SharedTypesTests {
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.debugView) == 24)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.writesGuides) == 28)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.tileOrigin) == 32)
-        #expect(MemoryLayout<FrameUniforms>.offset(of: \.glowSize) == 40)
-        #expect(MemoryLayout<FrameUniforms>.offset(of: \.detailHeight) == 44)
-        #expect(MemoryLayout<FrameUniforms>.offset(of: \.beamBlockSize) == 48)
-        #expect(MemoryLayout<FrameUniforms>.offset(of: \.adaptiveBlockSize) == 52)
-        #expect(MemoryLayout<FrameUniforms>.offset(of: \.adaptiveGlowScale) == 56)
-        #expect(MemoryLayout<FrameUniforms>.stride == 64)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.detailHeight) == 40)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.beamBlockSize) == 44)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.adaptiveBlockSize) == 48)
+        #expect(MemoryLayout<FrameUniforms>.stride == 56)
         #expect(MemoryLayout<AdaptiveEvaluateUniforms>.offset(of: \.sampleCount) == 8)
         #expect(MemoryLayout<AdaptiveEvaluateUniforms>.offset(of: \.blockSize) == 12)
         #expect(MemoryLayout<AdaptiveEvaluateUniforms>.offset(of: \.tileSide) == 16)
@@ -31,7 +32,6 @@ struct SharedTypesTests {
         #expect(MemoryLayout<AdaptiveEvaluateUniforms>.offset(of: \.totalTiles) == 24)
         #expect(MemoryLayout<AdaptiveEvaluateUniforms>.offset(of: \.exposureScale) == 28)
         #expect(MemoryLayout<AdaptiveEvaluateUniforms>.offset(of: \.noiseThreshold) == 32)
-        #expect(MemoryLayout<AdaptiveEvaluateUniforms>.offset(of: \.glowLightScale) == 36)
         #expect(MemoryLayout<AdaptiveEvaluateUniforms>.stride == 40)
         #expect(MemoryLayout<AdaptiveNormalizeUniforms>.offset(of: \.fallbackSamples) == 4)
         #expect(MemoryLayout<AdaptiveNormalizeUniforms>.stride == 8)
@@ -47,9 +47,7 @@ struct SharedTypesTests {
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.headroom) == 96)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.output) == 100)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.grainSize) == 104)
-        #expect(MemoryLayout<PresentUniforms>.offset(of: \.glowLight) == 112)
-        #expect(MemoryLayout<PresentUniforms>.offset(of: \.glowJitterOffset) == 128)
-        #expect(MemoryLayout<PresentUniforms>.stride == 144)
+        #expect(MemoryLayout<PresentUniforms>.stride == 112)
     }
 }
 
@@ -76,8 +74,9 @@ struct CameraUniformsLayoutTests {
 /// Four float3 (16 bytes each), then the cone's cosine, the bounce count and the light count, then
 /// three extra lights from 80 (two float3, two floats and the kind: 48 each), then the ground from 224
 /// (a float3, a float2, two floats, the mode, three more floats, the ripples' two and their pattern, rounded up to 64).
-/// The material: three float3, the 7-colour palette from 48 to 160, then five 4-byte values,
-/// rounded up to its 16-byte alignment, 192.
+/// The material: top colour and slope settings (0–28), 5-stop gradient from 32 to 112, finish,
+/// emission and gradient driver settings (112–191), cut-face and material drivers (192–351),
+/// rounded up to its 16-byte alignment, 352.
 @Suite(.tags(.model))
 struct LightingUniformsLayoutTests {
     @Test func lightingUniformsMatchesMetalLayout() {
@@ -115,61 +114,46 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.falloff) == 68)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.bulbRadius) == 72)
         #expect(MemoryLayout<ExtraLightUniforms>.stride == 80)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.top) == 32)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.palette) == 48)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.foldAmount) == 160)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.slopeAmount) == 176)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradient) == 192)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientCount) == 272)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientAmount) == 284)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.roughness) == 288)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.metal) == 292)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.glitterSpread) == 296)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coat) == 300)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coatRoughness) == 304)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.finishPerColour) == 308)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.paletteFinish) == 312)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientFinish) == 368)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.topFinish) == 408)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.hasEmission) == 416)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.paletteEmission) == 420)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientEmission) == 448)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.foldBlend) == 468)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.top) == 0)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.slopeAmount) == 24)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradient) == 32)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientCount) == 112)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.roughness) == 124)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.metal) == 128)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.glitterSpread) == 132)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coat) == 136)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coatRoughness) == 140)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.hasEmission) == 144)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientEmission) == 148)
         #expect(MemoryLayout<GradientDriver>.size == 4)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceA) == 472)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceB) == 476)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceMix) == 480)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientClamp) == 484)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientMin) == 488)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientMax) == 492)
-        #expect(MemoryLayout<MaterialDriverUniforms>.stride == 28)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceColour) == 496)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.emissionDriverColour) == 512)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceEnabled) == 528)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceAmount) == 532)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceColourAmount) == 536)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceRoughness) == 540)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceMetal) == 544)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceCoat) == 548)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceEmission) == 552)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.hasMaterialDrivers) == 556)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.roughnessDriver) == 560)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.metalDriver) == 588)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coatDriver) == 616)
-        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.emissionDriver) == 644)
-        #expect(MemoryLayout<MaterialUniforms>.stride == 672)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceA) == 168)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceB) == 172)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientSourceMix) == 176)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientClamp) == 180)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientMin) == 184)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientMax) == 188)
+        #expect(MemoryLayout<MaterialDriverUniforms>.stride == 24)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceColour) == 192)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.emissionDriverColour) == 208)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceEnabled) == 224)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceAmount) == 228)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceColourAmount) == 232)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceRoughness) == 236)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceMetal) == 240)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceCoat) == 244)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceEmission) == 248)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.hasMaterialDrivers) == 252)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.roughnessDriver) == 256)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.metalDriver) == 280)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coatDriver) == 304)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.emissionDriver) == 328)
+        #expect(MemoryLayout<MaterialUniforms>.stride == 352)
     }
 
     /// The model's gradient sources reach the GPU as the matching enum values, in order.
     @Test func gradientDriversMatchSharedTypes() {
         let drivers = Material.GradientSource.allCases.map { GradientDriver($0).rawValue }
         #expect(drivers == Array(0..<UInt32(Material.GradientSource.allCases.count)))
-    }
-
-    /// One model colour per palette slot on the GPU.
-    @Test func planeColourCountMatchesSharedTypes() {
-        #expect(Material.planeColourCount == Int(MaxPaletteColours))
-        #expect(Material.defaultPlaneColours.count == Material.planeColourCount)
     }
 
     /// One model gradient colour per GPU slot.
@@ -193,12 +177,12 @@ struct LightingUniformsLayoutTests {
 /// float3x3 is three 16-byte columns (48 bytes), then the float3 shift: 64 per transform.
 /// FractalUniforms: 7 plane normals (112 bytes), 20 pre-rotations (960) from 112, the pre-shift at
 /// 1072, the post-transform at 1088, the shift between folds and the centre at 1152 and 1168, then
-/// scale, fold passes and folds-twice at 1184–1192, the 24-byte base shape at 1196, the morph's
-/// second shape at 1220 and its amount at 1244, then the placement (step 23c) at its 16-byte
-/// alignment, 1248: its matrix (48), position (16) and size, 80 bytes with padding. Then the box and
-/// sphere folds (step 47a), fold smoothness (step 53), and cutout kind (step 54) at 1328–1352,
-/// followed by cutoutPlane (1360) and cutoutSphere (1376), then 4D slice (step 55)
-/// sliceRotation4D (1392), foldAxis4D (1456), and sliceParams4D (1472), stride 1488 in all.
+/// scale, fold passes and folds-twice at 1184–1192, the 16-byte base shape at 1196, the morph's
+/// second shape at 1212 and its amount at 1228, then the placement (step 23c) at its 16-byte
+/// alignment, 1232: its matrix (48), position (16) and size, 80 bytes with padding. Then the box and
+/// sphere folds (step 47a), fold smoothness (step 53), and cutout kind (step 54) at 1312–1336,
+/// followed by cutoutPlane (1344), cutoutSphere (1360), 4D slice (step 55, 1376–1471), Menger/mid-fold
+/// and hybrid schedule (1472–1695), and space warp fields (1696+).
 @Suite(.tags(.model))
 struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
@@ -207,8 +191,8 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<BaseShapeKind>.size == 4)
         #expect(MemoryLayout<CutoutKind>.size == 4)
         #expect(MemoryLayout<SpaceWarpRepeatMode>.size == 4)
-        #expect(MemoryLayout<BaseShapeUniforms>.offset(of: \.cutAxis) == 20)
-        #expect(MemoryLayout<BaseShapeUniforms>.stride == 24)
+        #expect(MemoryLayout<BaseShapeUniforms>.offset(of: \.rounding) == 12)
+        #expect(MemoryLayout<BaseShapeUniforms>.stride == 16)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.planes) == 0)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.preRotations) == 112)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.preShift) == 1072)
@@ -219,51 +203,51 @@ struct FractalUniformsLayoutTests {
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldPasses) == 1188)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldsTwice) == 1192)
         #expect(MemoryLayout<FractalUniforms>.offset(of: \.shape) == 1196)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.morphShape) == 1220)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.morphAmount) == 1244)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.placement) == 1248)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.morphShape) == 1212)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.morphAmount) == 1228)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.placement) == 1232)
         #expect(MemoryLayout<PlacementUniforms>.offset(of: \.position) == 48)
         #expect(MemoryLayout<PlacementUniforms>.offset(of: \.size) == 64)
         #expect(MemoryLayout<PlacementUniforms>.stride == 80)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.boxFold) == 1328)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.boxFoldLimit) == 1332)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereFold) == 1336)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereInnerRadius) == 1340)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereOuterRadius) == 1344)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldSmoothness) == 1348)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutKind) == 1352)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutPlane) == 1360)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutSphere) == 1376)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sliceRotation4D) == 1392)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldAxis4D) == 1456)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sliceParams4D) == 1472)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.mengerFold) == 1488)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.mengerOffset) == 1492)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.midFoldSplit) == 1496)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.hasMidFoldRotation) == 1500)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.midFoldRotation) == 1504)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleEnabled) == 1552)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleStart) == 1556)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.schedulePlaneCount) == 1560)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleFoldPasses) == 1564)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleScale) == 1568)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleMengerFold) == 1572)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleBoxFold) == 1576)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleSphereFold) == 1580)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleCentre) == 1584)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.schedulePlanes) == 1600)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpInversionEnabled) == 1712)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpAxis) == 1716)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpRepeatMode) == 1720)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpRepeatAxes) == 1724)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpInversionSphere) == 1728)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpParams) == 1744)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpRepeatSpacing) == 1760)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.unwarpedBoundingRadius) == 1776)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.boundingRadius) == 1780)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.isUnbounded) == 1784)
-        #expect(MemoryLayout<FractalUniforms>.offset(of: \.iterations) == 1788)
-        #expect(MemoryLayout<FractalUniforms>.stride == 1792)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.boxFold) == 1312)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.boxFoldLimit) == 1316)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereFold) == 1320)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereInnerRadius) == 1324)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sphereOuterRadius) == 1328)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldSmoothness) == 1332)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutKind) == 1336)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutPlane) == 1344)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.cutoutSphere) == 1360)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sliceRotation4D) == 1376)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.foldAxis4D) == 1440)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.sliceParams4D) == 1456)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.mengerFold) == 1472)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.mengerOffset) == 1476)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.midFoldSplit) == 1480)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.hasMidFoldRotation) == 1484)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.midFoldRotation) == 1488)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleEnabled) == 1536)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleStart) == 1540)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.schedulePlaneCount) == 1544)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleFoldPasses) == 1548)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleScale) == 1552)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleMengerFold) == 1556)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleBoxFold) == 1560)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleSphereFold) == 1564)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.scheduleCentre) == 1568)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.schedulePlanes) == 1584)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpInversionEnabled) == 1696)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpAxis) == 1700)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpRepeatMode) == 1704)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpRepeatAxes) == 1708)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpInversionSphere) == 1712)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpParams) == 1728)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.warpRepeatSpacing) == 1744)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.unwarpedBoundingRadius) == 1760)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.boundingRadius) == 1764)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.isUnbounded) == 1768)
+        #expect(MemoryLayout<FractalUniforms>.offset(of: \.iterations) == 1772)
+        #expect(MemoryLayout<FractalUniforms>.stride == 1776)
     }
 
     /// The model's plane limit and the GPU struct's slots must agree.

@@ -142,14 +142,11 @@ struct DocsPictures {
         placed.placement = Placement(position: [0.6, 0.3, 0], rotation: [30, 40, 0], size: 0.6)
         scenes.append(("feature-placement-unplaced", SceneModel()))
         scenes.append(("feature-placement-placed", placed))
-        // Surface: the two colorings, and the gradient repeated four times as often.
-        var planes = SceneModel()
-        planes.material.gradientAmount = 0
+        // Surface: the default gradient, and the gradient repeated four times as often.
         var narrow = SceneModel()
         narrow.material.gradientRepeat = 4
         scenes.append(("feature-surface-gradient", SceneModel()))
         scenes.append(("feature-surface-gradient-repeat-4", narrow))
-        scenes.append(("feature-surface-planes", planes))
         // The shine (step 30a): the default scene polished, then as a metal, then a metal in one
         // plain gold colour (a metal takes the surface colour, so gold needs a gold surface).
         var polished = SceneModel()
@@ -177,13 +174,6 @@ struct DocsPictures {
         scenes.append(("feature-surface-coat-0", close))
         scenes.append(("feature-surface-coat-1", coated))
         scenes.append(("feature-surface-coat-gold", coatedGold))
-        // Roughness and Metal per color (step 33b): the default seen close, its green rims (the
-        // third gradient color) turned gold metal, everything else matte as before.
-        var inlaid = close
-        inlaid.material = inlaid.material.withFinishPerColour(true)
-        inlaid.material.gradientColours[2] = try #require(MaterialPreset.gold.colour)
-        inlaid.material.gradientFinishes[2] = Finish(roughness: 0.2, metal: 1)
-        scenes.append(("feature-surface-per-colour", inlaid))
         scenes += try await lightSkyGroundScenes()
         scenes += cameraLensScenes()
         scenes += try mixerTimelineScenes()
@@ -243,20 +233,14 @@ struct DocsPictures {
         var blur = SceneModel()
         blur.lens = Lens(aperture: 0.02, focus: 0.72)
         scenes.append(("feature-lens-depth-of-field", blur))
-        // Post: the glow, the reference shader's look (step 9), and no tone curve.
-        var glow = SceneModel()
-        glow.post.glow.isShown = true
+        // Post: the reference shader's look (step 9).
         var reference = SceneModel()
         reference.post.chromaticAberration = 0.0015
         reference.post.vignette = 1
         reference.post.grain = 0.02
         reference.post.grade.red.gain = 1.03
         reference.post.grade.blue.gain = 0.95
-        var clipped = SceneModel()
-        clipped.post.toneMap = .none
-        scenes.append(("feature-post-glow", glow))
         scenes.append(("feature-post-reference-look", reference))
-        scenes.append(("feature-post-tone-map-none", clipped))
         return scenes
     }
 

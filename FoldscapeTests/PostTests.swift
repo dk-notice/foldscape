@@ -41,7 +41,7 @@ struct PostTests {
     @Test func presentingAgainLeavesTheSamplesAlone() throws {
         let first = try Self.present(Self.plain)
         var other = Self.plain
-        other.toneMap = .reinhard
+        other.toneMap = .filmic
         other.exposure = 3
         _ = try Self.present(other)
         #expect(try Self.present(Self.plain).bytes == first.bytes)
@@ -186,7 +186,7 @@ struct PostTests {
     @Test func debugViewsIgnorePost() throws {
         var post = Self.plain
         post.exposure = 4
-        post.toneMap = .reinhard
+        post.toneMap = .filmic
         post.vignette = 1
         post.grain = 0.1
         post.chromaticAberration = 0.03

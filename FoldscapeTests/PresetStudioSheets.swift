@@ -73,10 +73,8 @@ struct PresetStudioSheets {
         repeatCount: Double = 1.0,
         offset: Double = 0.0,
         slopeAmount: Double = 0.0,
-        emissions: [Double]? = nil,
-        finishes: [Finish]? = nil
+        emissions: [Double]? = nil
     ) {
-        scene.material.gradientAmount = 1
         scene.material.gradientSource = source
         scene.material.gradientCount = min(max(colours.count, 2), Material.gradientColourCount)
         scene.material.gradientRepeat = repeatCount
@@ -92,14 +90,6 @@ struct PresetStudioSheets {
             }
         } else {
             scene.material.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
-        }
-        if let finishes {
-            scene.material.finishPerColour = true
-            for i in 0..<Material.gradientColourCount {
-                scene.material.gradientFinishes[i] = i < finishes.count ? finishes[i] : .matte
-            }
-        } else {
-            scene.material.finishPerColour = false
         }
     }
 
@@ -240,8 +230,6 @@ struct PresetStudioSheets {
     static func kintsugiBasaltCandidates() -> [(String, SceneModel)] {
         let goldScreen: SIMD3<Double> = [0.98, 0.74, 0.28]
         let copperScreen: SIMD3<Double> = [0.92, 0.54, 0.34]
-        let goldFin = Finish(roughness: 0.16, metal: 1.0)
-        let copperFin = Finish(roughness: 0.22, metal: 1.0)
 
         // Key insight from Round 1: use 5 stops so gold stays RAZOR-SHARP on the crease seams
         // and the basalt stone stays truly matte dark slate! Darker studio backdrop to match specimens.
@@ -259,8 +247,9 @@ struct PresetStudioSheets {
                          underRimBrightness: 0.45, bounces: 4, exposure: 1.10, vignette: 0.25)
         setGradient(&a, source: .crease,
                     colours: [goldScreen, [0.13, 0.14, 0.16], [0.16, 0.17, 0.20], [0.20, 0.21, 0.24], [0.25, 0.26, 0.30]],
-                    repeatCount: 0.72,
-                    finishes: [goldFin, .matte, .matte, .matte, .matte])
+                    repeatCount: 0.72)
+        a.material.metalDriver = MaterialDriver(source: .crease, rangeMin: 0, rangeMax: 0.28, low: 1.0, high: 0.0)
+        a.material.roughnessDriver = MaterialDriver(source: .crease, rangeMin: 0, rangeMax: 0.28, low: 0.16, high: 1.0)
         a.material.glitterSmoothing = 0.2
 
         // B: Octahedral cuboctahedron with slightly bolder gold seams (4 stops) on pure dark charcoal
@@ -268,8 +257,7 @@ struct PresetStudioSheets {
         b.fractal.postTransform.rotation = [12, 18, 6]
         setGradient(&b, source: .crease,
                     colours: [goldScreen, [0.12, 0.13, 0.15], [0.17, 0.18, 0.21], [0.23, 0.24, 0.27]],
-                    repeatCount: 0.65,
-                    finishes: [goldFin, .matte, .matte, .matte])
+                    repeatCount: 0.65)
 
         // C: Icosahedral faceted basalt with crisp gold crease veins (5 stops)
         var c = a
@@ -281,8 +269,7 @@ struct PresetStudioSheets {
         c.fractal.postTransform.rotation = [8, 14, 4]
         setGradient(&c, source: .crease,
                     colours: [goldScreen, [0.12, 0.13, 0.15], [0.16, 0.17, 0.19], [0.20, 0.21, 0.24], [0.24, 0.25, 0.28]],
-                    repeatCount: 0.75,
-                    finishes: [goldFin, .matte, .matte, .matte, .matte])
+                    repeatCount: 0.75)
 
         // D: Octahedral faceted slate with dual gold + burnished copper veins
         var d = a
@@ -291,8 +278,7 @@ struct PresetStudioSheets {
         d.fractal.postTransform.rotation = [14, 16, 8]
         setGradient(&d, source: .crease,
                     colours: [goldScreen, copperScreen, [0.13, 0.14, 0.16], [0.18, 0.19, 0.22], [0.24, 0.25, 0.28]],
-                    repeatCount: 0.80,
-                    finishes: [goldFin, copperFin, .matte, .matte, .matte])
+                    repeatCount: 0.80)
 
         return [("Kintsugi A (Oct Sharp)", a), ("Kintsugi B (Oct Bold)", b),
                 ("Kintsugi C (Ico Sharp)", c), ("Kintsugi D (Gold+Copper)", d)]
@@ -417,8 +403,9 @@ struct PresetStudioSheets {
         d.fractal.postTransform.rotation = [8, 20, 12]
         setGradient(&d, source: .crease,
                     colours: [[0.78, 0.58, 0.30], [0.28, 0.23, 0.18], [0.68, 0.62, 0.52], [0.86, 0.82, 0.72]],
-                    repeatCount: 0.78,
-                    finishes: [Finish(roughness: 0.30, metal: 0.90), .matte, .matte, .matte])
+                    repeatCount: 0.78)
+        d.material.metalDriver = MaterialDriver(source: .crease, rangeMin: 0, rangeMax: 0.3, low: 0.9, high: 0.0)
+        d.material.roughnessDriver = MaterialDriver(source: .crease, rangeMin: 0, rangeMax: 0.3, low: 0.3, high: 1.0)
 
         return [("Reliquary A (Whole Fossil)", a), ("Reliquary B (Compact)", b),
                 ("Reliquary C (Chambers)", c), ("Reliquary D (Bronze Relic)", d)]
@@ -836,19 +823,9 @@ struct PresetStudioSheets {
 
         // B: Dual-tone mineral (warm terracotta-bronze & cool slate) on pure black with underside rim
         var b = a
-        b.material.gradientAmount = 0
-        b.material.foldAmount = 0.75
-        b.material.foldBlend = 0.15
-        b.material.foldDetail = 0.1
-        b.material.slopeAmount = 0.12
-        b.material.dark = ScreenColour.linear([0.22, 0.24, 0.28])
-        b.material.light = ScreenColour.linear([0.84, 0.80, 0.74])
-        b.material.planeColours[0] = ScreenColour.linear([0.76, 0.44, 0.28])
-        b.material.planeColours[1] = ScreenColour.linear([0.84, 0.68, 0.48])
-        b.material.planeColours[2] = ScreenColour.linear([0.40, 0.46, 0.54])
-        b.material.planeColours[3] = ScreenColour.linear([0.34, 0.40, 0.48])
-        b.material.planeColours[4] = ScreenColour.linear([0.88, 0.84, 0.76])
-        b.material.planeColours[5] = ScreenColour.linear([0.60, 0.32, 0.20])
+        setGradient(&b, source: .orbit,
+                    colours: [[0.34, 0.40, 0.48], [0.76, 0.44, 0.28], [0.84, 0.68, 0.48], [0.88, 0.84, 0.76]],
+                    repeatCount: 1.2, slopeAmount: 0.12)
 
         // C: Crisp alabaster-chalk & warm sienna interior lattice on pure black
         var c = a

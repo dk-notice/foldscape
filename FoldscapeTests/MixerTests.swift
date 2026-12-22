@@ -120,45 +120,6 @@ struct MixerTests {
         }
     }
 
-    /// The material lists its colors by plane number, and a blend can put a plane at another number
-    /// than it has at an end. Leaving an end must not recolor it: next to A every blended plane
-    /// shows the color, emission and finish of the A plane it lies on, next to B of the B plane.
-    @Test(.tags(.model)) func blendedPlanesKeepTheirColoursAtBothEnds() {
-        var six = SceneModel.reference
-        six.material.planeColours = (0..<Material.planeColourCount).map { SIMD3(repeating: 0.1 + 0.1 * Double($0)) }
-        six.material.planeEmissions = (0..<Material.planeColourCount).map { Double($0) }
-        six.material.planeFinishes = (0..<Material.planeColourCount).map { Finish(roughness: 0.1 * Double($0), metal: 0) }
-        six.material.finishPerColour = true
-        // Three of the same planes in another order, with colors of their own.
-        var three = six
-        three.fractal.planes = [2, 0, 1].map { FoldPlane.mengerStyle[$0] }
-        three.material.planeColours.reverse()
-        three.material.planeEmissions.reverse()
-        three.material.planeFinishes.reverse()
-        // As many planes, in another order.
-        var reordered = three
-        reordered.fractal.planes = [3, 5, 0, 4, 1, 2].map { FoldPlane.mengerStyle[$0] }
-
-        for (a, b) in [(three, six), (six, three), (six, reordered), (reordered, six)] {
-            for (t, end) in [(0.001, a), (0.999, b)] {
-                let mix = SceneModel.blend(a, b, t)
-                let sent = mix.material.withPlaneLists(orderedFor: mix.fractal.planes)
-                for (index, plane) in mix.fractal.planes.enumerated() {
-                    let source = end.fractal.planes.indices.max {
-                        simd_dot(end.fractal.planes[$0].normal, plane.normal) < simd_dot(end.fractal.planes[$1].normal, plane.normal)
-                    }!
-                    #expect(simd_distance(sent.planeColours[index], end.material.planeColours[source]) < 0.01)
-                    #expect(abs(sent.planeEmissions[index] - end.material.planeEmissions[source]) < 0.01)
-                    #expect(abs(sent.planeFinishes[index].roughness - end.material.planeFinishes[source].roughness) < 0.01)
-                }
-            }
-            #expect(Fractal.blend(a.fractal, b.fractal, 0.3).planes.map(\.colourSlot)
-                    == Fractal.blend(b.fractal, a.fractal, 0.7).planes.map(\.colourSlot))
-        }
-        // The same planes at both ends: nothing to reorder.
-        #expect(Fractal.blend(six.fractal, six.fractal, 0.3).planes == six.fractal.planes)
-    }
-
     /// When both ends place their scaling centre inside their own folded wedge (e.g. Default
     /// Icosahedral → Sierpinski Octahedron), the blended centre stays inside the blended wedge,
     /// remains continuous near both ends, and stays symmetric under Swap A and B.
@@ -285,20 +246,9 @@ struct MixerTests {
         #expect(mix.usesExtendedStack && Fractal.reference.usesExtendedStack == false)
     }
 
-    /// A cut on one end only grows from nothing along its own axis: no morph needed.
-    @Test(.tags(.model)) func cutOnOneEndGrows() {
-        var a = Fractal.reference, b = Fractal.reference
-        a.shape.cutAxis = .y
-        b.shape.cutRadius = 0.8; b.shape.cutAxis = .x
-        let mix = Fractal.blend(a, b, 0.25)
-        #expect(mix.shapeMorph == nil)
-        #expect(mix.shape.cutRadius == 0.2 && mix.shape.cutAxis == .x)
-        #expect(BaseShape.blend(a.shape, b.shape, 0) == a.shape)
-    }
-
     /// Swap A and B keeps the mixed scene (`EverySettingTests.swappingTheEndsKeepsTheMixedScene`)
     /// also in the values that show nowhere just then, which that test's two scenes don't reach:
-    /// a fog, ground or glow hidden at both ends, and the cut axis of two shapes without a cut.
+    /// a fog or ground hidden at both ends.
     /// They used to stay A's, so Swap, then Show fog, gave a different fog than before the Swap,
     /// and a fog hugging a hidden ground (it reads the ground's height) held A's height until the
     /// mix reached B, then jumped.
@@ -313,25 +263,6 @@ struct MixerTests {
         groundA.height = -1; groundB.height = 1
         let ground = Ground.blend(groundA, groundB, 0.25), groundSwapped = Ground.blend(groundB, groundA, 0.75)
         #expect(ground.isShown == false && abs(ground.height + 0.5) < 1e-12 && abs(groundSwapped.height + 0.5) < 1e-12)
-
-        var glowA = Glow(), glowB = Glow()
-        glowA.isShown = false; glowB.isShown = false
-        glowA.strength = 0; glowB.strength = 1
-        let glow = Glow.blend(glowA, glowB, 0.25), glowSwapped = Glow.blend(glowB, glowA, 0.75)
-        #expect(glow.isShown == false && abs(glow.strength - 0.25) < 1e-12 && abs(glowSwapped.strength - 0.25) < 1e-12)
-
-        var shapeA = BaseShape(), shapeB = BaseShape()
-        shapeA.cutAxis = .y; shapeB.cutAxis = .x
-        #expect(BaseShape.blend(shapeA, shapeB, 0.25).cutAxis == BaseShape.blend(shapeB, shapeA, 0.75).cutAxis)
-        #expect(BaseShape.blend(shapeA, shapeB, 0.75).cutAxis == BaseShape.blend(shapeB, shapeA, 0.25).cutAxis)
-        #expect(BaseShape.blend(shapeA, shapeB, 0) == shapeA && BaseShape.blend(shapeA, shapeB, 1) == shapeB)
-    }
-
-    @Test(.tags(.model)) func differentCutAxesMorph() {
-        var a = Fractal.reference, b = Fractal.reference
-        a.shape.cutRadius = 0.5; a.shape.cutAxis = .y
-        b.shape.cutRadius = 0.5; b.shape.cutAxis = .z
-        #expect(Fractal.blend(a, b, 0.5).shapeMorph == ShapeMorph(shape: b.shape, amount: 0.5))
     }
 
     /// An end that already morphs (Keep Mix mid-morph) towards a shape it contains: still smooth.
@@ -425,7 +356,7 @@ struct MixerTests {
         let mixer = try SceneFile.contents(from: Data(json.utf8)).mixer
         #expect(mixer.amount == 1)
         #expect(mixer.b?.fractal.scale == Fractal.scaleRange.upperBound)
-        #expect(mixer.b?.material == Material.forOlderFiles && mixer.b?.lighting == Lighting.forOlderFiles)
+        #expect(mixer.b?.material == Material() && mixer.b?.lighting == Lighting())
     }
 
     @Test(.tags(.model)) func damagedMixerKeepsTheScene() throws {

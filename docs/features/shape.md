@@ -102,21 +102,19 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   - **Twist** (bar −90°…90°/unit, typed ±360°) and **Bend** (bar −45°…45°/unit, typed ±180°) around
     a selectable **Warp axis** (`X`, `Y`, `Z`, shown once either is non-zero): spirals or curves
     the shape smoothly from `0` with no pop during Mixer or Timeline blends.
-  - **Repeat** (`Off` / `Mirror` / `Tile`): repeats space infinitely along any combination of
+  - **Repeat** (`Off` / `Mirror`): repeats space infinitely along any combination of
     **Axes** (`X`, `Y`, `Z`, defaulting to `X` and `Z` for an instant horizontal landscape) with
     per-axis **Spacing x, y, z** (bar 1…10, typed 0.5…40, default `(4, 4, 4)`) and a **Max distance**
     horizon cutoff (logarithmic bar 10…200, typed 5…1000, default `60`, also shown when Sphere
     inversion is on). **Mirror** uses a seamless triangle-wave fold so adjacent cells meet
-    continuously even when overlapping; **Tile** uses periodic modulo for identical non-mirrored
-    copies (cleanest when spaced apart). Pair with Fog for a smooth horizon; **Frame Shape**,
+    continuously even when overlapping. Pair with Fog for a smooth horizon; **Frame Shape**,
     **Get Out**, and **Touch Shape** measure the central tile so they never back off to the horizon.
 
   | Off-center Sphere Inversion (`R = 1.5`) | Global Twist (`50°`) & Bend (`25°`) | Infinite Mirror XZ landscape + Fog |
   |---|---|---|
   | ![Default dodecahedron curled into a sweeping shell by off-center sphere inversion](../images/feature-shape-sphere-inversion.jpg) | ![Default dodecahedron spiraled and arched by global Twist and Bend](../images/feature-shape-twist-bend.jpg) | ![Seamless infinite mirrored dodecahedral landscape receding into mist](../images/feature-shape-mirror-tiling.jpg) |
 - **Base Shape:** Box, Bevelled box, Cylinder, Ring or Slab, with Size, Thickness (Cylinder and Slab; Tube for the
-  ring), Rounding (Bevel for the bevelled box; the ring has none) and a Cut radius that drills a cylinder through every
-  copy, along x, y or z (Cut along shows once the radius is above 0). At 12 iterations the base shape is far too small to see; set Iterations to 2
+  ring), and Rounding (Bevel for the bevelled box; the ring has none). At 12 iterations the base shape is far too small to see; set Iterations to 2
   to watch it.
 - **Pre-transform and Post-transform:** a rotation and a shift applied before or after the folds in
   every iteration. Small rotations twist the whole fractal; shifts change it completely.
@@ -177,8 +175,7 @@ corner's polyhedron. Icosahedral mirrors meet at 36°, so one pass through them 
 of directions; five passes reach all (the group's longest chain of mirrorings is 15). A pass that
 mirrors nothing stops the loop early.
 
-**Base shapes** have their own distance functions (rounded box, bevelled box, cylinder, ring, slab;
-the cut is a `max` with a cylinder).
+**Base shapes** have their own distance functions (rounded box, bevelled box, cylinder, ring, slab).
 
 **Cutout** runs once after `iterate()` in fractal space (`applyCutout()` in `DistanceEstimate.h`),
 intersecting the finished fractal distance with either a flat half-space (`max(d, dot(p, n) − offset)`)
@@ -207,9 +204,7 @@ follow the warped structure, while post-iteration `applyCutout()` still operates
 fractal point):
 
 1. **Infinite spatial repetition** (`Mirror` triangle-wave fold onto `[−s/2, +s/2]`, exact identity on
-   the central cell and 1-Lipschitz at any spacing; or `Tile` periodic modulo onto `[−s/2, +s/2)`,
-   with `maxSafeStep()` / `placedStepLength()` clamping march steps at active cell seams so
-   asymmetric tiled fractals never jump across a cell boundary through an adjacent tile's surface),
+   the central cell and 1-Lipschitz at any spacing),
 2. **Global Twist & Bend** (2D rotations driven by the primary axis: both C∞ smooth everywhere and
    norm-preserving, with conservative local Jacobian stretch bound `((aₜ + √(4 + aₜ²))/2) · (1 + |k_b|·r)`
    where `aₜ = |kₜ|·r`, dividing the returned distance so marching stays overshoot-free),
@@ -220,14 +215,11 @@ fractal point):
 
 When infinite repetition is active, or when sphere inversion's center sits within `B + 0.05` (or its
 inverted bound exceeds `maxMarchDistance`), `isUnbounded()` tells `Marcher.h`'s `intersectBounds()`
-to march from `0` to `placement.size · maxMarchDistance` while `boundingRadius()` keeps the finite
-single-cell radius `B` for Glow scaling. In `Tile` mode a ray is first clipped to where the copies
-can reach (`clipToCopies()`): a slab when two axes repeat, a cylinder when one does. A tiled ray that
-runs out of steps in open air counts as a miss.
+to march from `0` to `placement.size · maxMarchDistance`.
 
 **Mixer and timeline.** Both blend the shape setting by setting (fold passes take the larger end's,
 and Mid-fold is on if either end has it). When the two ends have different
-base shapes (another kind, or cuts along different axes when both ends have a cut), the distance is the weighted average
+base shape kinds, the distance is the weighted average
 (1 − t)·d₁ + t·d₂, which melts one shape into the other. Keep Mix part-way keeps that in-between
 shape (a **morph**, shown as "Morphing N % towards …"); it is saved with the scene, and choosing
 another Shape or the Base Shape section's Reset ends it; the Fractal section's Reset leaves it.
@@ -259,7 +251,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 
 - Model: `Foldscape/Model/Fractal.swift` (the settings and their ranges), `FoldPlane.swift`,
   `Symmetry.swift` (the planes and centers of the 12 menu entries), `IterationSchedule.swift` (two-stage
-  hybrid KIFS detail recipe), `SpaceWarp.swift` (off-center sphere inversion, Twist & Bend, Mirror/Tile
+  hybrid KIFS detail recipe), `SpaceWarp.swift` (off-center sphere inversion, Twist & Bend, Mirror
   repetition), `BaseShape.swift`, `Cutout.swift`,
   `Slice4D.swift`, `FractalTransform.swift`, `ShapeMorph.swift`; blending in `Blend.swift`.
 - Renderer: `FractalUniforms+Fractal.swift` (rotations built as matrices on the CPU, one per
@@ -267,11 +259,9 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   framing for unbounded scenes); the pipelines in `Renderer.swift`.
 - Shader: `Foldscape/Shaders/DistanceEstimate.h`: `iterate()`, `iterate4D()`, `foldThroughPlanes()`,
   `foldThroughPlaneRange()`, `foldThroughDetailPlanes()`, `mengerFoldZ()`, `applyRepeat()`,
-  `formulaNeedsStepClamp()`, `maxSafeStep()`,
   `applyTwistBend()`, `twistBendStretch()`, `isUnbounded()`,
   `baseShapeDistance()`, `extrude4D()`, `applyCutout()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
-  the formula (`Placement.h`'s `placedStepLength()` forwards `maxSafeStep()` in fractal space so
-  `Marcher.h` stays formula-agnostic).
+  the formula.
 - Interface: `Foldscape/UI/Inspector+Fractal.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`,
   `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`, `Inspector+HybridSchedule.swift`,
   `Inspector+SpaceWarp.swift`, `Inspector+BoxAndSphereFolds.swift`, `Inspector+Transforms.swift`.
@@ -306,15 +296,6 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   Unfold loop, but a preset whose camera starts inside an interior hollow (such as `Bioluminescent
   Cavern`) can have the unfolding wall sweep across the camera at intermediate angles (e.g. 90° and
   270°), showing the red inside-shape screen until you pull back with **Get Out** or **Frame Shape**.
-- **Overlapping cells in `Tile` (`mod`) repeat mode:** `maxSafeStep()` clamps march steps to active
-  cell seams so non-overlapping asymmetric tiles render cleanly without skipping adjacent cells, but
-  an asymmetric or rotated fractal that physically crosses its own cell wall (`spacing < 2 × boundingRadius`)
-  still clips flat at the cell seam; use **Mirror** (triangle-wave repeat) for seamless overlapping
-  landscapes and arches.
-- **Far copies in `Tile` mode:** a ray among the copies crosses at most one cell wall per step (256
-  steps for camera rays, 160 for bounce and shadow rays), so copies beyond that many walls can be
-  missing and show sky. With X, Y and Z all repeated, or the inversion center inside the shape's
-  bounding ball, there is no empty space to skip.
 - **Interior sphere inversion center:** placing Sphere inversion's **Center** inside the solid fractal itself
   inverts its exterior into the cavity around the center (turning distant space solid); move the
   camera inside the cavity or move the center outside the solid (the default `(0, −2, 0)` sits just
@@ -517,16 +498,16 @@ Not verified:
   full speed and keeps untouched scenes at full accuracy. Slider bars (`Inversion radius` 0.5…3.5 with
   default 1.5, `Inversion center` −3…3, `Twist` −90°…90°, `Bend` −45°…45°, `Repeat spacing` 1…10,
   `Max distance` 10…200 logarithmic) were chosen on `RangeSheets`.
-- **CPU-precomputed bounding ball and formula-agnostic `Tile` seam clamping** (step 61a).
+- **CPU-precomputed bounding ball** (step 61a; `Tile` mode and its cell-wall clamping pruned 2026-12-22).
   `FractalUniforms` carries `unwarpedBoundingRadius`, `boundingRadius`, and `isUnbounded` computed
   once per frame by `Fractal.swift`, deleting the ~135-line duplicated Metal calculation in
   `DistanceEstimate.h` (eliminating per-DE-call bound loops under Space Warp sphere inversion /
-  Twist & Bend and eliminating any CPU/GPU edge mismatch at tiny inversion radii). For
-  `SpaceWarpRepeatTile`, `DistanceEstimate.h` exposes `formulaNeedsStepClamp()` (compile-time
-  `hasSpaceWarp`, zero overhead when Space Warp is off) and `maxSafeStep()` (forwarded through
-  `Placement.h`'s `placedStepLength()`), clamping steps to active cell boundaries plus a tiny
-  float-safe crossing epsilon and scaling `glowAlong()` by the actual `stepLength` while keeping
-  `Marcher.h` completely formula-agnostic (`SafeDistanceTests.tiledAsymmetricFractalsNeverSkipAcrossCellSeams`).
+  Twist & Bend and eliminating any CPU/GPU edge mismatch at tiny inversion radii). Removing `Tile`
+  repeat mode in favor of seamless 1-Lipschitz `Mirror` repeat also dropped all cell-wall step
+  clamping and open-air clipping from `DistanceEstimate.h`, `Placement.h`, and `Marcher.h`.
+- **BaseShape cylinder cut (`cutRadius` / `cutAxis`) removed (2026-12-22).** Post-iteration
+  `Cutout` (Slice and Sphere) handles cutting cleanly at the whole-fractal level without extra
+  base-shape morph combinations.
 - **Tests worked out on the first default shape keep it.** The default became the Fractal
   Dodecahedron's shape in step 17b; tests whose numbers come from the old one (six planes, scale 2,
   camera distance 2.3) start from `Fractal.reference`, `OrbitCamera.reference` and

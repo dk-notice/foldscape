@@ -2,7 +2,7 @@
 //
 // Everything else (marcher, normals, shading) only asks "how far is the nearest surface
 // from this point?", "how big a ball around the origin holds the whole shape?" and, for
-// colour, "what should colour this point?" (colourSources(): trap banding, palette weights and the gradient's orbit value).
+// colour, "what should colour this point?" (colourSources(): orbit, cavity, and crease drivers).
 
 #ifndef DistanceEstimate_h
 #define DistanceEstimate_h
@@ -118,25 +118,18 @@ static inline float ringDistance(float3 p, float a, float h)
     return length(float2(length(p.xz) - a, p.y)) - h;
 }
 
-// The folded point measured against the base shape, then the cut: a solid minus a cylinder
-// is max(solid, −cylinder), again never more than the true distance. Only used with the
-// extendedStack constant on (the switch alone cost the default scene 6%).
+// The folded point measured against the base shape. Only used with the extendedStack constant on
+// (the switch alone cost the default scene 6%).
 static inline float baseShapeDistance(float3 p, constant BaseShapeUniforms& shape)
 {
     const float a = shape.size, h = shape.thickness, r = shape.rounding;
-    float d;
     switch (shape.kind) {
-        case BaseShapeBox:         d = roundedBoxDistance(p, float3(a), r); break;
-        case BaseShapeBevelledBox: d = bevelledBoxDistance(p, a, r); break;
-        case BaseShapeCylinder:    d = cylinderDistance(p, a, h, r); break;
-        case BaseShapeRing:        d = ringDistance(p, a, h); break;
-        case BaseShapeSlab:        d = roundedBoxDistance(p, float3(a, h, a), r); break;
+        case BaseShapeBox:         return roundedBoxDistance(p, float3(a), r);
+        case BaseShapeBevelledBox: return bevelledBoxDistance(p, a, r);
+        case BaseShapeCylinder:    return cylinderDistance(p, a, h, r);
+        case BaseShapeRing:        return ringDistance(p, a, h);
+        case BaseShapeSlab:        return roundedBoxDistance(p, float3(a, h, a), r);
     }
-    if (shape.cutRadius > 0.0) {
-        const float2 across = shape.cutAxis == 0 ? p.yz : (shape.cutAxis == 1 ? p.zx : p.xy);
-        d = max(d, shape.cutRadius - length(across));
-    }
-    return d;
 }
 
 // Mirror p to the side the plane's unit normal n faces, across dot(p, n) = offset.
@@ -210,22 +203,16 @@ static inline float mengerFoldZ(float z, float scale, float cz, float offset, fl
 constant float sphereFoldStepShare = 0.9;
 
 // What the formula records about a point while iterating, for colour.
-//   trap         the smallest |p|² the point reached (the orbit trap)
-//   reflections  per fold plane: the weighted count of iterations in which that plane
-//                actually mirrored the point (it was on the plane's back side). Iteration i
-//                counts falloff^i, so falloff < 1 favours the first, biggest folds.
-//   orbit        the average of |p| over the iterations, iteration i weighted orbitFalloff^i
-//                (step 13b). Unlike the trap (a minimum, which sits on one value over whole
-//                surfaces) it changes smoothly everywhere, at every scale of the shape.
-//   crease       smallest iteration-weighted distance from p to any symmetry fold plane after
-//                folding (step 50): 0 right on a symmetry seam, positive on open facets.
+//   trap    the smallest |p|² the point reached (the orbit trap, driving Cavity)
+//   orbit   the average of |p| over the iterations, iteration i weighted orbitFalloff^i
+//           (step 13b). Unlike the trap (a minimum, which sits on one value over whole
+//           surfaces) it changes smoothly everywhere, at every scale of the shape.
+//   crease  smallest iteration-weighted distance from p to any symmetry fold plane after
+//           folding (step 50): 0 right on a symmetry seam, positive on open facets.
 struct FoldHistory {
     float trap;
     float orbit;
     float crease;
-    float planeTrap;
-    uint trapIteration;
-    float reflections[MaxFoldPlanes];
 };
 
 // How much each iteration counts in the orbit average relative to the one before. ½ lets the
@@ -235,8 +222,7 @@ constant float orbitFalloff = 0.5;
 
 // One pass through the planes, in order. True if any plane moved p (mirrored it, or smoothed it
 // inside |d| < foldSmoothness). When foldSmoothness == 0 this takes the exact original fold() path.
-static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal, float weight,
-                            thread FoldHistory& history)
+static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal)
 {
     bool moved = false;
     if (smoothFolds) {
@@ -245,9 +231,6 @@ static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal,
             for (uint j = 0; j < foldPlaneCount; j++) {
                 const float4 plane = fractal.planes[j];
                 const float d = dot(p, plane.xyz) - plane.w;
-                if (d < 0.0) {
-                    history.reflections[j] += weight;
-                }
                 if (d < smoothness) {
                     p = smoothFold(p, plane.xyz, d, smoothness);
                     moved = true;
@@ -259,7 +242,6 @@ static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal,
     for (uint j = 0; j < foldPlaneCount; j++) {
         const float4 plane = fractal.planes[j];
         if (dot(p, plane.xyz) - plane.w < 0.0) {
-            history.reflections[j] += weight;
             moved = true;
         }
         p = fold(p, plane.xyz, plane.w);
@@ -272,20 +254,18 @@ static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal,
 // planes this sorts p into one wedge of the symmetry (docs/math.md, "Symmetry"): one pass
 // does it for the octahedral and tetrahedral lists, icosahedral needs up to 5.
 // Stopping early made 5 icosahedral passes about 20% faster than always running 5.
-static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms& fractal, float weight,
-                                     thread FoldHistory& history)
+static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms& fractal)
 {
-    const bool mirrored = foldOnce(p, fractal, weight, history);
+    const bool mirrored = foldOnce(p, fractal);
     if (!foldsRepeat || !mirrored) return;
     for (uint pass = 1; pass < MaxFoldPasses; pass++) {
-        if (pass >= fractal.foldPasses || !foldOnce(p, fractal, weight, history)) break;
+        if (pass >= fractal.foldPasses || !foldOnce(p, fractal)) break;
     }
 }
 
 // One pass through a contiguous subset `start ..< end` of the main mirror planes, used when
 // interleaved mid-fold transforms split the plane list (`midFoldSplit > 0`, step 59).
-static inline bool foldRangeOnce(thread float3& p, constant FractalUniforms& fractal, uint start, uint end,
-                                 float weight, thread FoldHistory& history)
+static inline bool foldRangeOnce(thread float3& p, constant FractalUniforms& fractal, uint start, uint end)
 {
     bool moved = false;
     if (smoothFolds) {
@@ -294,9 +274,6 @@ static inline bool foldRangeOnce(thread float3& p, constant FractalUniforms& fra
             for (uint j = start; j < end; j++) {
                 const float4 plane = fractal.planes[j];
                 const float d = dot(p, plane.xyz) - plane.w;
-                if (d < 0.0) {
-                    history.reflections[j] += weight;
-                }
                 if (d < smoothness) {
                     p = smoothFold(p, plane.xyz, d, smoothness);
                     moved = true;
@@ -308,7 +285,6 @@ static inline bool foldRangeOnce(thread float3& p, constant FractalUniforms& fra
     for (uint j = start; j < end; j++) {
         const float4 plane = fractal.planes[j];
         if (dot(p, plane.xyz) - plane.w < 0.0) {
-            history.reflections[j] += weight;
             moved = true;
         }
         p = fold(p, plane.xyz, plane.w);
@@ -316,20 +292,17 @@ static inline bool foldRangeOnce(thread float3& p, constant FractalUniforms& fra
     return moved;
 }
 
-static inline void foldThroughPlaneRange(thread float3& p, constant FractalUniforms& fractal, uint start, uint end,
-                                         float weight, thread FoldHistory& history)
+static inline void foldThroughPlaneRange(thread float3& p, constant FractalUniforms& fractal, uint start, uint end)
 {
-    const bool mirrored = foldRangeOnce(p, fractal, start, end, weight, history);
+    const bool mirrored = foldRangeOnce(p, fractal, start, end);
     if (!foldsRepeat || !mirrored) return;
     for (uint pass = 1; pass < MaxFoldPasses; pass++) {
-        if (pass >= fractal.foldPasses || !foldRangeOnce(p, fractal, start, end, weight, history)) break;
+        if (pass >= fractal.foldPasses || !foldRangeOnce(p, fractal, start, end)) break;
     }
 }
 
 // One pass through the hybrid schedule's detail symmetry planes (`schedulePlanes[0..<count]`, step 59).
-// Reflection weights wrap modulo `foldPlaneCount` so every detail plane feeds an active palette slot.
-static inline bool foldDetailOnce(thread float3& p, constant FractalUniforms& fractal, float weight,
-                                  thread FoldHistory& history)
+static inline bool foldDetailOnce(thread float3& p, constant FractalUniforms& fractal)
 {
     const uint count = min(fractal.schedulePlaneCount, uint(MaxFoldPlanes));
     bool moved = false;
@@ -339,9 +312,6 @@ static inline bool foldDetailOnce(thread float3& p, constant FractalUniforms& fr
             for (uint j = 0; j < count; j++) {
                 const float4 plane = fractal.schedulePlanes[j];
                 const float d = dot(p, plane.xyz) - plane.w;
-                if (d < 0.0 && foldPlaneCount > 0) {
-                    history.reflections[j % foldPlaneCount] += weight;
-                }
                 if (d < smoothness) {
                     p = smoothFold(p, plane.xyz, d, smoothness);
                     moved = true;
@@ -353,7 +323,6 @@ static inline bool foldDetailOnce(thread float3& p, constant FractalUniforms& fr
     for (uint j = 0; j < count; j++) {
         const float4 plane = fractal.schedulePlanes[j];
         if (dot(p, plane.xyz) - plane.w < 0.0) {
-            if (foldPlaneCount > 0) history.reflections[j % foldPlaneCount] += weight;
             moved = true;
         }
         p = fold(p, plane.xyz, plane.w);
@@ -361,13 +330,12 @@ static inline bool foldDetailOnce(thread float3& p, constant FractalUniforms& fr
     return moved;
 }
 
-static inline void foldThroughDetailPlanes(thread float3& p, constant FractalUniforms& fractal, float weight,
-                                           thread FoldHistory& history)
+static inline void foldThroughDetailPlanes(thread float3& p, constant FractalUniforms& fractal)
 {
-    const bool mirrored = foldDetailOnce(p, fractal, weight, history);
+    const bool mirrored = foldDetailOnce(p, fractal);
     if (!mirrored || fractal.scheduleFoldPasses <= 1) return;
     for (uint pass = 1; pass < MaxFoldPasses; pass++) {
-        if (pass >= fractal.scheduleFoldPasses || !foldDetailOnce(p, fractal, weight, history)) break;
+        if (pass >= fractal.scheduleFoldPasses || !foldDetailOnce(p, fractal)) break;
     }
 }
 
@@ -417,21 +385,16 @@ static inline void updateDetailCrease(float3 p, constant FractalUniforms& fracta
 // must be mirrored in both loops (kept separate rather than merged because a uniform 4D branch
 // inside the loop cost 5.2–5.6% in step 55; don't merge without a timing run).
 template <bool trackCrease>
-static inline float iterate(float3 p, constant FractalUniforms& fractal, float falloff,
-                            thread FoldHistory& history)
+static inline float iterate(float3 p, constant FractalUniforms& fractal, thread FoldHistory& history)
 {
     const float scale = fractal.scale;
 
     float stretch = 1.0;
-    float weight = 1.0;
     float orbitWeight = 1.0, orbitWeights = 0.0;
     float creaseWeight = 1.0;
     history.trap = 1e9;
     history.orbit = 0.0;
     history.crease = 1e9;
-    history.planeTrap = 1e9;
-    history.trapIteration = 0u;
-    for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
     const uint iterCount = min(fractal.iterations, uint(MaxIterations));
     for (uint i = 0; i < iterCount; i++) {
         const bool useDetail = hasSchedule && fractal.scheduleEnabled != 0 && i >= fractal.scheduleStart;
@@ -440,21 +403,21 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
         // the compiler load it once (reading one per iteration cost 5%).
         p = fractal.preRotations[extendedStack ? i : 0] * p + fractal.preShift;
         if (useDetailPlanes) {
-            foldThroughDetailPlanes(p, fractal, weight, history);
+            foldThroughDetailPlanes(p, fractal);
             if (trackCrease) updateDetailCrease(p, fractal, creaseWeight, history);
         } else if (hasSchedule && extendedStack && fractal.foldsTwice != 0 && fractal.midFoldSplit > 0) {
             const uint split = min(fractal.midFoldSplit, foldPlaneCount);
-            foldThroughPlaneRange(p, fractal, 0, split, weight, history);
+            foldThroughPlaneRange(p, fractal, 0, split);
             if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, split, creaseWeight, history);
             p = applyMidFoldTransform(p, fractal);
-            foldThroughPlaneRange(p, fractal, split, foldPlaneCount, weight, history);
+            foldThroughPlaneRange(p, fractal, split, foldPlaneCount);
             if (trackCrease) updatePlaneCreaseRange(p, fractal, split, foldPlaneCount, creaseWeight, history);
         } else {
-            foldThroughPlanes(p, fractal, weight, history);
+            foldThroughPlanes(p, fractal);
             if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
             if (extendedStack && fractal.foldsTwice != 0) {
                 p = applyMidFoldTransform(p, fractal);
-                foldThroughPlanes(p, fractal, weight, history);
+                foldThroughPlanes(p, fractal);
                 if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
             }
         }
@@ -471,13 +434,8 @@ static inline float iterate(float3 p, constant FractalUniforms& fractal, float f
                               smoothFolds ? fractal.foldSmoothness : 0.0);
         }
         stretch *= iterScale;
-        weight *= falloff;
         const float r2 = dot(p, p);
-        if (r2 < history.trap) {
-            history.trap = r2;
-            history.trapIteration = i;
-        }
-        history.planeTrap = min(history.planeTrap, min(abs(p.x), min(abs(p.y), abs(p.z))));
+        history.trap = min(history.trap, r2);
         history.orbit += orbitWeight * length(p);
         orbitWeights += orbitWeight;
         orbitWeight *= orbitFalloff;
@@ -525,8 +483,7 @@ static inline float extrude4D(float d3, float w, float halfExtent)
 // never overshoots (|∇d| <= 1).
 // Keep in step with iterate() above (kept separate for shader speed; see comment on iterate()).
 template <bool trackCrease>
-static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, float falloff,
-                              thread FoldHistory& history)
+static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, thread FoldHistory& history)
 {
     const float scale = fractal.scale;
     const float4 start4 = fractal.sliceRotation4D * float4(p3, fractal.sliceParams4D.x);
@@ -539,15 +496,11 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
     const bool hasFoldRot = (sinA != 0.0 || cosA != 1.0);
 
     float stretch = 1.0;
-    float weight = 1.0;
     float orbitWeight = 1.0, orbitWeights = 0.0;
     float creaseWeight = 1.0;
     history.trap = 1e9;
     history.orbit = 0.0;
     history.crease = 1e9;
-    history.planeTrap = 1e9;
-    history.trapIteration = 0u;
-    for (uint j = 0; j < MaxFoldPlanes; j++) history.reflections[j] = 0.0;
     const uint iterCount = min(fractal.iterations, uint(MaxIterations));
     for (uint i = 0; i < iterCount; i++) {
         const bool useDetail = hasSchedule && fractal.scheduleEnabled != 0 && i >= fractal.scheduleStart;
@@ -555,16 +508,16 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
         const bool useSplitMidFold = hasSchedule && !useDetailPlanes && extendedStack && fractal.foldsTwice != 0 && fractal.midFoldSplit > 0;
         p = fractal.preRotations[extendedStack ? i : 0] * p + fractal.preShift;
         if (useDetailPlanes) {
-            foldThroughDetailPlanes(p, fractal, weight, history);
+            foldThroughDetailPlanes(p, fractal);
         } else if (useSplitMidFold) {
             const uint split = min(fractal.midFoldSplit, foldPlaneCount);
-            foldThroughPlaneRange(p, fractal, 0, split, weight, history);
+            foldThroughPlaneRange(p, fractal, 0, split);
             if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, split, creaseWeight, history);
             p = applyMidFoldTransform(p, fractal);
-            foldThroughPlaneRange(p, fractal, split, foldPlaneCount, weight, history);
+            foldThroughPlaneRange(p, fractal, split, foldPlaneCount);
             if (trackCrease) updatePlaneCreaseRange(p, fractal, split, foldPlaneCount, creaseWeight, history);
         } else {
-            foldThroughPlanes(p, fractal, weight, history);
+            foldThroughPlanes(p, fractal);
         }
         if (hasFoldRot) {
             const float pu = dot(p, u);
@@ -575,9 +528,9 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
         }
         // Unconditional so smooth folds (which aren't idempotent) never jump at foldAngle = 0°/360°.
         if (useDetailPlanes) {
-            foldThroughDetailPlanes(p, fractal, weight, history);
+            foldThroughDetailPlanes(p, fractal);
         } else {
-            foldThroughPlanes(p, fractal, weight, history);
+            foldThroughPlanes(p, fractal);
         }
         if (smoothFolds && fractal.foldSmoothness > 0.0) {
             const float smoothness = fractal.foldSmoothness;
@@ -602,14 +555,14 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
         }
         // Unconditional so smooth folds never jump across d4 = smoothness (nor under-passed hard folds across diff = 0).
         if (useDetailPlanes) {
-            foldThroughDetailPlanes(p, fractal, weight, history);
+            foldThroughDetailPlanes(p, fractal);
             if (trackCrease) updateDetailCrease(p, fractal, creaseWeight, history);
         } else {
-            foldThroughPlanes(p, fractal, weight, history);
+            foldThroughPlanes(p, fractal);
             if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
             if (extendedStack && fractal.foldsTwice != 0 && (!hasSchedule || fractal.midFoldSplit == 0)) {
                 p = applyMidFoldTransform(p, fractal);
-                foldThroughPlanes(p, fractal, weight, history);
+                foldThroughPlanes(p, fractal);
                 if (trackCrease) updatePlaneCreaseRange(p, fractal, 0, foldPlaneCount, creaseWeight, history);
             }
         }
@@ -641,13 +594,8 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
                               smoothFolds ? fractal.foldSmoothness : 0.0);
         }
         stretch *= iterScale;
-        weight *= falloff;
         const float r2 = dot(p, p) + w * w;
-        if (r2 < history.trap) {
-            history.trap = r2;
-            history.trapIteration = i;
-        }
-        history.planeTrap = min(history.planeTrap, min(abs(p.x), min(abs(p.y), abs(p.z))));
+        history.trap = min(history.trap, r2);
         history.orbit += orbitWeight * sqrt(r2);
         orbitWeights += orbitWeight;
         orbitWeight *= orbitFalloff;
@@ -690,121 +638,30 @@ static inline float applyCutout(float3 p, float d, constant FractalUniforms& fra
     return max(d, cutoutDistance(p, fractal));
 }
 
-// Pre-iteration infinite spatial repetition along one axis (step 60):
-// - Mirror: seamless triangle-wave fold onto [-s/2, +s/2] (exact identity on central cell,
-//   1-Lipschitz at any spacing even when cells overlap).
-// - Tile: periodic modulo onto [-s/2, +s/2) (identical non-mirrored copies).
-static inline float repeatCoordinate(float x, float spacing, SpaceWarpRepeatMode mode)
+// Pre-iteration infinite spatial mirroring along one axis (step 60): seamless triangle-wave fold
+// onto [-s/2, +s/2] (exact identity on central cell, 1-Lipschitz at any spacing even when cells overlap).
+static inline float repeatCoordinate(float x, float spacing)
 {
     const float s = max(spacing, 0.01);
-    if (mode == SpaceWarpRepeatMirror) {
-        const float u = (x + 0.5 * s) / (2.0 * s);
-        const float f = u - floor(u);
-        const float tri = 1.0 - abs(2.0 * f - 1.0);
-        return (tri - 0.5) * s;
-    }
-    return x - s * floor((x + 0.5 * s) / s);
+    const float u = (x + 0.5 * s) / (2.0 * s);
+    const float f = u - floor(u);
+    const float tri = 1.0 - abs(2.0 * f - 1.0);
+    return (tri - 0.5) * s;
 }
 
 static inline float3 applyRepeat(float3 p, constant FractalUniforms& fractal)
 {
     if (fractal.warpRepeatMode == SpaceWarpRepeatOff || fractal.warpRepeatAxes == 0) return p;
     if ((fractal.warpRepeatAxes & 1u) != 0) {
-        p.x = repeatCoordinate(p.x, fractal.warpRepeatSpacing.x, fractal.warpRepeatMode);
+        p.x = repeatCoordinate(p.x, fractal.warpRepeatSpacing.x);
     }
     if ((fractal.warpRepeatAxes & 2u) != 0) {
-        p.y = repeatCoordinate(p.y, fractal.warpRepeatSpacing.y, fractal.warpRepeatMode);
+        p.y = repeatCoordinate(p.y, fractal.warpRepeatSpacing.y);
     }
     if ((fractal.warpRepeatAxes & 4u) != 0) {
-        p.z = repeatCoordinate(p.z, fractal.warpRepeatSpacing.z, fractal.warpRepeatMode);
+        p.z = repeatCoordinate(p.z, fractal.warpRepeatSpacing.z);
     }
     return p;
-}
-
-// Compile-time check so non-SpaceWarp pipelines skip step clamping with zero overhead.
-static inline bool formulaNeedsStepClamp()
-{
-    return hasSpaceWarp;
-}
-
-// Maximum safe step length along one tiled axis `(px, dx)` with cell spacing `s`.
-// Steps stop at the active cell boundary plus a small float-safe crossing margin (~4 ULPs) so
-// rays enter the adjacent cell immediately without stalling on float32 rounding at grazing angles
-// and without jumping blindly into the new cell at large spacings.
-static inline float tileAxisLimit(float px, float dx, float s)
-{
-    const float adx = abs(dx);
-    if (adx <= 1e-7) return 1e30;
-    const float local = px - s * floor((px + 0.5 * s) / s);
-    const float toWall = max(dx > 0.0 ? (0.5 * s - local) : (0.5 * s + local), 0.0);
-    const float epsX = max(5e-7 * (1.0 + abs(px) + 0.5 * s), 1e-5);
-    return (toWall + epsX) / adx;
-}
-
-// Maximum safe step length along fractal-space ray `(p, dir)` (unit `dir` in fractal space).
-// Returns `1e30` unless `SpaceWarpRepeatTile` is active, where periodic modulo has a jump
-// discontinuity across cell seams: clamping any step that would cross a cell boundary ensures
-// asymmetric tiled fractals never march straight through an adjacent cell's surface.
-static inline float maxSafeStep(float3 p, float3 dir, constant FractalUniforms& fractal)
-{
-    if (!hasSpaceWarp || fractal.warpRepeatMode != SpaceWarpRepeatTile || fractal.warpRepeatAxes == 0) {
-        return 1e30;
-    }
-    float limit = 1e30;
-    const float3 spacing = max(fractal.warpRepeatSpacing, float3(0.01));
-    if ((fractal.warpRepeatAxes & 1u) != 0) limit = min(limit, tileAxisLimit(p.x, dir.x, spacing.x));
-    if ((fractal.warpRepeatAxes & 2u) != 0) limit = min(limit, tileAxisLimit(p.y, dir.y, spacing.y));
-    if ((fractal.warpRepeatAxes & 4u) != 0) limit = min(limit, tileAxisLimit(p.z, dir.z, spacing.z));
-    return limit;
-}
-
-// True in Tile mode, where a ray needs a step for every cell wall it crosses (maxSafeStep), so one
-// can run out of steps in open air. Compiles to false in pipelines without a Space Warp.
-static inline bool stepsStopAtCellWalls(constant FractalUniforms& fractal)
-{
-    return hasSpaceWarp && fractal.warpRepeatMode == SpaceWarpRepeatTile && fractal.warpRepeatAxes != 0;
-}
-
-// How far from its cell's centre a repeated copy can reach; 1e30 when nothing bounds it. Twist and
-// Bend keep |p|. An inversion about c takes the ball of radius b around the origin to points within
-// R² / (|c| − b) of c, as long as c is outside that ball (as in Fractal.isUnbounded, Swift).
-static inline float copyReach(constant FractalUniforms& fractal)
-{
-    const float b = unwarpedBoundingRadius(fractal);
-    if (fractal.warpInversionEnabled == 0) return b;
-    const float c = length(fractal.warpInversionSphere.xyz);
-    if (c <= b + 0.05) return 1e30;
-    const float invR = max(fractal.warpInversionSphere.w, 1e-4);
-    return c + invR * invR / (c - b);
-}
-
-// Tile mode: narrows [tEnter, tExit] along the fractal-space ray `(p, dir)` (unit `dir`) to the part
-// where copies can be, and returns false if there is none. Copies fill the repeated axes but reach
-// only copyReach() along the others: a slab when two axes repeat, a cylinder when one does. Outside
-// it the ray would otherwise stop at every cell wall with nothing near, and spend all its steps on
-// open sky. Both solids are |p + t·dir| ≤ reach over the unrepeated axes alone. `margin` widens it.
-static inline bool clipToCopies(float3 p, float3 dir, constant FractalUniforms& fractal, float margin,
-                                thread float& tEnter, thread float& tExit)
-{
-    if (!stepsStopAtCellWalls(fractal)) return true;
-    const uint axes = fractal.warpRepeatAxes;
-    const float3 unrepeated = float3((axes & 1u) == 0 ? 1.0 : 0.0, (axes & 2u) == 0 ? 1.0 : 0.0,
-                                     (axes & 4u) == 0 ? 1.0 : 0.0);
-    float reach = copyReach(fractal);
-    if (reach > 1e9 || (axes & 7u) == 7u) return true;
-    reach = reach * 1.001 + 1e-4 + margin;  // a little over, so rounding never clips a surface
-    p *= unrepeated;
-    dir *= unrepeated;
-    const float speed2 = dot(dir, dir);
-    if (speed2 < 1e-14) return dot(p, p) <= reach * reach;  // along the slab: in it all the way, or never
-    const float tClosest = -dot(p, dir) / speed2;
-    const float3 closest = p + tClosest * dir;
-    const float half2 = reach * reach - dot(closest, closest);
-    if (half2 <= 0.0) return false;
-    const float halfChord = sqrt(half2 / speed2);
-    tEnter = max(tEnter, tClosest - halfChord);
-    tExit = min(tExit, tClosest + halfChord);
-    return tEnter < tExit;
 }
 
 // Global Twist & Bend pre-fold warps (step 60): both are 2D rotations driven by the primary axis,
@@ -865,8 +722,8 @@ static inline float evaluateDistance(float3 p, constant FractalUniforms& fractal
 {
     FoldHistory unused;
     return (hasSlice4D && fractal.sliceParams4D.w != 0.0)
-        ? iterate4D<false>(p, fractal, 1.0, unused)
-        : iterate<false>(p, fractal, 1.0, unused);
+        ? iterate4D<false>(p, fractal, unused)
+        : iterate<false>(p, fractal, unused);
 }
 
 // How far the nearest fractal surface is from p, before any post-iteration Cutout.
@@ -946,28 +803,17 @@ static inline bool isCutoutFace(float3 p, constant FractalUniforms& fractal, flo
 }
 
 // What the shading needs to colour a point, in a form that doesn't depend on the formula:
-// a 0…1 value for the trap banding, how much of each palette colour to use (summing
-// to 1, or all 0 for none), and structural gradient drivers: orbit average, cavity-to-tip
-// (`cavity`), and crease / symmetry-seam proximity (`crease`). The path tracer mixes the
-// material's colours with these and never learns what a fold plane is.
+// structural gradient drivers — orbit average (`orbit`), cavity-to-tip (`cavity`), and crease /
+// symmetry-seam proximity (`crease`). The path tracer mixes the material's gradient with these
+// and never learns what a fold plane is.
 struct ColourSources {
-    float trap;
     float orbit;
     float cavity;
     float crease;
-    float planeTrap;
-    float iteration;
-    float weights[MaxPaletteColours];
 };
 
-static_assert(MaxFoldPlanes <= MaxPaletteColours, "one palette colour per fold plane");
-
-// The palette weight goes all to the plane that mirrored the point most (by weighted count) when
-// `foldBlend == 0`, so each surface patch takes one plane's colour and the patches have crisp
-// edges. Above 0, competing planes near the winner blend smoothly without weak planes muddying
-// the colour.
 static inline ColourSources colourSources(float3 p, constant FractalUniforms& fractal,
-                                          float falloff, float foldBlend = 0.0, bool trackCrease = true)
+                                          bool trackCrease = true)
 {
     float3 q = p;
     // Keep in step with distanceEstimateCore(): the same warps in the same order (ColourSourcesTests).
@@ -985,47 +831,17 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
     }
     FoldHistory history;
     if (hasSlice4D && fractal.sliceParams4D.w != 0.0) {
-        if (trackCrease) iterate4D<true>(q, fractal, falloff, history);
-        else iterate4D<false>(q, fractal, falloff, history);
+        if (trackCrease) iterate4D<true>(q, fractal, history);
+        else iterate4D<false>(q, fractal, history);
     } else {
-        if (trackCrease) iterate<true>(q, fractal, falloff, history);
-        else iterate<false>(q, fractal, falloff, history);
+        if (trackCrease) iterate<true>(q, fractal, history);
+        else iterate<false>(q, fractal, history);
     }
 
-    const uint iterCount = min(fractal.iterations, uint(MaxIterations));
     ColourSources sources;
-    sources.trap = saturate(log(1.0 + history.trap) * 0.11);  // the reference's log scale
     sources.orbit = history.orbit;
     sources.cavity = log(1.0 + history.trap) * 0.85;
     sources.crease = (trackCrease && foldPlaneCount > 0) ? (1.0 - exp(-20.0 * history.crease)) : 0.0;
-    sources.planeTrap = 1.0 - exp(-min(14.0 * history.planeTrap, 60.0));
-    sources.iteration = iterCount > 1u ? float(history.trapIteration) / float(iterCount - 1u) : 0.0;
-    for (uint j = 0; j < MaxPaletteColours; j++) sources.weights[j] = 0.0;
-
-    int strongest = -1;  // stays −1 for a point no plane ever mirrored: no palette colour
-    float most = 0.0;
-    for (uint j = 0; j < foldPlaneCount; j++) {
-        if (history.reflections[j] > most) { most = history.reflections[j]; strongest = int(j); }
-    }
-    if (strongest >= 0) {
-        if (foldBlend <= 0.0) {
-            sources.weights[strongest] = 1.0;
-        } else {
-            const float spread = max(0.35 * foldBlend, 1e-5);
-            float sum = 0.0;
-            for (uint j = 0; j < foldPlaneCount; j++) {
-                if (history.reflections[j] > 0.0) {
-                    // Numerator <= 0 (exact 0 at strongest), preventing fast-math +inf / NaN for tiny foldBlend.
-                    float w = exp((history.reflections[j] - most) / (most * spread));
-                    sources.weights[j] = w;
-                    sum += w;
-                }
-            }
-            if (sum > 0.0) {
-                for (uint j = 0; j < foldPlaneCount; j++) sources.weights[j] /= sum;
-            }
-        }
-    }
     return sources;
 }
 

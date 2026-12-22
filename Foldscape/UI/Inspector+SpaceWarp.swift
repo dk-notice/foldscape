@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Pre-iteration space warps & infinite spatial mirroring/tiling (step 60): off-center sphere
-/// inversion (Möbius / stereographic curl), global twist & bend, and infinite Mirror or Tile
+/// Pre-iteration space warps & infinite spatial mirroring (step 60): off-center sphere
+/// inversion (Möbius / stereographic curl), global twist & bend, and infinite Mirror
 /// domain repetition along any combination of X, Y, Z.
 extension Inspector {
     var spaceWarpSection: some View {
@@ -52,7 +52,7 @@ extension Inspector {
                 .marked("fractal.warp.warpAxis")
             }
 
-            row("Repeat", help: "Repeats the fractal infinitely along the chosen axes. Mirror reflects alternate cells seamlessly even when overlapping; Tile repeats identical copies (cleanest when spaced apart).") {
+            row("Repeat", help: "Repeats the fractal infinitely along the chosen axes. Mirror reflects alternate cells seamlessly even when overlapping.") {
                 Picker("Repeat", selection: sceneValue(\.fractal.warp.repeatMode, actionName: "Change Spatial Repeat")) {
                     ForEach(SpaceWarp.RepeatMode.allCases, id: \.self) { Text($0.name).tag($0) }
                 }

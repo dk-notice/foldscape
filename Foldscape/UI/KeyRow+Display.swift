@@ -95,7 +95,7 @@ extension Track.Name {
         case .lights: "the sun and extra lights"
         case .sky: "the sky, halo, fog, bounces and ground"
         case .lens: "the lens"
-        case .post: "post, glow and grade"
+        case .post: "post and grade"
         }
     }
 }

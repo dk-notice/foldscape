@@ -325,11 +325,8 @@ struct CurveEditorTests {
         }
 
         // Reverse coverage: every user-editable numeric SettingName must have a CurveParameter.
-        // Values only a blend sets (fades, and which color a blended plane shows): nothing to plot.
-        let internalFades: Set<String> = ["fog.amount", "ground.amount", "material.cutFace.amount",
-                                          "material.roughnessDriver.amount", "material.metalDriver.amount",
-                                          "material.coatDriver.amount", "material.emissionDriver.amount",
-                                          "fractal.planes[#].colourSlot"]
+        // Values only a blend sets (fades): nothing to plot.
+        let internalFades: Set<String> = ["fog.amount", "ground.amount", "material.cutFace.amount"]
         for entry in SettingName.all where !internalFades.contains(entry.path) {
             let concretePath = entry.path.replacingOccurrences(of: "#", with: "0")
             switch entry.style {
@@ -346,24 +343,14 @@ struct CurveEditorTests {
             }
         }
 
-        // `available(in:live:)` exposes per-color emissions always and per-color finishes when active.
-        var liveWithFinishes = SceneModel()
-        liveWithFinishes.material.finishPerColour = false
-        let availableDefault = Set(CurveParameter.available(in: Timeline(), live: liveWithFinishes).map(\.id))
-        #expect(availableDefault.contains("material.gradientAmount"))
-        #expect(availableDefault.contains("material.planeEmissions[0]"))
+        // `available(in:live:)` exposes per-stop gradient emissions.
+        let availableDefault = Set(CurveParameter.available(in: Timeline(), live: SceneModel()).map(\.id))
         #expect(availableDefault.contains("material.gradientEmissions[0]"))
-        #expect(availableDefault.contains("material.gradientFinishes[0].roughness") == false)
-
-        liveWithFinishes.material.finishPerColour = true
-        let availablePerColor = Set(CurveParameter.available(in: Timeline(), live: liveWithFinishes).map(\.id))
-        #expect(availablePerColor.contains("material.planeFinishes[0].roughness"))
-        #expect(availablePerColor.contains("material.gradientFinishes[0].metal"))
 
         // Only parameters blended via `Blend.logScale` should plot logarithmically.
         let logIDs = Set(CurveParameter.standard.filter(\.isLogarithmic).map(\.id))
         #expect(logIDs == ["camera.distance", "placement.size", "fractal.warp.maxMarchDistance",
-                           "fog.distance", "ground.rippleSize", "post.glow.size"])
+                           "fog.distance", "ground.rippleSize"])
 
         // Non-finite inputs never crash or write NaN into SceneModel or formatters.
         var safeScene = SceneModel()

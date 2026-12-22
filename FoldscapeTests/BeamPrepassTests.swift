@@ -5,8 +5,8 @@ import Testing
 
 /// Guards the conservative coarse beam prepass (`beamPrepass` in `Shaders/Render.metal`):
 /// every coarse block's starting distance `tBeam` must stay strictly `<=` the un-beamed primary
-/// hit distance (zero overshoots), and scenes where a pinhole beam is unsafe (DOF, Glow, sphere
-/// fold, Space Warp `Tile`, debug views, tiny renders) must bypass it.
+/// hit distance (zero overshoots), and scenes where a pinhole beam is unsafe (DOF, sphere fold,
+/// debug views, tiny renders) must bypass it.
 @MainActor
 @Suite(.tags(.gpu))
 struct BeamPrepassTests {
@@ -22,18 +22,9 @@ struct BeamPrepassTests {
         dof.lens.aperture = 0.02
         #expect(!renderer.canUseBeamPrepass(scene: dof, debugView: .shaded, width: 256, height: 256))
 
-        var glow = plain
-        glow.post.glow.isShown = true
-        glow.post.glow.strength = 0.5
-        #expect(!renderer.canUseBeamPrepass(scene: glow, debugView: .shaded, width: 256, height: 256))
-
         var sphereFold = plain
         sphereFold.fractal.sphereFold = true
         #expect(!renderer.canUseBeamPrepass(scene: sphereFold, debugView: .shaded, width: 256, height: 256))
-
-        var tiled = plain
-        tiled.fractal.warp.repeatMode = .tile
-        #expect(!renderer.canUseBeamPrepass(scene: tiled, debugView: .shaded, width: 256, height: 256))
 
         var mirrored = plain
         mirrored.fractal.warp.repeatMode = .mirror

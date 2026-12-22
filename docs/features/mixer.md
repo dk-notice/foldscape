@@ -110,11 +110,7 @@ in the setting's range. The rules:
   (`foldsTwice`) is on if either end has it, with the off end's **Shift between** and **Rotate
   between** starting at 0 (angles blend the short way round) and **Split after** keeping the active
   end's value (or blending as a rounded whole number when both ends are on or both are off, clamped
-  to `0…(blended plane count − 1)`).
-  Each blended plane shows the color, emission and finish of the plane it came from in A below 50 %,
-  and of the one in B from 50 % on (`FoldPlane.colourSlot`), so nothing recolors as the mix leaves an
-  end. Keep Mix keeps this, and the inspector's plane swatches edit the color each plane shows (two
-  planes that came from one plane share a swatch color). **Menger fold** is on if either end has
+  to `0…(blended plane count − 1)`). **Menger fold** is on if either end has
   it, keeping the active
   end's **Menger split** when only one end uses Menger fold (in main or active Hybrid Schedule detail
   iterations), or blending straight when both use it or neither does, matching Box fold.
@@ -288,8 +284,8 @@ Not verified:
   know nothing about the mixer, and a scene that isn't mixing is handed over untouched, so adding or
   changing a blend rule can't move the reference pictures (step 12a).
 - **In the file: `mixer` beside `scene`, written only when in use.** Files and presets from before
-  the mixer read as before, with no version bump. A B that lacks material or lighting takes the
-  older look (`forOlderFiles`), like a scene does, and a damaged mixer is left out rather than losing
+  the mixer read as before, with no version bump. A B that lacks material or lighting falls back to
+  current defaults (`init()`), like a scene does, and a damaged mixer is left out rather than losing
   the scene, with an alert, and Save then asks where ([Files and presets](files-and-presets.md)).
 - **Shapes morph by blending their distances straight, with no easing curve.** Judged by eye from
   renders at 0, 25, 50, 75 and 100 % of box → ring, box → slab and Megastructure's slab → ring: the

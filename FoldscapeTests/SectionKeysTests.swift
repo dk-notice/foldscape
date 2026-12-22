@@ -16,7 +16,7 @@ struct SectionKeysTests {
         #expect(TrackSetting.track(of: "lights[1].colour") == .lights)
         #expect(TrackSetting.track(of: "sunAzimuth") == .lights)
         #expect(TrackSetting.track(of: "fog") == .sky)
-        #expect(TrackSetting.track(of: "post.glow") == .post)
+        #expect(TrackSetting.track(of: "post.grade") == .post)
         #expect(TrackSetting.track(of: "placement.position[0]") == .placement)
         #expect(TrackSetting.track(of: "cameraman") == nil)
     }

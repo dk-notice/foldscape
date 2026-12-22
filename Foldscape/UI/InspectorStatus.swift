@@ -92,8 +92,6 @@ nonisolated enum InspectorStatus {
 
     static func colour(_ material: Material) -> String? {
         guard material.withDefaultColours() != material else { return nil }
-        if material.gradientAmount <= 0 { return "Planes" }
-        if material.gradientAmount < 1 { return "Mixed" }
         if material.gradientSource != defaultScene.material.gradientSource {
             return material.gradientSource.name
         }
@@ -110,7 +108,6 @@ nonisolated enum InspectorStatus {
             return preset.chipName
         }
         if material.hasMaterialDrivers { return "Driven" }
-        if material.finishPerColour { return "Per color" }
         if material.coat > 0 { return "Coated" }
         if material.metal >= 0.5 { return "Metal" }
         return "Modified"
@@ -177,9 +174,7 @@ nonisolated enum InspectorStatus {
     }
 
     static func post(_ post: Post) -> String? {
-        var stripped = post
-        stripped.glow = defaultScene.post.glow
-        guard stripped != defaultScene.post else { return nil }
+        guard post != defaultScene.post else { return nil }
         if abs(post.exposure - defaultScene.post.exposure) > 0.01 {
             let normalized = abs(post.exposure) < 0.05 ? 0.0 : post.exposure
             let sign = normalized > 0 ? "+" : ""
@@ -187,11 +182,6 @@ nonisolated enum InspectorStatus {
         }
         if post.toneMap != defaultScene.post.toneMap { return post.toneMap.name }
         return "Modified"
-    }
-
-    static func glow(_ glow: Glow) -> String? {
-        guard glow.isShown else { return nil }
-        return format(glow.strength, decimals: 2)
     }
 
     private static func format(_ value: Double, decimals: Int) -> String {

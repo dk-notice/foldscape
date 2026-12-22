@@ -242,12 +242,6 @@ nonisolated extension Fractal {
     /// plane in the shorter list. Output follows the longer list's order (or, on equal length, a
     /// canonical choice between the two lists) so Swap A and B (`blend(b, a, 1 − t)`) produces the
     /// exact same blended planes in the same order.
-    ///
-    /// That order can be neither end's, while the material lists its colors by plane number. So
-    /// each blended plane keeps the color slot of the plane it came from in A, and from 50 % on
-    /// of the one in B: its color is right at both ends and switches halfway, instead of jumping
-    /// as the blend leaves an end. (Shape and Surface can be separate timeline tracks, so the
-    /// material's own blend can't know the pairs.)
     private static func blendPlanes(_ a: [FoldPlane], _ b: [FoldPlane], _ t: Double) -> [FoldPlane] {
         guard !a.isEmpty, !b.isEmpty else { return t < 0.5 ? a : b }
         // Choose (first, second) symmetrically so swapping A and B runs the same assignment.
@@ -272,7 +266,6 @@ nonisolated extension Fractal {
             partnerForLong[longIndex] = nearestIndex(to: long[longIndex], in: short)
         }
 
-        func slot(_ index: Int, in planes: [FoldPlane]) -> Int { planes[index].colourSlot ?? index }
         return long.indices.map { longIndex in
             let shortIndex = partnerForLong[longIndex]
             let pShort = short[shortIndex]
@@ -280,10 +273,6 @@ nonisolated extension Fractal {
             var plane = pShort
             plane.normal = Blend.direction(pShort.normal, pLong.normal, tForward)
             plane.offset = Blend.value(pShort.offset, pLong.offset, tForward)
-            let slotA = aIsFirst ? slot(shortIndex, in: a) : slot(longIndex, in: a)
-            let slotB = aIsFirst ? slot(longIndex, in: b) : slot(shortIndex, in: b)
-            let nearer = Blend.choice(slotA, slotB, t)
-            plane.colourSlot = nearer == longIndex ? nil : nearer
             return plane
         }
     }
@@ -529,10 +518,9 @@ nonisolated extension SpaceWarp {
 }
 
 nonisolated extension BaseShape {
-    /// Whether two shapes blend setting by setting: the same kind, and cuts along the same axis.
-    /// A shape without a cut takes the other's axis, so its cut grows from nothing.
+    /// Whether two shapes blend setting by setting: the same kind.
     func blends(with other: BaseShape) -> Bool {
-        kind == other.kind && (cutAxis == other.cutAxis || cutRadius == 0 || other.cutRadius == 0)
+        kind == other.kind
     }
 
     /// Two shapes that `blends(with:)` each other blend their sizes. Others don't come here (the
@@ -543,12 +531,6 @@ nonisolated extension BaseShape {
         mix.size = Blend.value(a.size, b.size, t)
         mix.thickness = Blend.value(a.thickness, b.thickness, t)
         mix.rounding = Blend.value(a.rounding, b.rounding, t)
-        mix.cutRadius = Blend.value(a.cutRadius, b.cutRadius, t)
-        // A cut growing from nothing grows along B's axis; at t = 0 the result is still exactly A.
-        if a.cutRadius == 0, b.cutRadius > 0, t > 0 { mix.cutAxis = b.cutAxis }
-        // Neither has a cut: the axis shows nowhere, and takes the nearer end's so Swap A and B
-        // keeps it.
-        if a.cutRadius == 0, b.cutRadius == 0 { mix.cutAxis = Blend.choice(a.cutAxis, b.cutAxis, t) }
         return mix
     }
 }
@@ -559,21 +541,12 @@ nonisolated extension Material {
     static func blend(_ a: Material, _ b: Material, _ t: Double) -> Material {
         if t <= 0 { return a }
         if t >= 1 { return b }
-        // Clamped first so both colour lists have every plane's (and gradient step's) colour.
+        // Clamped first so both colour lists have every gradient step's colour.
         let a = a.clamped(), b = b.clamped()
         var mix = a
-        mix.dark = Blend.vector(a.dark, b.dark, t)
-        mix.light = Blend.vector(a.light, b.light, t)
         mix.top = Blend.vector(a.top, b.top, t)
-        mix.planeColours = zip(a.planeColours, b.planeColours).map { Blend.vector($0, $1, t) }
-        mix.planeEmissions = zip(a.planeEmissions, b.planeEmissions).map { Blend.value($0, $1, t) }
-        mix.foldAmount = Blend.value(a.foldAmount, b.foldAmount, t)
-        mix.foldDetail = Blend.value(a.foldDetail, b.foldDetail, t)
-        mix.foldBlend = Blend.value(a.foldBlend, b.foldBlend, t)
         mix.slopeAmount = Blend.value(a.slopeAmount, b.slopeAmount, t)
         mix.slopeAngle = Blend.value(a.slopeAngle, b.slopeAngle, t)
-        // Strongest plane ↔ gradient crossfades: the shader mixes the two finished colours.
-        mix.gradientAmount = Blend.value(a.gradientAmount, b.gradientAmount, t)
         // Different counts: the shorter ramp is resampled at the longer one's steps, so no colour
         // pops in part-way. Nearly the same loop (the easing between stops differs a little).
         let count = max(a.gradientCount, b.gradientCount)
@@ -597,33 +570,16 @@ nonisolated extension Material {
         mix.glitterSmoothing = Blend.value(a.glitterSmoothing, b.glitterSmoothing, t)
         mix.coat = Blend.value(a.coat, b.coat, t)
         mix.coatRoughness = Blend.value(a.coatRoughness, b.coatRoughness, t)
-        // Per-color finishes (step 33b) are on part-way if either end has them, and an end
-        // without them counts every color as its whole-surface finish, so it looks as it did.
-        // The ends themselves are exactly A and B.
-        mix.finishPerColour = (a.finishPerColour && t < 1) || (b.finishPerColour && t > 0)
-        if mix.finishPerColour {
-            mix.planeFinishes = zip(a.effectivePlaneFinishes, b.effectivePlaneFinishes).map { Finish.blend($0, $1, t) }
-            mix.gradientFinishes = Self.blendRamp(a.gradientFinishes, b.gradientFinishes,
-                                                  a.gradientFinishStops(count), b.gradientFinishStops(count), t,
-                                                  with: Finish.blend)
-            mix.topFinish = Finish.blend(a.effectiveTopFinish, b.effectiveTopFinish, t)
-        } else {
-            mix.planeFinishes = zip(a.planeFinishes, b.planeFinishes).map { Finish.blend($0, $1, t) }
-            mix.gradientFinishes = zip(a.gradientFinishes, b.gradientFinishes).map { Finish.blend($0, $1, t) }
-            mix.topFinish = Finish.blend(a.topFinish, b.topFinish, t)
-        }
         mix.cutFace = CutFace.blend(a.cutFace, b.cutFace, t)
         mix.roughnessDriver = MaterialDriver.blend(a.roughnessDriver, b.roughnessDriver, t,
-                                                   offA: a.roughness, offB: b.roughness,
-                                                   perColourA: a.finishPerColour, perColourB: b.finishPerColour)
+                                                   offA: a.roughness, offB: b.roughness)
         mix.metalDriver = MaterialDriver.blend(a.metalDriver, b.metalDriver, t,
-                                               offA: a.metal, offB: b.metal,
-                                               perColourA: a.finishPerColour, perColourB: b.finishPerColour)
+                                               offA: a.metal, offB: b.metal)
         mix.coatDriver = MaterialDriver.blend(a.coatDriver, b.coatDriver, t,
                                               offA: a.coat, offB: b.coat)
         mix.emissionDriver = MaterialDriver.blend(a.emissionDriver, b.emissionDriver, t,
                                                   offA: 0, offB: 0)
-        // Driven at one end only, the glow keeps that end's color, as fog and glow do.
+        // Driven at one end only, the glow keeps that end's color, as fog does.
         mix.emissionDriverColour = Blend.activeSide(a.emissionDriverColour, b.emissionDriverColour, t,
                                                     aOn: a.emissionDriver.isEnabled, bOn: b.emissionDriver.isEnabled,
                                                     with: Blend.vector)
@@ -693,24 +649,17 @@ nonisolated extension CutFace {
 }
 
 nonisolated extension MaterialDriver {
-    /// Driven at one end only: that end's source and window are kept, and the driver comes in from
-    /// what the other end shows, so there is no pop. Where that is one value for the whole surface
-    /// (`offA`, `offB`), `low` and `high` start from it. Where each color has its own
-    /// (`perColourA`, `perColourB`), no one value stands in, and `amount` fades the driver over them.
+    /// Driven at one end only: that end's source and window are kept, and `low` / `high` start
+    /// from the other end's uniform value (`offA` / `offB`), so there is no pop.
     /// Driven at both ends by different sources: the source switches at the halfway point.
-    static func blend(_ a: MaterialDriver, _ b: MaterialDriver, _ t: Double, offA: Double, offB: Double,
-                      perColourA: Bool = false, perColourB: Bool = false) -> MaterialDriver {
+    static func blend(_ a: MaterialDriver, _ b: MaterialDriver, _ t: Double, offA: Double, offB: Double) -> MaterialDriver {
         if t <= 0 { return a }
         if t >= 1 { return b }
         if a.isEnabled != b.isEnabled {
-            let (driven, off, offIsPerColour, share) = a.isEnabled ? (a, offB, perColourB, 1 - t) : (b, offA, perColourA, t)
+            let (driven, off, share) = a.isEnabled ? (a, offB, 1 - t) : (b, offA, t)
             var mix = driven
-            if offIsPerColour {
-                mix.amount = driven.amount * share
-            } else {
-                mix.low = Blend.value(off, driven.low, share)
-                mix.high = Blend.value(off, driven.high, share)
-            }
+            mix.low = Blend.value(off, driven.low, share)
+            mix.high = Blend.value(off, driven.high, share)
             return mix
         }
         var mix = a
@@ -719,16 +668,6 @@ nonisolated extension MaterialDriver {
         mix.rangeMax = Blend.value(a.rangeMax, b.rangeMax, t)
         mix.low = Blend.value(a.low, b.low, t)
         mix.high = Blend.value(a.high, b.high, t)
-        mix.amount = Blend.value(a.amount, b.amount, t)
-        return mix
-    }
-}
-
-nonisolated extension Finish {
-    static func blend(_ a: Finish, _ b: Finish, _ t: Double) -> Finish {
-        var mix = a
-        mix.roughness = Blend.value(a.roughness, b.roughness, t)
-        mix.metal = Blend.value(a.metal, b.metal, t)
         return mix
     }
 }
@@ -920,22 +859,7 @@ nonisolated extension Post {
         mix.grain = Blend.value(a.grain, b.grain, t)
         mix.chromaticAberration = Blend.value(a.chromaticAberration, b.chromaticAberration, t)
         mix.grade = .blend(a.grade, b.grade, t)
-        mix.glow = .blend(a.glow, b.glow, t)
         return mix
-    }
-}
-
-nonisolated extension Glow {
-    /// Both shown: strength and colour straight, size on a log scale. Shown on one end only: that
-    /// end's glow, its strength fading to 0 at the other end.
-    static func blend(_ a: Glow, _ b: Glow, _ t: Double) -> Glow {
-        Blend.fading(a, b, t, isShown: \.isShown, fade: \.strength) {
-            var mix = a
-            mix.strength = Blend.value(a.strength, b.strength, t)
-            mix.size = Blend.logScale(a.size, b.size, t)
-            mix.colour = Blend.vector(a.colour, b.colour, t)
-            return mix
-        }
     }
 }
 

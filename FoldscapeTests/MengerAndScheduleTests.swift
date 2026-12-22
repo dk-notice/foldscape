@@ -290,9 +290,9 @@ struct MengerAndScheduleTests {
         }
     }
 
-    /// Shaded renders with `Creases` gradient and `Planes` coloring exercise `trackCrease = true`
-    /// and `foldDetailOnce()` reflection wrapping (6-plane Octahedral detail over 3-plane Icosahedral
-    /// main) in both 3D and 4D, producing finite pixels distinct from the base scene.
+    /// Shaded renders with `Creases` gradient exercise `trackCrease = true` and `foldDetailOnce()`
+    /// (6-plane Octahedral detail over 3-plane Icosahedral main) in both 3D and 4D, producing
+    /// finite pixels distinct from the base scene.
     @Test func shadedCreaseAndPlaneColoringWorkIn3DAnd4D() {
         let renderer = ReferenceImageTests.renderer
         var base = SceneModel()
@@ -308,11 +308,10 @@ struct MengerAndScheduleTests {
         hybridCrease.fractal.schedule = IterationSchedule(isEnabled: true, startIteration: 3, fold: .octahedral,
                                                           scale: 2.4, centre: [1, 1, 1], mengerFold: true)
 
-        var hybridPlanes4D = hybridCrease
-        hybridPlanes4D.material.gradientAmount = 0
-        hybridPlanes4D.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 60)
+        var hybridCrease4D = hybridCrease
+        hybridCrease4D.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 60)
 
-        for (label, scene) in [("3D hybrid crease", hybridCrease), ("4D hybrid planes", hybridPlanes4D)] {
+        for (label, scene) in [("3D hybrid crease", hybridCrease), ("4D hybrid crease", hybridCrease4D)] {
             let img = PixelImage(texture: renderer.renderOffscreen(width: 32, height: 32, samples: 1,
                                                                    scene: scene, debugView: .shaded))
             let diff = zip(baseImg.bytes, img.bytes).count { abs(Int($0) - Int($1)) > 2 }

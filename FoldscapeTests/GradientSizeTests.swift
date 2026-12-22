@@ -17,16 +17,15 @@ struct GradientSizeTests {
     static let factor = 4
     static let samples = 16
 
-    /// Fixed scene files, so a new default can't change them. The dodecahedron (scale 2.75) showed
-    /// the bug most; the v1.0 default (scale 2) checks the shapes 13b was tuned on.
+    /// Fixed scenes, so a new default can't change them. The dodecahedron (scale 2.75) showed
+    /// the bug most; the scale-2 reference fractal checks the shapes 13b was tuned on.
     /// `limit`: the largest allowed difference of the average shape colour (0–255). Measured before
     /// the fix 17.3 and 4.2, after it 4.7 and 0.6: the dodecahedron's finest detail only shows
     /// at the larger size. (At Repeat 2 the dodecahedron's colour was pixel-sized noise before
     /// the fix, the same mixture at both sizes, so that case couldn't tell the two apart.)
-    @Test(arguments: [("Gradient coloring", 0.25, 8.0), ("Old v1.0 default", 2.0, 2.0)])
-    func coloursDontDependOnRenderSize(file: String, repeats: Double, limit: Double) throws {
-        var scene = try Self.scene(file)
-        scene.material.gradientAmount = 1
+    @Test(arguments: [("Gradient coloring", 0.25, 8.0), ("scale-2 reference", 2.0, 2.0)])
+    func coloursDontDependOnRenderSize(name: String, repeats: Double, limit: Double) throws {
+        var scene = try Self.scene(name)
         scene.material.gradientCount = 5
         scene.material.gradientRepeat = repeats
 
@@ -39,11 +38,11 @@ struct GradientSizeTests {
         let shrunk = large.shrunk(by: Self.factor)
         let difference = averageShapeColourDifference(small, shrunk)
 
-        let name = "gradient-size-\(file)-\(repeats)"
-        try small.writePNG(to: ReferenceImageTests.outputFolder.appending(path: "\(name)-small.png"))
-        try shrunk.writePNG(to: ReferenceImageTests.outputFolder.appending(path: "\(name)-large.png"))
+        let label = "gradient-size-\(name)-\(repeats)"
+        try small.writePNG(to: ReferenceImageTests.outputFolder.appending(path: "\(label)-small.png"))
+        try shrunk.writePNG(to: ReferenceImageTests.outputFolder.appending(path: "\(label)-large.png"))
         #expect(difference < limit, """
-            \(file), Repeat \(repeats): the shape's average colour differs by \(difference) of 255 between \
+            \(name), Repeat \(repeats): the shape's average colour differs by \(difference) of 255 between \
             the small and large render (limit \(limit)). Both in \(ReferenceImageTests.outputFolder.path).
             """)
     }
@@ -51,8 +50,7 @@ struct GradientSizeTests {
     /// Object-space Curvature uses a fixed fractal-space probe step, so edge wear and crevice patina
     /// stay consistent across render sizes rather than shifting with pixel width.
     @Test func curvatureDoesntDependOnRenderSize() throws {
-        var scene = try Self.scene("Old v1.0 default")
-        scene.material.gradientAmount = 1
+        var scene = Self.scaleTwoScene
         scene.material.gradientSource = .curvature
         scene.material.gradientClamp = true
         scene.material.gradientMin = 0.2
@@ -70,8 +68,16 @@ struct GradientSizeTests {
         #expect(difference < 4.0, "Curvature average colour shifted by \(difference) of 255 across render sizes")
     }
 
-    static func scene(_ file: String) throws -> SceneModel {
-        let url = ReferenceImageTests.referenceFolder.appending(path: "\(file).foldscape")
+    /// Fixed scale-2 Menger-style fractal framed close, independent of current defaults.
+    static var scaleTwoScene: SceneModel {
+        var scene = ReferenceImageTests.scene
+        scene.camera.distance = 2.3
+        return scene
+    }
+
+    static func scene(_ name: String) throws -> SceneModel {
+        if name == "scale-2 reference" { return scaleTwoScene }
+        let url = ReferenceImageTests.referenceFolder.appending(path: "\(name).foldscape")
         return try SceneFile.contents(from: Data(contentsOf: url)).scene
     }
 }

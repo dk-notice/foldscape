@@ -175,7 +175,7 @@ struct InspectorCheckboxTests {
     @Test func theStaleSetCheckTellsTheTwoApart() throws {
         let stale = [
             "var part = state.scene.fractal\npart.kind = kind\nstate.set(\\.fractal, to: part, actionName: name)",
-            "var post = Post()\npost.glow = state.scene.post.glow\nstate.set(\\.post, to: post, actionName: name)",
+            "var post = Post()\npost.grain = state.scene.post.grain\nstate.set(\\.post, to: post, actionName: name)",
             "let part = state.scene.material.clamped()\nlet tuned = part.tuned()\nstate.set(\\.material, to: tuned, actionName: name)",
             "state.set(\\.fractal, to: state.scene.fractal.flipped(),\n          actionName: name)",
             "var camera = state.scene.camera\ncamera.yaw = 3\nstate.scene.camera = camera.clamped()",

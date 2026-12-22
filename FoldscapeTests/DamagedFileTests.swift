@@ -41,16 +41,6 @@ struct DamagedFileTests {
         #expect(try SceneFile.contents(from: data).leftOut.isEmpty)
     }
 
-    /// Files from before step 37a keep whole-scene keys: a damaged one is skipped the same way.
-    /// (The last key differs, or the conversion would merge it with the first.)
-    @Test func aDamagedOldKeyLeavesTheOthers() throws {
-        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": {}, "timeline": { "keys": ["#
-            + #"{ "time": 1 }, { "time": "two" }, { "time": 3, "scene": { "fractal": { "scale": 2.5 } } } ] } }"#
-        let contents = try SceneFile.contents(from: Data(json.utf8))
-        #expect(contents.timeline.moments.map(\.time) == [1, 3])
-        #expect(contents.leftOut == SceneFile.LeftOut(timelineKeys: 1))
-    }
-
     /// Two keys past the longest length both come back to it, and the second has no room there. It
     /// is dropped, and reported like a damaged one, or Save would lose it without a word.
     @Test func aKeyWithNoRoomAtTheEndIsReported() throws {

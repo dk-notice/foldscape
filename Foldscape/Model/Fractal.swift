@@ -120,11 +120,8 @@ nonisolated extension Fractal {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Fractal()
         iterations = try c.decodeIfPresent(Int.self, forKey: .iterations) ?? d.iterations
-        // Files from before step 11a have no fold passes: one pass through their own planes. Only a
-        // file with no planes either takes today's planes and the passes they need.
-        let filePlanes = try c.decodeIfPresent([FoldPlane].self, forKey: .planes)
-        planes = filePlanes ?? d.planes
-        foldPasses = try c.decodeIfPresent(Int.self, forKey: .foldPasses) ?? (filePlanes == nil ? d.foldPasses : 1)
+        planes = try c.decodeIfPresent([FoldPlane].self, forKey: .planes) ?? d.planes
+        foldPasses = try c.decodeIfPresent(Int.self, forKey: .foldPasses) ?? d.foldPasses
         preTransform = try c.decodeIfPresent(FractalTransform.self, forKey: .preTransform) ?? d.preTransform
         rotationStep = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .rotationStep) ?? d.rotationStep
         foldsTwice = try c.decodeIfPresent(Bool.self, forKey: .foldsTwice) ?? d.foldsTwice
@@ -136,13 +133,7 @@ nonisolated extension Fractal {
         postTransform = try c.decodeIfPresent(FractalTransform.self, forKey: .postTransform) ?? d.postTransform
         scale = try c.decodeIfPresent(Double.self, forKey: .scale) ?? d.scale
         centre = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .centre) ?? d.centre
-        if let saved = try c.decodeIfPresent(BaseShape.self, forKey: .shape) {
-            shape = saved
-        } else {
-            // Files from before step 11b: a box with only a size.
-            let legacy = try decoder.container(keyedBy: LegacyKeys.self)
-            shape.size = try legacy.decodeIfPresent(Double.self, forKey: .shapeSize) ?? d.shape.size
-        }
+        shape = try c.decodeIfPresent(BaseShape.self, forKey: .shape) ?? d.shape
         // A damaged morph is dropped rather than refusing the file: the first shape still draws.
         shapeMorph = (try? c.decodeIfPresent(ShapeMorph.self, forKey: .shapeMorph)) ?? nil
         boxFold = try c.decodeIfPresent(Bool.self, forKey: .boxFold) ?? d.boxFold
@@ -155,10 +146,6 @@ nonisolated extension Fractal {
         slice4D = try c.decodeIfPresent(Slice4D.self, forKey: .slice4D) ?? d.slice4D
         schedule = try c.decodeIfPresent(IterationSchedule.self, forKey: .schedule) ?? d.schedule
         warp = try c.decodeIfPresent(SpaceWarp.self, forKey: .warp) ?? d.warp
-    }
-
-    private enum LegacyKeys: String, CodingKey {
-        case shapeSize
     }
 
     /// The fractal with every value inside what the renderer handles: negative iterations

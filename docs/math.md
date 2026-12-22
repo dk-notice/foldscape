@@ -194,8 +194,6 @@ is the blend, so the solid lies inside the two shapes together: the reach is the
 
 The bevelled box is the cube cut by 12 edge planes, each taking k (the Rounding setting, at most a) off both faces. The distance to an
 intersection of solids is at most the largest of their distances (exact inside), so `max` is safe.
-The **cut** removes a cylinder of radius c along an axis: `max(d, c − |p across the axis|)`, safe for
-the same reason. Example: a cylinder of radius 1.4, thickness 0.14 with a cut of 1.3 is a ring band.
 
 ## Space warps & infinite spatial mirroring
 
@@ -208,7 +206,6 @@ Applied in fractal space before `iterate()` / `iterate4D()` in three stages:
    - **Mirror (triangle-wave):** `u = (x + s/2)/(2s)`, `f = u − ⌊u⌋`, `x' = (1 − |2f − 1| − 1/2)·s`.
      Exact identity on `[−s/2, +s/2]`, C⁰ continuous across cell walls, `|dx'/dx| = 1` everywhere
      (1-Lipschitz even for overlapping tiles).
-   - **Tile (periodic mod):** `x' = x − s·⌊(x + s/2)/s⌋` onto `[−s/2, +s/2)`.
 2. **Global Twist & Bend** along primary axis `a` with transverse plane `(u, v)`:
    - Twist rotates `(u, v)` by `θ = kₜ·a`; Bend rotates `(u, a)` by `φ = k_b·a`. Both preserve `|p|`
      and are C∞ smooth everywhere. On a ball of radius `r`, Twist's exact largest singular value is
@@ -244,8 +241,7 @@ it adds nothing; scaling gives
 - **Space warps (step 60):** Global Twist and Bend preserve `|p|` and leave `R` unchanged. Bounded
   off-center sphere inversion (`|c| > B + 0.05` and `1.03·(|c| + R²/(|c| − B)) ≤ maxMarchDistance`)
   uses `1.03·(|c| + R²/(|c| − B))`. Infinite repetition and interior/large sphere inversions set
-  `isUnbounded()`, marching `t ∈ [0, placement.size · maxMarchDistance]` while keeping the finite
-  unwarped radius `B` for Glow scaling.
+  `isUnbounded()`, marching `t ∈ [0, placement.size · maxMarchDistance]`.
 
 `BoundingBallTests` checks both on the GPU, for every shape.
 
@@ -346,57 +342,18 @@ float de(float3 p) {
 
 ## Colour
 
-The surface colour (`surfaceColour()` in `PathTracer.h`) is three layers (or the gradient below in
-place of the first two):
+The surface colour (`surfaceColour()` in `PathTracer.h`) is a **Gradient** ramp of 2–5 stops plus an optional **Slope** top colour:
 
-1. **Trap banding.** The orbit trap is the smallest |p|² the point reached while iterating. Mapped
-   to 0…1 as `log(1 + trap) · 0.11` (the reference's scale), it blends `dark` → `light`.
-2. **Fold colour.** While iterating, each plane j keeps a weighted count of the iterations in which
-   it actually mirrored the point (the point was behind it: p·n < 0). Iteration i counts falloff^i,
-   falloff = 2^(2·detail − 1), so detail 0 lets the first, biggest folds decide (falloff ½: big
-   patches) and detail 1 the last (falloff 2: fine veins). The plane with the largest count gives
-   its colour at `foldBlend = 0`; a tie goes to the first plane. Above 0, planes that mirrored the
-   point share weights proportional to `exp((reflections[j] / most − 1) / (0.35 · foldBlend))`,
-   softening competing seams while suppressing weak distant planes. Example: a point behind the x
-   plane only, after one iteration, takes plane 1's colour. The colour is scaled by the banding's brightness over the
-   banding's middle (Rec. 709 luminance), so the terraces still read through, then laid over the
-   banding by `foldAmount`.
-3. **Slope.** `top` is blended in by `slopeAmount · smoothstep(cos a, cos 0.3a, n.y)`, where a is
-   the slope angle from straight up (60° gives the reference's 0.5 → 0.95).
-
-The formula hands this over as a trap value and a weight per palette colour (`ColourSources`),
-so another formula could fill the same slots from its own history.
-
-**Gradient** (steps 13b, 50, `gradientColour()`; the Coloring switch). Replaces layers 1 and 2:
-- The formula reports three structural drivers in `ColourSources`:
-  - **Orbit** (default): the average of |p| over the iterations, iteration i weighted ½^i
-    (`orbitFalloff`), so the first, biggest copies set broad bands and later ones add ripples.
-  - **Cavity**: `log(1 + trap) · 0.85` from the orbit trap, placing deep cavities near 0 and outer
-    tips toward 1.
-  - **Creases**: `1 − exp(−20 · min_i(1.5^i · min_j |p · n_j − d_j|))`, measuring distance to the
-    nearest fold plane right after each iteration's folds sort `p` into the symmetry wedge (0 on
-    every symmetry seam, tapering on deeper iterations and rising toward 1 on open faces).
-  During a crossfade between different sources, `gradientSourceWeights` mixes their evaluated
-  outputs smoothly.
-- **Emissive surface light** (step 50): each plane color and gradient stop carries an emission
-  brightness (`0…100`, default `0`). Emitted radiance (`stop colour × emission`, masked by top
-  color) is added as `throughput · emission` after camera-ray fog and on every path bounce, casting
-  real indirect bounce light onto surrounding surfaces while keeping non-emissive scenes untouched
-  (`hasEmission == 0`).
-- The active gradient driver (Orbit, Cavity, or Creases) is read at the hit point **moved onto the
-  surface** (`onSurface()` in `Marcher.h`: three steps of the distance estimate against the
-  normal). The march stops up to a pixel short, and each iteration multiplies that gap by the scale
-  (×190 000 after 12 at scale 2.75), so read at the plain hit point the last iterations measured
-  the pixel size and colours changed with the render size.
-- u = driver · repeat + offset. Each whole unit of u loops through the n colours and back to the
-  first: x = fract(u) · n, colour i to i+1 (mod n) eased by smoothstep. Example: 4 colours,
-  u = 0.375 → x = 1.5, halfway between colours 2 and 3.
-- Blended in **Oklab** (Ottosson 2020), a space where equal steps look equal: teal to magenta stays
-  bright halfway instead of passing through grey. The CPU sends the colours in Oklab; the shader only
-  converts back. `Material.gradientColour(at:)` is the same ramp on the CPU (preview strip, tests).
-- `gradientAmount` crossfades the two colourings (only between 0 and 1 during a blend). Measured:
-  no cost (default 15.3 ms per sample with or without, 15.4 before; no function constant).
-  `onSurface()` adds about 1 ms per sample (7–10%) with Gradient on; Planes doesn't run it.
+- **Gradient drivers** (`evaluateDriver()`):
+  - Formula drivers reported by `ColourSources` (evaluated at the hit point moved onto the surface via `onSurface()`, three steps of `d` against the normal so colours never shift with render size):
+    - **Orbit** (default): the average of `|p|` over the iterations, iteration `i` weighted `½^i` (`orbitFalloff`).
+    - **Cavity**: `log(1 + trap) · 0.85` from the orbit trap (smallest `|p|²`), placing deep cavities near 0 and outer tips toward 1.
+    - **Creases**: `1 − exp(−20 · min_i(1.5^i · min_j |p · n_j − d_j|))`, distance to the nearest fold plane after sorting into the wedge.
+  - Spatial / surface drivers evaluated directly in `PathTracer.h`: **Curvature** (4-tap tetrahedron SDF Laplacian), **Rim** (`1 − |n·v|`), **Strata** (noise-warped height), **Radial** (`|q|/R`), and **Veining** (3D FBM marbling).
+  During a crossfade between two different sources, `gradientSourceA`, `gradientSourceB`, and `gradientSourceMix` blend their outputs smoothly.
+- **Mapping:** in Wrap mode, `u = driver · repeat + offset` loops through the `n` stops (`x = fract(u)·n`, smoothstep-eased); in Clamp mode, `clamp((driver − min)/(max − min), 0, 1)` spans stops `0…n−1` without wrapping. Neighbouring colours blend in **Oklab** (Ottosson 2020); the CPU sends stops in Oklab and the shader converts back.
+- **Emissive surface light** (step 50): each gradient stop carries an emission brightness (`0…100`, default `0`), and `MaterialDriver` adds an independent driven Emission channel. Emitted radiance (`colour × emission`, masked by top colour) is added as `throughput · emission` after camera-ray fog and on every bounce (`hasEmission == 0` skips the check completely).
+- **Slope:** `top` is blended in by `slopeAmount · smoothstep(cos a, cos 0.3a, n.y)`, where `a` is the slope angle from straight up.
 
 Colour sliders work in hue, saturation and brightness of the screen (sRGB-encoded) colour
 (standard HSV; `HSBColour`), so equal steps look equal; the model stores linear light. Defaults are
@@ -434,7 +391,7 @@ light reflected n times scales as albedo^n, so at 0.86 crevices filled with ligh
 - **No double counting:** the sun arrives only through the shadow rays. Bounce rays that escape see
   the sky without the sun's halo (camera rays do see the halo).
 - Average many samples per pixel (a running sum in 32-bit float, divided on display). Reset whenever
-  anything but the post settings changes (turning the glow on or off, its strength to or from 0, or its size, does reset). Tone mapping comes after averaging: the average of tone-mapped samples isn't
+  anything but the post settings changes. Tone mapping comes after averaging: the average of tone-mapped samples isn't
   the tone-mapped average.
 - **Furnace test:** albedo 1 in a sky of 1 must give exactly 1 everywhere; more means light is
   created, less that it leaks.
@@ -505,18 +462,7 @@ average (raw blended with denoised), so it never changes the samples and re-runs
 drawn slightly smaller than green's, blue's slightly larger: read red at 0.5 + d·(1 + c), blue at 0.5 + d·(1 − c), d = uv − 0.5. Example: c = 0.0015 on
 a 2880-pixel-wide window moves red ~2 pixels at the left and right edges, nothing at the centre.
 
-**Exposure** multiplies light by 2^EV before anything else. Default +1.2 EV with AgX (step 17b; step 13a had +2 EV);
-before that +0.14 EV = ×1.1 with ACES, the reference's, which older files without post settings keep.
-
-**Glow** (step 25b, `glowAlong` in `Shaders/Marcher.h`) is gathered by the samples, coloured here.
-While a camera ray marches, each step of length d (the distance to the shape) adds x·e^(−x²),
-x = d / s, s = Size × the bounding ball's radius: sphere tracing's own steps as the stretches of
-∫ e^(−(d/s)²) dt / s, stopping at the surface or the ground. The per-pixel sum sits in the
-accumulation's alpha; present adds Strength × Color × (alpha ÷ samples) to the light after
-exposure. A ray grazing an edge takes many small steps near the shape and gathers a lot; one
-meeting a face head-on jumps there in one long step (large x) and gathers almost nothing. Measured
-in sizes, so a shape twice as big with a glow twice as big gathers the same. The Gaussian replaced
-e^(−x), whose slow tail made the bounding ball's edge show as a circle (option sheet, step 25b).
+**Exposure** multiplies light by 2^EV before anything else. Default +1.2 EV with AgX (step 17b).
 
 **Vignette** multiplies light by v^k, v = 0.45 + 0.55·(16·u(1−u)·w(1−w))^0.2 (the reference shader's
 falloff: 1 in the middle, 0.45 in the corners), k = the Vignette setting. It's applied before the
@@ -529,15 +475,13 @@ tone curve, as a lens dims light, so bright corners still roll off softly.
 | ACES (Narkowicz) | x(2.51x + 0.03) / (x(2.43x + 0.59) + 0.14), clipped | 0.30 |
 | AgX (Sobotka, Wrensch's fit) | inset matrix → log₂ over −12.5…+4 EV → 6th-order S-curve → outset → ^2.2 | 0.23 |
 | Filmic (Hable) | f(2x)/f(11.2), f(x) = (x(0.15x + 0.05) + 0.004)/(x(0.15x + 0.5) + 0.06) − 0.0667 | 0.14 |
-| Reinhard | x / (1 + x) per channel | 0.17 |
-| None | clip at 1 | 0.2 |
 
 ACES saturates hard (everything above ~7 is white); AgX also desaturates bright colours towards
-white instead of clipping one channel; Reinhard never reaches white.
+white instead of clipping one channel.
 
 **Final-render outputs** (`PresentUniforms.output`): the picture in linear light (8-bit PNG, the
 GPU encodes sRGB); the picture sRGB-encoded by the shader (16-bit PNG, a texture that doesn't
-encode); or, for OpenEXR, the light just before the tone curve (after exposure, glow, vignette and
+encode); or, for OpenEXR, the light just before the tone curve (after exposure, vignette and
 chromatic aberration), unclipped.
 
 **Grade** works on screen values s (sRGB-encoded, 0…1), where equal steps look equal:

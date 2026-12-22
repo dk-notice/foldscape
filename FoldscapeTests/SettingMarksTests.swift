@@ -17,24 +17,25 @@ struct SettingMarksTests {
                 == ["placement.position[1]", "placement.size"])
 
         after = SceneModel()
-        after.material.planeColours[2] = [0.1, 0.2, 0.3]
+        after.material.gradientColours[2] = [0.1, 0.2, 0.3]
         let paths = Track.Name.surface.changedPaths(from: SceneModel(), to: after)
-        #expect(SettingMarks.covers(paths, "material.planeColours"))
-        #expect(SettingMarks.covers(paths, "material.planeColours[2]"))
-        #expect(SettingMarks.covers(paths, "material.planeColours[1]") == false)
+        #expect(SettingMarks.covers(paths, "material.gradientColours"))
+        #expect(SettingMarks.covers(paths, "material.gradientColours[2]"))
+        #expect(SettingMarks.covers(paths, "material.gradientColours[1]") == false)
     }
 
     /// A path covers itself and what is under it, never a longer name that starts the same way.
     @Test func aPathCoversOnlyWhatIsUnderIt() {
-        let paths: Set<String> = ["post.glow.size", "lights[1].brightness", "fog.hugGround"]
-        #expect(SettingMarks.covers(paths, "post.glow.size"))
-        #expect(SettingMarks.covers(paths, "post.glow"))
+        let paths: Set<String> = ["post.grade.red.gain", "lights[1].brightness", "fog.hugGround"]
+        #expect(SettingMarks.covers(paths, "post.grade.red.gain"))
+        #expect(SettingMarks.covers(paths, "post.grade.red"))
+        #expect(SettingMarks.covers(paths, "post.grade"))
         #expect(SettingMarks.covers(paths, "lights[1]"))
         #expect(SettingMarks.covers(paths, "lights"))
         #expect(SettingMarks.covers(paths, "lights[0]") == false)
         #expect(SettingMarks.covers(paths, "fog.hug") == false)
-        #expect(SettingMarks.covers(paths, "post.glow.s") == false)
-        #expect(SettingMarks.covers(paths, any: ["camera", "post.glow"]))
+        #expect(SettingMarks.covers(paths, "post.grade.r") == false)
+        #expect(SettingMarks.covers(paths, any: ["camera", "post.grade"]))
         #expect(SettingMarks.covers([], any: ["camera"]) == false)
     }
 

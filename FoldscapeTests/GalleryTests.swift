@@ -9,9 +9,6 @@ import Testing
 ///
 /// The stored scenes (`FoldscapeTests/Gallery/`) are fixed files, so changing a default never
 /// changes them, except where a file leaves something out (which is the point of those):
-/// - Old step 4 file: camera and fractal only; lighting, material, lens and post come from the
-///   rules for older files (`forOlderFiles`).
-/// - Old v1.0 default: the default scene as v1.0 saved it, every field written.
 /// - Fly-around clip: a frozen copy of `docs/clips/fly-around.foldscape` (editing that one doesn't
 ///   change this), shown at `timelineTime`, between two keys. Its keys hold only
 ///   cameras, so its shape is today's default `Fractal()`: a new default shape changes it.

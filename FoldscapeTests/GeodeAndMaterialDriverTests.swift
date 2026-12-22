@@ -150,38 +150,6 @@ struct GeodeAndMaterialDriverTests {
         #expect(gold.emissionDriver.isEnabled && gold.cutFace.isEnabled)
     }
 
-    /// A Roughness and Metal per color against drivers: next to the per-color end each color still
-    /// has its own (Kintsugi Basalt's gold veins stay metal in dull stone), next to the driven end
-    /// the drivers rule. A coat and a driven glow, which have no per-color values, fade too.
-    @Test func driversFadeOverPerColourFinishes() throws {
-        let kintsugi = try SceneModel.builtInPreset("Kintsugi Basalt")
-        try #require(kintsugi.material.finishPerColour && !kintsugi.material.metalDriver.isEnabled)
-        var driven = kintsugi
-        driven.material.finishPerColour = false
-        driven.material.roughnessDriver = MaterialDriver(source: .cavity, low: 0.9, high: 0.1)
-        driven.material.metalDriver = MaterialDriver(source: .cavity, low: 0, high: 1)
-        driven.material.coatDriver = MaterialDriver(source: .cavity, low: 1, high: 1)
-        driven.material.emissionDriver = MaterialDriver(source: .cavity, low: 2, high: 2)
-
-        for (a, b, nearColours, nearDriven) in [(kintsugi, driven, 0.001, 0.999), (driven, kintsugi, 0.999, 0.001)] {
-            let colours = MaterialUniforms(Material.blend(a.material, b.material, nearColours))
-            #expect(colours.roughnessDriver.amount < 0.01 && colours.metalDriver.amount < 0.01)
-            #expect(abs(colours.coatDriver.high - Float(kintsugi.material.coat)) < 0.01 && colours.emissionDriver.high < 0.01)
-            let drivers = MaterialUniforms(Material.blend(a.material, b.material, nearDriven))
-            #expect(drivers.roughnessDriver.amount > 0.99 && drivers.metalDriver.amount > 0.99)
-            #expect(drivers.coatDriver.high > 0.99 && drivers.emissionDriver.high > 1.99)
-        }
-
-        // On the GPU: next to an end the picture is that end's, though the two ends differ.
-        var leaving = kintsugi, arriving = kintsugi
-        leaving.material = Material.blend(kintsugi.material, driven.material, 0.001)
-        arriving.material = Material.blend(kintsugi.material, driven.material, 0.999)
-        let start = Self.render(kintsugi), end = Self.render(driven)
-        #expect(Self.meanAbsDiff(start, end) > 0.02)
-        #expect(Self.meanAbsDiff(start, Self.render(leaving)) < 0.004)
-        #expect(Self.meanAbsDiff(end, Self.render(arriving)) < 0.004)
-    }
-
     /// Two different sources can't mix (the shader reads one per channel): the source switches at
     /// 50 % while Min, Max, Low and High blend.
     @Test func differentDriverSourcesSwitchAtHalf() {
@@ -190,7 +158,6 @@ struct GeodeAndMaterialDriverTests {
         b.metalDriver = MaterialDriver(source: .cavity, rangeMin: 1, rangeMax: 0.8, low: 0.4, high: 1)
         let below = Material.blend(a, b, 0.49).metalDriver, above = Material.blend(a, b, 0.51).metalDriver
         #expect(below.source == .crease && above.source == .cavity)
-        #expect(below.amount == 1 && above.amount == 1)
         for (x, y) in [(below.rangeMin, above.rangeMin), (below.rangeMax, above.rangeMax), (below.low, above.low), (below.high, above.high)] {
             #expect(abs(x - y) < 0.03)
         }

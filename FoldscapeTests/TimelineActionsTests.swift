@@ -59,7 +59,6 @@ struct TimelineActionsTests {
         let mid = state.document.playingScene(at: state.timeline.length / 2)
         #expect(mid.fractal.slice4D.isEnabled)
         #expect(abs(mid.fractal.slice4D.foldAngle - 180) < 1e-6)
-        #expect(mid.material.gradientAmount == 1)
         #expect(abs(mid.material.gradientOffset - 0.5) < 1e-6)
         #expect(state.timeline.track(.shape).keys[1].scene.fractal.slice4D.foldAngle == 360)
         #expect(state.timeline.track(.surface).keys[1].scene.material.gradientOffset == 1)

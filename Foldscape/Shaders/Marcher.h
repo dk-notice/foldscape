@@ -19,15 +19,14 @@ struct Ray {
 // misses, else the distances along the ray where it enters and leaves (entry clamped to 0 when
 // the camera is inside). Solved via the ray's closest approach to the centre rather than the textbook quadratic,
 // which loses all precision in float when the camera is far away (b² − c cancels).
-// An endless shape has no ball: there the ray runs to the max march distance, less any part the
-// formula knows to be empty (`glowMargin`: how far outside the shape its glow still counts).
-static bool intersectBounds(Ray ray, constant FractalUniforms& fractal, float glowMargin,
+// An endless shape has no ball: there the ray runs to the max march distance.
+static bool intersectBounds(Ray ray, constant FractalUniforms& fractal,
                             thread float& tEnter, thread float& tExit)
 {
     if (isUnbounded(fractal)) {
         tEnter = 0.0;
         tExit = placedMaxMarchDistance(fractal);
-        return placedClipToCopies(ray.origin, ray.direction, fractal, glowMargin, tEnter, tExit) && tExit > 0.0;
+        return tExit > 0.0;
     }
     float radius = placedBoundingRadius(fractal);
     float3 origin = ray.origin - fractal.placement.position;
@@ -71,7 +70,7 @@ static inline float normalOffset(float t, float3 p, float pixelAngle)
 enum class MarchEnd {
     hitSurface,
     leftBounds,      // a miss: the ray passed the shape (or never reached the bounding ball)
-    ranOutOfSteps,   // counted as a hit, so crevices don't show pinholes (but see endedInOpenAir)
+    ranOutOfSteps,   // counted as a hit, so crevices don't show pinholes
     startedInside,   // the very first distance was negative: the camera is inside the shape
 };
 
@@ -79,25 +78,7 @@ struct March {
     float t;        // distance along the ray where marching stopped
     uint steps;     // distance estimates taken (shown by the steps debug view)
     MarchEnd end;
-    float glow;     // how much the ray passed close to the shape (glowAlong); 0 unless asked for
 };
-
-// Glow (step 25b): an artistic layer, not light. Every stretch of the ray that passes within
-// about `size` of the shape adds up: the integral of exp(−(d/size)²) dt ÷ size along the ray,
-// where d is the distance to the shape. Sphere tracing's steps are the integral's stretches (each
-// step is d long). A ray grazing an edge or running into a crevice stays close for long and glows
-// most; one meeting a face head-on crosses the glow in about one size and barely does. The sum
-// counts in sizes, so it is the same for a shape twice as big with a glow twice as big.
-// A Gaussian falloff, not exp(−d/size): with the slower falloff the ray's start inside the
-// bounding ball (where nothing is counted before it) showed as a circle round the shape
-// (step 25b's option sheet). The step that reaches the surface adds nothing.
-// Source: the glow of distance-estimated fractal renderers (Mikael Hvidtfeldt Christensen,
-// "Distance Estimated 3D Fractals", part II, 2011), here as a fixed-size integral.
-static float glowAlong(float d, float stepLength, float size)
-{
-    float x = d / size;
-    return (stepLength == d ? x : stepLength / size) * exp(-x * x);
-}
 
 // Enough for fractal crevices, where rays crawl along close to the surface.
 // A sphere needs 10–30. Bounce and shadow rays get fewer (the reference's 160): they start
@@ -105,37 +86,22 @@ static float glowAlong(float d, float stepLength, float size)
 constant uint maxSteps = 256;
 constant uint maxBounceSteps = 160;
 
-// Whether a ray that ran out of steps did so in open air rather than in a crevice. Only Tile mode
-// asks: its rays stop at every cell wall, so a long one can use up its steps with no surface near,
-// and counting that as a hit blackens sunlit ground and puts false surfaces at the horizon.
-// Rays crawling along a crevice end within a few tolerances of the surface or, with the tiny
-// tolerance of a shadow ray, within a small share of the shape's size.
-static bool endedInOpenAir(float d, float tolerance, constant FractalUniforms& fractal)
-{
-    return stepsStopAtCellWalls(fractal) && d > max(8.0 * tolerance, 0.01 * placedBoundingRadius(fractal));
-}
-
 // Sphere tracing (John C. Hart, 1996): the distance estimate says no surface is closer
 // than d, so stepping d along the ray can never overshoot. Repeat until close enough.
-// `glowSize` above 0 (camera rays only) also adds up the glow (glowAlong) while t < `glowEnd`
-// (where the ground hides the rest).
 static inline March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit,
-                   float glowSize = 0.0, float glowEnd = 0.0, float tMax = 1e30, float tMin = 0.0,
-                   float maxCone = 1e30)
+                          float tMax = 1e30, float tMin = 0.0, float maxCone = 1e30)
 {
-    March result = { 0.0, 0, MarchEnd::leftBounds, 0.0 };
+    March result = { 0.0, 0, MarchEnd::leftBounds };
     float tEnter, tExit;
-    // Three glow sizes out, the glow's Gaussian is down to e^-9.
-    if (!intersectBounds(ray, fractal, 3.0 * glowSize, tEnter, tExit)) return result;
+    if (!intersectBounds(ray, fractal, tEnter, tExit)) return result;
     tEnter = max(tEnter, tMin);
     tExit = min(tExit, tMax);
     if (tEnter >= tExit) return result;
 
     float t = tEnter;
-    float d = 0.0, tolerance = 0.0;
     for (uint step = 1; step <= stepLimit; step++) {
         float3 p = ray.origin + t * ray.direction;
-        d = placedDistance(p, fractal);
+        float d = placedDistance(p, fractal);
         result.steps = step;
         // Inside on the first sample: there is no surface in front to find. (Skipped when a
         // conservative beam prepass already advanced `tMin` past 0, where the camera was verified
@@ -144,22 +110,20 @@ static inline March march(Ray ray, constant FractalUniforms& fractal, float cone
             result.end = MarchEnd::startedInside;
             return result;
         }
-        tolerance = surfaceTolerance(t, p, coneAngle, minTolerance, maxCone);
+        float tolerance = surfaceTolerance(t, p, coneAngle, minTolerance, maxCone);
         if (d < tolerance) {
             result.t = t;
             result.end = MarchEnd::hitSurface;
             return result;
         }
-        float stepLength = placedStepLength(p, ray.direction, d, fractal);
-        if (glowSize > 0.0 && t < glowEnd) result.glow += glowAlong(d, stepLength, glowSize);
-        t += stepLength;
+        t += d;
         if (t > tExit) {
             result.t = t;
             return result;  // leftBounds
         }
     }
     result.t = t;
-    result.end = endedInOpenAir(d, tolerance, fractal) ? MarchEnd::leftBounds : MarchEnd::ranOutOfSteps;
+    result.end = MarchEnd::ranOutOfSteps;
     return result;
 }
 

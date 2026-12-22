@@ -299,14 +299,8 @@ struct BoundingBallTests {
                 let small = value(0.1...0.3), big = value(1.5...2)
                 fractal.shape.size = trial % 2 == 0 ? small : big
                 second.size = trial % 2 == 0 ? big : small
-                fractal.shape.cutRadius = 0
-                second.cutRadius = 0
                 if trial % 3 == 0 {
                     fractal.scale = 1
-                    fractal.shape.cutRadius = value(0...0.5)
-                    second.cutRadius = value(0...0.5)
-                    fractal.shape.cutAxis = .x
-                    second.cutAxis = trial % 2 == 0 ? .y : .z
                 }
                 fractal.shapeMorph = ShapeMorph(shape: second, amount: amount)
                 let smallest = try Self.smallestEstimate(for: fractal, gpu)
@@ -327,13 +321,10 @@ struct BoundingBallTests {
         }
         let planeCount = Int.random(in: Fractal.planeCountRange, using: &random)
         let kinds = BaseShape.Kind.allCases
-        let axes = BaseShape.Axis.allCases
         let shape = BaseShape(kind: kinds[Int.random(in: kinds.indices, using: &random)],
                               size: value(BaseShape.sizeRange),
                               thickness: value(BaseShape.thicknessRange),
-                              rounding: value(BaseShape.roundingRange),
-                              cutRadius: Bool.random(using: &random) ? 0 : value(BaseShape.cutRadiusRange),
-                              cutAxis: axes[Int.random(in: axes.indices, using: &random)])
+                              rounding: value(BaseShape.roundingRange))
         return Fractal(
             iterations: Int.random(in: Fractal.iterationRange, using: &random),
             planes: (0..<planeCount).map { _ in FoldPlane(normal: vector(-1...1)).normalized() },

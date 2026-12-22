@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (Steps 65a and 65a-2 merged; next: Batch D Step 65b)
+Updated: 2026-12-22 (Pruned legacy features, shims, and unused enum cases; next: preset & baseline refresh, then Batch D Step 65b)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -38,11 +38,13 @@ Keeping it short without losing anything:
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
 - **Next:** **Batch D Step 65b** (Free-standing local lights) in `docs/plan.md`.
-- **Preset showcase (2026-12-22, Antigravity session):** 91 candidate scenes rendered outside the
-  repo (`.foldscape` files and PNGs in that session's artifact folder, `showcase/`); the owner
-  is to pick new Museum Specimens, Macros & Environments, gallery test scenes and presets to
-  retire. Of the tooling it asked for, the `--control` additions are built (Step 65a-2); the rest
-  (`--render`, render reports, sweeps) is parked in `docs/ideas.md`, "Working on Foldscape".
+- **Legacy feature pruning (2026-12-22):** done — removed `finishPerColour`, Planes coloring mode, `BaseShape.cutRadius`/`cutAxis`, `Post.glow`, `SpaceWarp.RepeatMode.tile`, `Post.ToneMap.reinhard`/`.none`, `Material.GradientSource.planeTrap`/`.iteration`, and legacy save fallbacks (`forOlderFiles`, `Fractal.LegacyKeys`, `Timeline+OldFiles`); converted `Fossil Reliquary` and `Kintsugi Basalt` to `MaterialDriver`, dropped obsolete legacy Gallery fixtures (`Old step 4 file`, `Old v1.0 default`), and re-approved the 6 affected reference PNGs.
+- **Preset showcase (2026-12-22, Antigravity session):** 105 candidate scenes rendered outside the
+  repo (`.foldscape` files and PNGs in that session's artifact folder, `showcase/`); after
+  landing the pruning pass, the owner will pick new Museum Specimens, Macros & Environments,
+  gallery test scenes and presets to retire. Of the tooling it asked for, the `--control` additions
+  are built (Step 65a-2); the rest (`--render`, render reports, sweeps) is parked in `docs/ideas.md`,
+  "Working on Foldscape".
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
 ## Where things are
@@ -92,8 +94,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   by `AppState.document` and saved through `SceneFile.Contents`; every place it needs a line is in
   `docs/howto.md`, "Adding a scene part" (`EveryDocumentPartTests`).
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
-  default, and everything loaded is clamped. No new `forOlderFiles`; the existing three stay
-  (`docs/features/files-and-presets.md`).
+  default (`init()`), unknown or removed keys/enums fall back to defaults, and everything loaded is
+  clamped (`docs/features/files-and-presets.md`).
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices** (debug view, samples, preview size, Denoise, HDR, panel and timeline layout,
@@ -131,17 +133,16 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   (`GlossRenderTests.aShortRenderOfAShinyGroundHasFewSpeckles` covers the ground only). The
   same lines add Glitter smoothing's widening (`bendFromGradient()`, sharing `surfaceGradient()`
   with `normalFromGradient()`, step 61a): a new shiny layer on the fractal should take it too.
-- **The fractal's Roughness and Metal at a hit come from `surfaceColour()`'s `finish`**, not
-  straight from `material.roughness`/`metal`, which are only the banding's while per-color
-  finishes are on (step 33b). A new shiny layer or guide reads the per-hit values.
+- **The fractal's Roughness, Metal and Coat at a hit come from `surfaceColour()`'s resolved values**,
+  not straight from `material.roughness`/`metal`/`coat`, because `MaterialDriver` and `CutFace`
+  override them per hit. A new shiny layer or guide reads the resolved per-hit values.
 - **No sample may carry on more light than a white surface would** (`GlossTests`, `FurnaceTests`):
   a new material layer splits the light of one sampled facet, as the clear coat does (`coatAt()`,
   step 32); it doesn't add a lobe on top (`docs/features/surface.md`, Decisions).
 - **A new fold or warp that stretches space unevenly** (like the sphere fold or Twist/Bend) multiplies
   the running `stretch` in both `iterate()` and `iterate4D()` (or pre-iteration in `distanceEstimate()` for warps) and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
-- **Post never restarts the picture,** except glow's Show, Size, or Strength crossing 0
-  (`Post.forSamples`; `docs/features/lens-and-post.md`).
+- **Post never restarts the picture** (`docs/features/lens-and-post.md`).
 
 ### Owner decided: ask before changing
 The reasons are on the pages named; the feature pages don't say whose choice it was.

@@ -48,18 +48,6 @@ struct GradientTests {
         #expect(Array(material.gradientColours.suffix(2)) == Array(Material.defaultGradientColours.suffix(2)))
     }
 
-    @Test func fromPlanesUsesThePlanesInUse() {
-        var material = Material()
-        material.applyPlaneColoursToGradient(planeCount: 3)
-        #expect(material.gradientCount == 3)
-        #expect(Array(material.gradientColours.prefix(3)) == Array(Material.defaultPlaneColours.prefix(3)))
-        material.applyPlaneColoursToGradient(planeCount: 7)
-        #expect(material.gradientCount == 5)
-        material.applyPlaneColoursToGradient(planeCount: 1)
-        #expect(material.gradientCount == 2)
-        #expect(material.gradientColours[1] == material.light)
-    }
-
     /// Every named set fits: two to five colours, each a valid reflectance.
     @Test func setsAreValid() {
         // The inspector tells sets apart by name.
@@ -81,24 +69,19 @@ struct GradientTests {
         #expect(material.gradientStops(4) == Array(material.gradientColours.prefix(4)))
     }
 
-    /// Planes ↔ gradient crossfades; the colours blend one by one; the count rounds.
+    /// Blending gradients resamples the shorter ramp to the larger stop count and blends straight.
     @Test func blendCrossfadesTheTwoColourings() {
         var a = Material(), b = Material()
-        a.gradientAmount = 0
         a.applyGradient(GradientSet.earth.colours)
-        b.gradientAmount = 1
         b.applyGradient(GradientSet.kaleido.colours)
         b.gradientOffset = 1
         let mix = Material.blend(a, b, 0.25)
-        #expect(mix.gradientAmount == 0.25)
         #expect(mix.gradientCount == 5)  // the shorter ramp is resampled at five steps
         #expect(mix.gradientOffset == 0.25)  // straight, so a key from 0 to 1 runs a whole loop
         #expect(simd_distance(mix.gradientColours[0], Blend.vector(a.gradientColours[0], b.gradientColours[0], 0.25)) < 1e-6)
-        a.gradientAmount = 1
-        #expect(Material.blend(a, b, 0.5).gradientAmount == 1)
     }
 
-    /// Every mood has curated palettes, and optional emissions/finishes match stop counts.
+    /// Every mood has curated palettes, and optional emissions match stop counts.
     @Test func curatedPalettesCoverAllMoodsAndValidMetadata() {
         for mood in GradientSet.Mood.allCases {
             #expect(!GradientSet.sets(in: mood).isEmpty, "\(mood.name) should have palettes")
@@ -108,37 +91,36 @@ struct GradientTests {
                 #expect(emissions.count == set.colours.count, "\(set.name) emissions length")
                 #expect(emissions.allSatisfy { Material.emissionRange.contains($0) }, "\(set.name) emissions range")
             }
-            if let finishes = set.finishes {
-                #expect(finishes.count == set.colours.count, "\(set.name) finishes length")
-            }
         }
     }
 
-    /// Applying an emissive palette enables glow; switching to a plain palette clears it.
-    /// Applying a metallic-vein palette enables per-colour finishes; plain palettes leave it alone.
+    /// Applying an emissive palette enables emission; switching to a plain palette clears it.
+    /// Applying a metallic-vein palette sets its matching gradient source and roughness/metal
+    /// Material Drivers; switching to a plain palette clears those drivers cleanly.
     @Test func applyingCuratedSetsHandlesEmissionsAndMetallicVeins() {
         var material = Material()
         material.applyGradientSet(.magmaCore)
         #expect(material.gradientCount == GradientSet.magmaCore.colours.count)
         #expect(material.gradientEmissions[0] > 0)
-        #expect(!material.finishPerColour)
+        #expect(!material.metalDriver.isEnabled)
 
         // Switching to a plain palette clears stray emissions.
         material.applyGradientSet(.travertine)
         #expect(material.gradientEmissions.allSatisfy { $0 == 0 })
 
-        // Applying a metallic-vein palette turns finishPerColour on and writes stop finishes.
+        // Applying a metallic-vein palette aligns gradientSource and configures metallic & roughness drivers.
         material.applyGradientSet(.basaltGold)
-        #expect(material.finishPerColour)
-        #expect(material.gradientFinishes[2].metal == 1)
+        #expect(material.gradientSource == .crease)
+        #expect(material.metalDriver.isEnabled)
+        #expect(material.roughnessDriver.isEnabled)
 
-        // Switching to a plain palette keeps finishPerColour intact but clears metallic stop veins.
+        // Switching to a plain palette clears those metallic drivers cleanly.
         material.applyGradientSet(.jadeite)
-        #expect(material.finishPerColour)
-        #expect(material.gradientFinishes.allSatisfy { $0 == material.surfaceFinish })
+        #expect(!material.metalDriver.isEnabled)
+        #expect(!material.roughnessDriver.isEnabled)
     }
 
-    /// Reverse, move, and remove keep each stop's paired Finish and Emission attached.
+    /// Reverse, move, and remove keep each stop's paired Emission attached.
     @Test func stopOperationsKeepPairedFinishAndEmissionTogether() {
         var material = Material()
         material.gradientCount = 3
@@ -146,9 +128,6 @@ struct GradientTests {
         material.gradientColours[1] = [0.4, 0.5, 0.6]
         material.gradientColours[2] = [0.7, 0.8, 0.9]
         material.gradientColours[3] = [0.2, 0.2, 0.2]
-        material.gradientFinishes[0] = Finish(roughness: 0.2, metal: 1.0)
-        material.gradientFinishes[1] = Finish(roughness: 0.5, metal: 0.0)
-        material.gradientFinishes[2] = Finish(roughness: 0.9, metal: 0.3)
         material.gradientEmissions[0] = 3.0
         material.gradientEmissions[1] = 0.0
         material.gradientEmissions[2] = 6.0
@@ -156,10 +135,8 @@ struct GradientTests {
         // Reverse flips only the active 3 stops; tail slot 3 stays untouched.
         material.reverseGradient()
         #expect(material.gradientColours[0] == [0.7, 0.8, 0.9])
-        #expect(material.gradientFinishes[0] == Finish(roughness: 0.9, metal: 0.3))
         #expect(material.gradientEmissions[0] == 6.0)
         #expect(material.gradientColours[2] == [0.1, 0.2, 0.3])
-        #expect(material.gradientFinishes[2] == Finish(roughness: 0.2, metal: 1.0))
         #expect(material.gradientEmissions[2] == 3.0)
         #expect(material.gradientColours[3] == [0.2, 0.2, 0.2])
 
@@ -169,7 +146,6 @@ struct GradientTests {
         let movedRight = material.moveGradientStop(from: 0, by: 1)
         #expect(movedRight)
         #expect(material.gradientColours[1] == [0.7, 0.8, 0.9])
-        #expect(material.gradientFinishes[1] == Finish(roughness: 0.9, metal: 0.3))
         #expect(material.gradientEmissions[1] == 6.0)
 
         // Remove stop 1 shifts stop 2 into slot 1, drops count to 2, and refuses below 2.
@@ -177,7 +153,6 @@ struct GradientTests {
         #expect(removedFirst)
         #expect(material.gradientCount == 2)
         #expect(material.gradientColours[1] == [0.1, 0.2, 0.3])
-        #expect(material.gradientFinishes[1] == Finish(roughness: 0.2, metal: 1.0))
         #expect(material.gradientEmissions[1] == 3.0)
         let removedBelowMin = material.removeGradientStop(at: 0)
         #expect(!removedBelowMin)

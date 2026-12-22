@@ -17,8 +17,7 @@ struct SceneModelTests {
                          rotationStep: [2, 0, -7], foldsTwice: true, shiftBetweenFolds: [0.4, -1, 0.2],
                          postTransform: FractalTransform(rotation: [-8, 4, 15], translation: [0, 0.3, 0]),
                          scale: 2.4, centre: [0.9, 1.2, -0.3],
-                         shape: BaseShape(kind: .ring, size: 0.8, thickness: 0.3, rounding: 0.1,
-                                          cutRadius: 0.5, cutAxis: .z),
+                         shape: BaseShape(kind: .ring, size: 0.8, thickness: 0.3, rounding: 0.1),
                          shapeMorph: ShapeMorph(shape: BaseShape(kind: .slab, size: 1.1, thickness: 0.2),
                                                 amount: 0.35)),
         placement: Placement(position: [0.5, -1.25, 2], rotation: [10, -35, 120], size: 1.5),
@@ -28,9 +27,9 @@ struct SceneModelTests {
                            fog: Fog(isShown: true, distance: 8, hug: 1.5, amount: 0.7)),
         ground: Ground(isShown: true, height: -1.75, colour: [0.3, 0.35, 0.4], roughness: 0.4, metal: 0.6, shape: .disc, radius: 5, amount: 0.8,
                        ripples: 0.2, rippleSize: 0.8, ripplePattern: .rings),
-        material: Material(dark: [0.3, 0.3, 0.3], light: [0.7, 0.6, 0.5], top: [1, 1, 1],
-                           gradientAmount: 1, gradientColours: [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6], [0.7, 0.8, 0.9],
-                                                                 [0.2, 0.2, 0.2], [0.6, 0.6, 0.6]],
+        material: Material(top: [1, 1, 1],
+                           gradientColours: [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6], [0.7, 0.8, 0.9],
+                                             [0.2, 0.2, 0.2], [0.6, 0.6, 0.6]],
                            gradientCount: 3, gradientRepeat: 3.5, gradientOffset: 0.25),
         lens: Lens(aperture: 0.02, focus: 0.6),
         post: Post(exposure: 1.5, toneMap: .agx, vignette: 0.7, grain: 0.03, chromaticAberration: 0.002,
@@ -62,19 +61,6 @@ struct SceneModelTests {
         expected.isShown = true
         expected.ripples = 0.2
         #expect(ground == expected)
-    }
-
-    /// A material with too few plane colours (not yet clamped) shows the defaults, and setting
-    /// one keeps the planes before it as shown (step 35).
-    @Test func settingAPlaneColourTopsUpAShortList() {
-        var material = Material()
-        material.planeColours = [[0.1, 0.2, 0.3]]
-        #expect(material.planeColour(at: 4) == Material.defaultPlaneColours[4])
-        material.setPlaneColour([2, 0.5, -1], at: 4)
-        #expect(material.planeColours.count == Material.planeColourCount)
-        #expect(material.planeColours[0] == [0.1, 0.2, 0.3])
-        #expect(material.planeColours[2] == Material.defaultPlaneColours[2])
-        #expect(material.planeColour(at: 4) == SIMD3(2, 0.5, -1).clampedComponents(to: Material.colourRange))
     }
 }
 

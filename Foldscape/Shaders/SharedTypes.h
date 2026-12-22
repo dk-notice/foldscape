@@ -77,9 +77,6 @@ typedef struct {
     // (0, 0); the final render draws a tile at a time (FinalRender), with the same random
     // numbers per pixel, so tiling never changes the picture.
     simd_uint2 tileOrigin;
-    // Glow (Model/Glow, step 25b): how far from the shape the glow reaches, as a share of the
-    // shape's bounding radius. 0: off, the camera ray adds nothing up (accumulation alpha 0).
-    float glowSize;
     // Reference vertical pixel count for marcher stopping, normals, bounce lift-off, glitter
     // smoothing, and water-ripple filtering (`pixelAngle`). 0 (every normal render): uses
     // `resolution.y` untouched so viewport, offscreen, and final renders stay bit-identical.
@@ -92,10 +89,6 @@ typedef struct {
     // Pixel block width of adaptive export sampling (texture(8) variance, texture(9) block counts).
     // 0: standard uniform accumulation (viewport, offscreen tests, non-adaptive exports).
     uint32_t adaptiveBlockSize;
-    // Glow variance weight in pre-exposure units: max3(glowLight) / max(exposureScale, 1e-4)
-    // when glow is shown during adaptive export, 0 otherwise. Matches Present.metal adding glow
-    // after exposure so adaptive convergence weights glow noise accurately at any exposure.
-    float adaptiveGlowScale;
 } FrameUniforms;
 
 // Settings for `evaluateAdaptiveBlocks` (AdaptiveExport.metal, step 62).
@@ -108,7 +101,6 @@ typedef struct {
     uint32_t totalTiles;     // tilesWide * tilesHigh (index of global active block total)
     float exposureScale;     // 2^exposure so convergence is judged in display-referred brightness
     float noiseThreshold;    // perceptual standard-error ceiling
-    float glowLightScale;    // max3(glowLight) when glow is shown, else 0 (added post-exposure)
 } AdaptiveEvaluateUniforms;
 
 // Settings for `normalizeAdaptiveAccumulation` (AdaptiveExport.metal, step 62).
@@ -122,8 +114,6 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     ToneCurveACES = 0,
     ToneCurveAgX,
     ToneCurveFilmic,
-    ToneCurveReinhard,
-    ToneCurveNone,
 } ToneCurve;
 
 // What the present pass writes (FinalImage picks it for each file format).
@@ -134,7 +124,7 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     // The finished picture, sRGB-encoded by the shader, for a texture that doesn't encode
     // (16-bit integer PNGs).
     PresentOutputEncoded,
-    // The light before the tone curve: exposure, chromatic aberration, glow and vignette only,
+    // The light before the tone curve: exposure, chromatic aberration and vignette only,
     // with nothing clipped (OpenEXR, for finishing in another app).
     PresentOutputSceneLight,
 } PresentOutput;
@@ -162,12 +152,6 @@ typedef struct {
     // Grain clumps are this many pixels across (at least 1): the picture's height ÷
     // GrainReferenceHeight, so grain looks the same at any size (docs/math.md, "Post").
     float grainSize;
-    // Glow (step 25b): its strength × colour, added to the light × the pixel's average glow
-    // (the accumulation's alpha ÷ samples). 0: no glow.
-    simd_float3 glowLight;
-    // Sub-pixel un-jitter shift for the glow channel in accumulation texels (0.5 − jitter
-    // during denoised preview so glow stays locked to MetalFX's un-jittered RGB; 0 otherwise).
-    simd_float2 glowJitterOffset;
 } PresentUniforms;
 
 // The picture height, in pixels, at which grain is one pixel: about the window's height on
@@ -225,7 +209,6 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
 typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     SpaceWarpRepeatOff = 0,
     SpaceWarpRepeatMirror,
-    SpaceWarpRepeatTile,
 } SpaceWarpRepeatMode;
 
 // The solid the folded point is measured against (Model/BaseShape, baseShapeDistance()).
@@ -236,8 +219,6 @@ typedef struct {
     float size;       // box half-side, cylinder radius, ring radius, slab half-width
     float thickness;  // cylinder half-height, ring tube radius, slab half-thickness
     float rounding;   // edge rounding (bevelled box: the flat cut), capped by the shader
-    float cutRadius;  // radius of the cylinder cut away along cutAxis; 0 is no cut
-    uint32_t cutAxis; // 0 x, 1 y, 2 z
 } BaseShapeUniforms;
 
 // Where the finished fractal stands in the world (Model/Placement, step 23c). A world point p
@@ -280,7 +261,7 @@ typedef struct {
     float sphereInnerRadius;      // inside this the sphere fold scales by a constant instead
     float sphereOuterRadius;
     // Smooth mirror crease radius (Model/Fractal, step 53). 0 keeps exact hard mirror folds;
-    // sits at offset 1348.
+    // sits at offset 1332.
     float foldSmoothness;
     // Optional post-iteration cutout in fractal space (Model/Cutout, step 54): CutoutOff leaves
     // distanceEstimate() untouched. Always populated so every Cutout setting reaches the GPU.
@@ -312,7 +293,7 @@ typedef struct {
     // Pre-iteration space warps & infinite spatial mirroring/tiling (Model/SpaceWarp, step 60).
     uint32_t warpInversionEnabled;       // 1: off-center sphere inversion active
     uint32_t warpAxis;                   // primary axis for Twist & Bend (0 = x, 1 = y, 2 = z)
-    SpaceWarpRepeatMode warpRepeatMode;  // Off, Mirror (triangle-wave), or Tile (periodic mod)
+    SpaceWarpRepeatMode warpRepeatMode;  // Off or Mirror (triangle-wave)
     uint32_t warpRepeatAxes;             // bitmask of repeated axes (1 = x, 2 = y, 4 = z)
     simd_float4 warpInversionSphere;     // xyz: inversion center, w: inversion radius
     simd_float4 warpParams;              // x: twist (rad/unit), y: bend (rad/unit), z: maxMarchDistance, w: unused
@@ -411,10 +392,6 @@ typedef struct {
     simd_float3 backgroundZenith;   // colour × brightness, straight up
 } LightingUniforms;
 
-// How many colours the formula can choose between (ColourSources in DistanceEstimate.h).
-// The KIFS formula uses one per fold plane. Material.planeColourCount must agree.
-#define MaxPaletteColours 7
-
 // The most colours a gradient can loop through (step 13b). Material.gradientColourCount must agree.
 #define MaxGradientColours 5
 
@@ -427,8 +404,6 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     GradientDriverRim,
     GradientDriverStrata,
     GradientDriverRadial,
-    GradientDriverPlaneTrap,
-    GradientDriverIteration,
     GradientDriverVeining,
 } GradientDriver;
 
@@ -440,45 +415,30 @@ typedef struct {
     float rangeMax;         // driver value mapped to `high` (`rangeMax < rangeMin` inverts)
     float low;              // output value at `rangeMin`
     float high;             // output value at `rangeMax`
-    float amount;           // 0…1: how far the driven value replaces the point's own (below 1 only mid-blend)
 } MaterialDriverUniforms;
 
 // The surface (Model/Material): colours are reflectance, 0…1 per channel.
-// surfaceColour() in PathTracer.h layers trap banding, palette, slope; Gloss.h reflects.
+// surfaceColour() in PathTracer.h evaluates the Oklab gradient, top slope tint, decoupled material
+// drivers, and Cut Face override; Gloss.h reflects.
 typedef struct {
-    simd_float3 dark;   // low orbit trap
-    simd_float3 light;  // high orbit trap
     simd_float3 top;    // blended in on upward-facing surfaces
-    simd_float3 palette[MaxPaletteColours];  // chosen by the formula's colour weights
-    float foldAmount;   // 0…1: how much of the palette colour covers the banding
-    float foldFalloff;  // each iteration's fold weight is this times the one before
     float slopeStart;   // normal.y (cos of the tilt from up) where the top colour begins…
     float slopeFull;    // …and where it reaches full strength
     float slopeAmount;  // 0…1: how much top colour at full strength
     simd_float3 gradient[MaxGradientColours];  // the gradient's colours in Oklab (blended there)
     int gradientCount;      // how many of them the ramp loops through, 2…5
-    float gradientRepeat;   // ramp loops per unit of the orbit value
+    float gradientRepeat;   // ramp loops per unit of the driver value
     float gradientOffset;   // slides the ramp along, 0…1
-    float gradientAmount;   // 0: fold colours, 1: gradient; in between they crossfade
     float roughness;        // 1: matte … 0: polished (the slider's value; GGX's α is its square)
     float metal;            // 0: a colourless shine over the colour … 1: the reflection takes the colour
     float glitterSpread;    // how much a highlight widens per unit of the surface's bend within a pixel; 0: not at all
     float coat;             // 0: no clear coat … 1: a full one (Gloss.h, coatAt())
     float coatRoughness;    // the coat's own, 0 polished … 1 dull
-    // Per-colour finishes (step 33b): (roughness, metal) for each colour, blended as the colours
-    // are (surfaceColour()). Off (0): roughness and metal above are the whole surface's.
-    int finishPerColour;
-    simd_float2 paletteFinish[MaxPaletteColours];
-    simd_float2 gradientFinish[MaxGradientColours];
-    simd_float2 topFinish;
-    // Emissive surface colours (step 50): brightness per palette / gradient colour. 0 is off.
-    // `hasEmission` is 0 when no active colour emits, so non-emissive scenes skip the emission
-    // path completely and stay byte-identical.
+    // Emissive surface colours (step 50): brightness per gradient colour. 0 is off.
+    // `hasEmission` is 0 when no active colour or driver emits, so non-emissive scenes skip the
+    // emission path completely.
     int hasEmission;
-    float paletteEmission[MaxPaletteColours];
     float gradientEmission[MaxGradientColours];
-    // Soft fold-plane colour blending in Planes mode (step 50): 0 is exact winner-take-all.
-    float foldBlend;
     // Structural gradient driver(s) and Clamp range windowing (steps 50, 64a).
     // Two driver slots support smooth crossfades between any pair of drivers (`gradientSourceMix` in 0…1).
     GradientDriver gradientSourceA;

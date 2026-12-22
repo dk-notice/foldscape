@@ -384,12 +384,9 @@ nonisolated struct Timeline: Equatable {
 ///       "tracks": { "camera": [ { "id": "…", "time": 0, "easing": "ease", "turns": 1,
 ///                                 "settings": { "camera": { … } } }, … ],
 ///                   "lights": [ { …, "settings": { "sunAzimuth": 40, "lights": [ … ], … } } ] } }
-///
-/// Files from before step 37a hold whole-scene keys instead (`"keys"`), converted on load
-/// (`Timeline+OldFiles.swift`).
 nonisolated extension Timeline: Codable {
     private enum CodingKeys: String, CodingKey {
-        case length, cameraPath, tracks, keys
+        case length, cameraPath, tracks
     }
 
     private enum KeyCodingKeys: String, CodingKey {
@@ -460,14 +457,6 @@ nonisolated extension Timeline: Codable {
                     }
                     timeline.tracks[t].keys.sort { $0.time < $1.time }
                 }
-            } else if c.contains(.keys), try !c.decodeNil(forKey: .keys) {
-                var keysContainer = try c.nestedUnkeyedContainer(forKey: .keys)
-                var old: [WholeSceneKey] = []
-                while !keysContainer.isAtEnd {
-                    let keyDecoder = try keysContainer.superDecoder()
-                    do { old.append(try WholeSceneKey(from: keyDecoder)) } catch { damagedKeys += 1 }
-                }
-                timeline.tracks = Timeline.converted(old)
             }
             // After the keys: `length`'s `didSet` keeps it long enough for the last one.
             timeline.length = try c.decodeIfPresent(Double.self, forKey: .length) ?? 10

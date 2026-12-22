@@ -14,51 +14,37 @@ struct MaterialPresetTests {
         #expect(material.clamped() == material)
     }
 
-    /// A preset ends a driver fade a kept blend left part-way, so a driver switched on afterwards
-    /// is fully on (no control shows the fade).
-    @Test func aPresetEndsADriverFade() throws {
-        var material = Material()
-        material.roughnessDriver.source = .cavity
-        material.roughnessDriver.amount = 0.5
-        material.metalDriver.amount = 0.25
-        material.coatDriver.amount = 0.75
-        let applied = material.applying(try #require(MaterialPreset.all.first))
-        #expect(applied.roughnessDriver.amount == 1 && applied.metalDriver.amount == 1 && applied.coatDriver.amount == 1)
-    }
-
     @Test func namesAreUnique() {
         #expect(Set(MaterialPreset.all.map(\.name)).count == MaterialPreset.all.count)
     }
 
-    /// A finish changes only how the surface reflects; every color and coloring setting stays.
-    /// It switches per-color finishes off (step 33b) and leaves their values.
+    /// A finish changes only how the surface reflects; every color and coloring setting stays,
+    /// while finish drivers turn off so the preset's Roughness, Metal and Coat take effect.
     @Test(arguments: MaterialPreset.finishes)
     func aFinishKeepsTheColors(_ preset: MaterialPreset) {
         var before = SceneModelTests.edited.material
         before.glitterSmoothing = 0.3
-        before = before.withFinishPerColour(true)
-        before.planeFinishes[1] = Finish(roughness: 0.2, metal: 1)
+        before.roughnessDriver.source = .curvature
         let after = before.applying(preset)
         #expect(after.roughness == preset.roughness && after.metal == preset.metal)
         #expect(after.coat == preset.coat && after.coatRoughness == preset.coatRoughness)
-        #expect(after.finishPerColour == false)
+        #expect(!after.roughnessDriver.isEnabled && !after.metalDriver.isEnabled && !after.coatDriver.isEnabled)
         var reflectionPutBack = after
         reflectionPutBack.roughness = before.roughness
         reflectionPutBack.metal = before.metal
         reflectionPutBack.coat = before.coat
         reflectionPutBack.coatRoughness = before.coatRoughness
-        reflectionPutBack.finishPerColour = before.finishPerColour
+        reflectionPutBack.roughnessDriver.source = before.roughnessDriver.source
         #expect(reflectionPutBack == before)
     }
 
-    /// A metal makes the whole surface its one color: plain banding of that color, no fold
-    /// colors, no top color.
+    /// A metal paints the shape in its own metallic two-stop gradient with no top slope tint.
     @Test(arguments: MaterialPreset.metals)
     func aMetalIsOnePlainColor(_ preset: MaterialPreset) throws {
         let colour = try #require(preset.colour)
         let material = SceneModelTests.edited.material.applying(preset)
-        #expect(material.gradientAmount == 0 && material.foldAmount == 0 && material.slopeAmount == 0)
-        #expect(material.light == colour && material.dark == colour * 0.7)
+        #expect(material.gradientCount == 2 && material.gradientSource == .orbit && material.slopeAmount == 0)
+        #expect(material.gradientColours[0] == colour * 0.7 && material.gradientColours[1] == colour)
         #expect(material.metal == 1)
     }
 
@@ -91,15 +77,17 @@ struct MaterialPresetTests {
         b.material = b.material.applying(.gold).applying(.lacquer)
         let mixed = MixerTests.mixer(towards: b, 0.5).applied(to: a).material
         #expect(mixed.roughness == 0.75 && mixed.metal == 0 && mixed.coat == 0.5)
-        #expect(mixed.gradientAmount == 0.5)
-        #expect(isClose(mixed.light, (a.material.light + b.material.light) / 2))
+        #expect(isClose(mixed.gradientColours[0], Blend.vector(a.material.gradientColours[0], b.material.gradientColours[0], 0.5), within: 1e-6))
     }
 
     @Test(arguments: MaterialPreset.quickChips)
     func matchesDetectsAppliedQuickChipsAndRejectsEdits(_ preset: MaterialPreset) {
         let applied = SceneModelTests.edited.material.applying(preset)
         #expect(applied.matches(preset) == true)
-        #expect(applied.withFinishPerColour(true).matches(preset) == false)
+
+        var driven = applied
+        driven.roughnessDriver.source = .curvature
+        #expect(driven.matches(preset) == false)
 
         var roughened = applied
         roughened.roughness = (applied.roughness > 0.5) ? 0.1 : 0.9

@@ -31,7 +31,7 @@ enum InspectorTab: String, CaseIterable {
         case .shape: "Placement, fractal, base shape, fold planes, transforms"
         case .surface: "Color, finish"
         case .light: "Lights, sky, ground, fog"
-        case .camera: "Camera, lens, post, glow"
+        case .camera: "Camera, lens, post"
         }
     }
 }

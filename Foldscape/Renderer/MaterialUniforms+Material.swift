@@ -2,29 +2,16 @@ import Foundation
 import simd
 
 extension MaterialUniforms {
-    /// The scene's material with each plane's color, emission and finish where the shader looks for
-    /// it: at the plane's place in the list (`FoldPlane.colourSlot`).
+    /// The scene's material as GPU uniforms.
     nonisolated init(_ scene: SceneModel) {
-        self.init(scene.material.withPlaneLists(orderedFor: scene.fractal.planes))
+        self.init(scene.material)
     }
 
     /// The GPU's float copy of the material (gradient colours in Oklab), with the friendly settings turned into
-    /// what the shader uses: fold detail into a weight ratio between iterations, the slope
-    /// angle into the two normal heights of its fade, Glitter smoothing into a spread.
+    /// what the shader uses: the slope angle into the two normal heights of its fade, Glitter smoothing into a spread.
     nonisolated init(_ material: Material) {
         self.init()
-        dark = simd_float3(material.dark)
-        light = simd_float3(material.light)
         top = simd_float3(material.top)
-        withUnsafeMutableBytes(of: &palette) { slots in
-            let colours = slots.bindMemory(to: simd_float3.self)
-            for (index, colour) in material.planeColours.prefix(colours.count).enumerated() {
-                colours[index] = simd_float3(colour)
-            }
-        }
-        foldAmount = Float(material.foldAmount)
-        // Detail 0…1 → ratio ½…2: early folds count most, all alike at ½, late ones most.
-        foldFalloff = Float(pow(2, 2 * material.foldDetail - 1))
         // The fade runs from the slope angle up to 0.3 of it (60° → 18°: the reference's
         // smoothstep from 0.5 to 0.95).
         let angle = material.slopeAngle.radians
@@ -41,34 +28,17 @@ extension MaterialUniforms {
         gradientCount = Int32(material.gradientCount)
         gradientRepeat = Float(material.gradientRepeat)
         gradientOffset = Float(material.gradientOffset)
-        gradientAmount = Float(material.gradientAmount)
         roughness = Float(material.roughness)
         metal = Float(material.metal)
         // Squared so the slider's low end is fine: its middle is strength 1, its top 4.
         glitterSpread = Float(4 * material.glitterSmoothing * material.glitterSmoothing)
         coat = Float(material.coat)
         coatRoughness = Float(material.coatRoughness)
-        finishPerColour = material.finishPerColour ? 1 : 0
-        let finish = { (f: Finish) in simd_float2(Float(f.roughness), Float(f.metal)) }
-        withUnsafeMutableBytes(of: &paletteFinish) { slots in
-            let finishes = slots.bindMemory(to: simd_float2.self)
-            for (index, f) in material.planeFinishes.prefix(finishes.count).enumerated() { finishes[index] = finish(f) }
-        }
-        withUnsafeMutableBytes(of: &gradientFinish) { slots in
-            let finishes = slots.bindMemory(to: simd_float2.self)
-            for (index, f) in material.gradientFinishes.prefix(finishes.count).enumerated() { finishes[index] = finish(f) }
-        }
-        topFinish = finish(material.topFinish)
         hasEmission = material.hasActiveEmission ? 1 : 0
-        withUnsafeMutableBytes(of: &paletteEmission) { slots in
-            let emissions = slots.bindMemory(to: Float.self)
-            for (index, e) in material.planeEmissions.prefix(emissions.count).enumerated() { emissions[index] = Float(e) }
-        }
         withUnsafeMutableBytes(of: &gradientEmission) { slots in
             let emissions = slots.bindMemory(to: Float.self)
             for (index, e) in material.gradientEmissions.prefix(emissions.count).enumerated() { emissions[index] = Float(e) }
         }
-        foldBlend = Float(material.foldBlend)
         gradientSourceA = GradientDriver(material.gradientSource)
         if let morph = material.gradientSourceMorph {
             gradientSourceB = GradientDriver(morph.source)
@@ -106,7 +76,6 @@ extension MaterialDriverUniforms {
         rangeMax = Float(driver.rangeMax)
         low = Float(driver.low)
         high = Float(driver.high)
-        amount = Float(driver.amount)
     }
 }
 
@@ -120,8 +89,6 @@ extension GradientDriver {
         case .rim: self = .rim
         case .strata: self = .strata
         case .radial: self = .radial
-        case .planeTrap: self = .planeTrap
-        case .iteration: self = .iteration
         case .veining: self = .veining
         }
     }

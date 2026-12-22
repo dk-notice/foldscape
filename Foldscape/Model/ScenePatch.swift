@@ -4,9 +4,8 @@ import Foundation
 /// `patch`, step 65a-2). The patch uses a scene file's own keys and names only what it changes:
 /// `{"material":{"roughness":0.2}}` leaves every other value as it was.
 ///
-/// A hand-written partial scene *file* is a trap, because a section missing from a file takes
-/// what older files meant (`forOlderFiles`), not the scene's current values. Merging into the
-/// scene's own JSON first avoids that: the decoder always sees every key.
+/// Merging into the scene's own JSON first keeps every setting the patch doesn't name instead of
+/// resetting missing fields to their defaults.
 nonisolated enum ScenePatch {
     struct PatchError: Error, Equatable, CustomStringConvertible {
         let description: String
@@ -24,8 +23,7 @@ nonisolated enum ScenePatch {
         guard patch["camera"] == nil else {
             throw PatchError("patch can't change the camera (use the 'camera' command)")
         }
-        // A null would read as a missing key, and a missing key takes what older files meant
-        // (`forOlderFiles`) or a default: the unseen reset a patch exists to avoid.
+        // A null would read as a missing key, resetting the named field to its default.
         guard !holdsNull(patch) else {
             throw PatchError("patch can't hold null: give each value it names")
         }

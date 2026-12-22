@@ -648,14 +648,40 @@ extension Renderer {
         return first == -2
     }
 
+    /// What the ray through the middle of the picture meets (the control channel's
+    /// `probe-center`, step 65a-2).
+    enum CenterProbe: Equatable, Sendable {
+        /// The surface or the ground, this far from the camera. The ray runs along the camera's
+        /// forward axis, so this is also the distance a lens focused there needs.
+        case surface(distance: Double)
+        case sky
+        /// The camera is inside the shape (the picture would be `insideColour`).
+        case inside
+    }
+
+    /// Marches the one ray through the middle of the picture, as the picture does: a pinhole
+    /// camera (the lens never moves the middle), the ground kept if shown, and the detail of a
+    /// picture `detailHeight` pixels tall. Nil if the GPU can't take it.
+    func probeCenter(scene: SceneModel, detailHeight: Int) async -> CenterProbe? {
+        var camera = CameraUniforms(scene.camera, lens: scene.lens, aspect: 1)
+        camera.lensRadius = 0
+        guard let value = await probe(scene: scene, camera: camera, width: 1, height: 1,
+                                      detailHeight: Float(max(detailHeight, 1)), shapeAlone: false)?.first else {
+            return nil
+        }
+        // The codes are `focusProbe()`'s in `Render.metal`.
+        if value == -2 { return .inside }
+        return value < 0 ? .sky : .surface(distance: Double(value))
+    }
+
     /// Runs the `.focusProbe` mode through `camera` into a `width` × `height` picture and returns
     /// its values row by row. Nil if the GPU can't take it. Every probe goes through here, so the
     /// kernel is compiled off the main thread here: Frame Shape and Get Out turn a scene's tiling
     /// off, which can need a kernel the window never drew with.
     private func probe(scene: SceneModel, camera: CameraUniforms, width: Int, height: Int,
-                       detailHeight: Float = 0) async -> [Float]? {
+                       detailHeight: Float = 0, shapeAlone: Bool = true) async -> [Float]? {
         var scene = scene
-        scene.ground.isShown = false  // the shape alone
+        if shapeAlone { scene.ground.isShown = false }
         await ensurePipeline(for: scene.fractal)
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return nil }
         let picture = makeAccumulation(width: width, height: height, storageMode: .shared)

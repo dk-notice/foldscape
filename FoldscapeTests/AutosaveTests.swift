@@ -143,6 +143,28 @@ struct AutosaveTests {
         #expect(autosave.read() == nil)
     }
 
+    /// A backup from a newer Foldscape isn't thrown away: it moves out of the next backup's way,
+    /// unchanged, and only the newest few are kept.
+    @Test func anUnreadableBackupIsMovedAsideNotDeleted() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        func leaveUnreadable(_ text: String, day: Double) throws -> URL {
+            try Data(text.utf8).write(to: folder.appending(path: Autosave.sceneFileName))
+            return try autosave.moveAside(at: Date(timeIntervalSince1970: day * 86_400))
+        }
+        let first = try leaveUnreadable("first", day: 20_000)
+        #expect(autosave.exists == false)
+        #expect(try Data(contentsOf: first) == Data("first".utf8))
+        editScale()
+        state.backUpIfNeeded()
+        state.markSaved()  // removes the new backup, not the old one
+        #expect(FileManager.default.fileExists(atPath: first.path))
+
+        let later = try (1...Autosave.unreadableKept).map { try leaveUnreadable("later", day: 20_000 + Double($0)) }
+        #expect(FileManager.default.fileExists(atPath: first.path) == false)
+        #expect(later.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
+    }
+
     /// Cancelling the autosave loop during a clean quit must not wake up and recreate the backup
     /// right after `removeBackup()`.
     @Test func cancellingAutosaveDoesNotRecreateBackup() async {

@@ -43,8 +43,8 @@ nonisolated struct Autosave {
         try JSONEncoder().encode(Source(file: backup.file)).write(to: sourceURL, options: .atomic)
     }
 
-    /// The backup left behind, or nil when there is none or it can't be read (then it is of no use,
-    /// and `remove()` clears it). A missing or damaged note only loses which file it belonged to.
+    /// The backup left behind, or nil when there is none or it can't be read (then `moveAside()`
+    /// makes room for the next one). A missing or damaged note only loses which file it belonged to.
     func read() -> Backup? {
         guard let data = try? Data(contentsOf: sceneURL),
               let contents = try? SceneFile.contents(from: data) else { return nil }
@@ -54,6 +54,29 @@ nonisolated struct Autosave {
 
     /// True when a backup file is there, readable or not.
     var exists: Bool { FileManager.default.fileExists(atPath: sceneURL.path) }
+
+    /// How many unreadable backups are kept: enough to get one back, without piling up.
+    static let unreadableKept = 2
+    private static let unreadablePrefix = "Unreadable "
+
+    /// Moves a backup that can't be read into its own dated folder beside it, and removes the older
+    /// ones past `unreadableKept`. Never deleted at once: a newer Foldscape may have written it,
+    /// and can still open it. Returns the scene file's new place.
+    func moveAside(at date: Date = .now) throws -> URL {
+        let fileManager = FileManager.default
+        let aside = folder.appending(path: RenderFileName.stem("Unreadable", at: date), directoryHint: .isDirectory)
+        try fileManager.createDirectory(at: aside, withIntermediateDirectories: true)
+        let scene = aside.appending(path: Self.sceneFileName)
+        try fileManager.moveItem(at: sceneURL, to: scene)
+        try? fileManager.moveItem(at: sourceURL, to: aside.appending(path: Self.sourceFileName))
+        // The names start with the date, so sorted by name they are in order.
+        let names = try fileManager.contentsOfDirectory(atPath: folder.path)
+            .filter { $0.hasPrefix(Self.unreadablePrefix) }.sorted()
+        for name in names.dropLast(Self.unreadableKept) {
+            try? fileManager.removeItem(at: folder.appending(path: name))
+        }
+        return scene
+    }
 
     func remove() {
         try? FileManager.default.removeItem(at: sceneURL)

@@ -166,6 +166,12 @@ worth keeping goes in the feature page's "Decisions".
   there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
+- **External HDRI environment maps (`.hdr`/`.exr`) vs. procedural studio dome** (dropped from Step
+  65, owner 2026-12-22): external HDRI files add 2D importance-sampling CDF/MIS complexity, a new
+  `CLAUDE.md` Exposure boundary, external file-path management, and poor Mixer/Timeline morphing,
+  with main payoff only on glossy/glass surfaces. Revisit only if refractive glass (Step 67) or
+  chrome specimens want real-world reflections, or build a lightweight procedural studio dome
+  (math softbox panels in the sky shader, zero external files, smoothly blendable).
 
 ## Shapes and formulas
 

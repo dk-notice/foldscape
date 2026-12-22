@@ -128,11 +128,13 @@ struct FinalRenderDialog: View {
     }
 
     private func chooseFileAndRender() {
+        // Before the save box: Cancel leaves the kept render in the strip and starts nothing.
+        guard state.confirmLosingUnsavedFinalRender(by: .newRender) else { return }
         let format = state.finalRenderSettings.format
         let panel = NSSavePanel()
         panel.allowedContentTypes = [format.contentType]
         panel.nameFieldStringValue = state.finalRenderName + "." + (format.contentType.preferredFilenameExtension ?? "png")
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        state.startFinalRender(to: url)
+        state.startFinalRender(to: url, discardingUnsaved: true)
     }
 }

@@ -65,7 +65,7 @@ extension Inspector {
 
     /// The sky, halo and bounces back to their defaults; the lights stay (their own section).
     private func resetSky() {
-        state.set(\.lighting, to: state.scene.lighting.withDefaults(.sky), actionName: "Reset Sky")
+        state.change(\.lighting, actionName: "Reset Sky") { $0 = $0.withDefaults(.sky) }
     }
 
     /// Sets a full studio or outdoor lighting mood in one undo step.

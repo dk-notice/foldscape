@@ -1,4 +1,5 @@
 import Foundation
+import Metal
 import Testing
 import simd
 @testable import Foldscape
@@ -153,6 +154,68 @@ struct FogRenderTests {
         scene.lighting.haloStrength = 1
         scene.lighting.haloSize = 30
         #expect(GroundTests.averages(scene, ground: nil, samples: 1)[pixel] > 5 * normal)
+    }
+}
+
+/// `fogClearance()` (Fog.h) on its own, against the integral added up in small steps.
+@Suite(.tags(.gpu))
+struct FogClearanceTests {
+    nonisolated struct Case: CustomTestStringConvertible {
+        let name: String
+        let hug: Double
+        /// Density at the ground's height, per unit length.
+        let density: Double
+        /// Heights over the ground's height of the ray's two ends, and how far apart they are sideways.
+        let from: Double, to: Double, sideways: Double
+        var testDescription: String { name }
+    }
+
+    /// Each exponent is hug × height: past 60 it is over the shader's cap.
+    nonisolated static let cases = [
+        Case(name: "far above, down to the ground", hug: 4, density: 1, from: 18, to: 0, sideways: 24),
+        Case(name: "further above, down to the ground", hug: 10, density: 1, from: 80, to: 0, sideways: 5),
+        Case(name: "far above, stopping over the fog", hug: 4, density: 1, from: 18, to: 1, sideways: 24),
+        Case(name: "from the ground up", hug: 4, density: 1, from: 0, to: 18, sideways: 24),
+        Case(name: "a little way down", hug: 0.3, density: 0.05, from: 4, to: 0, sideways: 9),
+        Case(name: "far below, looking down", hug: 10, density: 1, from: -6.5, to: -13, sideways: 2),
+        Case(name: "far below, looking up", hug: 10, density: 1, from: -13, to: -6.5, sideways: 2),
+        Case(name: "level, in the fog", hug: 4, density: 0.05, from: 0.2, to: 0.2, sideways: 20),
+        Case(name: "almost level", hug: 1, density: 0.05, from: 0.2, to: 0.1999, sideways: 20),
+        Case(name: "even fog", hug: 0, density: 0.05, from: 18, to: 0, sideways: 24),
+    ]
+
+    /// Fog hugging the ground must not vanish for a camera high above it, nor overflow for one far below.
+    @Test(arguments: cases)
+    func matchesTheIntegralAtAnyHeight(_ test: Case) throws {
+        let groundHeight = -1.5
+        let fog = Fog(isShown: true, distance: log(2) / test.density, hug: test.hug)
+        let start = SIMD3(0, groundHeight + test.from, 0)
+        let end = SIMD3(test.sideways, groundHeight + test.to, 0)
+        let expected = FogRenderTests.clearance(fog, groundHeight: groundHeight, from: start, to: end)
+
+        let gpu = try BoundingBallTests.GPU()
+        let pipeline = try gpu.device.makeComputePipelineState(
+            function: try #require(gpu.library.makeFunction(name: "fogClearanceCheck")))
+        let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<Float>.stride, options: .storageModeShared))
+        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
+        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
+        var uniforms = FogUniforms(fog, groundHeight: groundHeight)
+        let direction = simd_normalize(end - start)
+        var ray = [SIMD4<Float>(SIMD3<Float>(start), 0),
+                   SIMD4<Float>(SIMD3<Float>(direction), Float(simd_length(end - start)))]
+        encoder.setComputePipelineState(pipeline)
+        encoder.setBytes(&uniforms, length: MemoryLayout<FogUniforms>.stride, index: 0)
+        encoder.setBytes(&ray, length: 2 * MemoryLayout<SIMD4<Float>>.stride, index: 1)
+        encoder.setBuffer(output, offset: 0, index: 2)
+        encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
+        encoder.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        #expect(commandBuffer.status == .completed)
+
+        let clearance = Double(output.contents().load(as: Float.self))
+        #expect(clearance.isFinite && abs(clearance - expected) < 1e-3, "got \(clearance), the integral gives \(expected)")
     }
 }
 

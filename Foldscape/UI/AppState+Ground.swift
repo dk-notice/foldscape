@@ -59,10 +59,11 @@ extension AppState {
     }
 
     private func apply(_ change: (inout Ground) -> Void, lowest: Double?, actionName: String) {
-        var ground = scene.ground
-        change(&ground)
-        if let lowest { ground.height = lowest.clamped(to: Ground.heightRange) }
-        set(\.ground, to: ground, actionName: actionName)
+        // Play may have been pressed while measuring.
+        self.change(\.ground, actionName: actionName) {
+            change(&$0)
+            if let lowest { $0.height = lowest.clamped(to: Ground.heightRange) }
+        }
     }
 
     private static func sameShape(_ a: SceneModel, _ b: SceneModel) -> Bool {

@@ -95,9 +95,9 @@ struct FinalRenderTests {
         }
     }
 
-    /// Starting a new final render clears any stale `unsavedFinalRender`, and retrying a save
-    /// ignores overlapping calls while one save is already running.
-    @Test func startFinalRenderClearsStaleUnsavedRenderAndRetryGuardsOverlap() async throws {
+    /// Starting a new final render drops a kept `unsavedFinalRender` only once the user agreed to
+    /// lose it, and retrying a save ignores overlapping calls while one save is already running.
+    @Test func startFinalRenderDropsAnUnsavedRenderOnlyWhenConfirmedAndRetryGuardsOverlap() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let state = AppState.forTests()
         let prior = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
@@ -118,9 +118,28 @@ struct FinalRenderTests {
         state.finalRenderSettings.customWidth = 32
         state.finalRenderSettings.customHeight = 32
         state.finalRenderSettings.samples = 1
-        state.startFinalRender(to: try file("clears-stale.png"))
+        state.startFinalRender(to: try file("confirmed.png"), discardingUnsaved: true)
+        #expect(state.finalRender != nil)
         #expect(state.unsavedFinalRender == nil)
         await state.finalRenderTask?.value
+    }
+
+    /// Without the user's yes, a finished render that couldn't be written stays, with its strip,
+    /// and no new render starts (owner, 2026-12-21: ask first).
+    @Test func withoutConfirmationTheUnsavedRenderStaysAndNothingStarts() throws {
+        let state = AppState.forTests()
+        let kept = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
+        state.unsavedFinalRender = kept
+        state.finalRenderOutcome = .failed("couldn't save")
+        state.makeFinalRender = { scene, size, samples, offset, adaptive in
+            Issue.record("made a new render")
+            return FinalRender(renderer: Self.renderer, scene: scene, width: size.x, height: size.y,
+                               samples: samples, randomOffset: offset, adaptiveSampling: adaptive)
+        }
+        state.startFinalRender(to: folder.appending(path: "never.png"))
+        #expect(state.unsavedFinalRender === kept)
+        #expect(state.finalRenderOutcome == .failed("couldn't save"))
+        #expect(state.finalRender == nil && state.finalRenderTask == nil)
     }
 
     /// Every format writes a readable file; PNG 16-bit and the HDR file's ordinary picture
@@ -230,6 +249,44 @@ struct FinalRenderTests {
         let refImg = try #require(PixelImage(contentsOf: refURL))
         let diff = Self.meanDifference(stoppedImg, refImg)
         #expect(diff < 1.5, "expected stopped adaptive PNG to match uniform \(stopped.targetSamples)s, mean diff \(diff)")
+    }
+
+    /// Tiles don't show in an adaptive render either: ragged tiles that cut through the 8-pixel
+    /// blocks freeze the same blocks at the same sample as one tile over the whole picture.
+    @Test func tilesDontChangeAnAdaptivePicture() async throws {
+        let scene = SceneModel()
+        func render(tileSide: Int) async throws -> FinalRender {
+            let render = FinalRender(renderer: Self.renderer, scene: scene, width: 156, height: 100, samples: 80,
+                                     tileSide: tileSide, adaptiveSampling: true)
+            try await render.run()
+            return render
+        }
+        let tiled = try await render(tileSide: 36), whole = try await render(tileSide: 512)
+        #expect(whole.averageSamplesPerPixel > 16 && whole.averageSamplesPerPixel < 80,
+                "the check needs blocks that froze at different samples, got \(whole.averageSamplesPerPixel)")
+        #expect(tiled.averageSamplesPerPixel == whole.averageSamplesPerPixel)
+        let a = try Self.floats(try #require(tiled.accumulation)), b = try Self.floats(try #require(whole.accumulation))
+        let differing = zip(a, b).count { $0 != $1 }
+        #expect(differing == 0, "\(differing) of \(a.count) values differ")
+    }
+
+    /// Adaptive sampling counts the glow. A box in the dark, so all there is to see is its glow:
+    /// the glow's noise is the only reason to go on past the first check, and the glow's own light
+    /// is all that noise is judged against (measured as if there were none, a bright glow over most
+    /// of the picture would run on nearly to the end: 98 samples a pixel instead of 28).
+    @Test func adaptiveSamplingCountsTheGlow() async throws {
+        func averageSamples(glowShown: Bool) async throws -> Double {
+            var scene = GlowRenderTests.scene(glow: Glow(isShown: glowShown, strength: 2, size: 0.05))
+            scene.camera.distance = 3
+            let render = FinalRender(renderer: Self.renderer, scene: scene, width: 160, height: 100,
+                                     samples: 128, adaptiveSampling: true)
+            try await render.run()
+            return render.averageSamplesPerPixel
+        }
+        let dark = try await averageSamples(glowShown: false), glowing = try await averageSamples(glowShown: true)
+        #expect(dark == Double(FinalRender.adaptiveMinSamples), "a black picture is clean at the first check")
+        #expect(glowing > dark + 4, "the glow's noise keeps its blocks going, got \(glowing)")
+        #expect(glowing < 60, "a bright glow hides its own noise, got \(glowing)")
     }
 
     static func largestDifference(_ a: PixelImage, _ b: PixelImage) -> Int {

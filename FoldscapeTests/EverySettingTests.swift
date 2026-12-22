@@ -20,8 +20,8 @@ struct EverySettingTests {
         var scene = SceneModelTests.edited
         scene.fractal.iterations = 7
         scene.fractal.planes = [
-            FoldPlane(normal: [0, 1, 0], offset: 0.2),
-            FoldPlane(normal: [0.6, 0, 0.8], offset: -0.15),
+            FoldPlane(normal: [0, 1, 0], offset: 0.2, colourSlot: 1),
+            FoldPlane(normal: [0.6, 0, 0.8], offset: -0.15, colourSlot: 0),
             FoldPlane(normal: [0, -0.8, 0.6], offset: 0.35),
             FoldPlane(normal: [0.8, 0.6, 0], offset: -0.25),
         ]
@@ -79,10 +79,10 @@ struct EverySettingTests {
         scene.material.gradientEmissions = (1...Material.gradientColourCount).map { Double($0) * 0.7 }
         scene.material.cutFace = CutFace(isEnabled: true, amount: 0.75, colour: [0.3, 0.7, 0.5],
                                          colourAmount: 0.6, roughness: 0.4, metal: 0.8, coat: 0.5, emission: 2.5)
-        scene.material.roughnessDriver = MaterialDriver(source: .curvature, rangeMin: 0.2, rangeMax: 0.8, low: 0.9, high: 0.1)
-        scene.material.metalDriver = MaterialDriver(source: .crease, rangeMin: 0.1, rangeMax: 0.7, low: 0.2, high: 0.9)
-        scene.material.coatDriver = MaterialDriver(source: .cavity, rangeMin: 0.15, rangeMax: 0.85, low: 0.1, high: 0.8)
-        scene.material.emissionDriver = MaterialDriver(source: .radial, rangeMin: 0.3, rangeMax: 0.9, low: 0.5, high: 4.5)
+        scene.material.roughnessDriver = MaterialDriver(source: .curvature, rangeMin: 0.2, rangeMax: 0.8, low: 0.9, high: 0.1, amount: 0.9)
+        scene.material.metalDriver = MaterialDriver(source: .crease, rangeMin: 0.1, rangeMax: 0.7, low: 0.2, high: 0.9, amount: 0.8)
+        scene.material.coatDriver = MaterialDriver(source: .cavity, rangeMin: 0.15, rangeMax: 0.85, low: 0.1, high: 0.8, amount: 0.7)
+        scene.material.emissionDriver = MaterialDriver(source: .radial, rangeMin: 0.3, rangeMax: 0.9, low: 0.5, high: 4.5, amount: 0.6)
         scene.material.emissionDriverColour = [0.2, 0.8, 0.9]
         scene.post.toneMap = .filmic
         scene.post.grade.red = .init(lift: 0.03, gamma: 1.2, gain: 1.03)
@@ -98,6 +98,7 @@ struct EverySettingTests {
     /// `sameAtBothEnds`.
     static let other: SceneModel = {
         var scene = SceneModel()
+        scene.fractal.planes[0].colourSlot = 2
         scene.fractal.cutout = Cutout(kind: .slice, azimuth: -70, elevation: 15, offset: -0.25,
                                       center: [-0.2, 0.6, -0.3], radius: 1.4)
         scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 135, sliceW: -0.25, centreW: 1.25,
@@ -120,10 +121,10 @@ struct EverySettingTests {
                               amount: 0.5, ripples: 0.05, rippleSize: 0.2, ripplePattern: .waves)
         scene.material.cutFace = CutFace(isEnabled: true, amount: 0.4, colour: [0.8, 0.2, 0.4],
                                          colourAmount: 0.25, roughness: 0.7, metal: 0.2, coat: 0.9, emission: 1.0)
-        scene.material.roughnessDriver = MaterialDriver(source: .strata, rangeMin: 0.05, rangeMax: 0.95, low: 0.6, high: 0.2)
-        scene.material.metalDriver = MaterialDriver(source: .rim, rangeMin: 0.25, rangeMax: 0.9, low: 0.05, high: 0.7)
-        scene.material.coatDriver = MaterialDriver(source: .veining, rangeMin: 0.3, rangeMax: 0.7, low: 0.25, high: 0.6)
-        scene.material.emissionDriver = MaterialDriver(source: .planeTrap, rangeMin: 0.1, rangeMax: 0.6, low: 0.2, high: 2.0)
+        scene.material.roughnessDriver = MaterialDriver(source: .strata, rangeMin: 0.05, rangeMax: 0.95, low: 0.6, high: 0.2, amount: 0.5)
+        scene.material.metalDriver = MaterialDriver(source: .rim, rangeMin: 0.25, rangeMax: 0.9, low: 0.05, high: 0.7, amount: 0.4)
+        scene.material.coatDriver = MaterialDriver(source: .veining, rangeMin: 0.3, rangeMax: 0.7, low: 0.25, high: 0.6, amount: 0.3)
+        scene.material.emissionDriver = MaterialDriver(source: .planeTrap, rangeMin: 0.1, rangeMax: 0.6, low: 0.2, high: 2.0, amount: 0.2)
         scene.material.emissionDriverColour = [0.9, 0.3, 0.2]
         scene.post.glow = Glow(isShown: true, strength: 1.2, size: 0.03, colour: [1, 0.3, 0.3])
         return scene

@@ -137,10 +137,12 @@ nonisolated struct Track: Equatable {
 
     /// Puts `key` in its place in time. Inside a stretch that turns, the turns are shared
     /// between the two new stretches (`splitTurns`), so the motion stays as it was.
-    mutating func insert(_ key: Key) {
+    /// `yawTurned`: for a Camera key on the smooth path, how far the camera has turned there since
+    /// the key before (`Timeline.smoothYawTurned`), which a track can't know by itself.
+    mutating func insert(_ key: Key, yawTurned: Double? = nil) {
         var key = key
         if let (i, t) = segment(at: key.time), keys[i].turns != 0 {
-            (keys[i].turns, key.turns) = splitTurns(after: i, at: t, into: key.scene)
+            (keys[i].turns, key.turns) = splitTurns(after: i, at: t, into: key.scene, yawTurned: yawTurned)
         }
         keys.insert(key, at: keys.firstIndex { $0.time > key.time } ?? keys.count)
     }
@@ -165,10 +167,13 @@ nonisolated struct Track: Equatable {
     /// The turns of key `i` and of a new key `middle` put `t` of the way (after easing) to the
     /// next. The old stretch turned some angle (its short way plus its whole turns); each new
     /// stretch takes the whole turns that bring its own short way closest to its share of that
-    /// angle, so a key added as played changes nothing. On the Camera track the angle is the
-    /// yaw's; on the Placement track the turn about the up axis (`Rotation.upTurn`), whose share
+    /// angle, so a key added as played keeps the spin (on the smooth camera path the curve through
+    /// one more key bends a little differently, but no turn is lost or moved). On the Camera track
+    /// the angle is the yaw's, whose share is `yawTurned` on the smooth path and grows evenly
+    /// otherwise; on the Placement track the turn about the up axis (`Rotation.upTurn`), whose share
     /// is measured on the blend at `t` (between differently tilted keys it doesn't grow evenly).
-    func splitTurns(after i: Int, at t: Double, into middle: SceneModel) -> (before: Int, middle: Int) {
+    func splitTurns(after i: Int, at t: Double, into middle: SceneModel,
+                    yawTurned: Double? = nil) -> (before: Int, middle: Int) {
         let from = keys[i], to = keys[i + 1]
         let shortWay: (SceneModel, SceneModel) -> Double = name == .camera
             ? { remainder($1.camera.yaw - $0.camera.yaw, 360) }
@@ -177,7 +182,7 @@ nonisolated struct Track: Equatable {
         let whole = shortWay(from.scene, to.scene) + spin
         let played = name == .camera ? shortWay(from.scene, to.scene) * t
             : shortWay(from.scene, SceneModel.blend(from.scene, to.scene, t))
-        let covered = played + spin * t
+        let covered = yawTurned ?? (played + spin * t)
         func wholeTurns(covering angle: Double, shortWay: Double) -> Int {
             Int(((angle - shortWay) / 360).rounded())
         }
@@ -210,6 +215,17 @@ nonisolated extension UUID {
     init(convertedFrom id: UUID, track: Track.Name) {
         var bytes = id.uuid
         bytes.15 ^= UInt8(Track.Name.allCases.firstIndex(of: track)! + 1)
+        self.init(uuid: bytes)
+    }
+
+    /// The id of copy number `copy` of a key that shares `id` with another
+    /// (`Timeline.clamped()`): the same on every load.
+    init(copy: UInt32, of id: UUID) {
+        var bytes = id.uuid
+        bytes.0 ^= UInt8(truncatingIfNeeded: copy >> 24)
+        bytes.1 ^= UInt8(truncatingIfNeeded: copy >> 16)
+        bytes.2 ^= UInt8(truncatingIfNeeded: copy >> 8)
+        bytes.3 ^= UInt8(truncatingIfNeeded: copy)
         self.init(uuid: bytes)
     }
 }

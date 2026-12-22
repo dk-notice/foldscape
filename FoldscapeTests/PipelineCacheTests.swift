@@ -91,4 +91,61 @@ struct PipelineCacheTests {
         #expect(key1.count == 32)
         #expect(key1 == key2)
     }
+
+    /// Background jobs compile what they need off the main thread, the beam prepass's kernel too:
+    /// on a cold renderer neither a final render nor the camera probes compile while encoding,
+    /// which would freeze the window. The tiled scene's probes turn the tiling off, so they need a
+    /// kernel the scene itself doesn't.
+    @Test func backgroundJobsNeverCompileWhileEncoding() async throws {
+        var smooth = SceneModel()
+        smooth.fractal.foldSmoothness = 0.08
+        let ensured = Renderer(cacheDirectory: nil)
+        await ensured.ensurePipeline(for: smooth.fractal)
+        #expect(ensured.hasCachedPipeline(for: smooth.fractal) && !ensured.hasCachedBeamPipeline(for: smooth.fractal))
+        await ensured.ensurePipeline(for: smooth.fractal, beam: true)
+        #expect(ensured.hasCachedBeamPipeline(for: smooth.fractal))
+
+        let rendering = Renderer(cacheDirectory: nil)
+        #expect(rendering.canUseBeamPrepass(scene: smooth, debugView: .shaded, width: 64, height: 64))
+        try await FinalRender(renderer: rendering, scene: smooth, width: 64, height: 64, samples: 1).run()
+        #expect(rendering.compilesWhileEncoding == 0)
+        #expect(rendering.hasCachedBeamPipeline(for: smooth.fractal), "the render used the beam prepass")
+
+        var tiled = SceneModel(camera: OrbitCamera(distance: 6), fractal: FurnaceTests.box)
+        tiled.fractal.warp.repeatMode = .mirror
+        try #require(tiled.fractal.warp.isTiled)
+        let probing = Renderer(cacheDirectory: nil)
+        #expect(await probing.frameShape(scene: tiled, aspect: 1.5) != nil)
+        #expect(await probing.lowestPoint(scene: tiled) != nil)
+        _ = await probing.getOut(scene: tiled)
+        #expect(probing.compilesWhileEncoding == 0)
+    }
+
+    /// An archive at its size ceiling records nothing more, so the next launch starts a fresh one:
+    /// what that launch compiles is stored again instead of compiling at every launch for ever.
+    @Test func aFullArchiveIsStartedAfresh() throws {
+        let dir = makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let library = try #require(device.makeDefaultLibrary())
+        let old = try #require(library.makeFunction(name: "presentImage"))
+        let new = try #require(library.makeFunction(name: "clearAdaptiveBlocks"))
+
+        let filling = try #require(PipelineCache(device: device, directory: dir, cacheKey: "full"))
+        _ = try filling.makeComputePipelineState(function: old)
+        filling.flushNow()
+        #expect(FileManager.default.fileExists(atPath: filling.archiveURL.path))
+
+        // A ceiling of one byte: the archive just written is over it.
+        let full = try #require(PipelineCache(device: device, directory: dir, cacheKey: "full", maxArchiveBytes: 1))
+        #expect(!full.loadedFromDisk)
+        _ = try full.makeComputePipelineState(function: new)
+        full.flushNow()
+
+        let next = try #require(PipelineCache(device: device, directory: dir, cacheKey: "full"))
+        _ = try next.makeComputePipelineState(function: new)
+        #expect(next.hits == 1 && next.misses == 0, "the newly used pipeline was recorded")
+        _ = try next.makeComputePipelineState(function: old)
+        #expect(next.misses == 1, "the old archive's entries are gone")
+    }
 }

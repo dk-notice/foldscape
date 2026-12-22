@@ -166,6 +166,31 @@ struct CutoutTests {
         }
     }
 
+    /// A tiled shape goes on far beyond one copy's bounding ball: a slice only just coming in must
+    /// not take every copy in front of it at once. Keep Mix there keeps the picture.
+    @MainActor
+    @Test(.tags(.gpu)) func sliceComesInFromBeyondATiledShape() {
+        var tiled = SceneModel()
+        tiled.fractal.iterations = 5
+        tiled.fractal.warp.repeatMode = .mirror
+        var sliced = tiled
+        sliced.fractal.cutout = Cutout(kind: .slice, azimuth: -126, elevation: 0, offset: 0)
+        func picture(_ fractal: Fractal) -> PixelImage {
+            var scene = tiled
+            scene.fractal = fractal
+            return PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
+                width: 160, height: 120, samples: 1, scene: scene, debugView: .normals))
+        }
+        let whole = picture(tiled.fractal)
+        #expect(ImageComparison(picture(sliced.fractal), whole).noticeableShare > 0.1)
+        for early in [Fractal.blend(tiled.fractal, sliced.fractal, 0.001), Fractal.blend(sliced.fractal, tiled.fractal, 0.999)] {
+            #expect(early.cutout.kind == .slice && early.cutout.offset > tiled.fractal.warp.maxMarchDistance)
+            #expect(early.clamped().cutout == early.cutout)
+            let comparison = ImageComparison(picture(early), whole)
+            #expect(comparison.isWithinTolerance, "mean \(comparison.meanDifference), share \(comparison.noticeableShare)")
+        }
+    }
+
     @Test(.tags(.model)) func sliceToSphereRetractsThroughIntactAtHalfwayAndSwapsSymmetrically() {
         var a = Fractal()
         a.cutout = Cutout(kind: .slice, azimuth: 10, elevation: 5, offset: 0)

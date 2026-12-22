@@ -22,10 +22,10 @@ extension AppState {
     /// Adds a directional light, which starts as a fill light opposite the sun (`Light.fill`).
     /// The headlight has its switch (below).
     func addLight() {
+        pause()  // the lights of the frame shown, not of where Play began
         guard canAddLight else { return }
-        let lighting = scene.lighting
-        set(\.lighting.lights, to: lighting.lights + [Light.fill(for: lighting)], actionName: "Add Light")
-        selectedLight = .extra(lighting.lights.count)
+        change(\.lighting, actionName: "Add Light") { $0.lights.append(Light.fill(for: $0)) }
+        selectedLight = .extra(scene.lighting.lights.count - 1)
     }
 
     // MARK: The headlight's switch (step 29)
@@ -39,6 +39,7 @@ extension AppState {
     /// first time). Off: the shown light if that is a headlight, otherwise the last one in the
     /// list (an older file may hold several). One undo step either way.
     func switchHeadlight(on: Bool) {
+        pause()
         let lights = scene.lighting.lights
         if on {
             guard !hasHeadlight, canAddLight else { return }
@@ -52,6 +53,7 @@ extension AppState {
     }
 
     func removeLight(at index: Int, actionName: String = "Remove Light") {
+        pause()
         var lights = scene.lighting.lights
         guard lights.indices.contains(index) else { return }
         if lights[index].kind == .headlight { lastHeadlight = lights[index] }

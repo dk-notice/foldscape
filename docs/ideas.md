@@ -294,6 +294,8 @@ again without a new reason. One line each.
 - Moving `contentType` and bytes per pixel off the render `Format` types: `UniformTypeIdentifiers` is neither Metal nor SwiftUI, and both other layers use them (steps 20, 26).
 - Replacing the per-frame main-actor hop, `MovieWriter`'s 5 ms polling and its per-frame progress call: a review found all three sound (steps 20, 26).
 - Moving `onSurface()` out of `Marcher.h`: it only calls the distance estimate, so the formula boundary holds (steps 20, 26).
+- Crossfading a material driver's source between two blended ends: two source evaluations a hit; it switches at 50 % (`features/mixer.md`; review 2026-12-21, owner not yet asked).
+- Separate sphere-fold radii for main and detail iterations: two more uniforms read every iteration; the shared radii blend (`features/mixer.md`; review 2026-12-21, owner not yet asked).
 
 ## Not wanted
 

@@ -77,14 +77,16 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
 - **Follows camera:** the light turns with the camera, so orbiting keeps the picture lit from the
   same side. Azimuth 0 then lights from behind the camera, 90 from the picture's right. Only the turn
   follows: elevation stays the world's, so tilting the view never drops a light below the horizon.
-  Switching it on or off doesn't move the light.
+  Switching it on or off doesn't move the light in the picture, also with Custom Camera on.
 - **Solo:** hold it to see the shown light alone, with every other light and the sky dark, and the fog
   off (it takes the sky's color, so it would black out far things). Only the window's picture changes: nothing is saved or undone, and
   final renders never see it.
 
 The Lights section's Reset puts the sun back to its default, removes the extra lights and shows the
 sun's rows. Each drag,
-click or typed value is one undo step ("Move Sun", "Move Light", "Add Light", …).
+click or typed value is one undo step ("Move Sun", "Move Light", "Add Light", …). Undo during a
+light or fractal drag ends that drag: moving on with the button held does nothing until the next
+press.
 
 **Mixer and timeline:** lights pair up by place in the list. Two of the same kind blend setting by
 setting (azimuth the short way round; a headlight's distance, beam, edge and fall-off by value, so a spot

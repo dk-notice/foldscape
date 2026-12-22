@@ -164,7 +164,8 @@ struct TimelineRow: View {
                 label: "Custom Camera",
                 help: "Custom Camera: orbit, zoom, and inspect freely—even while playing—without pausing or modifying the animated Camera track. Exported videos still use the animated camera."
             ) {
-                state.setCustomCamera(!state.usesCustomCamera)
+                // The Camera tab's boxes change cameras with this: a half-typed number goes to its own first.
+                FileMenu.afterEditing { state.setCustomCamera(!state.usesCustomCamera) }
             }
             barTogglePill(
                 icon: "waveform.path",

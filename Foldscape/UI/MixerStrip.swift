@@ -129,6 +129,7 @@ struct MixerStrip: View {
     @ViewBuilder private var sourceMenu: some View {
         Button("Current Scene") {
             FileMenu.afterEditing {
+                state.pause()  // first: while playing, `scene` is still the one where Play began
                 state.fillMixerB(named: "Copy of A", from: state.scene, actionName: "Put Current Scene in B")
             }
         }

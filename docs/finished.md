@@ -410,3 +410,29 @@ One line per check: when, what it covered, how many points came back and where e
   duplicated plan/hand-checks lists, and removed 6 rules already carried verbatim with dates in
   `CLAUDE.md`); `docs/plan.md` 195 lines before, 180 lines (12,911 bytes) after (Batch C section
   deleted).
+- 2026-12-21, fresh-eyes code review, out of cycle (owner, 2026-12-21): nine Opus helpers, one per
+  area (scene data and blending; timeline, document, undo; files and outside input; shaders;
+  renderer; app state and render jobs; inspector and strip; the CPU-to-GPU seam; one setting end
+  to end). 40 points came back (5, 4, 5, 3, 5, 5, 5, 3, 5), 36 distinct (four were found by two
+  helpers), all 36 confirmed against the code; none was in `docs/bugs.md` or under "Not taken".
+  The owner chose to fix all 36 (2026-12-21), done on the branch `review-fixes` by six Opus
+  helpers in worktrees. Fixed in code with a test each, 34: video Replace keeping old frames;
+  edits while playing keying stale settings; a half-typed number landing on another light, grade
+  channel or camera; ground-hugging fog vanishing from high up; Tile rays running out of steps
+  over open space; plane colors shuffling in a blend (`FoldPlane.colourSlot`); a driver fading in
+  over per-color finishes (`MaterialDriver.amount`); a pending unkeyed tweak written into a key
+  after Length shrank; undo during a picture drag; duplicate key ids in a file; an unreadable
+  crash backup deleted unasked; a kept unsaved final render dropped unasked (owner: ask first,
+  2026-12-21); Quit while typing in the background; a camera value typed while playing; renders
+  and probes compiling shaders on the main thread; and the 19 smaller ones (their tests are in
+  `docs/testing.md`). Pinned by a test and written into `features/mixer.md` as rules, 2: a driver's
+  source switching at 50 %, and the sphere fold's shared radii between main-only and detail-only
+  use (`docs/ideas.md`, "Not taken"). The 25 reported disagreements with `how-it-works.md` (13
+  distinct) were fixed in the docs. A further Opus helper reviewed the merged fixes: seven
+  findings, all fixed (Keep Mix no longer rewrites the per-plane lists; a kept driver fade ended
+  by choosing the driver or a preset; the docs). One fault noticed and not fixed is in
+  `docs/bugs.md` (the light ball and a half-typed brightness). Shader cost: the four-scene orbit
+  benchmark at Full/Raw, 3566×2248, `main` against the branch, two runs each: GPU per frame
+  50.1–50.7 against 49.5–50.0 ms (Default), 63.0–63.1 against 63.2–63.4 (Obsidian Geode),
+  222.0–222.7 against 223.2 (Bioluminescent Cavern), 312.5–314.2 against 310.6–311.4 (Fossil
+  Reliquary): no difference beyond run-to-run. No Tile scene was timed.

@@ -527,8 +527,10 @@ Not verified:
   (`1`), while `amount` fades On↔Off blends smoothly without popping. The four decoupled
   `MaterialDriver` channels (`Roughness`, `Metal`, `Coat`, `Emission` + `Glow color`) share one
   `onSurface()` and `placedColourSources()` pass across Gradient color and all four drivers, blend
-  On↔Off smoothly toward the off end's uniform fallback, and grow `MaterialUniforms`
-  from 496 to 656 bytes with no new function constants.
+  On↔Off smoothly from the off end's single value (over an end with Roughness and Metal per color,
+  the Roughness or Metal driver fades in by `amount` instead; [Mixer](mixer.md)), and grow
+  `MaterialUniforms` from 496 to 672 bytes with no new function constants. A driver that lacks Low
+  or High in a file takes its own channel's defaults.
 - **`onSurface()` runs at every hit, bounces included, with three steps.** Correcting only the
   camera's hit cost 0.3 ms instead of 1 but left bounced light a little size-dependent. Capping |p|
   at the bounding radius was tried and was not enough; one or two steps were not enough, five no

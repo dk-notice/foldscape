@@ -90,9 +90,11 @@ extension Inspector {
     /// Color, roughness, metal, ripples (steepness, size, pattern), shape and radius back to their defaults; whether it
     /// shows and its height stay.
     private func resetGround() {
-        var ground = Ground()
-        ground.isShown = state.scene.ground.isShown
-        ground.height = state.scene.ground.height
-        state.set(\.ground, to: ground, actionName: "Reset Ground")
+        state.change(\.ground, actionName: "Reset Ground") {
+            let before = $0
+            $0 = Ground()
+            $0.isShown = before.isShown
+            $0.height = before.height
+        }
     }
 }

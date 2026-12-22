@@ -14,6 +14,18 @@ struct MaterialPresetTests {
         #expect(material.clamped() == material)
     }
 
+    /// A preset ends a driver fade a kept blend left part-way, so a driver switched on afterwards
+    /// is fully on (no control shows the fade).
+    @Test func aPresetEndsADriverFade() throws {
+        var material = Material()
+        material.roughnessDriver.source = .cavity
+        material.roughnessDriver.amount = 0.5
+        material.metalDriver.amount = 0.25
+        material.coatDriver.amount = 0.75
+        let applied = material.applying(try #require(MaterialPreset.all.first))
+        #expect(applied.roughnessDriver.amount == 1 && applied.metalDriver.amount == 1 && applied.coatDriver.amount == 1)
+    }
+
     @Test func namesAreUnique() {
         #expect(Set(MaterialPreset.all.map(\.name)).count == MaterialPreset.all.count)
     }

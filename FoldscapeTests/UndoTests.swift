@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import Foldscape
 
@@ -298,6 +298,32 @@ struct UndoTests {
         #expect(state.mixer == Mixer())
     }
 
+    /// Keep Mix leaves the per-plane color lists as the blend made them, with each plane still
+    /// pointing at the color it shows (`FoldPlane.colourSlot`): written in the planes' order
+    /// instead, a Shape key elsewhere in the clip would show another plane's colors.
+    @Test func keepMixLeavesThePlaneColourListsAlone() throws {
+        // Six planes at both ends, in another order at B (as `MixerTests` blends them).
+        var fractal = Fractal()
+        fractal.planes = FoldPlane.mengerStyle
+        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Six Planes") }
+        var b = state.scene
+        b.fractal.planes = [3, 5, 0, 4, 1, 2].map { FoldPlane.mengerStyle[$0] }
+        b.material.planeColours.reverse()
+        undoManager.asOneEvent { state.fillMixerB(named: "B", from: b, actionName: "Load B") }
+        var mixer = state.mixer
+        // Past half-way the planes show B's colors; whichever end's order the blend keeps, at one
+        // of these two amounts some plane shows a color from another place in the list.
+        let amount = [0.25, 0.75].first { amount in
+            SceneModel.blend(state.scene, b, amount).fractal.planes.contains { $0.colourSlot != nil }
+        }
+        mixer.amount = try #require(amount, "the check needs planes that changed places")
+        undoManager.asOneEvent { state.setMixer(mixer, actionName: "Change Mix") }
+        let picture = state.shownScene
+        undoManager.asOneEvent { state.keepMix() }
+        #expect(state.scene.material.planeColours == picture.material.planeColours)
+        #expect(state.scene.fractal.planes.map(\.colourSlot) == picture.fractal.planes.map(\.colourSlot))
+    }
+
     /// Keep Mix changes the scene but not the picture; undo brings the mix back.
     @Test func keepMixKeepsThePicture() {
         fillB()
@@ -428,5 +454,91 @@ struct UndoTests {
         #expect(state.scene.fractal == Fractal())
         #expect(state.scene.post.exposure == Post().exposure)
         #expect(undoManager.canUndo == false)
+    }
+
+    /// Undo while a light or the fractal is being dragged in the picture: letting go afterwards must
+    /// not write the lighting or placement from before the undo back, which would also clear Redo.
+    @Test(arguments: [false, true])
+    func undoDuringAPictureDragStaysUndone(fromHistory: Bool) {
+        let start = state.scene
+        undoManager.asOneEvent {
+            state.set(\.lighting.sunColour, to: [1, 0.2, 0.1], actionName: "Change Sun Color")
+            state.set(\.placement.size, to: 1.5, actionName: "Change Size")
+        }
+        state.moveLight(.sun, right: 20, up: 5, fromBehind: false)
+        state.turnFractal(right: 10, up: 0)
+        if fromHistory { state.jumpToUndoHistory(index: 0) } else { undoManager.undo() }
+        // Mouse-up. Outside a group on purpose: a step recorded here would fail the test.
+        state.commitMovingLight()
+        state.commitMovingPlacement()
+        #expect(state.scene.lighting == start.lighting)
+        #expect(state.scene.placement == start.placement)
+        #expect(undoManager.canRedo)
+        undoManager.redo()
+        #expect(state.scene.lighting.sunColour == [1, 0.2, 0.1])
+    }
+
+    /// Undo with the mouse button still down in the picture, then moving on: the rest of that drag
+    /// moves nothing and letting go records nothing. The next press drags again.
+    @Test(arguments: [MoveTarget.light, .fractal])
+    func movingOnAfterAnUndoMidDragStaysUndone(target: MoveTarget) throws {
+        let start = state.scene
+        let view = ViewportView(state: state)
+        view.frame = CGRect(x: 0, y: 0, width: 400, height: 300)
+        func mouse(_ type: NSEvent.EventType, x: Double) throws -> NSEvent {
+            try #require(NSEvent.mouseEvent(with: type, location: CGPoint(x: x, y: 100), modifierFlags: [], timestamp: 0,
+                                            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        func isAtStart() -> Bool {
+            state.scene.lighting == start.lighting && state.scene.placement == start.placement
+        }
+        undoManager.asOneEvent {
+            state.set(\.lighting.sunBrightness, to: 1.75, actionName: "Change Brightness")
+            state.set(\.placement.size, to: 1.5, actionName: "Change Size")
+        }
+        state.moveTarget = target
+        view.mouseDown(with: try mouse(.leftMouseDown, x: 100))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, x: 130))
+        #expect(state.movingLighting != nil || state.movingPlacement != nil, "the drag moves something")
+        undoManager.undo()
+        view.mouseDragged(with: try mouse(.leftMouseDragged, x: 160))
+        #expect(isAtStart())
+        view.mouseUp(with: try mouse(.leftMouseUp, x: 160))
+        #expect(isAtStart())
+        #expect(undoManager.canRedo)
+
+        view.mouseDown(with: try mouse(.leftMouseDown, x: 100))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, x: 130))
+        #expect(!isAtStart())
+        undoManager.asOneEvent { state.commitMovingLight(); state.commitMovingPlacement() }
+    }
+
+    /// A color popover closed by a press on an inspector slider: the slider's drag stays its own
+    /// single undo step.
+    @Test func aClosingPopoverEndsOnlyTheDragItStarted() {
+        func onDrag(_ name: String) -> (Bool) -> Void {
+            { [state] began in began ? state.beginEditDrag() : state.endEditDrag(actionName: name) }
+        }
+        let popover = OwnDrag()
+        let wheel = popover.tracking(onDrag("Change Sun Color"))
+        wheel(true)
+        state.set(\.lighting.sunColour, to: [1, 0.2, 0.1], actionName: "Change Sun Color")
+        undoManager.asOneEvent { wheel(false) }
+
+        state.beginEditDrag()
+        state.set(\.post.vignette, to: 0.3, actionName: "Change Vignette")
+        popover.endIfOpen()
+        wheel(false)  // a late report
+        #expect(state.isEditingDrag)
+        state.set(\.post.vignette, to: 0.6, actionName: "Change Vignette")
+        undoManager.asOneEvent { state.endEditDrag(actionName: "Change Vignette") }
+        #expect(state.undoHistory.entries.map(\.actionName) == ["Initial Scene", "Change Sun Color", "Change Vignette"])
+
+        // Closed while its own slider is held, the popover does end that drag.
+        wheel(true)
+        state.set(\.lighting.sunColour, to: [0.1, 0.2, 1], actionName: "Change Sun Color")
+        undoManager.asOneEvent { popover.endIfOpen() }
+        #expect(!state.isEditingDrag)
+        #expect(state.undoHistory.entries.count == 4)
     }
 }

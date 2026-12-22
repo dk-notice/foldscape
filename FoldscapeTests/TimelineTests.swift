@@ -303,6 +303,33 @@ struct TimelineTests {
         #expect(try SceneFile.contents(from: data) == SceneFile.Contents(scene: Self.b, timeline: timeline))
     }
 
+    /// A key block copied by hand in a file keeps its "id": loading gives the copy one of its own,
+    /// or the first edit (which matches cameras by id) would give both keys the first one's camera.
+    /// The new id is the same on every load, or a video folder would not recognise its own video.
+    @Test func aCopiedKeyInAFileGetsAnIdOfItsOwn() throws {
+        let id = "11111111-2222-3333-4444-555555555555"
+        func key(_ time: Int, _ settings: String) -> String {
+            #"{ "id": "\#(id)", "time": \#(time), "settings": { \#(settings) } }"#
+        }
+        let camera = [(0, 10), (2, 50), (4, 90)].map { key($0, #""camera": { "yaw": \#($1) }"#) }.joined(separator: ", ")
+        // Ids are looked up across tracks too: a mark on the All keys row has its first key's.
+        let json = #"{ "format": "foldscape-scene", "version": 2, "scene": {}, "timeline": { "tracks": { "camera": ["#
+            + camera + #"], "sky": ["# + key(6, "") + "] } } }"
+        let contents = try SceneFile.contents(from: Data(json.utf8))
+        let timeline = contents.timeline
+        #expect(contents.leftOut.isEmpty)
+        #expect(Set(timeline.tracks.flatMap(\.keys).map(\.id)).count == 4)
+        #expect(timeline.track(.camera).keys[0].id.uuidString == id)
+        #expect(timeline.moments.map { timeline.index(of: $0.id) } == [0, 1, 2, 3])
+
+        var edited = timeline
+        edited.keepCameras(from: timeline)
+        #expect(edited.track(.camera).keys.map(\.scene.camera.yaw) == [10, 50, 90])
+
+        #expect(try SceneFile.contents(from: Data(json.utf8)).timeline == timeline)
+        #expect(try #require(VideoFolder.asSaved(timeline)).timeline == timeline)
+    }
+
     /// Single scenes write no timeline, so presets and older files read as before.
     @Test func emptyTimelineIsNotWritten() throws {
         let json = String(decoding: try SceneFile.data(for: Self.b), as: UTF8.self)

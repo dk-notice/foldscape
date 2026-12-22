@@ -12,6 +12,7 @@ extension AppState {
     func startAutosaving(to autosave: Autosave, interval: Duration = AppState.autosaveInterval) {
         autosaveTask?.cancel()
         self.autosave = autosave
+        try? autosave.claim()  // before the question, which can stay open: another copy mustn't ask it too
         offerBackup()
         autosaveTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -35,7 +36,8 @@ extension AppState {
             return
         }
         let backup = Autosave.Backup(contents: fileContents, file: fileURL)
-        guard backup != backedUp else { return }
+        // The folder no longer marked as ours was deleted or taken over: the backup went with it.
+        guard backup != backedUp || !autosave.isClaimed else { return }
         do {
             try autosave.write(backup)
             backedUp = backup
@@ -56,7 +58,7 @@ extension AppState {
     private func offerBackup() {
         guard let autosave, autosave.exists else { return }
         guard let backup = autosave.read() else {
-            autosave.remove()  // damaged or from a newer Foldscape: nothing to offer
+            tellAboutUnreadableBackup(movedTo: try? autosave.moveAside())
             return
         }
         let alert = NSAlert()
@@ -74,6 +76,23 @@ extension AppState {
             restore(backup)
         } else {
             autosave.remove()
+        }
+    }
+
+    /// Once: moved aside, the backup isn't found at the next launch.
+    private func tellAboutUnreadableBackup(movedTo url: URL?) {
+        let alert = NSAlert()
+        alert.messageText = "Foldscape quit unexpectedly, and its backup of your unsaved changes can’t be read."
+        alert.informativeText = "It may be damaged, or from a newer version of Foldscape, which may be able to open it. "
+        if let url {
+            alert.informativeText += "It was kept as “\((url.path as NSString).abbreviatingWithTildeInPath)”."
+        } else {
+            alert.informativeText += "It couldn’t be moved to a safe place, so the next backup will replace it."
+        }
+        alert.addButton(withTitle: "OK")
+        if url != nil { alert.addButton(withTitle: "Show in Finder") }
+        if alert.runModal() == .alertSecondButtonReturn, let url {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
         }
     }
 

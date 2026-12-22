@@ -8,7 +8,7 @@ extension Inspector {
     var finishSection: some View {
         let material = state.scene.material
         return InspectorSection(title: "Finish", isExpanded: $showsFinish, reset: {
-            state.set(\.material, to: state.scene.material.withDefaultFinish(), actionName: "Reset Finish")
+            state.change(\.material, actionName: "Reset Finish") { $0 = $0.withDefaultFinish() }
         }, status: InspectorStatus.finish(material),
                                 marks: ["material.finishPerColour", "material.roughness", "material.metal", "material.glitterSmoothing",
                    "material.coat", "material.coatRoughness",
@@ -33,8 +33,9 @@ extension Inspector {
             }
             toggleRow("Roughness and Metal per color", isOn: material.finishPerColour,
                       help: "Gives each color its own Roughness and Metal, set in its swatch: gold veins in matte stone. The coat stays one for the whole surface.") { on in
-                state.set(\.material, to: state.scene.material.withFinishPerColour(on),
-                          actionName: on ? "Roughness and Metal per Color" : "One Roughness and Metal")
+                state.change(\.material, actionName: on ? "Roughness and Metal per Color" : "One Roughness and Metal") {
+                    $0 = $0.withFinishPerColour(on)
+                }
             }
             .marked("material.finishPerColour")
             // With a finish per color, these two set only the banding's, and are greyed out
@@ -114,7 +115,7 @@ extension Inspector {
             ) {
                 numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing,
                           help: "Calms the sparkle of fine shiny detail, so the picture settles sooner. Higher: calmer, slightly darker and softer. Grayed out while nothing shines.")
-                    .disabled(!material.hasShine(planeCount: state.scene.fractal.planes.count))
+                    .disabled(!material.withPlaneLists(orderedFor: state.scene.fractal.planes).hasShine(planeCount: state.scene.fractal.planes.count))
                     .marked("material.glitterSmoothing")
             }
         }
@@ -165,7 +166,14 @@ extension Inspector {
     ) -> some View {
         let driver = state.scene[keyPath: keyPath]
         row(label, help: driverHelp) {
-            Picker(label, selection: sceneValue(keyPath.appending(path: \.source), actionName: "Change \(label) Driver")) {
+            // Choosing a source ends a fade a kept blend left part-way (`MaterialDriver.amount`).
+            Picker(label, selection: Binding(get: { state.scene[keyPath: keyPath].source },
+                                             set: { source in
+                state.change(keyPath, actionName: "Change \(label) Driver") {
+                    $0.source = source
+                    $0.amount = 1
+                }
+            })) {
                 Text("Off").tag(Material.GradientSource?.none)
                 Divider()
                 ForEach(Material.GradientSource.allCases, id: \.self) { source in

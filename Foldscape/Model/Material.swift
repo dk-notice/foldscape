@@ -245,10 +245,14 @@ nonisolated extension Material {
         planeEmissions = try c.decodeIfPresent([Double].self, forKey: .planeEmissions) ?? d.planeEmissions
         gradientEmissions = try c.decodeIfPresent([Double].self, forKey: .gradientEmissions) ?? d.gradientEmissions
         cutFace = try c.decodeIfPresent(CutFace.self, forKey: .cutFace) ?? d.cutFace
-        roughnessDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .roughnessDriver) ?? d.roughnessDriver
-        metalDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .metalDriver) ?? d.metalDriver
-        coatDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .coatDriver) ?? d.coatDriver
-        emissionDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .emissionDriver) ?? d.emissionDriver
+        func driver(_ key: CodingKeys, _ defaults: MaterialDriver) throws -> MaterialDriver {
+            guard c.contains(key), try !c.decodeNil(forKey: key) else { return defaults }
+            return try MaterialDriver(from: c.superDecoder(forKey: key), defaults: defaults)
+        }
+        roughnessDriver = try driver(.roughnessDriver, d.roughnessDriver)
+        metalDriver = try driver(.metalDriver, d.metalDriver)
+        coatDriver = try driver(.coatDriver, d.coatDriver)
+        emissionDriver = try driver(.emissionDriver, d.emissionDriver)
         emissionDriverColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .emissionDriverColour) ?? d.emissionDriverColour
     }
 
@@ -349,6 +353,22 @@ nonisolated extension Material {
         }
     }
 
+    /// This material with its per-plane lists (colors, emissions, finishes) in the order `planes`
+    /// show them, for the shader, which picks a plane's color by the plane's place in the list.
+    /// The same material when no plane has a color slot of its own (`FoldPlane.colourSlot`).
+    func withPlaneLists(orderedFor planes: [FoldPlane]) -> Material {
+        guard planes.contains(where: { $0.colourSlot != nil }) else { return self }
+        let source = clamped()
+        var material = source
+        for (index, plane) in planes.prefix(Self.planeColourCount).enumerated() {
+            guard let slot = plane.colourSlot, source.planeColours.indices.contains(slot) else { continue }
+            material.planeColours[index] = source.planeColours[slot]
+            material.planeEmissions[index] = source.planeEmissions[slot]
+            material.planeFinishes[index] = source.planeFinishes[slot]
+        }
+        return material
+    }
+
     /// Weighted gradient source parts (1 when unblended, 2 during a crossfade), summing to 1.
     var gradientSourceParts: [(source: GradientSource, weight: Double)] {
         guard let morph = gradientSourceMorph else { return [(gradientSource, 1)] }
@@ -370,7 +390,7 @@ nonisolated extension Material {
             && material.planeEmissions.contains { $0 > 0 }
         let gradientEmits = material.gradientAmount > 0
             && material.gradientEmissions.prefix(material.gradientCount).contains { $0 > 0 }
-        let driverEmits = material.emissionDriver.isEnabled
+        let driverEmits = material.emissionDriver.isEnabled && material.emissionDriver.amount > 0
             && (material.emissionDriver.low > 0 || material.emissionDriver.high > 0)
         return planesEmit || gradientEmits || material.cutFace.hasEmission || driverEmits
     }
@@ -396,3 +416,4 @@ nonisolated extension Material {
         return list.map { $0.clampedComponents(to: colourRange) }
     }
 }
+

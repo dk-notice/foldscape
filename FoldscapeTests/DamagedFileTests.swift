@@ -51,6 +51,17 @@ struct DamagedFileTests {
         #expect(contents.leftOut == SceneFile.LeftOut(timelineKeys: 1))
     }
 
+    /// Two keys past the longest length both come back to it, and the second has no room there. It
+    /// is dropped, and reported like a damaged one, or Save would lose it without a word.
+    @Test func aKeyWithNoRoomAtTheEndIsReported() throws {
+        let json = #"{ "format": "foldscape-scene", "version": 2, "scene": {}, "timeline": { "tracks": { "camera": ["#
+            + #"{ "time": 1 }, { "time": "two" }, { "time": 3700 }, { "time": 3800 } ] } } }"#
+        let contents = try SceneFile.contents(from: Data(json.utf8))
+        #expect(contents.timeline.track(.camera).keys.map(\.time) == [1, Timeline.lengthRange.upperBound])
+        // The one that wouldn't read and the one without room.
+        #expect(contents.leftOut == SceneFile.LeftOut(timelineKeys: 2))
+    }
+
     @Test func aTimelineThatWontReadIsReported() throws {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } }, "timeline": { "tracks": 3 } }"#
         let contents = try SceneFile.contents(from: Data(json.utf8))

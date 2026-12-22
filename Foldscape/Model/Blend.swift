@@ -148,7 +148,9 @@ nonisolated extension Fractal {
                                             aOn: aUsesBox, bOn: bUsesBox, with: Blend.value)
         // A side without the sphere fold (main or detail) counts as one with both radii 0, which
         // turns nothing inside out: the fold grows in smoothly from nothing. With neither using it,
-        // the stored radii blend as they are, so Keep Mix doesn't lose them.
+        // the stored radii blend as they are, so Keep Mix doesn't lose them. Main and detail share
+        // the radii, so main only at one end and detail only at the other can't both start from 0:
+        // the radii blend, and each stage's fold comes on at full size as the blend leaves an end.
         let aUsesSphere = a.sphereFold || (a.schedule.isEnabled && a.schedule.sphereFold)
         let bUsesSphere = b.sphereFold || (b.schedule.isEnabled && b.schedule.sphereFold)
         mix.sphereFold = a.sphereFold || b.sphereFold
@@ -171,9 +173,16 @@ nonisolated extension Fractal {
         }
         (mix.shape, mix.shapeMorph) = blendShapes(a, b, t)
         mix.cutout = Cutout.blend(a.cutout, b.cutout, t,
-                                  boundingRadius: max(a.estimatedBoundingRadius, b.estimatedBoundingRadius))
+                                  sliceClearance: max(a.sliceClearance, b.sliceClearance))
         mix.slice4D = Slice4D.blend(a.slice4D, b.slice4D, t)
         mix.schedule = IterationSchedule.blend(a.schedule, b.schedule, t, mainA: a, mainB: b)
+        // Detail iterations on the main planes scale about their own centre, which needs the same
+        // care as the main one above. (A detail symmetry's planes don't move with the blend.)
+        if mix.schedule.isEnabled, mix.schedule.fold == .same,
+           a.isDetailCentreInsideWedge, b.isDetailCentreInsideWedge {
+            mix.schedule.centre = Self.foldPoint(mix.schedule.centre, through: mix.planes, passes: mix.foldPasses)
+                .clampedComponents(to: Fractal.centreRange)
+        }
         mix.warp = SpaceWarp.blend(a.warp, b.warp, t)
         return mix
     }
@@ -233,6 +242,12 @@ nonisolated extension Fractal {
     /// plane in the shorter list. Output follows the longer list's order (or, on equal length, a
     /// canonical choice between the two lists) so Swap A and B (`blend(b, a, 1 − t)`) produces the
     /// exact same blended planes in the same order.
+    ///
+    /// That order can be neither end's, while the material lists its colors by plane number. So
+    /// each blended plane keeps the color slot of the plane it came from in A, and from 50 % on
+    /// of the one in B: its color is right at both ends and switches halfway, instead of jumping
+    /// as the blend leaves an end. (Shape and Surface can be separate timeline tracks, so the
+    /// material's own blend can't know the pairs.)
     private static func blendPlanes(_ a: [FoldPlane], _ b: [FoldPlane], _ t: Double) -> [FoldPlane] {
         guard !a.isEmpty, !b.isEmpty else { return t < 0.5 ? a : b }
         // Choose (first, second) symmetrically so swapping A and B runs the same assignment.
@@ -257,12 +272,18 @@ nonisolated extension Fractal {
             partnerForLong[longIndex] = nearestIndex(to: long[longIndex], in: short)
         }
 
+        func slot(_ index: Int, in planes: [FoldPlane]) -> Int { planes[index].colourSlot ?? index }
         return long.indices.map { longIndex in
-            let pShort = short[partnerForLong[longIndex]]
+            let shortIndex = partnerForLong[longIndex]
+            let pShort = short[shortIndex]
             let pLong = long[longIndex]
             var plane = pShort
             plane.normal = Blend.direction(pShort.normal, pLong.normal, tForward)
             plane.offset = Blend.value(pShort.offset, pLong.offset, tForward)
+            let slotA = aIsFirst ? slot(shortIndex, in: a) : slot(longIndex, in: a)
+            let slotB = aIsFirst ? slot(longIndex, in: b) : slot(shortIndex, in: b)
+            let nearer = Blend.choice(slotA, slotB, t)
+            plane.colourSlot = nearer == longIndex ? nil : nearer
             return plane
         }
     }
@@ -331,6 +352,13 @@ nonisolated extension Fractal {
         planes.allSatisfy { simd_dot(point, $0.normal) - $0.offset >= -1e-4 }
     }
 
+    /// Whether the centre the detail iterations scale about lies inside the wedge they fold into:
+    /// the main centre and planes while the Hybrid Schedule is off, as its blend counts that end.
+    private var isDetailCentreInsideWedge: Bool {
+        guard schedule.isEnabled else { return Self.isInsideWedge(centre, planes: planes) }
+        return Self.isInsideWedge(schedule.centre, planes: schedule.fold == .same ? planes : schedule.fold.planes)
+    }
+
     private static func foldPoint(_ point: SIMD3<Double>, through planes: [FoldPlane], passes: Int) -> SIMD3<Double> {
         var p = point
         for _ in 0..<max(passes, 1) {
@@ -371,10 +399,10 @@ nonisolated extension Cutout {
     /// Blends two cutouts without popping (step 54) while staying symmetric under Swap A and B:
     /// - Both the same kind (including both off): every field blends smoothly.
     /// - Off ↔ Sphere: stays `.sphere` and grows `radius` from 0 to the active end's radius.
-    /// - Off ↔ Slice: stays `.slice` and sweeps `offset` from just outside the fractal's bounding
-    ///   ball to the active end's offset.
+    /// - Off ↔ Slice: stays `.slice` and sweeps `offset` from where it removes nothing
+    ///   (`Fractal.sliceClearance`, the larger of the two ends') to the active end's offset.
     /// - Slice ↔ Sphere: retracts A smoothly to intact at t = 0.5, then opens B from t = 0.5 to 1.
-    static func blend(_ a: Cutout, _ b: Cutout, _ t: Double, boundingRadius: Double) -> Cutout {
+    static func blend(_ a: Cutout, _ b: Cutout, _ t: Double, sliceClearance: Double) -> Cutout {
         if t <= 0 { return a }
         if t >= 1 { return b }
         func blendAllFields() -> Cutout {
@@ -392,7 +420,7 @@ nonisolated extension Cutout {
             case .off:
                 break
             case .slice:
-                let clear = max(cutout.offset, min(boundingRadius + 0.05, Cutout.offsetRange.upperBound))
+                let clear = max(cutout.offset, min(sliceClearance, Cutout.parkedOffsetLimit))
                 mix.offset = Blend.value(cutout.offset, clear, fraction)
             case .sphere:
                 mix.radius = Blend.value(cutout.radius, 0, fraction)
@@ -586,14 +614,19 @@ nonisolated extension Material {
         }
         mix.cutFace = CutFace.blend(a.cutFace, b.cutFace, t)
         mix.roughnessDriver = MaterialDriver.blend(a.roughnessDriver, b.roughnessDriver, t,
-                                                   fallbackA: a.roughness, fallbackB: b.roughness)
+                                                   offA: a.roughness, offB: b.roughness,
+                                                   perColourA: a.finishPerColour, perColourB: b.finishPerColour)
         mix.metalDriver = MaterialDriver.blend(a.metalDriver, b.metalDriver, t,
-                                               fallbackA: a.metal, fallbackB: b.metal)
+                                               offA: a.metal, offB: b.metal,
+                                               perColourA: a.finishPerColour, perColourB: b.finishPerColour)
         mix.coatDriver = MaterialDriver.blend(a.coatDriver, b.coatDriver, t,
-                                              fallbackA: a.coat, fallbackB: b.coat)
+                                              offA: a.coat, offB: b.coat)
         mix.emissionDriver = MaterialDriver.blend(a.emissionDriver, b.emissionDriver, t,
-                                                  fallbackA: 0, fallbackB: 0)
-        mix.emissionDriverColour = Blend.vector(a.emissionDriverColour, b.emissionDriverColour, t)
+                                                  offA: 0, offB: 0)
+        // Driven at one end only, the glow keeps that end's color, as fog and glow do.
+        mix.emissionDriverColour = Blend.activeSide(a.emissionDriverColour, b.emissionDriverColour, t,
+                                                    aOn: a.emissionDriver.isEnabled, bOn: b.emissionDriver.isEnabled,
+                                                    with: Blend.vector)
         return mix
     }
 
@@ -660,20 +693,24 @@ nonisolated extension CutFace {
 }
 
 nonisolated extension MaterialDriver {
-    /// Blending a driven channel with an off channel keeps the active source/window and smoothly
-    /// interpolates `low` and `high` toward the off end's uniform fallback value so there is no pop.
-    static func blend(_ a: MaterialDriver, _ b: MaterialDriver, _ t: Double,
-                      fallbackA: Double, fallbackB: Double) -> MaterialDriver {
+    /// Driven at one end only: that end's source and window are kept, and the driver comes in from
+    /// what the other end shows, so there is no pop. Where that is one value for the whole surface
+    /// (`offA`, `offB`), `low` and `high` start from it. Where each color has its own
+    /// (`perColourA`, `perColourB`), no one value stands in, and `amount` fades the driver over them.
+    /// Driven at both ends by different sources: the source switches at the halfway point.
+    static func blend(_ a: MaterialDriver, _ b: MaterialDriver, _ t: Double, offA: Double, offB: Double,
+                      perColourA: Bool = false, perColourB: Bool = false) -> MaterialDriver {
         if t <= 0 { return a }
         if t >= 1 { return b }
         if a.isEnabled != b.isEnabled {
-            var mix = a.isEnabled ? a : b
-            let aLow = a.isEnabled ? a.low : fallbackA
-            let aHigh = a.isEnabled ? a.high : fallbackA
-            let bLow = b.isEnabled ? b.low : fallbackB
-            let bHigh = b.isEnabled ? b.high : fallbackB
-            mix.low = Blend.value(aLow, bLow, t)
-            mix.high = Blend.value(aHigh, bHigh, t)
+            let (driven, off, offIsPerColour, share) = a.isEnabled ? (a, offB, perColourB, 1 - t) : (b, offA, perColourA, t)
+            var mix = driven
+            if offIsPerColour {
+                mix.amount = driven.amount * share
+            } else {
+                mix.low = Blend.value(off, driven.low, share)
+                mix.high = Blend.value(off, driven.high, share)
+            }
             return mix
         }
         var mix = a
@@ -682,6 +719,7 @@ nonisolated extension MaterialDriver {
         mix.rangeMax = Blend.value(a.rangeMax, b.rangeMax, t)
         mix.low = Blend.value(a.low, b.low, t)
         mix.high = Blend.value(a.high, b.high, t)
+        mix.amount = Blend.value(a.amount, b.amount, t)
         return mix
     }
 }

@@ -50,14 +50,17 @@ final class AppState {
             commitMovingPlacement()
             let time = newValue.clamped(to: 0...timeline.length)
             // A lane's or track's key stays selected only while the cursor stays on it.
-            if !Timeline.isSameMoment(time, cursorTime) {
-                cancelGroundProbe()
-                cancelShapeMutation()
-                selectedRow = .allKeys
-                if !unkeyedPreview.isEmpty { unkeyedPreview.removeAll() }
-            }
+            if !Timeline.isSameMoment(time, cursorTime) { leaveMoment() }
             cursorTime = time
         }
+    }
+    /// The cursor is moving to another moment: drops what belonged to the one it leaves (a probe
+    /// under way, the selected row, tweaks not keyed).
+    private func leaveMoment() {
+        cancelGroundProbe()
+        cancelShapeMutation()
+        selectedRow = .allKeys
+        clearUnkeyedPreview()
     }
     /// The row whose key at the cursor was clicked, a lane (step 38a) or one track of an opened
     /// lane (step 40a): the strip's key controls and Delete Key act on that row's tracks only.
@@ -159,6 +162,10 @@ final class AppState {
     /// The fractal's placement while a Fractal drag in the picture turns or slides it
     /// (`AppState+PlacementMove`), unobserved and committed the same way.
     @ObservationIgnored var movingPlacement: Placement?
+    /// Goes up each time an undo or history jump drops the drags above. The views that drag note it
+    /// at the press and ignore the rest of a drag once it differs: moving on would start a new move
+    /// from the undone scene, and letting go would record that and clear Redo. Unobserved like them.
+    @ObservationIgnored private(set) var pictureDragDiscards = 0
     /// What a drag in the picture moves (step 21a). A viewing choice: not saved, not undone.
     var moveTarget = MoveTarget.camera
     /// The light the Light tab shows, the light ball rings and a Light drag moves (steps 23a,
@@ -172,11 +179,20 @@ final class AppState {
     /// A viewing choice; the scene, final renders and presets never see it.
     var solosLight = false
 
+    /// The document's rules about keys, asked without reading the live scene: menus and the strips
+    /// ask them in their views, and through `document` each would redraw at every slider step.
+    private var keysOnly: SceneDocument {
+        var document = Self.emptyDocument
+        document.timeline = timeline
+        return document
+    }
+    private static let emptyDocument = SceneDocument()
+
     /// The key under the timeline's cursor, if any: the one the inspector edits.
-    var keyIndexAtCursor: Int? { document.keyIndex(at: currentTime) }
+    var keyIndexAtCursor: Int? { keysOnly.keyIndex(at: currentTime) }
     /// The cursor is between keys (or before the first, after the last): the picture is the
     /// timeline's, and an edit to a track with keys adds one there.
-    var isBetweenKeys: Bool { document.isBetweenKeys(at: currentTime) }
+    var isBetweenKeys: Bool { keysOnly.isBetweenKeys(at: currentTime) }
 
     /// End A of the mixer: the scene the inspector edits. Without keys the live scene; on a key
     /// that key's scene; between keys the timeline's blend there. Setting it (the camera, from the
@@ -263,7 +279,7 @@ final class AppState {
     var canAddKey: Bool { canAddKey(in: .allKeys) }
     var canDeleteKey: Bool { keyIndexAtCursor != nil && !isPlaying }
     /// Add Key (All keys) or a row's + has something to do at the cursor.
-    func canAddKey(in row: KeyRow) -> Bool { document.canAddKey(at: currentTime, in: row.tracks) && !isPlaying }
+    func canAddKey(in row: KeyRow) -> Bool { keysOnly.canAddKey(at: currentTime, in: row.tracks) && !isPlaying }
     /// The picture: `scene` blended towards the mixer's B; while playing, the timeline at the
     /// clock's time; overlaid with `customCamera` when free-camera preview override is active.
     /// The window, final renders and the surface probe draw this; with the mixer at A it is `scene` itself.
@@ -1037,6 +1053,15 @@ final class AppState {
         edit(actionName) { $0[keyPath: keyPath] = value }
     }
 
+    /// Changes part of the scene from what it holds now, undoable like `set`. Playback pauses before
+    /// `body` gets the part, so the edit starts from the frame shown. A part copied from `scene`
+    /// and handed to `set` is older while playing: `scene` stays where Play began until the pause,
+    /// and `set` would key the copy's other settings at the paused moment too. So use this for a part
+    /// with one field changed, and `set` for a value complete in itself.
+    func change<Value>(_ keyPath: WritableKeyPath<SceneModel, Value>, actionName: String, _ body: (inout Value) -> Void) {
+        edit(actionName) { body(&$0[keyPath: keyPath]) }
+    }
+
     /// Changes the mixer, the timeline or the scene together, as one undo step (one drag
     /// outside `beginEditDrag` / `endEditDrag`). Like every edit it stops playback first.
     private func editUndoable(_ actionName: String, _ change: (inout SceneDocument) -> Void) {
@@ -1268,8 +1293,14 @@ final class AppState {
         let before = document.withoutLiveCamera
         document = changed.keepingCameras(of: document)
         // The cursor directly, not `currentTime`: an undo mid-drag mustn't commit the
-        // moving camera (and between keys add a key) halfway through.
-        cursorTime = min(cursorTime, timeline.length)
+        // moving camera (and between keys add a key) halfway through. Pulled back to another moment
+        // (Length shortened), it leaves behind what belonged to the old one, as `currentTime` does:
+        // a preview kept would be written into the key it lands on by the next edit.
+        let time = min(cursorTime, timeline.length)
+        if time != cursorTime {
+            if !Timeline.isSameMoment(time, cursorTime) { leaveMoment() }
+            cursorTime = time
+        }
         let isReplay = undoManager?.isUndoing == true || undoManager?.isRedoing == true
         if beforeDrag == nil || isReplay { registerUndo(back: before, actionName: actionName) }
     }
@@ -1332,6 +1363,15 @@ final class AppState {
         document = before.keepingCameras(of: document)
     }
 
+    /// Drops a light or fractal move under way in the picture or on the light ball. It holds the
+    /// whole lighting or placement from before the undo: committed at mouse-up, it would bring the
+    /// undone edit back as a new step and clear Redo.
+    private func discardPictureDrag() {
+        movingLighting = nil
+        movingPlacement = nil
+        pictureDragDiscards += 1
+    }
+
     /// Single funnel for every `undoManager.registerUndo` call in `AppState`, guaranteeing
     /// `undoHistory` always stays synchronized with `undoManager` across document, file URL, and
     /// camera-fallback undo steps.
@@ -1365,6 +1405,7 @@ final class AppState {
             state.cancelShapeMutation()
             state.clearUnkeyedPreview()
             state.discardActiveEditDrag()
+            state.discardPictureDrag()
             state.set(before, actionName: actionName)
         }
     }
@@ -1381,6 +1422,7 @@ final class AppState {
         cancelShapeMutation()
         clearUnkeyedPreview()
         discardActiveEditDrag()
+        discardPictureDrag()
         var safety = undoHistory.entries.count
         while undoHistory.currentIndex > target, undoManager.canUndo, safety > 0 {
             safety -= 1

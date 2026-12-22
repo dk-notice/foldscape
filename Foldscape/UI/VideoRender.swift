@@ -41,6 +41,8 @@ final class VideoRender {
     let record: VideoFolder.Record
     /// The frames this run renders, in order (those not yet in the folder, or all of them).
     let framesToRender: [Int]
+    /// False: the frames already in the folder are deleted when `run` starts.
+    private let keepFinished: Bool
 
     /// The frame being rendered now, and its render.
     private(set) var currentFrame: Int?
@@ -66,7 +68,7 @@ final class VideoRender {
     /// The live scene: the settings of tracks with no keys.
     @ObservationIgnored private let live: SceneModel
 
-    /// - `keepFinished`: skip frames already in the folder (resume); false re-renders them all.
+    /// - `keepFinished`: skip frames already in the folder (resume); false deletes them and renders all again.
     /// - `movie`: where to save the movie, for a movie format (the frames go in `folder`).
     init(timeline: Timeline, live: SceneModel = SceneModel(), settings: VideoRenderSettings, pixelSize: SIMD2<Int>,
          folder: URL, movie: URL? = nil, keepFinished: Bool) {
@@ -81,6 +83,7 @@ final class VideoRender {
         height = pixelSize.y
         format = settings.format
         record = VideoFolder.Record(settings: settings, pixelSize: pixelSize)
+        self.keepFinished = keepFinished
         let finished = keepFinished ? self.folder.finishedFrames(in: frames.range) : []
         framesToRender = frames.range.filter { !finished.contains($0) }
     }
@@ -132,7 +135,8 @@ final class VideoRender {
     /// frame's render from its scene and random offset (on the window's renderer).
     /// Throws `CancellationError` if the task is cancelled; finished frames stay either way.
     func run(makeFrame: (SceneModel, Int) -> FinalRender, shouldPause: () -> Bool = { false }) async throws {
-        try folder.prepare(record: record, timeline: timeline, scene: live)
+        try folder.prepare(record: record, timeline: timeline, scene: live,
+                           replacing: keepFinished ? 0..<0 : frames.range)
         defer {
             current = nil
             currentFrame = nil
@@ -211,7 +215,8 @@ final class VideoRender {
             return .movieSaved(movie, frames: total, bytes: bytes, framesKept: keepFrames ? folder.url : nil)
         }
         let done = folder.finishedFrames(in: frames.range).count
-        if movie == nil, done == total { return .finished(folder.url, frames: total) }
+        // Every file being there isn't enough: this run must also have rendered all it set out to.
+        if movie == nil, done == total, framesDone == framesToRender.count { return .finished(folder.url, frames: total) }
         return .stopped(folder.url, framesDone: done, frames: total)
     }
 

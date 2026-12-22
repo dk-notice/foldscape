@@ -42,8 +42,10 @@ extension Inspector {
 
     /// Strength, size and color back to their defaults; whether it shows stays.
     private func resetGlow() {
-        var glow = Glow()
-        glow.isShown = state.scene.post.glow.isShown
-        state.set(\.post.glow, to: glow, actionName: "Reset Glow")
+        state.change(\.post.glow, actionName: "Reset Glow") {
+            let isShown = $0.isShown
+            $0 = Glow()
+            $0.isShown = isShown
+        }
     }
 }

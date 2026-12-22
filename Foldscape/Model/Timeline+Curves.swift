@@ -18,8 +18,8 @@ nonisolated extension Timeline {
         let easing: Easing
         let inHandle: CurveHandle?
         let outHandle: CurveHandle?
-        /// True when this key doesn't have the setting (`CurveParameter.isPresent`): `value` is what
-        /// playback shows there, and the dot moves in time only.
+        /// True when this key doesn't have the setting (`CurveParameter.isPresent`): `value` is the
+        /// nearest real key's (held), and the dot moves in time only.
         let isAbsent: Bool
         /// Effective handles used for drawing the tangent stems even when no custom handle is set.
         var effectiveInHandle: CurveHandle { inHandle ?? CurveHandle.defaultIn(for: easing) }
@@ -122,7 +122,11 @@ nonisolated extension Timeline {
                         sampledScene = track.scene(at: tTime, cameraYaw: { self.camera(at: $0)?.yaw ?? live.camera.yaw }) ?? live
                     }
                     var raw = parameter.get(sampledScene)
-                    if parameter.wrapsAngle {
+                    if let isPresent = parameter.isPresent, !isPresent(sampledScene) {
+                        // Between two keys that both lack the setting, playback has none either:
+                        // the getter would give its stand-in, so join the two keys' held values.
+                        raw = v0 + (v1 - v0) * shapedT
+                    } else if parameter.wrapsAngle {
                         // Anchor unrolling to the monotonic expected path `v0 + (v1 - v0) * shapedT`
                         // so Placement turns and steep handles stay continuous without wrapping backward.
                         let expected = v0 + (v1 - v0) * shapedT

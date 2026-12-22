@@ -28,7 +28,9 @@ render unless a caption says otherwise (`scripts/docs-pictures.sh`).
   samples because it's denoised; the file isn't."
 - **Render…** asks where to save. It suggests a dated name such as "Obsidian Geode 2026-12-01 at
   19.42.07.png" (the scene file's name, or "Foldscape" before the scene is saved), so a second
-  render never asks to replace the first.
+  render never asks to replace the first. If the last render couldn't be saved and is still in the
+  strip, **Render…** first asks `The last final render isn’t saved`: Cancel or **Render Without
+  Saving**.
 - While it runs, a strip at the top of the picture shows `Final render 3840 × 2160 · 312 / 1024
   samples · 4 min left`, with **Stop & Save** (finish the sample under way, then save what's done)
   and **Cancel** (stop without saving). The Dock icon shows a progress bar too.
@@ -55,7 +57,8 @@ ImageIO compression.
 
 **Tiles never show.** Each pixel's random numbers come from its place in the whole picture and the
 sample number, never from the tile. A non-adaptive tiled render is exactly what one untiled pass
-would give, bit for bit. The whole picture's sum of samples is kept in GPU memory (16 bytes a
+would give, bit for bit. Adaptive renders are tested equal whatever the tiling too. The shaders a
+render needs are compiled in the background before its first job. The whole picture's sum of samples is kept in GPU memory (16 bytes a
 pixel), because chromatic aberration reads across tile edges. 8K is about 530 MB for that alone.
 
 **Adaptive sampling (default on).** When **Adaptive sampling** is checked and the target exceeds

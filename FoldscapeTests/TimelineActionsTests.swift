@@ -302,4 +302,157 @@ struct TimelineActionsTests {
         state.goToEnd()
         #expect(state.currentTime == 15)
     }
+
+    /// Shortening the clip pulls the cursor back onto its last key: a tweak not keyed at the old
+    /// moment must not come along, or the next edit there would write it into that key.
+    @Test func shorteningTheLengthPastTheCursorDropsTheUnkeyedPreview() {
+        setScale(2)
+        undoManager.asOneEvent { state.addKey(in: .track(.shape)) }
+        state.currentTime = 4
+        undoManager.asOneEvent { state.addKey(in: .track(.shape)) }
+        undoManager.asOneEvent { state.setTimelineLength(10) }
+        state.autoKey = false
+        state.currentTime = 9
+        state.set(\.fractal.scale, to: 2.9, actionName: "Change Scale")
+        #expect(state.hasUnkeyedPreview)
+
+        undoManager.asOneEvent { state.setTimelineLength(4) }
+        #expect(state.currentTime == 4)
+        #expect(state.hasUnkeyedPreview == false)
+        #expect(state.scene.fractal.scale == 2)
+        undoManager.asOneEvent { state.set(\.fractal.foldPasses, to: 3, actionName: "Change Fold Passes") }
+        #expect(state.timeline.track(.shape).keys[1].scene.fractal.scale == 2)
+        #expect(state.timeline.track(.shape).keys[1].scene.fractal.foldPasses == 3)
+    }
+
+    // MARK: Edits while playing
+
+    /// Plays from 0 s as if Play had been pressed two seconds ago.
+    private func playingForTwoSeconds() {
+        state.currentTime = 0
+        state.playback = Playback(startTime: 0, startInstant: .now - .seconds(2))
+    }
+
+    /// An edit made while playing starts from the frame shown: the new key keeps the other settings
+    /// as they were in that frame, not as they were where Play began.
+    @Test func anEditWhilePlayingKeepsTheShownFramesOtherSettings() throws {
+        setScale(2)
+        undoManager.asOneEvent { state.addKey() }
+        state.currentTime = 4
+        setScale(3)
+        playingForTwoSeconds()
+        undoManager.asOneEvent { state.change(\.fractal, actionName: "Change Fold Passes") { $0.foldPasses = 3 } }
+
+        #expect(!state.isPlaying)
+        #expect(state.currentTime >= 2 && state.currentTime < 4)
+        let keys = state.timeline.track(.shape).keys
+        try #require(keys.count == 3)
+        #expect(keys[1].scene.fractal.foldPasses == 3)
+        #expect(keys[1].scene.fractal.scale > 2.3)
+        #expect(state.undoHistory.entries.last?.actionName == "Change Fold Passes")
+    }
+
+    /// The same for the lights' own commands, which change a list or a whole part.
+    @Test func lightCommandsWhilePlayingStartFromTheShownFrame() throws {
+        undoManager.asOneEvent { state.set(\.lighting.sunBrightness, to: 1, actionName: "Change Brightness") }
+        undoManager.asOneEvent { state.addKey() }
+        state.currentTime = 4
+        undoManager.asOneEvent { state.set(\.lighting.sunBrightness, to: 3, actionName: "Change Brightness") }
+        let commands: [() -> Void] = [
+            { state.addLight() }, { state.setFollowsCamera(.sun, true) }, { state.flipLight(.sun) },
+        ]
+        for command in commands {
+            playingForTwoSeconds()
+            undoManager.asOneEvent(command)
+            let keys = state.timeline.track(.lights).keys
+            try #require(keys.count == 3)
+            #expect(keys[1].scene.lighting.sunBrightness > 1.5)
+            undoManager.undo()
+        }
+    }
+
+    /// With Custom Camera on, the picture's camera isn't the scene's: Follows camera must keep the
+    /// light where the picture shows it.
+    @Test(arguments: [false, true])
+    func followsCameraKeepsTheLightInACustomCamerasPicture(follows: Bool) {
+        undoManager.asOneEvent { state.setFollowsCamera(.sun, !follows) }
+        state.setCustomCamera(true)
+        state.moveCamera { $0.yaw += 70 }
+        state.commitMovingCamera()
+        let camera = state.shownScene.camera
+        func sunInPicture() -> SIMD3<Double> { state.shownScene.lighting.sun.inView(of: camera) }
+        let before = sunInPicture()
+        undoManager.asOneEvent { state.setFollowsCamera(.sun, follows) }
+        #expect(state.scene.lighting.sunFollowsCamera == follows)
+        #expect(isClose(sunInPicture(), before))
+    }
+
+    /// The same through the inspector's own controls that change one field of a part, each
+    /// reached by its binding (`InspectorCheckboxTests` checks the others' source).
+    @Test func inspectorControlsWhilePlayingStartFromTheShownFrame() throws {
+        undoManager.asOneEvent {
+            state.set(\.fractal.scale, to: 2, actionName: "Change Scale")
+            state.set(\.fractal.foldPasses, to: 4, actionName: "Change Fold Passes")
+            state.set(\.lighting.skyBrightness, to: 1, actionName: "Change Sky Brightness")
+            state.set(\.lighting.sunSize, to: 1, actionName: "Change Sun Size")
+        }
+        undoManager.asOneEvent { state.addKey() }
+        state.currentTime = 4
+        undoManager.asOneEvent {
+            state.set(\.fractal.scale, to: 3, actionName: "Change Scale")
+            state.set(\.lighting.skyBrightness, to: 3, actionName: "Change Sky Brightness")
+            state.set(\.lighting.sunSize, to: 9, actionName: "Change Sun Size")
+        }
+        let inspector = Inspector(state: state)
+        let edits: [(Track.Name, () -> Void)] = [
+            (.shape, { inspector.shapeKind.wrappedValue = .ring }),
+            (.shape, { inspector.sphereRadius(\.sphereOuterRadius, actionName: "Change Radius").wrappedValue = 1.7 }),
+            (.shape, { inspector.resetFractal(.foldPlanes, actionName: "Reset Fold Planes") }),
+            (.lights, { inspector.lightValue(.sun, \.brightness, actionName: "Change Sun Brightness").wrappedValue = 2.7 }),
+        ]
+        for (track, edit) in edits {
+            playingForTwoSeconds()
+            undoManager.asOneEvent(edit)
+            #expect(!state.isPlaying)
+            // The settings the edit didn't touch are the shown frame's.
+            #expect(state.timeline.track(track).keyIndex(at: state.currentTime) != nil, "\(track) got a key")
+            #expect(state.scene.fractal.scale > 2.3 && state.scene.fractal.scale < 3)
+            #expect(state.scene.lighting.sunSize > 2 && state.scene.lighting.sunSize < 9)
+            #expect(state.scene.lighting.skyBrightness > 1.5 && state.scene.lighting.skyBrightness < 3)
+            undoManager.undo()
+        }
+    }
+
+    /// A number typed in the Camera tab while playing lands on the frame playback stops at, and
+    /// the camera's other values are that frame's.
+    @Test func aCameraValueTypedWhilePlayingIsKept() {
+        state.scene.camera.yaw = 0
+        undoManager.asOneEvent { state.addKey() }
+        state.currentTime = 4
+        undoManager.asOneEvent { state.scene.camera.yaw = 80 }
+        let inspector = Inspector(state: state)
+
+        playingForTwoSeconds()
+        undoManager.asOneEvent { inspector.camera(\.distance).wrappedValue = 3.25 }
+        #expect(!state.isPlaying)
+        #expect(state.scene.camera.distance == 3.25)
+        #expect(state.scene.camera.yaw > 20 && state.scene.camera.yaw < 80)
+        undoManager.undo()
+
+        playingForTwoSeconds()
+        undoManager.asOneEvent { inspector.target(1).wrappedValue = 0.5 }
+        #expect(state.scene.camera.target.y == 0.5)
+        #expect(state.scene.camera.yaw > 20 && state.scene.camera.yaw < 80)
+    }
+
+    /// "Focus at" is about the picture's camera, which Custom Camera makes another than the scene's.
+    @Test func focusAtFollowsTheCustomCamera() {
+        state.scene.camera.distance = 4
+        state.setCustomCamera(true)
+        state.storeCustomCamera({ var camera = state.scene.camera; camera.distance = 8; return camera }())
+        let lens = state.scene.lens
+        #expect(Inspector(state: state).focusDistance == lens.focusDistance(cameraDistance: 8))
+        state.setCustomCamera(false)
+        #expect(Inspector(state: state).focusDistance == lens.focusDistance(cameraDistance: 4))
+    }
 }

@@ -65,9 +65,13 @@ struct SettingReachesGPUTests {
             "camera": fields(CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)),
             "fractal": fields(FractalUniforms(scene.fractal, placement: scene.placement)),
             "lighting": fields(LightingUniforms(scene)),
-            "material": fields(MaterialUniforms(scene.material)),
+            "material": fields(MaterialUniforms(scene)),
             "present": fields(present),
             "glowSize": fields(Float(scene.post.glow.sampledSize)),
+            // Adaptive exports only: how much light the glow can add (`Renderer.encodeSample`,
+            // `FinalRender`'s convergence pass).
+            "adaptiveGlowScale": fields(Float(scene.post.glow.peakLight) / max(Float(scene.post.exposureScale), 1e-4)),
+            "glowLightScale": fields(Float(scene.post.glow.peakLight)),
         ], PipelineKey(for: scene.fractal))
     }
 

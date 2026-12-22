@@ -58,4 +58,19 @@ static inline bool placedIsCutoutFace(float3 p, constant FractalUniforms& fracta
     return isCutoutFace(toFractalSpace(p, fractal), fractal, worldTolerance / max(fractal.placement.size, 1e-6));
 }
 
+// clipToCopies() (DistanceEstimate.h) for a world-space ray: distances shrink by the placement's size
+// on the way into the fractal's space and grow by it on the way back.
+static inline bool placedClipToCopies(float3 origin, float3 direction, constant FractalUniforms& fractal, float margin,
+                               thread float& tEnter, thread float& tExit)
+{
+    if (!formulaNeedsStepClamp()) return true;
+    const float size = fractal.placement.size;
+    float enter = tEnter / size, exit = tExit / size;
+    if (!clipToCopies(toFractalSpace(origin, fractal), (fractal.placement.toFractal * direction) * size,
+                      fractal, margin / size, enter, exit)) return false;
+    tEnter = max(tEnter, enter * size);
+    tExit = min(tExit, exit * size);
+    return true;
+}
+
 #endif

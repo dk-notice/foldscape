@@ -754,6 +754,55 @@ static inline float maxSafeStep(float3 p, float3 dir, constant FractalUniforms& 
     return limit;
 }
 
+// True in Tile mode, where a ray needs a step for every cell wall it crosses (maxSafeStep), so one
+// can run out of steps in open air. Compiles to false in pipelines without a Space Warp.
+static inline bool stepsStopAtCellWalls(constant FractalUniforms& fractal)
+{
+    return hasSpaceWarp && fractal.warpRepeatMode == SpaceWarpRepeatTile && fractal.warpRepeatAxes != 0;
+}
+
+// How far from its cell's centre a repeated copy can reach; 1e30 when nothing bounds it. Twist and
+// Bend keep |p|. An inversion about c takes the ball of radius b around the origin to points within
+// R² / (|c| − b) of c, as long as c is outside that ball (as in Fractal.isUnbounded, Swift).
+static inline float copyReach(constant FractalUniforms& fractal)
+{
+    const float b = unwarpedBoundingRadius(fractal);
+    if (fractal.warpInversionEnabled == 0) return b;
+    const float c = length(fractal.warpInversionSphere.xyz);
+    if (c <= b + 0.05) return 1e30;
+    const float invR = max(fractal.warpInversionSphere.w, 1e-4);
+    return c + invR * invR / (c - b);
+}
+
+// Tile mode: narrows [tEnter, tExit] along the fractal-space ray `(p, dir)` (unit `dir`) to the part
+// where copies can be, and returns false if there is none. Copies fill the repeated axes but reach
+// only copyReach() along the others: a slab when two axes repeat, a cylinder when one does. Outside
+// it the ray would otherwise stop at every cell wall with nothing near, and spend all its steps on
+// open sky. Both solids are |p + t·dir| ≤ reach over the unrepeated axes alone. `margin` widens it.
+static inline bool clipToCopies(float3 p, float3 dir, constant FractalUniforms& fractal, float margin,
+                                thread float& tEnter, thread float& tExit)
+{
+    if (!stepsStopAtCellWalls(fractal)) return true;
+    const uint axes = fractal.warpRepeatAxes;
+    const float3 unrepeated = float3((axes & 1u) == 0 ? 1.0 : 0.0, (axes & 2u) == 0 ? 1.0 : 0.0,
+                                     (axes & 4u) == 0 ? 1.0 : 0.0);
+    float reach = copyReach(fractal);
+    if (reach > 1e9 || (axes & 7u) == 7u) return true;
+    reach = reach * 1.001 + 1e-4 + margin;  // a little over, so rounding never clips a surface
+    p *= unrepeated;
+    dir *= unrepeated;
+    const float speed2 = dot(dir, dir);
+    if (speed2 < 1e-14) return dot(p, p) <= reach * reach;  // along the slab: in it all the way, or never
+    const float tClosest = -dot(p, dir) / speed2;
+    const float3 closest = p + tClosest * dir;
+    const float half2 = reach * reach - dot(closest, closest);
+    if (half2 <= 0.0) return false;
+    const float halfChord = sqrt(half2 / speed2);
+    tEnter = max(tEnter, tClosest - halfChord);
+    tExit = min(tExit, tClosest + halfChord);
+    return tEnter < tExit;
+}
+
 // Global Twist & Bend pre-fold warps (step 60): both are 2D rotations driven by the primary axis,
 // so both are C∞ smooth everywhere and preserve |p| exactly (no bounding-ball growth).
 static inline float3 applyTwistBend(float3 p, constant FractalUniforms& fractal)
@@ -811,6 +860,8 @@ static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fra
 {
     FoldHistory unused;
     float d;
+    // Keep the warps and their order in step with colourSources(), or the right shape gets the
+    // wrong colours (ColourSourcesTests).
     if (hasSpaceWarp) {
         float3 q = applyRepeat(p, fractal);
         const float rPreWarp = length(q);
@@ -912,6 +963,8 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
                                           float falloff, float foldBlend = 0.0, bool trackCrease = true)
 {
     float3 q = p;
+    // Keep in step with distanceEstimateCore(): the same warps in the same order (ColourSourcesTests).
+    // Written out twice so the marcher's hot path stays as it was timed.
     if (hasSpaceWarp) {
         q = applyRepeat(q, fractal);
         if (fractal.warpParams.x != 0.0 || fractal.warpParams.y != 0.0) q = applyTwistBend(q, fractal);

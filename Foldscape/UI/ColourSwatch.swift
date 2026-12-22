@@ -38,11 +38,13 @@ struct ColourSwatch: View {
         let remove: () -> Void
     }
 
-    /// A color's finish and how to change it: `set(finish, name)` records the undo step for
-    /// the slider called `name` ("Roughness", "Metal"), `onDrag(name)` brackets its drag.
+    /// A color's finish and how to change it: `set(part, value, name)` changes one of its two
+    /// numbers and records the undo step for the slider called `name` ("Roughness", "Metal"),
+    /// `onDrag(name)` brackets its drag. One number, not a whole `Finish`: while playing, the
+    /// other one shown here is older than the frame the edit lands on.
     struct FinishEditing {
         let finish: Finish
-        let set: (Finish, String) -> Void
+        let set: (WritableKeyPath<Finish, Double>, Double, String) -> Void
         let onDrag: (String) -> (Bool) -> Void
     }
 
@@ -54,6 +56,7 @@ struct ColourSwatch: View {
     }
 
     @State private var isEditing = false
+    @State private var ownDrag = OwnDrag()
     @Environment(\.colorScheme) private var colorScheme
     @State private var hsb = HSBColour(hue: 0, saturation: 0, brightness: 0)
 
@@ -137,12 +140,12 @@ struct ColourSwatch: View {
                     .controlSize(.small)
                 }
             }
-            ColourWheel(hsb: Binding(get: { hsb }, set: { hsb = $0; set($0.linear) }), onDrag: onDrag)
+            ColourWheel(hsb: Binding(get: { hsb }, set: { hsb = $0; set($0.linear) }), onDrag: ownDrag.tracking(onDrag))
             Slider(value: component(\.brightness, scale: 1), in: 0...1,
                    label: { Text("Brightness") },
                    minimumValueLabel: { Image(systemName: "sun.min").foregroundStyle(.secondary) },
                    maximumValueLabel: { Image(systemName: "sun.max").foregroundStyle(.secondary) },
-                   onEditingChanged: onDrag)
+                   onEditingChanged: ownDrag.tracking(onDrag))
             .labelsHidden()
             .controlSize(.small)
             .help("Brightness")
@@ -158,14 +161,8 @@ struct ColourSwatch: View {
         .frame(width: 230)
         .onAppear { hsb = HSBColour(linear: colour) }
         // If the popover closes while a slider is held, the slider may never report its
-        // drag's end, and undo would stay waiting for it. Ending it here is harmless when
-        // no drag is under way (AppState ignores an end without a start).
-        .onDisappear {
-            onDrag(false)
-            emission?.onDrag(false)
-            finish?.onDrag("Roughness")(false)
-            finish?.onDrag("Metal")(false)
-        }
+        // drag's end, and undo would stay waiting for it.
+        .onDisappear { ownDrag.endIfOpen() }
         .onChange(of: colour) {
             if !Self.matches(hsb.linear, colour) { hsb = HSBColour(linear: colour) }
         }
@@ -180,7 +177,7 @@ struct ColourSwatch: View {
                   bar: .emission,
                   help: Inspector.emissionHelp,
                   defaultValue: 0,
-                  onDrag: editing.onDrag)
+                  onDrag: ownDrag.tracking(editing.onDrag))
     }
 
     /// This color's Roughness and Metal, as the Surface tab's own rows (same bars).
@@ -189,18 +186,18 @@ struct ColourSwatch: View {
         VStack(alignment: .leading, spacing: 4) {
             SliderRow(label: "Roughness", value: Binding(
                 get: { editing.finish.roughness },
-                set: { editing.set(Finish(roughness: $0.clamped(to: Material.amountRange), metal: editing.finish.metal), "Roughness") }),
+                set: { editing.set(\.roughness, $0.clamped(to: Material.amountRange), "Roughness") }),
                       bar: .roughness,
                       help: Inspector.roughnessHelp,
                       defaultValue: Finish.matte.roughness,
-                      onDrag: editing.onDrag("Roughness"))
+                      onDrag: ownDrag.tracking(editing.onDrag("Roughness")))
             SliderRow(label: "Metal", value: Binding(
                 get: { editing.finish.metal },
-                set: { editing.set(Finish(roughness: editing.finish.roughness, metal: $0.clamped(to: Material.amountRange)), "Metal") }),
+                set: { editing.set(\.metal, $0.clamped(to: Material.amountRange), "Metal") }),
                       bar: .metal,
                       help: Inspector.metalHelp,
                       defaultValue: Finish.matte.metal,
-                      onDrag: editing.onDrag("Metal"))
+                      onDrag: ownDrag.tracking(editing.onDrag("Metal")))
         }
     }
 

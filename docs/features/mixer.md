@@ -110,7 +110,12 @@ in the setting's range. The rules:
   (`foldsTwice`) is on if either end has it, with the off end's **Shift between** and **Rotate
   between** starting at 0 (angles blend the short way round) and **Split after** keeping the active
   end's value (or blending as a rounded whole number when both ends are on or both are off, clamped
-  to `0…(blended plane count − 1)`). **Menger fold** is on if either end has it, keeping the active
+  to `0…(blended plane count − 1)`).
+  Each blended plane shows the color, emission and finish of the plane it came from in A below 50 %,
+  and of the one in B from 50 % on (`FoldPlane.colourSlot`), so nothing recolors as the mix leaves an
+  end. Keep Mix keeps this, and the inspector's plane swatches edit the color each plane shows (two
+  planes that came from one plane share a swatch color). **Menger fold** is on if either end has
+  it, keeping the active
   end's **Menger split** when only one end uses Menger fold (in main or active Hybrid Schedule detail
   iterations), or blending straight when both use it or neither does, matching Box fold.
 - **Hybrid Schedule:** when both ends are on (or both off, preserving stored settings for Keep Mix),
@@ -119,7 +124,10 @@ in the setting's range. The rules:
   strictly between the ends and eases detail scale and detail center from the off end's main scale
   and center so `.same`-fold hybrids enter continuously and Swap A and B stays symmetric. Shared
   Menger split, Box fold limit, and Sphere radii check whether each end uses that fold in either
-  main or active detail iterations (so a detail-only sphere fold fades in smoothly from radii 0).
+  main or active detail iterations (so a detail-only sphere fold fades in smoothly from radii 0 when
+  the other end uses no sphere fold at all). While the detail fold is **Same as main** and both ends'
+  detail centers start inside their own wedges, the detail center is folded back inside the blended
+  wedge, as the main center is.
 - **Space Warp:** **Twist** and **Bend** blend straight from `0` (if only one end twists or bends,
   **Warp axis** stays on the active end's axis; otherwise switches at 50 %). **Sphere inversion**
   switches at 50 % when only one end has it on (keeping the active end's center and radius) and
@@ -131,7 +139,10 @@ in the setting's range. The rules:
 - **Box and sphere folds:** Box fold is on if either end has it, at the limit of the end that has it
   (both on or both off: the limits blend), so it jumps on as soon as the mix leaves the end without it.
   Sphere fold is on if either end has it, the other end's radii starting at 0, which turns nothing inside
-  out: the fold grows in smoothly.
+  out: the fold grows in smoothly. Main and detail iterations share one pair of radii, so with the
+  sphere fold in the main iterations at one end and only in the detail ones at the other, the radii
+  blend between the two ends' values and each stage's fold comes on at full size as soon as the mix
+  leaves the end without it.
 - **Base shapes:** the same kind and cut axis (or a cut on one end only) blend setting by setting;
   otherwise the shape morphs from A's towards B's (below). An end that is already a morph merges
   with matching shapes; with more than two shapes that don't blend with each other, the two heaviest
@@ -139,7 +150,8 @@ in the setting's range. The rules:
 - **Cutout:** both ends on the same kind (including both off) blend all fields smoothly (azimuth the
   short way round). **Off ↔ Sphere** stays Sphere and grows the radius smoothly from 0 to the active
   end's radius. **Off ↔ Slice** stays Slice and sweeps the offset smoothly in from just outside the
-  two ends' bounding ball to the active end's offset. **Slice ↔ Sphere** retracts the first cutout
+  two ends' bounding ball (from twice the Max distance when either end is tiled or unbounded) to the
+  active end's offset. **Slice ↔ Sphere** retracts the first cutout
   smoothly to the intact shape at 50 %, then opens the second from 50 % to 100 %. Every case is
   symmetric under Swap A and B.
 - **4D Slice:** both ends on blend every field straight (so 0° → 360° loops seamlessly); both ends
@@ -159,6 +171,13 @@ in the setting's range. The rules:
 - **Roughness and Metal per color** (step 33b) is on part-way if either end has it; an end
   without it counts each of its colors as its surface's Roughness and Metal, so it keeps its
   look. Each color's two numbers blend straight; the gradient's are resampled like its colors.
+- **Material drivers:** a driver on at one end only keeps that end's source and Min–Max window. Its
+  Low and High start from the other end's single value (no glow, for Emission); where the other end
+  has Roughness and Metal per color, the Roughness or Metal driver fades in over those colors instead
+  (`MaterialDriver.amount`). A driven glow keeps the driven end's Glow color. When both ends drive a
+  channel from different sources, the source switches at 50 % while Min, Max, Low and High blend.
+  Choosing a driver's source in the inspector, or applying a material preset, ends a fade that a
+  kept mix left part-way.
 - **Lights:** the sky straight; extra lights pair up by place in the list. A light on one end only
   fades in (or out); two different kinds in one place dim to nothing at halfway and swap there.
   When one end of a light follows the camera and the other doesn't, it blends in the world and the
@@ -207,6 +226,8 @@ other. Keep Mix part-way leaves a morph in the scene; the Base Shape section the
 - A blend that turns on megastructure options uses the slower extended shader, and the first such
   blend in a run builds its pipeline (a short pause).
 - Swap always names the new B "Previous A".
+- Off ↔ Slice on a tiled or unbounded shape: a camera more than one Max distance from the shape's
+  middle could still see far copies cut.
 - Iterations step one level at a time, so a slow mix between different iteration counts shows
   detail popping in.
 - Only two ends: no third scene.

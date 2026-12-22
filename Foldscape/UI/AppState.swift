@@ -162,6 +162,10 @@ final class AppState {
     /// The fractal's placement while a Fractal drag in the picture turns or slides it
     /// (`AppState+PlacementMove`), unobserved and committed the same way.
     @ObservationIgnored var movingPlacement: Placement?
+    /// Goes up each time an undo or history jump drops the drags above. The views that drag note it
+    /// at the press and ignore the rest of a drag once it differs: moving on would start a new move
+    /// from the undone scene, and letting go would record that and clear Redo. Unobserved like them.
+    @ObservationIgnored private(set) var pictureDragDiscards = 0
     /// What a drag in the picture moves (step 21a). A viewing choice: not saved, not undone.
     var moveTarget = MoveTarget.camera
     /// The light the Light tab shows, the light ball rings and a Light drag moves (steps 23a,
@@ -1365,6 +1369,7 @@ final class AppState {
     private func discardPictureDrag() {
         movingLighting = nil
         movingPlacement = nil
+        pictureDragDiscards += 1
     }
 
     /// Single funnel for every `undoManager.registerUndo` call in `AppState`, guaranteeing

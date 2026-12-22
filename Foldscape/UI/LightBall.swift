@@ -26,6 +26,10 @@ struct LightBall: View {
     /// The light this ball drags and where it is; nil when not dragging. The scene's light isn't
     /// observed mid-drag (`movingLighting`), so the ball keeps its own copy.
     @State private var dragged: Drag?
+    /// `AppState.pictureDragDiscards` at the press: once it differs, an undo has dropped this drag.
+    @State private var discardsAtPress = 0
+    /// `dragged`, unless an undo dropped it: the dot then shows the scene's light again.
+    private var liveDrag: Drag? { state.pictureDragDiscards == discardsAtPress ? dragged : nil }
     /// The press was used up (a double-click's second half, or a headlight picked): the rest of it
     /// moves nothing.
     @State private var pressIsUsedUp = false
@@ -206,7 +210,7 @@ struct LightBall: View {
         let shown = state.shownLight
         let dots = lighting.choices.compactMap { choice -> Dot? in
             guard let light = lighting.light(choice) else { return nil }
-            let inView = dragged?.light == choice ? dragged!.inView : light.inView(of: camera)
+            let inView = liveDrag.flatMap { $0.light == choice ? $0.inView : nil } ?? light.inView(of: camera)
             return Dot(light: choice, inView: inView, colour: Self.colour(of: light),
                        isHeadlight: light.kind == .headlight)
         }
@@ -223,7 +227,7 @@ struct LightBall: View {
         let inputs: [Shading.LightInput] = lighting.choices.compactMap { choice in
             if soloing && choice != shown { return nil }
             guard let light = lighting.light(choice) else { return nil }
-            let inView = dragged?.light == choice ? dragged!.inView : light.inView(of: camera)
+            let inView = liveDrag.flatMap { $0.light == choice ? $0.inView : nil } ?? light.inView(of: camera)
             return Shading.LightInput(
                 inView: inView,
                 colour: light.colour,
@@ -373,10 +377,16 @@ struct LightBall: View {
 
     private func dragChanged(_ drag: DragGesture.Value) {
         if pressIsUsedUp { return }
+        if dragged != nil, liveDrag == nil {
+            dragged = nil
+            pressIsUsedUp = true
+            return
+        }
         if dragged == nil {
             // The press. A half-typed angle is sent first, so it can't land on top of the drag.
             FileMenu.endTyping()
             pressedAt = drag.startLocation
+            discardsAtPress = state.pictureDragDiscards
             let lighting = state.scene.lighting
             if let hit = dot(at: drag.startLocation) {
                 // After the typed number has gone to the light it was typed for.
@@ -416,8 +426,9 @@ struct LightBall: View {
 
     private func endDrag() {
         pressIsUsedUp = false
-        guard let ended = dragged else { return }
+        let ended = liveDrag
         dragged = nil
+        guard let ended else { return }
         // A press and release on a dot without moving it: maybe the first half of a double-click.
         guard state.movingLighting != nil else {
             lastDotClick = (.now, pressedAt, ended.light)

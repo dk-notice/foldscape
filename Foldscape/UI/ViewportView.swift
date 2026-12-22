@@ -239,6 +239,8 @@ final class ViewportView: MTKView {
     /// Set at the press when the drag moves the fractal (Move: Fractal, no Option): a drag turns
     /// it, Shift-drag slides it.
     private var movesFractal = false
+    /// `AppState.pictureDragDiscards` at the press: once it differs, an undo has dropped this drag.
+    private var discardsAtPress = 0
 
     override func mouseDown(with event: NSEvent) {
         pendingZoom = nil
@@ -269,6 +271,7 @@ final class ViewportView: MTKView {
                 lightDrag = nil
             }
             movesFractal = state.moveTarget == .fractal && !flags.contains(.option)
+            discardsAtPress = state.pictureDragDiscards
         }
     }
     override func rightMouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
@@ -297,6 +300,7 @@ final class ViewportView: MTKView {
             }
             return
         }
+        if lightDrag != nil || movesFractal, state.pictureDragDiscards != discardsAtPress { return }
         let (dx, dy) = dragDelta(of: event)
         if let lightDrag {
             state.moveLight(lightDrag.light, right: dx * Self.orbitSpeed, up: dy * Self.orbitSpeed,

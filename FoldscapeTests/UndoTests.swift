@@ -452,6 +452,41 @@ struct UndoTests {
         #expect(state.scene.lighting.sunColour == [1, 0.2, 0.1])
     }
 
+    /// Undo with the mouse button still down in the picture, then moving on: the rest of that drag
+    /// moves nothing and letting go records nothing. The next press drags again.
+    @Test(arguments: [MoveTarget.light, .fractal])
+    func movingOnAfterAnUndoMidDragStaysUndone(target: MoveTarget) throws {
+        let start = state.scene
+        let view = ViewportView(state: state)
+        view.frame = CGRect(x: 0, y: 0, width: 400, height: 300)
+        func mouse(_ type: NSEvent.EventType, x: Double) throws -> NSEvent {
+            try #require(NSEvent.mouseEvent(with: type, location: CGPoint(x: x, y: 100), modifierFlags: [], timestamp: 0,
+                                            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        func isAtStart() -> Bool {
+            state.scene.lighting == start.lighting && state.scene.placement == start.placement
+        }
+        undoManager.asOneEvent {
+            state.set(\.lighting.sunBrightness, to: 1.75, actionName: "Change Brightness")
+            state.set(\.placement.size, to: 1.5, actionName: "Change Size")
+        }
+        state.moveTarget = target
+        view.mouseDown(with: try mouse(.leftMouseDown, x: 100))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, x: 130))
+        #expect(state.movingLighting != nil || state.movingPlacement != nil, "the drag moves something")
+        undoManager.undo()
+        view.mouseDragged(with: try mouse(.leftMouseDragged, x: 160))
+        #expect(isAtStart())
+        view.mouseUp(with: try mouse(.leftMouseUp, x: 160))
+        #expect(isAtStart())
+        #expect(undoManager.canRedo)
+
+        view.mouseDown(with: try mouse(.leftMouseDown, x: 100))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, x: 130))
+        #expect(!isAtStart())
+        undoManager.asOneEvent { state.commitMovingLight(); state.commitMovingPlacement() }
+    }
+
     /// A color popover closed by a press on an inspector slider: the slider's drag stays its own
     /// single undo step.
     @Test func aClosingPopoverEndsOnlyTheDragItStarted() {

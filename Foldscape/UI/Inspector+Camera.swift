@@ -71,7 +71,9 @@ extension Inspector {
 
     /// A camera value, made safe by the camera's own `clamped()`: a typed yaw wraps round
     /// (270 → −90, the same direction) as dragging the picture does; the rest stop at their ends.
-    private func camera(_ keyPath: WritableKeyPath<OrbitCamera, Double>) -> Binding<Double> {
+    /// Playback pauses before the camera is read: a camera written to `scene` while playing is
+    /// dropped (`AppState.scene`), so a typed value would only have paused.
+    func camera(_ keyPath: WritableKeyPath<OrbitCamera, Double>) -> Binding<Double> {
         Binding(get: { state.activeViewportCamera[keyPath: keyPath] },
                 set: {
                     if state.usesCustomCamera {
@@ -79,6 +81,7 @@ extension Inspector {
                         camera[keyPath: keyPath] = $0
                         state.storeCustomCamera(camera.clamped())
                     } else {
+                        state.pause()
                         var camera = state.scene.camera
                         camera[keyPath: keyPath] = $0
                         state.scene.camera = camera.clamped()
@@ -86,7 +89,7 @@ extension Inspector {
                 })
     }
 
-    private func target(_ axis: Int) -> Binding<Double> {
+    func target(_ axis: Int) -> Binding<Double> {
         Binding(get: { state.activeViewportCamera.target[axis] },
                 set: {
                     if state.usesCustomCamera {
@@ -94,6 +97,7 @@ extension Inspector {
                         camera.target[axis] = $0
                         state.storeCustomCamera(camera.clamped())
                     } else {
+                        state.pause()
                         var camera = state.scene.camera
                         camera.target[axis] = $0
                         state.scene.camera = camera.clamped()

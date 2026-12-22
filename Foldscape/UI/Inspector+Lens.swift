@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The lens: aperture and focus. Part of the scene, so every change is undoable (through
 /// `AppState.set`). Both values are relative (see `Lens`); the readout below them gives
-/// the focus distance in world units for the camera as it is now.
+/// the focus distance in world units for the picture's camera (Custom Camera's while that is on).
 extension Inspector {
     var lensSection: some View {
         InspectorSection(title: "Lens", isExpanded: $showsLens, reset: { state.set(\.lens, to: Lens(), actionName: "Reset Lens") },
@@ -20,11 +20,15 @@ extension Inspector {
                       help: "Where the picture is sharpest, as a multiple of the camera's distance: 1 is the target. Only shows with some Aperture.")
                 .marked("lens.focus")
             row("Focus at", help: "How far from the camera the sharpest place is, in the scene's units.") {
-                Text(state.scene.lens.focusDistance(cameraDistance: state.scene.camera.distance)
-                    .formatted(.number.precision(.significantDigits(1...4))))
+                Text(focusDistance.formatted(.number.precision(.significantDigits(1...4))))
             }
             note("Double-click the picture to focus there.")
         }
+    }
+
+    /// How far from the picture's camera the sharpest place is.
+    var focusDistance: Double {
+        state.scene.lens.focusDistance(cameraDistance: state.activeViewportCamera.distance)
     }
 
     private var lensFormat: FloatingPointFormatStyle<Double> { .number.precision(.significantDigits(1...3)) }

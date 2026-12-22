@@ -126,4 +126,100 @@ struct InspectorCheckboxTests {
         #expect(presets.components(separatedBy: "FileMenu.afterEditing { choose(preset) }").count == 3,
                 "both preset menu buttons wait before choose(_:)")
     }
+
+    static func viewFiles() throws -> [URL] {
+        try FileManager.default.contentsOfDirectory(at: uiFolder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" && !$0.lastPathComponent.hasPrefix("AppState") }
+    }
+
+    /// Changing which light, grade channel or camera the number boxes show must wait too: the box
+    /// keeps its text while what it is bound to changes, so the number typed for the sun would be
+    /// set on light 1. (A picker that sets a scene value changes no other box's target.)
+    @Test func everyChangeOfWhatTheBoxesShowWaitsForTyping() throws {
+        let selection = try Regex(#"(state\.selectedLight|\bgradeChannel)\s*=[^=]|\$gradeChannel|state\.setCustomCamera\("#)
+        // The declaration, and two that nothing typed can be waiting for: Reset (its button waits)
+        // and Only Animated picking a light that changes in the clip.
+        let exempt = ["@State var gradeChannel = ", "state.selectedLight = .sun", "state.selectedLight = light"]
+        var seen = 0
+        for file in try Self.viewFiles() {
+            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() {
+                guard let match = line.firstMatch(of: selection) else { continue }
+                if exempt.contains(where: { line.trimmingCharacters(in: .whitespaces).hasPrefix($0) }) { continue }
+                seen += 1
+                #expect(line[..<match.range.lowerBound].contains("FileMenu.afterEditing {"),
+                        "\(file.lastPathComponent):\(i + 1) changes what number boxes show without FileMenu.afterEditing on its line")
+            }
+        }
+        #expect(seen >= 5, "found the light picker, the light ball, the grade channels and both Custom Camera buttons")
+    }
+
+    /// While playing, `state.scene` is still the scene where Play began, until an edit pauses. A value
+    /// worked out from it and handed to `state.set` would key those old settings at the paused
+    /// moment. So no view passes `set` (or `fillMixerB`, or `state.scene.camera =`) a value that comes from
+    /// `state.scene`, directly or through a local of the same function, unless `state.pause()`
+    /// comes before the read: use `state.change`.
+    @Test func noViewSetsAPartItReadBeforePausing() throws {
+        var setsSeen = 0
+        for file in try Self.viewFiles() {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            setsSeen += source.components(separatedBy: "state.set(").count - 1
+            for line in try Self.staleSets(in: source) {
+                Issue.record("\(file.lastPathComponent):\(line) sets a value read from state.scene before pausing: use state.change")
+            }
+        }
+        #expect(setsSeen > 20, "found the edits")
+    }
+
+    /// The check itself, on the patterns it is for and on the correct ones.
+    @Test func theStaleSetCheckTellsTheTwoApart() throws {
+        let stale = [
+            "var part = state.scene.fractal\npart.kind = kind\nstate.set(\\.fractal, to: part, actionName: name)",
+            "var post = Post()\npost.glow = state.scene.post.glow\nstate.set(\\.post, to: post, actionName: name)",
+            "let part = state.scene.material.clamped()\nlet tuned = part.tuned()\nstate.set(\\.material, to: tuned, actionName: name)",
+            "state.set(\\.fractal, to: state.scene.fractal.flipped(),\n          actionName: name)",
+            "var camera = state.scene.camera\ncamera.yaw = 3\nstate.scene.camera = camera.clamped()",
+        ]
+        for source in stale { #expect(try Self.staleSets(in: source).count == 1, "\(source)") }
+        let fine = [
+            "state.pause()\nvar camera = state.scene.camera\ncamera.yaw = 3\nstate.scene.camera = camera.clamped()",
+            "let fractal = state.scene.fractal\nstate.set(\\.fractal.boxFold, to: $0, actionName: name)",
+            "state.change(\\.fractal, actionName: name) { $0.kind = kind }",
+            "let part = state.scene.fractal\nfunc other(part: Fractal) {\nstate.set(\\.fractal, to: part, actionName: name)",
+        ]
+        for source in fine { #expect(try Self.staleSets(in: source).isEmpty, "\(source)") }
+    }
+
+    /// The lines (from 1) that hand on a value read from `state.scene` with no pause before the read.
+    /// Follows locals from line to line and forgets them at the next `func` or computed property.
+    static func staleSets(in source: String) throws -> [Int] {
+        let boundary = try Regex(#"\bfunc \w|^    (private |static |@ViewBuilder )*var \w+: [^=]*\{\s*$"#)
+        // `let x = …`, `x = …` or `x.field = …`; not `x == …`.
+        let assignment = try Regex(#"^\s*(?:let |var )?(\w+)(?:[.\[][^=]*)?\s*=\s*([^=].*)$"#)
+        let handedOn = try Regex(#"state\.set\(.*?\bto: (.*?)(?:, actionName:.*|,)?$|state\.fillMixerB\(.*?from: (.*?)(?:, actionName:.*|,)?$|^\s*state\.scene(?:\.\w+)* = (.*)$"#)
+        var fromScene: Set<String> = []
+        var hasPaused = false
+        var found: [Int] = []
+        func isStale(_ text: Substring) -> Bool {
+            if text.contains("state.scene") { return !hasPaused }
+            // Names on their own: not a field (`.name`) and not a label (`name:`).
+            return text.matches(of: #/[\w.]+:?/#).contains { word in
+                guard word.output.last != ":", let name = word.output.split(separator: ".", omittingEmptySubsequences: false).first
+                else { return false }
+                return fromScene.contains(String(name))
+            }
+        }
+        for (i, line) in source.components(separatedBy: "\n").enumerated() {
+            if line.contains(boundary) { fromScene = []; hasPaused = false }
+            if line.contains("state.pause()") { hasPaused = true }
+            if let match = line.firstMatch(of: handedOn) {
+                let value = (1...3).lazy.compactMap { match.output[$0].substring }.first ?? ""
+                if isStale(value) { found.append(i + 1) }
+            } else if let match = line.wholeMatch(of: assignment),
+                      let name = match.output[1].substring, let value = match.output[2].substring, isStale(value) {
+                fromScene.insert(String(name))
+            }
+        }
+        return found
+    }
 }

@@ -10,7 +10,7 @@ extension Inspector {
             title: "Cut Face",
             isExpanded: $showsCutFace,
             reset: {
-                state.set(\.material, to: state.scene.material.withDefaultCutFace(), actionName: "Reset Cut Face")
+                state.change(\.material, actionName: "Reset Cut Face") { $0 = $0.withDefaultCutFace() }
             },
             status: InspectorStatus.cutFace(cutFace),
             enable: SectionSwitch(
@@ -18,11 +18,10 @@ extension Inspector {
                 help: "Overrides the surface color, shine, coat, and glow wherever Shape → Cutout slices through the fractal.",
                 mark: "material.cutFace.isEnabled"
             ) { on in
-                var updated = state.scene.material.cutFace
-                updated.isEnabled = on
-                updated.amount = 1
-                state.set(\.material.cutFace, to: updated,
-                          actionName: on ? "Enable Cut Face" : "Disable Cut Face")
+                state.change(\.material.cutFace, actionName: on ? "Enable Cut Face" : "Disable Cut Face") {
+                    $0.isEnabled = on
+                    $0.amount = 1
+                }
             },
             marks: ["material.cutFace"]
         ) {

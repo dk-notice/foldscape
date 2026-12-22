@@ -136,7 +136,7 @@ struct CustomCameraBanner: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.primary)
                 Button("Return") {
-                    state.setCustomCamera(false)
+                    FileMenu.afterEditing { state.setCustomCamera(false) }
                 }
                 .font(.caption.weight(.semibold))
                 .buttonStyle(.plain)

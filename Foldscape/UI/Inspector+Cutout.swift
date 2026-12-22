@@ -38,15 +38,14 @@ extension Inspector {
                     HStack(spacing: 6) {
                         Button("Face Camera") {
                             FileMenu.afterEditing {
-                                let aimed = state.scene.fractal.cutout.facingCamera(
-                                    state.activeViewportCamera, placement: state.scene.placement)
-                                state.set(\.fractal.cutout, to: aimed, actionName: "Aim Cutout at Camera")
+                                state.change(\.fractal.cutout, actionName: "Aim Cutout at Camera") {
+                                    $0 = $0.facingCamera(state.activeViewportCamera, placement: state.scene.placement)
+                                }
                             }
                         }
                         Button("Flip") {
                             FileMenu.afterEditing {
-                                state.set(\.fractal.cutout, to: state.scene.fractal.cutout.flipped(),
-                                          actionName: "Flip Cutout")
+                                state.change(\.fractal.cutout, actionName: "Flip Cutout") { $0 = $0.flipped() }
                             }
                         }
                     }
@@ -66,9 +65,10 @@ extension Inspector {
                     HStack(spacing: 6) {
                         Button("Scoop Front") {
                             FileMenu.afterEditing {
-                                let scooped = state.scene.fractal.cutout.scoopingFront(
-                                    of: state.scene.fractal, camera: state.activeViewportCamera, placement: state.scene.placement)
-                                state.set(\.fractal.cutout, to: scooped, actionName: "Scoop Front")
+                                state.change(\.fractal.cutout, actionName: "Scoop Front") {
+                                    $0 = $0.scoopingFront(of: state.scene.fractal, camera: state.activeViewportCamera,
+                                                          placement: state.scene.placement)
+                                }
                             }
                         }
                         Button("Center") {

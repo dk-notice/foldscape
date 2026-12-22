@@ -11,7 +11,7 @@ extension Inspector {
     var colourSection: some View {
         let material = state.scene.material
         return InspectorSection(title: "Color", isExpanded: $showsColour, reset: {
-            state.set(\.material, to: state.scene.material.withDefaultColours(), actionName: "Reset Color")
+            state.change(\.material, actionName: "Reset Color") { $0 = $0.withDefaultColours() }
         }, status: InspectorStatus.colour(material),
                                 marks: ["material.gradientAmount", "material.planeColours", "material.planeEmissions", "material.planeFinishes",
                    "material.foldAmount", "material.foldDetail", "material.foldBlend", "material.dark", "material.light",
@@ -97,10 +97,10 @@ extension Inspector {
             get: { state.scene.material.gradientSourceMorph == nil ? state.scene.material.gradientSource : nil },
             set: { newValue in
                 guard let newValue else { return }
-                var material = state.scene.material
-                material.gradientSource = newValue
-                material.gradientSourceMorph = nil
-                state.set(\.material, to: material, actionName: "Change Gradient Source")
+                state.change(\.material, actionName: "Change Gradient Source") {
+                    $0.gradientSource = newValue
+                    $0.gradientSourceMorph = nil
+                }
             })) {
             ForEach(Material.GradientSource.allCases, id: \.self) { source in
                 Text(source.name).tag(Material.GradientSource?.some(source))
@@ -213,29 +213,31 @@ extension Inspector {
 
     /// Writes a curated 3D palette's colours, emissions, and optional metallic veins as one undo step.
     private func applyGradientSet(_ set: GradientSet) {
-        var material = state.scene.material
-        material.applyGradientSet(set)
-        state.set(\.material, to: material, actionName: "\(set.name) Gradient")
+        state.change(\.material, actionName: "\(set.name) Gradient") { $0.applyGradientSet(set) }
     }
 
     private func applyHarmonizedGradient() {
-        var material = state.scene.material.clamped()
-        material.applyGradient(Material.harmonizedGradient())
-        material.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
-        material.gradientFinishes = Array(repeating: material.surfaceFinish, count: Material.gradientColourCount)
-        state.set(\.material, to: material, actionName: "Harmonize Gradient")
+        applyPlainGradient(Material.harmonizedGradient(), actionName: "Harmonize Gradient")
+    }
+
+    /// Replaces the gradient's colours; none of them glows, and all have the surface's own finish.
+    private func applyPlainGradient(_ colours: [SIMD3<Double>], actionName: String) {
+        state.change(\.material, actionName: actionName) {
+            $0 = $0.clamped()
+            $0.applyGradient(colours)
+            $0.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
+            $0.gradientFinishes = Array(repeating: $0.surfaceFinish, count: Material.gradientColourCount)
+        }
     }
 
     private func reverseGradient() {
-        var material = state.scene.material
-        material.reverseGradient()
-        state.set(\.material, to: material, actionName: "Reverse Gradient")
+        state.change(\.material, actionName: "Reverse Gradient") { $0.reverseGradient() }
     }
 
     private func applyPlanesToGradient() {
-        var material = state.scene.material
-        material.applyPlaneColoursToGradient(planeCount: state.scene.fractal.planes.count)
-        state.set(\.material, to: material, actionName: "Gradient from Plane Colors")
+        state.change(\.material, actionName: "Gradient from Plane Colors") {
+            $0.applyPlaneColoursToGradient(planeCount: state.scene.fractal.planes.count)
+        }
     }
 
     private func pickPhotoForPalette() {
@@ -267,13 +269,7 @@ extension Inspector {
             state.showViewportNotice("Could not read image for palette", duration: .seconds(2.2))
             return
         }
-        FileMenu.afterEditing {
-            var material = state.scene.material.clamped()
-            material.applyGradient(colours)
-            material.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
-            material.gradientFinishes = Array(repeating: material.surfaceFinish, count: Material.gradientColourCount)
-            state.set(\.material, to: material, actionName: "Palette from Photo")
-        }
+        FileMenu.afterEditing { applyPlainGradient(colours, actionName: "Palette from Photo") }
     }
 
     private func handlePhotoDrop(_ providers: [NSItemProvider]) -> Bool {
@@ -307,9 +303,10 @@ extension Inspector {
     private var gradientCount: Binding<Int> {
         Binding(get: { state.scene.material.clamped().gradientCount },
                 set: { newValue in
-                    var material = state.scene.material.clamped()
-                    material.gradientCount = newValue.clamped(to: Material.gradientCountRange)
-                    state.set(\.material, to: material, actionName: "Change Number of Gradient Colors")
+                    state.change(\.material, actionName: "Change Number of Gradient Colors") {
+                        $0 = $0.clamped()
+                        $0.gradientCount = newValue.clamped(to: Material.gradientCountRange)
+                    }
                 })
     }
 
@@ -322,9 +319,10 @@ extension Inspector {
             label: title,
             colour: colour,
             set: { newValue in
-                var material = state.scene.material.clamped()
-                material.gradientColours[index] = newValue.clampedComponents(to: Material.colourRange)
-                state.set(\.material, to: material, actionName: actionName)
+                state.change(\.material, actionName: actionName) {
+                    $0 = $0.clamped()  // the list full length
+                    $0.gradientColours[index] = newValue.clampedComponents(to: Material.colourRange)
+                }
             },
             onDrag: drag(actionName),
             finish: finishEditing(\.gradientFinishes[index], title: title),
@@ -335,25 +333,22 @@ extension Inspector {
                 canRemove: count > Material.gradientCountRange.lowerBound,
                 moveLeft: {
                     FileMenu.afterEditing {
-                        var material = state.scene.material
-                        if material.moveGradientStop(from: index, by: -1) {
-                            state.set(\.material, to: material, actionName: "Move Gradient Color Left")
+                        state.change(\.material, actionName: "Move Gradient Color Left") {
+                            _ = $0.moveGradientStop(from: index, by: -1)
                         }
                     }
                 },
                 moveRight: {
                     FileMenu.afterEditing {
-                        var material = state.scene.material
-                        if material.moveGradientStop(from: index, by: 1) {
-                            state.set(\.material, to: material, actionName: "Move Gradient Color Right")
+                        state.change(\.material, actionName: "Move Gradient Color Right") {
+                            _ = $0.moveGradientStop(from: index, by: 1)
                         }
                     }
                 },
                 remove: {
                     FileMenu.afterEditing {
-                        var material = state.scene.material
-                        if material.removeGradientStop(at: index) {
-                            state.set(\.material, to: material, actionName: "Remove \(title)")
+                        state.change(\.material, actionName: "Remove \(title)") {
+                            _ = $0.removeGradientStop(at: index)
                         }
                     }
                 }
@@ -386,10 +381,12 @@ extension Inspector {
         guard material.finishPerColour else { return nil }
         return ColourSwatch.FinishEditing(
             finish: material[keyPath: keyPath],
-            set: { finish, name in
-                var material = state.scene.material.clamped()
-                material[keyPath: keyPath] = finish.clamped()
-                state.set(\.material, to: material, actionName: "Change \(title) \(name)")
+            set: { part, newValue, name in
+                state.change(\.material, actionName: "Change \(title) \(name)") {
+                    $0 = $0.clamped()
+                    $0[keyPath: keyPath][keyPath: part] = newValue
+                    $0[keyPath: keyPath] = $0[keyPath: keyPath].clamped()
+                }
             },
             onDrag: { name in drag("Change \(title) \(name)") })
     }
@@ -403,9 +400,7 @@ extension Inspector {
             label: title,
             colour: state.scene.material.planeColour(at: index),
             set: { newValue in
-                var material = state.scene.material
-                material.setPlaneColour(newValue, at: index)
-                state.set(\.material, to: material, actionName: actionName)
+                state.change(\.material, actionName: actionName) { $0.setPlaneColour(newValue, at: index) }
             },
             onDrag: drag(actionName),
             finish: finishEditing(\.planeFinishes[index], title: title),
@@ -417,9 +412,7 @@ extension Inspector {
         return ColourSwatch.EmissionEditing(
             value: state.scene.material.planeEmission(at: index),
             set: { newValue in
-                var material = state.scene.material
-                material.setPlaneEmission(newValue, at: index)
-                state.set(\.material, to: material, actionName: actionName)
+                state.change(\.material, actionName: actionName) { $0.setPlaneEmission(newValue, at: index) }
             },
             onDrag: drag(actionName))
     }
@@ -429,9 +422,10 @@ extension Inspector {
         return ColourSwatch.EmissionEditing(
             value: state.scene.material.clamped().gradientEmissions[index],
             set: { newValue in
-                var material = state.scene.material.clamped()
-                material.gradientEmissions[index] = newValue.clamped(to: Material.emissionRange)
-                state.set(\.material, to: material, actionName: actionName)
+                state.change(\.material, actionName: actionName) {
+                    $0 = $0.clamped()
+                    $0.gradientEmissions[index] = newValue.clamped(to: Material.emissionRange)
+                }
             },
             onDrag: drag(actionName))
     }

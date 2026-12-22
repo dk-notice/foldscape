@@ -386,4 +386,73 @@ struct TimelineActionsTests {
         #expect(state.scene.lighting.sunFollowsCamera == follows)
         #expect(isClose(sunInPicture(), before))
     }
+
+    /// The same through the inspector's own controls that change one field of a part, each
+    /// reached by its binding (`InspectorCheckboxTests` checks the others' source).
+    @Test func inspectorControlsWhilePlayingStartFromTheShownFrame() throws {
+        undoManager.asOneEvent {
+            state.set(\.fractal.scale, to: 2, actionName: "Change Scale")
+            state.set(\.fractal.foldPasses, to: 4, actionName: "Change Fold Passes")
+            state.set(\.lighting.skyBrightness, to: 1, actionName: "Change Sky Brightness")
+            state.set(\.lighting.sunSize, to: 1, actionName: "Change Sun Size")
+        }
+        undoManager.asOneEvent { state.addKey() }
+        state.currentTime = 4
+        undoManager.asOneEvent {
+            state.set(\.fractal.scale, to: 3, actionName: "Change Scale")
+            state.set(\.lighting.skyBrightness, to: 3, actionName: "Change Sky Brightness")
+            state.set(\.lighting.sunSize, to: 9, actionName: "Change Sun Size")
+        }
+        let inspector = Inspector(state: state)
+        let edits: [(Track.Name, () -> Void)] = [
+            (.shape, { inspector.shapeKind.wrappedValue = .ring }),
+            (.shape, { inspector.sphereRadius(\.sphereOuterRadius, actionName: "Change Radius").wrappedValue = 1.7 }),
+            (.shape, { inspector.resetFractal(.foldPlanes, actionName: "Reset Fold Planes") }),
+            (.lights, { inspector.lightValue(.sun, \.brightness, actionName: "Change Sun Brightness").wrappedValue = 2.7 }),
+        ]
+        for (track, edit) in edits {
+            playingForTwoSeconds()
+            undoManager.asOneEvent(edit)
+            #expect(!state.isPlaying)
+            // The settings the edit didn't touch are the shown frame's.
+            #expect(state.timeline.track(track).keyIndex(at: state.currentTime) != nil, "\(track) got a key")
+            #expect(state.scene.fractal.scale > 2.3 && state.scene.fractal.scale < 3)
+            #expect(state.scene.lighting.sunSize > 2 && state.scene.lighting.sunSize < 9)
+            #expect(state.scene.lighting.skyBrightness > 1.5 && state.scene.lighting.skyBrightness < 3)
+            undoManager.undo()
+        }
+    }
+
+    /// A number typed in the Camera tab while playing lands on the frame playback stops at, and
+    /// the camera's other values are that frame's.
+    @Test func aCameraValueTypedWhilePlayingIsKept() {
+        state.scene.camera.yaw = 0
+        undoManager.asOneEvent { state.addKey() }
+        state.currentTime = 4
+        undoManager.asOneEvent { state.scene.camera.yaw = 80 }
+        let inspector = Inspector(state: state)
+
+        playingForTwoSeconds()
+        undoManager.asOneEvent { inspector.camera(\.distance).wrappedValue = 3.25 }
+        #expect(!state.isPlaying)
+        #expect(state.scene.camera.distance == 3.25)
+        #expect(state.scene.camera.yaw > 20 && state.scene.camera.yaw < 80)
+        undoManager.undo()
+
+        playingForTwoSeconds()
+        undoManager.asOneEvent { inspector.target(1).wrappedValue = 0.5 }
+        #expect(state.scene.camera.target.y == 0.5)
+        #expect(state.scene.camera.yaw > 20 && state.scene.camera.yaw < 80)
+    }
+
+    /// "Focus at" is about the picture's camera, which Custom Camera makes another than the scene's.
+    @Test func focusAtFollowsTheCustomCamera() {
+        state.scene.camera.distance = 4
+        state.setCustomCamera(true)
+        state.storeCustomCamera({ var camera = state.scene.camera; camera.distance = 8; return camera }())
+        let lens = state.scene.lens
+        #expect(Inspector(state: state).focusDistance == lens.focusDistance(cameraDistance: 8))
+        state.setCustomCamera(false)
+        #expect(Inspector(state: state).focusDistance == lens.focusDistance(cameraDistance: 4))
+    }
 }

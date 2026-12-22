@@ -62,13 +62,13 @@ extension Inspector {
 
     /// The shape kind. Choosing another one ends a morph: you've picked a shape. (A picker doesn't
     /// report choosing the kind already shown, so that leaves the morph; Reset ends it too.)
-    private var shapeKind: Binding<BaseShape.Kind> {
+    var shapeKind: Binding<BaseShape.Kind> {
         Binding(get: { state.scene.fractal.shape.kind },
                 set: { newValue in
-                    var fractal = state.scene.fractal
-                    fractal.shape.kind = newValue
-                    fractal.shapeMorph = nil
-                    state.set(\.fractal, to: fractal, actionName: "Change Base Shape")
+                    state.change(\.fractal, actionName: "Change Base Shape") {
+                        $0.shape.kind = newValue
+                        $0.shapeMorph = nil
+                    }
                 })
     }
 }

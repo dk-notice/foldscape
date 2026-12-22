@@ -48,8 +48,9 @@ extension Inspector {
                         ForEach(Symmetry.CentrePlace.allCases, id: \.self) { place in
                             Button("\(place.name): \(symmetry.shapeName(place))") {
                                 FileMenu.afterEditing {
-                                    state.set(\.fractal, to: state.scene.fractal.withSymmetry(symmetry, centreAt: place),
-                                              actionName: "Set \(symmetry.name) Symmetry")
+                                    state.change(\.fractal, actionName: "Set \(symmetry.name) Symmetry") {
+                                        $0 = $0.withSymmetry(symmetry, centreAt: place)
+                                    }
                                 }
                             }
                         }
@@ -130,9 +131,9 @@ extension Inspector {
                 let split = fractal.midFoldSplit.clamped(to: lower...maxSplit)
                 row("Split after", help: "Runs planes 1 through this number, applies Rotate and Shift between, then runs the remaining mirrors.") {
                     Stepper(value: Binding(get: { split }, set: { newValue in
-                        var updated = state.scene.fractal
-                        updated.midFoldSplit = newValue.clamped(to: lower...max(updated.planes.count - 1, 1))
-                        state.set(\.fractal, to: updated, actionName: "Change Mid-Fold Split")
+                        state.change(\.fractal, actionName: "Change Mid-Fold Split") {
+                            $0.midFoldSplit = newValue.clamped(to: lower...max($0.planes.count - 1, 1))
+                        }
                     }), in: lower...maxSplit) {
                         Text(split == 0 ? "Repeat all" : "\(split) of \(fractal.planes.count)").monospacedDigit()
                     }
@@ -153,22 +154,22 @@ extension Inspector {
     }
 
     private func setMidFoldMode(_ mode: MidFoldMode) {
-        var updated = state.scene.fractal
         switch mode {
         case .off:
-            updated.foldsTwice = false
-            state.set(\.fractal, to: updated, actionName: "Turn Off Mid-Fold")
+            state.change(\.fractal, actionName: "Turn Off Mid-Fold") { $0.foldsTwice = false }
         case .repeatAll:
-            updated.foldsTwice = true
-            updated.midFoldSplit = 0
-            state.set(\.fractal, to: updated, actionName: "Repeat All Folds")
-        case .splitPlanes:
-            updated.foldsTwice = true
-            let upper = max(updated.planes.count - 1, 1)
-            if updated.midFoldSplit <= 0 || updated.midFoldSplit > upper {
-                updated.midFoldSplit = max(1, min(updated.planes.count / 2, upper))
+            state.change(\.fractal, actionName: "Repeat All Folds") {
+                $0.foldsTwice = true
+                $0.midFoldSplit = 0
             }
-            state.set(\.fractal, to: updated, actionName: "Split Fold Planes")
+        case .splitPlanes:
+            state.change(\.fractal, actionName: "Split Fold Planes") {
+                $0.foldsTwice = true
+                let upper = max($0.planes.count - 1, 1)
+                if $0.midFoldSplit <= 0 || $0.midFoldSplit > upper {
+                    $0.midFoldSplit = max(1, min($0.planes.count / 2, upper))
+                }
+            }
         }
     }
 
@@ -210,18 +211,14 @@ extension Inspector {
         return numberRow(label,
                   value: Binding(get: { plane(index, in: state.scene.fractal)[keyPath: angle] },
                                  set: { newValue in
-                                     var fractal = state.scene.fractal
-                                     guard fractal.planes.indices.contains(index) else { return }
-                                     fractal.planes[index][keyPath: angle] = newValue.clamped(to: range)
-                                     state.set(\.fractal, to: fractal, actionName: actionName)
+                                     changePlane(index, actionName: actionName) {
+                                         $0[keyPath: angle] = newValue.clamped(to: range)
+                                     }
                                  }),
                   bar: SliderTravel(range: range), unit: "°", actionName: actionName,
                   defaultValue: fallback,
                   onReset: {
-                      var fractal = state.scene.fractal
-                      guard fractal.planes.indices.contains(index) else { return }
-                      fractal.planes[index][keyPath: angle] = fallback
-                      state.set(\.fractal, to: fractal, actionName: "Reset Plane \(index + 1) \(label)")
+                      changePlane(index, actionName: "Reset Plane \(index + 1) \(label)") { $0[keyPath: angle] = fallback }
                   },
                   help: help)
     }
@@ -232,20 +229,24 @@ extension Inspector {
         return numberRow("Offset",
                   value: Binding(get: { plane(index, in: state.scene.fractal).offset },
                                  set: { newValue in
-                                     var fractal = state.scene.fractal
-                                     guard fractal.planes.indices.contains(index) else { return }
-                                     fractal.planes[index].offset = newValue.clamped(to: FoldPlane.offsetRange)
-                                     state.set(\.fractal, to: fractal, actionName: actionName)
+                                     changePlane(index, actionName: actionName) {
+                                         $0.offset = newValue.clamped(to: FoldPlane.offsetRange)
+                                     }
                                  }),
                   bar: .planeOffset, actionName: actionName,
                   defaultValue: fallback,
                   onReset: {
-                      var fractal = state.scene.fractal
-                      guard fractal.planes.indices.contains(index) else { return }
-                      fractal.planes[index].offset = fallback
-                      state.set(\.fractal, to: fractal, actionName: "Reset Plane \(index + 1) Offset")
+                      changePlane(index, actionName: "Reset Plane \(index + 1) Offset") { $0.offset = fallback }
                   },
                   help: "Slides this mirror along its direction. Negative values widen the shape into hollow cages and cratered webs; positive values tighten and carve it inward.")
+    }
+
+    /// Changes plane `index`, if it's still there.
+    private func changePlane(_ index: Int, actionName: String, _ change: (inout FoldPlane) -> Void) {
+        state.change(\.fractal, actionName: actionName) {
+            guard $0.planes.indices.contains(index) else { return }
+            change(&$0.planes[index])
+        }
     }
 
     /// The resting default for plane `index`: the default fractal's plane when within its count,
@@ -262,18 +263,18 @@ extension Inspector {
     }
 
     private func addPlane() {
-        var fractal = state.scene.fractal
-        guard fractal.planes.count < Fractal.planeCountRange.upperBound else { return }
-        fractal.planes.append(FoldPlane.added)
-        state.set(\.fractal, to: fractal, actionName: "Add Plane")
+        state.change(\.fractal, actionName: "Add Plane") {
+            guard $0.planes.count < Fractal.planeCountRange.upperBound else { return }
+            $0.planes.append(FoldPlane.added)
+        }
     }
 
     private func removePlane(_ index: Int) {
-        var fractal = state.scene.fractal
-        guard fractal.planes.count > Fractal.planeCountRange.lowerBound,
-              fractal.planes.indices.contains(index) else { return }
-        fractal.planes.remove(at: index)
-        fractal.midFoldSplit = fractal.midFoldSplit.clamped(to: 0...max(fractal.planes.count - 1, 0))
-        state.set(\.fractal, to: fractal, actionName: "Remove Plane")
+        state.change(\.fractal, actionName: "Remove Plane") {
+            guard $0.planes.count > Fractal.planeCountRange.lowerBound,
+                  $0.planes.indices.contains(index) else { return }
+            $0.planes.remove(at: index)
+            $0.midFoldSplit = $0.midFoldSplit.clamped(to: 0...max($0.planes.count - 1, 0))
+        }
     }
 }

@@ -46,7 +46,9 @@ extension Inspector {
     /// Sun, 1, 2, 3, then add and remove.
     private var lightPicker: some View {
         HStack(spacing: 6) {
-            Picker("Light", selection: Binding(get: { state.shownLight }, set: { state.selectedLight = $0 })) {
+            // The boxes below are the picked light's: a half-typed number goes to its own light first.
+            Picker("Light", selection: Binding(get: { state.shownLight },
+                                               set: { choice in FileMenu.afterEditing { state.selectedLight = choice } })) {
                 ForEach(state.scene.lighting.choices, id: \.self) { choice in
                     Text(choice.shortName)
                         .help(state.scene.lighting.describe(choice, seenFrom: state.activeViewportCamera))
@@ -144,7 +146,7 @@ extension Inspector {
 
     /// The sun back to its default; the extra lights go. The sky stays (its own section).
     private func resetLights() {
-        state.set(\.lighting, to: state.scene.lighting.withDefaults(.lights), actionName: "Reset Lights")
+        state.change(\.lighting, actionName: "Reset Lights") { $0 = $0.withDefaults(.lights) }
         state.selectedLight = .sun
         state.lastHeadlight = nil
     }
@@ -283,7 +285,7 @@ extension Inspector {
     /// One number of a light, made safe by the light's own `clamped()`: a typed azimuth wraps
     /// round (270 → −90), the rest stop at their ends. Reads and writes check the light is there,
     /// since an extra light can go (undo, another key) while a box still holds its binding.
-    private func lightValue(_ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
+    func lightValue(_ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
                             actionName: String) -> Binding<Double> {
         Binding(get: { state.scene.lighting.light(choice)?[keyPath: keyPath] ?? 0 },
                 set: { value in
@@ -295,10 +297,7 @@ extension Inspector {
     }
 
     private func updateLight(_ choice: LightChoice, actionName: String, _ change: (inout Light) -> Void) {
-        var lighting = state.scene.lighting
-        guard lighting.light(choice) != nil else { return }
-        lighting.changeLight(choice, change)
-        state.set(\.lighting, to: lighting, actionName: actionName)
+        state.change(\.lighting, actionName: actionName) { $0.changeLight(choice, change) }
     }
 
     /// A number box in degrees over any binding (which keeps the value in range, wrapping an

@@ -1040,6 +1040,15 @@ final class AppState {
         edit(actionName) { $0[keyPath: keyPath] = value }
     }
 
+    /// Changes part of the scene from what it holds now, undoable like `set`. Playback pauses before
+    /// `body` gets the part, so the edit starts from the frame shown. A part copied from `scene`
+    /// and handed to `set` is older while playing: `scene` stays where Play began until the pause,
+    /// and `set` would key the copy's other settings at the paused moment too. So use this for a part
+    /// with one field changed, and `set` for a value complete in itself.
+    func change<Value>(_ keyPath: WritableKeyPath<SceneModel, Value>, actionName: String, _ body: (inout Value) -> Void) {
+        edit(actionName) { body(&$0[keyPath: keyPath]) }
+    }
+
     /// Changes the mixer, the timeline or the scene together, as one undo step (one drag
     /// outside `beginEditDrag` / `endEditDrag`). Like every edit it stops playback first.
     private func editUndoable(_ actionName: String, _ change: (inout SceneDocument) -> Void) {

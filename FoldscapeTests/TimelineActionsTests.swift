@@ -324,4 +324,66 @@ struct TimelineActionsTests {
         #expect(state.timeline.track(.shape).keys[1].scene.fractal.scale == 2)
         #expect(state.timeline.track(.shape).keys[1].scene.fractal.foldPasses == 3)
     }
+
+    // MARK: Edits while playing
+
+    /// Plays from 0 s as if Play had been pressed two seconds ago.
+    private func playingForTwoSeconds() {
+        state.currentTime = 0
+        state.playback = Playback(startTime: 0, startInstant: .now - .seconds(2))
+    }
+
+    /// An edit made while playing starts from the frame shown: the new key keeps the other settings
+    /// as they were in that frame, not as they were where Play began.
+    @Test func anEditWhilePlayingKeepsTheShownFramesOtherSettings() throws {
+        setScale(2)
+        undoManager.asOneEvent { state.addKey() }
+        state.currentTime = 4
+        setScale(3)
+        playingForTwoSeconds()
+        undoManager.asOneEvent { state.change(\.fractal, actionName: "Change Fold Passes") { $0.foldPasses = 3 } }
+
+        #expect(!state.isPlaying)
+        #expect(state.currentTime >= 2 && state.currentTime < 4)
+        let keys = state.timeline.track(.shape).keys
+        try #require(keys.count == 3)
+        #expect(keys[1].scene.fractal.foldPasses == 3)
+        #expect(keys[1].scene.fractal.scale > 2.3)
+        #expect(state.undoHistory.entries.last?.actionName == "Change Fold Passes")
+    }
+
+    /// The same for the lights' own commands, which change a list or a whole part.
+    @Test func lightCommandsWhilePlayingStartFromTheShownFrame() throws {
+        undoManager.asOneEvent { state.set(\.lighting.sunBrightness, to: 1, actionName: "Change Brightness") }
+        undoManager.asOneEvent { state.addKey() }
+        state.currentTime = 4
+        undoManager.asOneEvent { state.set(\.lighting.sunBrightness, to: 3, actionName: "Change Brightness") }
+        let commands: [() -> Void] = [
+            { state.addLight() }, { state.setFollowsCamera(.sun, true) }, { state.flipLight(.sun) },
+        ]
+        for command in commands {
+            playingForTwoSeconds()
+            undoManager.asOneEvent(command)
+            let keys = state.timeline.track(.lights).keys
+            try #require(keys.count == 3)
+            #expect(keys[1].scene.lighting.sunBrightness > 1.5)
+            undoManager.undo()
+        }
+    }
+
+    /// With Custom Camera on, the picture's camera isn't the scene's: Follows camera must keep the
+    /// light where the picture shows it.
+    @Test(arguments: [false, true])
+    func followsCameraKeepsTheLightInACustomCamerasPicture(follows: Bool) {
+        undoManager.asOneEvent { state.setFollowsCamera(.sun, !follows) }
+        state.setCustomCamera(true)
+        state.moveCamera { $0.yaw += 70 }
+        state.commitMovingCamera()
+        let camera = state.shownScene.camera
+        func sunInPicture() -> SIMD3<Double> { state.shownScene.lighting.sun.inView(of: camera) }
+        let before = sunInPicture()
+        undoManager.asOneEvent { state.setFollowsCamera(.sun, follows) }
+        #expect(state.scene.lighting.sunFollowsCamera == follows)
+        #expect(isClose(sunInPicture(), before))
+    }
 }

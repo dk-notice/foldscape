@@ -626,7 +626,7 @@ struct TimelineCurveEditor: View {
         .contentShape(.rect)
         .opacity(key.isAbsent ? 0.45 : 1)
         .help(key.isAbsent
-              ? "\(parameter.label): not on this key, shown as \(parameter.format(key.value)) as it plays at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move it in time (Option disables time snap)."
+              ? "\(parameter.label): not on this key; holds \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move it in time (Option disables time snap)."
               : "\(parameter.label): \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move time and value (Shift locks axis, Option disables time snap).")
         .gesture(keyDragGesture(key, plot: plot, parameter: parameter, timeScale: timeScale, yScale: yScale))
         .contextMenu { keyContextMenu(key, parameter: parameter, row: row) }

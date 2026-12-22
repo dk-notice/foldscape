@@ -444,4 +444,15 @@ struct TimelineActionsTests {
         #expect(state.scene.camera.target.y == 0.5)
         #expect(state.scene.camera.yaw > 20 && state.scene.camera.yaw < 80)
     }
+
+    /// "Focus at" is about the picture's camera, which Custom Camera makes another than the scene's.
+    @Test func focusAtFollowsTheCustomCamera() {
+        state.scene.camera.distance = 4
+        state.setCustomCamera(true)
+        state.storeCustomCamera({ var camera = state.scene.camera; camera.distance = 8; return camera }())
+        let lens = state.scene.lens
+        #expect(Inspector(state: state).focusDistance == lens.focusDistance(cameraDistance: 8))
+        state.setCustomCamera(false)
+        #expect(Inspector(state: state).focusDistance == lens.focusDistance(cameraDistance: 4))
+    }
 }

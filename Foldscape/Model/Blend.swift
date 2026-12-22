@@ -233,6 +233,12 @@ nonisolated extension Fractal {
     /// plane in the shorter list. Output follows the longer list's order (or, on equal length, a
     /// canonical choice between the two lists) so Swap A and B (`blend(b, a, 1 − t)`) produces the
     /// exact same blended planes in the same order.
+    ///
+    /// That order can be neither end's, while the material lists its colors by plane number. So
+    /// each blended plane keeps the color slot of the plane it came from in A, and from 50 % on
+    /// of the one in B: its color is right at both ends and switches halfway, instead of jumping
+    /// as the blend leaves an end. (Shape and Surface can be separate timeline tracks, so the
+    /// material's own blend can't know the pairs.)
     private static func blendPlanes(_ a: [FoldPlane], _ b: [FoldPlane], _ t: Double) -> [FoldPlane] {
         guard !a.isEmpty, !b.isEmpty else { return t < 0.5 ? a : b }
         // Choose (first, second) symmetrically so swapping A and B runs the same assignment.
@@ -257,12 +263,18 @@ nonisolated extension Fractal {
             partnerForLong[longIndex] = nearestIndex(to: long[longIndex], in: short)
         }
 
+        func slot(_ index: Int, in planes: [FoldPlane]) -> Int { planes[index].colourSlot ?? index }
         return long.indices.map { longIndex in
-            let pShort = short[partnerForLong[longIndex]]
+            let shortIndex = partnerForLong[longIndex]
+            let pShort = short[shortIndex]
             let pLong = long[longIndex]
             var plane = pShort
             plane.normal = Blend.direction(pShort.normal, pLong.normal, tForward)
             plane.offset = Blend.value(pShort.offset, pLong.offset, tForward)
+            let slotA = aIsFirst ? slot(shortIndex, in: a) : slot(longIndex, in: a)
+            let slotB = aIsFirst ? slot(longIndex, in: b) : slot(shortIndex, in: b)
+            let nearer = Blend.choice(slotA, slotB, t)
+            plane.colourSlot = nearer == longIndex ? nil : nearer
             return plane
         }
     }

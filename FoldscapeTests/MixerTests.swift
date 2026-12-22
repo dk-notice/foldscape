@@ -120,6 +120,45 @@ struct MixerTests {
         }
     }
 
+    /// The material lists its colors by plane number, and a blend can put a plane at another number
+    /// than it has at an end. Leaving an end must not recolor it: next to A every blended plane
+    /// shows the color, emission and finish of the A plane it lies on, next to B of the B plane.
+    @Test(.tags(.model)) func blendedPlanesKeepTheirColoursAtBothEnds() {
+        var six = SceneModel.reference
+        six.material.planeColours = (0..<Material.planeColourCount).map { SIMD3(repeating: 0.1 + 0.1 * Double($0)) }
+        six.material.planeEmissions = (0..<Material.planeColourCount).map { Double($0) }
+        six.material.planeFinishes = (0..<Material.planeColourCount).map { Finish(roughness: 0.1 * Double($0), metal: 0) }
+        six.material.finishPerColour = true
+        // Three of the same planes in another order, with colors of their own.
+        var three = six
+        three.fractal.planes = [2, 0, 1].map { FoldPlane.mengerStyle[$0] }
+        three.material.planeColours.reverse()
+        three.material.planeEmissions.reverse()
+        three.material.planeFinishes.reverse()
+        // As many planes, in another order.
+        var reordered = three
+        reordered.fractal.planes = [3, 5, 0, 4, 1, 2].map { FoldPlane.mengerStyle[$0] }
+
+        for (a, b) in [(three, six), (six, three), (six, reordered), (reordered, six)] {
+            for (t, end) in [(0.001, a), (0.999, b)] {
+                let mix = SceneModel.blend(a, b, t)
+                let sent = mix.material.withPlaneLists(orderedFor: mix.fractal.planes)
+                for (index, plane) in mix.fractal.planes.enumerated() {
+                    let source = end.fractal.planes.indices.max {
+                        simd_dot(end.fractal.planes[$0].normal, plane.normal) < simd_dot(end.fractal.planes[$1].normal, plane.normal)
+                    }!
+                    #expect(simd_distance(sent.planeColours[index], end.material.planeColours[source]) < 0.01)
+                    #expect(abs(sent.planeEmissions[index] - end.material.planeEmissions[source]) < 0.01)
+                    #expect(abs(sent.planeFinishes[index].roughness - end.material.planeFinishes[source].roughness) < 0.01)
+                }
+            }
+            #expect(Fractal.blend(a.fractal, b.fractal, 0.3).planes.map(\.colourSlot)
+                    == Fractal.blend(b.fractal, a.fractal, 0.7).planes.map(\.colourSlot))
+        }
+        // The same planes at both ends: nothing to reorder.
+        #expect(Fractal.blend(six.fractal, six.fractal, 0.3).planes == six.fractal.planes)
+    }
+
     /// When both ends place their scaling centre inside their own folded wedge (e.g. Default
     /// Icosahedral → Sierpinski Octahedron), the blended centre stays inside the blended wedge,
     /// remains continuous near both ends, and stays symmetric under Swap A and B.

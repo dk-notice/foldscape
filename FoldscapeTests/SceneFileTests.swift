@@ -295,6 +295,17 @@ struct SceneFileTests {
         #expect(plane.offset == 0.35)
     }
 
+    /// Only a kept blend has color slots, so a file without them is written as before; one past
+    /// the lists' end is pulled back.
+    @Test func planeColourSlotsAreSavedOnlyWhenSetAndClamped() throws {
+        var scene = SceneModel()
+        #expect(String(decoding: try SceneFile.data(for: scene), as: UTF8.self).contains("colourSlot") == false)
+        scene.fractal.planes[1].colourSlot = 5
+        #expect(try SceneFile.scene(from: SceneFile.data(for: scene)) == scene)
+        scene.fractal.planes[1].colourSlot = 99
+        #expect(scene.clamped().fractal.planes[1].colourSlot == Material.planeColourCount - 1)
+    }
+
     @Test func defaultSceneIsAlreadyClamped() {
         #expect(SceneModel().clamped() == SceneModel())
     }

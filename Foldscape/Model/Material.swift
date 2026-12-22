@@ -349,6 +349,22 @@ nonisolated extension Material {
         }
     }
 
+    /// This material with its per-plane lists (colors, emissions, finishes) in the order `planes`
+    /// show them, for the shader, which picks a plane's color by the plane's place in the list.
+    /// The same material when no plane has a color slot of its own (`FoldPlane.colourSlot`).
+    func withPlaneLists(orderedFor planes: [FoldPlane]) -> Material {
+        guard planes.contains(where: { $0.colourSlot != nil }) else { return self }
+        let source = clamped()
+        var material = source
+        for (index, plane) in planes.prefix(Self.planeColourCount).enumerated() {
+            guard let slot = plane.colourSlot, source.planeColours.indices.contains(slot) else { continue }
+            material.planeColours[index] = source.planeColours[slot]
+            material.planeEmissions[index] = source.planeEmissions[slot]
+            material.planeFinishes[index] = source.planeFinishes[slot]
+        }
+        return material
+    }
+
     /// Weighted gradient source parts (1 when unblended, 2 during a crossfade), summing to 1.
     var gradientSourceParts: [(source: GradientSource, weight: Double)] {
         guard let morph = gradientSourceMorph else { return [(gradientSource, 1)] }

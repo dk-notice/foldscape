@@ -20,8 +20,8 @@ struct EverySettingTests {
         var scene = SceneModelTests.edited
         scene.fractal.iterations = 7
         scene.fractal.planes = [
-            FoldPlane(normal: [0, 1, 0], offset: 0.2),
-            FoldPlane(normal: [0.6, 0, 0.8], offset: -0.15),
+            FoldPlane(normal: [0, 1, 0], offset: 0.2, colourSlot: 1),
+            FoldPlane(normal: [0.6, 0, 0.8], offset: -0.15, colourSlot: 0),
             FoldPlane(normal: [0, -0.8, 0.6], offset: 0.35),
             FoldPlane(normal: [0.8, 0.6, 0], offset: -0.25),
         ]
@@ -98,6 +98,7 @@ struct EverySettingTests {
     /// `sameAtBothEnds`.
     static let other: SceneModel = {
         var scene = SceneModel()
+        scene.fractal.planes[0].colourSlot = 2
         scene.fractal.cutout = Cutout(kind: .slice, azimuth: -70, elevation: 15, offset: -0.25,
                                       center: [-0.2, 0.6, -0.3], radius: 1.4)
         scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 135, sliceW: -0.25, centreW: 1.25,

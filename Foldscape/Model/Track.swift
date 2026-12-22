@@ -212,4 +212,15 @@ nonisolated extension UUID {
         bytes.15 ^= UInt8(Track.Name.allCases.firstIndex(of: track)! + 1)
         self.init(uuid: bytes)
     }
+
+    /// The id of copy number `copy` of a key that shares `id` with another
+    /// (`Timeline.clamped()`): the same on every load.
+    init(copy: UInt32, of id: UUID) {
+        var bytes = id.uuid
+        bytes.0 ^= UInt8(truncatingIfNeeded: copy >> 24)
+        bytes.1 ^= UInt8(truncatingIfNeeded: copy >> 16)
+        bytes.2 ^= UInt8(truncatingIfNeeded: copy >> 8)
+        bytes.3 ^= UInt8(truncatingIfNeeded: copy)
+        self.init(uuid: bytes)
+    }
 }

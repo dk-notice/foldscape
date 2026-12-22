@@ -221,7 +221,9 @@ fractal point):
 When infinite repetition is active, or when sphere inversion's center sits within `B + 0.05` (or its
 inverted bound exceeds `maxMarchDistance`), `isUnbounded()` tells `Marcher.h`'s `intersectBounds()`
 to march from `0` to `placement.size · maxMarchDistance` while `boundingRadius()` keeps the finite
-single-cell radius `B` for Glow scaling.
+single-cell radius `B` for Glow scaling. In `Tile` mode a ray is first clipped to where the copies
+can reach (`clipToCopies()`): a slab when two axes repeat, a cylinder when one does. A tiled ray that
+runs out of steps in open air counts as a miss.
 
 **Mixer and timeline.** Both blend the shape setting by setting (fold passes take the larger end's,
 and Mid-fold is on if either end has it). When the two ends have different
@@ -309,6 +311,10 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   an asymmetric or rotated fractal that physically crosses its own cell wall (`spacing < 2 × boundingRadius`)
   still clips flat at the cell seam; use **Mirror** (triangle-wave repeat) for seamless overlapping
   landscapes and arches.
+- **Far copies in `Tile` mode:** a ray among the copies crosses at most one cell wall per step (256
+  steps for camera rays, 160 for bounce and shadow rays), so copies beyond that many walls can be
+  missing and show sky. With X, Y and Z all repeated, or the inversion center inside the shape's
+  bounding ball, there is no empty space to skip.
 - **Interior sphere inversion center:** placing Sphere inversion's **Center** inside the solid fractal itself
   inverts its exterior into the cavity around the center (turning distant space solid); move the
   camera inside the cavity or move the center outside the solid (the default `(0, −2, 0)` sits just
@@ -340,7 +346,8 @@ Not verified:
   more headroom. In `IterationDetailTests`, 13 → 14 iterations changed 23% of pixels before and
   96% after (the test asks for 60%) (steps 1b, 22d).
 - **Running out of the 256 steps counts as a hit**, as in the reference shader, so crevices don't
-  show pinholes. The reference's 0.9 step factor was not needed: the Steps view showed no ray
+  show pinholes (except in `Tile` mode when the ray ends in open air, where a hit would blacken
+  sunlit ground and put false surfaces at the horizon). The reference's 0.9 step factor was not needed: the Steps view showed no ray
   running out on the first KIFS or on the Megastructure, inside or out (steps 1b, 2, 11b).
 - **Planes are stored as unit vectors and edited as angles.** The default planes stay exact (the
   fold through (1, 0, 0) is bit for bit `abs`, where cos 90° would leave 6·10⁻¹⁷). The angle

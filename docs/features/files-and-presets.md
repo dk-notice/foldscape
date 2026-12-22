@@ -63,7 +63,8 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   undo step ("Restore Unsaved Changes"): the dot shows, Save writes to the file, Undo goes back to it as
   saved (and a second Undo to the scene Foldscape started with). If the file has gone, no longer
   reads, or the file or backup has a damaged part, the changes come back Untitled and Save asks
-  where.
+  where. A backup that can't be read is kept in `Autosave/Unreadable <date> at <time>/` (the
+  newest two), and an alert says where.
 
 Viewing choices are not in the file and not undone: the debug view, the Samples target, Denoise, HDR
 highlights, the render and video settings, the timeline's cursor, Loop, which inspector tab and
@@ -96,7 +97,7 @@ clamped to its allowed range, so a damaged or hand-edited file can't crash the r
 whose scene won't decode is refused. A damaged timeline key (a setting of the wrong type, say) is
 left out and the other keys load; a timeline, mixer or camera slots block that won't decode at all
 is left out whole, keeping the scene. Either way an alert says what was left out (`Part of “Spiral” couldn't be read.
-2 timeline keys were damaged and left out. …`), and the window opens as Untitled, so Save asks
+2 timeline keys were damaged and left out. …`; the count includes keys with no room before 3600 s), and the window opens as Untitled, so Save asks
 where instead of writing over the file and losing that part for good (`SceneFile.LeftOut`). A file from a newer Foldscape is
 refused with a message naming its version. Older files open but needn't keep their look: a missing
 setting takes today's default. The exception is material, light and post: missing, they take the
@@ -122,8 +123,10 @@ it loses focus. The inspector's buttons and checkboxes, the File, Presets and Mi
 Timeline menu's Play and key commands (Add, Delete, Previous, Next, Go to Start), the timeline
 strip's Play, Add Key, Delete Key and + buttons, and the ruler (a click or drag on it, a click on a
 key, a key's right-click menu) first send a half-typed number, then act, so nothing typed is lost
-or lands on the wrong row or key. Pickers and the Loop switch don't need to, since they leave the
-cursor where it is (Smooth Camera Path and the View menu's camera commands do wait through
+or lands on the wrong row or key. Quit commits it too, even while another app is active. The
+pickers that change what the number boxes show (the light picker, a press on a light ball's dot,
+the Grade channel, Custom Camera) wait like buttons. Other pickers and the Loop switch don't need
+to, since they leave the cursor where it is (Smooth Camera Path and the View menu's camera commands do wait through
 `FileMenu.afterEditing`). Dragging a key
 sends the number as the drag starts: it lands where it was typed (the cursor moves only with the
 key it is on), but Undo takes it back together with the move.
@@ -134,9 +137,12 @@ saved only over a scene that was already saved, so earlier edits still make Quit
 
 **The crash backup.** Every 15 seconds, while there are unsaved changes that differ from the last
 backup, the app writes them to `~/Library/Application Support/Foldscape/Autosave/`: `Scene.foldscape`
-(an ordinary scene file) and `Source.json` (which file they belong to). Writing takes well under a
+(an ordinary scene file), `Source.json` (which file they belong to) and Owner.json (which running
+copy of the app the folder is: process number and start time). Writing takes well under a
 millisecond. Saving, opening a file, undoing back to the saved scene, or any clean quit (Don't Save
-included) removes it. So a backup found at launch means the app didn't quit cleanly. Not a document
+included) removes it. So a backup found at launch means the app didn't quit cleanly. A second running
+copy (`open -n`, or a Debug build beside the installed app) backs up to its own `Autosave 2` (up to
+9), and a backup left there by a crash is offered at a later launch. Not a document
 app's autosave: one window renders one scene, and macOS's document apps mean a window per file.
 
 ## Files
@@ -157,7 +163,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   damaged file opens and reports what was left out), `BuiltInPresetTests`, `EverySettingTests` and
   `EveryDocumentPartTests` (no setting or document part can be left out of save, load, clamping or
   undo), `PresetLibraryTests` (save, rename, delete, folder watcher), `UndoTests`,
-  `UnsavedChangesTests`, `AutosaveTests`, `GalleryTests` (old files and every preset still render
+  `UnsavedChangesTests`, `AutosaveTests`, `QuitTypingTests` (Quit ends typing first), `GalleryTests` (old files and every preset still render
   as approved), `InspectorCheckboxTests` (half-typed numbers are sent first).
 
 ## Known limits
@@ -169,6 +175,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 - A drag on the picture that closes a popover (a color swatch's) also turns the view, as a click
   outside a popover does in other Mac apps. The view is saved and never undone, so after undoing
   every edit, Quit still asks "Save changes?".
+- An older Foldscape build running alongside doesn't know the Owner.json mark, so it can take or
+  delete another copy's backup.
 - A file saved by a later Foldscape with a higher version number won't open. Foldscape 1.3 and
   older refuse version 2 files (timelines with keys).
 - On macOS 27.0, double-clicking the title bar often doesn't fill the window, though sometimes
@@ -226,7 +234,10 @@ Not verified:
 - **Buttons, checkboxes and menus act through `FileMenu.afterEditing`.** A number box sends its
   value only when it loses focus, and clicking a Mac button doesn't take focus: 45 typed in Plane
   3's box followed by Remove on Plane 2 was lost or landed on the wrong plane. Pickers are left
-  alone: the typed value and the choice are both kept, in either order. `endTyping` looks for the
+  alone: the typed value and the choice are both kept, in either order. The exceptions are choices
+  that change what the number boxes show (the light picker, a press on a light ball's dot, the Grade
+  channel, Custom Camera): they wait like buttons, or a number typed for the sun would be set on
+  light 1. `endTyping` looks for the
   window whose first responder is the field editor, not `NSApp.keyWindow`, which is nil while the
   app is in the background (step 20d). Moving the timeline's cursor waits too (key commands, the
   ruler, a key's menu): the typed number belongs to the key at the old cursor, and used to land in
@@ -260,8 +271,9 @@ Not verified:
   crash can lose; comparing and writing cost nothing measurable. Because Don't Save removes it too,
   a backup found at launch can only mean a crash. After Restore the backup is written again at
   once, so a second crash still finds it. If the scene's file was deleted meanwhile, the restored
-  scene is Untitled, so Save asks where instead of recreating the file unseen. A backup that can't
-  be read (damaged, or from a newer version) is deleted without asking (step 27b).
+  scene is Untitled, so Save asks where instead of recreating the file unseen (step 27b). A backup
+  that can't be read (damaged, or from a newer version, which may still open it) is moved aside with
+  an alert, not deleted.
 - **A damaged timeline, mixer or camera slots block opens with a warning, and the window forgets
   the file.** Before, one bad value dropped every key without a word, and Save wrote the file
   without them (found by step 40d's review). A damaged key is skipped on its own (`Timeline.Reading`);

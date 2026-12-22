@@ -19,11 +19,14 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Iteration:** one round of fold, scale and shift. More iterations, finer detail (up to 20).
 - **Base shape:** the simple shape (box, cylinder, ring, …) that the folds copy at every scale.
 - **Distance estimate (DE):** a number that says how far a point is from the fractal's surface, at
-  least roughly. It never says "too far", so a ray can safely step that far.
+  least roughly. A ray can step that far without passing through anything. With the sphere fold on the
+  estimate can be too high, so only 0.9 of it is used, which covers most cases.
 - **Sphere tracing (ray marching):** finding where a ray meets the surface by stepping along it by the
   distance estimate each time, until the distance is tiny. Each step is a **march step**.
 - **Bounding ball:** a sphere known to contain the whole fractal. Rays jump straight to it and stop
-  marching once they leave it.
+  marching once they leave it. An endless shape (Space Warp Mirror or Tile, or a sphere inversion
+  that no useful ball holds) has none: rays run from 0 to the Max distance. In Tile mode a ray is
+  first cut down to the part where copies can be.
 - **Path tracing:** drawing a picture by following light backwards from the camera: a ray hits the
   surface, bounces off in a random direction, maybe hits it again, and finally reaches the sky or a
   light. Averaging many such paths gives soft shadows and light bounced between surfaces, as in a
@@ -46,8 +49,9 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Scene:** everything that makes a picture: camera, fractal, placement, lights, ground, material,
   lens, post. It is what a `.foldscape` file holds and what undo works on.
 - **Viewing choice:** a setting about how you look at the scene (debug view, sample target, Denoise,
-  which inspector tab). Not part of the scene: not saved in scene files, not undone. Remembered between launches: the sample target, window appearance, inspector tab, panel visibility/widths, which
-  sections are open, the strip's layout (its Tracks line, whether the lanes
+  which inspector tab). Not part of the scene: not saved in scene files, not undone. Remembered between launches: the sample target, preview resolution, Target fps (the preview's frame-rate floor),
+  window appearance, inspector tab, panel visibility/widths, which
+  sections are open, Auto-Key, the Curve Editor switch, Show Empty Lanes, the strip's layout (its Tracks line, whether the lanes
   are folded away and which lanes are open), and trackpad/mouse navigation preferences (`trackpadScrollZooms`, `invertMouseScrollZoom`).
 - **A and B, mix:** the mixer blends the scene being edited (A) towards another (B).
 - **Track** and **key:** the timeline has eight tracks (Camera, Placement, Shape, Surface, Lights,
@@ -114,7 +118,9 @@ scoped Shape / Surface / Light mutations for visual exploration), `Snapshot` (ep
 bookmarks), `Direction` (degrees and the azimuth/elevation convention).
 
 Every part has `clamped()` and decodes missing fields as their defaults (material, lighting and
-post as the look older files had, `forOlderFiles`), so any file opens.
+post as the look older files had, `forOlderFiles`; a material driver as its own channel's), so older
+files open. The exception is a fold plane with no `normal`: it doesn't decode. In the scene that
+refuses the file; in a timeline key or the mixer, that key or the mixer is left out.
 
 ### Renderer
 
@@ -123,7 +129,7 @@ post as the look older files had, `forOlderFiles`), so any file opens.
 | `Renderer` | Builds the pipelines; `encodeSample` (one sample for every pixel) and `encodePresent` (to the screen); offscreen renders for tests. |
 | `PipelineKey`, `PipelineCache` | Which compiled kernel draws a shape (its function constants), for the renderer and the GPU test kernels that call `distanceEstimate()`, plus the disk-backed `MTLBinaryArchive` cache under `~/Library/Caches/` keyed to the build's shader library. |
 | `ViewportRenderer` | The window's drawing: when to restart, preview or refine, the denoiser, HDR. |
-| `PreviewSize` | The moving preview's size: half, or down to a third when frames take too long. |
+| `PreviewSize` | The moving preview's size: Auto (half, or down to a third when frames take too long), Full, or a fixed height. |
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
 | `FinalRender`, `FinalImage` | Final renders, tile by tile, and their file formats. |
 | `ThumbnailRenderer` | Background 224 × 168 (progressive 4 → 16-sample, Retina `detailHeight`, draft-first) thumbnails for the Studio Drawer (Presets, Forms, 3×3 Vary grid) and bottom Pins strip; yields while the viewport orbits or plays. |
@@ -154,18 +160,19 @@ jobs: a final render (to `AppState`), background thumbnails (to `AppState`), the
 Every struct shared by Swift and Metal is defined once, in `SharedTypes.h`; Swift reads it through the
 bridging header.
 
-**Only `DistanceEstimate.h` knows the fractal's formula.** It gives `distanceEstimate()`, the color
+**The fractal formula's maths is only in `DistanceEstimate.h`.** It gives `distanceEstimate()`, the color
 sources (`colourSources()`: trap value, plane weights, the gradient's orbit value), the base shape's
-distance and the bounding radius, all in the fractal's own space. `Placement.h` moves world points into
-that space. Everything else (marching, lighting, lens, post) passes the fractal's settings through
-unopened, so a new formula would change one file.
+distance and the bounding radius, all in the fractal's own space. `Placement.h` converts between world
+space and that space, including the step limit, the Tile clipping (`placedClipToCopies()`) and the Space
+Warp's max march distance (`placedMaxMarchDistance()`). The rest (marching, lighting, lens, post) goes
+through these; the marcher also reads the placement's position, to center the bounding ball.
 
 | File | Holds |
 |---|---|
 | `Render.metal` | The main kernel `renderSample` (camera ray → march → shade or debug view → accumulate; guide images and surface probe) and `beamPrepass` (8 × 8 conservative coarse pinhole prepass). |
 | `AdaptiveExport.metal` | Adaptive export helpers (`clearAdaptiveBlocks`, `evaluateAdaptiveBlocks`, `normalizeAdaptiveAccumulation`) for Final Render and Video. |
 | `CameraRay.h` | Pinhole and thin-lens rays, with random offsets inside each pixel and across the lens. |
-| `Placement.h` | The placed fractal: world point → fractal space, distances and step limits (`placedStepLength()`) scaled back, the moved bounding ball. |
+| `Placement.h` | The placed fractal: world point → fractal space; distances, step limits (`placedStepLength()`), Tile clipping and max march distance scaled back; the moved bounding ball. |
 | `Marcher.h` | The bounding ball, sphere tracing, surface directions; camera rays also gather the glow. |
 | `PathTracer.h` | The ground or the shape, whichever is nearer; sky, halo, fog; the sun and extra lights (next event estimation, with stochastic indirect light selection from bounce 2 onward); bounces with unbiased Russian Roulette from bounce 3 onward; surface color. |
 | `Gloss.h` | A surface with a shine (Roughness below 1 or Metal above 0), the fractal's or the ground's: mirror facets, highlights, where a bounce goes; and the fractal's clear coat. Matte surfaces without a coat don't use it. |
@@ -195,8 +202,11 @@ Up to 120 times a second, with one frame on the GPU at a time:
    - Only the look changed (post, HDR, the glow's strength or color, but not its strength to or
      from 0): no restart. The samples already
      gathered are shown again with the new settings.
-   - Anything else changed: restart in **preview**: half size (down to a third if frames take over
-     15 ms), denoised when Denoise is on. A debug view restarts at full size instead.
+   - Anything else changed: restart in **preview**, denoised when Denoise is on. Its size is set by
+     the preview resolution: **Auto** (the default) is half size, down to a third when frames exceed
+     the budget that follows Target fps (30 ms for 30, 15 ms for 60, 7.5 ms for 120); **Full** draws
+     at 100 % with no upscaling; or a fixed height from 720p to 180p. A debug view restarts at full
+     size instead.
    - Nothing has changed for 0.15 s: restart in **refine**: full size, adding samples up to the
      target.
 2. **Sample.** For shaded pinhole views where it is safe (`canUseBeamPrepass`), `Renderer.encodeBeamPrepass`
@@ -206,8 +216,8 @@ Up to 120 times a second, with one frame on the GPU at a time:
    thread makes a camera ray (through the lens, if any), marches it inside the bounding ball, follows
    its bounces and adds the light it found to the pixel's running sum; the glow rides in the sum's
    alpha. This is committed to the GPU at once, so the GPU starts while the CPU prepares the rest.
-3. **Denoise** (Shaded view, Denoise on): in preview, MetalFX cleans up and scales up 2–3×; in refine it
-   works at full size and fades out by 128 samples.
+3. **Denoise** (Shaded view, Denoise on): in preview, MetalFX cleans up and scales the smaller
+   picture up (at most 3×); in refine it works at full size and fades out by 128 samples.
 4. **Present.** `Renderer.encodePresent` divides the sum by the number of samples, blends in the
    denoised picture, applies the post stack and draws to the window (16-bit float, linear light).
 
@@ -227,11 +237,12 @@ picture explains the colors. Here is the default scene in each (made by `scripts
 
 | | | |
 |---|---|---|
-| ![](images/default.jpg) **Shaded** (⌘1): the path-traced picture | ![](images/debug-normals.jpg) **Normals** (⌘2): which way the surface faces, red = +x, green = +y, blue = +z | ![](images/debug-steps.jpg) **Steps** (⌘3): march effort, purple 1 step → yellow 256, bright green where it ran out; the disc is the bounding ball |
+| ![](images/default.jpg) **Shaded** (⌘1): the path-traced picture | ![](images/debug-normals.jpg) **Normals** (⌘2): which way the surface faces, red = +x, green = +y, blue = +z | ![](images/debug-steps.jpg) **Steps** (⌘3): march effort, purple 1 step → yellow 256, bright green where it ran out (a Tile ray that runs out in open air counts as a miss instead); the disc is the bounding ball |
 | ![](images/debug-depth.jpg) **Depth** (⌘4): white near (0.7 × the target distance) → black far (1.4 ×) | ![](images/debug-distance-estimate.jpg) **Distance Estimate** (⌘5): a slice through the target, orange outside, blue inside, white at the surface; the rings are equal distances | ![](images/debug-albedo.jpg) **Albedo** (⌘6): the surface color without light (the albedo guide, before a metal's color is moved to the specular guide) |
 
 **Motion** (⌘7) shows how far each pixel moved since the last frame (red right, green down); it is
-gray while nothing moves, so it has no picture here. Dark red means the camera is inside
+gray while nothing moves (one more frame is drawn 0.15 s after the camera stops), so it has no
+picture here. Dark red means the camera is inside
 the shape (not in the Distance Estimate view, which shows inside as blue, or in Motion).
 
 Why they are built this way (step 1c):
@@ -264,17 +275,24 @@ draw that (a video reads the timeline directly):
 - playing: the timeline at the clock's time, worked out when the renderer asks each frame, so
   playback keeps to real time and nothing else redraws.
 
+With Custom Camera on, paused or playing, its camera replaces the picture's (a video reads the
+timeline, so it keeps the animated camera).
+
 The rules for blending each setting are in `Model/Blend.swift`: most numbers straight, angles the short way round (the placement's turn by
-quaternion), six sizes and distances on a log scale (placement size, camera distance, Space Warp max march distance, fog distance, glow size, the ground's ripple size: ½ to 2 passes 1 halfway), and fog, ground or glow
+quaternion; the 4D Slice angles, the rotation step, which is a rate, and Space Warp Twist and Bend
+blend straight), six sizes and distances on a log scale (placement size, camera distance, Space Warp max march distance, fog distance, glow size, the ground's ripple size: ½ to 2 passes 1 halfway), and fog, ground or glow
 shown at one end only fades in or out with the blend. Two different base
 shapes become a `Fractal` carrying a `ShapeMorph`; the shader blends the two shapes' distances.
 
 ## Final renders and video
 
 A **final render** runs the same kernel on a frozen copy of the scene, in tiles: each GPU job is
-short, so macOS never cancels one as stuck and the window's own frames slot in between. Every tile
-gets sample 1, then every tile sample 2, so the picture is even whenever it is stopped, and the result
-is exactly what one untiled render would give. It is never denoised. PNG and HEIC files carry the
+short, so macOS never cancels one as stuck and the window's own frames slot in between. The kernels it
+needs are compiled in the background before its first job. With **Adaptive sampling** (on by
+default), 8 × 8 blocks that have settled stop early, from 16 samples on, and finished tiles are
+skipped, so sample counts differ across the picture. Without it every tile gets sample 1, then every
+tile sample 2, so the picture is even whenever it is stopped. Either way the result is what an untiled
+render would give. It is never denoised. PNG and HEIC files carry the
 scene in their metadata (XMP), so File → Open on the picture brings the scene back; an OpenEXR gets
 it beside the file as `name.exr.json`.
 
@@ -296,15 +314,23 @@ reads back whole, moves it into place and only then removes the frames (unless K
   `~/Library/Application Support/Foldscape/Presets/`. A saved preset stores its whole look, so changing a
   default never changes it. The built-in files store every setting too
   (`BuiltInPresetTests`), so a later change of default doesn't change them.
-- **Undo** (the window's `UndoManager`) covers everything but the live camera (except a camera change that adds a Camera key): scene, mixer, timeline and saved camera slots.
-  Every edit goes through `AppState.set`, which writes into the live scene, the key at the cursor, or a
-  new key there. One drag, typed value, click, Reset, preset or Open is one step.
+- **Undo** (the window's `UndoManager`) covers the scene, mixer, timeline and saved camera slots, but
+  not cameras, the live one or those in existing Camera keys (a camera change that adds a Camera key,
+  or a camera moved by a shape mutation, is undone). Edits go through `AppState.set` (a value complete
+  in itself) or `AppState.change` (changes part of a value, and pauses playback before reading it),
+  which write into the live scene, the key at the cursor, or a new key there. With Auto-Key off, an
+  edit between keys to a track that has keys goes only into a temporary preview: no document change
+  and no undo step. It is dropped when the cursor moves, playback starts, an undo runs, or Length is
+  shortened past the cursor. One drag, typed value, click, Reset, preset or Open is one step.
 - **Unsaved changes** (scene, camera included, mixer, timeline or camera slots differ from the file; the cursor never
   counts) drive the window's dot, the "Save changes?" question, and the **crash backup**: while there
   are any, they are written to `~/Library/Application Support/Foldscape/Autosave/` every 15 seconds.
-  Saving or a clean quit deletes the backup, so one found at launch is offered back.
-- **One window:** closing it quits, through the same questions as Quit. Files opened from Finder load
-  into that window.
+  Saving or a clean quit deletes the backup, so one found at launch is offered back. A second running
+  copy of the app backs up to `Autosave 2` (and so on, up to 9) and leaves alone a backup whose owner
+  (Owner.json: process number and start time) is still running. A backup that can't be read is
+  moved to `Autosave/Unreadable <date> at <time>/` (the newest two are kept) and an alert says where.
+- **One window:** closing it quits, through the same questions as Quit. The close button and ⌘W are
+  disabled while a final render or video runs. Files opened from Finder load into that window.
 
 ## Where next
 

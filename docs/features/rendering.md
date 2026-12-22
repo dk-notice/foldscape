@@ -51,7 +51,12 @@ don't ([Lens and post](lens-and-post.md)), and nor does the Samples
 target: raising it carries on from the current count. Once nothing has changed for 0.15 s, it
 starts again at full size and adds one sample per frame up to the target, then pauses the
 `MTKView` display link so the CPU and GPU rest with zero idle wakeups until any scene, view,
-drag, resize or display change wakes it.
+drag, resize or display change wakes it. The Motion view draws one more frame 0.15 s after the
+camera stops, so it goes back to gray.
+
+**A frame the GPU fails to draw** isn't counted: the picture starts again, up to 3 retries, then
+stops until something changes. Each failure is logged (subsystem `io.github.dk-notice.Foldscape`,
+category `viewport`).
 
 **The preview** defaults to **Auto**, rendering half the window's width and height (a quarter of
 the pixels), and stepping smaller (44, 40, 36 or 33 %) when a moving frame exceeds the **Target
@@ -122,7 +127,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
   `BeamPrepassTests` (coarse beam prepass conservatism and exclusions),
   `SamplingTests` (Owen-scrambled Sobol `(0, 2)`-net stratification, Russian Roulette dark
   multi-bounce boundedness, and 4-light stochastic indirect transport linearity; `SamplingCheck.metal`),
-  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, test isolation),
+  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, no compiles while encoding in background jobs, test isolation),
+  `PipelineKeyTests` (every function constant's condition), `ViewportRendererTests` (failed frames, the Motion view),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
   `CameraMoveTests`, `SettingReachesGPUTests` (every setting reaches the GPU),
   `ExtendedStackTests` and `GradientAgreementTests`, `SampleSheets` (opt-in).
@@ -138,6 +144,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - In a window behind others, macOS shows frames irregularly, so frame rates measured there are low.
 - During a final render or a video render the window stops refining at 128 samples, leaving the GPU to the render.
 - Turning Denoise on or off restarts the picture even past 128 samples, where it changes nothing.
+- The window's own frames still compile on the main thread when an edit first needs a new kernel, a
+  short pause.
 
 Not verified:
 
@@ -487,8 +495,8 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   `ProcessInfo.operatingSystemVersionString`. Lookups try `MTLPipelineOption.failOnBinaryArchiveMiss`
   lock-free against the immutable launch-loaded archive so warm hits avoid redundant writes and
   never wait on background work; cold misses compile normally, append serially into a separate
-  mutable archive on a background queue (capped at `64 MB` on disk across launches and `512` new
-  entries per launch), and flush atomically after a 1 s debounce and on
+  mutable archive on a background queue (nothing more is recorded past `64 MB` on disk, or `512` new
+  entries per launch; a launch that finds the file at or over 64 MB deletes it and starts afresh), and flush atomically after a 1 s debounce and on
   `NSApplicationWillTerminateNotification`. Stale keys are deleted automatically, corrupt archives
   rebuild cleanly, and `defaultDirectory` returns `nil` under `xcodebuild test`. Measured across 20
   pipelines (4 fixed + 7 launch + 4 Batch B feature options + 5 beam prepasses): `2,860 ms` cold →

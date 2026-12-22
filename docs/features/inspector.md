@@ -118,6 +118,7 @@ All in `Foldscape/UI/`:
 - Tests: `SliderTravelTests` (the bar's arithmetic and modified-dot threshold), `UndoTests` (a drag is one step),
   `InspectorTabTests`, `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
+  `MenuObservationTests` (a scene edit doesn't rebuild the menus),
   `WorkspaceModeTests` (panel modes, appearance, widths), `RangeSheets` (opt-in: seven tiles along
   each bar, `TEST_RUNNER_RANGE_SHEETS=1 scripts/test.sh RangeSheets`; `TEST_RUNNER_RANGE_TILE=640`
   makes the tiles 640 pixels wide for an effect too fine for 240 × 160).

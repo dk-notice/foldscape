@@ -69,7 +69,8 @@ and [Timeline menu](../controls.md#timeline).
   mark). The control is hidden from the contextual key bar on All keys, on the other lanes, while playing, and where there is
   no such key or no later one (a Shape mark keying only the fractal, a track's last key). With Hold
   easing the turns don't show (the key holds until the jump). A key added inside a spin shares the
-  turns so the motion stays as it was; deleting a middle key passes its turns to the key before,
+  turns, so no turn is lost or moved (on the smooth camera path the speed just around the new key can
+  change a little); deleting a middle key passes its turns to the key before,
   deleting the first drops them, and deleting the last drops the spin into it (the new last key
   gets 0 turns). The
   hover list says `Then +1 full turn to the next key` on the key and `+1 full turn on the way
@@ -110,7 +111,8 @@ and [Timeline menu](../controls.md#timeline).
 - **Play** (Space or ⌥Space) plays from the cursor in real time (from the beginning when the cursor is at the end). **Loop** (on by default) starts
   again at the end. **Smooth camera** (on by default) flows the camera through the keys on a curve;
   off, it goes straight from key to key and turns at each. **Length** is how long the animation
-  runs.
+  runs. Shortening it past the cursor moves the cursor to the new end and drops a tweak not keyed
+  (Auto-Key off).
 - **File → Render Video… (⇧⌘R)**, greyed out with no keys or while a render runs, opens the video
   dialog ([controls.md, Render Video](../controls.md#render-video)): **Size** (HD by default),
   **Draft: half size**, **Frame rate** (30 by default), **Samples** (32 by default; below 32 or at half
@@ -127,7 +129,8 @@ and [Timeline menu](../controls.md#timeline).
   asks: Resume (only the missing frames) or Render All Again. With every frame already there, a
   movie offers Make Movie (straight to making the movie) and a PNG sequence only Render All Again or
   Cancel. Frames of a different video ask before Replace; too little disk space asks before Render
-  Anyway.
+  Anyway. Render All Again and Replace delete the chosen stretch's old frames when the render starts,
+  so a stopped run holds only new frames there and is reported as stopped.
 
 The timeline is saved in the scene file and undoable: a key edit, Add, Delete or Move Key, easing,
 length and the camera path. As everywhere, cameras aren't undone: undo puts the keys back but each
@@ -159,7 +162,9 @@ exact. The smooth camera path adds each key's turns into the yaw it unrolls befo
 curve, so the curve keeps spinning one way. Inserting a key inside a turning stretch
 (`Track.insert`) works out the angle the stretch covers up to that point (on the Placement track
 the turn about up, `Rotation.upTurn`, measured on the blend itself) and gives each new stretch the
-whole turns that bring its short way closest to its share. Removing a middle key adds its turns to the key
+whole turns that bring its short way closest to its share; a Camera key on the smooth path uses
+the yaw actually played there (`Timeline.smoothYawTurned`), since a smooth curve through one more key
+bends differently. Removing a middle key adds its turns to the key
 before (`Track.removeKey`); removing the first drops them; and a track's last key always has 0, so
 removing the last drops the spin into it. The inspector's red dot and tint
 count a spin (`Timeline.turnedPaths`): Yaw, or Turn about y, or all three of a tilted shape's
@@ -237,10 +242,10 @@ camera put aside (`withoutLiveCamera`), and brings a recorded state back with to
 (`keepingCameras(of:)`). `AppState` keeps the window's part (the cursor, playback and the undo manager)
 and stores the live scene, mixer, timeline and camera slots as observed properties (Decisions). A camera set
 while playing (worked out from the cursor's scene, not the playing picture) only pauses; other
-edits pause, then apply. A camera set (orbiting, the Camera tab) is not undone, except when it
+edits pause, then apply, and so does a value typed in the Camera tab, to the frame shown. A camera set (orbiting, the Camera tab) is not undone, except when it
 adds a key (`SceneDocument.addsKey`): then it is an undo step, "Add Key".
 
-**Spline curve editor & cubic Bézier timing handles.** Each `Track.Key` holds optional `inHandle` and `outHandle` (`CurveHandle(dx, dy)` in `0…1`, omitted from saved JSON when `nil`, clamped on load, always `nil` on a track's first key's `inHandle`, last key's `outHandle`, and Hold keys' `outHandle`). When neither handle is set on a segment, `Timeline.shaped` runs the exact legacy formulas; when either handle is set (and the leaving key is not Hold), `CurveHandle.evaluate` solves the monotonic cubic Bézier `x(s) = u` via safeguarded Newton–Raphson + bisection and returns `t = y(s) ∈ 0…1` so `Blend.swift` and `CameraPath.smoothCamera` stay untouched. `CurveParameter` maps every numeric setting (matching `SettingName` paths and `TrackSetting` tracks) to typed `get`/`set` closures with log-space plotting and continuous angle unrolling. `Timeline.smoothTangents(for:)` computes Fritsch–Butland monotone slopes `m_k` and maps them to handles with `dx = 1/3` and `dy = (1/3) · (m_k / s_i)`, which mathematically always stays inside `0…1` without overshoot or clamping distortion. `Timeline.initKeys(for:over:)` inserts missing start/end keys without disturbing existing middle keys. A key that lacks the plotted setting (an extra light added on a later key) plots what playback shows there, brightness 0 and the light's other values held at the nearest real key's (`CurveParameter.isPresent`), dimmed and draggable in time only. A key or handle drag started while typing in a number box waits one turn for the typed value to commit, so the typed value keeps its own undo step (`TypingHandoff`; the timeline ruler's key drags do the same). Vertical drags on non-Camera tracks record one undo step via `beginEditDrag` / `endEditDrag`; Camera value drags write directly to the Camera key (matching Foldscape's camera-undo rule) while retiming and handle edits remain undoable.
+**Spline curve editor & cubic Bézier timing handles.** Each `Track.Key` holds optional `inHandle` and `outHandle` (`CurveHandle(dx, dy)` in `0…1`, omitted from saved JSON when `nil`, clamped on load, always `nil` on a track's first key's `inHandle`, last key's `outHandle`, and Hold keys' `outHandle`). When neither handle is set on a segment, `Timeline.shaped` runs the exact legacy formulas; when either handle is set (and the leaving key is not Hold), `CurveHandle.evaluate` solves the monotonic cubic Bézier `x(s) = u` via safeguarded Newton–Raphson + bisection and returns `t = y(s) ∈ 0…1` so `Blend.swift` and `CameraPath.smoothCamera` stay untouched. `CurveParameter` maps every numeric setting (matching `SettingName` paths and `TrackSetting` tracks) to typed `get`/`set` closures with log-space plotting and continuous angle unrolling. `Timeline.smoothTangents(for:)` computes Fritsch–Butland monotone slopes `m_k` and maps them to handles with `dx = 1/3` and `dy = (1/3) · (m_k / s_i)`, which mathematically always stays inside `0…1` without overshoot or clamping distortion. `Timeline.initKeys(for:over:)` inserts missing start/end keys without disturbing existing middle keys. A key that lacks the plotted setting (an extra light, or a fold plane on a key with fewer planes) shows a dimmed dot, draggable in time only (`CurveParameter.isPresent`). It holds the nearest real key's value (a missing light's brightness plots 0, as playback shows it); between two keys that both lack the setting the curve joins their dots. A key or handle drag started while typing in a number box waits one turn for the typed value to commit, so the typed value keeps its own undo step (`TypingHandoff`; the timeline ruler's key drags do the same). Vertical drags on non-Camera tracks record one undo step via `beginEditDrag` / `endEditDrag`; Camera value drags write directly to the Camera key (matching Foldscape's camera-undo rule) while retiming and handle edits remain undoable.
 
 **The picture at a time.** Each track on its own: before its first key it is that key, after its
 last the last, and between two keys their blend: the same rules as the [Mixer](mixer.md), plus the parts the mixer
@@ -392,6 +397,8 @@ lighter than the PNGs.
   "changed".
 - Smooth camera: a looping clip whose last key repeats the first turns slightly at the seam (the
   curve's ends use the straight slope).
+- Curve Editor: beside a key that lacks a fold plane, the played curve can start from another
+  plane's offset, so it can step away from the held dot.
 - Full turns: a shape spins only about the world's up axis, and only the Camera and Shape lanes
   take turns (not All keys). Between two differently tilted Placement keys, a key added inside a
   spin keeps its direction but the new stretches follow a slightly different path, since each turns
@@ -525,7 +532,9 @@ Not verified:
   path into a straight two-key one); a track that never changes keeps only its first. Light ids were left for later: a missing id can come from the light's
   place in the list, so no file change waits on it (step 37a).
 - **Keys are kept at least 0.02 s apart (`Timeline.minimumGap`), also on loading.** Two keys at one
-  time would divide by zero on the smooth camera path (step 12d). A key added with no room a gap
+  time would divide by zero on the smooth camera path (step 12d). On loading, a key this pushes past
+  3600 s is dropped and reported, and a key whose `id` repeats an earlier key's gets a new one, the
+  same on every load. A key added with no room a gap
   away (a key at 9.985 s on a 10 s clip, Add Key at 10 s) joins its neighbour's key instead.
 - **Per-frame noise, offset `n × 65536`.** Chosen by eye from two clips of the fly-around (960 × 600,
   128 samples), one with the grain fixed to the screen and one changing every frame. Their ProRes

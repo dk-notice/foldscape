@@ -68,7 +68,8 @@ rays pass clear, so sunlight is not dimmed and there are no light shafts.
 - Density is ln 2 / Distance, so a surface at that distance is half hidden.
 - With Hug ground, the fog is thickest at the ground's height and thins exponentially above it. The
   thickness along a ray then has a closed form (Inigo Quilez, "Better fog"), so it costs one formula
-  per pixel, no marching.
+  per pixel, no marching. It is worked out from the ray's lower end, so it holds at any camera height
+  (`FogClearanceTests`).
 - Because the fog is the sky's own color in each direction, the far ground becomes exactly the sky
   just above the horizon, and the hard line disappears without a horizon setting. Looking towards
   the sun, the haze glows. And a white world stays white (the furnace test below).
@@ -86,7 +87,7 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 - Shaders: `sky()` and the fog step in `radiance()` in `Foldscape/Shaders/PathTracer.h`;
   `fogClearance()` in `Fog.h`.
 - Interface: `Foldscape/UI/Inspector+Sky.swift`, `Inspector+Fog.swift`, `AppState+Fog.swift`.
-- Tests: `FogModelTests` (defaults, clamping, blends), `FogRenderTests` (fog against a numeric
+- Tests: `FogModelTests` (defaults, clamping, blends), `FogClearanceTests` (thickness along a ray against the integral), `FogRenderTests` (fog against a numeric
   reference, horizon, furnace, halo), `FogUndoTests`, `LightHandlingTests` (Solo turns fog off),
   `FurnaceTests` (white world stays white), `LightColoursTests` (Warm / Neutral / Cool); the gallery
   and reference pictures cover the default sky and halo.

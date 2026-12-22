@@ -54,7 +54,8 @@ Read before adding or changing a test.
 - GPU test kernels (`FoldscapeTests/*Check.metal`) include the shader header they check. A kernel
   that calls `distanceEstimate()` compiles with `PipelineKey(for: fractal).constantValues`, the
   renderer's own choice, so a new constant reaches the tests by itself (`ExtendedStackTests` also
-  compiles a copy with `extendedStack` on, to compare). A bool function constant left unset counts
+  compiles a copy with `extendedStack` on, to compare, and `PipelineKeyTests` one with each option
+  forced on). A bool function constant left unset counts
   as off (`GradientCheck`, `CameraRayCheck` set none).
 - Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
   and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
@@ -363,7 +364,9 @@ computed property over a private stored one (`currentTime`).
    `decodeIfPresent` (missing fields keep defaults, so no file version bump) and `clamped()`.
    Model extensions need `nonisolated extension` too.
 2. `SceneModel`: the field, its `decodeIfPresent` line (today's default for a missing part; the
-   three `forOlderFiles` are not to be added to), and its line in `clamped()`.
+   three `forOlderFiles` are not to be added to), and its line in `clamped()`. A value only a blend
+   sets (a fade, a plane's color slot) is listed in `InspectorMarkTests.withoutARow` and in
+   `CurveEditorTests`' internal list.
 3. Undo needs nothing for a part inside `SceneModel`: undo records the whole `SceneDocument` with
    the live camera put aside. Such a part is edited through
    `AppState.set(_:to:actionName:)`. One outside it (like the mixer) needs its own field in
@@ -425,7 +428,8 @@ Only with a measured speed reason (`CLAUDE.md`). Today there are ten (`docs/how-
    `constant bool x = is_function_constant_defined(xValue) && xValue;` so unset (test kernels that don't call `distanceEstimate()`, e.g. `GradientCheck`) is off.
 3. A `PipelineKey` field (`Renderer/PipelineKey.swift`): in its `init(planeCount:…)`, `hasOptions`,
    and `constantValues`, picked from the model in `init(for:)` (e.g. `Fractal.usesExtendedStack`;
-   `ExtendedStackTests` checks that list misses no setting the constant guards).
+   `ExtendedStackTests` checks that `extendedStack`'s list misses no setting it guards). Add the flag
+   to `PipelineKeyTests.options` too: `PipelineKeyTests` checks every option's condition.
 4. Each bool doubles the possible pipelines (3,072 today; 6 plain plane-count kernels plus the launch scene's key when it uses options, built at launch and persisted in `PipelineCache`).
 
 ## The window picture

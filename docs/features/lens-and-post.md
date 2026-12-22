@@ -29,7 +29,8 @@ toolbar's **Viewport Quality** popover. Every row: [controls.md, Camera tab](../
 
 - **Lens:** **Aperture** (0 = everything sharp; slider 0–2 %, typed up to 50 %) and **Focus** (a
   multiple of the camera's distance to its target: 1 keeps the target sharp; log slider 0.1–10).
-  The **Focus at** row shows what that is in world units. **Double-click** the picture to
+  The **Focus at** row shows what that is in world units for the picture's camera (the Custom
+  Camera's while that is on). **Double-click** the picture to
   focus on the surface there (one undo step; shows a brief HUD notice over open sky).
 - **Post:** **Exposure** in stops (each +1 doubles the light; default +1.2), **Tone map** (AgX,
   the default; ACES, Filmic, Reinhard, None (clip)), **Vignette**, **Grain**, **Chromatic
@@ -108,6 +109,8 @@ white it can show), capped at 4×, keeping its hue.
 - With a wide aperture the window's denoiser keeps some grain at first, and the picture is clean
   only after many samples (about 1024; 128 is the final render default, [Rendering](rendering.md)):
   the denoiser's guide images are a single ray per pixel while the picture is the blurred average of many.
+- Focus is stored as a multiple of the camera's distance, so a focus set through the Custom Camera
+  lands at another world distance in a video, which uses the animated camera.
 - Opening a preset or older file sets its own lens (a pinhole for files from before it existed).
 - Turning glow Strength from 0 to above restarts once (at 0 nothing is gathered).
 - Fog doesn't veil the glow, and while moving the denoised preview gets a one-sample glow that may

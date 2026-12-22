@@ -50,14 +50,17 @@ final class AppState {
             commitMovingPlacement()
             let time = newValue.clamped(to: 0...timeline.length)
             // A lane's or track's key stays selected only while the cursor stays on it.
-            if !Timeline.isSameMoment(time, cursorTime) {
-                cancelGroundProbe()
-                cancelShapeMutation()
-                selectedRow = .allKeys
-                if !unkeyedPreview.isEmpty { unkeyedPreview.removeAll() }
-            }
+            if !Timeline.isSameMoment(time, cursorTime) { leaveMoment() }
             cursorTime = time
         }
+    }
+    /// The cursor is moving to another moment: drops what belonged to the one it leaves (a probe
+    /// under way, the selected row, tweaks not keyed).
+    private func leaveMoment() {
+        cancelGroundProbe()
+        cancelShapeMutation()
+        selectedRow = .allKeys
+        clearUnkeyedPreview()
     }
     /// The row whose key at the cursor was clicked, a lane (step 38a) or one track of an opened
     /// lane (step 40a): the strip's key controls and Delete Key act on that row's tracks only.
@@ -1268,8 +1271,14 @@ final class AppState {
         let before = document.withoutLiveCamera
         document = changed.keepingCameras(of: document)
         // The cursor directly, not `currentTime`: an undo mid-drag mustn't commit the
-        // moving camera (and between keys add a key) halfway through.
-        cursorTime = min(cursorTime, timeline.length)
+        // moving camera (and between keys add a key) halfway through. Pulled back to another moment
+        // (Length shortened), it leaves behind what belonged to the old one, as `currentTime` does:
+        // a preview kept would be written into the key it lands on by the next edit.
+        let time = min(cursorTime, timeline.length)
+        if time != cursorTime {
+            if !Timeline.isSameMoment(time, cursorTime) { leaveMoment() }
+            cursorTime = time
+        }
         let isReplay = undoManager?.isUndoing == true || undoManager?.isRedoing == true
         if beforeDrag == nil || isReplay { registerUndo(back: before, actionName: actionName) }
     }

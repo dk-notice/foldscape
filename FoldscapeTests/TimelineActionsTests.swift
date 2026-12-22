@@ -302,4 +302,26 @@ struct TimelineActionsTests {
         state.goToEnd()
         #expect(state.currentTime == 15)
     }
+
+    /// Shortening the clip pulls the cursor back onto its last key: a tweak not keyed at the old
+    /// moment must not come along, or the next edit there would write it into that key.
+    @Test func shorteningTheLengthPastTheCursorDropsTheUnkeyedPreview() {
+        setScale(2)
+        undoManager.asOneEvent { state.addKey(in: .track(.shape)) }
+        state.currentTime = 4
+        undoManager.asOneEvent { state.addKey(in: .track(.shape)) }
+        undoManager.asOneEvent { state.setTimelineLength(10) }
+        state.autoKey = false
+        state.currentTime = 9
+        state.set(\.fractal.scale, to: 2.9, actionName: "Change Scale")
+        #expect(state.hasUnkeyedPreview)
+
+        undoManager.asOneEvent { state.setTimelineLength(4) }
+        #expect(state.currentTime == 4)
+        #expect(state.hasUnkeyedPreview == false)
+        #expect(state.scene.fractal.scale == 2)
+        undoManager.asOneEvent { state.set(\.fractal.foldPasses, to: 3, actionName: "Change Fold Passes") }
+        #expect(state.timeline.track(.shape).keys[1].scene.fractal.scale == 2)
+        #expect(state.timeline.track(.shape).keys[1].scene.fractal.foldPasses == 3)
+    }
 }

@@ -1,5 +1,4 @@
 import Foundation
-import Metal
 import simd
 import Testing
 @testable import Foldscape
@@ -8,7 +7,7 @@ import Testing
 /// control — model blending, moods/solo, and GPU path-tracing behavior.
 @MainActor
 struct DecoupledBackdropTests {
-    private static let renderer = Renderer(cacheDirectory: nil)
+    private static var renderer: Renderer { ReferenceImageTests.renderer }
     private static let width = 32
     private static let height = 32
     private static let yaws = (a: 0.0, b: 0.0, mix: 0.0)

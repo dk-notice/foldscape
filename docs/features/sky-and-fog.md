@@ -68,7 +68,8 @@ same visible backdrop.
 **Emissive multiplier** scales all emitted surface radiance in `radiance()` (`emission *
 lighting.emissiveMultiplier`), skipped when `hasEmission == 0` and bit-identical at `1.0`. Solo
 ([Lights](lights.md)) zeros `skyBrightness`, `backgroundBrightness`, and `emissiveMultiplier` and
-turns fog off so only the soloed light shows.
+turns fog off (which would otherwise turn black against a darkened sky) so only the soloed light
+shows.
 
 **The halo** is added only to rays straight from the camera: 0.08 × the sun's light × Halo ×
 cos(angle to the sun)^power (0.08 is the reference shader's), where the power is worked out from Halo size. Rays that bounce don't see
@@ -78,21 +79,19 @@ of the reference shader, so older scenes kept their look.
 
 **Fog** is a picture fog, not a lit medium. Only the camera ray is fogged: where it first meets a
 surface `t` away, the share of that surface still showing (the clearance) is worked out exactly from
-the fog's thickness along the ray. The rest is replaced by the sky's color in the ray's direction,
-halo included. Everything bouncing off that surface is dimmed by the same share. Bounce and shadow
-rays pass clear, so sunlight is not dimmed and there are no light shafts.
+the fog's thickness along the ray. The rest is replaced by the visible background's color in the
+ray's direction, halo included. Everything bouncing off that surface is dimmed by the same share.
+Bounce and shadow rays pass clear, so sunlight is not dimmed and there are no light shafts.
 
 - Density is ln 2 / Distance, so a surface at that distance is half hidden.
 - With Hug ground, the fog is thickest at the ground's height and thins exponentially above it. The
   thickness along a ray then has a closed form (Inigo Quilez, "Better fog"), so it costs one formula
   per pixel, no marching. It is worked out from the ray's lower end, so it holds at any camera height
   (`FogClearanceTests`).
-- Because the fog is the sky's own color in each direction, the far ground becomes exactly the sky
-  just above the horizon, and the hard line disappears without a horizon setting. Looking towards
-  the sun, the haze glows. And a white world stays white (the furnace test below).
+- Because the fog takes the visible background's own color in each direction, the far ground melts
+  into the horizon (or decoupled backdrop) without a separate horizon setting. Looking towards the
+  sun, the haze glows. And a white world stays white (the furnace test below).
 - The sky itself is never fogged: mixing it with its own color would change nothing.
-
-Solo ([Lights](lights.md)) darkens the sky and switches the fog off, which would otherwise turn black.
 
 Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefly"](../math.md#path-tracing-briefly).
 

@@ -15,21 +15,6 @@ struct Ray {
     float3 direction;  // unit length
 };
 
-// clipToCopies() (DistanceEstimate.h) for a world-space ray: distances shrink by the placement's size
-// on the way into the fractal's space and grow by it on the way back.
-static bool placedClipToCopies(float3 origin, float3 direction, constant FractalUniforms& fractal, float margin,
-                               thread float& tEnter, thread float& tExit)
-{
-    if (!formulaNeedsStepClamp()) return true;
-    const float size = fractal.placement.size;
-    float enter = tEnter / size, exit = tExit / size;
-    if (!clipToCopies(toFractalSpace(origin, fractal), (fractal.placement.toFractal * direction) * size,
-                      fractal, margin / size, enter, exit)) return false;
-    tEnter = max(tEnter, enter * size);
-    tExit = min(tExit, exit * size);
-    return true;
-}
-
 // Where a ray is inside the bounding ball (centred on the placed fractal's middle): false if it
 // misses, else the distances along the ray where it enters and leaves (entry clamped to 0 when
 // the camera is inside). Solved via the ray's closest approach to the centre rather than the textbook quadratic,

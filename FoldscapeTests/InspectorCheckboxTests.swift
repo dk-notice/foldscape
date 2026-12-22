@@ -141,7 +141,7 @@ struct InspectorCheckboxTests {
         // and Only Animated picking a light that changes in the clip.
         let exempt = ["@State var gradeChannel = ", "state.selectedLight = .sun", "state.selectedLight = light"]
         var seen = 0
-        for file in try Self.viewFiles() {
+        for file in try Self.viewFiles() + [Self.appFile] {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
             for (i, line) in lines.enumerated() {
                 guard let match = line.firstMatch(of: selection) else { continue }
@@ -151,7 +151,7 @@ struct InspectorCheckboxTests {
                         "\(file.lastPathComponent):\(i + 1) changes what number boxes show without FileMenu.afterEditing on its line")
             }
         }
-        #expect(seen >= 5, "found the light picker, the light ball, the grade channels and both Custom Camera buttons")
+        #expect(seen >= 6, "found the light picker, the light ball, the grade channels, both Custom Camera buttons and the menu item")
     }
 
     /// While playing, `state.scene` is still the scene where Play began, until an edit pauses. A value

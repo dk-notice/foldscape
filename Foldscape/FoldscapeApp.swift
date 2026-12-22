@@ -88,7 +88,8 @@ struct FoldscapeApp: App {
                 let autoKey = state.autoKey
                 Toggle("Auto-Key", isOn: Binding(get: { autoKey }, set: { state.autoKey = $0 }))
                 let customCamera = state.usesCustomCamera
-                Toggle("Custom Camera Preview", isOn: Binding(get: { customCamera }, set: { state.setCustomCamera($0) }))
+                Toggle("Custom Camera Preview", isOn: Binding(get: { customCamera },
+                                                              set: { on in FileMenu.afterEditing { state.setCustomCamera(on) } }))
                 let showEmpty = state.showsEmptyLanes
                 Toggle("Show Empty Lanes", isOn: Binding(get: { showEmpty }, set: { state.showsEmptyLanes = $0 }))
                 let showCurves = state.showsCurveEditor

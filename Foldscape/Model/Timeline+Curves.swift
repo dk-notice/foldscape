@@ -18,8 +18,8 @@ nonisolated extension Timeline {
         let easing: Easing
         let inHandle: CurveHandle?
         let outHandle: CurveHandle?
-        /// True when this key doesn't have the setting (`CurveParameter.isPresent`): `value` is what
-        /// playback shows there, and the dot moves in time only.
+        /// True when this key doesn't have the setting (`CurveParameter.isPresent`): `value` is the
+        /// nearest real key's (held), and the dot moves in time only.
         let isAbsent: Bool
         /// Effective handles used for drawing the tangent stems even when no custom handle is set.
         var effectiveInHandle: CurveHandle { inHandle ?? CurveHandle.defaultIn(for: easing) }

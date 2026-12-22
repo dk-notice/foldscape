@@ -20,7 +20,10 @@ extension AppState {
     /// The size `settings` gives for the window as it is now.
     var finalRenderPixelSize: SIMD2<Int> { finalRenderSettings.pixelSize(window: renderProgress.pixelSize) }
 
-    func startFinalRender(to url: URL) {
+    /// - `discardingUnsaved`: the user agreed to lose the last render, whose file couldn't be
+    ///   written (`confirmLosingUnsavedFinalRender`). Without that, nothing starts while one is kept.
+    func startFinalRender(to url: URL, discardingUnsaved: Bool = false) {
+        guard unsavedFinalRender == nil || discardingUnsaved else { return }
         pause()  // the render waits while the window previews, and playing previews non-stop
         guard !isRendering, let makeFinalRender else { return }
         let settings = finalRenderSettings
@@ -67,6 +70,26 @@ extension AppState {
             finalRenderOutcome = .failed("couldn't save “\(url.lastPathComponent)”: \(error.localizedDescription)")
             Self.notify("Final render not saved", error.localizedDescription)
         }
+    }
+
+    /// What would lose a kept, unsaved final render.
+    enum LosingFinalRender { case quitting, newRender }
+
+    /// Asks before a finished render whose file couldn't be written is lost. True when it may go
+    /// (or there is none).
+    func confirmLosingUnsavedFinalRender(by reason: LosingFinalRender) -> Bool {
+        guard unsavedFinalRender != nil else { return true }
+        let (loses, goAhead) = switch reason {
+        case .quitting: ("Quitting now", "Quit Without Saving")
+        case .newRender: ("Starting a new render", "Render Without Saving")
+        }
+        let alert = NSAlert()
+        alert.messageText = "The last final render isn’t saved"
+        alert.informativeText = "Its file couldn’t be written. \(loses) loses it; Cancel, then save it from the strip at the top of the picture."
+        alert.addButton(withTitle: "Cancel")                  // the default: Return keeps it
+        alert.addButton(withTitle: goAhead)
+        alert.buttons[1].hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
     }
 
     /// The save box's suggestion: the scene file's name (or "Foldscape") with the date and time.

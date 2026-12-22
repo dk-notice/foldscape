@@ -246,18 +246,18 @@ struct VideoRenderDialog: View {
         let alert = NSAlert()
         if done == total, movie == nil {
             alert.messageText = "All \(total) frames are already in this folder"
-            alert.informativeText = "The folder was last rendered from this timeline with these settings."
+            alert.informativeText = "The folder was last rendered from this timeline with these settings. Render All Again deletes these frames first."
             alert.addButton(withTitle: "Cancel")
             alert.addButton(withTitle: "Render All Again")
             return alert.runModal() == .alertSecondButtonReturn ? false : nil
         }
         if done == total {
             alert.messageText = "All \(total) frames are already rendered"
-            alert.informativeText = "“\(folder.lastPathComponent)” holds this video’s frames, rendered from this timeline with these settings. Make Movie uses them."
+            alert.informativeText = "“\(folder.lastPathComponent)” holds this video’s frames, rendered from this timeline with these settings. Make Movie uses them; Render All Again deletes them first."
             alert.addButton(withTitle: "Make Movie")
         } else {
             alert.messageText = "\(done) of \(total) frames are already in " + (movie == nil ? "this folder" : "“\(folder.lastPathComponent)”")
-            alert.informativeText = "The folder was last rendered from this timeline with these settings. Resume renders only the missing frames."
+            alert.informativeText = "The folder was last rendered from this timeline with these settings. Resume renders only the missing frames; Render All Again deletes the finished ones first."
             alert.addButton(withTitle: "Resume")
         }
         alert.addButton(withTitle: "Render All Again")
@@ -272,7 +272,7 @@ struct VideoRenderDialog: View {
     private func confirmReplacing(_ frames: VideoFrames, in url: URL) -> Bool {
         let alert = NSAlert()
         alert.messageText = "“\(url.lastPathComponent)” has frames of a different video"
-        alert.informativeText = "Frames \(frames.range.lowerBound)–\(frames.range.upperBound - 1) will be replaced as they render. Frames outside that stretch stay and from now on count as part of this video, so a later Resume keeps them: use an empty folder for a whole new video."
+        alert.informativeText = "Frames \(frames.range.lowerBound)–\(frames.range.upperBound - 1) are deleted when the render starts, then rendered anew. Frames outside that stretch stay and from now on count as part of this video, so a later Resume keeps them: use an empty folder for a whole new video."
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Replace")
         alert.buttons[1].hasDestructiveAction = true

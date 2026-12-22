@@ -261,7 +261,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     controlSocketPath: ControlChannel.launchSocketPath(),
                     environment: ProcessInfo.processInfo.environment
                 ) {
-                    state.startAutosaving(to: .standard)
+                    state.startAutosaving(to: .forThisCopy())
                 }
                 isReady = true
                 state.requestBenchmarkQuit = { [weak self] in
@@ -346,6 +346,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controlChannel = nil
         state?.autosaveTask?.cancel()
         state?.removeBackup()
+        state?.autosave?.release()
         state?.cleanupEphemeralDefaults()
     }
 
@@ -398,12 +399,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // SwiftUI's next update: end the typing, then quit again on the next turn, so the
         // question below sees the typed value.
         // (Only if the box let go, or this would go round forever.)
-        if let window = NSApp.keyWindow, window.firstResponder is NSTextView, window.makeFirstResponder(nil) {
+        if FileMenu.endsTypingUnderWay() {
             DispatchQueue.main.async { NSApp.terminate(nil) }
             return .terminateCancel
         }
         // A finished render whose file couldn't be written, kept so the strip can save it another way.
-        if state.unsavedFinalRender != nil, !confirmLosingUnsavedFinalRender() { return .terminateCancel }
+        if !state.confirmLosingUnsavedFinalRender(by: .quitting) { return .terminateCancel }
 
         var savesFinalRender = false
         if state.finalRender != nil {
@@ -448,16 +449,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: state.unsavedFinalRender == nil)
         }
         return .terminateLater
-    }
-
-    private func confirmLosingUnsavedFinalRender() -> Bool {
-        let alert = NSAlert()
-        alert.messageText = "The last final render isn’t saved"
-        alert.informativeText = "Its file couldn’t be written. Quitting now loses it; Cancel, then save it from the strip at the top of the picture."
-        alert.addButton(withTitle: "Cancel")                  // the default: Return keeps it
-        alert.addButton(withTitle: "Quit Without Saving")
-        alert.buttons[1].hasDestructiveAction = true
-        return alert.runModal() == .alertSecondButtonReturn
     }
 
     private func askAboutVideoRender(_ video: VideoRender, makingMovie: Bool) -> NSApplication.ModalResponse {

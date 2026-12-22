@@ -177,6 +177,34 @@ struct VideoRenderTests {
         #expect(video.outcome(error: error) == .failed(error.localizedDescription, url, framesDone: 2, frames: 4))
     }
 
+    /// Replacing another video's frames, stopped early: the old video's frames are gone, so none
+    /// passes for one of the new video's and a later Resume can't join two videos. Frames outside
+    /// the stretch stay.
+    @Test(.tags(.gpu)) func replaceThenStopLeavesOnlyTheNewFrames() async throws {
+        let url = try Self.folder("replace")
+        let folder = VideoFolder(url: url)
+        var other = Self.settings
+        other.samples = 8
+        try folder.prepare(record: VideoFolder.Record(settings: other, pixelSize: SIMD2(48, 32)),
+                           timeline: Self.timeline, scene: Self.scene)
+        for frame in 0..<6 { try Data("old".utf8).write(to: folder.frameURL(frame)) }
+
+        let video = Self.video(in: url, keepFinished: false)
+        var made = 0
+        try await video.run(makeFrame: { scene, offset in
+            made += 1
+            if made == 2 { video.stop() }
+            return Self.makeFrame(scene, offset)
+        })
+        #expect(folder.finishedFrames(in: 0..<6) == [0, 1, 4, 5])
+        #expect(video.framesFinished == 2)
+        #expect(video.outcome(error: nil) == .stopped(url, framesDone: 2, frames: 4))
+        #expect(Self.video(in: url).framesToRender == [2, 3])
+        // Stopped is stopped, whatever files turn up: this run didn't render them.
+        for frame in 2..<4 { try Data("old".utf8).write(to: folder.frameURL(frame)) }
+        #expect(video.outcome(error: nil) != .finished(url, frames: 4))
+    }
+
     /// Stop Now (cancel) keeps finished frames, leaves no partial file, and an old partial
     /// file from a crash is cleared on the next run. Cancelled while the fourth frame starts,
     /// the first three may still be being written (export timing b): their saves finish.

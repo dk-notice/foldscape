@@ -35,6 +35,7 @@ extension AppState {
     /// Mirrors the light through the picture's plane: lighting the front becomes shining from
     /// behind, at the same spot on the light ball. One undo step.
     func flipLight(_ choice: LightChoice) {
+        pause()
         let scene = scene
         let camera = shownScene.camera
         guard let light = scene.lighting.light(choice), light.kind == .directional else { return }
@@ -87,12 +88,13 @@ extension AppState {
         set(\.lighting, to: lighting, actionName: movedSun ? "Move Sun" : "Move Light")
     }
 
-    /// Turns "Follows camera" on or off, leaving the light where it is in the picture.
+    /// Turns "Follows camera" on or off, leaving the light where it is in the picture: as the
+    /// picture's camera sees it, which Custom Camera makes a different one from the scene's.
     func setFollowsCamera(_ choice: LightChoice, _ follows: Bool) {
-        let scene = scene
-        var lighting = scene.lighting
-        lighting.changeLight(choice) { $0 = $0.withFollowingCamera(follows, cameraYaw: scene.camera.yaw) }
-        set(\.lighting, to: lighting,
-            actionName: "\(choice == .sun ? "Sun" : "Light") \(follows ? "Follows Camera" : "Fixed in World")")
+        pause()
+        let cameraYaw = shownScene.camera.yaw
+        change(\.lighting, actionName: "\(choice == .sun ? "Sun" : "Light") \(follows ? "Follows Camera" : "Fixed in World")") {
+            $0.changeLight(choice) { $0 = $0.withFollowingCamera(follows, cameraYaw: cameraYaw) }
+        }
     }
 }

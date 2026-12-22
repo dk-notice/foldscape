@@ -429,4 +429,26 @@ struct UndoTests {
         #expect(state.scene.post.exposure == Post().exposure)
         #expect(undoManager.canUndo == false)
     }
+
+    /// Undo while a light or the fractal is being dragged in the picture: letting go afterwards must
+    /// not write the lighting or placement from before the undo back, which would also clear Redo.
+    @Test(arguments: [false, true])
+    func undoDuringAPictureDragStaysUndone(fromHistory: Bool) {
+        let start = state.scene
+        undoManager.asOneEvent {
+            state.set(\.lighting.sunColour, to: [1, 0.2, 0.1], actionName: "Change Sun Color")
+            state.set(\.placement.size, to: 1.5, actionName: "Change Size")
+        }
+        state.moveLight(.sun, right: 20, up: 5, fromBehind: false)
+        state.turnFractal(right: 10, up: 0)
+        if fromHistory { state.jumpToUndoHistory(index: 0) } else { undoManager.undo() }
+        // Mouse-up. Outside a group on purpose: a step recorded here would fail the test.
+        state.commitMovingLight()
+        state.commitMovingPlacement()
+        #expect(state.scene.lighting == start.lighting)
+        #expect(state.scene.placement == start.placement)
+        #expect(undoManager.canRedo)
+        undoManager.redo()
+        #expect(state.scene.lighting.sunColour == [1, 0.2, 0.1])
+    }
 }

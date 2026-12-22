@@ -481,6 +481,10 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     private static let sky: [CurveParameter] = [
         scalar("skyBrightness", .sky, "Sky brightness",
                range: Lighting.skyBrightnessRange, display: 0...2, \.lighting.skyBrightness),
+        scalar("backgroundBrightness", .sky, "Backdrop brightness",
+               range: Lighting.skyBrightnessRange, display: 0...2, \.lighting.backgroundBrightness),
+        scalar("emissiveMultiplier", .sky, "Emissive multiplier",
+               range: Lighting.emissiveMultiplierRange, display: 0...8, \.lighting.emissiveMultiplier),
         scalar("haloStrength", .sky, "Halo",
                range: Lighting.haloStrengthRange, display: 0...5, \.lighting.haloStrength),
         scalar("haloSize", .sky, "Halo size", unit: "°",

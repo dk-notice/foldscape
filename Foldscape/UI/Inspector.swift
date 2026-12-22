@@ -43,7 +43,7 @@ struct Inspector: View {
 
     // Which sections are open: a viewing choice, remembered across launches, not in scene files.
     // The busy or optional ones (placement, cutout, 4D slice, fold planes, box & sphere,
-    // transforms, fog, ground, glow) start closed; optional sections auto-expand when switched on.
+    // transforms, fog, ground) start closed; optional sections auto-expand when switched on.
     @AppStorage("section.placement") var showsPlacement = false
     @AppStorage("section.fractal") var showsFractal = true
     @AppStorage("section.baseShape") var showsBaseShape = true
@@ -67,7 +67,6 @@ struct Inspector: View {
     @AppStorage("section.fog") var showsFog = false
     @AppStorage("section.ground") var showsGround = false
     @AppStorage("section.post") var showsPost = true
-    @AppStorage("section.glow") var showsGlow = false
     @AppStorage("section.camera") var showsCamera = true
     @AppStorage("section.cameraCoordinates") var showsCameraCoordinates = false
     @AppStorage("section.lens") var showsLens = true
@@ -130,7 +129,6 @@ struct Inspector: View {
                             lensSection
                             // Exposure, vignette, grain and fringes are camera and film effects.
                             postSection
-                            glowSection
                         }
                     }
                     .labeledContentStyle(InspectorRow())

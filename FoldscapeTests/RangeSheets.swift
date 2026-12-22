@@ -115,10 +115,6 @@ struct RangeSheets {
         Row(name: "Ground ripple size", bar: .groundRippleSize,
             prepare: { $0.ground.isShown = true; $0.ground.roughness = 0.05; $0.ground.ripples = 0.1 },
             set: { $0.ground.rippleSize = $1 }),
-        Row(name: "Glow strength", bar: .glowStrength,
-            prepare: { $0.post.glow.isShown = true }, set: { $0.post.glow.strength = $1 }),
-        Row(name: "Glow size (%)", bar: .glowSize,
-            prepare: { $0.post.glow.isShown = true }, set: { $0.post.glow.size = $1 / 100 }),
         Row(name: "Aperture (%)", bar: .aperture,
             set: { $0.lens.aperture = $1 / 100 }),
         Row(name: "Exposure", bar: .exposure,
@@ -135,10 +131,6 @@ struct RangeSheets {
             set: { $0.post.grade.all.gamma = $1 }),
         Row(name: "Gain", bar: .gradeGain,
             set: { $0.post.grade.all.gain = $1 }),
-        // Fold detail picks the plane colors, which show only with Planes coloring (the default
-        // scene's is Gradient).
-        Row(name: "Fold detail", bar: .foldDetail,
-            prepare: { $0.material.gradientAmount = 0 }, set: { $0.material.foldDetail = $1 }),
         Row(name: "Roughness", bar: .roughness,
             set: { $0.material.roughness = $1 }),
         Row(name: "Roughness of a metal", bar: .roughness,
@@ -261,7 +253,6 @@ struct RangeSheets {
             prepare: {
                 $0.lighting.sunBrightness = 0.25
                 $0.lighting.skyBrightness = 0.15
-                $0.material.gradientAmount = 1
                 $0.material.gradientSource = .cavity
                 $0.material.gradientRepeat = 0.7
                 $0.material.slopeAmount = 0
@@ -271,9 +262,6 @@ struct RangeSheets {
                 $0.material.gradientColours[2] = ScreenColour.linear([0.24, 0.25, 0.28])
             },
             set: { $0.material.gradientEmissions[0] = $1 }),
-        Row(name: "Plane blend", bar: .foldBlend,
-            prepare: { $0.material.gradientAmount = 0; $0.material.foldDetail = 0.5 },
-            set: { $0.material.foldBlend = $1 }),
     ]
 
     @Test func sheets() throws {

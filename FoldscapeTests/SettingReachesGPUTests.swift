@@ -37,15 +37,14 @@ struct SettingReachesGPUTests {
         scene.ground.isShown = false
         scene.lighting.fog.isShown = false
         scene.lighting.separateBackground = false
-        scene.post.glow.isShown = false
         scene.fractal.shapeMorph = ShapeMorph(
-            shape: BaseShape(kind: .cylinder, size: 0.6, thickness: 0.4, rounding: 0.2, cutRadius: 0.3, cutAxis: .x),
+            shape: BaseShape(kind: .cylinder, size: 0.6, thickness: 0.4, rounding: 0.2),
             amount: 0.7)
         scene.fractal.cutout.kind = .sphere
         scene.fractal.slice4D.isEnabled = false
         scene.fractal.schedule.isEnabled = false
         scene.fractal.warp.inversionEnabled = false
-        scene.fractal.warp.repeatMode = .tile
+        scene.fractal.warp.repeatMode = .off
         scene.material.gradientSource = .cavity
         scene.material.gradientSourceMorph = Material.GradientSourceMorph(source: .orbit, amount: 0.4)
         scene.material.cutFace.isEnabled = false
@@ -68,11 +67,6 @@ struct SettingReachesGPUTests {
             "lighting": fields(LightingUniforms(scene)),
             "material": fields(MaterialUniforms(scene)),
             "present": fields(present),
-            "glowSize": fields(Float(scene.post.glow.sampledSize)),
-            // Adaptive exports only: how much light the glow can add (`Renderer.encodeSample`,
-            // `FinalRender`'s convergence pass).
-            "adaptiveGlowScale": fields(Float(scene.post.glow.peakLight) / max(Float(scene.post.exposureScale), 1e-4)),
-            "glowLightScale": fields(Float(scene.post.glow.peakLight)),
         ], PipelineKey(for: scene.fractal))
     }
 

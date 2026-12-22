@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Inline enable toggle shown in the header of an optional section (`4D Slice`, `Box & Sphere`,
-/// `Fog`, `Ground`, `Glow`). Toggling runs through `FileMenu.afterEditing`; turning on expands the
+/// `Fog`, `Ground`). Toggling runs through `FileMenu.afterEditing`; turning on expands the
 /// section and turning off collapses it cleanly.
 struct SectionSwitch {
     let isOn: Bool
@@ -29,7 +29,7 @@ struct InspectorSection<Content: View>: View {
     var reset: (() -> Void)?
     /// Short monochrome pill shown on the collapsed header when active or non-default.
     var status: String? = nil
-    /// Optional inline enable switch on the header (`4D Slice`, `Box & Sphere`, `Fog`, `Ground`, `Glow`).
+    /// Optional inline enable switch on the header (`4D Slice`, `Box & Sphere`, `Fog`, `Ground`).
     var enable: SectionSwitch? = nil
     /// What the section holds, as `SettingName` paths or their starts (`SettingMark`): its
     /// heading carries the marks of everything in it, open or closed, so a mark on a hidden row

@@ -31,7 +31,7 @@ nonisolated extension Timeline {
             case .unfold4D:
                 "Enable 4D Slice and unfold the fractal continuously from 0° to 360° (Shape track)"
             case .colorFlow:
-                "Switch to Gradient coloring and sweep Gradient Offset from 0 to 1 (Surface track)"
+                "Sweep Gradient Offset from 0 to 1 (Surface track)"
             case .mixerPingPong:
                 "Morph smoothly from A to Mixer B at the midpoint and back to A (active Mixer tracks)"
             }
@@ -253,7 +253,6 @@ nonisolated extension SceneDocument {
 
         case .colorFlow:
             var start = baseScene
-            start.material.gradientAmount = 1
             start.material.gradientOffset = 0
             var finish = start
             finish.material.gradientOffset = 1

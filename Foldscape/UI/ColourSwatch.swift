@@ -18,13 +18,11 @@ struct ColourSwatch: View {
     let set: (SIMD3<Double>) -> Void
     /// `true` when a slider drag starts and `false` when it ends, for one undo step per drag.
     var onDrag: (Bool) -> Void = { _ in }
-    /// This color's own Roughness and Metal (step 33b), shown under the color when given.
-    var finish: FinishEditing? = nil
     /// This color's own Emission brightness (step 50), shown under the color when given.
     var emission: EmissionEditing? = nil
     /// Reorder and remove actions for a gradient stop (shown in the popover header and context menu).
     var stopActions: StopActions? = nil
-    /// The swatch's tooltip; nil shows its label ("Plane 2 Color"), to tell apart the swatches
+    /// The swatch's tooltip; nil shows its label ("Gradient Color 2"), to tell apart the swatches
     /// of a row that has several.
     var help: String? = nil
 
@@ -36,16 +34,6 @@ struct ColourSwatch: View {
         let moveLeft: () -> Void
         let moveRight: () -> Void
         let remove: () -> Void
-    }
-
-    /// A color's finish and how to change it: `set(part, value, name)` changes one of its two
-    /// numbers and records the undo step for the slider called `name` ("Roughness", "Metal"),
-    /// `onDrag(name)` brackets its drag. One number, not a whole `Finish`: while playing, the
-    /// other one shown here is older than the frame the edit lands on.
-    struct FinishEditing {
-        let finish: Finish
-        let set: (WritableKeyPath<Finish, Double>, Double, String) -> Void
-        let onDrag: (String) -> (Bool) -> Void
     }
 
     /// A color's emission brightness and how to change it.
@@ -66,13 +54,6 @@ struct ColourSwatch: View {
                 .fill(Color(.sRGBLinear, red: colour.x, green: colour.y, blue: colour.z))
                 .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(.secondary.opacity(0.5)) }
                 .frame(width: 26, height: 16)
-                .overlay(alignment: .topTrailing) {
-                    // A color with a shine of its own carries a small sparkle.
-                    if let finish, finish.finish != .matte {
-                        Image(systemName: "sparkle").font(.system(size: 7, weight: .bold))
-                            .foregroundStyle(.white).shadow(radius: 1).padding(1)
-                    }
-                }
                 .overlay(alignment: .bottomTrailing) {
                     // A color that emits light carries a small glow badge.
                     if let emission, emission.value > 0 {
@@ -114,7 +95,7 @@ struct ColourSwatch: View {
                             Image(systemName: "arrow.left")
                         }
                         .disabled(!stopActions.canMoveLeft)
-                        .help("Move this color stop left (keeps its finish and emission paired).")
+                        .help("Move this color stop left (keeps its emission paired).")
                         .accessibilityLabel("Move Left")
 
                         Button {
@@ -124,7 +105,7 @@ struct ColourSwatch: View {
                             Image(systemName: "arrow.right")
                         }
                         .disabled(!stopActions.canMoveRight)
-                        .help("Move this color stop right (keeps its finish and emission paired).")
+                        .help("Move this color stop right (keeps its emission paired).")
                         .accessibilityLabel("Move Right")
 
                         Button(role: .destructive) {
@@ -155,7 +136,6 @@ struct ColourSwatch: View {
                 numberBox("B", "Brightness", \.brightness, scale: 100, unit: "%")
             }
             if let emission { emissionRow(emission) }
-            if let finish { finishRows(finish) }
         }
         .padding()
         .frame(width: 230)
@@ -168,7 +148,7 @@ struct ColourSwatch: View {
         }
     }
 
-    /// This color's Emission brightness, shown under H/S/B in plane and gradient swatches.
+    /// This color's Emission brightness, shown under H/S/B in gradient swatches.
     @ViewBuilder private func emissionRow(_ editing: EmissionEditing) -> some View {
         Divider()
         SliderRow(label: "Emission", value: Binding(
@@ -178,27 +158,6 @@ struct ColourSwatch: View {
                   help: Inspector.emissionHelp,
                   defaultValue: 0,
                   onDrag: ownDrag.tracking(editing.onDrag))
-    }
-
-    /// This color's Roughness and Metal, as the Surface tab's own rows (same bars).
-    @ViewBuilder private func finishRows(_ editing: FinishEditing) -> some View {
-        Divider()
-        VStack(alignment: .leading, spacing: 4) {
-            SliderRow(label: "Roughness", value: Binding(
-                get: { editing.finish.roughness },
-                set: { editing.set(\.roughness, $0.clamped(to: Material.amountRange), "Roughness") }),
-                      bar: .roughness,
-                      help: Inspector.roughnessHelp,
-                      defaultValue: Finish.matte.roughness,
-                      onDrag: ownDrag.tracking(editing.onDrag("Roughness")))
-            SliderRow(label: "Metal", value: Binding(
-                get: { editing.finish.metal },
-                set: { editing.set(\.metal, $0.clamped(to: Material.amountRange), "Metal") }),
-                      bar: .metal,
-                      help: Inspector.metalHelp,
-                      defaultValue: Finish.matte.metal,
-                      onDrag: ownDrag.tracking(editing.onDrag("Metal")))
-        }
     }
 
     /// A small box for typing one component exactly: "H 30 °".

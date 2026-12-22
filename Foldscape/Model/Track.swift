@@ -208,16 +208,6 @@ nonisolated extension SceneModel {
 }
 
 nonisolated extension UUID {
-    /// A key id worked out from an old whole-scene key's and a track, the same on every load, so
-    /// a converted timeline compares equal to itself converted again (old video folders resume:
-    /// `VideoFolder.contents(comparedWith:timeline:live:)`). Within one track every old key's id
-    /// stays different.
-    init(convertedFrom id: UUID, track: Track.Name) {
-        var bytes = id.uuid
-        bytes.15 ^= UInt8(Track.Name.allCases.firstIndex(of: track)! + 1)
-        self.init(uuid: bytes)
-    }
-
     /// The id of copy number `copy` of a key that shares `id` with another
     /// (`Timeline.clamped()`): the same on every load.
     init(copy: UInt32, of id: UUID) {

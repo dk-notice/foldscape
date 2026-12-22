@@ -19,20 +19,17 @@ nonisolated struct SceneModel: Codable, Equatable {
 // MARK: Loading
 
 nonisolated extension SceneModel {
-    /// A section missing from a saved file gets the values that file meant, not today's defaults
-    /// where those changed (`forOlderFiles`, step 13a): a step 4 file (no lighting, no material)
-    /// opens with the reference's light and sandstone, a file from before step 8 with a pinhole
-    /// lens, one from before step 9 with ACES at ×1.1.
+    /// A section missing from a saved file takes its default.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         camera = try c.decodeIfPresent(OrbitCamera.self, forKey: .camera) ?? OrbitCamera()
         fractal = try c.decodeIfPresent(Fractal.self, forKey: .fractal) ?? Fractal()
         placement = try c.decodeIfPresent(Placement.self, forKey: .placement) ?? Placement()
-        lighting = try c.decodeIfPresent(Lighting.self, forKey: .lighting) ?? .forOlderFiles
+        lighting = try c.decodeIfPresent(Lighting.self, forKey: .lighting) ?? Lighting()
         ground = try c.decodeIfPresent(Ground.self, forKey: .ground) ?? Ground()
-        material = try c.decodeIfPresent(Material.self, forKey: .material) ?? .forOlderFiles
+        material = try c.decodeIfPresent(Material.self, forKey: .material) ?? Material()
         lens = try c.decodeIfPresent(Lens.self, forKey: .lens) ?? Lens()
-        post = try c.decodeIfPresent(Post.self, forKey: .post) ?? .forOlderFiles
+        post = try c.decodeIfPresent(Post.self, forKey: .post) ?? Post()
     }
 
     /// Every value made safe to draw. Used on everything loaded from a file.

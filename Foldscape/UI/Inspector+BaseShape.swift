@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The base shape the fold stack is carved from: its kind, size, thickness (cylinder, ring,
-/// slab only), rounding (called Bevel for the bevelled box; none for the ring) and the
-/// cylinder cut. Rows a shape doesn't use are hidden, so the section stays short.
+/// slab only) and rounding (called Bevel for the bevelled box; none for the ring). Rows a shape
+/// doesn't use are hidden, so the section stays short.
 extension Inspector {
     var baseShapeSection: some View {
         let shape = state.scene.fractal.shape
@@ -12,7 +12,7 @@ extension Inspector {
             if let morph = state.scene.fractal.shapeMorph {
                 // Left by Keep Mix part-way through a morph (step 12b). The rows below edit the
                 // first shape; choosing another Shape (or Reset) ends the morph.
-                note("Morphing \(Int((morph.amount * 100).rounded())) % towards \(morphTarget(morph.shape, from: shape))")
+                note("Morphing \(Int((morph.amount * 100).rounded())) % towards \(morph.shape.kind.name)")
                     .marked("fractal.shapeMorph")
             }
             row("Shape", help: "The small solid every copy of the fractal is made of. At high Iterations it's too small to see: set Iterations to 2 to watch it.") {
@@ -38,26 +38,7 @@ extension Inspector {
                           help: shape.kind == .bevelledBox ? "Cuts the box's edges off flat, wider as it grows. 0 keeps them sharp." : "Rounds off the base solid's edges, more as it grows. 0 keeps them sharp.")
                     .marked("fractal.shape.rounding")
             }
-            numberRow("Cut radius", \.fractal.shape.cutRadius, range: BaseShape.cutRadiusRange, slider: 0...1,
-                      help: "Drills a round hole through every copy of the base solid; bigger is a wider hole. 0: no hole.")
-                .marked("fractal.shape.cutRadius")
-            if shape.cutRadius > 0 || state.filtersInspector {
-                row("Cut along", help: "Which way the hole runs through the base solid.") {
-                    Picker("Cut along", selection: sceneValue(\.fractal.shape.cutAxis, actionName: "Change Cut Direction")) {
-                        ForEach(BaseShape.Axis.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                .marked("fractal.shape.cutAxis")
-            }
         }
-    }
-
-    /// "Ring", or for two shapes of one kind (the morph is between cut axes) "Box cut along z".
-    private func morphTarget(_ target: BaseShape, from shape: BaseShape) -> String {
-        target.kind == shape.kind ? "\(target.kind.name) cut along \(target.cutAxis.rawValue)" : target.kind.name
     }
 
     /// The shape kind. Choosing another one ends a morph: you've picked a shape. (A picker doesn't

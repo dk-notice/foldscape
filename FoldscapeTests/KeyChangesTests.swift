@@ -61,9 +61,9 @@ struct KeyChangesTests {
 
     @Test func aColorSaysOnlyChangedAndAVectorListsItsAxes() {
         var after = SceneModel()
-        after.material.planeColours[2] = [0.1, 0.2, 0.3]
+        after.material.gradientColours[2] = [0.1, 0.2, 0.3]
         after.material.roughness = 0.25
-        #expect(Self.changes(.surface, SceneModel(), after) == ["Plane 3 color changed", "Roughness 1 → 0.25"])
+        #expect(Self.changes(.surface, SceneModel(), after) == ["Gradient color 3 changed", "Roughness 1 → 0.25"])
 
         after = SceneModel()
         after.placement.rotation.y = 30
@@ -142,7 +142,7 @@ struct KeyChangesTests {
         var document = SceneDocument()
         document.addKey(SceneModel(), at: 0, in: [.surface])
         var changed = SceneModel()
-        for i in changed.material.planeColours.indices { changed.material.planeColours[i] = [0.1, 0.1, Double(i) / 10] }
+        for i in changed.material.gradientColours.indices { changed.material.gradientColours[i] = [0.1, 0.1, Double(i) / 10] }
         changed.material.roughness = 0.5
         changed.material.metal = 0.5
         document.addKey(changed, at: 2, in: [.surface])
@@ -170,13 +170,6 @@ struct KeyChangesTests {
         // A limit of 5 would keep "Shape:" last; it goes with the rest instead.
         #expect(document.timeline.changeSummary(at: 2, limit: 5, locale: Self.us)
                 == Array(all.prefix(3)) + ["and 3 more"])
-    }
-
-    @Test func twoMixedColoringsTellApart() {
-        var before = SceneModel(), after = SceneModel()
-        before.material.gradientAmount = 0.3
-        after.material.gradientAmount = 0.6
-        #expect(Self.changes(.surface, before, after) == ["Coloring Mixed 30% → Mixed 60%"])
     }
 
     /// During a slider drag (`deferUpdates: true`), `KeyChangeCache` keeps returning the last

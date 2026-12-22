@@ -25,7 +25,6 @@ struct StructuralColorSheets {
         scene.lighting.skyHorizon = [0.06, 0.07, 0.10]
         scene.lighting.skyZenith = [0.02, 0.02, 0.04]
         scene.lighting.bounces = 6
-        scene.material.gradientAmount = 1
         scene.material.gradientSource = .cavity
         scene.material.gradientCount = 3
         scene.material.gradientRepeat = 0.7
@@ -39,14 +38,13 @@ struct StructuralColorSheets {
         return scene
     }
 
-    /// Builds a Kintsugi Basalt candidate: Creases gradient + per-color polished gold veins in matte slate.
+    /// Builds a Kintsugi Basalt candidate: Creases gradient + crease-driven polished gold veins in matte slate.
     static func kintsugiBasalt() -> SceneModel {
         var scene = SceneModel()
         scene.lighting.sunBrightness = 2.6
         scene.lighting.skyBrightness = 0.35
         scene.lighting.skyHorizon = [0.10, 0.11, 0.14]
         scene.lighting.skyZenith = [0.04, 0.05, 0.08]
-        scene.material.gradientAmount = 1
         scene.material.gradientSource = .crease
         scene.material.gradientCount = 3
         scene.material.gradientRepeat = 0.65
@@ -55,11 +53,8 @@ struct StructuralColorSheets {
         scene.material.gradientColours[0] = MaterialPreset.gold.colour ?? [1.0, 0.47, 0.07]
         scene.material.gradientColours[1] = ScreenColour.linear([0.20, 0.21, 0.24])
         scene.material.gradientColours[2] = ScreenColour.linear([0.26, 0.27, 0.31])
-        scene.material.finishPerColour = true
-        scene.material.gradientFinishes = [
-            Finish(roughness: 0.2, metal: 1.0),
-            .matte, .matte, .matte, .matte,
-        ]
+        scene.material.metalDriver = MaterialDriver(source: .crease, rangeMin: 0, rangeMax: 0.3, low: 1.0, high: 0.0)
+        scene.material.roughnessDriver = MaterialDriver(source: .crease, rangeMin: 0, rangeMax: 0.3, low: 0.2, high: 1.0)
         return scene
     }
 
@@ -73,7 +68,6 @@ struct StructuralColorSheets {
         scene.lighting.skyHorizon = [0.02, 0.05, 0.08]
         scene.lighting.skyZenith = [0.01, 0.02, 0.04]
         scene.lighting.bounces = 6
-        scene.material.gradientAmount = 1
         scene.material.gradientSource = .crease
         scene.material.gradientCount = 3
         scene.material.gradientRepeat = 0.7
@@ -101,7 +95,6 @@ struct StructuralColorSheets {
         for (row, (name, base)) in bases.enumerated() {
             for (col, source) in coreSources.enumerated() {
                 var scene = base
-                scene.material.gradientAmount = 1
                 scene.material.gradientSource = source
                 scene.material.slopeAmount = 0
                 scene.material.gradientCount = 3
@@ -122,7 +115,6 @@ struct StructuralColorSheets {
         let grid = TileGrid(columns: 5, rows: 3, tileWidth: 260, tileHeight: 174)
         for (index, source) in sources.enumerated() {
             var scene = base
-            scene.material.gradientAmount = 1
             scene.material.gradientSource = source
             scene.material.slopeAmount = 0
             scene.material.gradientCount = 3
@@ -142,7 +134,6 @@ struct StructuralColorSheets {
         ]
         for (col, (caption, source, clamp, lo, hi)) in clampCases.enumerated() {
             var scene = base
-            scene.material.gradientAmount = 1
             scene.material.gradientSource = source
             scene.material.slopeAmount = 0
             scene.material.gradientCount = 3
@@ -180,34 +171,6 @@ struct StructuralColorSheets {
             grid.render(mixed.clamped(), samples: 96, caption: "Geode → Kintsugi \(Int(t * 100))%", column: col, row: 1)
         }
         try grid.write("showcase-looks", into: Self.output)
-        print("STRUCTURAL SHEETS: \(Self.output.path)")
-    }
-
-    @Test func softPlaneBlendComparison() throws {
-        let cathedral = try SceneModel.builtInPreset("Cathedral Vault")
-        let coral = try SceneModel.builtInPreset("Brain Coral")
-        let sandstone = try SceneModel.builtInPreset("Redrock Strata")
-        var defaultPlanes = SceneModel()
-        defaultPlanes.material.gradientAmount = 0
-        defaultPlanes.material.foldDetail = 0.55
-
-        let bases: [(String, SceneModel)] = [
-            ("Default (Planes)", defaultPlanes),
-            ("Cathedral Vault", cathedral),
-            ("Brain Coral", coral),
-            ("Redrock Strata", sandstone),
-        ]
-        let blends = [0.0, 0.2, 0.4, 0.7, 1.0]
-        let grid = TileGrid(columns: blends.count, rows: bases.count, tileWidth: 240, tileHeight: 160)
-        for (row, (name, base)) in bases.enumerated() {
-            for (col, blend) in blends.enumerated() {
-                var scene = base
-                scene.material.gradientAmount = 0
-                scene.material.foldBlend = blend
-                grid.render(scene.clamped(), samples: 64, caption: "\(name): blend \(blend)", column: col, row: row)
-            }
-        }
-        try grid.write("plane-blend", into: Self.output)
         print("STRUCTURAL SHEETS: \(Self.output.path)")
     }
 }

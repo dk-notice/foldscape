@@ -27,10 +27,8 @@ struct MaterialSheets {
     static func plain(_ colour: SIMD3<Double>, in scene: SceneModel) -> SceneModel {
         var scene = scene
         let linear = ScreenColour.linear(colour)
-        scene.material.gradientAmount = 0
-        scene.material.dark = linear * 0.7
-        scene.material.light = linear
-        scene.material.foldAmount = 0
+        scene.material.gradientCount = 2
+        scene.material.gradientColours = [linear * 0.7, linear, linear, linear, linear]
         scene.material.slopeAmount = 0
         return scene
     }

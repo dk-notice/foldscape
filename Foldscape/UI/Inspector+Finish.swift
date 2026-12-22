@@ -1,16 +1,15 @@
 import SwiftUI
 
 /// The Surface tab's Finish section (step 34a split it from the colors): how the surface
-/// reflects. The Material menu (`MaterialPreset`), Roughness and Metal for the whole surface or
-/// per color (each color's own is in its swatch, `Inspector+Colour.swift`), Glitter smoothing
-/// and the clear coat. Every change goes through `AppState.set`, so it can be undone.
+/// reflects. The Material menu (`MaterialPreset`), Roughness, Metal, Coat, decoupled Material
+/// drivers, and Glitter smoothing. Every change goes through `AppState.set`, so it can be undone.
 extension Inspector {
     var finishSection: some View {
         let material = state.scene.material
         return InspectorSection(title: "Finish", isExpanded: $showsFinish, reset: {
             state.change(\.material, actionName: "Reset Finish") { $0 = $0.withDefaultFinish() }
         }, status: InspectorStatus.finish(material),
-                                marks: ["material.finishPerColour", "material.roughness", "material.metal", "material.glitterSmoothing",
+                                marks: ["material.roughness", "material.metal", "material.glitterSmoothing",
                    "material.coat", "material.coatRoughness",
                    "material.roughnessDriver", "material.metalDriver", "material.coatDriver",
                    "material.emissionDriver", "material.emissionDriverColour"]) {
@@ -31,23 +30,13 @@ extension Inspector {
                     materialPresetMenu
                 }
             }
-            toggleRow("Roughness and Metal per color", isOn: material.finishPerColour,
-                      help: "Gives each color its own Roughness and Metal, set in its swatch: gold veins in matte stone. The coat stays one for the whole surface.") { on in
-                state.change(\.material, actionName: on ? "Roughness and Metal per Color" : "One Roughness and Metal") {
-                    $0 = $0.withFinishPerColour(on)
-                }
-            }
-            .marked("material.finishPerColour")
-            // With a finish per color, these two set only the banding's, and are greyed out
-            // when no banding shows (or when a decoupled driver overrides that channel).
-            let perColourHelp = material.finishPerColour ? " Per color on: only the banding's." : ""
             numberRow("Roughness", \.material.roughness, range: Material.amountRange, bar: .roughness,
-                      help: Self.roughnessHelp + perColourHelp)
-                .disabled(!material.surfaceFinishShows || material.roughnessDriver.isEnabled)
+                      help: Self.roughnessHelp)
+                .disabled(material.roughnessDriver.isEnabled)
                 .marked("material.roughness")
             numberRow("Metal", \.material.metal, range: Material.amountRange, bar: .metal,
-                      help: Self.metalHelp + perColourHelp)
-                .disabled(!material.surfaceFinishShows || material.metalDriver.isEnabled)
+                      help: Self.metalHelp)
+                .disabled(material.metalDriver.isEnabled)
                 .marked("material.metal")
             numberRow("Coat", \.material.coat, range: Material.amountRange, bar: .coat,
                       help: "A clear glossy layer over the surface, like lacquer or glaze; the color under it looks deeper. 0: none.")
@@ -115,7 +104,7 @@ extension Inspector {
             ) {
                 numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing,
                           help: "Calms the sparkle of fine shiny detail, so the picture settles sooner. Higher: calmer, slightly darker and softer. Grayed out while nothing shines.")
-                    .disabled(!material.withPlaneLists(orderedFor: state.scene.fractal.planes).hasShine(planeCount: state.scene.fractal.planes.count))
+                    .disabled(!material.hasShine)
                     .marked("material.glitterSmoothing")
             }
         }
@@ -166,13 +155,9 @@ extension Inspector {
     ) -> some View {
         let driver = state.scene[keyPath: keyPath]
         row(label, help: driverHelp) {
-            // Choosing a source ends a fade a kept blend left part-way (`MaterialDriver.amount`).
             Picker(label, selection: Binding(get: { state.scene[keyPath: keyPath].source },
                                              set: { source in
-                state.change(keyPath, actionName: "Change \(label) Driver") {
-                    $0.source = source
-                    $0.amount = 1
-                }
+                state.set(keyPath.appending(path: \.source), to: source, actionName: "Change \(label) Driver")
             })) {
                 Text("Off").tag(Material.GradientSource?.none)
                 Divider()

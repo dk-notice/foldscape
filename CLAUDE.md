@@ -213,7 +213,7 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
 
 - **Spelling:** anything shown on screen (labels, menus, tooltips, alerts, undo names) uses US
   spelling: "color", not "colour" (owner, 2026-11-29). Code names and file keys keep "colour"
-  (`planeColours`, `sunColour`, `ColourSwatch`): the keys are in every saved scene and preset.
+  (`gradientColours`, `sunColour`, `ColourSwatch`): the keys are in every saved scene and preset.
 - File and function names in domain terms: `FoldPlane.swift`, `distanceEstimate()`, `accumulate()`.
 - The main kernel reads top to bottom like the algorithm: generate ray → march → shade → accumulate.
   Each stage is a named function.

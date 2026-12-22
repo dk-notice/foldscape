@@ -99,9 +99,8 @@ struct SpaceWarpModelTests {
         w.twist = 40
         w.repeatMode = .mirror
         #expect(InspectorStatus.spaceWarp(w) == "Invert · Twist · Mirror XZ")
-        w.repeatMode = .tile
         w.repeatY = true
-        #expect(InspectorStatus.spaceWarp(w) == "Invert · Twist · Tile XYZ")
+        #expect(InspectorStatus.spaceWarp(w) == "Invert · Twist · Mirror XYZ")
     }
 }
 
@@ -131,40 +130,17 @@ struct SpaceWarpGPUTests {
         var mirrored = pulledBackBase
         mirrored.fractal.warp.repeatMode = .mirror
 
-        var tiled = pulledBackBase
-        tiled.fractal.warp.repeatMode = .tile
-
         for (label, scene, reference) in [
             ("inversion", inverted, baseImage),
             ("twist", twisted, baseImage),
             ("bend", bent, baseImage),
             ("mirror", mirrored, pulledBackImage),
-            ("tile", tiled, pulledBackImage),
         ] {
             let rendered = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
                 width: 96, height: 64, samples: 4, scene: scene, debugView: .shaded))
             let diff = ImageComparison(reference, rendered).meanDifference
             #expect(diff > 2.0, "\(label) should visibly change the rendered scene (diff \(diff))")
         }
-    }
-
-    @Test func mirrorAndTileProduceDistinctImagesOnAsymmetricFractals() {
-        var mirror = SceneModel()
-        mirror.fractal.preTransform.rotation = [22, 18, 10]
-        mirror.fractal.warp.repeatMode = .mirror
-        mirror.fractal.warp.repeatSpacing = [4.5, 4.5, 4.5]
-        mirror.camera.distance *= 2.4
-        mirror.camera.pitch = 25
-
-        var tile = mirror
-        tile.fractal.warp.repeatMode = .tile
-
-        let mirrorImg = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
-            width: 96, height: 64, samples: 4, scene: mirror, debugView: .shaded))
-        let tileImg = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
-            width: 96, height: 64, samples: 4, scene: tile, debugView: .shaded))
-        let diff = ImageComparison(mirrorImg, tileImg).meanDifference
-        #expect(diff > 1.0, "Mirror and Tile should differ on an asymmetric fractal (diff \(diff))")
     }
 
     @Test func rayAimedThroughInversionCenterDoesNotHitPhantomSingularity() async {

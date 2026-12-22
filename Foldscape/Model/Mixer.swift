@@ -168,8 +168,8 @@ nonisolated extension Mixer.Channel {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? "B"
         fractal = try c.decodeIfPresent(Fractal.self, forKey: .fractal) ?? Fractal()
-        material = try c.decodeIfPresent(Material.self, forKey: .material) ?? .forOlderFiles
-        lighting = try c.decodeIfPresent(Lighting.self, forKey: .lighting) ?? .forOlderFiles
+        material = try c.decodeIfPresent(Material.self, forKey: .material) ?? Material()
+        lighting = try c.decodeIfPresent(Lighting.self, forKey: .lighting) ?? Lighting()
         ground = try c.decodeIfPresent(Ground.self, forKey: .ground) ?? Ground()
     }
 }

@@ -20,11 +20,8 @@ struct DecoupledBackdropTests {
         scene.fractal.shape = BaseShape(kind: .box, size: 0.7)
         scene.camera = OrbitCamera(target: .zero, distance: 3.0, yaw: 0, pitch: 0, fieldOfView: 45)
         scene.material = Material()
-        scene.material.gradientAmount = 0
-        scene.material.foldAmount = 0
         scene.material.slopeAmount = 0
-        scene.material.dark = [1, 1, 1]
-        scene.material.light = [1, 1, 1]
+        scene.material.gradientColours = Array(repeating: [1, 1, 1], count: Material.gradientColourCount)
         scene.lighting.sunBrightness = 0
         scene.lighting.haloStrength = 0
         scene.lighting.lights = []
@@ -155,7 +152,6 @@ struct DecoupledBackdropTests {
         var base = Self.bareWhiteBoxScene()
         base.lighting.skyBrightness = 0
         base.lighting.bounces = 1
-        base.material.gradientAmount = 1
         base.material.gradientColours = Array(repeating: [1, 0.5, 0.25], count: Material.gradientColourCount)
         base.material.gradientEmissions = Array(repeating: 1.0, count: Material.gradientColourCount)
 

@@ -15,19 +15,18 @@ nonisolated struct GradientTune: Equatable {
 }
 
 nonisolated extension Material {
-    /// Reverses the active gradient stops while keeping each stop's paired `Finish` and `Emission`
-    /// attached. Unused tail stops stay where they are.
+    /// Reverses the active gradient stops while keeping each stop's paired `Emission` attached.
+    /// Unused tail stops stay where they are.
     mutating func reverseGradient() {
         var material = clamped()
         let count = material.gradientCount
         material.gradientColours[0..<count].reverse()
-        material.gradientFinishes[0..<count].reverse()
         material.gradientEmissions[0..<count].reverse()
         self = material
     }
 
     /// Moves gradient stop `index` by `delta` (`-1` left, `+1` right) within the active stops,
-    /// carrying its paired `Finish` and `Emission` along. Returns `true` when the order changed.
+    /// carrying its paired `Emission` along. Returns `true` when the order changed.
     @discardableResult
     mutating func moveGradientStop(from index: Int, by delta: Int) -> Bool {
         var material = clamped()
@@ -36,25 +35,22 @@ nonisolated extension Material {
               (0..<material.gradientCount).contains(target),
               index != target else { return false }
         material.gradientColours.swapAt(index, target)
-        material.gradientFinishes.swapAt(index, target)
         material.gradientEmissions.swapAt(index, target)
         self = material
         return true
     }
 
     /// Removes gradient stop `index` (down to `gradientCountRange.lowerBound`), shifting later
-    /// active stops down together with their paired `Finish` and `Emission`. The removed stop is
-    /// tucked at the end of the fixed-length array so nothing is lost if the count is raised again.
+    /// active stops down together with their paired `Emission`. The removed stop is tucked at the
+    /// end of the fixed-length array so nothing is lost if the count is raised again.
     @discardableResult
     mutating func removeGradientStop(at index: Int) -> Bool {
         var material = clamped()
         guard material.gradientCount > Self.gradientCountRange.lowerBound,
               (0..<material.gradientCount).contains(index) else { return false }
         let removedColour = material.gradientColours.remove(at: index)
-        let removedFinish = material.gradientFinishes.remove(at: index)
         let removedEmission = material.gradientEmissions.remove(at: index)
         material.gradientColours.append(removedColour)
-        material.gradientFinishes.append(removedFinish)
         material.gradientEmissions.append(removedEmission)
         material.gradientCount -= 1
         self = material

@@ -41,26 +41,13 @@ struct SceneFileTests {
         #expect(SIMD3<Double>(.nan, 10, -10).clampedComponents(to: -1...1) == [-1, 1, -1])
     }
 
-    /// An older file lacks fields added later: they keep the values they had when it was saved
-    /// (the defaults, except where step 13a changed them).
+    /// Missing fields keep today's defaults.
     @Test func missingFieldsKeepDefaults() throws {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } } }"#
         let scene = try SceneFile.scene(from: Data(json.utf8))
-        var expected = SceneModel(lighting: .forOlderFiles, material: .forOlderFiles, post: .forOlderFiles)
+        var expected = SceneModel()
         expected.fractal.scale = 2.5
         #expect(scene == expected)
-    }
-
-    /// A file from before step 8 has no lens: it opens with a pinhole, so it looks as it did.
-    /// A file from before step 11b: its `shapeSize` becomes the box's size, and nothing turns on
-    /// the megastructure options (so it draws with the same pipelines and picture as before).
-    @Test func fileFromBeforeBaseShapesIsAPlainBox() throws {
-        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "shapeSize": 0.7 } } }"#
-        let fractal = try SceneFile.scene(from: Data(json.utf8)).fractal
-        #expect(fractal.shape == BaseShape(size: 0.7))
-        #expect(fractal.rotationStep == .zero && fractal.foldsTwice == false)
-        #expect(fractal.boxFold == false && fractal.sphereFold == false)
-        #expect(fractal.usesExtendedStack == false)
     }
 
     /// A shape morph (step 12b) is written only when there is one, so single shapes save exactly
@@ -115,17 +102,15 @@ struct SceneFileTests {
         #expect(try SceneFile.scene(from: Data(old.utf8)).lens == Lens())
     }
 
-    /// A file from before step 9 has no post settings: it opens with the old look (ACES, ×1.1).
-    /// An unknown tone map name falls back to ACES; exposure is clamped.
-    @Test func fileWithoutPostHasTheOldLook() throws {
-        let old = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lens": {} } }"#
-        #expect(try SceneFile.scene(from: Data(old.utf8)).post == Post.forOlderFiles)
-        #expect(Post.forOlderFiles != Post())
-        let partial = #"{ "format": "foldscape-scene", "version": 1, "scene": { "post": { "toneMap": "reinhard" } } }"#
-        #expect(try SceneFile.scene(from: Data(partial.utf8)).post == Post(exposure: Post.referenceExposure, toneMap: .reinhard))
+    /// Missing post settings use defaults; an unknown tone map name falls back to the default and exposure is clamped.
+    @Test func badPostIsClampedOnLoad() throws {
+        let missing = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lens": {} } }"#
+        #expect(try SceneFile.scene(from: Data(missing.utf8)).post == Post())
+        let partial = #"{ "format": "foldscape-scene", "version": 1, "scene": { "post": { "toneMap": "filmic" } } }"#
+        #expect(try SceneFile.scene(from: Data(partial.utf8)).post == Post(toneMap: .filmic))
         let odd = #"{ "format": "foldscape-scene", "version": 1, "scene": { "post": { "toneMap": "future", "exposure": 99 } } }"#
         let post = try SceneFile.scene(from: Data(odd.utf8)).post
-        #expect(post.toneMap == .aces)
+        #expect(post.toneMap == Post().toneMap)
         #expect(post.exposure == Post.exposureRange.upperBound)
     }
 
@@ -146,8 +131,7 @@ struct SceneFileTests {
         { "format": "foldscape-scene", "version": 1, "scene": {
             "lighting": { "sunAzimuth": 270, "sunElevation": 200, "sunSize": -1, "sunBrightness": -5, "sunColour": [2, 0.5, -1],
                           "skyBrightness": 99, "bounces": 50 },
-            "material": { "dark": [1.5, -0.2, 0.5], "planeColours": [[2, 0.5, 0.5]], "foldAmount": 3,
-                          "foldDetail": -1, "slopeAngle": 0, "gradientAmount": 2, "gradientColours": [[0.5, 2, 0.5]],
+            "material": { "slopeAngle": 0, "gradientColours": [[0.5, 2, 0.5]],
                           "gradientCount": 9, "gradientRepeat": 0, "gradientOffset": -1, "roughness": -0.5, "metal": 7,
                           "coat": 4, "coatRoughness": -2 } } }
         """#
@@ -159,15 +143,7 @@ struct SceneFileTests {
         #expect(scene.lighting.sunColour == [1, 0.5, 0])
         #expect(scene.lighting.skyBrightness == Lighting.skyBrightnessRange.upperBound)
         #expect(scene.lighting.bounces == 8)
-        #expect(scene.material.dark == [1, 0, 0.5])
-        #expect(scene.material.light == Material.forOlderFiles.light)
-        #expect(scene.material.planeColours.count == Material.planeColourCount)
-        #expect(scene.material.planeColours[0] == [1, 0.5, 0.5])
-        #expect(scene.material.planeColours[1] == Material.defaultPlaneColours[1])
-        #expect(scene.material.foldAmount == 1)
-        #expect(scene.material.foldDetail == 0)
         #expect(scene.material.slopeAngle == Material.slopeAngleRange.lowerBound)
-        #expect(scene.material.gradientAmount == 1)
         #expect(scene.material.gradientColours.count == Material.gradientColourCount)
         #expect(scene.material.gradientColours[0] == [0.5, 1, 0.5])
         #expect(scene.material.gradientColours[1] == Material.defaultGradientColours[1])
@@ -180,25 +156,13 @@ struct SceneFileTests {
         #expect(scene.material.coatRoughness == 0)
     }
 
-    /// A file from before step 13b has no gradient settings: it opens with today's plane colouring.
-    @Test func fileWithoutGradientUsesPlaneColours() throws {
-        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "material": { "foldAmount": 0.5 } } }"#
-        let material = try SceneFile.scene(from: Data(json.utf8)).material
-        #expect(material.gradientAmount == 0)
-        // And matte, as every surface was before step 30a.
-        #expect(material.roughness == 1 && material.metal == 0)
-        // And bare, as every surface was before step 32.
-        #expect(material.coat == 0 && material.coatRoughness == Material.defaultCoatRoughness)
-        #expect(material.gradientColours == Material.forOlderFiles.gradientColours)
-    }
-
     /// The values state.md warned about: pitch ±90° (NaN rays), negative iterations (crash),
     /// scale < 1 (broken estimate), plus too many planes and unnormalized normals.
     @Test func badValuesAreClampedOnLoad() throws {
         let json = #"""
         { "format": "foldscape-scene", "version": 1, "scene": {
             "camera": { "pitch": 90, "distance": -3, "fieldOfView": 500, "yaw": 540 },
-            "fractal": { "iterations": -4, "scale": 0.5, "shapeSize": 0,
+            "fractal": { "iterations": -4, "scale": 0.5, "shape": { "size": 0 },
                          "planes": [ { "normal": [2, 0, 0] }, { "normal": [0, 0, 0] }, { "normal": [0, 3, 4] },
                                      { "normal": [1, 0, 0] }, { "normal": [1, 0, 0] }, { "normal": [1, 0, 0] },
                                      { "normal": [1, 0, 0] }, { "normal": [1, 0, 0] }, { "normal": [1, 0, 0] } ],
@@ -295,17 +259,6 @@ struct SceneFileTests {
         #expect(plane.offset == 0.35)
     }
 
-    /// Only a kept blend has color slots, so a file without them is written as before; one past
-    /// the lists' end is pulled back.
-    @Test func planeColourSlotsAreSavedOnlyWhenSetAndClamped() throws {
-        var scene = SceneModel()
-        #expect(String(decoding: try SceneFile.data(for: scene), as: UTF8.self).contains("colourSlot") == false)
-        scene.fractal.planes[1].colourSlot = 5
-        #expect(try SceneFile.scene(from: SceneFile.data(for: scene)) == scene)
-        scene.fractal.planes[1].colourSlot = 99
-        #expect(scene.clamped().fractal.planes[1].colourSlot == Material.planeColourCount - 1)
-    }
-
     /// A driver that names only its source gets its own channel's Low and High, not 0 and 1: a
     /// Roughness driver would otherwise come out upside down and a glow at a third of its strength.
     @Test func aDriverMissingItsValuesTakesItsChannelsDefaults() throws {
@@ -322,6 +275,39 @@ struct SceneFileTests {
 
     @Test func defaultSceneIsAlreadyClamped() {
         #expect(SceneModel().clamped() == SceneModel())
+    }
+
+    /// Older files containing removed keys or removed enum values still open cleanly with safe defaults.
+    @Test func removedFieldsAndEnumValuesDecodeSafely() throws {
+        let legacy = #"""
+        { "format": "foldscape-scene", "version": 1, "scene": {
+            "fractal": {
+                "shapeSize": 0.7,
+                "shape": { "kind": "box", "size": 0.5, "cutRadius": 0.4, "cutAxis": "z" },
+                "warp": { "repeatMode": "tile" }
+            },
+            "material": {
+                "dark": [0.1, 0.1, 0.1], "light": [0.9, 0.9, 0.9],
+                "foldAmount": 1, "foldDetail": 0.5, "foldBlend": 0.3, "gradientAmount": 0,
+                "planeColours": [[1, 0, 0]], "planeEmissions": [2],
+                "finishPerColour": true, "planeFinishes": [{ "roughness": 0.2, "metal": 1 }],
+                "gradientFinishes": [{ "roughness": 0.2, "metal": 1 }],
+                "topFinish": { "roughness": 0.5, "metal": 0 },
+                "gradientSource": "planeTrap",
+                "metalDriver": { "source": "iteration", "low": 0, "high": 1 }
+            },
+            "post": {
+                "toneMap": "reinhard",
+                "glow": { "isShown": true, "strength": 0.5, "size": 0.02, "colour": [1, 0.5, 0] }
+            }
+        } }
+        """#
+        let scene = try SceneFile.scene(from: Data(legacy.utf8))
+        #expect(scene.fractal.shape == BaseShape(kind: .box, size: 0.5))
+        #expect(scene.fractal.warp.repeatMode == .off)
+        #expect(scene.material.gradientSource == .orbit)
+        #expect(!scene.material.metalDriver.isEnabled)
+        #expect(scene.post.toneMap == Post().toneMap)
     }
 }
 

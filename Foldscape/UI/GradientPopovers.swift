@@ -75,7 +75,7 @@ struct PaletteBrowserPopover: View {
                     Image(systemName: "sparkle")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .help("Includes metallic or glossy vein stops (enables Roughness and Metal per color).")
+                        .help("Sets metallic and roughness Material Drivers for veined stone and metal.")
                 }
             }
             .padding(.horizontal, 6)

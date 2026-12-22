@@ -8,8 +8,6 @@ extension ToneCurve {
         case .aces: self = .ACES
         case .agx: self = .agX
         case .filmic: self = .filmic
-        case .reinhard: self = .reinhard
-        case .none: self = .none
         }
     }
 }
@@ -20,8 +18,7 @@ extension PresentUniforms {
     /// headroom (1 for an ordinary screen or an offscreen render). `height` is the output's,
     /// for the grain's size.
     nonisolated init(sampleCount: Int, debugView: DebugView, denoisedWeight: Float, denoisedSampleCount: Int,
-                     post: Post, headroom: Float, output: PresentOutput, height: Int,
-                     glowJitterOffset: SIMD2<Float> = .zero) {
+                     post: Post, headroom: Float, output: PresentOutput, height: Int) {
         self.init(sampleCount: UInt32(clamping: max(sampleCount, 1)), debugView: debugView,
                   denoisedWeight: denoisedWeight,
                   denoisedSampleCount: UInt32(clamping: max(denoisedSampleCount, 1)),
@@ -35,8 +32,6 @@ extension PresentUniforms {
                   inverseGamma: simd_float3(1 / post.grade.gamma),
                   headroom: max(headroom, 1),
                   output: output,
-                  grainSize: max(Float(height) / Float(GrainReferenceHeight), 1),
-                  glowLight: post.glow.isShown ? simd_float3(post.glow.colour * post.glow.strength) : .zero,
-                  glowJitterOffset: glowJitterOffset)
+                  grainSize: max(Float(height) / Float(GrainReferenceHeight), 1))
     }
 }

@@ -1,7 +1,7 @@
 import simd
 
 /// A curated 3D-native gradient palette, grouped by mood. Applying one writes its colours,
-/// count, emissions, and optional per-stop finishes into `Material` (`Material.applyGradientSet`),
+/// count, emissions, and optional metallic-vein drivers into `Material` (`Material.applyGradientSet`),
 /// so files store the material values themselves, never the palette's name: a palette can be
 /// tweaked after applying it, and two scenes blend colour by colour.
 ///
@@ -34,12 +34,17 @@ nonisolated struct GradientSet: Equatable {
     /// Optional per-stop emission brightnesses (0 = non-emissive). Plain palettes leave this nil
     /// and clear active gradient emissions when applied so glow never leaks across palettes.
     var emissions: [Double]?
-    /// Optional per-stop Roughness/Metal finishes (e.g. metallic veins in matte stone). When
-    /// present, applying the palette enables `finishPerColour` and writes these stop finishes.
-    var finishes: [Finish]?
+    /// Optional structural source matched to `roughnessDriver` / `metalDriver` (e.g. `.crease`
+    /// for metallic veins or `.curvature` for patinated ridges). When set, applying the palette
+    /// switches `Material.gradientSource` so color stops and finish drivers align immediately.
+    var gradientSource: Material.GradientSource?
+    /// Optional structural Roughness/Metal drivers (e.g. metallic crease veins in matte stone, or
+    /// matte patina in concave hollows with bronze ridges).
+    var roughnessDriver: MaterialDriver?
+    var metalDriver: MaterialDriver?
 
     var hasEmission: Bool { emissions?.contains { $0 > 0 } ?? false }
-    var hasMetallicVeins: Bool { finishes?.contains { $0 != .matte } ?? false }
+    var hasMetallicVeins: Bool { metalDriver?.isEnabled == true || roughnessDriver?.isEnabled == true }
 
     // MARK: Mineral & Stone
 
@@ -48,9 +53,10 @@ nonisolated struct GradientSet: Equatable {
         screen: [[0.34, 0.28, 0.23], [0.58, 0.49, 0.39], [0.78, 0.72, 0.62], [0.64, 0.56, 0.46]])
     static let basaltGold = GradientSet(
         name: "Basalt & Gold", mood: .mineral,
-        screen: [[0.18, 0.20, 0.22], [0.30, 0.33, 0.36], [0.82, 0.66, 0.28], [0.24, 0.26, 0.29]],
-        finishes: [Finish(roughness: 0.90, metal: 0), Finish(roughness: 0.85, metal: 0),
-                   Finish(roughness: 0.22, metal: 1), Finish(roughness: 0.90, metal: 0)])
+        screen: [[0.82, 0.66, 0.28], [0.18, 0.20, 0.22], [0.30, 0.33, 0.36], [0.24, 0.26, 0.29]],
+        gradientSource: .crease,
+        roughnessDriver: MaterialDriver(source: .crease, rangeMin: 0.20, rangeMax: 0.04, low: 0.88, high: 0.20),
+        metalDriver: MaterialDriver(source: .crease, rangeMin: 0.18, rangeMax: 0.04, low: 0.0, high: 1.0))
     static let jadeite = GradientSet(
         name: "Jadeite", mood: .mineral,
         screen: [[0.14, 0.30, 0.26], [0.26, 0.52, 0.44], [0.58, 0.72, 0.63], [0.20, 0.40, 0.35]])
@@ -68,14 +74,16 @@ nonisolated struct GradientSet: Equatable {
         screen: [[0.46, 0.56, 0.52], [0.68, 0.76, 0.71], [0.82, 0.84, 0.79], [0.58, 0.66, 0.61]])
     static let kintsugi = GradientSet(
         name: "Kintsugi", mood: .ceramic,
-        screen: [[0.16, 0.18, 0.24], [0.24, 0.27, 0.34], [0.86, 0.70, 0.30], [0.78, 0.76, 0.72]],
-        finishes: [Finish(roughness: 0.45, metal: 0), Finish(roughness: 0.55, metal: 0),
-                   Finish(roughness: 0.18, metal: 1), Finish(roughness: 0.40, metal: 0)])
+        screen: [[0.86, 0.70, 0.30], [0.16, 0.18, 0.24], [0.24, 0.27, 0.34], [0.78, 0.76, 0.72]],
+        gradientSource: .crease,
+        roughnessDriver: MaterialDriver(source: .crease, rangeMin: 0.20, rangeMax: 0.04, low: 0.48, high: 0.16),
+        metalDriver: MaterialDriver(source: .crease, rangeMin: 0.18, rangeMax: 0.04, low: 0.0, high: 1.0))
     static let verdigris = GradientSet(
         name: "Verdigris", mood: .ceramic,
-        screen: [[0.28, 0.19, 0.14], [0.22, 0.48, 0.44], [0.46, 0.68, 0.62], [0.44, 0.28, 0.18]],
-        finishes: [Finish(roughness: 0.45, metal: 0.85), Finish(roughness: 0.85, metal: 0),
-                   Finish(roughness: 0.90, metal: 0), Finish(roughness: 0.40, metal: 0.85)])
+        screen: [[0.22, 0.48, 0.44], [0.46, 0.68, 0.62], [0.28, 0.19, 0.14], [0.44, 0.28, 0.18]],
+        gradientSource: .curvature,
+        roughnessDriver: MaterialDriver(source: .curvature, rangeMin: 0.35, rangeMax: 0.78, low: 0.88, high: 0.36),
+        metalDriver: MaterialDriver(source: .curvature, rangeMin: 0.42, rangeMax: 0.78, low: 0.0, high: 0.88))
     static let terracotta = GradientSet(
         name: "Terracotta", mood: .ceramic,
         screen: [[0.42, 0.20, 0.14], [0.70, 0.36, 0.24], [0.82, 0.64, 0.48], [0.58, 0.32, 0.22]])
@@ -150,12 +158,17 @@ nonisolated struct GradientSet: Equatable {
     }
 
     init(name: String, mood: Mood, screen: [SIMD3<Double>],
-         emissions: [Double]? = nil, finishes: [Finish]? = nil) {
+         emissions: [Double]? = nil,
+         gradientSource: Material.GradientSource? = nil,
+         roughnessDriver: MaterialDriver? = nil,
+         metalDriver: MaterialDriver? = nil) {
         self.name = name
         self.mood = mood
         colours = screen.map(ScreenColour.linear)
         self.emissions = emissions
-        self.finishes = finishes
+        self.gradientSource = gradientSource
+        self.roughnessDriver = roughnessDriver
+        self.metalDriver = metalDriver
     }
 }
 
@@ -173,8 +186,8 @@ nonisolated extension Material {
     }
 
     /// Applies a curated `GradientSet`: writes its colours and count, sets or clears gradient
-    /// emissions (so glow never leaks onto a plain palette), and sets metallic-vein stop finishes
-    /// (or resets gradient stop finishes to the surface finish on plain palettes so veins don't leak).
+    /// emissions (so glow never leaks onto a plain palette), aligns `gradientSource` when the
+    /// palette specifies structural drivers, and sets or clears metallic-vein structural drivers.
     mutating func applyGradientSet(_ set: GradientSet) {
         applyGradient(set.colours)
         var emissions = Array(repeating: 0.0, count: Self.gradientColourCount)
@@ -184,23 +197,11 @@ nonisolated extension Material {
             }
         }
         gradientEmissions = emissions
-
-        if let setFinishes = set.finishes {
-            self = withFinishPerColour(true)
-            var finishes = Array(repeating: surfaceFinish, count: Self.gradientColourCount)
-            for (index, finish) in setFinishes.prefix(Self.gradientColourCount).enumerated() {
-                finishes[index] = finish.clamped()
-            }
-            gradientFinishes = finishes
-        } else {
-            gradientFinishes = Array(repeating: surfaceFinish, count: Self.gradientColourCount)
+        if let source = set.gradientSource {
+            gradientSource = source
+            gradientSourceMorph = nil
         }
-    }
-
-    /// The plane colours in use (one per fold plane) as the gradient: a preset keeps its own
-    /// palette. With a single plane there's nothing to blend, so it's paired with the banding's light.
-    mutating func applyPlaneColoursToGradient(planeCount: Int) {
-        let planes = Array(clamped().planeColours.prefix(max(planeCount, 1)))
-        applyGradient(planes.count >= 2 ? planes : planes + [light])
+        roughnessDriver = set.roughnessDriver?.clamped(valueRange: Self.amountRange) ?? .defaultRoughness
+        metalDriver = set.metalDriver?.clamped(valueRange: Self.amountRange) ?? .defaultMetal
     }
 }

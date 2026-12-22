@@ -262,8 +262,8 @@ struct TimelineTests {
 
     /// Keys at one time (a hand-edited file) are pushed apart, so the smooth path never divides by zero.
     @Test func keysAtOneTimeArePushedApart() throws {
-        let json = #"{ "format": "foldscape-scene", "version": 1, "scene": {}, "timeline": { "keys": ["#
-            + #"{ "time": 1 }, { "time": 2 }, { "time": 2, "scene": { "camera": { "yaw": 40 } } }, { "time": 3 } ] } }"#
+        let json = #"{ "format": "foldscape-scene", "version": 2, "scene": {}, "timeline": { "tracks": { "camera": ["#
+            + #"{ "time": 1, "settings": {} }, { "time": 2, "settings": {} }, { "time": 2, "settings": { "camera": { "yaw": 40 } } }, { "time": 3, "settings": {} } ] } } }"#
         let timeline = try SceneFile.contents(from: Data(json.utf8)).timeline
         #expect(timeline.moments.map(\.time) == [1, 2, 2 + Timeline.minimumGap, 3])
         let camera = try #require(timeline.scene(at: 1.5)).camera
@@ -337,15 +337,15 @@ struct TimelineTests {
     }
 
     @Test func badTimelineIsClampedOrDropped() throws {
-        let clamped = #"{ "format": "foldscape-scene", "version": 1, "scene": {}, "timeline": { "length": 0, "keys": ["#
-            + #"{ "time": 9000, "easing": "bounce", "scene": { "camera": { "pitch": 400 } } }, { "time": -3 } ] } }"#
+        let clamped = #"{ "format": "foldscape-scene", "version": 2, "scene": {}, "timeline": { "length": 0, "tracks": { "camera": ["#
+            + #"{ "time": 9000, "easing": "bounce", "settings": { "camera": { "pitch": 400 } } }, { "time": -3, "settings": {} } ] } } }"#
         let timeline = try SceneFile.contents(from: Data(clamped.utf8)).timeline
         #expect(timeline.moments.map(\.time) == [0, Timeline.lengthRange.upperBound])
         #expect(timeline.length == Timeline.lengthRange.upperBound)
         #expect(timeline.moments[1].easing == .steady)
         #expect(timeline.sceneAtKey(1).camera.pitch == OrbitCamera.pitchLimit)
 
-        let damaged = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "scale": 2.5 } }, "timeline": { "keys": 3 } }"#
+        let damaged = #"{ "format": "foldscape-scene", "version": 2, "scene": { "fractal": { "scale": 2.5 } }, "timeline": { "tracks": 3 } }"#
         let contents = try SceneFile.contents(from: Data(damaged.utf8))
         #expect(contents.scene.fractal.scale == 2.5 && contents.timeline == Timeline())
     }

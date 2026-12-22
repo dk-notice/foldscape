@@ -31,15 +31,11 @@ nonisolated struct SpaceWarp: Codable, Equatable {
         /// Seamless triangle-wave mirror repeat: reflects alternate cells so adjacent tiles meet
         /// continuously and stay 1-Lipschitz at any spacing, even when overlapping.
         case mirror
-        /// Periodic modulo repeat: identical non-mirrored copies in each cell. Cleanest when
-        /// spacing leaves clearance between asymmetric copies; overlapping asymmetric cells can seam.
-        case tile
 
         var name: String {
             switch self {
             case .off: "Off"
             case .mirror: "Mirror"
-            case .tile: "Tile"
             }
         }
     }
@@ -65,7 +61,7 @@ nonisolated struct SpaceWarp: Codable, Equatable {
 
     // MARK: Infinite spatial mirroring / tiling
 
-    /// Domain repetition mode (Off, Mirror, or Tile).
+    /// Domain repetition mode (Off or Mirror).
     var repeatMode: RepeatMode = .off
     /// Axes repeated when `repeatMode != .off` (default X and Z for an instant infinite landscape).
     var repeatX = true

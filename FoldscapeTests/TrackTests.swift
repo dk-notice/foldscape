@@ -3,8 +3,7 @@ import Testing
 @testable import Foldscape
 
 /// The timeline's tracks (step 37a): the track list covers every setting once, each track plays
-/// on its own, the file stores tracks by name, and old whole-scene timelines convert so that they
-/// play exactly as before and old video folders still resume.
+/// on its own, and the file stores tracks by name.
 @Suite(.tags(.model))
 @MainActor
 struct TrackTests {
@@ -103,7 +102,7 @@ struct TrackTests {
         #expect(document.scene(at: 2) == orbited)
 
         var recolored = document.scene(at: 2)
-        recolored.material.foldAmount = 0.1
+        recolored.material.roughness = 0.2
         document = document.editing(recolored, at: 2, autoKey: true)
         let surface = document.timeline.track(.surface).keys
         #expect(surface.map(\.time) == [1, 2, 3] && surface[1].easing == .ease)
@@ -142,185 +141,5 @@ struct TrackTests {
     @Test func aFileWithoutKeysKeepsVersionOne() throws {
         let json = try #require(try JSONSerialization.jsonObject(with: SceneFile.data(for: SceneModel(), timeline: Timeline(length: 20))) as? [String: Any])
         #expect(json["version"] as? Int == SceneFile.versionWithoutKeys)
-    }
-
-    // MARK: Old files
-
-    /// Keys at 0…8 s that differ in some tracks only, with easings, a hold, a light that starts
-    /// following the camera, and stretches where a track stands still.
-    static func oldKeys() -> [(time: Double, easing: Timeline.Easing, scene: SceneModel)] {
-        var scenes = (0..<5).map { _ in SceneModel() }
-        for (i, yaw) in [-120.0, -60, 10, 10, 80].enumerated() { scenes[i].camera.yaw = yaw }
-        scenes[3].camera.distance = 3
-        scenes[2].material = SceneModelTests.edited.material
-        scenes[3].material = SceneModelTests.edited.material
-        scenes[4].fractal.scale = 2.2
-        for i in 2..<5 { scenes[i].lighting.sunFollowsCamera = true; scenes[i].lighting.sunAzimuth = 30 }
-        scenes[1].lighting.lights = [Light(kind: .directional, azimuth: 50, elevation: 20)]
-        scenes[2].lighting.lights = [Light(kind: .directional, azimuth: 70, elevation: 20, followsCamera: true)]
-        let easings: [Timeline.Easing] = [.ease, .steady, .hold, .ease, .steady]
-        return (0..<5).map { (Double($0) * 2, easings[$0], scenes[$0]) }
-    }
-
-    @Test(arguments: Timeline.CameraPath.allCases)
-    func aConvertedClipPlaysAsBefore(path: Timeline.CameraPath) throws {
-        let old = OldTimeline(keys: Self.oldKeys(), cameraPath: path)
-        let timeline = try old.converted()
-        #expect(timeline.track(.camera).keys.count == 5)
-        // The scale changes only at the last key: the two keys standing still between are dropped.
-        #expect(timeline.track(.shape).keys.map(\.time) == [0, 6, 8])
-        #expect(timeline.track(.post).keys.count == 1)
-        try Self.expectSamePictures(timeline, old)
-    }
-
-    /// The gallery's fly-around clip (a file from before step 37a): five Camera keys, one key in
-    /// every other track, and every frame of a 24 fps video as before.
-    @Test func theFlyAroundClipConvertsAndPlaysAsBefore() throws {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appending(path: "Gallery/Fly-around clip.foldscape")
-        let data = try Data(contentsOf: url)
-        let timeline = try SceneFile.contents(from: data).timeline
-        #expect(timeline.track(.camera).keys.count == 5)
-        for name in Track.Name.allCases where name != .camera { #expect(timeline.track(name).keys.count == 1) }
-        try Self.expectSamePictures(timeline, try OldTimeline(file: data))
-    }
-
-    /// Every frame at 24 fps over the clip, each setting within rounding (1e-9) of the old one's.
-    static func expectSamePictures(_ timeline: Timeline, _ old: OldTimeline) throws {
-        for frame in 0...Int(timeline.length * 24) {
-            let time = Double(frame) / 24
-            let new = try EverySettingTests.settings(of: timeline.scene(at: time, over: SceneModel()))
-            let before = try EverySettingTests.settings(of: old.scene(at: time))
-            let differ = Set(new.keys).union(before.keys).filter { !Self.isClose(new[$0], before[$0]) }.sorted()
-            #expect(differ.isEmpty, "At \(time) s: \(differ)")
-        }
-    }
-
-    static func isClose(_ a: NSObject?, _ b: NSObject?) -> Bool {
-        if a == b { return true }
-        if let a = a as? NSNumber, let b = b as? NSNumber { return abs(a.doubleValue - b.doubleValue) < 1e-9 }
-        if let a = a as? [NSNumber], let b = b as? [NSNumber], a.count == b.count {
-            return zip(a, b).allSatisfy { abs($0.doubleValue - $1.doubleValue) < 1e-9 }
-        }
-        return false
-    }
-
-    /// Loading the same old file twice gives equal timelines, ids included, so an old video
-    /// folder (its timeline saved in the old form) is still recognised as the same video.
-    @Test func anOldVideoFolderStillResumes() throws {
-        let old = OldTimeline(keys: Self.oldKeys(), cameraPath: .smooth)
-        let data = try old.fileData()
-        #expect(try SceneFile.contents(from: data).timeline == SceneFile.contents(from: data).timeline)
-        let timeline = try SceneFile.contents(from: data).timeline
-        #expect(Set(timeline.track(.camera).keys.map(\.id)).isDisjoint(with: timeline.track(.shape).keys.map(\.id)))
-
-        let url = FileManager.default.temporaryDirectory.appending(path: "TrackTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let folder = VideoFolder(url: url)
-        let record = VideoFolder.Record(settings: VideoRenderSettings(), pixelSize: SIMD2(48, 32))
-        try folder.prepare(record: record, timeline: Timeline(), scene: SceneModel())
-        try data.write(to: folder.sceneURL)  // as a video before step 37a left it
-        #expect(folder.contents(comparedWith: record, timeline: timeline, live: SceneModelTests.edited) == .sameVideo)
-        var edited = timeline
-        edited.length += 1
-        #expect(folder.contents(comparedWith: record, timeline: edited) == .otherVideo)
-    }
-}
-
-/// The timeline as it played before step 37a, kept here as the reference the conversion must
-/// match: whole-scene keys blended pairwise, the camera on the smooth path, and a light that
-/// follows the camera at one key only measured again from the smooth camera's turn.
-struct OldTimeline {
-    struct Key: Codable {
-        var id = UUID()
-        var time: Double
-        var easing: Timeline.Easing
-        var scene: SceneModel
-    }
-
-    private struct File: Codable {
-        var length: Double
-        var cameraPath: Timeline.CameraPath?
-        var keys: [Key]
-    }
-
-    var keys: [Key]
-    var length = 10.0
-    var cameraPath = Timeline.CameraPath.smooth
-
-    init(keys: [(time: Double, easing: Timeline.Easing, scene: SceneModel)], cameraPath: Timeline.CameraPath) {
-        self.keys = keys.map { Key(time: $0.time, easing: $0.easing, scene: $0.scene) }
-        self.cameraPath = cameraPath
-    }
-
-    /// The old timeline in a scene file, read as the old Foldscape read it (clamped).
-    init(file data: Data) throws {
-        // Hand-made files (the gallery's) may leave ids out; nothing here compares them.
-        struct SavedKey: Decodable { var time: Double; var easing: Timeline.Easing?; var scene: SceneModel }
-        struct SavedTimeline: Decodable { var length: Double; var cameraPath: Timeline.CameraPath?; var keys: [SavedKey] }
-        struct Envelope: Decodable { var timeline: SavedTimeline }
-        let file = try JSONDecoder().decode(Envelope.self, from: data).timeline
-        keys = file.keys.map { Key(time: $0.time, easing: $0.easing ?? .steady, scene: $0.scene.clamped()) }
-        length = file.length
-        cameraPath = file.cameraPath ?? .smooth
-    }
-
-    func fileData() throws -> Data {
-        let file = File(length: length, cameraPath: cameraPath, keys: keys)
-        let timeline = try JSONSerialization.jsonObject(with: JSONEncoder().encode(file))
-        let envelope: [String: Any] = ["format": SceneFile.format, "version": 1, "scene": [:], "timeline": timeline]
-        return try JSONSerialization.data(withJSONObject: envelope)
-    }
-
-    func converted() throws -> Timeline { try SceneFile.contents(from: fileData()).timeline }
-
-    func scene(at time: Double) -> SceneModel {
-        guard let first = keys.first, let last = keys.last, time > first.time else { return keys[0].scene }
-        guard time < last.time else { return last.scene }
-        let i = keys.lastIndex { $0.time <= time }!
-        let from = keys[i], to = keys[i + 1]
-        let t = Timeline.shaped((time - from.time) / (to.time - from.time), leaving: from.easing, arriving: to.easing)
-        var scene = SceneModel.blend(from.scene, to.scene, t)
-        if cameraPath == .smooth, keys.count > 2, t > 0, t < 1 {
-            let straightYaw = scene.camera.yaw
-            scene.camera = smoothCamera(at: from.time + t * (to.time - from.time), after: i)
-            let turn = straightYaw - scene.camera.yaw
-            func reaimed(_ light: Light, _ a: Light, _ b: Light) -> Light {
-                guard a.followsCamera != b.followsCamera, light.followsCamera else { return light }
-                var light = light
-                light.azimuth = remainder(light.azimuth + turn, 360)
-                return light
-            }
-            scene.lighting.sun = reaimed(scene.lighting.sun, from.scene.lighting.sun, to.scene.lighting.sun)
-            let lightsA = from.scene.lighting.lights, lightsB = to.scene.lighting.lights
-            for index in scene.lighting.lights.indices where index < lightsA.count && index < lightsB.count
-                && lightsA[index].kind == lightsB[index].kind {
-                scene.lighting.lights[index] = reaimed(scene.lighting.lights[index], lightsA[index], lightsB[index])
-            }
-        }
-        return scene
-    }
-
-    private func smoothCamera(at time: Double, after i: Int) -> OrbitCamera {
-        let range = max(0, i - 1)...min(keys.count - 1, i + 2)
-        let times = range.map { keys[$0].time }
-        let cameras = range.map { keys[$0].scene.camera }
-        let j = i - range.lowerBound
-        func curve(_ values: [Double]) -> Double {
-            MonotoneCubic.value(times: times, values: values, segment: j, at: time)
-        }
-        var yaws = cameras.map(\.yaw)
-        for k in stride(from: j + 1, to: yaws.count, by: 1) {
-            yaws[k] = yaws[k - 1] + remainder(cameras[k].yaw - cameras[k - 1].yaw, 360)
-        }
-        for k in stride(from: j - 1, through: 0, by: -1) {
-            yaws[k] = yaws[k + 1] - remainder(cameras[k + 1].yaw - cameras[k].yaw, 360)
-        }
-        return OrbitCamera(target: SIMD3(curve(cameras.map(\.target.x)), curve(cameras.map(\.target.y)),
-                                         curve(cameras.map(\.target.z))),
-                           distance: exp(curve(cameras.map { log($0.distance) })),
-                           yaw: remainder(curve(yaws), 360),
-                           pitch: curve(cameras.map(\.pitch)),
-                           fieldOfView: curve(cameras.map(\.fieldOfView)))
     }
 }

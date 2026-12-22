@@ -20,24 +20,22 @@ using namespace metal;
 
 // Adds this sample to the pixel's running sum. The first sample after a reset overwrites
 // whatever an earlier scene left there. A sum (not a running average) in 32-bit float keeps
-// full precision for millions of samples. The alpha channel sums the glow (step 25b), which
-// the present pass colours, so its strength and colour never restart the picture.
+// full precision for millions of samples.
 static void accumulate(texture2d<float, access::read_write> accumulation, uint2 pixel,
-                       float3 colour, float glow, uint sampleIndex)
+                       float3 colour, uint sampleIndex)
 {
-    float4 sample = float4(colour, glow);
+    float4 sample = float4(colour, 0.0);
     accumulation.write(sampleIndex == 0 ? sample : accumulation.read(pixel) + sample, pixel);
 }
 
 // Adaptive export accumulation (step 62): updates the running sum and Welford's online M2
-// variance across RGB (plus glow when active) so `evaluateAdaptiveBlocks` can freeze converged
-// 8×8 blocks without float32 cancellation.
+// variance across RGB so `evaluateAdaptiveBlocks` can freeze converged 8×8 blocks without
+// float32 cancellation.
 static void accumulateAdaptive(texture2d<float, access::read_write> accumulation,
                                texture2d<float, access::read_write> adaptiveVariance,
-                               uint2 pixel, float3 colour, float glow, uint sampleIndex,
-                               float glowWeight)
+                               uint2 pixel, float3 colour, uint sampleIndex)
 {
-    float4 sampleVal = float4(colour, glow);
+    float4 sampleVal = float4(colour, 0.0);
     if (sampleIndex == 0u) {
         accumulation.write(sampleVal, pixel);
         adaptiveVariance.write(float4(0.0), pixel);
@@ -52,11 +50,6 @@ static void accumulateAdaptive(texture2d<float, access::read_write> accumulation
     float3 d1 = colour - oldMean;
     float3 d2 = colour - newMean;
     float m2Delta = (d1.r * d2.r + d1.g * d2.g + d1.b * d2.b) * (1.0 / 3.0);
-    if (glowWeight > 0.0) {
-        float gd1 = (glow - prevSum.a / n) * glowWeight;
-        float gd2 = (glow - newSum.a / (n + 1.0)) * glowWeight;
-        m2Delta += max(gd1 * gd2, 0.0);
-    }
     float prevM2 = adaptiveVariance.read(pixel).x;
     adaptiveVariance.write(float4(prevM2 + max(m2Delta, 0.0), 0.0, 0.0, 0.0), pixel);
 }
@@ -188,8 +181,7 @@ kernel void beamPrepass(texture2d<float, access::write> beamDepth [[texture(0)]]
                 continue;
             }
         }
-        // Space Warp Tile (discontinuous across seams) is excluded by `canUseBeamPrepass`, so
-        // `placedDistance` is globally conservative inside the cone here.
+        // `placedDistance` is globally conservative inside the cone here (Mirror repeat is 1-Lipschitz).
         const float d = placedDistance(p, fractal);
         if (d <= guardRadius + minMargin) break;
         const float safeStep = (d - guardRadius) * invStepDenom;
@@ -239,16 +231,11 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
     }
 
     float3 colour;
-    float glow = 0.0;
     if (frame.debugView == DebugViewDistance) {
         colour = distanceView(ray, camera, fractal, pixelAngle);
     } else {
-        // Glow in the shaded picture only, in world units, and not through the ground.
-        float glowSize = frame.debugView == DebugViewShaded ? frame.glowSize * placedBoundingRadius(fractal) : 0.0;
-        float glowEnd = glowSize > 0.0 ? groundSeen(ray.origin, ray.direction, lighting.ground) : 0.0;
         float tMin = frame.beamBlockSize > 0 ? beamDepth.read(pixel / frame.beamBlockSize).x : 0.0;
-        March marched = march(ray, fractal, pixelAngle, 0.0, maxSteps, glowSize, glowEnd, 1e30, tMin);
-        glow = marched.glow;
+        March marched = march(ray, fractal, pixelAngle, 0.0, maxSteps, 1e30, tMin);
         switch (frame.debugView) {
             case DebugViewNormals: colour = normalsView(ray, marched, fractal, lighting.ground, pixelAngle); break;
             case DebugViewSteps:   colour = stepsView(marched); break;
@@ -269,9 +256,8 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
         }
     }
     if (frame.adaptiveBlockSize > 0u) {
-        accumulateAdaptive(accumulation, adaptiveVariance, pixel, colour, glow,
-                           frame.sampleIndex, frame.adaptiveGlowScale);
+        accumulateAdaptive(accumulation, adaptiveVariance, pixel, colour, frame.sampleIndex);
     } else {
-        accumulate(accumulation, pixel, colour, glow, frame.sampleIndex);
+        accumulate(accumulation, pixel, colour, frame.sampleIndex);
     }
 }

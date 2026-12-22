@@ -3,8 +3,8 @@ import Testing
 @testable import Foldscape
 
 /// Collapsed section status pills (`InspectorStatus`) and disclosure helpers (`InspectorDisclosure`,
-/// `Inspector.cameraCoordinatesSummary`): resting defaults stay quiet, active or modified sections
-/// show concise labels, and `Post` never reacts to `Glow` alone.
+/// `Inspector.cameraCoordinatesSummary`): resting defaults stay quiet and active or modified
+/// sections show concise labels.
 @Suite(.tags(.model))
 struct InspectorStatusTests {
     @Test func defaultSceneSectionsHaveNoCollapsedStatus() {
@@ -28,7 +28,6 @@ struct InspectorStatusTests {
         #expect(InspectorStatus.camera(scene.camera) == nil)
         #expect(InspectorStatus.lens(scene.lens) == nil)
         #expect(InspectorStatus.post(scene.post) == nil)
-        #expect(InspectorStatus.glow(scene.post.glow) == nil)
     }
 
     @Test func activeAndModifiedSectionsReportStatus() throws {
@@ -76,8 +75,8 @@ struct InspectorStatusTests {
         #expect(InspectorStatus.postTransform(scene.fractal) == "Modified")
         #expect(InspectorStatus.placement(scene.placement) == "Modified")
 
-        scene.material.gradientAmount = 0
-        #expect(InspectorStatus.colour(scene.material) == "Planes")
+        scene.material.gradientSource = .crease
+        #expect(InspectorStatus.colour(scene.material) == "Creases")
 
         // Glitter smoothing alone on Chalk reports "Modified" (never "Chalk"), and Brushed Steel
         // matches before Brushed Metal.
@@ -114,10 +113,7 @@ struct InspectorStatusTests {
         scene.lens.aperture = 0.01
         #expect(InspectorStatus.lens(scene.lens) == "1%")
 
-        // Glow alone must not mark Post as modified; near-zero exposure has no stray sign.
-        scene.post.glow.isShown = true
-        #expect(InspectorStatus.glow(scene.post.glow) != nil)
-        #expect(InspectorStatus.post(scene.post) == nil)
+        // Near-zero exposure has no stray sign.
         scene.post.exposure = -0.02
         #expect(InspectorStatus.post(scene.post) == "0 EV")
         scene.post.exposure = 1.5

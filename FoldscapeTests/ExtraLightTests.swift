@@ -178,9 +178,9 @@ struct ExtraLightTests {
             camera: OrbitCamera(target: [0, 0, 0], distance: 5, yaw: 0, pitch: 0, fieldOfView: 30),
             fractal: box,
             lighting: Lighting(sunBrightness: 0, skyBrightness: 0, bounces: 1),
-            material: Material(dark: grey, light: grey, top: grey,
-                               planeColours: Array(repeating: grey, count: Material.planeColourCount),
-                               slopeAmount: 0, gradientAmount: 0))
+            material: Material(top: grey,
+                               slopeAmount: 0,
+                               gradientColours: Array(repeating: grey, count: Material.gradientColourCount)))
     }
 
     /// Mean of red, green and blue per pixel, linear, before tone mapping.

@@ -99,9 +99,7 @@ left out and the other keys load; a timeline, mixer or camera slots block that w
 is left out whole, keeping the scene. Either way an alert says what was left out (`Part of “Spiral” couldn't be read.
 2 timeline keys were damaged and left out. …`; the count includes keys with no room before 3600 s), and the window opens as Untitled, so Save asks
 where instead of writing over the file and losing that part for good (`SceneFile.LeftOut`). A file from a newer Foldscape is
-refused with a message naming its version. Older files open but needn't keep their look: a missing
-setting takes today's default. The exception is material, light and post: missing, they take the
-look from before step 13a (`forOlderFiles`), because today's defaults would make those files glare.
+refused with a message naming its version. Any missing setting takes today's default (`init()`).
 
 **Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
 into the app when it is built; yours are `.json` files in the Presets folder. Every built-in preset
@@ -148,9 +146,8 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
 ## Files
 
 - Model: `Foldscape/Model/SceneFile.swift` (reading, writing, versions), `SceneFile+Image.swift`
-  (the scene inside a picture), `PresetLibrary.swift`, `Autosave.swift`, the `forOlderFiles` values
-  in `Material.swift`, `Lighting.swift` and `Post.swift`, each model struct's `init(from:)` and
-  `clamped()`.
+  (the scene inside a picture), `PresetLibrary.swift`, `Autosave.swift`, each model struct's
+  `init(from:)` and `clamped()`.
 - Interface: `Foldscape/UI/AppState+Files.swift` (new, open, save, "Save changes?", Open Recent),
   `AppState.swift` (`load`, undo, `reloadPresets`, `reloadUserPresets`), `AppState+Autosave.swift`, `FileMenu.swift`,
   `PresetsMenu.swift`, `PresetFolderWatcher.swift` (debounced `O_EVTONLY` folder watcher on a private serial queue for Finder edits),
@@ -215,14 +212,11 @@ Not verified:
 - **`mixer`, `timeline` and `cameraSlots` sit beside `scene`, not inside it, and an empty one isn't
   written.** `SceneModel` stays one picture, so presets and the scene inside a rendered image are
   plain scenes, and files and presets from before those features read as before (steps 12a, 12d, 56).
-- **Missing material, lighting or post take `forOlderFiles`, not today's defaults (material and
-  lighting also in a mixer's B, which holds no post).** Without it a file from before post existed would open at today's AgX exposure with the newer,
-  paler colours and blow out. Files saved since step 13a hold every field, so they aren't affected.
-  The `forOlderFiles` numbers are a file-format promise: don't retune them with the defaults.
-  Guarded by `SceneFileTests`, `MixerTests` and the two old files in `GalleryTests` (step 13a).
-- **A fractal with planes but no `foldPasses` reads 1 pass, not the default 5.** Files from before
-  symmetries fold once through their own planes; only a file with no planes either takes today's
-  planes and the passes they need. Guarded by `SymmetryTests.foldPassesLoadAndClamp` (step 17b).
+- **Missing fields take today's `init()` defaults (2026-12-22).** Legacy compatibility shims
+  (`forOlderFiles` on `Material`/`Lighting`/`Post`, `Fractal.LegacyKeys.shapeSize`, pre-step-11a
+  `foldPasses` fallback, and pre-step-37a whole-scene timeline conversion) were removed with the
+  owner's approval so model decoding stays simple and uniform. Every saved scene and preset holds
+  today's key names (`sunColour`, `gradientColours`), and unknown or removed keys are ignored on load.
 - **A file with no shape, or half of one, takes today's default for what is missing.** Accepted when
   the default became the dodecahedron: a section that lists planes but leaves out centre or scale
   mixes them with the new defaults. Only hand-made or very old files do that; anything the app

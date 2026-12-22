@@ -127,37 +127,19 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             let lightCount = track.keys.map(\.scene.lighting.lights.count).max() ?? 0
             return (0..<lightCount).flatMap(extraLightParameters(index:))
         case .surface:
-            let hasPerColorFinish = track.keys.contains { $0.scene.material.finishPerColour }
-            return surfaceIndexedParameters(includePerColorFinish: hasPerColorFinish)
+            return surfaceIndexedParameters()
         default:
             return []
         }
     }
 
-    private static func surfaceIndexedParameters(includePerColorFinish: Bool) -> [CurveParameter] {
-        var extras: [CurveParameter] = []
-        if includePerColorFinish {
-            for i in 0..<Material.planeColourCount {
-                if let r = indexedParameter(for: "material.planeFinishes[\(i)].roughness") { extras.append(r) }
-                if let m = indexedParameter(for: "material.planeFinishes[\(i)].metal") { extras.append(m) }
-            }
-            for i in 0..<Material.gradientColourCount {
-                if let r = indexedParameter(for: "material.gradientFinishes[\(i)].roughness") { extras.append(r) }
-                if let m = indexedParameter(for: "material.gradientFinishes[\(i)].metal") { extras.append(m) }
-            }
-        }
-        for i in 0..<Material.planeColourCount {
-            if let e = indexedParameter(for: "material.planeEmissions[\(i)]") { extras.append(e) }
-        }
-        for i in 0..<Material.gradientColourCount {
-            if let e = indexedParameter(for: "material.gradientEmissions[\(i)]") { extras.append(e) }
-        }
-        return extras
+    private static func surfaceIndexedParameters() -> [CurveParameter] {
+        (0..<Material.gradientColourCount).compactMap { indexedParameter(for: "material.gradientEmissions[\($0)]") }
     }
 
     /// All parameters available for selection in the Curve Editor given `timeline` and `live`:
-    /// every standard parameter plus active fold plane offsets, extra lights, and per-color
-    /// finishes/emissions present in the scene or timeline.
+    /// every standard parameter plus active fold plane offsets, extra lights, and gradient
+    /// emissions present in the scene or timeline.
     static func available(in timeline: Timeline, live: SceneModel) -> [CurveParameter] {
         var result = standard
         let planeCount = max(
@@ -167,9 +149,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         for index in 0..<planeCount {
             if let p = planeOffsetParameter(index: index) { result.append(p) }
         }
-        let hasPerColorFinish = live.material.finishPerColour
-            || timeline.track(.surface).keys.contains { $0.scene.material.finishPerColour }
-        result += surfaceIndexedParameters(includePerColorFinish: hasPerColorFinish)
+        result += surfaceIndexedParameters()
         let lightCount = max(
             live.lighting.lights.count,
             timeline.track(.lights).keys.map(\.scene.lighting.lights.count).max() ?? 0
@@ -307,7 +287,6 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         scalar("fractal.shape.size", .shape, "Base shape size", range: BaseShape.sizeRange, \.fractal.shape.size),
         scalar("fractal.shape.thickness", .shape, "Thickness", range: BaseShape.thicknessRange, \.fractal.shape.thickness),
         scalar("fractal.shape.rounding", .shape, "Rounding", range: BaseShape.roundingRange, \.fractal.shape.rounding),
-        scalar("fractal.shape.cutRadius", .shape, "Cut radius", range: BaseShape.cutRadiusRange, \.fractal.shape.cutRadius),
         scalar("fractal.cutout.offset", .shape, "Cutout offset",
                range: Cutout.offsetRange, display: -2...2, \.fractal.cutout.offset),
         scalar("fractal.cutout.azimuth", .shape, "Cutout azimuth", unit: "°", wrapsAngle: true,
@@ -392,10 +371,6 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             range: Fractal.rotationStepRange, display: -45...45, \.fractal.rotationStep)
 
     private static let material: [CurveParameter] = [
-        scalar("material.gradientAmount", .surface, "Coloring", range: Material.amountRange, \.material.gradientAmount),
-        scalar("material.foldAmount", .surface, "Fold color", range: Material.amountRange, \.material.foldAmount),
-        scalar("material.foldDetail", .surface, "Fold detail", range: Material.amountRange, \.material.foldDetail),
-        scalar("material.foldBlend", .surface, "Plane blend", range: Material.amountRange, \.material.foldBlend),
         whole("material.gradientCount", .surface, "Gradient colors",
               range: Material.gradientCountRange, \.material.gradientCount),
         scalar("material.gradientRepeat", .surface, "Gradient repeat",
@@ -411,10 +386,6 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                range: Material.slopeAngleRange, \.material.slopeAngle),
         scalar("material.roughness", .surface, "Roughness", range: Material.amountRange, \.material.roughness),
         scalar("material.metal", .surface, "Metal", range: Material.amountRange, \.material.metal),
-        scalar("material.topFinish.roughness", .surface, "Top roughness",
-               range: Material.amountRange, \.material.topFinish.roughness),
-        scalar("material.topFinish.metal", .surface, "Top metal",
-               range: Material.amountRange, \.material.topFinish.metal),
         scalar("material.glitterSmoothing", .surface, "Glitter smoothing",
                range: Material.amountRange, \.material.glitterSmoothing),
         scalar("material.coat", .surface, "Coat", range: Material.amountRange, \.material.coat),
@@ -526,12 +497,6 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
       + gradeParameters("red", " red", \.post.grade.red.lift, \.post.grade.red.gamma, \.post.grade.red.gain)
       + gradeParameters("green", " green", \.post.grade.green.lift, \.post.grade.green.gamma, \.post.grade.green.gain)
       + gradeParameters("blue", " blue", \.post.grade.blue.lift, \.post.grade.blue.gamma, \.post.grade.blue.gain)
-      + [
-        scalar("post.glow.strength", .post, "Glow strength",
-               range: Glow.strengthRange, display: 0...1, \.post.glow.strength),
-        scalar("post.glow.size", .post, "Glow size", unit: "%", isPercent: true, isLogarithmic: true,
-               range: Glow.sizeRange, \.post.glow.size),
-    ]
 
     private static func gradeParameters(
         _ name: String,
@@ -634,61 +599,6 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             return planeOffsetParameter(index: index)
         case ("lights", _):
             return extraLightParameters(index: index).first { $0.id == id }
-        case ("material.planeFinishes", ".roughness") where (0..<Material.planeColourCount).contains(index):
-            return CurveParameter(
-                id: id, track: .surface, label: "Plane \(index + 1) roughness", unit: "",
-                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
-                valueRange: Material.amountRange, defaultDisplayRange: Material.amountRange,
-                get: { $0.material.planeFinishes.indices.contains(index) ? $0.material.planeFinishes[index].roughness : Finish.matte.roughness },
-                set: {
-                    guard $1.isFinite, $0.material.planeFinishes.indices.contains(index) else { return }
-                    $0.material.planeFinishes[index].roughness = $1.clamped(to: Material.amountRange)
-                }
-            )
-        case ("material.planeFinishes", ".metal") where (0..<Material.planeColourCount).contains(index):
-            return CurveParameter(
-                id: id, track: .surface, label: "Plane \(index + 1) metal", unit: "",
-                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
-                valueRange: Material.amountRange, defaultDisplayRange: Material.amountRange,
-                get: { $0.material.planeFinishes.indices.contains(index) ? $0.material.planeFinishes[index].metal : Finish.matte.metal },
-                set: {
-                    guard $1.isFinite, $0.material.planeFinishes.indices.contains(index) else { return }
-                    $0.material.planeFinishes[index].metal = $1.clamped(to: Material.amountRange)
-                }
-            )
-        case ("material.gradientFinishes", ".roughness") where (0..<Material.gradientColourCount).contains(index):
-            return CurveParameter(
-                id: id, track: .surface, label: "Gradient color \(index + 1) roughness", unit: "",
-                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
-                valueRange: Material.amountRange, defaultDisplayRange: Material.amountRange,
-                get: { $0.material.gradientFinishes.indices.contains(index) ? $0.material.gradientFinishes[index].roughness : Finish.matte.roughness },
-                set: {
-                    guard $1.isFinite, $0.material.gradientFinishes.indices.contains(index) else { return }
-                    $0.material.gradientFinishes[index].roughness = $1.clamped(to: Material.amountRange)
-                }
-            )
-        case ("material.gradientFinishes", ".metal") where (0..<Material.gradientColourCount).contains(index):
-            return CurveParameter(
-                id: id, track: .surface, label: "Gradient color \(index + 1) metal", unit: "",
-                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
-                valueRange: Material.amountRange, defaultDisplayRange: Material.amountRange,
-                get: { $0.material.gradientFinishes.indices.contains(index) ? $0.material.gradientFinishes[index].metal : Finish.matte.metal },
-                set: {
-                    guard $1.isFinite, $0.material.gradientFinishes.indices.contains(index) else { return }
-                    $0.material.gradientFinishes[index].metal = $1.clamped(to: Material.amountRange)
-                }
-            )
-        case ("material.planeEmissions", "") where (0..<Material.planeColourCount).contains(index):
-            return CurveParameter(
-                id: id, track: .surface, label: "Plane \(index + 1) emission", unit: "",
-                isPercent: false, isLogarithmic: false, isWholeNumber: false, wrapsAngle: false,
-                valueRange: Material.emissionRange, defaultDisplayRange: 0...12,
-                get: { $0.material.planeEmissions.indices.contains(index) ? $0.material.planeEmissions[index] : 0 },
-                set: {
-                    guard $1.isFinite, $0.material.planeEmissions.indices.contains(index) else { return }
-                    $0.material.planeEmissions[index] = $1.clamped(to: Material.emissionRange)
-                }
-            )
         case ("material.gradientEmissions", "") where (0..<Material.gradientColourCount).contains(index):
             return CurveParameter(
                 id: id, track: .surface, label: "Gradient color \(index + 1) emission", unit: "",

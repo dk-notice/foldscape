@@ -97,7 +97,6 @@ extension SpaceWarpRepeatMode {
         switch mode {
         case .off: self = .off
         case .mirror: self = .mirror
-        case .tile: self = .tile
         }
     }
 }
@@ -140,7 +139,7 @@ nonisolated extension Fractal {
     /// (a function constant: left in for every shape, they made the default scene 25% slower).
     var usesExtendedStack: Bool {
         foldsTwice || rotationStep != .zero
-            || shape.kind != .box || shape.rounding != 0 || shape.cutRadius != 0
+            || shape.kind != .box || shape.rounding != 0
             || shapeMorph != nil
     }
 

@@ -253,11 +253,6 @@ nonisolated enum Mutation {
         for i in 0..<m.gradientColours.count {
             m.gradientColours[i] = shiftColour(m.gradientColours[i], rng: &rng)
         }
-        for i in 0..<m.planeColours.count {
-            m.planeColours[i] = shiftColour(m.planeColours[i], rng: &rng)
-        }
-        m.dark = shiftColour(m.dark, rng: &rng)
-        m.light = shiftColour(m.light, rng: &rng)
         m.top = shiftColour(m.top, rng: &rng)
 
         // Gradient offset & repeat.
@@ -266,10 +261,6 @@ nonisolated enum Mutation {
         if m.gradientOffset < 0 { m.gradientOffset += 1 }
         m.gradientRepeat = clampNudge(m.gradientRepeat * exp(rng.signed() * 0.45 * k),
                                       from: m.gradientRepeat, band: 0.25...6)
-
-        // Planes detail & soft blending.
-        m.foldDetail = (m.foldDetail + rng.signed() * 0.22 * k).clamped(to: Material.amountRange)
-        m.foldBlend = (m.foldBlend + rng.signed() * 0.22 * k).clamped(to: Material.amountRange)
 
         // Finish nudges (keep matte scenes mostly matte on Gentle, open up more on Medium/Wild).
         m.roughness = clampNudge(m.roughness + rng.signed() * 0.22 * k, from: m.roughness, band: 0.08...1.0)
@@ -298,7 +289,6 @@ nonisolated enum Mutation {
                 emission > 0 ? clampNudge(emission * factor, from: emission, band: 0.2...24) : 0
             }
             m.gradientEmissions = m.gradientEmissions.map(scaled)
-            m.planeEmissions = m.planeEmissions.map(scaled)
             if m.emissionDriver.isEnabled {
                 m.emissionDriver.low = scaled(m.emissionDriver.low)
                 m.emissionDriver.high = scaled(m.emissionDriver.high)
@@ -306,7 +296,7 @@ nonisolated enum Mutation {
         }
 
         // Wild surface mutations may also explore another structural gradient driver.
-        if strength == .wild && m.gradientAmount > 0.5 && rng.unit() < 0.45 {
+        if strength == .wild && rng.unit() < 0.45 {
             let sources = Material.GradientSource.allCases
             m.gradientSource = sources[rng.int(in: 0..<sources.count)]
             m.gradientSourceMorph = nil

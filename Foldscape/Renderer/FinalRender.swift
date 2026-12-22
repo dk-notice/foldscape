@@ -238,7 +238,6 @@ final class FinalRender {
         var sample = 0
         var tileCursor = 0
         let exposureScale = Float(scene.post.exposureScale)
-        let glowLightScale = Float(scene.post.glow.peakLight)
 
         while sample < targetSamples && !activeTiles.isEmpty {
             try Task.checkCancellation()
@@ -311,7 +310,6 @@ final class FinalRender {
                     totalTiles: tiles.count,
                     exposureScale: exposureScale,
                     noiseThreshold: adaptiveNoiseThreshold,
-                    glowLightScale: glowLightScale,
                     on: commandBuffer
                 )
             }

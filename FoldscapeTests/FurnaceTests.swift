@@ -23,8 +23,7 @@ struct FurnaceTests {
     /// The reference shape's bare box, half-side 1.
     static let box: Fractal = { var box = Fractal.reference; box.iterations = 0; return box }()
 
-    /// Sun off, sky 1 in every direction, the most bounces, surface reflectance `albedo` (fold
-    /// colours; the gradient off, so `greyGradientReflectsHalf` can turn it on alone).
+    /// Sun off, sky 1 in every direction, the most bounces, uniform surface reflectance `albedo`.
     static func furnace(_ fractal: Fractal, albedo: Double = 1) -> SceneModel {
         let white = SIMD3<Double>(repeating: 1)
         let surface = SIMD3<Double>(repeating: albedo)
@@ -33,9 +32,8 @@ struct FurnaceTests {
             fractal: fractal,
             lighting: Lighting(sunBrightness: 0, skyBrightness: 1, skyHorizon: white, skyZenith: white,
                                bounces: Lighting.bounceRange.upperBound),
-            material: Material(dark: surface, light: surface, top: surface,
-                               planeColours: Array(repeating: surface, count: Material.planeColourCount),
-                               gradientAmount: 0))
+            material: Material(top: surface,
+                               gradientColours: Array(repeating: surface, count: Material.gradientColourCount)))
     }
 
     /// The average brightness (mean of red, green, blue) of every pixel.
@@ -81,11 +79,10 @@ struct FurnaceTests {
                 "\(doubleBounced.count) pixels below 0.5: \(doubleBounced.sorted().prefix(10))")
     }
 
-    /// The gradient path gives exactly its colour: grey 0.5 gradient colours on a box whose fold
-    /// colours are white still reflect half (Oklab there and back loses nothing that shows).
+    /// The gradient path gives exactly its colour: grey 0.5 gradient colours on a box reflect half
+    /// (Oklab there and back loses nothing that shows).
     @Test func greyGradientReflectsHalf() throws {
         var scene = Self.furnace(Self.box)
-        scene.material.gradientAmount = 1
         scene.material.gradientColours = Array(repeating: [0.5, 0.5, 0.5], count: Material.gradientColourCount)
         scene.material.slopeAmount = 0
         let values = Self.averages(scene)

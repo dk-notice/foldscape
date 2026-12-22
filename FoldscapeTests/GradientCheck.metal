@@ -11,8 +11,7 @@ kernel void gradientCheck(constant MaterialUniforms& material [[buffer(0)]],
                           device float4* colours [[buffer(2)]],
                           uint index [[thread_position_in_grid]])
 {
-    float2 finish = 0.0;
     float3 emission = 0.0;
     const float driver = points[index];
-    colours[index] = float4(gradientBlend(driver, driver, material, finish, emission), 0.0);
+    colours[index] = float4(gradientBlend(driver, driver, material, emission), 0.0);
 }

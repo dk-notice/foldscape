@@ -139,8 +139,6 @@
         "startIteration" : 3
       },
       "shape" : {
-        "cutAxis" : "y",
-        "cutRadius" : 0,
         "kind" : "box",
         "rounding" : 0,
         "size" : 1,
@@ -295,11 +293,6 @@
         "metal" : 0,
         "roughness" : 0.15
       },
-      "dark" : [
-        0.3,
-        0.3,
-        0.32
-      ],
       "emissionDriver" : {
         "high" : 3,
         "low" : 0,
@@ -312,12 +305,7 @@
         0.47699978456654196,
         0.0835351274258047
       ],
-      "finishPerColour" : false,
-      "foldAmount" : 0.7,
-      "foldBlend" : 0,
-      "foldDetail" : 0,
       "glitterSmoothing" : 0,
-      "gradientAmount" : 1,
       "gradientClamp" : false,
       "gradientColours" : [
         [
@@ -354,38 +342,11 @@
         0,
         0
       ],
-      "gradientFinishes" : [
-        {
-          "metal" : 0,
-          "roughness" : 1
-        },
-        {
-          "metal" : 0,
-          "roughness" : 1
-        },
-        {
-          "metal" : 0,
-          "roughness" : 1
-        },
-        {
-          "metal" : 0,
-          "roughness" : 1
-        },
-        {
-          "metal" : 0,
-          "roughness" : 1
-        }
-      ],
       "gradientMax" : 1,
       "gradientMin" : 0,
       "gradientOffset" : 0,
       "gradientRepeat" : 0.84,
       "gradientSource" : "cavity",
-      "light" : [
-        0.8,
-        0.78,
-        0.74
-      ],
       "metal" : 0,
       "metalDriver" : {
         "high" : 1,
@@ -394,82 +355,6 @@
         "rangeMin" : 0,
         "source" : "off"
       },
-      "planeColours" : [
-        [
-          0.3,
-          0.36,
-          0.45
-        ],
-        [
-          0.82,
-          0.78,
-          0.68
-        ],
-        [
-          0.8,
-          0.62,
-          0.25
-        ],
-        [
-          0.92,
-          0.92,
-          0.9
-        ],
-        [
-          0.22,
-          0.28,
-          0.5
-        ],
-        [
-          0.75,
-          0.55,
-          0.38
-        ],
-        [
-          0.3,
-          0.55,
-          0.5
-        ]
-      ],
-      "planeEmissions" : [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "planeFinishes" : [
-        {
-          "metal" : 0,
-          "roughness" : 1
-        },
-        {
-          "metal" : 0,
-          "roughness" : 1
-        },
-        {
-          "metal" : 0,
-          "roughness" : 1
-        },
-        {
-          "metal" : 0,
-          "roughness" : 1
-        },
-        {
-          "metal" : 0,
-          "roughness" : 1
-        },
-        {
-          "metal" : 0,
-          "roughness" : 1
-        },
-        {
-          "metal" : 0,
-          "roughness" : 1
-        }
-      ],
       "roughness" : 0.95,
       "roughnessDriver" : {
         "high" : 0.15,
@@ -484,11 +369,7 @@
         0.92,
         0.9,
         0.85
-      ],
-      "topFinish" : {
-        "metal" : 0,
-        "roughness" : 1
-      }
+      ]
     },
     "placement" : {
       "position" : [
@@ -506,16 +387,6 @@
     "post" : {
       "chromaticAberration" : 0,
       "exposure" : 1,
-      "glow" : {
-        "colour" : [
-          1,
-          0.62,
-          0.32
-        ],
-        "isShown" : false,
-        "size" : 0.02,
-        "strength" : 0.15
-      },
       "grade" : {
         "all" : {
           "gain" : 1,

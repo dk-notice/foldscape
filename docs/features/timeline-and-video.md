@@ -354,7 +354,7 @@ lighter than the PNGs.
   (typed numeric parameter catalog, log/angle plotting, animated-parameter discovery),
   `Timeline+Curves.swift` (curve sampling, direct key/handle updates, `Smooth Tangents`, `Init Keys [0,1]`),
   `Track.swift` (one track's keys and blend, full turns and how they split), `TrackSetting.swift` (which settings each track
-  holds), `Timeline+OldFiles.swift` (converting whole-scene keys), `Playback.swift`
+  holds), `Playback.swift`
   (the playing clock),
   `CameraPath.swift` (the smooth path), `Rotation.swift` (angles and rotations; `upTurn`), `Blend.swift`, `VideoRenderSettings.swift` (choices, frames,
   drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
@@ -377,7 +377,7 @@ lighter than the PNGs.
   `TimelineActionsTests` (Quick Loops, Close Loop, Duplicate Key, Stretch Keys to Length, Auto-Key OFF preview/commit/discard, Custom Camera playback override, Go to End),
   `CurveEditorTests` (cubic Bézier solver, legacy easing bit-identity, handle JSON omission/round-trip/clamping, `Smooth Tangents`, `Init Keys [0,1]`, `CurveParameter` catalog/unrolling, `AppState` 2D drag/handles/undo/Camera key persistence, and `--control` curve commands),
   `SceneDocumentTests` (where an edit goes), `TimelineUndoTests` (undo, selection, opening a file),
-  `TrackTests` (the tracks, and old clips converting), `LaneTests`, `FullTurnsTests`,
+  `TrackTests` (the tracks), `LaneTests`, `FullTurnsTests`,
   `RulerZoomTests`, `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
   `InspectorMarkTests` (what the inspector marks), `SectionKeysTests` (◀ ◆ ▶ on a tab),
   `InspectorCheckboxTests` (typing finishes before a cursor move), `TypingHandoffTests` (a key drag started while typing waits for the typed value), `VideoRenderTests` (frames, resume,

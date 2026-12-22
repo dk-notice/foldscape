@@ -80,6 +80,14 @@ struct FileMenu: Commands {
         }
     }
 
+    /// Ends any typing for Quit, which has to come round again on the next turn when there was some.
+    /// False when nothing was being typed, or a box wouldn't let go (asking again wouldn't help).
+    static func endsTypingUnderWay() -> Bool {
+        guard isTyping else { return false }
+        endTyping()
+        return !isTyping
+    }
+
     static func showError(_ message: String, _ error: Error) {
         let alert = NSAlert()
         alert.messageText = message

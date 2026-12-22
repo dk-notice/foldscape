@@ -398,7 +398,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // SwiftUI's next update: end the typing, then quit again on the next turn, so the
         // question below sees the typed value.
         // (Only if the box let go, or this would go round forever.)
-        if let window = NSApp.keyWindow, window.firstResponder is NSTextView, window.makeFirstResponder(nil) {
+        if FileMenu.endsTypingUnderWay() {
             DispatchQueue.main.async { NSApp.terminate(nil) }
             return .terminateCancel
         }

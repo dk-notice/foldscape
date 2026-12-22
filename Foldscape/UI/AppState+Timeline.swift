@@ -16,7 +16,8 @@ extension AppState {
     // MARK: Quick Loops, Close Loop, Duplicate & Stretch (step 57a)
 
     func canApplyQuickLoop(_ loop: Timeline.QuickLoop) -> Bool {
-        !isPlaying && document.canApplyQuickLoop(loop)
+        // Only the mixer decides it. Not `document`: a menu asks (`AppState.keysOnly`).
+        !isPlaying && SceneDocument(mixer: mixer).canApplyQuickLoop(loop)
     }
 
     /// Applies a 1-click Quick Loop (`Turntable 360°`, `4D Unfold 0°→360°`, `Color Flow 0→1`,

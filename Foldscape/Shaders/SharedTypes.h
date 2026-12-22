@@ -433,6 +433,7 @@ typedef struct {
     float rangeMax;         // driver value mapped to `high` (`rangeMax < rangeMin` inverts)
     float low;              // output value at `rangeMin`
     float high;             // output value at `rangeMax`
+    float amount;           // 0…1: how far the driven value replaces the point's own (below 1 only mid-blend)
 } MaterialDriverUniforms;
 
 // The surface (Model/Material): colours are reflectance, 0…1 per channel.

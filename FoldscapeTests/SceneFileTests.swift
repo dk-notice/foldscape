@@ -306,6 +306,20 @@ struct SceneFileTests {
         #expect(scene.clamped().fractal.planes[1].colourSlot == Material.planeColourCount - 1)
     }
 
+    /// A driver that names only its source gets its own channel's Low and High, not 0 and 1: a
+    /// Roughness driver would otherwise come out upside down and a glow at a third of its strength.
+    @Test func aDriverMissingItsValuesTakesItsChannelsDefaults() throws {
+        let sourceOnly = #"{"source":"curvature"}"#
+        let json = #"{"roughnessDriver":\#(sourceOnly),"metalDriver":\#(sourceOnly),"coatDriver":\#(sourceOnly),"emissionDriver":\#(sourceOnly)}"#
+        let material = try JSONDecoder().decode(Material.self, from: Data(json.utf8))
+        for (driver, standard) in [(material.roughnessDriver, MaterialDriver.defaultRoughness), (material.metalDriver, .defaultMetal),
+                                   (material.coatDriver, .defaultCoat), (material.emissionDriver, .defaultEmission)] {
+            var expected = standard
+            expected.source = .curvature
+            #expect(driver == expected)
+        }
+    }
+
     @Test func defaultSceneIsAlreadyClamped() {
         #expect(SceneModel().clamped() == SceneModel())
     }

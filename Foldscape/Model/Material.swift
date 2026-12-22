@@ -245,10 +245,14 @@ nonisolated extension Material {
         planeEmissions = try c.decodeIfPresent([Double].self, forKey: .planeEmissions) ?? d.planeEmissions
         gradientEmissions = try c.decodeIfPresent([Double].self, forKey: .gradientEmissions) ?? d.gradientEmissions
         cutFace = try c.decodeIfPresent(CutFace.self, forKey: .cutFace) ?? d.cutFace
-        roughnessDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .roughnessDriver) ?? d.roughnessDriver
-        metalDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .metalDriver) ?? d.metalDriver
-        coatDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .coatDriver) ?? d.coatDriver
-        emissionDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .emissionDriver) ?? d.emissionDriver
+        func driver(_ key: CodingKeys, _ defaults: MaterialDriver) throws -> MaterialDriver {
+            guard c.contains(key), try !c.decodeNil(forKey: key) else { return defaults }
+            return try MaterialDriver(from: c.superDecoder(forKey: key), defaults: defaults)
+        }
+        roughnessDriver = try driver(.roughnessDriver, d.roughnessDriver)
+        metalDriver = try driver(.metalDriver, d.metalDriver)
+        coatDriver = try driver(.coatDriver, d.coatDriver)
+        emissionDriver = try driver(.emissionDriver, d.emissionDriver)
         emissionDriverColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .emissionDriverColour) ?? d.emissionDriverColour
     }
 
@@ -386,7 +390,7 @@ nonisolated extension Material {
             && material.planeEmissions.contains { $0 > 0 }
         let gradientEmits = material.gradientAmount > 0
             && material.gradientEmissions.prefix(material.gradientCount).contains { $0 > 0 }
-        let driverEmits = material.emissionDriver.isEnabled
+        let driverEmits = material.emissionDriver.isEnabled && material.emissionDriver.amount > 0
             && (material.emissionDriver.low > 0 || material.emissionDriver.high > 0)
         return planesEmit || gradientEmits || material.cutFace.hasEmission || driverEmits
     }

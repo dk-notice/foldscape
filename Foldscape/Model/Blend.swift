@@ -598,14 +598,19 @@ nonisolated extension Material {
         }
         mix.cutFace = CutFace.blend(a.cutFace, b.cutFace, t)
         mix.roughnessDriver = MaterialDriver.blend(a.roughnessDriver, b.roughnessDriver, t,
-                                                   fallbackA: a.roughness, fallbackB: b.roughness)
+                                                   offA: a.roughness, offB: b.roughness,
+                                                   perColourA: a.finishPerColour, perColourB: b.finishPerColour)
         mix.metalDriver = MaterialDriver.blend(a.metalDriver, b.metalDriver, t,
-                                               fallbackA: a.metal, fallbackB: b.metal)
+                                               offA: a.metal, offB: b.metal,
+                                               perColourA: a.finishPerColour, perColourB: b.finishPerColour)
         mix.coatDriver = MaterialDriver.blend(a.coatDriver, b.coatDriver, t,
-                                              fallbackA: a.coat, fallbackB: b.coat)
+                                              offA: a.coat, offB: b.coat)
         mix.emissionDriver = MaterialDriver.blend(a.emissionDriver, b.emissionDriver, t,
-                                                  fallbackA: 0, fallbackB: 0)
-        mix.emissionDriverColour = Blend.vector(a.emissionDriverColour, b.emissionDriverColour, t)
+                                                  offA: 0, offB: 0)
+        // Driven at one end only, the glow keeps that end's color, as fog and glow do.
+        mix.emissionDriverColour = Blend.activeSide(a.emissionDriverColour, b.emissionDriverColour, t,
+                                                    aOn: a.emissionDriver.isEnabled, bOn: b.emissionDriver.isEnabled,
+                                                    with: Blend.vector)
         return mix
     }
 
@@ -672,20 +677,24 @@ nonisolated extension CutFace {
 }
 
 nonisolated extension MaterialDriver {
-    /// Blending a driven channel with an off channel keeps the active source/window and smoothly
-    /// interpolates `low` and `high` toward the off end's uniform fallback value so there is no pop.
-    static func blend(_ a: MaterialDriver, _ b: MaterialDriver, _ t: Double,
-                      fallbackA: Double, fallbackB: Double) -> MaterialDriver {
+    /// Driven at one end only: that end's source and window are kept, and the driver comes in from
+    /// what the other end shows, so there is no pop. Where that is one value for the whole surface
+    /// (`offA`, `offB`), `low` and `high` start from it. Where each color has its own
+    /// (`perColourA`, `perColourB`), no one value stands in, and `amount` fades the driver over them.
+    /// Driven at both ends by different sources: the source switches at the halfway point.
+    static func blend(_ a: MaterialDriver, _ b: MaterialDriver, _ t: Double, offA: Double, offB: Double,
+                      perColourA: Bool = false, perColourB: Bool = false) -> MaterialDriver {
         if t <= 0 { return a }
         if t >= 1 { return b }
         if a.isEnabled != b.isEnabled {
-            var mix = a.isEnabled ? a : b
-            let aLow = a.isEnabled ? a.low : fallbackA
-            let aHigh = a.isEnabled ? a.high : fallbackA
-            let bLow = b.isEnabled ? b.low : fallbackB
-            let bHigh = b.isEnabled ? b.high : fallbackB
-            mix.low = Blend.value(aLow, bLow, t)
-            mix.high = Blend.value(aHigh, bHigh, t)
+            let (driven, off, offIsPerColour, share) = a.isEnabled ? (a, offB, perColourB, 1 - t) : (b, offA, perColourA, t)
+            var mix = driven
+            if offIsPerColour {
+                mix.amount = driven.amount * share
+            } else {
+                mix.low = Blend.value(off, driven.low, share)
+                mix.high = Blend.value(off, driven.high, share)
+            }
             return mix
         }
         var mix = a
@@ -694,6 +703,7 @@ nonisolated extension MaterialDriver {
         mix.rangeMax = Blend.value(a.rangeMax, b.rangeMax, t)
         mix.low = Blend.value(a.low, b.low, t)
         mix.high = Blend.value(a.high, b.high, t)
+        mix.amount = Blend.value(a.amount, b.amount, t)
         return mix
     }
 }

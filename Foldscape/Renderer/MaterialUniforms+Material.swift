@@ -106,6 +106,7 @@ extension MaterialDriverUniforms {
         rangeMax = Float(driver.rangeMax)
         low = Float(driver.low)
         high = Float(driver.high)
+        amount = Float(driver.amount)
     }
 }
 

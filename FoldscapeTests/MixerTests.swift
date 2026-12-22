@@ -222,6 +222,35 @@ struct MixerTests {
         #expect(BaseShape.blend(a.shape, b.shape, 0) == a.shape)
     }
 
+    /// Swap A and B keeps the mixed scene (`EverySettingTests.swappingTheEndsKeepsTheMixedScene`)
+    /// also in the values that show nowhere just then, which that test's two scenes don't reach:
+    /// a fog, ground or glow hidden at both ends, and the cut axis of two shapes without a cut.
+    /// They used to stay A's, so Swap, then Show fog, gave a different fog than before the Swap.
+    @Test(.tags(.model)) func swapKeepsTheStoredValuesOfPartsHiddenAtBothEnds() {
+        var fogA = Fog(), fogB = Fog()
+        fogA.hug = 0; fogB.hug = 2
+        let fog = Fog.blend(fogA, fogB, 0.25), fogSwapped = Fog.blend(fogB, fogA, 0.75)
+        #expect(fog.isShown == false && abs(fog.hug - 0.5) < 1e-12 && abs(fogSwapped.hug - 0.5) < 1e-12)
+
+        var groundA = Ground(), groundB = Ground()
+        groundA.isShown = false; groundB.isShown = false
+        groundA.height = -1; groundB.height = 1
+        let ground = Ground.blend(groundA, groundB, 0.25), groundSwapped = Ground.blend(groundB, groundA, 0.75)
+        #expect(ground.isShown == false && abs(ground.height + 0.5) < 1e-12 && abs(groundSwapped.height + 0.5) < 1e-12)
+
+        var glowA = Glow(), glowB = Glow()
+        glowA.isShown = false; glowB.isShown = false
+        glowA.strength = 0; glowB.strength = 1
+        let glow = Glow.blend(glowA, glowB, 0.25), glowSwapped = Glow.blend(glowB, glowA, 0.75)
+        #expect(glow.isShown == false && abs(glow.strength - 0.25) < 1e-12 && abs(glowSwapped.strength - 0.25) < 1e-12)
+
+        var shapeA = BaseShape(), shapeB = BaseShape()
+        shapeA.cutAxis = .y; shapeB.cutAxis = .x
+        #expect(BaseShape.blend(shapeA, shapeB, 0.25).cutAxis == BaseShape.blend(shapeB, shapeA, 0.75).cutAxis)
+        #expect(BaseShape.blend(shapeA, shapeB, 0.75).cutAxis == BaseShape.blend(shapeB, shapeA, 0.25).cutAxis)
+        #expect(BaseShape.blend(shapeA, shapeB, 0) == shapeA && BaseShape.blend(shapeA, shapeB, 1) == shapeB)
+    }
+
     @Test(.tags(.model)) func differentCutAxesMorph() {
         var a = Fractal.reference, b = Fractal.reference
         a.shape.cutRadius = 0.5; a.shape.cutAxis = .y

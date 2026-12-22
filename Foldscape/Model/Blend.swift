@@ -37,13 +37,15 @@ nonisolated enum Blend {
 
     /// A part that can be off (fog, ground, glow): shown at both ends, `bothShown` blends it. Shown
     /// at one end only, that end's part comes in (or goes) with the blend, its `fade` value (amount
-    /// or strength) scaled towards 0 at the other end, so it never pops. Off at both: A's.
+    /// or strength) scaled towards 0 at the other end, so it never pops. Off at both, it stays off
+    /// and its stored values blend the same way, so Swap A and B keeps them and Keep Mix stores
+    /// the mix.
     static func fading<T>(_ a: T, _ b: T, _ t: Double, isShown: KeyPath<T, Bool>,
                           fade: WritableKeyPath<T, Double>, bothShown: () -> T) -> T {
         if t <= 0 { return a }
         if t >= 1 { return b }
         switch (a[keyPath: isShown], b[keyPath: isShown]) {
-        case (true, true):
+        case (true, true), (false, false):
             return bothShown()
         case (true, false):
             var mix = a
@@ -53,8 +55,6 @@ nonisolated enum Blend {
             var mix = b
             mix[keyPath: fade] *= t
             return mix
-        case (false, false):
-            return a
         }
     }
 
@@ -531,6 +531,9 @@ nonisolated extension BaseShape {
         mix.cutRadius = Blend.value(a.cutRadius, b.cutRadius, t)
         // A cut growing from nothing grows along B's axis; at t = 0 the result is still exactly A.
         if a.cutRadius == 0, b.cutRadius > 0, t > 0 { mix.cutAxis = b.cutAxis }
+        // Neither has a cut: the axis shows nowhere, and takes the nearer end's so Swap A and B
+        // keeps it.
+        if a.cutRadius == 0, b.cutRadius == 0 { mix.cutAxis = Blend.choice(a.cutAxis, b.cutAxis, t) }
         return mix
     }
 }

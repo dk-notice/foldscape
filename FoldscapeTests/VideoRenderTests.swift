@@ -200,6 +200,9 @@ struct VideoRenderTests {
         #expect(video.framesFinished == 2)
         #expect(video.outcome(error: nil) == .stopped(url, framesDone: 2, frames: 4))
         #expect(Self.video(in: url).framesToRender == [2, 3])
+        // Stopped is stopped, whatever files turn up: this run didn't render them.
+        for frame in 2..<4 { try Data("old".utf8).write(to: folder.frameURL(frame)) }
+        #expect(video.outcome(error: nil) != .finished(url, frames: 4))
     }
 
     /// Stop Now (cancel) keeps finished frames, leaves no partial file, and an old partial

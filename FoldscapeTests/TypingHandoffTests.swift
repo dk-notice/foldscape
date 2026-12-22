@@ -2,7 +2,7 @@ import Testing
 @testable import Foldscape
 
 /// A drag that starts while a number box is being typed in waits one turn, so the typed value is
-/// its own undo step (`TypingHandoff`, used by the timeline ruler and the Curve Editor).
+/// its own undo step (`TypingHandoff`, used by the timeline ruler, the Curve Editor and the light ball).
 @Suite(.tags(.model))
 struct TypingHandoffTests {
     @Test func startsAtOnceWhenNothingIsTyped() {

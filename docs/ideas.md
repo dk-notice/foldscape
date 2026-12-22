@@ -295,6 +295,7 @@ again without a new reason. One line each.
 - Replacing the per-frame main-actor hop, `MovieWriter`'s 5 ms polling and its per-frame progress call: a review found all three sound (steps 20, 26).
 - Moving `onSurface()` out of `Marcher.h`: it only calls the distance estimate, so the formula boundary holds (steps 20, 26).
 - Crossfading a material driver's source between two blended ends: two source evaluations a hit; it switches at 50 % (`features/mixer.md`; review 2026-12-21, owner not yet asked).
+- One shared `warpPoint()` for the Space Warp chain of the distance and the colors: the two differ, and merging could change a float's last bit (`ColourSourcesTests` holds them in step; recommended, owner OK'd, 2026-12-22).
 - Separate sphere-fold radii for main and detail iterations: two more uniforms read every iteration; the shared radii blend (`features/mixer.md`; review 2026-12-21, owner not yet asked).
 
 ## Not wanted

@@ -6,4 +6,9 @@ comment. They are done together in a `/light-step` session. An entry says what w
 commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.md).
 <!-- template:end intro -->
 
-- **`DistanceEstimate.h` readability & 4D split-crease parity** (Batch B focused review, 2026-12-20; `Foldscape/Shaders/DistanceEstimate.h`): extract `evaluateDistance(p, fractal)` and `warpPoint(p, fractal)` helpers to remove the 3× repeated `hasSlice4D` dispatch and duplicated warp chain between `distanceEstimate()` and `colourSources()`, clarify `hasSchedule` comments/naming (it also gates `midFoldSplit` and `midFoldRotation`), and align `iterate4D()`'s `midFoldSplit` crease tracking with `iterate()`.
+- **Three docs pictures are slightly out of date** (seen 2026-12-22, running
+  `scripts/docs-pictures.sh` on unchanged `main`): `feature-placement-placed.jpg` and
+  `preset-tidal-monolith.jpg` differ from the committed ones in about 150 bytes by at most 3
+  levels, `preset-kintsugi-basalt.jpg` across the picture by at most 11. Something merged after
+  they were last made (2026-12-21) changed them; which change wasn't looked for. Run the script,
+  look at the three, and commit them.

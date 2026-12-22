@@ -127,9 +127,9 @@ or lands on the wrong row or key. Quit commits it too, even while another app is
 pickers that change what the number boxes show (the light picker, a press on a light ball's dot,
 the Grade channel, Custom Camera) wait like buttons. Other pickers and the Loop switch don't need
 to, since they leave the cursor where it is (Smooth Camera Path and the View menu's camera commands do wait through
-`FileMenu.afterEditing`). Dragging a key
-sends the number as the drag starts: it lands where it was typed (the cursor moves only with the
-key it is on), but Undo takes it back together with the move.
+`FileMenu.afterEditing`). Dragging a key, or
+pressing the light ball, waits a turn for the number to land (`TypingHandoff`): it lands where it
+was typed and is its own undo step.
 
 **Unsaved = compared, not counted.** The dot shows when the scene (camera included), the mixer, the
 timeline or saved camera slots differ from what was last opened or saved, so undoing back clears it. A preset counts as

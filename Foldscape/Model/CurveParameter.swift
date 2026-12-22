@@ -30,7 +30,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     let defaultDisplayRange: ClosedRange<Double>
     let get: @Sendable (SceneModel) -> Double
     let set: @Sendable (inout SceneModel, Double) -> Void
-    /// For a setting that can be missing from a key (an extra light the key doesn't have): whether
+    /// For a setting that can be missing from a key (an extra light or fold plane the key doesn't have): whether
     /// `scene` has it. A missing key's value isn't real, so the curve shows what playback does there
     /// instead (`valueWhenAbsent`, or the nearest real key's value) and the dot can't be dragged
     /// up or down. Nil for settings every scene has.
@@ -565,7 +565,11 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             set: { scene, value in
                 guard value.isFinite, scene.fractal.planes.indices.contains(index) else { return }
                 scene.fractal.planes[index].offset = value.clamped(to: FoldPlane.offsetRange)
-            }
+            },
+            // No `valueWhenAbsent`: an extra plane never fades from an offset of 0. It starts as
+            // a copy of its nearest plane in the other key (`Fractal.blend`), so the dot holds the
+            // nearest real key's offset, like an extra light's other settings.
+            isPresent: { $0.fractal.planes.indices.contains(index) }
         )
     }
 

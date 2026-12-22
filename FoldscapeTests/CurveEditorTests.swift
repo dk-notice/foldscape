@@ -289,6 +289,33 @@ struct CurveEditorTests {
         #expect(timeline.setKeyValue(5, of: brightness, keyID: absentID) == false)
     }
 
+    /// A key with fewer fold planes than another has no such offset: its dot is marked absent (drawn
+    /// faded, moves in time only) and holds the nearest real key's value, not a made-up 0. Between
+    /// two keys that both lack the plane the curve holds too.
+    @Test func absentFoldPlanePlotsAsFadedAndHeldNotAsZero() throws {
+        var more = SceneModel(), fewer = SceneModel()
+        more.fractal.planes = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0]].map { FoldPlane(normal: $0, offset: 0.4) }
+        fewer.fractal.planes = Array(more.fractal.planes.prefix(3))
+        let offset = try #require(CurveParameter.parameter(id: "fractal.planes[3].offset"))
+
+        var timeline = Timeline(length: 6)
+        timeline.addKey(fewer, at: 0, in: [.shape])
+        timeline.addKey(fewer, at: 2, in: [.shape])
+        timeline.addKey(more, at: 4, in: [.shape])
+        timeline.addKey(more, at: 6, in: [.shape])
+
+        let plot = timeline.curvePlot(for: offset, over: SceneModel())
+        #expect(plot.keys.map(\.isAbsent) == [true, true, false, false])
+        #expect(plot.keys.map(\.value) == [0.4, 0.4, 0.4, 0.4])
+        // Every offset is 0.4, so nothing may pull the curve away from it.
+        #expect(plot.samples.allSatisfy { abs($0.value - 0.4) < 1e-9 })
+        // Smooth Tangents computes its slopes from these values.
+        #expect(timeline.unrolledValues(for: offset, in: timeline.track(.shape)) == [0.4, 0.4, 0.4, 0.4])
+
+        let absentID = timeline.track(.shape).keys[0].id
+        #expect(timeline.setKeyValue(1, of: offset, keyID: absentID) == false)
+    }
+
     @Test func curveParametersMatchSettingNamesAndDiscoverAnimatedTracks() throws {
         // Every standard parameter must match its TrackSetting track and have a SettingName entry.
         for param in CurveParameter.standard {

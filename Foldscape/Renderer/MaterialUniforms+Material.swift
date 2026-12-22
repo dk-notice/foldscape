@@ -74,6 +74,32 @@ extension MaterialUniforms {
         gradientClamp = material.gradientClamp ? 1 : 0
         gradientMin = Float(material.gradientMin)
         gradientMax = Float(material.gradientMax)
+        cutFaceColour = simd_float3(material.cutFace.colour)
+        emissionDriverColour = simd_float3(material.emissionDriverColour)
+        cutFaceEnabled = material.cutFace.isEnabled ? 1 : 0
+        cutFaceAmount = Float(material.cutFace.amount)
+        cutFaceColourAmount = Float(material.cutFace.colourAmount)
+        cutFaceRoughness = Float(material.cutFace.roughness)
+        cutFaceMetal = Float(material.cutFace.metal)
+        cutFaceCoat = Float(material.cutFace.coat)
+        cutFaceEmission = Float(material.cutFace.emission)
+        hasMaterialDrivers = material.hasMaterialDrivers ? 1 : 0
+        roughnessDriver = MaterialDriverUniforms(material.roughnessDriver)
+        metalDriver = MaterialDriverUniforms(material.metalDriver)
+        coatDriver = MaterialDriverUniforms(material.coatDriver)
+        emissionDriver = MaterialDriverUniforms(material.emissionDriver)
+    }
+}
+
+extension MaterialDriverUniforms {
+    nonisolated init(_ driver: MaterialDriver) {
+        self.init()
+        enabled = driver.isEnabled ? 1 : 0
+        source = GradientDriver(driver.source ?? .orbit)
+        rangeMin = Float(driver.rangeMin)
+        rangeMax = Float(driver.rangeMax)
+        low = Float(driver.low)
+        high = Float(driver.high)
     }
 }
 

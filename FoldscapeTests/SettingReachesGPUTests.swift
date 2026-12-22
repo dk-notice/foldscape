@@ -47,6 +47,7 @@ struct SettingReachesGPUTests {
         scene.fractal.warp.repeatMode = .tile
         scene.material.gradientSource = .cavity
         scene.material.gradientSourceMorph = Material.GradientSourceMorph(source: .orbit, amount: 0.4)
+        scene.material.cutFace.isEnabled = false
         return scene
     }()
 

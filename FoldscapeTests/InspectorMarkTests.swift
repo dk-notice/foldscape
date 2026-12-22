@@ -11,7 +11,7 @@ struct InspectorMarkTests {
     /// Saved values with no inspector row: a fade a blend leaves part-way (`SettingName` says so),
     /// and the number of extra lights, whose picker has no row of its own (the Lights heading is
     /// marked instead).
-    static let withoutARow: Set<String> = ["fog.amount", "ground.amount", "lights"]
+    static let withoutARow: Set<String> = ["fog.amount", "ground.amount", "material.cutFace.amount", "lights"]
 
     @Test func everyTagNamesASavedValue() throws {
         let tags = try Self.tags()

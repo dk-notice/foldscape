@@ -89,15 +89,19 @@ nonisolated extension Material {
 
     /// Whether any part of the surface shines or has a coat (Glitter smoothing does something),
     /// counting only the colors in use: the first `planeCount` plane colors in Planes, the
-    /// first `gradientCount` gradient colors in Gradient.
+    /// first `gradientCount` gradient colors in Gradient, active material drivers, and Cut Face.
     func hasShine(planeCount: Int) -> Bool {
         let shines = { (finish: Finish) in finish.roughness < 1 || finish.metal > 0 }
-        if coat > 0 || surfaceFinishShows && shines(surfaceFinish) { return true }
-        guard finishPerColour else { return false }
         let material = clamped()
-        let planes = gradientAmount < 1 ? material.planeFinishes.prefix(planeCount) : []
-        let gradient = gradientAmount > 0 ? material.gradientFinishes.prefix(material.gradientCount) : []
-        return planes.contains(where: shines) || gradient.contains(where: shines) || slopeAmount > 0 && shines(topFinish)
+        if material.coat > 0 || material.cutFace.hasShine { return true }
+        if material.roughnessDriver.isEnabled && (material.roughnessDriver.low < 1 || material.roughnessDriver.high < 1) { return true }
+        if material.metalDriver.isEnabled && (material.metalDriver.low > 0 || material.metalDriver.high > 0) { return true }
+        if material.coatDriver.isEnabled && (material.coatDriver.low > 0 || material.coatDriver.high > 0) { return true }
+        if material.surfaceFinishShows && shines(material.surfaceFinish) { return true }
+        guard material.finishPerColour else { return false }
+        let planes = material.gradientAmount < 1 ? material.planeFinishes.prefix(planeCount) : []
+        let gradient = material.gradientAmount > 0 ? material.gradientFinishes.prefix(material.gradientCount) : []
+        return planes.contains(where: shines) || gradient.contains(where: shines) || material.slopeAmount > 0 && shines(material.topFinish)
     }
 
     /// Whether the whole surface's Roughness and Metal show anywhere: always with per-color
@@ -106,26 +110,40 @@ nonisolated extension Material {
         !finishPerColour || (gradientAmount < 1 && foldAmount < 1)
     }
 
-    // The Surface tab's two sections (step 34a) each reset their own half of the material.
-    // Each half lists its settings, so a new setting left out of both is reset by neither:
-    // `EverySettingTests` catches that, and a setting listed in both.
+    /// Whether Coat roughness has any active coat to affect (whole surface, Coat driver, or Cut Face).
+    var coatRoughnessShows: Bool {
+        coat > 0
+            || (coatDriver.isEnabled && (coatDriver.low > 0 || coatDriver.high > 0))
+            || (cutFace.isEnabled && cutFace.amount > 0 && cutFace.coat > 0)
+    }
 
-    /// This material with the Finish section's settings at their defaults and the colors kept.
+    // The Surface tab's three sections (Color, Finish, Cut Face) each reset their own part of the
+    // material. Each part lists its settings, so a new setting left out of all three is reset by
+    // none: `EverySettingTests` catches that, and a setting listed in more than one.
+
+    /// This material with the Finish section's settings at their defaults and the rest kept.
     func withDefaultFinish() -> Material {
         var material = self
         material.takeFinish(from: Material())
         return material
     }
 
-    /// This material with the Color section's settings at their defaults and the finish kept.
+    /// This material with the Color section's settings at their defaults and the rest kept.
     func withDefaultColours() -> Material {
         var material = self
         material.takeColours(from: Material())
         return material
     }
 
-    /// The Finish section's settings: how the surface reflects, for the whole surface and
-    /// per color.
+    /// This material with the Cut Face section's settings at their defaults and the rest kept.
+    func withDefaultCutFace() -> Material {
+        var material = self
+        material.takeCutFace(from: Material())
+        return material
+    }
+
+    /// The Finish section's settings: how the surface reflects, for the whole surface,
+    /// per color, and decoupled material drivers.
     private mutating func takeFinish(from other: Material) {
         roughness = other.roughness
         metal = other.metal
@@ -136,6 +154,16 @@ nonisolated extension Material {
         planeFinishes = other.planeFinishes
         gradientFinishes = other.gradientFinishes
         topFinish = other.topFinish
+        roughnessDriver = other.roughnessDriver
+        metalDriver = other.metalDriver
+        coatDriver = other.coatDriver
+        emissionDriver = other.emissionDriver
+        emissionDriverColour = other.emissionDriverColour
+    }
+
+    /// The Cut Face section's settings.
+    private mutating func takeCutFace(from other: Material) {
+        cutFace = other.cutFace
     }
 
     /// The Color section's settings: the coloring, its colors and amounts, and the top color.

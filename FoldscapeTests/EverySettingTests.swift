@@ -77,6 +77,13 @@ struct EverySettingTests {
         scene.material.topFinish = Finish(roughness: 0.25, metal: 0.6)
         scene.material.planeEmissions = (1...Material.planeColourCount).map { Double($0) * 0.5 }
         scene.material.gradientEmissions = (1...Material.gradientColourCount).map { Double($0) * 0.7 }
+        scene.material.cutFace = CutFace(isEnabled: true, amount: 0.75, colour: [0.3, 0.7, 0.5],
+                                         colourAmount: 0.6, roughness: 0.4, metal: 0.8, coat: 0.5, emission: 2.5)
+        scene.material.roughnessDriver = MaterialDriver(source: .curvature, rangeMin: 0.2, rangeMax: 0.8, low: 0.9, high: 0.1)
+        scene.material.metalDriver = MaterialDriver(source: .crease, rangeMin: 0.1, rangeMax: 0.7, low: 0.2, high: 0.9)
+        scene.material.coatDriver = MaterialDriver(source: .cavity, rangeMin: 0.15, rangeMax: 0.85, low: 0.1, high: 0.8)
+        scene.material.emissionDriver = MaterialDriver(source: .radial, rangeMin: 0.3, rangeMax: 0.9, low: 0.5, high: 4.5)
+        scene.material.emissionDriverColour = [0.2, 0.8, 0.9]
         scene.post.toneMap = .filmic
         scene.post.grade.red = .init(lift: 0.03, gamma: 1.2, gain: 1.03)
         scene.post.grade.green = .init(lift: -0.02, gamma: 0.95, gain: 1.1)
@@ -111,6 +118,13 @@ struct EverySettingTests {
         scene.lighting.fog = Fog(isShown: true, distance: 25, hug: 0.5, amount: 0.9)
         scene.ground = Ground(isShown: true, height: -0.5, colour: [0.6, 0.5, 0.2], roughness: 0.9, metal: 0.1, shape: .endless, radius: 2,
                               amount: 0.5, ripples: 0.05, rippleSize: 0.2, ripplePattern: .waves)
+        scene.material.cutFace = CutFace(isEnabled: true, amount: 0.4, colour: [0.8, 0.2, 0.4],
+                                         colourAmount: 0.25, roughness: 0.7, metal: 0.2, coat: 0.9, emission: 1.0)
+        scene.material.roughnessDriver = MaterialDriver(source: .strata, rangeMin: 0.05, rangeMax: 0.95, low: 0.6, high: 0.2)
+        scene.material.metalDriver = MaterialDriver(source: .rim, rangeMin: 0.25, rangeMax: 0.9, low: 0.05, high: 0.7)
+        scene.material.coatDriver = MaterialDriver(source: .veining, rangeMin: 0.3, rangeMax: 0.7, low: 0.25, high: 0.6)
+        scene.material.emissionDriver = MaterialDriver(source: .planeTrap, rangeMin: 0.1, rangeMax: 0.6, low: 0.2, high: 2.0)
+        scene.material.emissionDriverColour = [0.9, 0.3, 0.2]
         scene.post.glow = Glow(isShown: true, strength: 1.2, size: 0.03, colour: [1, 0.3, 0.3])
         return scene
     }()
@@ -138,6 +152,7 @@ struct EverySettingTests {
     static let sameAtBothEnds: Set<String> = [
         "fractal.shape.kind", "fractal.cutout.kind", "fractal.slice4D.isEnabled", "fractal.schedule.isEnabled",
         "fractal.warp.inversionEnabled", "fractal.warp.repeatMode",
+        "material.cutFace.isEnabled",
         "ground.isShown", "lighting.fog.isShown", "post.glow.isShown",
         "lighting.lights.0.kind", "lighting.lights.1.kind",
     ]
@@ -216,20 +231,18 @@ struct EverySettingTests {
 
     // MARK: The Surface tab's two Resets
 
-    /// The Color and Finish sections' Resets (step 34a) each put back one half of the
-    /// material: every setting is in exactly one half, so a new one can't be missed by both
-    /// Resets or put back by both.
+    /// The Color, Finish, and Cut Face sections' Resets each put back their own part of the
+    /// material: every setting is in exactly one section, so a new one can't be missed or reset twice.
     @Test func theColorAndFinishResetsSplitEveryMaterialSetting() throws {
         let material = Self.changed.material
         let all = try Self.settings(of: material)
         let coloursReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultColours())))
         let finishReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultFinish())))
-        #expect(coloursReset.intersection(finishReset).isEmpty,
-                "Reset by both Color and Finish: \(coloursReset.intersection(finishReset).sorted())")
-        let neither = Set(all.keys).subtracting(coloursReset).subtracting(finishReset)
-        #expect(neither.isEmpty, "Reset by neither Color nor Finish (list it in Material.takeColours or takeFinish): \(neither.sorted())")
-        #expect(material.withDefaultColours().withDefaultFinish() == Material())
-        #expect(finishReset.contains("roughness") && coloursReset.contains("foldAmount"))
+        let cutFaceReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultCutFace())))
+        Self.expectEachResetByExactlyOne(all: Set(all.keys), reset: [coloursReset, finishReset, cutFaceReset],
+                                         where: "Material.takeColours / takeFinish / takeCutFace")
+        #expect(material.withDefaultColours().withDefaultFinish().withDefaultCutFace() == Material())
+        #expect(finishReset.contains("roughness") && coloursReset.contains("foldAmount") && cutFaceReset.contains("cutFace.colour"))
     }
 
     /// The Shape tab's Fractal, Base Shape, Fold Planes and transform sections (step 34d) each

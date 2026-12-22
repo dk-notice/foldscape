@@ -600,6 +600,16 @@ nonisolated extension Material {
             mix.gradientFinishes = zip(a.gradientFinishes, b.gradientFinishes).map { Finish.blend($0, $1, t) }
             mix.topFinish = Finish.blend(a.topFinish, b.topFinish, t)
         }
+        mix.cutFace = CutFace.blend(a.cutFace, b.cutFace, t)
+        mix.roughnessDriver = MaterialDriver.blend(a.roughnessDriver, b.roughnessDriver, t,
+                                                   fallbackA: a.roughness, fallbackB: b.roughness)
+        mix.metalDriver = MaterialDriver.blend(a.metalDriver, b.metalDriver, t,
+                                               fallbackA: a.metal, fallbackB: b.metal)
+        mix.coatDriver = MaterialDriver.blend(a.coatDriver, b.coatDriver, t,
+                                              fallbackA: a.coat, fallbackB: b.coat)
+        mix.emissionDriver = MaterialDriver.blend(a.emissionDriver, b.emissionDriver, t,
+                                                  fallbackA: 0, fallbackB: 0)
+        mix.emissionDriverColour = Blend.vector(a.emissionDriverColour, b.emissionDriverColour, t)
         return mix
     }
 
@@ -627,6 +637,57 @@ nonisolated extension Material {
         let total = first.weight + second.weight
         let amount = (second.weight / total).clamped(to: Material.amountRange)
         return (first.source, GradientSourceMorph(source: second.source, amount: amount))
+    }
+}
+
+nonisolated extension CutFace {
+    /// Blending an enabled Cut Face with a disabled one fades `amount` smoothly (0 ↔ 1) while
+    /// keeping the active end's color and finish, matching `Ground.blend` and `Fog.blend`.
+    static func blend(_ a: CutFace, _ b: CutFace, _ t: Double) -> CutFace {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
+        if a.isEnabled != b.isEnabled {
+            var mix = a.isEnabled ? a : b
+            mix.isEnabled = true
+            mix.amount = Blend.value(a.isEnabled ? a.amount : 0, b.isEnabled ? b.amount : 0, t)
+            return mix
+        }
+        var mix = a
+        mix.amount = Blend.value(a.amount, b.amount, t)
+        mix.colour = Blend.vector(a.colour, b.colour, t)
+        mix.colourAmount = Blend.value(a.colourAmount, b.colourAmount, t)
+        mix.roughness = Blend.value(a.roughness, b.roughness, t)
+        mix.metal = Blend.value(a.metal, b.metal, t)
+        mix.coat = Blend.value(a.coat, b.coat, t)
+        mix.emission = Blend.value(a.emission, b.emission, t)
+        return mix
+    }
+}
+
+nonisolated extension MaterialDriver {
+    /// Blending a driven channel with an off channel keeps the active source/window and smoothly
+    /// interpolates `low` and `high` toward the off end's uniform fallback value so there is no pop.
+    static func blend(_ a: MaterialDriver, _ b: MaterialDriver, _ t: Double,
+                      fallbackA: Double, fallbackB: Double) -> MaterialDriver {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
+        if a.isEnabled != b.isEnabled {
+            var mix = a.isEnabled ? a : b
+            let aLow = a.isEnabled ? a.low : fallbackA
+            let aHigh = a.isEnabled ? a.high : fallbackA
+            let bLow = b.isEnabled ? b.low : fallbackB
+            let bHigh = b.isEnabled ? b.high : fallbackB
+            mix.low = Blend.value(aLow, bLow, t)
+            mix.high = Blend.value(aHigh, bHigh, t)
+            return mix
+        }
+        var mix = a
+        mix.source = Blend.choice(a.source, b.source, t)
+        mix.rangeMin = Blend.value(a.rangeMin, b.rangeMin, t)
+        mix.rangeMax = Blend.value(a.rangeMax, b.rangeMax, t)
+        mix.low = Blend.value(a.low, b.low, t)
+        mix.high = Blend.value(a.high, b.high, t)
+        return mix
     }
 }
 

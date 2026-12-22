@@ -277,49 +277,128 @@ static float evaluateDriver(GradientDriver driver, thread const ColourSources& s
     }
 }
 
+// Remaps a scalar structural driver through `[rangeMin, rangeMax]` (clamped, supporting inversion
+// when `rangeMax < rangeMin`) onto `[low, high]` for a decoupled material channel (step 64b).
+static float sampleMaterialDriver(MaterialDriverUniforms driver, float value)
+{
+    const float span = driver.rangeMax - driver.rangeMin;
+    const float w = (abs(span) < 1e-4)
+        ? (value >= driver.rangeMin ? 1.0 : 0.0)
+        : saturate((value - driver.rangeMin) / span);
+    return mix(driver.low, driver.high, w);
+}
+
 // The surface's reflectance, 0…1 per channel: the fold colours or the gradient (crossfaded by
 // gradientAmount, which is only between 0 and 1 during a blend), then the top colour on surfaces
-// facing up, fading in between slopeStart and slopeFull.
-// `finish` comes in as the whole surface's (roughness, metal); with per-colour finishes (step
-// 33b) it goes out as this point's, from the same weights as the colour. `emission` goes out as
-// this point's emitted radiance (0 when non-emissive).
-static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, constant FractalUniforms& fractal,
-                            constant MaterialUniforms& material, thread float2& finish,
-                            thread float3& emission)
+// facing up, fading in between slopeStart and slopeFull, then any decoupled material drivers and
+// Cut Face override (step 64b).
+// `finish` comes in as the whole surface's (roughness, metal); `coatAmount` as `material.coat`.
+// `emission` goes out as this point's emitted radiance (0 when non-emissive).
+static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float tolerance,
+                            constant FractalUniforms& fractal, constant MaterialUniforms& material,
+                            thread float2& finish, thread float& coatAmount, thread float3& emission)
 {
     const float amount = material.gradientAmount;
     const float2 surfaceFinish = finish;
+    const bool hasDrivers = material.hasMaterialDrivers != 0u;
     emission = 0.0;
     float3 colour = amount < 1.0 ? foldColour(placedColourSources(p, fractal, material.foldFalloff, material.foldBlend, false), material, finish, emission) : 0.0;
-    if (amount > 0.0) {
-        // The gradient drivers, unlike the fold colour, need the point on the surface itself (onSurface()).
-        // Measured from the plain hit point they followed the pixel size: small renders came out
-        // in different colours from large ones.
-        const float3 pSurf = onSurface(p, normal, fractal);
-        const bool hasMix = material.gradientSourceMix > 0.0 && material.gradientSourceB != material.gradientSourceA;
-        const bool needsFormula = driverNeedsFormula(material.gradientSourceA)
-            || (hasMix && driverNeedsFormula(material.gradientSourceB));
-        const bool needsCrease = material.gradientSourceA == GradientDriverCrease
-            || (hasMix && material.gradientSourceB == GradientDriverCrease);
-        ColourSources sources = {};
+    float3 pSurf = p;
+    ColourSources sources = {};
+    float cachedDriverA = 0.0;
+    bool hasCachedDriverA = false;
+    if (amount > 0.0 || hasDrivers) {
+        // The gradient and material drivers, unlike the fold colour, need the point on the surface
+        // itself (onSurface()). Measured from the plain hit point they followed the pixel size:
+        // small renders came out in different colours from large ones.
+        pSurf = onSurface(p, normal, fractal);
+        const bool hasMix = amount > 0.0 && material.gradientSourceMix > 0.0 && material.gradientSourceB != material.gradientSourceA;
+        bool needsFormula = (amount > 0.0 && (driverNeedsFormula(material.gradientSourceA)
+                                              || (hasMix && driverNeedsFormula(material.gradientSourceB))));
+        bool needsCrease = (amount > 0.0 && (material.gradientSourceA == GradientDriverCrease
+                                             || (hasMix && material.gradientSourceB == GradientDriverCrease)));
+        if (hasDrivers) {
+            if (material.roughnessDriver.enabled != 0u) {
+                needsFormula = needsFormula || driverNeedsFormula(material.roughnessDriver.source);
+                needsCrease = needsCrease || material.roughnessDriver.source == GradientDriverCrease;
+            }
+            if (material.metalDriver.enabled != 0u) {
+                needsFormula = needsFormula || driverNeedsFormula(material.metalDriver.source);
+                needsCrease = needsCrease || material.metalDriver.source == GradientDriverCrease;
+            }
+            if (material.coatDriver.enabled != 0u) {
+                needsFormula = needsFormula || driverNeedsFormula(material.coatDriver.source);
+                needsCrease = needsCrease || material.coatDriver.source == GradientDriverCrease;
+            }
+            if (material.emissionDriver.enabled != 0u) {
+                needsFormula = needsFormula || driverNeedsFormula(material.emissionDriver.source);
+                needsCrease = needsCrease || material.emissionDriver.source == GradientDriverCrease;
+            }
+        }
         if (needsFormula) {
             sources = placedColourSources(pSurf, fractal, material.foldFalloff, material.foldBlend, needsCrease);
         }
-        const float driverA = evaluateDriver(material.gradientSourceA, sources, pSurf, normal, viewDir, fractal);
-        const float driverB = hasMix
-            ? evaluateDriver(material.gradientSourceB, sources, pSurf, normal, viewDir, fractal)
-            : driverA;
-        float2 foldFinish = finish, gradientFinish = surfaceFinish;
-        float3 foldEmit = emission, gradientEmit = 0.0;
-        colour = mix(colour, gradientBlend(driverA, driverB, material, gradientFinish, gradientEmit), amount);
-        if (material.finishPerColour != 0) finish = mix(foldFinish, gradientFinish, amount);
-        if (material.hasEmission != 0) emission = mix(foldEmit, gradientEmit, amount);
+        if (amount > 0.0) {
+            const float driverA = evaluateDriver(material.gradientSourceA, sources, pSurf, normal, viewDir, fractal);
+            cachedDriverA = driverA;
+            hasCachedDriverA = true;
+            const float driverB = hasMix
+                ? evaluateDriver(material.gradientSourceB, sources, pSurf, normal, viewDir, fractal)
+                : driverA;
+            float2 foldFinish = finish, gradientFinish = surfaceFinish;
+            float3 foldEmit = emission, gradientEmit = 0.0;
+            colour = mix(colour, gradientBlend(driverA, driverB, material, gradientFinish, gradientEmit), amount);
+            if (material.finishPerColour != 0) finish = mix(foldFinish, gradientFinish, amount);
+            if (material.hasEmission != 0) emission = mix(foldEmit, gradientEmit, amount);
+        }
     }
 
     float slope = smoothstep(material.slopeStart, material.slopeFull, normal.y);
     if (material.finishPerColour != 0) finish = mix(finish, material.topFinish, material.slopeAmount * slope);
     if (material.hasEmission != 0) emission = mix(emission, float3(0.0), material.slopeAmount * slope);
-    return mix(colour, material.top, material.slopeAmount * slope);
+    colour = mix(colour, material.top, material.slopeAmount * slope);
+
+    if (hasDrivers) {
+        if (material.roughnessDriver.enabled != 0u) {
+            const float d = (hasCachedDriverA && material.roughnessDriver.source == material.gradientSourceA)
+                ? cachedDriverA
+                : evaluateDriver(material.roughnessDriver.source, sources, pSurf, normal, viewDir, fractal);
+            finish.x = saturate(sampleMaterialDriver(material.roughnessDriver, d));
+        }
+        if (material.metalDriver.enabled != 0u) {
+            const float d = (hasCachedDriverA && material.metalDriver.source == material.gradientSourceA)
+                ? cachedDriverA
+                : evaluateDriver(material.metalDriver.source, sources, pSurf, normal, viewDir, fractal);
+            finish.y = saturate(sampleMaterialDriver(material.metalDriver, d));
+        }
+        if (material.coatDriver.enabled != 0u) {
+            const float d = (hasCachedDriverA && material.coatDriver.source == material.gradientSourceA)
+                ? cachedDriverA
+                : evaluateDriver(material.coatDriver.source, sources, pSurf, normal, viewDir, fractal);
+            coatAmount = saturate(sampleMaterialDriver(material.coatDriver, d));
+        }
+        if (material.emissionDriver.enabled != 0u && material.hasEmission != 0) {
+            const float d = (hasCachedDriverA && material.emissionDriver.source == material.gradientSourceA)
+                ? cachedDriverA
+                : evaluateDriver(material.emissionDriver.source, sources, pSurf, normal, viewDir, fractal);
+            const float strength = max(sampleMaterialDriver(material.emissionDriver, d), 0.0);
+            if (strength > 0.0) emission += material.emissionDriverColour * strength;
+        }
+    }
+
+    if (material.cutFaceEnabled != 0u && material.cutFaceAmount > 0.0
+        && placedIsCutoutFace(p, fractal, tolerance)) {
+        const float w = saturate(material.cutFaceAmount);
+        const float3 cutAlbedo = mix(colour, material.cutFaceColour, material.cutFaceColourAmount);
+        colour = mix(colour, cutAlbedo, w);
+        finish = mix(finish, float2(material.cutFaceRoughness, material.cutFaceMetal), w);
+        coatAmount = mix(coatAmount, material.cutFaceCoat, w);
+        if (material.hasEmission != 0) {
+            const float3 cutEmit = cutAlbedo * material.cutFaceEmission;
+            emission = mix(emission, cutEmit, w);
+        }
+    }
+    return colour;
 }
 
 // A shadow ray: does anything (the ground, or the shape before it leaves the bounding ball)
@@ -523,14 +602,15 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
             }
         }
         float2 finish = float2(material.roughness, material.metal);
+        float coatAmount = material.coat;
         float3 emission = 0.0;
-        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, -ray.direction, fractal, material, finish, emission);
+        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, -ray.direction, tolerance, fractal, material, finish, coatAmount, emission);
         // The shine (Gloss.h): the fractal's own, or the ground's (step 30b).
         bool glossy = onGround ? lighting.ground.mode == GroundModeShiny : hasGloss(material);
         float roughness = onGround ? lighting.ground.roughness : material.roughness;
         float metal = onGround ? lighting.ground.metal : material.metal;
-        // Per-colour finishes (step 33b): this point's own; matte where it comes out matte.
-        if (!onGround && material.finishPerColour != 0) {
+        // Per-colour finishes, material drivers, or Cut Face override: use this point's own finish.
+        if (!onGround && (material.finishPerColour != 0 || material.hasMaterialDrivers != 0u || material.cutFaceEnabled != 0u)) {
             roughness = finish.x;
             metal = finish.y;
             glossy = roughness < 1.0 || metal > 0.0;
@@ -549,8 +629,8 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         }
         // A clear coat (step 32, Gloss.h), on the fractal only. Without one nothing here runs,
         // so those pictures keep every bit.
-        bool coated = !onGround && material.coat > 0.0;
-        if (coated) albedo = underCoat(albedo, roughness, metal, material.coat);
+        bool coated = !onGround && coatAmount > 0.0;
+        if (coated) albedo = underCoat(albedo, roughness, metal, coatAmount);
         if (bounce == 0) {
             firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? roughness : 1.0,
                                 glossy ? metal : 0.0};
@@ -558,9 +638,9 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
                 // The denoiser is told of the coat's shine where it is the sharper one. A dull
                 // coat is written no rougher than where a bare non-metal's shine starts to fade
                 // (Render.metal, writeGuides()): a coat doesn't fade, and would be written as none.
-                firstHit.gloss = max(firstHit.gloss, material.coat);
+                firstHit.gloss = max(firstHit.gloss, coatAmount);
                 float coatRoughness = min(material.coatRoughness, shineFadeStart);
-                firstHit.roughness = mix(firstHit.roughness, min(firstHit.roughness, coatRoughness), material.coat);
+                firstHit.roughness = mix(firstHit.roughness, min(firstHit.roughness, coatRoughness), coatAmount);
             }
         }
         // Fog (step 25a) on the camera ray only: what it hides of this surface, and of all the light
@@ -612,7 +692,7 @@ static float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal
         uint dimBase = DimBounceBase + bounce * DimPerBounce;
         if (coated) {
             // The coat first: its facet takes its share, the surface below gets the rest.
-            coat = coatAt(normal, -ray.direction, material.coat, material.coatRoughness,
+            coat = coatAt(normal, -ray.direction, coatAmount, material.coatRoughness,
                           random.sample2D(dimBase + DimCoatFacet));
             coatSpread = coat.alpha;
             if (widening > 0.0) coatSpread = sqrt(min(coat.alpha * coat.alpha + widening, 1.0));

@@ -811,6 +811,8 @@ static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fra
 {
     FoldHistory unused;
     float d;
+    // Keep the warps and their order in step with colourSources(), or the right shape gets the
+    // wrong colours (ColourSourcesTests).
     if (hasSpaceWarp) {
         float3 q = applyRepeat(p, fractal);
         const float rPreWarp = length(q);
@@ -912,6 +914,8 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
                                           float falloff, float foldBlend = 0.0, bool trackCrease = true)
 {
     float3 q = p;
+    // Keep in step with distanceEstimateCore(): the same warps in the same order (ColourSourcesTests).
+    // Written out twice so the marcher's hot path stays as it was timed.
     if (hasSpaceWarp) {
         q = applyRepeat(q, fractal);
         if (fractal.warpParams.x != 0.0 || fractal.warpParams.y != 0.0) q = applyTwistBend(q, fractal);

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (fresh-eyes review fixes on branch `review-fixes`, tested and reviewed, waiting for the owner to try them before the merge; then Batch D Step 65)
+Updated: 2026-12-22 (fresh-eyes review fixes merged; next: Batch D Step 65)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -32,9 +32,8 @@ Keeping it short without losing anything:
 - **Step 63 (3D-native palettes & gradient tools):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
 - **Step 64a (Expanded 3D coloring drivers & clamped gradient range):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
 - **Step 64b (True Geode Cutout & decoupled material drivers):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
-- **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes are on the branch
-  `review-fixes` (record: `docs/finished.md`, "Batch-end checks"). Not merged: the owner tries it
-  first. Not looked at on screen: the new alerts and question wording, and the two "Not taken"
+- **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
+  2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
 - **Next:** **Batch D Step 65** (Studio lighting, decoupled background & HDRI environment) in `docs/plan.md`.
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.

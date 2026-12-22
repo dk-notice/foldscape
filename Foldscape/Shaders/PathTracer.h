@@ -288,6 +288,25 @@ static float sampleMaterialDriver(MaterialDriverUniforms driver, float value)
     return mix(driver.low, driver.high, w);
 }
 
+static inline void accumulateDriverNeeds(MaterialDriverUniforms driver,
+                                         thread bool& needsFormula, thread bool& needsCrease)
+{
+    if (driver.enabled == 0u) return;
+    needsFormula = needsFormula || driverNeedsFormula(driver.source);
+    needsCrease = needsCrease || driver.source == GradientDriverCrease;
+}
+
+static inline float evaluateMaterialDriver(MaterialDriverUniforms driver,
+                                           bool hasCachedA, GradientDriver sourceA, float cachedA,
+                                           thread const ColourSources& sources, float3 pSurf,
+                                           float3 normal, float3 viewDir, constant FractalUniforms& fractal)
+{
+    const float value = (hasCachedA && driver.source == sourceA)
+        ? cachedA
+        : evaluateDriver(driver.source, sources, pSurf, normal, viewDir, fractal);
+    return sampleMaterialDriver(driver, value);
+}
+
 // The surface's reflectance, 0…1 per channel: the fold colours or the gradient (crossfaded by
 // gradientAmount, which is only between 0 and 1 during a blend), then the top colour on surfaces
 // facing up, fading in between slopeStart and slopeFull, then any decoupled material drivers and
@@ -318,22 +337,10 @@ static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float toler
         bool needsCrease = (amount > 0.0 && (material.gradientSourceA == GradientDriverCrease
                                              || (hasMix && material.gradientSourceB == GradientDriverCrease)));
         if (hasDrivers) {
-            if (material.roughnessDriver.enabled != 0u) {
-                needsFormula = needsFormula || driverNeedsFormula(material.roughnessDriver.source);
-                needsCrease = needsCrease || material.roughnessDriver.source == GradientDriverCrease;
-            }
-            if (material.metalDriver.enabled != 0u) {
-                needsFormula = needsFormula || driverNeedsFormula(material.metalDriver.source);
-                needsCrease = needsCrease || material.metalDriver.source == GradientDriverCrease;
-            }
-            if (material.coatDriver.enabled != 0u) {
-                needsFormula = needsFormula || driverNeedsFormula(material.coatDriver.source);
-                needsCrease = needsCrease || material.coatDriver.source == GradientDriverCrease;
-            }
-            if (material.emissionDriver.enabled != 0u) {
-                needsFormula = needsFormula || driverNeedsFormula(material.emissionDriver.source);
-                needsCrease = needsCrease || material.emissionDriver.source == GradientDriverCrease;
-            }
+            accumulateDriverNeeds(material.roughnessDriver, needsFormula, needsCrease);
+            accumulateDriverNeeds(material.metalDriver, needsFormula, needsCrease);
+            accumulateDriverNeeds(material.coatDriver, needsFormula, needsCrease);
+            accumulateDriverNeeds(material.emissionDriver, needsFormula, needsCrease);
         }
         if (needsFormula) {
             sources = placedColourSources(pSurf, fractal, material.foldFalloff, material.foldBlend, needsCrease);
@@ -360,28 +367,24 @@ static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float toler
 
     if (hasDrivers) {
         if (material.roughnessDriver.enabled != 0u) {
-            const float d = (hasCachedDriverA && material.roughnessDriver.source == material.gradientSourceA)
-                ? cachedDriverA
-                : evaluateDriver(material.roughnessDriver.source, sources, pSurf, normal, viewDir, fractal);
-            finish.x = saturate(sampleMaterialDriver(material.roughnessDriver, d));
+            finish.x = saturate(evaluateMaterialDriver(material.roughnessDriver, hasCachedDriverA,
+                                                       material.gradientSourceA, cachedDriverA,
+                                                       sources, pSurf, normal, viewDir, fractal));
         }
         if (material.metalDriver.enabled != 0u) {
-            const float d = (hasCachedDriverA && material.metalDriver.source == material.gradientSourceA)
-                ? cachedDriverA
-                : evaluateDriver(material.metalDriver.source, sources, pSurf, normal, viewDir, fractal);
-            finish.y = saturate(sampleMaterialDriver(material.metalDriver, d));
+            finish.y = saturate(evaluateMaterialDriver(material.metalDriver, hasCachedDriverA,
+                                                       material.gradientSourceA, cachedDriverA,
+                                                       sources, pSurf, normal, viewDir, fractal));
         }
         if (material.coatDriver.enabled != 0u) {
-            const float d = (hasCachedDriverA && material.coatDriver.source == material.gradientSourceA)
-                ? cachedDriverA
-                : evaluateDriver(material.coatDriver.source, sources, pSurf, normal, viewDir, fractal);
-            coatAmount = saturate(sampleMaterialDriver(material.coatDriver, d));
+            coatAmount = saturate(evaluateMaterialDriver(material.coatDriver, hasCachedDriverA,
+                                                         material.gradientSourceA, cachedDriverA,
+                                                         sources, pSurf, normal, viewDir, fractal));
         }
         if (material.emissionDriver.enabled != 0u && material.hasEmission != 0) {
-            const float d = (hasCachedDriverA && material.emissionDriver.source == material.gradientSourceA)
-                ? cachedDriverA
-                : evaluateDriver(material.emissionDriver.source, sources, pSurf, normal, viewDir, fractal);
-            const float strength = max(sampleMaterialDriver(material.emissionDriver, d), 0.0);
+            const float strength = max(evaluateMaterialDriver(material.emissionDriver, hasCachedDriverA,
+                                                              material.gradientSourceA, cachedDriverA,
+                                                              sources, pSurf, normal, viewDir, fractal), 0.0);
             if (strength > 0.0) emission += material.emissionDriverColour * strength;
         }
     }

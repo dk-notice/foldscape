@@ -257,7 +257,8 @@
         "high" : 1,
         "low" : 0,
         "rangeMax" : 1,
-        "rangeMin" : 0
+        "rangeMin" : 0,
+        "source" : "off"
       },
       "coatRoughness" : 0.04,
       "cutFace" : {
@@ -283,7 +284,8 @@
         "high" : 3,
         "low" : 0,
         "rangeMax" : 1,
-        "rangeMin" : 0
+        "rangeMin" : 0,
+        "source" : "off"
       },
       "emissionDriverColour" : [
         1,
@@ -369,7 +371,8 @@
         "high" : 1,
         "low" : 0,
         "rangeMax" : 1,
-        "rangeMin" : 0
+        "rangeMin" : 0,
+        "source" : "off"
       },
       "planeColours" : [
         [
@@ -452,7 +455,8 @@
         "high" : 0.15,
         "low" : 1,
         "rangeMax" : 1,
-        "rangeMin" : 0
+        "rangeMin" : 0,
+        "source" : "off"
       },
       "slopeAmount" : 0,
       "slopeAngle" : 60,

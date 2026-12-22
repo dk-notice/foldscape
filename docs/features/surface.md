@@ -147,7 +147,7 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
   The [ground](ground.md) has its own Roughness and Metal (Light tab).
 - **Coat** (0–1, default 0): how much of a clear coat lies over the surface. **Coat roughness**
-  (0–1, default 0.1; greyed out while Coat is 0): 0 is a polished coat. A coat costs 1 to 3 %
+  (0–1, default 0.1; greyed out while nothing has a coat): 0 is a polished coat. A coat costs 1 to 3 %
   more time per sample. How many samples it needs was not measured (a guess: about as many
   as the surface below, since a non-metal's shine cost almost nothing).
 - **Material drivers** (under **Finish → Material drivers**, collapsed by default): four menus
@@ -525,9 +525,9 @@ Not verified:
   extra iterations away from the cut seam. Adding **Color mix** (`0…1`) lets one control cover both
   polished banded agates (`0`, preserving interior fractal bands) and solid/emissive geode cores
   (`1`), while `amount` fades On↔Off blends smoothly without popping. The four decoupled
-  `MaterialDriver` channels (`Roughness`, `Metal`, `Coat`, `Emission` + `Glow color`) share
-  `onSurface()` and `placedColourSources()` with base Color so `iterate()` never runs twice per
-  hit, blend On↔Off smoothly toward the off end's uniform fallback, and grow `MaterialUniforms`
+  `MaterialDriver` channels (`Roughness`, `Metal`, `Coat`, `Emission` + `Glow color`) share one
+  `onSurface()` and `placedColourSources()` pass across Gradient color and all four drivers, blend
+  On↔Off smoothly toward the off end's uniform fallback, and grow `MaterialUniforms`
   from 496 to 656 bytes with no new function constants.
 - **`onSurface()` runs at every hit, bounces included, with three steps.** Correcting only the
   camera's hit cost 0.3 ms instead of 1 but left bounced light a little size-dependent. Capping |p|

@@ -34,6 +34,19 @@ nonisolated struct MaterialDriver: Codable, Equatable {
 // MARK: Loading
 
 nonisolated extension MaterialDriver {
+    private enum CodingKeys: String, CodingKey {
+        case source, rangeMin, rangeMax, low, high
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(source?.rawValue ?? "off", forKey: .source)
+        try c.encode(rangeMin, forKey: .rangeMin)
+        try c.encode(rangeMax, forKey: .rangeMax)
+        try c.encode(low, forKey: .low)
+        try c.encode(high, forKey: .high)
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         if let raw = try c.decodeIfPresent(String.self, forKey: .source) {

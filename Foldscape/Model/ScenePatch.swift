@@ -24,7 +24,17 @@ nonisolated enum ScenePatch {
         guard patch["camera"] == nil else {
             throw PatchError("patch can't change the camera (use the 'camera' command)")
         }
+        // A null would read as a missing key, and a missing key takes what older files meant
+        // (`forOlderFiles`) or a default: the unseen reset a patch exists to avoid.
+        guard !holdsNull(patch) else {
+            throw PatchError("patch can't hold null: give each value it names")
+        }
         let merged = merge(patch, onto: try object(for: scene))
+        // A number too big for a Double arrives as infinity, which JSON can't write: writing it
+        // anyway raises an exception no `catch` here would see.
+        guard JSONSerialization.isValidJSONObject(merged) else {
+            throw PatchError("patch holds a number that is out of range")
+        }
         let patched: SceneModel
         do {
             let data = try JSONSerialization.data(withJSONObject: merged)
@@ -66,12 +76,10 @@ nonisolated enum ScenePatch {
     }
 
     /// The first key in `patch` (as a dotted path) that the patched scene, written out again,
-    /// doesn't have: a misspelling, which the decoder skips without a word. A `null` is let
-    /// through: it clears an optional value, which then isn't written out either.
+    /// doesn't have: a misspelling, which the decoder skips without a word.
     private static func firstKey(of patch: [String: Any], missingFrom scene: [String: Any], path: String) -> String? {
         for key in patch.keys.sorted() {
             let value = patch[key]!
-            if value is NSNull { continue }
             let here = path.isEmpty ? key : "\(path).\(key)"
             guard let sceneValue = scene[key] else { return here }
             if let inner = value as? [String: Any], let sceneInner = sceneValue as? [String: Any],
@@ -80,6 +88,13 @@ nonisolated enum ScenePatch {
             }
         }
         return nil
+    }
+
+    private static func holdsNull(_ value: Any) -> Bool {
+        if value is NSNull { return true }
+        if let object = value as? [String: Any] { return object.values.contains(where: holdsNull) }
+        if let list = value as? [Any] { return list.contains(where: holdsNull) }
+        return false
     }
 
     private static func describe(_ error: DecodingError) -> String {

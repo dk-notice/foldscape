@@ -47,6 +47,12 @@ struct ScenePatchTests {
         #"{"material":{"roughnes":0.2}}"#,
         #"{"surface":{"roughness":0.2}}"#,
         #"{"material":{"roughness":"shiny"}}"#,
+        // A null reads as a missing key, which takes what older files meant: the trap again.
+        #"{"material":null}"#,
+        #"{"material":{"roughness":null}}"#,
+        #"{"material":{"gradientColours":[null]}}"#,
+        // Too big for a Double: must be an error, not an exception while writing JSON.
+        #"{"post":{"exposure":1e999}}"#,
     ])
     func aPatchThatCannotApplyIsRefused(json: String) {
         #expect(throws: ScenePatch.PatchError.self) { try Self.patched(json) }

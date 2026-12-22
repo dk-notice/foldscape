@@ -743,6 +743,15 @@ struct ControlDispatchTests {
     @Test(.tags(.model)) func probeCenterSaysWhatTheMiddleOfThePictureMeets() async {
         let state = AppState.forTests()
         #expect(await state.respondToControl("probe-center") == "error: renderer center probe is not ready")
+        // Before the viewport has drawn it has no real size: the probe still asks for a real picture's
+        // detail, not a 1-pixel one's (which stops the ray far short of the surface).
+        var askedDetail = 0
+        state.measureCenter = { _, detailHeight in
+            askedDetail = detailHeight
+            return .sky
+        }
+        _ = await state.respondToControl("probe-center")
+        #expect(askedDetail >= 360)
         state.measureCenter = { _, _ in .surface(distance: 2.31416) }
         #expect(await state.respondToControl("probe-center") == "ok hit=true distance=2.3142 inside=false")
         state.measureCenter = { _, _ in .sky }

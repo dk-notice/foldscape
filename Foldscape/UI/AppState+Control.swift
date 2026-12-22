@@ -167,8 +167,12 @@ extension AppState {
             guard let measureCenter else {
                 throw ControlError("renderer center probe is not ready")
             }
-            // The picture on screen, mixed or not, at the detail the viewport draws it with.
-            guard let probe = await measureCenter(shownScene, renderProgress.pixelSize.y) else {
+            // The picture on screen, mixed or not, at the detail the viewport draws it with. Before
+            // its first frame the viewport's size is still `RenderProgress`'s 1 × 1: a full-HD
+            // picture's detail stands in, since a 1-pixel picture's would stop the ray far short
+            // of the surface.
+            let viewportHeight = renderProgress.pixelSize.y
+            guard let probe = await measureCenter(shownScene, viewportHeight > 1 ? viewportHeight : 1080) else {
                 throw ControlError("the GPU couldn't run the center probe")
             }
             switch probe {

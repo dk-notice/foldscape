@@ -106,8 +106,8 @@ struct GradientTunePopover: View {
                 Spacer(minLength: 0)
                 Button("Reset") {
                     FileMenu.afterEditing {
-                        guard let baseColours, !tune.isIdentity else { return }
                         pauseAndRefreshBase()
+                        guard let baseColours, !tune.isIdentity else { return }
                         tune = GradientTune()
                         lastWrittenColours = baseColours
                         state.change(\.material, actionName: "Reset Gradient Tune") {

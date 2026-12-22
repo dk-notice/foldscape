@@ -420,7 +420,52 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         scalar("material.coat", .surface, "Coat", range: Material.amountRange, \.material.coat),
         scalar("material.coatRoughness", .surface, "Coat roughness",
                range: Material.amountRange, \.material.coatRoughness),
+    ] + materialDriverParameters("roughnessDriver", "Roughness driver", range: Material.amountRange,
+                                 \.material.roughnessDriver.rangeMin, \.material.roughnessDriver.rangeMax,
+                                 \.material.roughnessDriver.low, \.material.roughnessDriver.high)
+      + materialDriverParameters("metalDriver", "Metal driver", range: Material.amountRange,
+                                 \.material.metalDriver.rangeMin, \.material.metalDriver.rangeMax,
+                                 \.material.metalDriver.low, \.material.metalDriver.high)
+      + materialDriverParameters("coatDriver", "Coat driver", range: Material.amountRange,
+                                 \.material.coatDriver.rangeMin, \.material.coatDriver.rangeMax,
+                                 \.material.coatDriver.low, \.material.coatDriver.high)
+      + materialDriverParameters("emissionDriver", "Emission driver", range: Material.emissionRange, display: 0...12,
+                                 \.material.emissionDriver.rangeMin, \.material.emissionDriver.rangeMax,
+                                 \.material.emissionDriver.low, \.material.emissionDriver.high)
+      + [
+        scalar("material.cutFace.colourAmount", .surface, "Cut face color mix",
+               range: Material.amountRange, \.material.cutFace.colourAmount),
+        scalar("material.cutFace.roughness", .surface, "Cut face roughness",
+               range: Material.amountRange, \.material.cutFace.roughness),
+        scalar("material.cutFace.metal", .surface, "Cut face metal",
+               range: Material.amountRange, \.material.cutFace.metal),
+        scalar("material.cutFace.coat", .surface, "Cut face coat",
+               range: Material.amountRange, \.material.cutFace.coat),
+        scalar("material.cutFace.emission", .surface, "Cut face emission",
+               range: Material.emissionRange, display: 0...12, \.material.cutFace.emission),
     ]
+
+    private static func materialDriverParameters(
+        _ key: String,
+        _ label: String,
+        range: ClosedRange<Double>,
+        display: ClosedRange<Double>? = nil,
+        _ rangeMin: WritableKeyPath<SceneModel, Double> & Sendable,
+        _ rangeMax: WritableKeyPath<SceneModel, Double> & Sendable,
+        _ low: WritableKeyPath<SceneModel, Double> & Sendable,
+        _ high: WritableKeyPath<SceneModel, Double> & Sendable
+    ) -> [CurveParameter] {
+        [
+            scalar("material.\(key).rangeMin", .surface, "\(label) min",
+                   range: Material.gradientBoundRange, display: 0...1.5, rangeMin),
+            scalar("material.\(key).rangeMax", .surface, "\(label) max",
+                   range: Material.gradientBoundRange, display: 0...1.5, rangeMax),
+            scalar("material.\(key).low", .surface, "\(label) low",
+                   range: range, display: display, low),
+            scalar("material.\(key).high", .surface, "\(label) high",
+                   range: range, display: display, high),
+        ]
+    }
 
     private static let lights: [CurveParameter] = [
         scalar("sunAzimuth", .lights, "Sun azimuth", unit: "°", wrapsAngle: true,

@@ -569,6 +569,8 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             // No `valueWhenAbsent`: an extra plane never fades from an offset of 0. It starts as
             // a copy of its nearest plane in the other key (`Fractal.blend`), so the dot holds the
             // nearest real key's offset, like an extra light's other settings.
+            // Known gap: the curve itself is what plays, so beside that dot it can start from the
+            // copied plane's offset, a step away from the dot, where the two offsets differ.
             isPresent: { $0.fractal.planes.indices.contains(index) }
         )
     }

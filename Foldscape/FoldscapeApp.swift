@@ -403,7 +403,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return .terminateCancel
         }
         // A finished render whose file couldn't be written, kept so the strip can save it another way.
-        if state.unsavedFinalRender != nil, !confirmLosingUnsavedFinalRender() { return .terminateCancel }
+        if !state.confirmLosingUnsavedFinalRender(by: .quitting) { return .terminateCancel }
 
         var savesFinalRender = false
         if state.finalRender != nil {
@@ -448,16 +448,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: state.unsavedFinalRender == nil)
         }
         return .terminateLater
-    }
-
-    private func confirmLosingUnsavedFinalRender() -> Bool {
-        let alert = NSAlert()
-        alert.messageText = "The last final render isn’t saved"
-        alert.informativeText = "Its file couldn’t be written. Quitting now loses it; Cancel, then save it from the strip at the top of the picture."
-        alert.addButton(withTitle: "Cancel")                  // the default: Return keeps it
-        alert.addButton(withTitle: "Quit Without Saving")
-        alert.buttons[1].hasDestructiveAction = true
-        return alert.runModal() == .alertSecondButtonReturn
     }
 
     private func askAboutVideoRender(_ video: VideoRender, makingMovie: Bool) -> NSApplication.ModalResponse {

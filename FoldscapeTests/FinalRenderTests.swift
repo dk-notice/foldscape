@@ -95,9 +95,9 @@ struct FinalRenderTests {
         }
     }
 
-    /// Starting a new final render clears any stale `unsavedFinalRender`, and retrying a save
-    /// ignores overlapping calls while one save is already running.
-    @Test func startFinalRenderClearsStaleUnsavedRenderAndRetryGuardsOverlap() async throws {
+    /// Starting a new final render drops a kept `unsavedFinalRender` only once the user agreed to
+    /// lose it, and retrying a save ignores overlapping calls while one save is already running.
+    @Test func startFinalRenderDropsAnUnsavedRenderOnlyWhenConfirmedAndRetryGuardsOverlap() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let state = AppState.forTests()
         let prior = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
@@ -118,9 +118,28 @@ struct FinalRenderTests {
         state.finalRenderSettings.customWidth = 32
         state.finalRenderSettings.customHeight = 32
         state.finalRenderSettings.samples = 1
-        state.startFinalRender(to: try file("clears-stale.png"))
+        state.startFinalRender(to: try file("confirmed.png"), discardingUnsaved: true)
+        #expect(state.finalRender != nil)
         #expect(state.unsavedFinalRender == nil)
         await state.finalRenderTask?.value
+    }
+
+    /// Without the user's yes, a finished render that couldn't be written stays, with its strip,
+    /// and no new render starts (owner, 2026-12-21: ask first).
+    @Test func withoutConfirmationTheUnsavedRenderStaysAndNothingStarts() throws {
+        let state = AppState.forTests()
+        let kept = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
+        state.unsavedFinalRender = kept
+        state.finalRenderOutcome = .failed("couldn't save")
+        state.makeFinalRender = { scene, size, samples, offset, adaptive in
+            Issue.record("made a new render")
+            return FinalRender(renderer: Self.renderer, scene: scene, width: size.x, height: size.y,
+                               samples: samples, randomOffset: offset, adaptiveSampling: adaptive)
+        }
+        state.startFinalRender(to: folder.appending(path: "never.png"))
+        #expect(state.unsavedFinalRender === kept)
+        #expect(state.finalRenderOutcome == .failed("couldn't save"))
+        #expect(state.finalRender == nil && state.finalRenderTask == nil)
     }
 
     /// Every format writes a readable file; PNG 16-bit and the HDR file's ordinary picture

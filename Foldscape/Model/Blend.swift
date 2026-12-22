@@ -37,13 +37,15 @@ nonisolated enum Blend {
 
     /// A part that can be off (fog, ground, glow): shown at both ends, `bothShown` blends it. Shown
     /// at one end only, that end's part comes in (or goes) with the blend, its `fade` value (amount
-    /// or strength) scaled towards 0 at the other end, so it never pops. Off at both: A's.
+    /// or strength) scaled towards 0 at the other end, so it never pops. Off at both, it stays off
+    /// and its stored values blend the same way, so Swap A and B keeps them and Keep Mix stores
+    /// the mix.
     static func fading<T>(_ a: T, _ b: T, _ t: Double, isShown: KeyPath<T, Bool>,
                           fade: WritableKeyPath<T, Double>, bothShown: () -> T) -> T {
         if t <= 0 { return a }
         if t >= 1 { return b }
         switch (a[keyPath: isShown], b[keyPath: isShown]) {
-        case (true, true):
+        case (true, true), (false, false):
             return bothShown()
         case (true, false):
             var mix = a
@@ -53,9 +55,24 @@ nonisolated enum Blend {
             var mix = b
             mix[keyPath: fade] *= t
             return mix
-        case (false, false):
-            return a
         }
+    }
+
+    /// A setting that only counts while its switch is on (a fold's radii, a 4D angle): an end with
+    /// the switch off stands in as `off`, the value that does nothing, so the effect grows in
+    /// from nothing instead of popping. Switched alike at both ends (on, or off: stored values
+    /// show nowhere), the two blend as they are, so Keep Mix doesn't lose them.
+    static func gated<T>(_ a: T, _ b: T, _ t: Double, aOn: Bool, bOn: Bool, off: T,
+                         with blend: (T, T, Double) -> T) -> T {
+        if aOn == bOn { return blend(a, b, t) }
+        return aOn ? blend(a, off, t) : blend(off, b, t)
+    }
+
+    /// A setting with no value that does nothing (a fold's limit, a ripple's size): used at one
+    /// end only, that end's is kept whole; used at both or neither, the two blend.
+    static func activeSide<T>(_ a: T, _ b: T, _ t: Double, aOn: Bool, bOn: Bool,
+                              with blend: (T, T, Double) -> T) -> T {
+        aOn == bOn ? blend(a, b, t) : (aOn ? a : b)
     }
 
     /// Settings with no in-between (a shape kind, an axis): the nearer end.
@@ -108,41 +125,37 @@ nonisolated extension Fractal {
         // (for Repeat-all on symmetric planes the second fold is a no-op; Split planes is a discrete
         // topology change like Box/Menger fold). With neither on, stored values blend so Keep Mix preserves them.
         mix.foldsTwice = a.foldsTwice || b.foldsTwice
-        let usesShift = mix.foldsTwice
-        mix.shiftBetweenFolds = Blend.vector(a.foldsTwice || !usesShift ? a.shiftBetweenFolds : .zero,
-                                             b.foldsTwice || !usesShift ? b.shiftBetweenFolds : .zero, t)
-        mix.rotateBetweenFolds = Blend.angles(a.foldsTwice || !usesShift ? a.rotateBetweenFolds : .zero,
-                                              b.foldsTwice || !usesShift ? b.rotateBetweenFolds : .zero, t)
-        let rawSplit = a.foldsTwice == b.foldsTwice
-            ? Blend.whole(a.midFoldSplit, b.midFoldSplit, t)
-            : (a.foldsTwice ? a.midFoldSplit : b.midFoldSplit)
+        mix.shiftBetweenFolds = Blend.gated(a.shiftBetweenFolds, b.shiftBetweenFolds, t,
+                                            aOn: a.foldsTwice, bOn: b.foldsTwice, off: .zero, with: Blend.vector)
+        mix.rotateBetweenFolds = Blend.gated(a.rotateBetweenFolds, b.rotateBetweenFolds, t,
+                                             aOn: a.foldsTwice, bOn: b.foldsTwice, off: .zero, with: Blend.angles)
+        let rawSplit = Blend.activeSide(a.midFoldSplit, b.midFoldSplit, t,
+                                        aOn: a.foldsTwice, bOn: b.foldsTwice, with: Blend.whole)
         mix.midFoldSplit = rawSplit.clamped(to: 0...max(mix.planes.count - 1, 0))
         // Shared Menger/Box/Sphere parameters also serve active Hybrid Schedule detail iterations,
         // so check whether each end actually runs each fold in either stage.
         let aUsesMenger = a.mengerFold || (a.schedule.isEnabled && a.schedule.mengerFold)
         let bUsesMenger = b.mengerFold || (b.schedule.isEnabled && b.schedule.mengerFold)
         mix.mengerFold = a.mengerFold || b.mengerFold
-        mix.mengerOffset = aUsesMenger == bUsesMenger
-            ? Blend.value(a.mengerOffset, b.mengerOffset, t)
-            : (aUsesMenger ? a.mengerOffset : b.mengerOffset)
+        mix.mengerOffset = Blend.activeSide(a.mengerOffset, b.mengerOffset, t,
+                                            aOn: aUsesMenger, bOn: bUsesMenger, with: Blend.value)
         // The box fold has no setting that does nothing, so it is on if either end has it, at the
         // limit of the end(s) that use it, as Menger fold is.
         let aUsesBox = a.boxFold || (a.schedule.isEnabled && a.schedule.boxFold)
         let bUsesBox = b.boxFold || (b.schedule.isEnabled && b.schedule.boxFold)
         mix.boxFold = a.boxFold || b.boxFold
-        mix.boxFoldLimit = aUsesBox == bUsesBox ? Blend.value(a.boxFoldLimit, b.boxFoldLimit, t)
-            : (aUsesBox ? a.boxFoldLimit : b.boxFoldLimit)
+        mix.boxFoldLimit = Blend.activeSide(a.boxFoldLimit, b.boxFoldLimit, t,
+                                            aOn: aUsesBox, bOn: bUsesBox, with: Blend.value)
         // A side without the sphere fold (main or detail) counts as one with both radii 0, which
         // turns nothing inside out: the fold grows in smoothly from nothing. With neither using it,
         // the stored radii blend as they are, so Keep Mix doesn't lose them.
         let aUsesSphere = a.sphereFold || (a.schedule.isEnabled && a.schedule.sphereFold)
         let bUsesSphere = b.sphereFold || (b.schedule.isEnabled && b.schedule.sphereFold)
         mix.sphereFold = a.sphereFold || b.sphereFold
-        let usesSphere = aUsesSphere || bUsesSphere
-        mix.sphereInnerRadius = Blend.value(aUsesSphere || !usesSphere ? a.sphereInnerRadius : 0,
-                                            bUsesSphere || !usesSphere ? b.sphereInnerRadius : 0, t)
-        mix.sphereOuterRadius = Blend.value(aUsesSphere || !usesSphere ? a.sphereOuterRadius : 0,
-                                            bUsesSphere || !usesSphere ? b.sphereOuterRadius : 0, t)
+        mix.sphereInnerRadius = Blend.gated(a.sphereInnerRadius, b.sphereInnerRadius, t,
+                                            aOn: aUsesSphere, bOn: bUsesSphere, off: 0, with: Blend.value)
+        mix.sphereOuterRadius = Blend.gated(a.sphereOuterRadius, b.sphereOuterRadius, t,
+                                            aOn: aUsesSphere, bOn: bUsesSphere, off: 0, with: Blend.value)
         mix.postTransform = .blend(a.postTransform, b.postTransform, t)
         mix.scale = Blend.value(a.scale, b.scale, t)
         mix.foldSmoothness = Blend.value(a.foldSmoothness, b.foldSmoothness, t)
@@ -415,19 +428,10 @@ nonisolated extension Slice4D {
         if t >= 1 { return b }
         var mix = a
         mix.isEnabled = a.isEnabled || b.isEnabled
-        let uses4D = mix.isEnabled
-        mix.foldAngle = Blend.value(a.isEnabled || !uses4D ? a.foldAngle : 0,
-                                    b.isEnabled || !uses4D ? b.foldAngle : 0, t)
-        mix.sliceW = Blend.value(a.isEnabled || !uses4D ? a.sliceW : 0,
-                                 b.isEnabled || !uses4D ? b.sliceW : 0, t)
-        mix.centreW = Blend.value(a.isEnabled || !uses4D ? a.centreW : 0,
-                                  b.isEnabled || !uses4D ? b.centreW : 0, t)
-        mix.xw = Blend.value(a.isEnabled || !uses4D ? a.xw : 0,
-                             b.isEnabled || !uses4D ? b.xw : 0, t)
-        mix.yw = Blend.value(a.isEnabled || !uses4D ? a.yw : 0,
-                             b.isEnabled || !uses4D ? b.yw : 0, t)
-        mix.zw = Blend.value(a.isEnabled || !uses4D ? a.zw : 0,
-                             b.isEnabled || !uses4D ? b.zw : 0, t)
+        for field in [\Slice4D.foldAngle, \.sliceW, \.centreW, \.xw, \.yw, \.zw] {
+            mix[keyPath: field] = Blend.gated(a[keyPath: field], b[keyPath: field], t,
+                                              aOn: a.isEnabled, bOn: b.isEnabled, off: 0, with: Blend.value)
+        }
         return mix
     }
 }
@@ -476,38 +480,21 @@ nonisolated extension SpaceWarp {
         if t >= 1 { return b }
         var mix = a
         mix.inversionEnabled = Blend.choice(a.inversionEnabled, b.inversionEnabled, t)
-        if a.inversionEnabled == b.inversionEnabled {
-            mix.inversionCenter = Blend.vector(a.inversionCenter, b.inversionCenter, t)
-            mix.inversionRadius = Blend.value(a.inversionRadius, b.inversionRadius, t)
-        } else {
-            let active = a.inversionEnabled ? a : b
-            mix.inversionCenter = active.inversionCenter
-            mix.inversionRadius = active.inversionRadius
-        }
+        mix.inversionCenter = Blend.activeSide(a.inversionCenter, b.inversionCenter, t,
+                                               aOn: a.inversionEnabled, bOn: b.inversionEnabled, with: Blend.vector)
+        mix.inversionRadius = Blend.activeSide(a.inversionRadius, b.inversionRadius, t,
+                                               aOn: a.inversionEnabled, bOn: b.inversionEnabled, with: Blend.value)
         mix.twist = Blend.value(a.twist, b.twist, t)
         mix.bend = Blend.value(a.bend, b.bend, t)
-        let aTwistsOrBends = a.twist != 0 || a.bend != 0
-        let bTwistsOrBends = b.twist != 0 || b.bend != 0
-        if aTwistsOrBends == bTwistsOrBends {
-            mix.warpAxis = Blend.choice(a.warpAxis, b.warpAxis, t)
-        } else {
-            mix.warpAxis = aTwistsOrBends ? a.warpAxis : b.warpAxis
-        }
+        mix.warpAxis = Blend.activeSide(a.warpAxis, b.warpAxis, t, aOn: a.twist != 0 || a.bend != 0,
+                                        bOn: b.twist != 0 || b.bend != 0, with: Blend.choice)
         mix.repeatMode = Blend.choice(a.repeatMode, b.repeatMode, t)
-        let aRepeats = a.isTiled
-        let bRepeats = b.isTiled
-        if aRepeats == bRepeats {
-            mix.repeatX = Blend.choice(a.repeatX, b.repeatX, t)
-            mix.repeatY = Blend.choice(a.repeatY, b.repeatY, t)
-            mix.repeatZ = Blend.choice(a.repeatZ, b.repeatZ, t)
-            mix.repeatSpacing = Blend.vector(a.repeatSpacing, b.repeatSpacing, t)
-        } else {
-            let active = aRepeats ? a : b
-            mix.repeatX = active.repeatX
-            mix.repeatY = active.repeatY
-            mix.repeatZ = active.repeatZ
-            mix.repeatSpacing = active.repeatSpacing
+        for axis in [\SpaceWarp.repeatX, \.repeatY, \.repeatZ] {
+            mix[keyPath: axis] = Blend.activeSide(a[keyPath: axis], b[keyPath: axis], t,
+                                                  aOn: a.isTiled, bOn: b.isTiled, with: Blend.choice)
         }
+        mix.repeatSpacing = Blend.activeSide(a.repeatSpacing, b.repeatSpacing, t,
+                                             aOn: a.isTiled, bOn: b.isTiled, with: Blend.vector)
         mix.maxMarchDistance = Blend.logScale(a.maxMarchDistance, b.maxMarchDistance, t)
         return mix
     }
@@ -531,6 +518,9 @@ nonisolated extension BaseShape {
         mix.cutRadius = Blend.value(a.cutRadius, b.cutRadius, t)
         // A cut growing from nothing grows along B's axis; at t = 0 the result is still exactly A.
         if a.cutRadius == 0, b.cutRadius > 0, t > 0 { mix.cutAxis = b.cutAxis }
+        // Neither has a cut: the axis shows nowhere, and takes the nearer end's so Swap A and B
+        // keeps it.
+        if a.cutRadius == 0, b.cutRadius == 0 { mix.cutAxis = Blend.choice(a.cutAxis, b.cutAxis, t) }
         return mix
     }
 }
@@ -560,15 +550,11 @@ nonisolated extension Material {
         // pops in part-way. Nearly the same loop (the easing between stops differs a little).
         let count = max(a.gradientCount, b.gradientCount)
         let stopsA = a.gradientStops(count), stopsB = b.gradientStops(count)
-        mix.gradientColours = a.gradientColours.indices.map { index in
-            index < count ? Blend.vector(stopsA[index], stopsB[index], t)
-                          : Blend.vector(a.gradientColours[index], b.gradientColours[index], t)
-        }
-        let emissionsA = a.gradientEmissionStops(count), emissionsB = b.gradientEmissionStops(count)
-        mix.gradientEmissions = a.gradientEmissions.indices.map { index in
-            index < count ? Blend.value(emissionsA[index], emissionsB[index], t)
-                          : Blend.value(a.gradientEmissions[index], b.gradientEmissions[index], t)
-        }
+        mix.gradientColours = Self.blendRamp(a.gradientColours, b.gradientColours, stopsA, stopsB, t,
+                                             with: Blend.vector)
+        mix.gradientEmissions = Self.blendRamp(a.gradientEmissions, b.gradientEmissions,
+                                               a.gradientEmissionStops(count), b.gradientEmissionStops(count), t,
+                                               with: Blend.value)
         mix.gradientCount = count
         mix.gradientRepeat = Blend.value(a.gradientRepeat, b.gradientRepeat, t)
         // Straight, not the short way round: an offset keyed from 0 to 1 on the timeline should
@@ -589,11 +575,9 @@ nonisolated extension Material {
         mix.finishPerColour = (a.finishPerColour && t < 1) || (b.finishPerColour && t > 0)
         if mix.finishPerColour {
             mix.planeFinishes = zip(a.effectivePlaneFinishes, b.effectivePlaneFinishes).map { Finish.blend($0, $1, t) }
-            let finishesA = a.gradientFinishStops(count), finishesB = b.gradientFinishStops(count)
-            mix.gradientFinishes = a.gradientFinishes.indices.map { index in
-                index < count ? Finish.blend(finishesA[index], finishesB[index], t)
-                              : Finish.blend(a.gradientFinishes[index], b.gradientFinishes[index], t)
-            }
+            mix.gradientFinishes = Self.blendRamp(a.gradientFinishes, b.gradientFinishes,
+                                                  a.gradientFinishStops(count), b.gradientFinishStops(count), t,
+                                                  with: Finish.blend)
             mix.topFinish = Finish.blend(a.effectiveTopFinish, b.effectiveTopFinish, t)
         } else {
             mix.planeFinishes = zip(a.planeFinishes, b.planeFinishes).map { Finish.blend($0, $1, t) }
@@ -611,6 +595,17 @@ nonisolated extension Material {
                                                   fallbackA: 0, fallbackB: 0)
         mix.emissionDriverColour = Blend.vector(a.emissionDriverColour, b.emissionDriverColour, t)
         return mix
+    }
+
+    /// One of the gradient's per-stop lists (colours, emissions, finishes): the steps in use blend
+    /// between the two ramps resampled to the same count (`stopsA`, `stopsB`), the unused slots
+    /// after them as stored.
+    private static func blendRamp<T>(_ storedA: [T], _ storedB: [T], _ stopsA: [T], _ stopsB: [T], _ t: Double,
+                                     with blend: (T, T, Double) -> T) -> [T] {
+        storedA.indices.map { index in
+            index < stopsA.count ? blend(stopsA[index], stopsB[index], t)
+                                 : blend(storedA[index], storedB[index], t)
+        }
     }
 
     /// Smoothly blends gradient sources by combining their weights and keeping the two heaviest
@@ -769,15 +764,10 @@ nonisolated extension Ground {
             mix.radius = Blend.value(a.radius, b.radius, t)
             mix.amount = Blend.value(a.amount, b.amount, t)
             mix.ripples = Blend.value(a.ripples, b.ripples, t)
-            let aRippled = a.ripples > 0, bRippled = b.ripples > 0
-            if aRippled == bRippled {
-                mix.rippleSize = Blend.logScale(a.rippleSize, b.rippleSize, t)
-                mix.ripplePattern = Blend.choice(a.ripplePattern, b.ripplePattern, t)
-            } else {
-                let rippled = aRippled ? a : b
-                mix.rippleSize = rippled.rippleSize
-                mix.ripplePattern = rippled.ripplePattern
-            }
+            mix.rippleSize = Blend.activeSide(a.rippleSize, b.rippleSize, t,
+                                              aOn: a.ripples > 0, bOn: b.ripples > 0, with: Blend.logScale)
+            mix.ripplePattern = Blend.activeSide(a.ripplePattern, b.ripplePattern, t,
+                                                 aOn: a.ripples > 0, bOn: b.ripples > 0, with: Blend.choice)
             return mix
         }
     }

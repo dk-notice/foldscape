@@ -140,8 +140,10 @@ Not verified:
 
 - No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
   sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
-- `InspectorCheckboxTests` reads only the `Inspector*` files: a checkbox or button in another file
-  (such as `SoloButton.swift`) escapes it.
+- `InspectorCheckboxTests` reads only the `Inspector*` files for its checkbox and button checks: a
+  checkbox in another file escapes it. A button in another file (such as `SoloButton.swift`) is
+  checked only where it moves the timeline's cursor, opens a Render dialog, or calls a
+  scene-changing `AppState` method on the test's list.
 - Writing the shown tab and the open sections to the preferences.
 - That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
   its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside

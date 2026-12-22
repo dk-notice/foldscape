@@ -164,7 +164,10 @@ in the setting's range. The rules:
   When one end of a light follows the camera and the other doesn't, it blends in the world and the
   switch flips at halfway.
 - **Fog, ground and glow** on one end only fade in with the blend instead of popping (the fog
-  thins, the ground dissolves, the glow's strength fades).
+  thins, the ground dissolves, the glow's strength fades). Hidden at both ends, each stays hidden
+  and its stored values blend as if shown, so Swap A and B keeps them. One of those values does
+  show: a fog that hugs the ground follows the ground's height even while the ground is hidden,
+  so it glides between the two heights with the mix.
 - **Ripples** on one end only grow in that end's size and pattern (a flat end's own are not used).
 - **Switches with no in-between** (tone map, endless ↔ disc, the ripples' pattern, follows camera) change at halfway, as
   do two exactly opposite plane normals (they have no average).

@@ -40,6 +40,14 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
+- **Step 65a-2: Control channel `probe-center` and `patch`** *(owner, 2026-12-22; promoted from
+  `docs/ideas.md`)*
+  - Two additions to `--control` (`docs/features/control-channel.md`) for building scenes with a
+    live window: `probe-center` (the distance to the surface at the middle of the picture, and
+    whether the camera is inside the shape, for focus and framing) and `patch <json>` (a partial
+    scene edit merged onto the live scene as one undo step, clamped like a loaded file, leaving
+    the camera and timeline alone). The rest of the idea (`--render` and its reports) stays
+    parked.
 - **Step 65b: Free-standing local lights** *(owner, 2026-12-19; split & HDRI dropped 2026-12-22)*
   - **Free-standing local lights (3D sphere/point lights & optional studio area softboxes):**
     placed spherically around the specimen (Azimuth, Elevation, Distance, reusing `LightBall` and

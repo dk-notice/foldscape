@@ -424,7 +424,7 @@ final class Renderer {
         var previousCameraUniforms = CameraUniforms(previousCamera ?? scene.camera, lens: scene.lens, aspect: aspect)
         var fractalUniforms = FractalUniforms(scene.fractal, placement: scene.placement)
         var lightingUniforms = LightingUniforms(scene)
-        var materialUniforms = MaterialUniforms(scene.material)
+        var materialUniforms = MaterialUniforms(scene)
 
         let renderPipeline = pipeline(PipelineKey(for: scene.fractal))
         encoder.setComputePipelineState(renderPipeline)

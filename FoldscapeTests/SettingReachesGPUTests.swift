@@ -68,7 +68,11 @@ struct SettingReachesGPUTests {
             "material": fields(MaterialUniforms(scene)),
             "present": fields(present),
             "glowSize": fields(Float(scene.post.glow.sampledSize)),
-        ], PipelineKey(for: scene.fractal))
+            // Adaptive exports only: how much light the glow can add (`Renderer.encodeSample`,
+            // `FinalRender`'s convergence pass).
+            "adaptiveGlowScale": fields(Float(scene.post.glow.peakLight) / max(Float(scene.post.exposureScale), 1e-4)),
+            "glowLightScale": fields(Float(scene.post.glow.peakLight)),
+        ],PipelineKey(for: scene.fractal))
     }
 
     /// A uniform's fields as text, every one with its exact value (Swift prints the shortest

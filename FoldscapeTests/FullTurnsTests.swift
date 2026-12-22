@@ -129,6 +129,35 @@ struct FullTurnsTests {
         }
     }
 
+    /// On the smooth path the yaw doesn't grow evenly between keys: here it is up to 213° ahead of
+    /// an even spin. A key added there must still keep the turns before and after it as played.
+    /// (The curve through one more key bends a little differently, hence the 45°; a whole turn
+    /// on the wrong side of the key shows as 360°.)
+    @Test(arguments: [4, -4])
+    func aKeyAddedInsideASmoothSpinKeepsTheMotion(turns: Int) throws {
+        var before = Timeline(length: 10)
+        for time in [0.0, 5, 10] { before.addKey(SceneModel(), at: time) }
+        before.setTurns(turns, ofMomentAt: 0, in: [.camera])
+        #expect(before.cameraPath == .smooth)
+        /// Degrees turned since the start, every 0.05 s, followed across ±180°.
+        func turnedSoFar(_ timeline: Timeline) throws -> [Double] {
+            var total = 0.0, previous = try Self.yaw(timeline, at: 0)
+            return try (1...200).map { step in
+                let yaw = try Self.yaw(timeline, at: Double(step) * 0.05)
+                total += Self.turned(from: previous, to: yaw)
+                previous = yaw
+                return total
+            }
+        }
+        let played = try turnedSoFar(before)
+        for time in [1.0, 2.5, 3.33, 4.2] {
+            var after = before
+            after.addKey(try #require(before.scene(at: time)), at: time, in: [.camera])
+            let furthest = zip(played, try turnedSoFar(after)).map { abs($0 - $1) }.max() ?? 0
+            #expect(furthest < 45, "key added at \(time) s: \(furthest)° off")
+        }
+    }
+
     /// Between differently tilted keys the new stretches can't follow the old path exactly, but
     /// they must keep spinning the same way: halfway along each, the shape stays near where it was.
     @Test func aKeyAddedBetweenTiltedKeysKeepsTheSpinsWay() throws {

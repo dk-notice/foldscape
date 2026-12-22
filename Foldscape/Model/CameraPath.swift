@@ -24,19 +24,9 @@ nonisolated extension Timeline {
         let range = max(0, i - 1)...min(keys.count - 1, i + 2)
         let times = range.map { keys[$0].time }
         let cameras = range.map { keys[$0].scene.camera }
-        let turns = range.map { Double(keys[$0].turns) * 360 }
         let j = i - range.lowerBound  // key i's place in the arrays
         func curve(_ values: [Double]) -> Double {
             MonotoneCubic.value(times: times, values: values, segment: j, at: time)
-        }
-        // Yaw unrolled from key i, each step the short way round plus its key's whole turns
-        // (step 38d), so the curve spins only as asked.
-        var yaws = cameras.map(\.yaw)
-        for k in stride(from: j + 1, to: yaws.count, by: 1) {
-            yaws[k] = yaws[k - 1] + remainder(cameras[k].yaw - cameras[k - 1].yaw, 360) + turns[k - 1]
-        }
-        for k in stride(from: j - 1, through: 0, by: -1) {
-            yaws[k] = yaws[k + 1] - remainder(cameras[k + 1].yaw - cameras[k].yaw, 360) - turns[k]
         }
         let distance = exp(curve(cameras.map { log($0.distance) }))  // log scale, as straight
         let cubicTarget = SIMD3(curve(cameras.map(\.target.x)), curve(cameras.map(\.target.y)),
@@ -59,9 +49,39 @@ nonisolated extension Timeline {
         }
         return OrbitCamera(target: target,
                            distance: distance,
-                           yaw: remainder(curve(yaws), 360),
+                           yaw: remainder(smoothYaw(at: time, after: i), 360),
                            pitch: curve(cameras.map(\.pitch)),
                            fieldOfView: curve(cameras.map(\.fieldOfView)))
+    }
+
+    /// The smooth path's yaw at `time`, between Camera key `i` and the next, counted on from key
+    /// i's own yaw without folding into ±180°: a spin of four turns ends 1440° further.
+    private func smoothYaw(at time: Double, after i: Int) -> Double {
+        let keys = track(.camera).keys
+        let range = max(0, i - 1)...min(keys.count - 1, i + 2)
+        let turns = range.map { Double(keys[$0].turns) * 360 }
+        let j = i - range.lowerBound
+        // Each step the short way round plus its key's whole turns (step 38d), so the curve
+        // spins only as asked.
+        let folded = range.map { keys[$0].scene.camera.yaw }
+        var yaws = folded
+        for k in stride(from: j + 1, to: yaws.count, by: 1) {
+            yaws[k] = yaws[k - 1] + remainder(folded[k] - folded[k - 1], 360) + turns[k - 1]
+        }
+        for k in stride(from: j - 1, through: 0, by: -1) {
+            yaws[k] = yaws[k + 1] - remainder(folded[k + 1] - folded[k], 360) - turns[k]
+        }
+        return MonotoneCubic.value(times: range.map { keys[$0].time }, values: yaws, segment: j, at: time)
+    }
+
+    /// How far the camera has turned at `time` since the Camera key before it, whole turns
+    /// included, when it is on the smooth path there; nil where it isn't (`camera(at:)`'s rule).
+    /// A key added inside a spin shares the turns by this (`Track.splitTurns`).
+    func smoothYawTurned(at time: Double) -> Double? {
+        let track = track(.camera)
+        guard cameraPath == .smooth, track.keys.count > 2, let (i, t) = track.segment(at: time) else { return nil }
+        let from = track.keys[i].time, to = track.keys[i + 1].time
+        return smoothYaw(at: from + t * (to - from), after: i) - track.keys[i].scene.camera.yaw
     }
 }
 

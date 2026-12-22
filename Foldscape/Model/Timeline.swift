@@ -242,7 +242,7 @@ nonisolated struct Timeline: Equatable {
                 tracks[t].keys[k].scene = value
             } else {
                 let previous = tracks[t].keys.last { $0.time < time }?.easing ?? .steady
-                tracks[t].insert(Track.Key(time: time, easing: easing ?? momentEasing ?? previous, scene: value))
+                insertKey(Track.Key(time: time, easing: easing ?? momentEasing ?? previous, scene: value), into: tracks[t].name)
             }
         }
         return time
@@ -266,7 +266,7 @@ nonisolated struct Timeline: Equatable {
 
     /// Inserts `key` into track `name` in time order, splitting any surrounding turns (`Track.insert`).
     mutating func insertKey(_ key: Track.Key, into name: Track.Name) {
-        tracks[Self.place(of: name)].insert(key)
+        tracks[Self.place(of: name)].insert(key, yawTurned: name == .camera ? smoothYawTurned(at: key.time) : nil)
     }
 
     /// Updates the keys of track `name` in place.

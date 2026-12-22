@@ -47,7 +47,10 @@ constant bool hasSlice4D = is_function_constant_defined(hasSlice4DValue) && hasS
 // Whether the conditional-Z Menger fold is on (step 59). Unset counts as off.
 constant bool hasMengerFoldValue [[function_constant(FunctionConstantMengerFold)]];
 constant bool hasMengerFold = is_function_constant_defined(hasMengerFoldValue) && hasMengerFoldValue;
-// Whether the per-iteration hybrid fold & scale schedule is on (step 59). Unset counts as off.
+// Whether the per-iteration hybrid fold & scale schedule is on (step 59). Despite the name it also
+// gates the two mid-fold options of the same step, which have nothing to do with the schedule:
+// `midFoldSplit` (the plane list split around the mid-fold transform) and `midFoldRotation`.
+// The pipeline turns it on for any of the three. Unset counts as off.
 constant bool hasScheduleValue [[function_constant(FunctionConstantSchedule)]];
 constant bool hasSchedule = is_function_constant_defined(hasScheduleValue) && hasScheduleValue;
 // Whether pre-iteration space warps or infinite spatial repetition are on (step 60). Unset counts as off.
@@ -855,10 +858,19 @@ static inline float twistBendStretch(float r, constant FractalUniforms& fractal)
     return stretch;
 }
 
+// The fractal's distance at p before any warp or Cutout: the 3D loop, or the 4D one while a 4D
+// slice is on. The fold history isn't wanted here, and the compiler drops its arithmetic.
+static inline float evaluateDistance(float3 p, constant FractalUniforms& fractal)
+{
+    FoldHistory unused;
+    return (hasSlice4D && fractal.sliceParams4D.w != 0.0)
+        ? iterate4D<false>(p, fractal, 1.0, unused)
+        : iterate<false>(p, fractal, 1.0, unused);
+}
+
 // How far the nearest fractal surface is from p, before any post-iteration Cutout.
 static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fractal)
 {
-    FoldHistory unused;
     float d;
     // Keep the warps and their order in step with colourSources(), or the right shape gets the
     // wrong colours (ColourSourcesTests).
@@ -882,9 +894,7 @@ static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fra
                 d = max(rMin - r, 0.0);
             } else {
                 const float3 pInv = invCenter + delta * (invR2 / r2);
-                const float dRaw = (hasSlice4D && fractal.sliceParams4D.w != 0.0)
-                    ? iterate4D<false>(pInv, fractal, 1.0, unused)
-                    : iterate<false>(pInv, fractal, 1.0, unused);
+                const float dRaw = evaluateDistance(pInv, fractal);
                 if (dRaw > 0.0) {
                     // Exact conformal lower bound for sphere inversion: r²·d' / (R² + r·d').
                     d = (r2 * dRaw) / (invR2 + r * dRaw);
@@ -894,9 +904,7 @@ static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fra
                 }
             }
         } else {
-            d = (hasSlice4D && fractal.sliceParams4D.w != 0.0)
-                ? iterate4D<false>(q, fractal, 1.0, unused)
-                : iterate<false>(q, fractal, 1.0, unused);
+            d = evaluateDistance(q, fractal);
         }
         if (hasTwistOrBend) {
             float rEff = rPreWarp;
@@ -911,9 +919,7 @@ static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fra
             d /= twistBendStretch(rEff, fractal);
         }
     } else {
-        d = (hasSlice4D && fractal.sliceParams4D.w != 0.0)
-            ? iterate4D<false>(p, fractal, 1.0, unused)
-            : iterate<false>(p, fractal, 1.0, unused);
+        d = evaluateDistance(p, fractal);
     }
     return d;
 }

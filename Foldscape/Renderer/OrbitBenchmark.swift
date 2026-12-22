@@ -48,6 +48,8 @@ final class OrbitBenchmark {
     static let scaleSettleWait: CFTimeInterval = 0.5
     /// Hard upper bound on warm-up if adaptive preview keeps switching steps.
     static let maxWarmUp: CFTimeInterval = 6
+    /// Two refreshes of a 60 Hz screen: frames closer than this can replace one another.
+    static let replaceableGap: CFTimeInterval = 2.0 / 60
 
     let seconds: Double
     let label: String
@@ -64,6 +66,10 @@ final class OrbitBenchmark {
 
     private var metadata = Metadata()
     private var presentTimes: [CFTimeInterval] = []
+    /// The last frame counted as shown, during warm-up too.
+    private var lastShownAt: CFTimeInterval?
+    /// How many of `presentTimes` macOS gave no time for (`recordPresentedWithoutTime`).
+    private(set) var framesWithoutShownTime = 0
     private var gpuMilliseconds: [Double] = []
     private var sampleGPUMilliseconds: [Double] = []
     private var denoisePresentGPUMilliseconds: [Double] = []
@@ -151,7 +157,24 @@ final class OrbitBenchmark {
     }
 
     func recordPresented(at time: CFTimeInterval) {
+        lastShownAt = time
         if isMeasuring { presentTimes.append(time) }
+    }
+
+    /// A frame whose drawable came back with `presentedTime == 0`, noticed at `noticedAt` (the
+    /// presented handler's own clock reading, a few milliseconds after the GPU finished).
+    /// Zero normally means a newer frame replaced it before the screen refreshed, but macOS also
+    /// gives zero for most frames of a very slow picture that did reach the screen (seen
+    /// 2026-12-21: Fossil Reliquary at 3566×2248, 320 ms a frame, 19 of 24 frames, the picture
+    /// turning on screen all the while). Two frames can only share a refresh when they are
+    /// closer than one, so a frame further than `replaceableGap` from the last one shown wasn't
+    /// replaced: it counts, timed by `noticedAt`.
+    func recordPresentedWithoutTime(noticedAt: CFTimeInterval) {
+        if let lastShownAt, noticedAt - lastShownAt < Self.replaceableGap { return }
+        lastShownAt = noticedAt
+        guard isMeasuring else { return }
+        presentTimes.append(noticedAt)
+        framesWithoutShownTime += 1
     }
 
     func recordGPUTime(milliseconds: Double,
@@ -178,11 +201,13 @@ final class OrbitBenchmark {
         let settledScale = lastMeasuredScale ?? metadata.previewScale
         let sizeText = "\(metadata.drawableSize.x)x\(metadata.drawableSize.y)"
         let denoiseText = metadata.denoise ? "on" : "off"
+        // Said only when it happened, so a line from a fast scene reads as before.
+        let untimed = framesWithoutShownTime > 0 ? " (\(framesWithoutShownTime) without a shown-time)" : ""
         return String(
-            format: "%@ | drawable=%@ | preview=%@ | denoise=%@ | scale=%.2f (changes %d) | %.1f fps | p95 %.1f ms | GPU %.1f ms (sample %.1f ms, denoise+present %.1f ms) | %d frames\n",
+            format: "%@ | drawable=%@ | preview=%@ | denoise=%@ | scale=%.2f (changes %d) | %.1f fps | p95 %.1f ms | GPU %.1f ms (sample %.1f ms, denoise+present %.1f ms) | %d frames%@\n",
             label, sizeText, metadata.previewResolution.rawValue, denoiseText,
             settledScale, scaleChanges, fps, slowest, gpuMedian, sampleMedian, denoisePresentMedian,
-            presentTimes.count
+            presentTimes.count, untimed
         )
     }
 

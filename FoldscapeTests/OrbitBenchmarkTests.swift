@@ -93,6 +93,35 @@ struct OrbitBenchmarkTests {
         #expect(line.contains("2 frames"))
     }
 
+    /// macOS gives no shown-time for most frames of a very slow picture, though they reach the
+    /// screen (Fossil Reliquary at full size, 320 ms a frame, logged "0 frames").
+    @Test func slowFramesWithoutAShownTimeAreCountedAndFastOnesAreDropped() {
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "foldscape-bench-untimed-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let bench = OrbitBenchmark(seconds: 2, label: "slow", resultsURL: url)
+        let camera = OrbitCamera()
+        _ = bench.camera(camera, at: 0)
+        _ = bench.camera(camera, at: OrbitBenchmark.warmUp)  // measuring from here
+
+        // Four frames 0.25 s apart; macOS times only the second.
+        bench.recordPresentedWithoutTime(noticedAt: 2.25)
+        bench.recordPresented(at: 2.5)
+        bench.recordPresentedWithoutTime(noticedAt: 2.75)
+        bench.recordPresentedWithoutTime(noticedAt: 3.0)
+        // Really dropped: 8 ms after a frame that was shown, so the next refresh took its place.
+        bench.recordPresented(at: 3.25)
+        bench.recordPresentedWithoutTime(noticedAt: 3.258)
+
+        _ = bench.camera(camera, at: OrbitBenchmark.warmUp + 2)
+        #expect(bench.isFinished)
+        #expect(bench.framesWithoutShownTime == 3)
+        let line = bench.lastResultLine ?? ""
+        #expect(line.contains("| 4.0 fps |"))
+        #expect(line.contains("| 5 frames (3 without a shown-time)\n"))
+    }
+
     @Test func oscillatingWarmUpCapsAtMaxWarmUp() {
         let url = FileManager.default.temporaryDirectory
             .appending(path: "foldscape-bench-cap-\(UUID().uuidString).txt")

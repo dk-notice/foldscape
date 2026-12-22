@@ -97,6 +97,7 @@ struct GradientTunePopover: View {
     @State private var baseCount: Int = Material.gradientColourCount
     @State private var lastWrittenColours: [SIMD3<Double>]?
     @State private var tune = GradientTune()
+    @State private var ownDrag = OwnDrag()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -154,9 +155,7 @@ struct GradientTunePopover: View {
         .padding(12)
         .frame(width: 260)
         .onAppear { captureBase() }
-        .onDisappear {
-            state.endEditDrag(actionName: "Tune Gradient")
-        }
+        .onDisappear { ownDrag.endIfOpen() }
         .onChange(of: state.scene.material.gradientColours) {
             let current = state.scene.material.clamped().gradientColours
             if lastWrittenColours != current {
@@ -187,7 +186,7 @@ struct GradientTunePopover: View {
             help: help,
             unit: unit,
             defaultValue: 0,
-            onDrag: { dragging in
+            onDrag: ownDrag.tracking { dragging in
                 if dragging {
                     if baseColours == nil { captureBase() }
                     state.beginEditDrag()

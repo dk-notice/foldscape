@@ -146,6 +146,15 @@ nonisolated struct Material: Codable, Equatable {
     var planeEmissions = Array(repeating: 0.0, count: Material.planeColourCount)
     /// Emission brightness for gradient stop `i` (step 50); always `gradientColourCount` long.
     var gradientEmissions = Array(repeating: 0.0, count: Material.gradientColourCount)
+    /// Optional material override on the exposed Cutout cross-section (step 64b).
+    var cutFace = CutFace()
+    /// Decoupled structural drivers for Roughness, Metal, Coat, and Emission (step 64b).
+    var roughnessDriver = MaterialDriver.defaultRoughness
+    var metalDriver = MaterialDriver.defaultMetal
+    var coatDriver = MaterialDriver.defaultCoat
+    var emissionDriver = MaterialDriver.defaultEmission
+    /// Linear emission tint for `emissionDriver`, so dark rock can glow with any color in crevices.
+    var emissionDriverColour = ScreenColour.linear([1.0, 0.72, 0.32])
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
@@ -235,6 +244,12 @@ nonisolated extension Material {
         topFinish = try c.decodeIfPresent(Finish.self, forKey: .topFinish) ?? d.topFinish
         planeEmissions = try c.decodeIfPresent([Double].self, forKey: .planeEmissions) ?? d.planeEmissions
         gradientEmissions = try c.decodeIfPresent([Double].self, forKey: .gradientEmissions) ?? d.gradientEmissions
+        cutFace = try c.decodeIfPresent(CutFace.self, forKey: .cutFace) ?? d.cutFace
+        roughnessDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .roughnessDriver) ?? d.roughnessDriver
+        metalDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .metalDriver) ?? d.metalDriver
+        coatDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .coatDriver) ?? d.coatDriver
+        emissionDriver = try c.decodeIfPresent(MaterialDriver.self, forKey: .emissionDriver) ?? d.emissionDriver
+        emissionDriverColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .emissionDriverColour) ?? d.emissionDriverColour
     }
 
     /// Every value inside what the renderer handles. A plane or gradient colour list of the
@@ -278,6 +293,12 @@ nonisolated extension Material {
         material.topFinish = topFinish.clamped()
         material.planeEmissions = Self.padded(planeEmissions, count: Self.planeColourCount)
         material.gradientEmissions = Self.padded(gradientEmissions, count: Self.gradientColourCount)
+        material.cutFace = cutFace.clamped()
+        material.roughnessDriver = roughnessDriver.clamped(valueRange: Self.amountRange)
+        material.metalDriver = metalDriver.clamped(valueRange: Self.amountRange)
+        material.coatDriver = coatDriver.clamped(valueRange: Self.amountRange)
+        material.emissionDriver = emissionDriver.clamped(valueRange: Self.emissionRange)
+        material.emissionDriverColour = emissionDriverColour.clampedComponents(to: Self.colourRange)
         return material
     }
 
@@ -337,14 +358,21 @@ nonisolated extension Material {
         return [(gradientSource, 1 - amount), (morph.source, amount)]
     }
 
-    /// Whether any active colour (visible in the current coloring mode) emits light.
+    /// Whether any decoupled material driver is enabled.
+    var hasMaterialDrivers: Bool {
+        roughnessDriver.isEnabled || metalDriver.isEnabled || coatDriver.isEnabled || emissionDriver.isEnabled
+    }
+
+    /// Whether any active colour, cut face, or material driver emits light.
     var hasActiveEmission: Bool {
         let material = clamped()
         let planesEmit = material.gradientAmount < 1 && material.foldAmount > 0
             && material.planeEmissions.contains { $0 > 0 }
         let gradientEmits = material.gradientAmount > 0
             && material.gradientEmissions.prefix(material.gradientCount).contains { $0 > 0 }
-        return planesEmit || gradientEmits
+        let driverEmits = material.emissionDriver.isEnabled
+            && (material.emissionDriver.low > 0 || material.emissionDriver.high > 0)
+        return planesEmit || gradientEmits || material.cutFace.hasEmission || driverEmits
     }
 
     /// An emission list cut or topped up with 0 to `count`, each value clamped.

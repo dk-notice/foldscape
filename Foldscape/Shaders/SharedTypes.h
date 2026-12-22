@@ -425,6 +425,16 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     GradientDriverVeining,
 } GradientDriver;
 
+// One decoupled structural driver for Roughness, Metal, Coat, or Emission (Model/MaterialDriver, step 64b).
+typedef struct {
+    uint32_t enabled;       // 0: off, 1: active
+    GradientDriver source;  // which structural/spatial driver to evaluate
+    float rangeMin;         // driver value mapped to `low`
+    float rangeMax;         // driver value mapped to `high` (`rangeMax < rangeMin` inverts)
+    float low;              // output value at `rangeMin`
+    float high;             // output value at `rangeMax`
+} MaterialDriverUniforms;
+
 // The surface (Model/Material): colours are reflectance, 0…1 per channel.
 // surfaceColour() in PathTracer.h layers trap banding, palette, slope; Gloss.h reflects.
 typedef struct {
@@ -469,6 +479,21 @@ typedef struct {
     uint32_t gradientClamp;  // 0: Wrap (Repeat & Offset), 1: Clamp (Min…Max window without looping)
     float gradientMin;
     float gradientMax;
+    // True Geode Cutout (Cut Face override) & decoupled material drivers (step 64b).
+    simd_float3 cutFaceColour;        // linear reflectance of the solid cut face
+    simd_float3 emissionDriverColour; // linear emission tint for `emissionDriver`
+    uint32_t cutFaceEnabled;          // 0: off, 1: override hits on the Cutout surface
+    float cutFaceAmount;              // 0…1 crossfade weight (always 1 except mid-blend)
+    float cutFaceColourAmount;        // 0: keep interior bands (agate), 1: solid `cutFaceColour`
+    float cutFaceRoughness;
+    float cutFaceMetal;
+    float cutFaceCoat;
+    float cutFaceEmission;
+    uint32_t hasMaterialDrivers;      // 1 if any of the four material drivers below is enabled
+    MaterialDriverUniforms roughnessDriver;
+    MaterialDriverUniforms metalDriver;
+    MaterialDriverUniforms coatDriver;
+    MaterialDriverUniforms emissionDriver;
 } MaterialUniforms;
 
 #endif

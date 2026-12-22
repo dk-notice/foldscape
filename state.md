@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-21 (Batch D Step 64a finished — expanded 3D coloring drivers & clamped gradient range; next: Step 64b)
+Updated: 2026-12-21 (Batch D Step 64b finished — True Geode Cutout & decoupled material drivers; next: Step 65)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -31,7 +31,8 @@ Keeping it short without losing anything:
 
 - **Step 63 (3D-native palettes & gradient tools):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
 - **Step 64a (Expanded 3D coloring drivers & clamped gradient range):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
-- **Next:** **Batch D Step 64b** (True Geode Cutout & decoupled material drivers) in `docs/plan.md`.
+- **Step 64b (True Geode Cutout & decoupled material drivers):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
+- **Next:** **Batch D Step 65** (Studio lighting, decoupled background & HDRI environment) in `docs/plan.md`.
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
 ## Where things are

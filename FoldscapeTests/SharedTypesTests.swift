@@ -138,7 +138,22 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientClamp) == 484)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientMin) == 488)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientMax) == 492)
-        #expect(MemoryLayout<MaterialUniforms>.stride == 496)
+        #expect(MemoryLayout<MaterialDriverUniforms>.stride == 24)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceColour) == 496)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.emissionDriverColour) == 512)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceEnabled) == 528)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceAmount) == 532)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceColourAmount) == 536)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceRoughness) == 540)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceMetal) == 544)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceCoat) == 548)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.cutFaceEmission) == 552)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.hasMaterialDrivers) == 556)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.roughnessDriver) == 560)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.metalDriver) == 584)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coatDriver) == 608)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.emissionDriver) == 632)
+        #expect(MemoryLayout<MaterialUniforms>.stride == 656)
     }
 
     /// The model's gradient sources reach the GPU as the matching enum values, in order.

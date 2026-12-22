@@ -58,7 +58,9 @@ struct Inspector: View {
     @AppStorage("section.postTransform") var showsPostTransform = false
     @AppStorage("section.material") var showsColour = true  // the key from before step 34a split it
     @AppStorage("section.finish") var showsFinish = true
+    @AppStorage("section.finishDrivers") var showsFinishDrivers = false
     @AppStorage("section.finishAdvanced") var showsFinishAdvanced = false
+    @AppStorage("section.cutFace") var showsCutFace = false
     @AppStorage("section.lighting") var showsLighting = true
     @AppStorage("section.lightAngles") var showsLightAngles = false
     @AppStorage("section.sky") var showsSky = true
@@ -116,6 +118,7 @@ struct Inspector: View {
                             if !filters { mutateBar(for: .surface) }
                             colourSection
                             finishSection
+                            cutFaceSection
                         case .light:
                             if !filters { mutateBar(for: .light) }
                             lightsSection

@@ -109,10 +109,27 @@ nonisolated enum InspectorStatus {
         if let preset = nonDefaultPresets.first(where: { material.matches($0) }) {
             return preset.chipName
         }
+        if material.hasMaterialDrivers { return "Driven" }
         if material.finishPerColour { return "Per color" }
         if material.coat > 0 { return "Coated" }
         if material.metal >= 0.5 { return "Metal" }
         return "Modified"
+    }
+
+    static func materialDrivers(_ material: Material) -> String? {
+        var active: [String] = []
+        if material.roughnessDriver.isEnabled { active.append("Roughness") }
+        if material.metalDriver.isEnabled { active.append("Metal") }
+        if material.coatDriver.isEnabled { active.append("Coat") }
+        if material.emissionDriver.isEnabled { active.append("Emission") }
+        return active.isEmpty ? nil : active.joined(separator: ", ")
+    }
+
+    static func cutFace(_ cutFace: CutFace) -> String? {
+        guard cutFace.isEnabled else { return nil }
+        if cutFace.emission > 0 { return "Glowing" }
+        if cutFace.colourAmount <= 0.01 { return "Agate" }
+        return "Solid"
     }
 
     static func lights(_ lighting: Lighting) -> String? {

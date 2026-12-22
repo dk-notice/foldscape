@@ -668,18 +668,22 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, floa
     return d / stretch;
 }
 
+// Signed distance to the Cutout surface alone (<= 0 inside the kept region, 0 on the cut face).
+static inline float cutoutDistance(float3 p, constant FractalUniforms& fractal)
+{
+    if (fractal.cutoutKind == CutoutSlice) {
+        return dot(p, fractal.cutoutPlane.xyz) - fractal.cutoutPlane.w;
+    }
+    if (fractal.cutoutSphere.w <= 0.0) return -1e30;
+    return fractal.cutoutSphere.w - length(p - fractal.cutoutSphere.xyz);
+}
+
 // Post-iteration cutout in fractal space (step 54): intersects the finished fractal with a
 // half-space (Slice: dot(p, n) <= offset) or the exterior of a sphere (Sphere: |p - c| >= r).
 // Both cut distances have unit gradient (exact SDFs), so max(d, cut) never overshoots.
 static inline float applyCutout(float3 p, float d, constant FractalUniforms& fractal)
 {
-    if (fractal.cutoutKind == CutoutSlice) {
-        const float cut = dot(p, fractal.cutoutPlane.xyz) - fractal.cutoutPlane.w;
-        return max(d, cut);
-    }
-    if (fractal.cutoutSphere.w <= 0.0) return d;
-    const float cut = fractal.cutoutSphere.w - length(p - fractal.cutoutSphere.xyz);
-    return max(d, cut);
+    return max(d, cutoutDistance(p, fractal));
 }
 
 // Pre-iteration infinite spatial repetition along one axis (step 60):
@@ -802,8 +806,8 @@ static inline float twistBendStretch(float r, constant FractalUniforms& fractal)
     return stretch;
 }
 
-// How far the nearest surface is from p (never more than the true distance).
-static inline float distanceEstimate(float3 p, constant FractalUniforms& fractal)
+// How far the nearest fractal surface is from p, before any post-iteration Cutout.
+static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fractal)
 {
     FoldHistory unused;
     float d;
@@ -860,10 +864,27 @@ static inline float distanceEstimate(float3 p, constant FractalUniforms& fractal
             ? iterate4D<false>(p, fractal, 1.0, unused)
             : iterate<false>(p, fractal, 1.0, unused);
     }
+    return d;
+}
+
+// How far the nearest surface is from p (never more than the true distance).
+static inline float distanceEstimate(float3 p, constant FractalUniforms& fractal)
+{
+    float d = distanceEstimateCore(p, fractal);
     if (hasCutout && fractal.cutoutKind != CutoutOff) {
         d = applyCutout(p, d, fractal);
     }
     return d;
+}
+
+// True when `p` (in fractal space) lies on the exposed Cutout cross-section (`dCutout > dFractal`).
+// Compiles away when `hasCutout` is false, and rejects exterior hits with a single distance check.
+static inline bool isCutoutFace(float3 p, constant FractalUniforms& fractal, float tolerance)
+{
+    if (!hasCutout || fractal.cutoutKind == CutoutOff) return false;
+    const float dCut = cutoutDistance(p, fractal);
+    if (dCut < -max(4.0 * tolerance, 1e-4)) return false;
+    return dCut > distanceEstimateCore(p, fractal);
 }
 
 // What the shading needs to colour a point, in a form that doesn't depend on the formula:

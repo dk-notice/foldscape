@@ -77,10 +77,23 @@ colors and the top color. Gold rims in matte stone, a polished tracery, metal we
 (The default scene with the camera at 0.45 of its distance; on the right its third gradient
 color is gold with Roughness 0.2 and Metal 1, every other color matte.)
 
+**Material drivers** decouple **Roughness**, **Metal**, **Coat**, and **Emission** from base
+Color: each channel can read any of the ten structural drivers with its own clamped `Min`–`Max`
+window (invertible by setting `Max` below `Min`) and `Low`–`High` output range, plus a separate
+**Glow color** for driven emission — e.g. `Orbit` or `Strata` driving color while `Curvature`
+polishes convex edges, `Creases` adds metallic veins, or `Cavity` adds a wet glaze or crevice glow.
+
+**Cut Face** turns [Shape → Cutout](shape.md) into true geodes and banded agates: whenever a ray
+hits the exposed Slice or Sphere cross-section, it can override the cut face's color (with
+**Color mix** `0` keeping the fractal's interior bands for polished banded agates and `1`
+painting a solid geode core), **Roughness**, **Metal**, **Coat**, and **Emission**.
+
 ## How to use it
 
-Inspector → Surface tab (⌥⌘2): the **Color** section (Coloring down to Slope) and the
-**Finish** section (the Material quick chips and More finishes… menu down to the collapsible **Advanced** disclosure). Each section's **Reset** puts back
+Inspector → Surface tab (⌥⌘2): the **Color** section (Coloring down to Slope), the
+**Finish** section (the Material quick chips and More finishes… menu down to the collapsible
+**Material drivers** and **Advanced** disclosures), and the collapsible **Cut Face** section
+(inline header switch, off by default). Each section's **Reset** puts back
 only its own settings. Every row: [controls.md, Surface tab](../controls.md#surface-tab).
 
 - **Coloring:** Planes or Gradient. A third choice, Mixed, shows when the scene is part-way between
@@ -134,10 +147,21 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
   The [ground](ground.md) has its own Roughness and Metal (Light tab).
 - **Coat** (0–1, default 0): how much of a clear coat lies over the surface. **Coat roughness**
-  (0–1, default 0.1; greyed out while Coat is 0): 0 is a polished coat. A coat costs 1 to 3 %
+  (0–1, default 0.1; greyed out while nothing has a coat): 0 is a polished coat. A coat costs 1 to 3 %
   more time per sample. How many samples it needs was not measured (a guess: about as many
   as the surface below, since a non-metal's shine cost almost nothing).
-- **Glitter smoothing** (under **Finish → Advanced**, collapsed by default; 0–1, default 0; grayed out while nothing in use shines and there is no coat; with Roughness and Metal per color on, each color in use counts, the top color only while Slope amount is above 0). A polished shape whose
+- **Material drivers** (under **Finish → Material drivers**, collapsed by default): four menus
+  (**Roughness**, **Metal**, **Coat**, **Emission**), each `Off` or one of the ten structural
+  drivers. Turning a channel on reveals **Min** / **Max** (`0–1.5` bar / `−2…4` typed; `Max < Min`
+  inverts) and **Low** / **High** (`0–1` for Roughness/Metal/Coat; curved `0–12` / typed `0–100`
+  for Emission, plus **Glow color**). Active finish drivers dim their corresponding uniform slider
+  above and are turned off when applying a Material preset (keeping driven Emission intact).
+- **Cut Face** (inline header switch at the bottom of the Surface tab, off by default): overrides
+  the exposed cross-section of **Shape → Cutout** with **Color**, **Color mix** (`0`: banded agate
+  keeping interior fractal bands; `1`: solid core in the Cut Face color), **Roughness** (default
+  `0.15`), **Metal**, **Coat** (uses Finish's Coat roughness), and **Emission**. Shows a reminder
+  note when Shape → Cutout is Off.
+- **Glitter smoothing** (under **Finish → Advanced**, collapsed by default; 0–1, default 0; grayed out while nothing in use shines and there is no coat; with Roughness and Metal per color on, each color in use counts, the top color only while Slope amount is above 0; active finish drivers and shiny Cut Faces count too). A polished shape whose
   detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
   the sun at the camera, and the picture takes thousands of samples to settle. Raising the
   slider calms that, and the picture comes out a little darker and softer. Flat polished faces
@@ -319,20 +343,22 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 ## Files
 
 - Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults), `Finish.swift` (one
-  color's Roughness and Metal, switching per color on, the finishes each color uses, what counts as shiny), `GradientSet.swift` (curated 3D-native palettes by mood, optional emissions and metallic-vein finishes), `GradientTools.swift` (Reverse, individual stop move/remove with paired finish and emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
+  color's Roughness and Metal, switching per color on, the finishes each color uses, what counts as shiny, Surface section resets), `CutFace.swift` (Cutout cross-section material override), `MaterialDriver.swift` (decoupled Roughness/Metal/Coat/Emission drivers), `GradientSet.swift` (curated 3D-native palettes by mood, optional emissions and metallic-vein finishes), `GradientTools.swift` (Reverse, individual stop move/remove with paired finish and emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
 - Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, per-color
-  finishes, emissions, `foldBlend`, `gradientSourceA`/`B`/`Mix`, and `gradientClamp`/`Min`/`Max`).
-- Shaders: `colourSources()` in `Foldscape/Shaders/DistanceEstimate.h` (the record);
+  finishes, emissions, `foldBlend`, `gradientSourceA`/`B`/`Mix`, `gradientClamp`/`Min`/`Max`,
+  `cutFace*`, and `roughnessDriver`/`metalDriver`/`coatDriver`/`emissionDriver`).
+- Shaders: `colourSources()`, `cutoutDistance()`, and `isCutoutFace()` in `Foldscape/Shaders/DistanceEstimate.h` (the record and cut-face test, forwarded by `placedIsCutoutFace()` in `Placement.h`);
   `surfaceColour()`, `foldColour()`, `gradientBlend()`, `gradientSample()`, `evaluateDriver()`,
-  `surfaceCurvature()` in `PathTracer.h`; `onSurface()` in
+  `sampleMaterialDriver()`, `surfaceCurvature()` in `PathTracer.h`; `onSurface()` in
   `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`; the coat's
   `coatAt()` and `underCoat()`), used by
   `radiance()` in `PathTracer.h` for the fractal and for a shiny ground.
 - Interface: `Foldscape/UI/Inspector+Colour.swift` (the Color section, Source picker, Plane blend,
-  Photo Palette Drop, and the swatches' own Emission, Roughness, Metal, and stop move/remove), `GradientPopovers.swift` (`PaletteBrowserPopover`, `GradientTunePopover`), `Inspector+Finish.swift` (the Finish section), `GradientStrip.swift`, `ColourSwatch.swift`,
+  Photo Palette Drop, and the swatches' own Emission, Roughness, Metal, and stop move/remove), `GradientPopovers.swift` (`PaletteBrowserPopover`, `GradientTunePopover`), `Inspector+Finish.swift` (the Finish section and Material drivers disclosure), `Inspector+CutFace.swift` (the Cut Face section), `GradientStrip.swift`, `ColourSwatch.swift`,
   `ColourWheel.swift`, `HSBColour.swift`.
 - Tests: `ColourSourcesTests` (plane weights, creases), `EmissionTests` (glow and bounce light),
+  `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
   (same colors at any size), `HSBColourTests`, `FurnaceTests` (energy), `EverySettingTests`,
   `SceneFileTests`, `SceneModelTests`, `UndoTests`, `GlossTests` and `GlossRenderTests` (shine energy,
@@ -491,6 +517,18 @@ Not verified:
   minus `4·d(q)` at a fixed fractal-space step so it is independent of pixel-width normals and
   passes `GradientSizeTests`. **Clamp** mode hides `Repeat`/`Offset` and shows `Min`/`Max` bars
   (`0–1.5`, typed `−2…4`, allowing `Max < Min` to invert) so there are no inert sliders.
+- **True Geode Cutout (`CutFace`) and decoupled material drivers (`MaterialDriver`) (step 64b).**
+  `CutFace` lives on `Material` (Surface track) with its own collapsible section on the Surface tab,
+  keeping geometry in `Fractal.cutout` and surface appearance in `Material`. `isCutoutFace()` in
+  `DistanceEstimate.h` compiles away when `FunctionConstantCutout` is off and rejects exterior hits
+  with a single `cutoutDistance()` check before comparing `dCut > distanceEstimateCore()`, avoiding
+  extra iterations away from the cut seam. Adding **Color mix** (`0…1`) lets one control cover both
+  polished banded agates (`0`, preserving interior fractal bands) and solid/emissive geode cores
+  (`1`), while `amount` fades On↔Off blends smoothly without popping. The four decoupled
+  `MaterialDriver` channels (`Roughness`, `Metal`, `Coat`, `Emission` + `Glow color`) share one
+  `onSurface()` and `placedColourSources()` pass across Gradient color and all four drivers, blend
+  On↔Off smoothly toward the off end's uniform fallback, and grow `MaterialUniforms`
+  from 496 to 656 bytes with no new function constants.
 - **`onSurface()` runs at every hit, bounces included, with three steps.** Correcting only the
   camera's hit cost 0.3 ms instead of 1 but left bounced light a little size-dependent. Capping |p|
   at the bounding radius was tried and was not enough; one or two steps were not enough, five no

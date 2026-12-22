@@ -298,7 +298,7 @@ struct CurveEditorTests {
         }
 
         // Reverse coverage: every user-editable numeric SettingName must have a CurveParameter.
-        let internalFades: Set<String> = ["fog.amount", "ground.amount"]
+        let internalFades: Set<String> = ["fog.amount", "ground.amount", "material.cutFace.amount"]
         for entry in SettingName.all where !internalFades.contains(entry.path) {
             let concretePath = entry.path.replacingOccurrences(of: "#", with: "0")
             switch entry.style {

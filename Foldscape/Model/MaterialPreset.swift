@@ -70,9 +70,12 @@ nonisolated extension Material {
         material.metal = preset.metal
         material.coat = preset.coat
         material.coatRoughness = preset.coatRoughness
-        // A preset is a material for the whole surface: per-color finishes go off. Turned on
-        // again, every color starts from the preset's (`withFinishPerColour`).
+        // A preset is a material for the whole surface: per-color finishes and finish drivers go off.
+        // Turned on again, every color starts from the preset's (`withFinishPerColour`).
         material.finishPerColour = false
+        material.roughnessDriver.source = nil
+        material.metalDriver.source = nil
+        material.coatDriver.source = nil
         if let colour = preset.colour {
             material.gradientAmount = 0
             material.foldAmount = 0
@@ -86,6 +89,9 @@ nonisolated extension Material {
     /// Whether this material matches `preset`'s values closely enough to highlight its quick chip.
     func matches(_ preset: MaterialPreset) -> Bool {
         guard !finishPerColour,
+              !roughnessDriver.isEnabled,
+              !metalDriver.isEnabled,
+              !coatDriver.isEnabled,
               abs(roughness - preset.roughness) < 1e-4,
               abs(metal - preset.metal) < 1e-4,
               abs(coat - preset.coat) < 1e-4,

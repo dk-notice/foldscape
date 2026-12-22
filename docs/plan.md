@@ -40,14 +40,6 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
-- **Step 64b: True Geode Cutout & decoupled material drivers** *(split from Step 64; 64a finished 2026-12-21)*
-  - **Cutout Interior / Cut Face** color, finish, and emission override whenever the ray hits the
-    cutout surface (`dCutout > dFractal` in `DistanceEstimate.h`), turning Step 54's Cutout into
-    true geodes and banded agates.
-  - **Decoupled material drivers:** allow Roughness, Metal, Coat, and Emission to read an
-    independent structural driver from base Color (reusing Step 64a's 10 drivers and range
-    windowing — e.g., Orbit/Strata driving color while Curvature/Creases separately drive worn
-    edges or metallic dust).
 - **Step 65: Studio lighting, decoupled background & HDRI environment** *(owner, 2026-12-19)*
   - **Decoupled background vs. sky illumination** (`Affect Background` / independent backdrop color
     and brightness so bright ambient fill never forces a washed-out backdrop, and luminous bokeh

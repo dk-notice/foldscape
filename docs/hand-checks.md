@@ -14,6 +14,9 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 64b — True Geode Cutout (`Cut Face`) & decoupled material drivers**:
+  1. Turn on **Shape → Cutout** (Slice or Sphere), then switch to **Surface**, flip **Cut Face** on, and sweep **Color mix** between `1` (solid geode core) and `0` (polished banded agate keeping interior bands) alongside **Roughness**, **Metal**, **Coat**, and **Emission**.
+  2. Open **Surface → Finish → Material drivers**, pick a driver for **Roughness** (e.g. *Curvature*), **Metal** (e.g. *Creases*), **Coat** (*Cavity*), or **Emission** (*Creases* + custom **Glow color**), verify the corresponding uniform slider dims, drag **Max** below **Min** to invert, and confirm clicking a Material preset turns finish drivers off while keeping driven Emission. → `docs/features/surface.md`
 - [ ] **Step 64a — Expanded 3D coloring drivers & Clamp gradient range**:
   1. In **Inspector → Surface → Color**, open the **Source** pop-up menu and step through the 7 new drivers (*Curvature*, *Rim*, *Strata*, *Radial*, *Plane Trap*, *Iteration*, *Veining*) — each should update the fractal live with a distinct look.
   2. Switch **Range** from **Wrap** to **Clamp**: confirm `Repeat`/`Offset` swap to `Min`/`Max` bars, the **Gradient** preview strip stops looping back to the first color, and setting a tight window (e.g. `Cavity` with `Min 0.3`, `Max 0.85`) holds the last stop solid across outer faces; drag `Max` below `Min` to verify inverted mapping. → `docs/features/surface.md`

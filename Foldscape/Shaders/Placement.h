@@ -52,4 +52,10 @@ static inline ColourSources placedColourSources(float3 p, constant FractalUnifor
     return colourSources(toFractalSpace(p, fractal), fractal, falloff, foldBlend, trackCrease);
 }
 
+// True when world hit point `p` lies on the exposed Cutout cross-section (step 64b).
+static inline bool placedIsCutoutFace(float3 p, constant FractalUniforms& fractal, float worldTolerance)
+{
+    return isCutoutFace(toFractalSpace(p, fractal), fractal, worldTolerance / max(fractal.placement.size, 1e-6));
+}
+
 #endif

@@ -297,7 +297,7 @@ struct LightBall: View {
         .contentShape(.rect)
         .gesture(DragGesture(minimumDistance: 0)
             .updating($gestureIsLive) { _, live, _ in live = true }
-            .onChanged(dragChanged)
+            .onChanged { dragChanged($0) }
             .onEnded { _ in endDrag() })
         .onChange(of: gestureIsLive) { if !gestureIsLive { endDrag() } }
         .accessibilityElement()
@@ -379,7 +379,8 @@ struct LightBall: View {
         return inReach.first { $0.light == state.shownLight } ?? inReach.min { distance($0) < distance($1) }
     }
 
-    private func dragChanged(_ drag: DragGesture.Value) {
+    /// `afterWaiting`: the press held back for a typed number, happening now (see below).
+    private func dragChanged(_ drag: DragGesture.Value, afterWaiting: Bool = false) {
         if pressIsUsedUp { return }
         if dragged != nil, liveDrag == nil {
             dragged = nil
@@ -389,13 +390,14 @@ struct LightBall: View {
         if dragged == nil {
             // The press. A half-typed number lands a turn from now, and the moving light is a copy
             // of the whole lighting: copied before that, it would put the old number back at
-            // mouse-up. So the press waits that turn, then happens where it landed.
-            switch typingHandoff.request(isTyping: FileMenu.isTyping) {
+            // mouse-up. So the press waits that turn, then happens where it landed: without asking
+            // again, or a box that won't let go would hold the press back turn after turn.
+            switch afterWaiting ? .start : typingHandoff.request(isTyping: FileMenu.isTyping) {
             case .start: break
             case .waitAndRelease:
                 FileMenu.afterEditing {
                     typingHandoff.release()
-                    dragChanged(drag)
+                    dragChanged(drag, afterWaiting: true)
                     if releasedWhileWaiting {
                         releasedWhileWaiting = false
                         endDrag()

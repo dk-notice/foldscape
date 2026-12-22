@@ -38,6 +38,28 @@ struct MutationTests {
         }
     }
 
+    /// A driven channel ignores its plain slider, so Vary must move the driver or its tiles come
+    /// out with the same finish. Drivers that are off stay as they are.
+    @Test(.tags(.model)) func surfaceMutationMovesActiveDrivers() {
+        var finish = SceneModel()
+        finish.material.roughnessDriver.source = .curvature
+        finish.material.metalDriver.source = .crease
+        finish.material.coatDriver.source = .cavity
+        var glow = SceneModel()
+        glow.material.emissionDriver = MaterialDriver(source: .crease, low: 0, high: 3)
+        for strength in Mutation.Strength.allCases {
+            let finishes = Mutation.variations(of: finish, scope: .surface, strength: strength, baseSeed: 7).map(\.material)
+            for driver in [\Material.roughnessDriver, \.metalDriver, \.coatDriver] {
+                #expect(Set(finishes.map { [$0[keyPath: driver].low, $0[keyPath: driver].high] }).count > 4)
+            }
+            #expect(finishes.allSatisfy { $0.emissionDriver == finish.material.emissionDriver })
+
+            let glows = Mutation.variations(of: glow, scope: .surface, strength: strength, baseSeed: 7).map(\.material)
+            #expect(Set(glows.map(\.emissionDriver.high)).count > 4)
+            #expect(glows.allSatisfy { $0.emissionDriver.low == 0 && $0.roughnessDriver == glow.material.roughnessDriver })
+        }
+    }
+
     @Test(.tags(.model)) func lightMutationOnlyChangesLighting() {
         let base = SceneModel()
         for strength in Mutation.Strength.allCases {

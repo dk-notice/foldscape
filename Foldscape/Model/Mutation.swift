@@ -280,11 +280,29 @@ nonisolated enum Mutation {
             m.coat = (m.coat + rng.signed() * 0.25 * k).clamped(to: Material.amountRange)
         }
 
+        // A driven channel shows its driver's Low and High instead of the value above. Drawn only for
+        // drivers that are on, so a scene without any mutates as it always did for the same seed.
+        func nudgeOutputs(of driver: inout MaterialDriver, by step: Double, band: ClosedRange<Double>) {
+            guard driver.isEnabled else { return }
+            driver.low = clampNudge(driver.low + rng.signed() * step, from: driver.low, band: band)
+            driver.high = clampNudge(driver.high + rng.signed() * step, from: driver.high, band: band)
+        }
+        nudgeOutputs(of: &m.roughnessDriver, by: 0.22 * k, band: 0.08...1.0)
+        nudgeOutputs(of: &m.metalDriver, by: 0.25 * k, band: Material.amountRange)
+        nudgeOutputs(of: &m.coatDriver, by: 0.25 * k, band: Material.amountRange)
+
         // Preserve emissive scenes' glow character by gently scaling active emissions.
         if m.hasActiveEmission {
             let factor = exp(rng.signed() * 0.35 * k)
-            m.gradientEmissions = m.gradientEmissions.map { $0 > 0 ? clampNudge($0 * factor, from: $0, band: 0.2...24) : 0 }
-            m.planeEmissions = m.planeEmissions.map { $0 > 0 ? clampNudge($0 * factor, from: $0, band: 0.2...24) : 0 }
+            func scaled(_ emission: Double) -> Double {
+                emission > 0 ? clampNudge(emission * factor, from: emission, band: 0.2...24) : 0
+            }
+            m.gradientEmissions = m.gradientEmissions.map(scaled)
+            m.planeEmissions = m.planeEmissions.map(scaled)
+            if m.emissionDriver.isEnabled {
+                m.emissionDriver.low = scaled(m.emissionDriver.low)
+                m.emissionDriver.high = scaled(m.emissionDriver.high)
+            }
         }
 
         // Wild surface mutations may also explore another structural gradient driver.

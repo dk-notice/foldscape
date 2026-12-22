@@ -400,14 +400,9 @@ final class Renderer {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         let useAdaptive = adaptiveVariance != nil && adaptiveBlockCounts != nil
-        let adaptiveGlowScale: Float
-        if useAdaptive && scene.post.glow.isShown {
-            let glowLight = scene.post.glow.colour * scene.post.glow.strength
-            let maxGlow = Float(max(glowLight.x, max(glowLight.y, glowLight.z)))
-            adaptiveGlowScale = maxGlow / max(Float(scene.post.exposureScale), 1e-4)
-        } else {
-            adaptiveGlowScale = 0
-        }
+        // The glow is added after exposure, so it is brought back to the samples' own scale.
+        let adaptiveGlowScale = useAdaptive
+            ? Float(scene.post.glow.peakLight) / max(Float(scene.post.exposureScale), 1e-4) : 0
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
             sampleIndex: UInt32(clamping: sampleIndex),

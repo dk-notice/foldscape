@@ -50,7 +50,8 @@ constant bool hasMengerFold = is_function_constant_defined(hasMengerFoldValue) &
 // Whether the per-iteration hybrid fold & scale schedule is on (step 59). Despite the name it also
 // gates the two mid-fold options of the same step, which have nothing to do with the schedule:
 // `midFoldSplit` (the plane list split around the mid-fold transform) and `midFoldRotation`.
-// The pipeline turns it on for any of the three. Unset counts as off.
+// The pipeline turns it on for the schedule, or for either mid-fold option while the planes fold
+// twice (`Fractal.usesSchedule`). Unset counts as off.
 constant bool hasScheduleValue [[function_constant(FunctionConstantSchedule)]];
 constant bool hasSchedule = is_function_constant_defined(hasScheduleValue) && hasScheduleValue;
 // Whether pre-iteration space warps or infinite spatial repetition are on (step 60). Unset counts as off.

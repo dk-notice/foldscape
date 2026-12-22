@@ -93,21 +93,38 @@ final class Renderer {
                              usage: [.shaderRead, .shaderWrite], storageMode: storageMode)
     }
 
+    /// How many shape kernels were compiled while encoding, holding up the main thread. Background
+    /// work (final renders, probes, thumbnails) must never add to it: it awaits `ensurePipeline`
+    /// first (for tests).
+    private(set) var compilesWhileEncoding = 0
+
     /// The kernel compiled for these constants, from the cache or built now.
     private func pipeline(_ key: PipelineKey) -> MTLComputePipelineState {
         if let cached = pipelines[key] { return cached }
+        compilesWhileEncoding += 1
         let built = Self.makePipeline(key, library: library, device: device, cache: pipelineCache)
         pipelines[key] = built
         return built
     }
 
     /// Ensures the pipeline for `fractal` is compiled off the main thread before encoding,
-    /// so background jobs (like thumbnails) never stall the window with a synchronous compile.
-    func ensurePipeline(for fractal: Fractal) async {
-        let key = PipelineKey(for: fractal)
-        guard pipelines[key] == nil else { return }
-        let built = await Self.makePipelineInBackground(key, library: library, device: device, cache: pipelineCache)
-        if pipelines[key] == nil { pipelines[key] = built }
+    /// so background jobs (thumbnails, final renders, probes) never stall the window with a
+    /// synchronous compile. `beam`: the coarse beam prepass's kernel too, for a job that runs it.
+    func ensurePipeline(for fractal: Fractal, beam: Bool = false) async {
+        await buildMissing(PipelineKey(for: fractal), beam: beam)
+    }
+
+    /// Compiles whichever of `key`'s kernels aren't there yet, off the main thread. Something else
+    /// may have built the same one during the wait: the first one in stays.
+    private func buildMissing(_ key: PipelineKey, beam: Bool) async {
+        if pipelines[key] == nil {
+            let built = await Self.makePipelineInBackground(key, library: library, device: device, cache: pipelineCache)
+            if pipelines[key] == nil { pipelines[key] = built }
+        }
+        if beam, beamPipelines[key] == nil {
+            let built = await Self.makeBeamPipelineInBackground(key, library: library, device: device, cache: pipelineCache)
+            if beamPipelines[key] == nil { beamPipelines[key] = built }
+        }
     }
 
     private var backgroundBuildTasks: [Int: Task<Void, Never>] = [:]
@@ -116,6 +133,11 @@ final class Renderer {
     /// True when the exact compiled kernel for `fractal` is already in cache (for tests).
     func hasCachedPipeline(for fractal: Fractal) -> Bool {
         pipelines[PipelineKey(for: fractal)] != nil
+    }
+
+    /// The same for the coarse beam prepass's kernel (for tests).
+    func hasCachedBeamPipeline(for fractal: Fractal) -> Bool {
+        beamPipelines[PipelineKey(for: fractal)] != nil
     }
 
     /// Waits for all in-flight background pipeline builds to finish (for tests).
@@ -139,21 +161,13 @@ final class Renderer {
     /// Builds `keys` in order, each off the main thread; warms both `renderSample` and `beamPrepass`
     /// so the first shaded frame never stalls `@MainActor` compiling the beam prepass.
     private func buildInBackground(_ keys: [PipelineKey]) {
-        let library = library, device = device, cache = pipelineCache
         nextBackgroundBuildID += 1
         let id = nextBackgroundBuildID
         let task = Task(priority: .utility) { [weak self] in
             defer { self?.backgroundBuildTasks.removeValue(forKey: id) }
             for key in keys {
                 guard let self else { return }
-                if pipelines[key] == nil {
-                    let built = await Self.makePipelineInBackground(key, library: library, device: device, cache: cache)
-                    if pipelines[key] == nil { pipelines[key] = built }
-                }
-                if beamPipelines[key] == nil {
-                    let beam = await Self.makeBeamPipelineInBackground(key, library: library, device: device, cache: cache)
-                    if beamPipelines[key] == nil { beamPipelines[key] = beam }
-                }
+                await buildMissing(key, beam: true)
             }
         }
         backgroundBuildTasks[id] = task
@@ -187,6 +201,7 @@ final class Renderer {
     /// The coarse beam-prepass kernel for these constants, compiled lazily on first use.
     private func beamPipeline(_ key: PipelineKey) -> MTLComputePipelineState {
         if let cached = beamPipelines[key] { return cached }
+        compilesWhileEncoding += 1
         let built = Self.makeBeamPipeline(key, library: library, device: device, cache: pipelineCache)
         beamPipelines[key] = built
         return built
@@ -385,14 +400,9 @@ final class Renderer {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         let useAdaptive = adaptiveVariance != nil && adaptiveBlockCounts != nil
-        let adaptiveGlowScale: Float
-        if useAdaptive && scene.post.glow.isShown {
-            let glowLight = scene.post.glow.colour * scene.post.glow.strength
-            let maxGlow = Float(max(glowLight.x, max(glowLight.y, glowLight.z)))
-            adaptiveGlowScale = maxGlow / max(Float(scene.post.exposureScale), 1e-4)
-        } else {
-            adaptiveGlowScale = 0
-        }
+        // The glow is added after exposure, so it is brought back to the samples' own scale.
+        let adaptiveGlowScale = useAdaptive
+            ? Float(scene.post.glow.peakLight) / max(Float(scene.post.exposureScale), 1e-4) : 0
         var frame = FrameUniforms(
             resolution: simd_uint2(UInt32(accumulation.width), UInt32(accumulation.height)),
             sampleIndex: UInt32(clamping: sampleIndex),

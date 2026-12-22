@@ -25,6 +25,10 @@ nonisolated struct Glow: Codable, Equatable {
 
     /// The share of the shape's size the renderer sums the glow over; 0 when there is nothing to show.
     var sampledSize: Double { isShown && strength > 0 ? size : 0 }
+
+    /// The most light the glow can add to a channel where the ray passed closest: its brightest
+    /// colour channel × strength; 0 when hidden. Adaptive sampling weighs the glow's noise by it.
+    var peakLight: Double { isShown ? (colour * strength).max() : 0 }
 }
 
 // MARK: Loading

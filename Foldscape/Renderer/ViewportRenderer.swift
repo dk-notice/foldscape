@@ -1,5 +1,6 @@
 import CoreGraphics
 import MetalKit
+import os
 
 /// Draws into the window, refining the picture over time. Once per frame the view calls
 /// `draw(in:)`, which takes a snapshot of the scene and the viewing choices.
@@ -16,7 +17,11 @@ import MetalKit
 ///   add one sample per frame. Once the sample target is reached it stops drawing, the
 ///   window keeps showing the last frame, and the GPU rests.
 ///
-/// The debug views skip the preview: they're one cheap sample, sharp at once.
+/// The debug views skip the preview: they're one cheap sample, sharp at once. The Motion view
+/// draws once more when the camera has been still for `stillDelay`, so it goes back to gray.
+///
+/// A frame the GPU failed to draw leaves unknown contents in the accumulated sum, so the picture
+/// starts again, up to `maxRetries` times for one picture.
 ///
 /// With Denoise on (shaded view only), the MetalFX denoiser (`Denoiser`) cleans the picture:
 /// - Preview: each frame is one fresh sample, which a denoiser cleans and enlarges to the
@@ -90,6 +95,17 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     /// The camera of the last frame drawn, for the motion guide (kept here, never in the model).
     private var previousCamera: OrbitCamera?
+    /// True when the last frame drawn was the Motion view with the camera moving: it shows a
+    /// movement that is over once the camera is still, so it needs one more frame.
+    private var showsPastMotion = false
+
+    /// Frames of the present picture (`lastInputs`) the GPU failed to draw.
+    private var failedFrames = 0
+    /// Enough to get past a passing GPU fault (another app's crash resets the GPU for everyone);
+    /// a scene that fails every time must not restart for ever.
+    static let maxRetries = 3
+    private var hasGivenUp: Bool { failedFrames > Self.maxRetries }
+    private static let log = Logger(subsystem: "io.github.dk-notice.Foldscape", category: "viewport")
     /// Counts every frame drawn: the random offset that gives each preview frame fresh noise,
     /// and the index of its jitter.
     private var frameCounter = 0
@@ -219,8 +235,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             if let lastInputs, inputs.changedMoreThanCamera(since: lastInputs) { previewHistoryIsValid = false }
             lastInputs = inputs
             lastChange = now
+            failedFrames = 0
             restart(preview: inputs.debugView == .shaded)
-        } else if isPreview && now - lastChange >= Self.stillDelay {
+        } else if (isPreview || showsPastMotion) && now - lastChange >= Self.stillDelay {
             restart(preview: false)
         }
 
@@ -241,6 +258,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                         pixelSize: SIMD2(inputs.width, inputs.height), previewScale: previewSize.scale,
                         previewResolution: previewResolution)
         guard !frameInFlight else { return }
+        guard !hasGivenUp else {
+            notifySampleWaitersIfReady()
+            if !isPlayingSnapshot(), benchmark == nil { view.isPaused = true }  // until something changes
+            return
+        }
         guard isPreview || sampleCount < target else {
             if let presented = lastPresented, presented.look != look {
                 // Only pause once the new look is actually presented; if a drawable was
@@ -248,7 +270,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                 presentAgain(look, in: view)
             } else {
                 notifySampleWaitersIfReady()
-                if !isPlayingSnapshot(), benchmark == nil {
+                if !isPlayingSnapshot(), benchmark == nil, !showsPastMotion {
                     // Converged and nothing left to present: pause the display link so the main thread
                     // doesn't wake 120×/s while idle. Any scene, view, drag, resize or screen change wakes it.
                     view.isPaused = true
@@ -353,6 +375,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             previewHistoryIsValid = false  // the preview denoiser missed this frame
         }
         encodePresent(presented, into: drawable.texture, on: commandBuffer)
+        showsPastMotion = inputs.debugView == .motion && previousCamera != nil && previousCamera != inputs.scene.camera
         previousCamera = inputs.scene.camera
         frameCounter += 1
         sampleCount += 1
@@ -440,6 +463,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         nonisolated(unsafe) let first = samplePass
         commandBuffer.addCompletedHandler { @Sendable [weak self, progress, benchmark] buffer in
             let failed = buffer.status == .error || first?.status == .error
+            let failure = failed ? (first?.error ?? buffer.error)?.localizedDescription ?? "unknown error" : nil
             let start = first?.gpuStartTime ?? buffer.gpuStartTime
             let end = buffer.gpuEndTime
             let validTiming = !failed && start > 0 && end >= start
@@ -457,6 +481,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             let frameMilliseconds = validTiming && startedAt > 0 ? max((end - startedAt) * 1000, 0) : 0
             Task { @MainActor in
                 self?.frameInFlight = false
+                if let failure = failure ?? self?.simulatedFailure?() { self?.frameFailed(failure) }
                 self?.notifySampleWaitersIfReady()
                 self?.onFrameCompleted?()
                 guard validTiming else { return }
@@ -498,6 +523,16 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         }
         commandBuffer.present(drawable)
         commandBuffer.commit()
+    }
+
+    /// The GPU didn't finish a frame that `draw` had already counted: whatever the samples hold now
+    /// is not a sum of `sampleCount` samples, so start the picture again (or give it up).
+    private func frameFailed(_ reason: String) {
+        failedFrames += 1
+        Self.log.error("The GPU failed to draw a frame (\(self.failedFrames) for this picture): \(reason, privacy: .public)")
+        restart(preview: isPreview)
+        previewHistoryIsValid = false
+        view?.isPaused = false
     }
 
     private func restart(preview: Bool) {
@@ -565,6 +600,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// Test hook invoked on `@MainActor` right after a committed GPU frame clears `frameInFlight`
     /// and notifies any pending `sampleWaiters`.
     var onFrameCompleted: (() -> Void)?
+    /// Test hook, asked as each frame completes: a reason makes that frame count as failed on the
+    /// GPU, which can't be made to happen safely for real.
+    var simulatedFailure: (() -> String?)?
     private var sampleWaiters: [SampleWaiter] = []
 
     isolated deinit {
@@ -585,7 +623,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         }
         view.isPaused = false
         let needed = requested ?? target
-        if !frameInFlight, let lastInputs, lastInputs == currentInputs(for: view), !isPreview, sampleCount >= needed {
+        if hasGivenUp, let lastInputs, lastInputs == currentInputs(for: view) { return .failure(Self.gaveUp) }
+        if !frameInFlight, let lastInputs, lastInputs == currentInputs(for: view), !isPreview, !showsPastMotion,
+           sampleCount >= needed {
             return .success(SampleWaitResult(samples: sampleCount, target: target,
                                              pixelSize: SIMD2(lastInputs.width, lastInputs.height)))
         }
@@ -606,9 +646,21 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         }
     }
 
+    private static let gaveUp = ControlFailure("the GPU failed to draw this picture \(maxRetries + 1) times")
+
     private func notifySampleWaitersIfReady() {
         guard !sampleWaiters.isEmpty, !frameInFlight, let view, let lastInputs else { return }
-        guard !isPreview, lastInputs == currentInputs(for: view) else { return }
+        guard lastInputs == currentInputs(for: view) else { return }
+        if hasGivenUp {
+            let waiters = sampleWaiters
+            sampleWaiters = []
+            for waiter in waiters {
+                waiter.timeoutTask.cancel()
+                waiter.continuation.resume(returning: .failure(Self.gaveUp))
+            }
+            return
+        }
+        guard !isPreview, !showsPastMotion else { return }
         let target = effectiveTarget(for: lastInputs.debugView)
         var remaining: [SampleWaiter] = []
         for waiter in sampleWaiters {
@@ -676,6 +728,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                denoisedSampleCount: presented.denoisedSampleCount,
                                denoisedWeight: presented.denoisedWeight,
                                glowJitterOffset: presented.glowJitterOffset)
+        let failedFramesBefore = failedFrames
         let failed: Bool = await withCheckedContinuation { continuation in
             commandBuffer.addCompletedHandler { @Sendable buffer in
                 continuation.resume(returning: buffer.status == .error)
@@ -683,6 +736,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             commandBuffer.commit()
         }
         guard !failed else { throw ControlFailure("GPU present pass failed during capture") }
+        // The frame captured may still have been on the GPU, and failed there meanwhile.
+        guard failedFrames <= failedFramesBefore else { throw ControlFailure("the GPU failed to draw the frame being captured") }
         let layout = FinalImage.Layout(
             width: width, height: height, bitsPerComponent: 8, bytesPerPixel: 4,
             bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue,

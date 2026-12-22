@@ -188,7 +188,6 @@ extension Renderer {
     /// so it matches the marcher exactly in well under a millisecond.
     func isCameraInside(scene: SceneModel,
                         distanceProbe: ((SceneModel, CameraUniforms) async -> [Float]?)? = nil) async -> Bool {
-        if distanceProbe == nil { await ensurePipeline(for: scene.fractal) }
         var uniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: 1)
         uniforms.lensRadius = 0
         guard let centerInside = await probeStartedInside(scene: scene, camera: uniforms, distanceProbe: distanceProbe) else {
@@ -289,7 +288,6 @@ extension Renderer {
                              aspect: Double = 4.0 / 3.0,
                              brightnessProbe: ((SceneModel) async -> ShadedBrightness?)? = nil,
                              distanceProbe: ((SceneModel, CameraUniforms) async -> [Float]?)? = nil) async -> ShapeCandidateState {
-        await ensurePipeline(for: scene.fractal)
         let grid = Self.probeGridSize(for: aspect)
         let picture = await probePicture(scene: scene, camera: scene.camera, width: grid.x, height: grid.y,
                                          detailHeight: ThumbnailRenderer.detailHeight)
@@ -315,7 +313,6 @@ extension Renderer {
     /// Measures Retina-detail hit count and presented shaded brightness on `base` once so every
     /// candidate in a mutation or 3×3 variations roll compares against the same floor.
     private func shapeProbeBaseline(for base: SceneModel, aspect: Double) async -> (minHits: Int, brightnessFloor: BrightnessFloor, baseInside: Bool) {
-        await ensurePipeline(for: base.fractal)
         let grid = Self.probeGridSize(for: aspect)
         let basePicture = await probePicture(scene: base, camera: base.camera, width: grid.x, height: grid.y,
                                              detailHeight: ThumbnailRenderer.detailHeight)
@@ -652,11 +649,14 @@ extension Renderer {
     }
 
     /// Runs the `.focusProbe` mode through `camera` into a `width` × `height` picture and returns
-    /// its values row by row. Nil if the GPU can't take it.
+    /// its values row by row. Nil if the GPU can't take it. Every probe goes through here, so the
+    /// kernel is compiled off the main thread here: Frame Shape and Get Out turn a scene's tiling
+    /// off, which can need a kernel the window never drew with.
     private func probe(scene: SceneModel, camera: CameraUniforms, width: Int, height: Int,
                        detailHeight: Float = 0) async -> [Float]? {
         var scene = scene
         scene.ground.isShown = false  // the shape alone
+        await ensurePipeline(for: scene.fractal)
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return nil }
         let picture = makeAccumulation(width: width, height: height, storageMode: .shared)
         encodeSample(into: picture, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .focusProbe,

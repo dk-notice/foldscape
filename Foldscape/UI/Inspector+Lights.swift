@@ -144,7 +144,7 @@ extension Inspector {
 
     /// The sun back to its default; the extra lights go. The sky stays (its own section).
     private func resetLights() {
-        state.set(\.lighting, to: state.scene.lighting.withDefaults(.lights), actionName: "Reset Lights")
+        state.change(\.lighting, actionName: "Reset Lights") { $0 = $0.withDefaults(.lights) }
         state.selectedLight = .sun
         state.lastHeadlight = nil
     }
@@ -283,7 +283,7 @@ extension Inspector {
     /// One number of a light, made safe by the light's own `clamped()`: a typed azimuth wraps
     /// round (270 → −90), the rest stop at their ends. Reads and writes check the light is there,
     /// since an extra light can go (undo, another key) while a box still holds its binding.
-    private func lightValue(_ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
+    func lightValue(_ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
                             actionName: String) -> Binding<Double> {
         Binding(get: { state.scene.lighting.light(choice)?[keyPath: keyPath] ?? 0 },
                 set: { value in
@@ -295,10 +295,7 @@ extension Inspector {
     }
 
     private func updateLight(_ choice: LightChoice, actionName: String, _ change: (inout Light) -> Void) {
-        var lighting = state.scene.lighting
-        guard lighting.light(choice) != nil else { return }
-        lighting.changeLight(choice, change)
-        state.set(\.lighting, to: lighting, actionName: actionName)
+        state.change(\.lighting, actionName: actionName) { $0.changeLight(choice, change) }
     }
 
     /// A number box in degrees over any binding (which keeps the value in range, wrapping an

@@ -106,11 +106,13 @@ struct GradientTunePopover: View {
                 Button("Reset") {
                     FileMenu.afterEditing {
                         guard let baseColours, !tune.isIdentity else { return }
+                        pauseAndRefreshBase()
                         tune = GradientTune()
-                        var material = state.scene.material.clamped()
-                        material.gradientColours = baseColours
                         lastWrittenColours = baseColours
-                        state.set(\.material, to: material, actionName: "Reset Gradient Tune")
+                        state.change(\.material, actionName: "Reset Gradient Tune") {
+                            $0 = $0.clamped()
+                            $0.gradientColours = baseColours
+                        }
                     }
                 }
                 .controlSize(.small)
@@ -122,7 +124,7 @@ struct GradientTunePopover: View {
                 label: "Hue",
                 value: Binding(
                     get: { tune.hueDegrees },
-                    set: { tune.hueDegrees = $0.clamped(to: -180...180); applyTune() }
+                    set: { newValue in applyTune { $0.hueDegrees = newValue.clamped(to: -180...180) } }
                 ),
                 range: -180...180,
                 unit: "°",
@@ -132,7 +134,7 @@ struct GradientTunePopover: View {
                 label: "Saturation",
                 value: Binding(
                     get: { tune.chromaScale * 100 },
-                    set: { tune.chromaScale = $0.clamped(to: -100...100) / 100; applyTune() }
+                    set: { newValue in applyTune { $0.chromaScale = newValue.clamped(to: -100...100) / 100 } }
                 ),
                 range: -100...100,
                 unit: "%",
@@ -142,7 +144,7 @@ struct GradientTunePopover: View {
                 label: "Lightness",
                 value: Binding(
                     get: { tune.lightnessOffset * 100 },
-                    set: { tune.lightnessOffset = $0.clamped(to: -40...40) / 100; applyTune() }
+                    set: { newValue in applyTune { $0.lightnessOffset = newValue.clamped(to: -40...40) / 100 } }
                 ),
                 range: -40...40,
                 unit: "%",
@@ -196,13 +198,21 @@ struct GradientTunePopover: View {
         )
     }
 
-    private func applyTune() {
-        var material = state.scene.material.clamped()
-        if let baseColours {
-            material.gradientColours = baseColours
+    /// Stops playback before the gradient is read. When the clip changes the gradient, the frame it
+    /// stops on has other colors than the ones being tuned: tuning starts again from those.
+    private func pauseAndRefreshBase() {
+        state.pause()
+        if state.scene.material.clamped().gradientColours != lastWrittenColours { captureBase() }
+    }
+
+    private func applyTune(_ change: (inout GradientTune) -> Void) {
+        pauseAndRefreshBase()
+        change(&tune)
+        state.change(\.material, actionName: "Tune Gradient") {
+            $0 = $0.clamped()
+            if let baseColours { $0.gradientColours = baseColours }
+            $0 = $0.tuningGradient(tune)
+            lastWrittenColours = $0.gradientColours
         }
-        let tuned = material.tuningGradient(tune)
-        lastWrittenColours = tuned.gradientColours
-        state.set(\.material, to: tuned, actionName: "Tune Gradient")
     }
 }

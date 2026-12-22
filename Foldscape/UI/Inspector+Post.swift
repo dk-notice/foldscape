@@ -39,9 +39,11 @@ extension Inspector {
 
     /// Every post setting back to its default but the glow: it has its own section and Reset.
     private func resetPost() {
-        var post = Post()
-        post.glow = state.scene.post.glow
-        state.set(\.post, to: post, actionName: "Reset Post")
+        state.change(\.post, actionName: "Reset Post") {
+            let glow = $0.glow
+            $0 = Post()
+            $0.glow = glow
+        }
     }
 
     /// One post number: like `numberRow`, with up to 2 decimals.

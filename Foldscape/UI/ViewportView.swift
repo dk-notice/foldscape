@@ -389,9 +389,9 @@ final class ViewportView: MTKView {
                 return
             }
             let ahead = dot(surface - scene.camera.position, scene.camera.forward)
-            var lens = state.scene.lens
-            lens.setFocusDistance(ahead, cameraDistance: scene.camera.distance)
-            state.set(\.lens, to: lens, actionName: "Focus")
+            state.change(\.lens, actionName: "Focus") {
+                $0.setFocusDistance(ahead, cameraDistance: scene.camera.distance)
+            }
         }
     }
 

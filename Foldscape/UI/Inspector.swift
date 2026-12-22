@@ -430,7 +430,7 @@ struct Inspector: View {
 
     /// A Shape tab section's Reset: its own part of the fractal back to the defaults (`Fractal.Section`).
     func resetFractal(_ section: Fractal.Section, actionName: String) {
-        state.set(\.fractal, to: state.scene.fractal.withDefaults(section), actionName: actionName)
+        state.change(\.fractal, actionName: actionName) { $0 = $0.withDefaults(section) }
     }
 
     /// Compact per-tab Mutate bar (Shape, Surface, or Light) with Gentle / Medium / Wild strength

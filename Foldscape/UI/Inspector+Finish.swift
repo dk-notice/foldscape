@@ -8,7 +8,7 @@ extension Inspector {
     var finishSection: some View {
         let material = state.scene.material
         return InspectorSection(title: "Finish", isExpanded: $showsFinish, reset: {
-            state.set(\.material, to: state.scene.material.withDefaultFinish(), actionName: "Reset Finish")
+            state.change(\.material, actionName: "Reset Finish") { $0 = $0.withDefaultFinish() }
         }, status: InspectorStatus.finish(material),
                                 marks: ["material.finishPerColour", "material.roughness", "material.metal", "material.glitterSmoothing",
                    "material.coat", "material.coatRoughness",
@@ -33,8 +33,9 @@ extension Inspector {
             }
             toggleRow("Roughness and Metal per color", isOn: material.finishPerColour,
                       help: "Gives each color its own Roughness and Metal, set in its swatch: gold veins in matte stone. The coat stays one for the whole surface.") { on in
-                state.set(\.material, to: state.scene.material.withFinishPerColour(on),
-                          actionName: on ? "Roughness and Metal per Color" : "One Roughness and Metal")
+                state.change(\.material, actionName: on ? "Roughness and Metal per Color" : "One Roughness and Metal") {
+                    $0 = $0.withFinishPerColour(on)
+                }
             }
             .marked("material.finishPerColour")
             // With a finish per color, these two set only the banding's, and are greyed out

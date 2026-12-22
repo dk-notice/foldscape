@@ -382,6 +382,9 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("reset-camera").get() == .resetCamera)
         #expect(try ControlCommand.parse("frame").get() == .frame)
         #expect(try ControlCommand.parse("get-out").get() == .getOut)
+        #expect(try ControlCommand.parse("probe-center").get() == .probeCenter)
+        #expect(try ControlCommand.parse(#"patch {"post": {"exposure": 1}}"#).get()
+                == .patch(json: #"{"post": {"exposure": 1}}"#))
         #expect(try ControlCommand.parse("mutate shape").get() == .mutate(scope: .shape, strength: nil))
         #expect(try ControlCommand.parse("mutate light wild").get() == .mutate(scope: .light, strength: .wild))
         #expect(try ControlCommand.parse("variations open").get() == .openVariations(scope: nil))
@@ -467,6 +470,8 @@ struct ControlCommandTests {
         "auto-key maybe",
         "custom-camera maybe",
         "empty-lanes maybe",
+        "probe-center now",
+        "patch",
         "move bogus",
         "quality maybe",
         "clean-canvas maybe",
@@ -708,6 +713,53 @@ struct ControlDispatchTests {
         state.measureGetOut = { _ in nil }
         let getOutReply = await state.respondToControl("get-out")
         #expect(getOutReply.hasPrefix("error:"))
+    }
+
+    /// `patch` is an edit like the inspector's: one undo step, the camera where it was, and a
+    /// patch that can't apply changes nothing.
+    @Test(.tags(.model)) func patchIsOneUndoStepAndLeavesTheCamera() async throws {
+        let (state, dir) = try Self.makeStateWithPresets()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        _ = await state.respondToControl("camera 45 -20 3.5")
+        let before = state.scene
+
+        let reply = await state.respondToControl(#"patch {"material":{"roughness":0.25},"lens":{"aperture":0.02}}"#)
+        #expect(reply == "ok patch")
+        var expected = before
+        expected.material.roughness = 0.25
+        expected.lens.aperture = 0.02
+        #expect(state.scene == expected)
+
+        #expect(await state.respondToControl(#"patch {"material":{"roughness":0.25}}"#) == "ok patch (no change)")
+        #expect(await state.respondToControl(#"patch {"material":{"ruffness":0.5}}"#)
+                == "error: unknown key 'material.ruffness'")
+        #expect(state.scene == expected)
+
+        #expect(await state.respondToControl("undo") == "ok undo Patch Scene")
+        #expect(state.scene == before)
+        #expect(await state.respondToControl("undo").hasPrefix("ok undo Patch") == false)
+    }
+
+    @Test(.tags(.model)) func probeCenterSaysWhatTheMiddleOfThePictureMeets() async {
+        let state = AppState.forTests()
+        #expect(await state.respondToControl("probe-center") == "error: renderer center probe is not ready")
+        // Before the viewport has drawn it has no real size: the probe still asks for a real picture's
+        // detail, not a 1-pixel one's (which stops the ray far short of the surface).
+        var askedDetail = 0
+        state.measureCenter = { _, detailHeight in
+            askedDetail = detailHeight
+            return .sky
+        }
+        _ = await state.respondToControl("probe-center")
+        #expect(askedDetail >= 360)
+        state.measureCenter = { _, _ in .surface(distance: 2.31416) }
+        #expect(await state.respondToControl("probe-center") == "ok hit=true distance=2.3142 inside=false")
+        state.measureCenter = { _, _ in .sky }
+        #expect(await state.respondToControl("probe-center") == "ok hit=false inside=false")
+        state.measureCenter = { _, _ in .inside }
+        #expect(await state.respondToControl("probe-center") == "ok hit=false inside=true")
+        state.measureCenter = { _, _ in nil }
+        #expect(await state.respondToControl("probe-center").hasPrefix("error:"))
     }
 
     @Test(.tags(.model)) func saveAndOpenRoundTripOverControl() async throws {

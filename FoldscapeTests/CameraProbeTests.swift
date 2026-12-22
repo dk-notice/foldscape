@@ -92,6 +92,23 @@ struct CameraProbeTests {
         }
     }
 
+    /// The middle of the picture (the control channel's `probe-center`): the box's near face is
+    /// 1 from its middle, so from 5 away, looking straight at it, the surface is 4 ahead.
+    @Test func probeCenterFindsTheFaceTheSkyAndTheInside() async {
+        let facing = OrbitCamera(target: [0, 0, 0], distance: 5, yaw: 0, pitch: 0, fieldOfView: 42)
+        guard case .surface(let distance) = await Self.renderer.probeCenter(scene: Self.scene(facing), detailHeight: 720) else {
+            Issue.record("no surface ahead of a camera facing the box")
+            return
+        }
+        #expect(abs(distance - 4) < 0.01, "distance \(distance)")
+
+        let past = OrbitCamera(target: [0, 5, 0], distance: 5, yaw: 0, pitch: 0, fieldOfView: 42)
+        #expect(await Self.renderer.probeCenter(scene: Self.scene(past), detailHeight: 720) == .sky)
+
+        let inside = OrbitCamera(target: [0, 0, 0], distance: 0.5, yaw: 0, pitch: 0, fieldOfView: 42)
+        #expect(await Self.renderer.probeCenter(scene: Self.scene(inside), detailHeight: 720) == .inside)
+    }
+
     @Test func getOutOutsideDoesNothing() async {
         let outside = OrbitCamera(target: [0, 0, 0], distance: 5, yaw: 40, pitch: 10, fieldOfView: 42)
         #expect(await Self.renderer.getOut(scene: Self.scene(outside)) == nil)

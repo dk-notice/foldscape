@@ -110,7 +110,7 @@ Around the scene: `SceneDocument` (the scene, mixer, timeline and `CameraSlots` 
 an edit goes and what undo puts back), `CameraSlots` (four saved camera viewpoints `[1–4]` carried
 in `.foldscape` files), `Mixer` (B, the amount and a weight per track; A is the scene being edited), `Timeline` (tracks of keys with easing; `Track` and
 `TrackSetting` say which settings each track holds, `Lane` which tracks each lane shows, `KeyRow` the strip's rows (All keys, a lane, or one track of an opened lane); `CameraPath` is the Camera track's smooth
-curve), `Playback` (the playing clock), `Blend` (how every setting blends between two scenes), `SceneFile` (the
+curve), `Playback` (the playing clock), `Blend` (how every setting blends between two scenes), `ScenePatch` (a partial scene edit as JSON, for the control channel's `patch`), `SceneFile` (the
 `.foldscape` JSON and the scene inside PNG and HEIC renders), `PresetLibrary`, `FinalRenderSettings`,
 `VideoRenderSettings` and `VideoFolder` (a video's frames and resuming), `RenderFileName`
 (a final render's dated name), `Autosave` (the crash backup's files), `Mutation` (deterministic

@@ -50,6 +50,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case resetCamera
     case frame
     case getOut
+    case probeCenter
+    case patch(json: String)
     case mutate(scope: Mutation.Scope, strength: Mutation.Strength?)
     case openVariations(scope: Mutation.Scope?)
     case closeVariations
@@ -117,6 +119,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       reset-camera
       frame
       get-out
+      probe-center
+      patch <json>
       mutate shape|surface|light [gentle|medium|wild]
       variations open [shape|surface|light]
       variations close
@@ -282,6 +286,17 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case "get-out":
             guard words.isEmpty else { return .failure(ControlError("usage: get-out")) }
             return .success(.getOut)
+
+        case "probe-center":
+            guard words.isEmpty else { return .failure(ControlError("usage: probe-center")) }
+            return .success(.probeCenter)
+
+        case "patch":
+            // The JSON is taken whole, quotes and spaces included: it is not a path or a name.
+            guard !remainder.isEmpty else {
+                return .failure(ControlError("usage: patch <json>, like patch {\"material\":{\"roughness\":0.2}}"))
+            }
+            return .success(.patch(json: remainder))
 
         case "mutate":
             guard (1...2).contains(words.count), let scope = Mutation.Scope(rawValue: words[0]) else {
@@ -554,7 +569,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     var finishesTextEditing: Bool {
         switch self {
         case .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut,
-             .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerB, .shuffleB,
+             .probeCenter, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerB, .shuffleB,
              .addKey, .duplicateKey, .closeLoop, .stretchKeys, .quickLoop, .time,
              .smoothTangents, .initKeys, .historyJump:
             true

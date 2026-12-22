@@ -116,6 +116,9 @@ final class AppState {
     /// Set by `MetalViewport`, which holds the renderer: scene (+ window aspect) → camera, or nil.
     @ObservationIgnored var measureFraming: ((SceneModel, _ aspect: Double) async -> OrbitCamera?)?
     @ObservationIgnored var measureGetOut: ((SceneModel) async -> OrbitCamera?)?
+    /// What the middle of the picture looks at, for the control channel's `probe-center`
+    /// (`detailHeight`: the viewport's height in pixels, so the ray stops where the picture's does).
+    @ObservationIgnored var measureCenter: ((SceneModel, _ detailHeight: Int) async -> Renderer.CenterProbe?)?
     /// True while one of them is measuring, so a second press waits its turn instead of racing it.
     @ObservationIgnored var isMeasuringCamera = false
     /// Measures the shape's lowest point for Show Ground and Touch Shape (`AppState+Ground`), set

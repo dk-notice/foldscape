@@ -163,6 +163,39 @@ extension AppState {
                 throw error
             }
 
+        case .probeCenter:
+            guard let measureCenter else {
+                throw ControlError("renderer center probe is not ready")
+            }
+            // The picture on screen, mixed or not, at the detail the viewport draws it with. Before
+            // its first frame the viewport's size is still `RenderProgress`'s 1 × 1: a full-HD
+            // picture's detail stands in, since a 1-pixel picture's would stop the ray far short
+            // of the surface.
+            let viewportHeight = renderProgress.pixelSize.y
+            guard let probe = await measureCenter(shownScene, viewportHeight > 1 ? viewportHeight : 1080) else {
+                throw ControlError("the GPU couldn't run the center probe")
+            }
+            switch probe {
+            case .surface(let distance):
+                return "ok hit=true distance=\(format(distance, digits: 4)) inside=false"
+            case .sky:
+                return "ok hit=false inside=false"
+            case .inside:
+                return "ok hit=false inside=true"
+            }
+
+        case .patch(let json):
+            pause()  // so the patch starts from the frame shown, as `change` does
+            let patched: SceneModel
+            do {
+                patched = try ScenePatch.apply(Data(json.utf8), to: scene)
+            } catch let error as ScenePatch.PatchError {
+                throw ControlError(error.description)
+            }
+            guard patched != scene else { return "ok patch (no change)" }
+            set(\.self, to: patched, actionName: "Patch Scene")
+            return "ok patch"
+
         case .mutate(let scope, let strength):
             pause()
             let beforeScene = scene

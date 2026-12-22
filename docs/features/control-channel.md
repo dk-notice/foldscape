@@ -5,7 +5,8 @@
 Launched with `--control`, a running Foldscape window listens on a local UNIX-domain socket and
 accepts plain-text commands from a terminal, script, or test harness via `scripts/control.sh`.
 Commands drive `AppState` through the same actions as the menus, toolbar, and inspector: switch
-presets, open or save scene files, orbit or frame the camera, trigger scoped mutations, open the
+presets, open or save scene files, orbit or frame the camera, measure the distance to the surface at
+the middle of the picture, apply a partial scene edit written as JSON, trigger scoped mutations, open the
 Variations grid, pin snapshots, toggle panels and viewing modes, wait for full-resolution samples to
 converge, capture the viewport as a PNG, read the `NSWindow` number for full-window screenshots, and
 quit cleanly.
@@ -15,6 +16,8 @@ Normal launches without `--control` open no socket and start no background queue
 ```bash
 open -n build/Build/Products/Debug/Foldscape.app --args --control
 scripts/control.sh preset "Obsidian Geode"
+scripts/control.sh patch '{"material":{"roughness":0.2,"metal":1}}'
+scripts/control.sh probe-center
 scripts/control.sh wait-samples 32
 scripts/control.sh capture shot.png
 scripts/control.sh capture-window full-window.png
@@ -53,6 +56,8 @@ and `2` on bad invocation):
 | | `camera [<yaw> <pitch> <dist> [<x> <y> <z>]]` | Prints camera if no args; sets orbit and optional target (rejects non-finite numbers, pitch outside `-89...89`, or `dist <= 0`; wraps yaw and clamps remaining values via `OrbitCamera.clamped()`) |
 | | `reset-camera` | Resets camera to `OrbitCamera()` |
 | | `frame` / `get-out` | Runs Frame Shape or Get Out and awaits the GPU probe result |
+| | `probe-center` | Marches the one ray through the middle of the picture on screen and replies `ok hit=true distance=<d> inside=false` (the surface, or the ground if shown, `<d>` from the camera along its forward axis), `ok hit=false inside=false` (sky), or `ok hit=false inside=true` (the camera is inside the shape); changes nothing in the scene (like every command that reads it, it first commits a number being typed in the inspector) |
+| | `patch <json>` | Merges a partial scene edit onto the live scene as one undo step (`Patch Scene`): `patch {"material":{"roughness":0.2}}` changes that one value. Uses a scene file's `scene` keys (`fractal`, `placement`, `lighting`, `ground`, `material`, `lens`, `post`); values are clamped like a loaded file's; replies `ok patch`, or `ok patch (no change)`. Refuses `camera`, a key the scene doesn't have (`error: unknown key 'material.roughnes'`), a `null`, a number out of a `Double`'s range, and a value of the wrong type |
 | | `mutate shape\|surface\|light [gentle\|medium\|wild]` | Runs scoped mutation (pauses playback and awaits the GPU safety/brightness probe across all three scopes, returning an error if cancelled or unresolved) |
 | | `variations open [shape\|surface\|light]` / `variations close` | Opens the docked 3×3 `Vary` tab in the Studio Drawer (optionally switching scope) or leaves `Vary` (restoring the drawer's previous open state and tab) |
 | | `pin` | Pins the current scene to the bottom `Pins` strip (auto-opening it) |
@@ -110,6 +115,8 @@ and `2` on bad invocation):
   writes nothing SwiftUI observes. `waitForSamples` verifies `lastInputs == currentInputs(for:)`
   before fulfilling, preventing a stale-scene race immediately after a preset or camera change, and
   `ViewportRenderer.deinit` cancels and fails any pending waiters so continuations never leak.
+- **`patch` merges into the scene's own JSON:** `ScenePatch` writes the live scene out with `JSONEncoder`, lays the patch over it (an object key by key; a number or a list, such as the gradient's stops, whole), reads the result back with `JSONDecoder`, and clamps it. The decoder so always sees every key, and a section the patch doesn't name is handed back untouched. A patch key missing from the patched scene written out again is taken for a misspelling, and is an error. A `null` is refused too: the decoder reads it as a missing key, which takes a default. The edit then goes through the same `AppState` path as an inspector edit, so with timeline keys it follows Auto-Key as a slider would: with Auto-Key off, a value on a track keyed elsewhere is only previewed, the reply is still `ok patch`, and there is no undo step.
+- **`probe-center` is one ray:** `Renderer.probeCenter` renders a 1 × 1 picture in the surface probe's debug mode (the mode behind double-click focus, Frame Shape and Get Out) through a pinhole copy of the camera, at the detail of the viewport's height in pixels, so the ray stops where the picture's middle pixel does.
 - **Viewport vs full-window capture:** `capture <path>` verifies `lastInputs == currentInputs(for: view)` so the pixels and embedded scene metadata always match, then runs `Renderer.encodePresent` once on demand from `ViewportRenderer.lastPresented` into a temporary shared 8-bit sRGB texture (`headroom: 1`) and writes a PNG via `FinalImage.encode` off the main thread—needing no Screen Recording permission and excluding overlapping windows (though the viewport must have drawn the current scene first; macOS pauses `MTKView` when minimized or on another Space). Full SwiftUI + Metal window screenshots use
   `window-id` paired with `screencapture -o -x -l` from the caller's shell
   (`scripts/control.sh capture-window`), which uses the caller's Screen Recording permission.
@@ -119,15 +126,18 @@ and `2` on bad invocation):
 - `Foldscape/UI/ControlChannel.swift` — POSIX `AF_UNIX` listener (`DispatchSourceRead`), safety guards, framing, and `--control` argument parser.
 - `Foldscape/UI/ControlCommand.swift` — command enum, line parser, `ControlError`, and `help` text.
 - `Foldscape/UI/AppState+Control.swift` — `@MainActor` command execution and `state` formatter.
+- `Foldscape/Model/ScenePatch.swift` — the `patch` merge; `Foldscape/Renderer/Renderer+CameraProbes.swift` — `probeCenter`.
 - `Foldscape/FoldscapeApp.swift` — `--control` startup (isolated `UserDefaults` suite, no Open Recent recording, skipping `Autosave/`), shutdown, and prompt-free control-channel `quit`.
 - `Foldscape/UI/AppState.swift`, `Foldscape/UI/AppState+Files.swift`, `Foldscape/UI/AppState+Framing.swift`, `Foldscape/UI/FileMenu.swift`, `Foldscape/UI/DocumentWindow.swift`, `Foldscape/UI/ContentView.swift`, `Foldscape/UI/MetalViewport.swift`, `Foldscape/Renderer/ViewportRenderer.swift` — `@ObservationIgnored` hooks, non-blocking off-main-thread file helpers, async framing helpers, async text-edit commit (`FileMenu.finishEditing`), weak window reference, on-demand viewport PNG capture, and sample waiter.
 - `scripts/control.sh` — `nc -U` shell client with path resolution and `capture-window`.
-- `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, `ControlDispatchTests`, and `ViewportRendererControlTests`.
-- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, concurrent-connection cap, post-reply `quit` callback, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, `open` extension/directory guards, playback-safe `mutate`, active text-edit commit, plus launch isolation and stale-frame capture rejection), and `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior).
+- `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, `ControlDispatchTests`, and `ViewportRendererControlTests`; `ScenePatchTests` and `CameraProbeTests` in their own files.
+- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, concurrent-connection cap, post-reply `quit` callback, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, `open` extension/directory guards, playback-safe `mutate`, active text-edit commit, plus launch isolation and stale-frame capture rejection), `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior), `ScenePatchTests` (a patch changes only what it names, is clamped, and is refused when it can't apply), and `CameraProbeTests.probeCenterFindsTheFaceTheSkyAndTheInside` (the real GPU probe on a box).
 
 ## Known limits
 
 - `capture <path>` writes the Metal viewport only (no SwiftUI toolbar, inspector, or overlays), returns `error: no frame drawn yet` before the first frame is encoded or immediately after a restart before the next draw, and returns `error: viewport hasn't drawn the current scene yet` if the scene changed since the last rendered frame (run `wait-samples` first).
+- `patch` must fit on one command line (4096 bytes with the verb). A list is replaced whole: its entries are not checked for unknown keys, and an entry written with only some of its fields takes defaults for the rest. A few values are left out of a saved scene at their usual value (a material driver's `amount` at 1), and a patch that sets one to that value is refused as an unknown key. A value that was clamped is not reported: read it back from a saved file. With the mixer showing a blend, the patch edits the scene under it (A), as the inspector does.
+- `probe-center` measures one ray: on a lacy shape the middle may look through a gap that the pixels around it don't. It doesn't say whether a wide lens's edge is inside the shape, which Mutate's own check does.
 - `capture-window` requires macOS Screen Recording permission for the calling terminal or app.
 - SwiftUI `.sheet` dialogs render in a child window (`window-id sheet`), separate from the main window (`window-id main`).
 - UNIX socket paths on macOS are limited to 103 UTF-8 bytes (`sockaddr_un.sun_path`).
@@ -142,4 +152,5 @@ Not verified:
 - **Off-by-default UNIX socket with POSIX sockets + `DispatchSourceRead` + `Synchronization.Mutex`:** local per-user access only, zero third-party packages; using a non-blocking `DispatchSourceRead` (with a concurrent I/O queue) instead of a blocking `Thread` + `shutdown(listener, SHUT_RDWR)` avoids Darwin's `ENOTCONN` accept-thread leak and keeps stalled clients from blocking concurrent commands. (Control channel; owner, 2026-12-17.)
 - **Separate in-app viewport `capture` and shell `capture-window`:** running `Renderer.encodePresent` into a shared texture gives exact, permission-free viewport PNGs free of overlapping windows without adding ScreenCaptureKit to the app, while `window-id` + `screencapture -l` captures full SwiftUI + Metal chrome using the caller's existing Screen Recording permission. (Control channel; owner, 2026-12-17.)
 - **Stale-scene check in `wait-samples` and awaited GPU actions:** checking `lastInputs == currentInputs(for:)` and awaiting `frame`, `get-out`, and `mutate` prevents sequential scripts from racing ahead of a scene change or probe without adding any `@Observable` writes to the frame loop. (Control channel; owner, 2026-12-17.)
+- **`patch` over an MCP server or a partial scene file:** a hand-written partial `.foldscape` file is a trap, because a section missing from a file takes what older files meant (`forOlderFiles`), not the live scene's values; merging into the live scene's JSON keeps everything the patch doesn't name. An unknown key is an error because the decoder would otherwise skip a misspelling without a word. An MCP server inside the app was rejected: a shell-less client can wrap `scripts/control.sh` from outside. (Step 65a-2; owner, 2026-12-22.)
 - **Isolate preferences, Open Recent, and `Autosave/` under `--control`:** launching `AppState.forLaunch()` on an ephemeral `UserDefaults` suite with `recordsRecentFiles = false` and skipping `startAutosaving(to: .standard)` keeps scripted runs from overwriting interactive preferences, polluting File → Open Recent, blocking on crash-recovery alerts, or disturbing a real session's backup, while control-channel `quit` exits cleanly without save modals. (Control channel; owner, 2026-12-17, preference and Open Recent isolation added 2026-12-19.)

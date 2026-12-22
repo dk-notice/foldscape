@@ -66,6 +66,9 @@ struct MetalViewport: NSViewRepresentable {
         }
         state.measureFraming = { [renderer] scene, aspect in await renderer.frameShape(scene: scene, aspect: aspect) }
         state.measureGetOut = { [renderer] scene in await renderer.getOut(scene: scene) }
+        state.measureCenter = { [renderer] scene, detailHeight in
+            await renderer.probeCenter(scene: scene, detailHeight: detailHeight)
+        }
         state.measureLowestPoint = { [renderer] scene in await renderer.lowestPoint(scene: scene) }
         state.resolveMutation = { [renderer] scope, scene, strength, seed, aspect, shownScene in
             await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed,

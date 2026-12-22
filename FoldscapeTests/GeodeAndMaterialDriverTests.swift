@@ -15,8 +15,8 @@ struct GeodeAndMaterialDriverTests {
     private static let height = 64
     private static let samples = 16
 
-    private static func render(_ scene: SceneModel, samples: Int = Self.samples, debugView: DebugView = .shaded) throws -> PixelImage {
-        let texture = try ReferenceImageTests.renderer.renderOffscreen(
+    private static func render(_ scene: SceneModel, samples: Int = Self.samples, debugView: DebugView = .shaded) -> PixelImage {
+        let texture = ReferenceImageTests.renderer.renderOffscreen(
             width: width, height: height, samples: samples, scene: scene, debugView: debugView)
         return PixelImage(texture: texture)
     }
@@ -33,20 +33,20 @@ struct GeodeAndMaterialDriverTests {
 
     /// Enabling Cut Face on a sliced fractal changes the exposed cut cross-section while leaving
     /// Cut Face off identical to Step 54's cutout, and `colourAmount == 0` preserves interior bands.
-    @Test func cutFaceOverridesCutCrossSectionForSolidAndAgateModes() throws {
+    @Test func cutFaceOverridesCutCrossSectionForSolidAndAgateModes() {
         var base = SceneModel()
         base.fractal.cutout = Cutout(kind: .slice, azimuth: -126, elevation: 24, offset: 0)
-        let plainAlbedo = try Self.render(base, samples: 1, debugView: .albedo)
+        let plainAlbedo = Self.render(base, samples: 1, debugView: .albedo)
 
         var solid = base
         solid.material.cutFace = CutFace(isEnabled: true, colour: [0.9, 0.1, 0.1], colourAmount: 1,
                                          roughness: 0.15, metal: 0, coat: 0, emission: 0)
-        let solidAlbedo = try Self.render(solid, samples: 1, debugView: .albedo)
+        let solidAlbedo = Self.render(solid, samples: 1, debugView: .albedo)
 
         var agate = base
         agate.material.cutFace = CutFace(isEnabled: true, colour: [0.9, 0.1, 0.1], colourAmount: 0,
                                          roughness: 0.1, metal: 1, coat: 0, emission: 0)
-        let agateAlbedo = try Self.render(agate, samples: 1, debugView: .albedo)
+        let agateAlbedo = Self.render(agate, samples: 1, debugView: .albedo)
 
         // Solid cut face changes cut-face pixels strongly (red override vs pastel gradient).
         #expect(Self.meanAbsDiff(plainAlbedo, solidAlbedo) > 0.02, "solid Cut Face should paint the exposed slice")
@@ -54,62 +54,62 @@ struct GeodeAndMaterialDriverTests {
         #expect(Self.meanAbsDiff(plainAlbedo, agateAlbedo) < 1e-4, "agate Cut Face (colourAmount 0) should preserve interior bands")
 
         // Yet in shaded mode, agate's metallic polished finish changes shading markedly vs matte.
-        let plainShaded = try Self.render(base)
-        let agateShaded = try Self.render(agate)
+        let plainShaded = Self.render(base)
+        let agateShaded = Self.render(agate)
         #expect(Self.meanAbsDiff(plainShaded, agateShaded) > 0.008, "agate Cut Face finish should alter shaded reflections")
     }
 
     /// An emissive Cut Face brightens the rendered scene with path-traced glow.
-    @Test func emissiveCutFaceBrightensCutSpecimen() throws {
+    @Test func emissiveCutFaceBrightensCutSpecimen() {
         var dark = SceneModel()
         dark.fractal.cutout = Cutout(kind: .sphere, center: [-0.9, 0.5, -0.65], radius: 1.15)
         dark.lighting.sunBrightness = 0
         dark.lighting.skyBrightness = 0
-        let unlit = try Self.render(dark, samples: 8)
+        let unlit = Self.render(dark, samples: 8)
 
         var glowing = dark
         glowing.material.cutFace = CutFace(isEnabled: true, colour: [1.0, 0.6, 0.2], colourAmount: 1,
                                            roughness: 1, metal: 0, coat: 0, emission: 4.0)
-        let lit = try Self.render(glowing, samples: 8)
+        let lit = Self.render(glowing, samples: 8)
         #expect(Self.meanAbsDiff(unlit, lit) > 0.05, "emissive Cut Face should emit light in a dark scene")
     }
 
     /// Each of the four decoupled material drivers (Roughness, Metal, Coat, Emission) alters
     /// shading independently of base Color, and inverting `rangeMax < rangeMin` changes the result.
-    @Test func decoupledMaterialDriversAffectShadingIndependently() throws {
+    @Test func decoupledMaterialDriversAffectShadingIndependently() {
         let base = SceneModel()
-        let baseImg = try Self.render(base)
+        let baseImg = Self.render(base)
 
         var rough = base
         rough.material.roughnessDriver = MaterialDriver(source: .curvature, rangeMin: 0.3, rangeMax: 0.7, low: 1.0, high: 0.05)
-        let roughImg = try Self.render(rough)
+        let roughImg = Self.render(rough)
         #expect(Self.meanAbsDiff(baseImg, roughImg) > 0.005, "Roughness driver should alter highlights/reflections")
 
         var roughInverted = rough
         roughInverted.material.roughnessDriver.rangeMin = 0.7
         roughInverted.material.roughnessDriver.rangeMax = 0.3
-        let roughInvImg = try Self.render(roughInverted)
+        let roughInvImg = Self.render(roughInverted)
         #expect(Self.meanAbsDiff(roughImg, roughInvImg) > 0.005, "inverting Min/Max should invert the Roughness driver")
 
         var metal = base
         metal.material.roughness = 0.25
-        let shinyBase = try Self.render(metal)
+        let shinyBase = Self.render(metal)
         metal.material.metalDriver = MaterialDriver(source: .crease, rangeMin: 0.0, rangeMax: 0.6, low: 0.0, high: 1.0)
-        let metalImg = try Self.render(metal)
+        let metalImg = Self.render(metal)
         #expect(Self.meanAbsDiff(shinyBase, metalImg) > 0.01, "Metal driver should alter metallic reflection")
 
         var coat = base
         coat.material.coatDriver = MaterialDriver(source: .cavity, rangeMin: 0.1, rangeMax: 0.8, low: 0.0, high: 1.0)
-        let coatImg = try Self.render(coat)
+        let coatImg = Self.render(coat)
         #expect(Self.meanAbsDiff(baseImg, coatImg) > 0.01, "Coat driver should darken and glaze driven areas")
 
         var emit = base
         emit.lighting.sunBrightness = 0
         emit.lighting.skyBrightness = 0
-        let darkImg = try Self.render(emit, samples: 8)
+        let darkImg = Self.render(emit, samples: 8)
         emit.material.emissionDriver = MaterialDriver(source: .crease, rangeMin: 0.5, rangeMax: 0.0, low: 0.0, high: 5.0)
         emit.material.emissionDriverColour = [1.0, 0.4, 0.1]
-        let emitImg = try Self.render(emit, samples: 8)
+        let emitImg = Self.render(emit, samples: 8)
         #expect(Self.meanAbsDiff(darkImg, emitImg) > 0.03, "Emission driver should glow in dark crevices")
     }
 

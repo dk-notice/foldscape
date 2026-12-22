@@ -198,7 +198,7 @@ final class OrbitBenchmark {
         handle?.write(Data(line.utf8))
         try? handle?.close()
         if autoQuit, let onFinish {
-            DispatchQueue.main.async(execute: onFinish)
+            Task { @MainActor in onFinish() }
         }
     }
 }

@@ -55,7 +55,7 @@ static bool groundBlocks(float3 origin, float3 direction, float distance, consta
 
 // The ground for pictures that take one look (debug views, the surface probe): there once it is
 // at least half dissolved in.
-static float groundSeen(float3 origin, float3 direction, constant GroundUniforms& ground)
+static inline float groundSeen(float3 origin, float3 direction, constant GroundUniforms& ground)
 {
     return ground.amount >= 0.5 ? groundHit(origin, direction, ground) : noGround;
 }

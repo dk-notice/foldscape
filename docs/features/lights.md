@@ -40,7 +40,9 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   light, tracing a grazing crescent along the sphere's edge). A headlight is a diamond in the
   middle. The shown light has a white ring. Click a dot to show its light, drag it to move it,
   click elsewhere on the ball to move the shown light there, click **Front** or **Rim** directly
-  under the ball (or double-click a dot) to flip it front ↔ behind. Under the ball, the light's
+  under the ball (or double-click a dot) to flip it front ↔ behind. A press while a number box
+  is still being typed in waits a moment for that number to land, so the typed value is kept
+  and is its own undo step (`TypingHandoff`). Under the ball, the light's
   name says where it shines from ("Light 1: right, in front", "Headlight 2: at the camera").
 - **In the picture:** switch the floating **Move** pill at the top center of the picture to **Light**
   (tinted warm amber with the active light's name and a subtle amber viewport perimeter hairline),

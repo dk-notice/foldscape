@@ -13,6 +13,8 @@ import Foundation
 ///     }
 ///
 /// `SliderBar` has its own fuller version (it also finishes a drag that ended while waiting).
+/// `LightBall` waits for a second reason: its moving light is a copy of the whole lighting, and a
+/// copy taken before the typed value lands would put the old value back when the drag ends.
 nonisolated struct TypingHandoff: Equatable {
     enum Answer: Equatable {
         /// Nothing is being typed (or the typed value has landed): begin the drag now.

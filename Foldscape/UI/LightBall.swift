@@ -38,6 +38,10 @@ struct LightBall: View {
     @State private var grabOffset = CGSize.zero
     /// Where the current press landed.
     @State private var pressedAt = CGPoint.zero
+    /// Holds a press back for one turn while a number box is being typed in (`dragChanged`).
+    @State private var typingHandoff = TypingHandoff()
+    /// The mouse came up while the press was still held back: it ends as soon as it has begun.
+    @State private var releasedWhileWaiting = false
     /// When the last click on a dot (no drag) ended, where it was pressed and whose dot it was,
     /// to tell a double-click.
     @State private var lastDotClick: (time: Date, at: CGPoint, light: LightChoice)?
@@ -383,8 +387,23 @@ struct LightBall: View {
             return
         }
         if dragged == nil {
-            // The press. A half-typed angle is sent first, so it can't land on top of the drag.
-            FileMenu.endTyping()
+            // The press. A half-typed number lands a turn from now, and the moving light is a copy
+            // of the whole lighting: copied before that, it would put the old number back at
+            // mouse-up. So the press waits that turn, then happens where it landed.
+            switch typingHandoff.request(isTyping: FileMenu.isTyping) {
+            case .start: break
+            case .waitAndRelease:
+                FileMenu.afterEditing {
+                    typingHandoff.release()
+                    dragChanged(drag)
+                    if releasedWhileWaiting {
+                        releasedWhileWaiting = false
+                        endDrag()
+                    }
+                }
+                return
+            case .wait: return
+            }
             pressedAt = drag.startLocation
             discardsAtPress = state.pictureDragDiscards
             let lighting = state.scene.lighting
@@ -425,6 +444,10 @@ struct LightBall: View {
     }
 
     private func endDrag() {
+        if typingHandoff.isWaiting {
+            releasedWhileWaiting = true
+            return
+        }
         pressIsUsedUp = false
         let ended = liveDrag
         dragged = nil

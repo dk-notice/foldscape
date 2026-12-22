@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (Step 65a merged; next: Batch D Step 65b)
+Updated: 2026-12-22 (Steps 65a and 65a-2 merged; next: Batch D Step 65b)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -33,6 +33,7 @@ Keeping it short without losing anything:
 - **Step 64a (Expanded 3D coloring drivers & clamped gradient range):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
 - **Step 64b (True Geode Cutout & decoupled material drivers):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
 - **Step 65a (Decoupled background & Emissive Multiplier):** done (`docs/features/sky-and-fog.md`; hand-check queued in `docs/hand-checks.md`; external HDRI dropped from Step 65 and parked in `docs/ideas.md`, owner 2026-12-22).
+- **Step 65a-2 (Control channel `probe-center` and `patch`):** done (`docs/features/control-channel.md`).
 - **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
@@ -40,8 +41,8 @@ Keeping it short without losing anything:
 - **Preset showcase (2026-12-22, Antigravity session):** 91 candidate scenes rendered outside the
   repo (`.foldscape` files and PNGs in that session's artifact folder, `showcase/`); the owner
   is to pick new Museum Specimens, Macros & Environments, gallery test scenes and presets to
-  retire. Tooling it asked for (`--render`, render reports, sweeps, `--control` additions) is
-  parked in `docs/ideas.md`, "Working on Foldscape".
+  retire. Of the tooling it asked for, the `--control` additions are built (Step 65a-2); the rest
+  (`--render`, render reports, sweeps) is parked in `docs/ideas.md`, "Working on Foldscape".
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
 ## Where things are

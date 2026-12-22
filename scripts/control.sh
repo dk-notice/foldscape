@@ -13,6 +13,8 @@
 #   scripts/control.sh tab shape|surface|light|camera
 #   scripts/control.sh browser on|off [presets|forms|vary]
 #   scripts/control.sh mutate shape|surface|light [gentle|medium|wild]
+#   scripts/control.sh probe-center                  distance to the surface at the picture's middle
+#   scripts/control.sh patch '{"material":{"roughness":0.2}}'   a partial scene edit, one undo step
 #   scripts/control.sh quit
 #   scripts/control.sh --socket <path> <command>      talk to a window started with --control <path>
 #

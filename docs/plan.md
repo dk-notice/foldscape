@@ -40,23 +40,6 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
-- **Step 65c-2: Control channel reaches the menus, alerts and notices** *(recommended, owner
-  OK'd, 2026-12-22; the second half of Step 65c, whose inspector half is done:
-  [finished.md](finished.md), 65c-1)*
-  - **Why:** the owner wants the control channel as capable as agents need to check their own
-    work. `controls`, `press`, `set` and `choose` reach the inspector; most items left in
-    [hand-checks.md](hand-checks.md) also need a menu command, an alert or a notice.
-  - **Choose a menu-bar item by its title**, refusing a disabled one.
-  - **Read back:** an open alert's or dialog's text and buttons, and the last on-screen notice;
-    answer an alert.
-  - **Then:** do the queued hand-checks this and 65c-1 make possible, and say which still need a
-    person.
-  - **Exposure:** the same local socket (`--control` only, this user only), with more reach
-    inside the app: update `AGENTS.md`, "Exposure", in this step.
-  - **To settle in the proposal:** whether a popover's controls (the palette browser, Tune, a
-    swatch's editor), the toolbar and the Studio drawer register too, as the inspector's do
-    (`ControlRegister`). Pointer drags and clicks in the picture stay parked
-    ([ideas.md](ideas.md), "Working on Foldscape"; owner OK'd, 2026-12-22).
 - **Step 65d: Control channel renders at an exact size** *(recommended, owner OK'd, 2026-12-22;
   proposed by Codex after making two galleries through the control channel)*
   - `scripts/control.sh render "House of Windows.png" 1680 2100 512`: output path, width, height

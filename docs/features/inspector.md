@@ -149,7 +149,7 @@ Not verified:
 - That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
   its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
   the app. Checked by hand (step 34c).
-- A new button, picker, menu or stepper in an `Inspector*.swift` file is one of the registering types (`ControlButton`, `ControlPicker`, `ControlMenu`, `ControlStepper`; `InspectorControlTests`, which also reads `SectionKeys.swift`), so the [control channel](control-channel.md) can list and work it. A button built in another file escapes that test; the popovers (palettes, Tune, a swatch's editor) are cut off from the register on purpose.
+- A new button, picker, menu or stepper in an `Inspector*.swift` file is one of the registering types (`ControlButton`, `ControlPicker`, `ControlMenu`, `ControlStepper`; `InspectorControlTests`, which also reads `SectionKeys.swift` and `GradientPopovers.swift`), so the [control channel](control-channel.md) can list and work it. A button built in another file escapes that test; the three inspector popovers (`Palettes…`, `Tune…`, and a color swatch's editor) register under their own section prefixes while open.
 - `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
   picker is one, with a tooltip per segment).
 - VoiceOver reading of the toolbar quality pill.

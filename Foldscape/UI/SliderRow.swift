@@ -32,7 +32,7 @@ struct SliderRow: View {
             SliderBar(label: label, value: $value, travel: bar,
                       valueText: unit.isEmpty ? value.formatted(format) : "\(value.formatted(format)) \(unit)",
                       defaultValue: defaultValue, onReset: onReset, onDrag: onDrag)
-            NumberField(label: label, value: $value, format: format)
+            NumberField(label: label, value: $value, format: format, registers: false)
                 .textFieldStyle(.plain)
                 .monospacedDigit()
                 .frame(width: 50)

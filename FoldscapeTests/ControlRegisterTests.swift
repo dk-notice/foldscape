@@ -54,11 +54,14 @@ struct ControlRegisterTests {
         }
     }
 
-    @Test func aControlThatLeftTheScreenIsNoLongerListed() {
+    @Test func controlsAreListedInScreenOrderUntilTheyLeaveTheScreen() {
         let register = ControlRegister()
         let fog = UUID(), scale = UUID()
-        register.update(scale, Self.entry("Fractal", "Scale"))
         register.update(fog, Self.entry("Fog", "Reset", enabled: false))
+        register.update(scale, Self.entry("Fractal", "Scale"))
+        // Listed as they read on screen, whichever registered first.
+        register.place(fog, .init(isInRows: true, origin: CGPoint(x: 10, y: 300)))
+        register.place(scale, .init(isInRows: true, origin: CGPoint(x: 10, y: 40)))
         #expect(register.listing == "Fractal/Scale\tbutton\t-\tenabled\nFog/Reset\tbutton\t-\tdisabled")
         register.remove(scale)
         #expect(register.showing.map(\.fullName) == ["Fog/Reset"])

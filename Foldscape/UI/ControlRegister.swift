@@ -45,27 +45,46 @@ import SwiftUI
         }
     }
 
+    /// The coordinate space the rows' places are measured in: the inspector's scrolling
+    /// content, so scrolling moves nothing.
+    static let rowsSpace = "ControlRegister.rows"
+
     private var entries: [UUID: Entry] = [:]
-    /// When each control first registered, which is top to bottom when a tab is first built.
-    private var order: [UUID: Int] = [:]
-    private var nextOrder = 0
+    /// Where each control sits, for listing them as they read on screen.
+    private var places: [UUID: Place] = [:]
+
+    struct Place {
+        /// True for a control in the scrolling rows; the tab bar's come first.
+        let isInRows: Bool
+        let origin: CGPoint
+    }
 
     func update(_ id: UUID, _ entry: Entry) {
         entries[id] = entry
-        if order[id] == nil {
-            order[id] = nextOrder
-            nextOrder += 1
-        }
+    }
+
+    func place(_ id: UUID, _ place: Place) {
+        places[id] = place
     }
 
     func remove(_ id: UUID) {
         entries[id] = nil
-        order[id] = nil
+        places[id] = nil
     }
 
-    /// Every control showing, in the order they first appeared.
+    /// Every control showing, as they read on screen: top to bottom, and left to right
+    /// along a row.
     var showing: [Entry] {
-        entries.sorted { order[$0.key, default: 0] < order[$1.key, default: 0] }.map(\.value)
+        func key(_ id: UUID) -> (Int, Double, Double) {
+            guard let place = places[id] else { return (2, 0, 0) }
+            // Controls on one row differ by a few points in height.
+            return (place.isInRows ? 1 : 0, (place.origin.y / 8).rounded(), place.origin.x)
+        }
+        // A control not placed yet goes last; the name settles a tie, so the order is steady.
+        return entries.sorted { a, b in
+            let (ka, kb) = (key(a.key), key(b.key))
+            return ka != kb ? ka < kb : a.value.fullName < b.value.fullName
+        }.map(\.value)
     }
 
     /// The one control called `name`: "Section/Name", or the name alone when only one control
@@ -129,6 +148,8 @@ extension EnvironmentValues {
     @Entry var controlRegister: ControlRegister? = nil
     /// The `InspectorSection` a control is in, for its full name.
     @Entry var controlSection = ""
+    /// True inside the inspector's scrolling rows (`ControlRegister.rowsSpace`).
+    @Entry var controlIsInRows = false
 }
 
 /// Keeps one control's entry in the register while its view is on screen.
@@ -140,15 +161,26 @@ private struct RegisteredControl: ViewModifier {
     @Environment(\.isEnabled) private var isEnabled
     @State private var id = UUID()
 
+    @Environment(\.controlIsInRows) private var isInRows
+
     func body(content: Content) -> some View {
-        let entry = ControlRegister.Entry(section: section, name: name, kind: kind, isEnabled: isEnabled)
-        // Written while the view is built, not in `onAppear` alone: the closures hold what the
-        // row showed at the time (a light's index, a checkbox's state), so each rebuild
-        // replaces them. The register isn't observed, so this redraws nothing.
-        register?.update(id, entry)
-        return content
-            .onAppear { register?.update(id, entry) }
-            .onDisappear { register?.remove(id) }
+        if let register {
+            let entry = ControlRegister.Entry(section: section, name: name, kind: kind, isEnabled: isEnabled)
+            // Written while the view is built, not in `onAppear` alone: the closures hold what
+            // the row showed at the time (a light's index, a checkbox's state), so each rebuild
+            // replaces them. The register isn't observed, so this redraws nothing.
+            let _ = register.update(id, entry)
+            content
+                .onAppear { register.update(id, entry) }
+                .onDisappear { register.remove(id) }
+                .onGeometryChange(for: CGPoint.self) { geometry in
+                    geometry.frame(in: isInRows ? .named(ControlRegister.rowsSpace) : .global).origin
+                } action: { [isInRows] origin in
+                    register.place(id, .init(isInRows: isInRows, origin: origin))
+                }
+        } else {
+            content
+        }
     }
 }
 

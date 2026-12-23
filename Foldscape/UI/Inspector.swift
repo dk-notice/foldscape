@@ -89,6 +89,7 @@ struct Inspector: View {
                 .zIndex(1)
             VStack(spacing: 0) {
                 tabBar(animatedTracks: animatedTracks)
+                    .environment(\.controlRegister, state.controlRegister)
                 Divider()
                 ScrollView {
                     // Xcode's inspector look: labels right-aligned in a left column, controls on the right.
@@ -136,6 +137,8 @@ struct Inspector: View {
                     .environment(\.filtersInspector, filters)
                     .environment(\.hidesUnmarkedRows, filters)
                     .environment(\.controlRegister, state.controlRegister)
+                    .environment(\.controlIsInRows, true)
+                    .coordinateSpace(.named(ControlRegister.rowsSpace))
                     .environment(state)
                     .padding(.horizontal, 12)
                     .padding(.bottom, 12)

@@ -580,6 +580,8 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             make("azimuth", "azimuth", unit: "°", wrapsAngle: true, range: -180...180, \.azimuth),
             make("elevation", "elevation", unit: "°", range: Lighting.sunElevationRange, \.elevation),
             make("distanceAhead", "distance", range: Light.distanceAheadRange, display: 0...1, \.distanceAhead),
+            make("localDistance", "local distance", range: Light.localDistanceRange, display: 0...15, \.localDistance),
+            make("localRadius", "radius", range: Light.localRadiusRange, display: 0...2, \.localRadius),
             make("size", "size", unit: "°", range: Lighting.sunSizeRange, display: 0...15, \.size),
             make("beamWidth", "beam width", unit: "°", range: Light.beamWidthRange, \.beamWidth),
             make("beamEdge", "soft edge", range: Light.beamEdgeRange, \.beamEdge),

@@ -38,7 +38,7 @@ extension AppState {
         pause()
         let scene = scene
         let camera = shownScene.camera
-        guard let light = scene.lighting.light(choice), light.kind == .directional else { return }
+        guard let light = scene.lighting.light(choice), light.hasDirection else { return }
         var inView = light.inView(of: camera)
         guard abs(inView.z) > 1e-9 else { return }  // side-on: the mirror image is the same light
         inView.z = -inView.z
@@ -55,7 +55,7 @@ extension AppState {
         pause()
         let scene = scene
         let camera = shownScene.camera
-        guard let light = scene.lighting.light(choice), light.kind == .directional else { return }
+        guard let light = scene.lighting.light(choice), light.hasDirection else { return }
         var inView = light.inView(of: camera)
         if abs(inView.z) > 1e-9 {
             let currentlyBehind = inView.z < 0
@@ -86,6 +86,18 @@ extension AppState {
         movingLighting = nil  // so `set` compares against the light before the drag
         let movedSun = lighting.sun != scene.lighting.sun
         set(\.lighting, to: lighting, actionName: movedSun ? "Move Sun" : "Move Light")
+    }
+
+    /// Places a `.local` light at the current viewport camera's world position and turns
+    /// `followsCamera` off so orbiting away leaves the bulb anchored in place. One undo step.
+    func placeLightAtCamera(_ choice: LightChoice) {
+        pause()
+        guard let light = scene.lighting.light(choice), light.kind == .local else { return }
+        let cameraPosition = shownScene.camera.position
+        let centre = shownScene.placement.position
+        change(\.lighting, actionName: "Place Light at Camera") {
+            $0.changeLight(choice) { $0.place(at: cameraPosition, around: centre) }
+        }
     }
 
     /// Turns "Follows camera" on or off, leaving the light where it is in the picture: as the

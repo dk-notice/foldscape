@@ -796,6 +796,8 @@ nonisolated extension Light {
         mix.beamEdge = Blend.value(a.beamEdge, b.beamEdge, t)
         mix.falloff = Blend.value(a.falloff, b.falloff, t)
         mix.distanceAhead = Blend.value(a.distanceAhead, b.distanceAhead, t)
+        mix.localDistance = Blend.value(a.localDistance, b.localDistance, t)
+        mix.localRadius = Blend.value(a.localRadius, b.localRadius, t)
         return mix
     }
 

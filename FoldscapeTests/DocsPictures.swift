@@ -307,6 +307,23 @@ struct DocsPictures {
         lantern.lighting.lights[0].distanceAhead = 0.3
         lantern.lighting.lights[0].falloff = 0.5
         scenes.append(("feature-lights-hollow-ahead", lantern))
+        // Free-standing local lights (step 65b): close warm studio wrap on the default specimen,
+        // and a warm local bulb parked inside a scooped Sphere Cutout hollow glowing outward.
+        var localWrap = SceneModel()
+        localWrap.lighting.sunBrightness = 0.25
+        localWrap.lighting.skyBrightness = 0.12
+        localWrap.lighting.lights = [Light(kind: .local, azimuth: 40, elevation: 22, brightness: 4.0,
+                                           colour: [1.0, 0.72, 0.42], followsCamera: true, falloff: 1.0,
+                                           localDistance: 2.4, localRadius: 0.3)]
+        scenes.append(("feature-lights-local-wrap", localWrap))
+        var localCavity = SceneModel()
+        localCavity.fractal.cutout = Cutout(kind: .sphere, center: [0, 0, 0], radius: 1.05)
+        localCavity.lighting.sunBrightness = 0.3
+        localCavity.lighting.skyBrightness = 0.1
+        localCavity.lighting.lights = [Light(kind: .local, azimuth: 0, elevation: 0, brightness: 1.4,
+                                             colour: [1.0, 0.52, 0.14], followsCamera: true, falloff: 1.0,
+                                             localDistance: 0.25, localRadius: 0.15)]
+        scenes.append(("feature-lights-local-cavity", localCavity))
         // Sky: the Warm colors (Cool is the default, the picture above).
         var warm = SceneModel()
         warm.lighting.colours = .warm

@@ -20,11 +20,14 @@ struct SettingReachesGPUTests {
     /// Settings that change nothing the GPU is sent, and why. None today.
     static let staysOnTheCPU: [String: String] = [:]
 
-    /// `scene` with its extra lights' kinds swapped (headlight ↔ directional), their other values kept.
-    static func lightKindsSwapped(_ scene: SceneModel) -> SceneModel {
+    /// `scene` with every extra light's kind cycled `steps` times through `.headlight → .directional → .local`,
+    /// keeping all other values intact so every light setting reaches the GPU in at least one run.
+    static func lightKindsRotated(_ scene: SceneModel, by steps: Int = 1) -> SceneModel {
+        let cycle: [Light.Kind] = [.headlight, .directional, .local]
         var scene = scene
         for index in scene.lighting.lights.indices {
-            scene.lighting.lights[index].kind = scene.lighting.lights[index].kind == .headlight ? .directional : .headlight
+            let current = cycle.firstIndex(of: scene.lighting.lights[index].kind) ?? 0
+            scene.lighting.lights[index].kind = cycle[(current + steps) % cycle.count]
         }
         return scene
     }
@@ -33,7 +36,7 @@ struct SettingReachesGPUTests {
     /// `other`, with what `other` shares with `changed` made different (the switches, the
     /// lights' kinds) and a shape morph, which `other` doesn't have (a morph only exists during a blend).
     static let source: SceneModel = {
-        var scene = lightKindsSwapped(EverySettingTests.other)
+        var scene = lightKindsRotated(EverySettingTests.other, by: 1)
         scene.ground.isShown = false
         scene.lighting.fog.isShown = false
         scene.lighting.separateBackground = false
@@ -51,8 +54,12 @@ struct SettingReachesGPUTests {
         return scene
     }()
 
-    /// The two runs: a scene, and where its settings' new values come from (lights of the opposite kinds).
-    static let runs = [(EverySettingTests.changed, source), (lightKindsSwapped(EverySettingTests.changed), lightKindsSwapped(source))]
+    /// The three runs: cycling every light slot across directional, local, and headlight kinds.
+    static let runs = [
+        (EverySettingTests.changed, source),
+        (lightKindsRotated(EverySettingTests.changed, by: 1), lightKindsRotated(source, by: 1)),
+        (lightKindsRotated(EverySettingTests.changed, by: 2), lightKindsRotated(source, by: 2)),
+    ]
 
     /// What one frame of `scene` sends to the GPU, as `Renderer.encodeSample` and
     /// `encodePresent` build it: every uniform's fields and the kernel's key. A copy of their

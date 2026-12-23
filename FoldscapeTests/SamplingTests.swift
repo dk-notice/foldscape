@@ -194,6 +194,74 @@ struct SamplingTests {
         #expect(relSignedBias < 0.005, "stochastic light selection showed \(relSignedBias * 100)% signed bias")
         #expect(relAbsDiff < 0.02, "stochastic light selection differed by \(relAbsDiff * 100)% mean abs")
     }
+
+    /// Linearity of light transport for free-standing local bulbs (point `localRadius == 0` and
+    /// finite-radius `localRadius > 0`) alongside sun and directional lights from bounce 2 onward,
+    /// guarding `extraLightWeight()` culling and `evaluateLight()` for `LightKindLocal`.
+    @Test func stochasticIndirectLocalLightsMatchSumOfIndividualLights() {
+        let width = 80, height = 60, samples = 256
+        var base = SceneModel()
+        base.lighting.skyBrightness = 0
+        base.lighting.bounces = 4
+        base.lighting.sunBrightness = 1.6
+        base.lighting.sunColour = [1.0, 0.90, 0.78]
+        base.material.roughness = 0.55
+
+        let extras: [Light] = [
+            Light(kind: .local, azimuth: 35, elevation: 18, brightness: 2.2, colour: [1.0, 0.65, 0.35],
+                  falloff: 1.0, localDistance: 2.8, localRadius: 0),
+            Light(kind: .local, azimuth: -130, elevation: 25, brightness: 1.8, colour: [0.45, 0.80, 1.0],
+                  falloff: 0.7, localDistance: 3.4, localRadius: 0.45),
+            Light(kind: .directional, azimuth: 150, elevation: -15, size: 10, brightness: 1.0, colour: [0.85, 0.75, 1.0]),
+        ]
+
+        var combinedScene = base
+        combinedScene.lighting.lights = extras
+        let combined = Self.renderer.renderAccumulation(width: width, height: height, samples: samples,
+                                                        scene: combinedScene, debugView: .shaded).rgbaFloats()
+
+        var sum = [Float](repeating: 0, count: combined.count)
+        var sunOnly = base
+        sunOnly.lighting.lights = []
+        let sunPixels = Self.renderer.renderAccumulation(width: width, height: height, samples: samples,
+                                                         scene: sunOnly, debugView: .shaded).rgbaFloats()
+        for i in sum.indices { sum[i] += sunPixels[i] }
+
+        for extra in extras {
+            var single = base
+            single.lighting.sunBrightness = 0
+            single.lighting.lights = [extra]
+            let pixels = Self.renderer.renderAccumulation(width: width, height: height, samples: samples,
+                                                          scene: single, debugView: .shaded).rgbaFloats()
+            for i in sum.indices { sum[i] += pixels[i] }
+        }
+
+        let invSamples = 1.0 / Float(samples)
+        var signedDiff = 0.0
+        var absDiff = 0.0
+        var refEnergy = 0.0
+        var channelCount = 0
+        var nonFinite = 0
+        for p in 0..<(width * height) {
+            let baseIdx = p * 4
+            for c in 0..<3 {
+                let a = Double(combined[baseIdx + c] * invSamples)
+                let b = Double(sum[baseIdx + c] * invSamples)
+                if !(a.isFinite && a >= 0) { nonFinite += 1 }
+                signedDiff += (a - b)
+                absDiff += abs(a - b)
+                refEnergy += b
+                channelCount += 1
+            }
+        }
+        #expect(nonFinite == 0, "\(nonFinite) non-finite or negative channels")
+        let meanRef = refEnergy / Double(channelCount)
+        let relSignedBias = abs(signedDiff / Double(channelCount)) / max(meanRef, 1e-6)
+        let relAbsDiff = (absDiff / Double(channelCount)) / max(meanRef, 1e-6)
+        #expect(meanRef > 0.05, "scene was unexpectedly dark: meanRef \(meanRef)")
+        #expect(relSignedBias < 0.005, "local-light stochastic indirect transport showed \(relSignedBias * 100)% signed bias")
+        #expect(relAbsDiff < 0.02, "local-light stochastic indirect transport differed by \(relAbsDiff * 100)% mean abs")
+    }
 }
 
 private final class SamplingToken {}

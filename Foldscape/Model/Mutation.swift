@@ -344,7 +344,7 @@ nonisolated enum Mutation {
 
         // Nudge any existing extra lights gently in parallel.
         for i in l.lights.indices {
-            if l.lights[i].kind == .directional {
+            if l.lights[i].hasDirection {
                 l.lights[i].azimuth += rng.signed() * azStep * 0.8
                 l.lights[i].elevation = clampNudge(l.lights[i].elevation + rng.signed() * elStep * 0.8,
                                                    from: l.lights[i].elevation, band: -45...85)

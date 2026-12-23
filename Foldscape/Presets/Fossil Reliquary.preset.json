@@ -243,6 +243,8 @@
           "falloff" : 1,
           "followsCamera" : false,
           "kind" : "directional",
+          "localDistance" : 3.5,
+          "localRadius" : 0.25,
           "size" : 16
         }
       ],

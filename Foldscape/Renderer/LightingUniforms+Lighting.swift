@@ -23,7 +23,7 @@ extension LightingUniforms {
         withUnsafeMutableBytes(of: &lights) { slots in
             let slots = slots.bindMemory(to: ExtraLightUniforms.self)
             for (index, light) in used.enumerated() {
-                slots[index] = ExtraLightUniforms(light, camera: camera)
+                slots[index] = ExtraLightUniforms(light, camera: camera, placement: scene.placement)
             }
         }
         ground = GroundUniforms(scene.ground, placement: scene.placement)
@@ -43,15 +43,25 @@ extension FogUniforms {
 }
 
 extension ExtraLightUniforms {
-    nonisolated init(_ light: Light, camera: OrbitCamera) {
+    nonisolated init(_ light: Light, camera: OrbitCamera, placement: Placement = Placement()) {
         self.init()
         self.light = simd_float3(light.colour * light.brightness)
-        kind = light.kind == .headlight ? .headlight : .directional
         switch light.kind {
         case .directional:
+            kind = .directional
             direction = simd_float3(light.direction(cameraYaw: camera.yaw))
             cosRadius = Float(cos((light.size / 2).radians))
+        case .local:
+            kind = .local
+            direction = simd_float3(light.localPosition(cameraYaw: camera.yaw, around: placement.position))
+            axis = SIMD3<Float>(0, 0, 1)
+            cosRadius = 1
+            referenceDistance = Float(Light.localReferenceDistance)
+            falloff = Float(light.falloff)
+            bulbRadius = Float(light.localRadius)
+            (beamCosOuter, beamCosInner) = (-3, -2)
         case .headlight:
+            kind = .headlight
             // Carried ahead of the camera along its view (0: at the camera). The bulb is as
             // wide as `size` degrees look from the camera, so at the camera it is a point.
             let ahead = light.distanceAhead * camera.distance

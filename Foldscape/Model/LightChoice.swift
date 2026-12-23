@@ -33,11 +33,15 @@ nonisolated extension Lighting {
         }
     }
 
-    /// "Light 2: upper left, in front", "Headlight 1: at the camera": the Light tab's title for
-    /// the shown light and the light ball's VoiceOver text. A light that isn't there: its bare name.
+    /// "Light 2: upper left, in front", "Local 1: right, in front", "Headlight 1: at the camera":
+    /// the Light tab's title for the shown light and the light ball's VoiceOver text.
     func describe(_ choice: LightChoice, seenFrom camera: OrbitCamera) -> String {
         guard let light = light(choice) else { return choice.name }
-        let title = light.kind == .headlight ? choice.name.replacing("Light", with: "Headlight") : choice.name
+        let title = switch light.kind {
+        case .directional: choice.name
+        case .local: choice.name.replacing("Light", with: "Local")
+        case .headlight: choice.name.replacing("Light", with: "Headlight")
+        }
         return "\(title): \(light.placeName(seenFrom: camera).lowercased())"
     }
 

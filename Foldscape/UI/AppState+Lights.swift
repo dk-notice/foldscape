@@ -14,7 +14,7 @@ extension AppState {
     /// The light a drag in the picture moves (Move: Light, or Option-drag): the shown light, or
     /// nil for a headlight, which travels with the camera (dragging shows a HUD notice instead).
     var draggableLight: LightChoice? {
-        scene.lighting.light(shownLight)?.kind == .directional ? shownLight : nil
+        scene.lighting.light(shownLight)?.hasDirection == true ? shownLight : nil
     }
 
     var canAddLight: Bool { scene.lighting.lights.count < Lighting.maxExtraLights }

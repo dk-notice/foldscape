@@ -4,9 +4,14 @@ import simd
 /// One extra light beside the sun (step 23a): `Lighting.lights` holds up to
 /// `Lighting.maxExtraLights` of them. Part of the scene: saved, undoable, blended.
 ///
-/// Two kinds:
+/// Three kinds:
 /// - **Directional**: like the sun, infinitely far, with a direction, an angular size (soft
 ///   shadows) and its own "follows camera". Angles use the sun's convention (`Lighting`).
+/// - **Local**: a free-standing 3D sphere/point bulb placed spherically around `placement.position`
+///   (`azimuth`, `elevation`, `localDistance`, turning with the camera when `followsCamera` is on)
+///   with a world-unit bulb radius (`localRadius`, 0 = crisp point) and distance `falloff`. Its
+///   `brightness` is defined at `localReferenceDistance` (fixed world units, independent of camera
+///   zoom), so it can sit inside a fractal hollow or wrap closely around a specimen.
 /// - **Headlight**: a light that travels with the camera, for crevices and insides the sun
 ///   can't reach: at the camera (where its shadows fall straight away from the viewer and
 ///   hardly show), or carried ahead of it along the view (`distanceAhead`, step 29b), where
@@ -20,10 +25,13 @@ import simd
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Light: Codable, Equatable {
     enum Kind: String, Codable, CaseIterable {
-        case directional, headlight
+        case directional, local, headlight
     }
 
     var kind = Kind.directional
+    /// Whether this light is aimed spherically via `azimuth`, `elevation`, and `followsCamera`
+    /// (true for directional and local lights; false for a camera-attached headlight).
+    var hasDirection: Bool { kind != .headlight }
     var azimuth = 0.0
     var elevation = 30.0
     var size = Lighting.referenceSunSize
@@ -46,6 +54,10 @@ nonisolated struct Light: Codable, Equatable {
     /// camera its shadows show, and `size` (the bulb's width in degrees, seen from the camera)
     /// softens them. At 0 the bulb has no width, whatever `size` says (step 29b).
     var distanceAhead = 0.0
+    /// Local light only: world-unit distance from `placement.position` along `direction(cameraYaw:)`.
+    var localDistance = Light.defaultLocalDistance
+    /// Local light only: sphere bulb radius in world units (0 is a crisp point light).
+    var localRadius = Light.defaultLocalRadius
 
     static let brightnessRange = Lighting.sunBrightnessRange
     static let allRoundBeam = 360.0
@@ -53,10 +65,37 @@ nonisolated struct Light: Codable, Equatable {
     static let beamEdgeRange: ClosedRange<Double> = 0...1
     static let falloffRange: ClosedRange<Double> = 0...1
     static let distanceAheadRange: ClosedRange<Double> = 0...2
+    static let defaultLocalDistance = 3.5
+    static let defaultLocalRadius = 0.25
+    static let localDistanceRange: ClosedRange<Double> = 0...100
+    static let localRadiusRange: ClosedRange<Double> = 0...10
+    /// World distance at which a local light's `brightness` delivers 1× arriving radiance
+    /// (independent of camera zoom, roughly the radius of a standard specimen).
+    static let localReferenceDistance = 2.0
 
-    /// The way to the light in the world, for a camera turned to `cameraYaw`. Directional only.
+    /// The way to the light in the world, for a camera turned to `cameraYaw`. Directional & local.
     func direction(cameraYaw: Double) -> SIMD3<Double> {
         SIMD3(azimuth: worldAzimuth(cameraYaw: cameraYaw), elevation: elevation)
+    }
+
+    /// World position of a `.local` light spherically placed around `centre` (`placement.position`).
+    func localPosition(cameraYaw: Double, around centre: SIMD3<Double>) -> SIMD3<Double> {
+        centre + localDistance * direction(cameraYaw: cameraYaw)
+    }
+
+    /// Anchors a `.local` light at `worldPoint` (e.g. the camera's position) in spherical
+    /// coordinates around `centre`, turning `followsCamera` off so orbiting away leaves it parked.
+    mutating func place(at worldPoint: SIMD3<Double>, around centre: SIMD3<Double>) {
+        let delta = worldPoint - centre
+        let dist = simd_length(delta)
+        followsCamera = false
+        localDistance = dist.clamped(to: Self.localDistanceRange)
+        guard dist > 1e-9 else { return }
+        let unit = delta / dist
+        elevation = unit.elevation.clamped(to: Lighting.sunElevationRange)
+        if unit.x * unit.x + unit.z * unit.z > 1e-12 {
+            azimuth = remainder(unit.azimuth, 360)
+        }
     }
 
     func worldAzimuth(cameraYaw: Double) -> Double {
@@ -112,6 +151,8 @@ nonisolated extension Light {
         beamEdge = try c.decodeIfPresent(Double.self, forKey: .beamEdge) ?? d.beamEdge
         falloff = try c.decodeIfPresent(Double.self, forKey: .falloff) ?? d.falloff
         distanceAhead = try c.decodeIfPresent(Double.self, forKey: .distanceAhead) ?? d.distanceAhead
+        localDistance = try c.decodeIfPresent(Double.self, forKey: .localDistance) ?? d.localDistance
+        localRadius = try c.decodeIfPresent(Double.self, forKey: .localRadius) ?? d.localRadius
     }
 
     /// The sun's ranges (`Lighting`), so a light can do anything the sun can. The sun is clamped
@@ -128,6 +169,8 @@ nonisolated extension Light {
         light.beamEdge = beamEdge.clamped(to: Self.beamEdgeRange)
         light.falloff = falloff.clamped(to: Self.falloffRange)
         light.distanceAhead = distanceAhead.clamped(to: Self.distanceAheadRange)
+        light.localDistance = localDistance.clamped(to: Self.localDistanceRange)
+        light.localRadius = localRadius.clamped(to: Self.localRadiusRange)
         return light
     }
 }

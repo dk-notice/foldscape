@@ -49,6 +49,15 @@ struct RangeSheets {
         scene.camera.distance *= 0.5
     }
 
+    /// A local bulb's distance and radius show clearly with the sun and sky dimmed down.
+    nonisolated static func byLocalLight(_ scene: inout SceneModel) {
+        scene.lighting.sunBrightness = 0.15
+        scene.lighting.skyBrightness = 0.08
+        scene.lighting.lights = [Light(kind: .local, azimuth: 35, elevation: 25, brightness: 3.0,
+                                       colour: [1.0, 0.82, 0.62], followsCamera: true,
+                                       falloff: 1.0, localDistance: 3.2, localRadius: 0.25)]
+    }
+
     /// A light's size softens the edges of its shadows, and in both scenes the sun is behind the
     /// camera, so hardly any shadow shows: put the ground under the shape and the sun low at the
     /// side, so the shape casts a long shadow across it.
@@ -82,6 +91,10 @@ struct RangeSheets {
             set: { $0.lighting.lights[0].size = $1 }),
         Row(name: "Headlight fall-off", bar: .headlightFalloff,
             prepare: byHeadlight, set: { $0.lighting.lights[0].falloff = $1 }),
+        Row(name: "Local light distance", bar: .localLightDistance,
+            prepare: byLocalLight, set: { $0.lighting.lights[0].localDistance = $1 }),
+        Row(name: "Local light radius", bar: .localLightRadius,
+            prepare: { byLocalLight(&$0); $0.ground.isShown = true }, set: { $0.lighting.lights[0].localRadius = $1 }),
         Row(name: "Fill light brightness", bar: .lightBrightness,
             prepare: { $0.lighting.lights = [.fill(for: $0.lighting)] },
             set: { $0.lighting.lights[0].brightness = $1 }),

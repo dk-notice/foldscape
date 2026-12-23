@@ -96,6 +96,20 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case denoise(Bool)
     case hdr(Bool)
 
+    // The inspector's controls on screen (`ControlRegister`)
+    case controls
+    case press(name: String)
+    case setControl(name: String, value: ControlValue)
+    case choose(name: String, item: String)
+
+    /// What `set` gives a control: on or off for a checkbox or switch, one number for a slider
+    /// row, three (red, green, blue in linear light) for a color.
+    enum ControlValue: Equatable, Sendable {
+        case isOn(Bool)
+        case number(Double)
+        case colour(SIMD3<Double>)
+    }
+
     static let defaultWaitTimeoutSeconds: Double = 60
     static let waitTimeoutRange: ClosedRange<Double> = 1...600
     static let sampleTargetRange: ClosedRange<Int> = 1...16384
@@ -162,6 +176,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       samples 16|32|64|128|256|512|1024
       denoise on|off
       hdr on|off
+      controls
+      press <control>
+      set <control> = on|off | <number> | <red> <green> <blue>
+      choose <control> = <item>
+    a <control> is a name from 'controls': "Scale", or "Fog/Reset" where several share one
     """
 
     /// Parses one control-channel line into a `ControlCommand` or a readable `ControlError`.
@@ -357,6 +376,37 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: appearance darkroom|system"))
             }
             return .success(.appearance(appearance))
+
+        case "controls":
+            guard words.isEmpty else { return .failure(ControlError("usage: controls")) }
+            return .success(.controls)
+
+        case "press":
+            guard let name = parseTrailingArgument(remainder) else {
+                return .failure(ControlError("usage: press <control>"))
+            }
+            return .success(.press(name: name))
+
+        case "set":
+            let usage = ControlError("usage: set <control> = on|off | <number> | <red> <green> <blue>")
+            guard let (name, text) = splitAtEquals(remainder) else { return .failure(usage) }
+            let values = text.split(whereSeparator: \.isWhitespace).map(String.init)
+            if values.count == 1, let on = parseOnOff(values[0]) {
+                return .success(.setControl(name: name, value: .isOn(on)))
+            }
+            let numbers = values.compactMap(parseFiniteDouble)
+            guard numbers.count == values.count else { return .failure(usage) }
+            switch numbers.count {
+            case 1: return .success(.setControl(name: name, value: .number(numbers[0])))
+            case 3: return .success(.setControl(name: name, value: .colour(SIMD3(numbers[0], numbers[1], numbers[2]))))
+            default: return .failure(usage)
+            }
+
+        case "choose":
+            guard let (name, item) = splitAtEquals(remainder) else {
+                return .failure(ControlError("usage: choose <control> = <item>"))
+            }
+            return .success(.choose(name: name, item: item))
 
         case "tab":
             guard words.count == 1, let tab = Tab(rawValue: words[0]) else {
@@ -571,7 +621,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut,
              .probeCenter, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerB, .shuffleB,
              .addKey, .duplicateKey, .closeLoop, .stretchKeys, .quickLoop, .time,
-             .smoothTangents, .initKeys, .historyJump:
+             .smoothTangents, .initKeys, .historyJump, .controls, .press, .setControl, .choose:
             true
         default:
             false
@@ -599,6 +649,15 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return unquoted.isEmpty ? nil : unquoted
         }
         return trimmed
+    }
+
+    /// "Name = value" as its two halves, each trimmed (and unquoted); nil when either is empty.
+    /// The first "=" splits: a menu item may hold one, a control's name doesn't.
+    private static func splitAtEquals(_ text: String) -> (String, String)? {
+        guard let equals = text.firstIndex(of: "=") else { return nil }
+        guard let name = parseTrailingArgument(String(text[..<equals])),
+              let value = parseTrailingArgument(String(text[text.index(after: equals)...])) else { return nil }
+        return (name, value)
     }
 
     private static func parseOnOff(_ text: String) -> Bool? {

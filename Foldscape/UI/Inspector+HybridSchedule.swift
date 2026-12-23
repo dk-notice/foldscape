@@ -23,7 +23,7 @@ extension Inspector {
         ) {
             if schedule.isEnabled || state.filtersInspector {
                 row("Switch at", help: "Iteration where the detail recipe begins. Lower values apply detail to big features; higher values keep the macro silhouette and carve only fine filigree.") {
-                    Stepper(value: sceneValue(\.fractal.schedule.startIteration, actionName: "Change Switch Iteration") {
+                    ControlStepper("Switch at", value: sceneValue(\.fractal.schedule.startIteration, actionName: "Change Switch Iteration") {
                         $0.clamped(to: IterationSchedule.startIterationRange)
                     }, in: IterationSchedule.startIterationRange) {
                         Text("Iter \(schedule.startIteration)").monospacedDigit()
@@ -32,11 +32,12 @@ extension Inspector {
                 }
                 .marked("fractal.schedule.startIteration")
                 row("Detail fold", help: "Mirror symmetry used for the detail iterations. Pick a different symmetry from the main shape to carve fine lattice or crystal filigree over a bold silhouette.") {
-                    Menu(schedule.fold.name) {
-                        ForEach(IterationSchedule.Fold.allCases, id: \.self) { fold in
-                            Button(fold.name) { FileMenu.afterEditing { state.set(\.fractal.schedule.fold, to: fold, actionName: "Change Detail Fold") } }
-                        }
-                    }
+                    ControlMenu(name: "Detail fold", title: schedule.fold.name, current: schedule.fold.name,
+                                items: IterationSchedule.Fold.allCases.map { fold in
+                        .option(ControlOption(title: fold.name) {
+                            FileMenu.afterEditing { state.set(\.fractal.schedule.fold, to: fold, actionName: "Change Detail Fold") }
+                        })
+                    })
                     .fixedSize()
                 }
                 .marked("fractal.schedule.fold")

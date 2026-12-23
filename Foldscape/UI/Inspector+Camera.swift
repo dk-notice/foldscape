@@ -26,7 +26,7 @@ extension Inspector {
                 row("Target", help: "The point the camera circles around and looks at. ⌘-double-click the picture to make a spot the target.") {
                     HStack(spacing: 4) {
                         ForEach(0..<3, id: \.self) { axis in
-                            NumberField(label: Self.axisNames[axis], value: target(axis))
+                            NumberField(label: "Target \(Self.axisNames[axis])", value: target(axis))
                                 .frame(width: 54)
                                 .accessibilityLabel("Target \(Self.axisNames[axis])")
                         }

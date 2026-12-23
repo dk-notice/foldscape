@@ -32,7 +32,7 @@ struct SliderRow: View {
             SliderBar(label: label, value: $value, travel: bar,
                       valueText: unit.isEmpty ? value.formatted(format) : "\(value.formatted(format)) \(unit)",
                       defaultValue: defaultValue, onReset: onReset, onDrag: onDrag)
-            NumberField(label: label, value: $value, format: format)
+            NumberField(label: label, value: $value, format: format, registers: false)
                 .textFieldStyle(.plain)
                 .monospacedDigit()
                 .frame(width: 50)
@@ -41,5 +41,13 @@ struct SliderRow: View {
                 .foregroundStyle(.secondary)
         }
         .help(help)
+        // The control channel sets the number as a click on the bar does: one undo step.
+        .control(label, .number(value: value, set: { [onDrag, $value] number in
+            FileMenu.afterEditing {
+                onDrag(true)
+                $value.wrappedValue = number
+                onDrag(false)
+            }
+        }))
     }
 }

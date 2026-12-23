@@ -484,6 +484,10 @@ final class AppState {
         viewportNotice = nil
     }
 
+    /// The inspector controls now on screen, for the control channel (`ControlRegister`). Nil
+    /// unless launched with `--control`, so a normal launch registers nothing.
+    @ObservationIgnored var controlRegister: ControlRegister?
+
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
     /// Toolbar Viewport Quality popover (View, Samples, Preview, Denoise, HDR; viewing choice, not saved).
@@ -743,6 +747,7 @@ final class AppState {
                 recordsRecentFiles: false,
                 ephemeralDefaultsSuiteName: suiteName
             )
+            if controlSocketPath != nil { state.controlRegister = ControlRegister() }
         } else {
             state = AppState(presetLibrary: presetLibrary, userDefaults: standardDefaults)
         }

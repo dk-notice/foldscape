@@ -35,7 +35,11 @@ extension Inspector {
     /// Which structural value drives the gradient (or Mixed part-way through a Mixer/Timeline
     /// crossfade between two different sources).
     private var gradientSourcePicker: some View {
-        Picker("Gradient source", selection: Binding<Material.GradientSource?>(
+        let sources = Material.GradientSource.allCases.map {
+            ControlPicker<Material.GradientSource?>.Item(title: $0.name, value: $0)
+        }
+        let mixed = state.scene.material.gradientSourceMorph != nil
+        return ControlPicker("Gradient source", selection: Binding<Material.GradientSource?>(
             get: { state.scene.material.gradientSourceMorph == nil ? state.scene.material.gradientSource : nil },
             set: { newValue in
                 guard let newValue else { return }
@@ -43,14 +47,7 @@ extension Inspector {
                     $0.gradientSource = newValue
                     $0.gradientSourceMorph = nil
                 }
-            })) {
-            ForEach(Material.GradientSource.allCases, id: \.self) { source in
-                Text(source.name).tag(Material.GradientSource?.some(source))
-            }
-            if state.scene.material.gradientSourceMorph != nil {
-                Text("Mixed").tag(Material.GradientSource?.none)
-            }
-        }
+            }), items: sources + (mixed ? [.init(title: "Mixed", value: nil)] : []))
         .pickerStyle(.menu)
         .labelsHidden()
         .controlSize(.small)
@@ -58,14 +55,11 @@ extension Inspector {
 
     /// Wrap (looping ramp with Repeat & Offset) vs. Clamp (pinned Min…Max window without looping).
     private var gradientRangePicker: some View {
-        Picker("Gradient range", selection: Binding<Bool>(
+        ControlPicker("Gradient range", selection: Binding<Bool>(
             get: { state.scene.material.gradientClamp },
             set: { newValue in
                 state.set(\.material.gradientClamp, to: newValue, actionName: newValue ? "Clamp Gradient" : "Wrap Gradient")
-            })) {
-            Text("Wrap").tag(false)
-            Text("Clamp").tag(true)
-        }
+            }), ["Wrap": false, "Clamp": true])
         .pickerStyle(.segmented)
         .labelsHidden()
         .controlSize(.small)
@@ -94,7 +88,9 @@ extension Inspector {
                     gradientSwatch(index, colour: material.gradientColours[index], count: material.gradientCount)
                 }
                 Spacer(minLength: 0)
-                Stepper("Number of gradient colors", value: gradientCount, in: Material.gradientCountRange)
+                ControlStepper("Number of gradient colors", value: gradientCount, in: Material.gradientCountRange) {
+                    Text("Number of gradient colors")
+                }
                     .labelsHidden()
             }
         }
@@ -102,23 +98,25 @@ extension Inspector {
         row("Palettes", help: "Curated 3D-native Oklab palettes by mood, Reverse stop order, Tune Hue/Saturation/Lightness in Oklab, or extract a palette from a photo.") {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
-                    Button("Palettes…") { FileMenu.afterEditing { showsPalettes = true } }
+                    ControlButton("Palettes…") { FileMenu.afterEditing { showsPalettes = true } }
                         .popover(isPresented: $showsPalettes, arrowEdge: .leading) {
                             PaletteBrowserPopover(
                                 onApplySet: { applyGradientSet($0) },
                                 onHarmonize: { applyHarmonizedGradient() },
                                 onFromPhoto: { showsPalettes = false; pickPhotoForPalette() }
                             )
+                            .environment(\.controlRegister, nil)  // popovers aren't registered
                         }
-                    Button("Reverse") { FileMenu.afterEditing { reverseGradient() } }
+                    ControlButton("Reverse") { FileMenu.afterEditing { reverseGradient() } }
                         .help("Reverse the gradient stops, keeping each stop's emission paired.")
-                    Button("Tune…") { FileMenu.afterEditing { showsGradientTune = true } }
+                    ControlButton("Tune…") { FileMenu.afterEditing { showsGradientTune = true } }
                         .popover(isPresented: $showsGradientTune, arrowEdge: .leading) {
                             GradientTunePopover(state: state)
+                                .environment(\.controlRegister, nil)  // popovers aren't registered
                         }
                         .help("Nudge Hue, Saturation, and Lightness across all active gradient colors in Oklab.")
                 }
-                Button("From Photo…") { FileMenu.afterEditing { pickPhotoForPalette() } }
+                ControlButton("From Photo…") { FileMenu.afterEditing { pickPhotoForPalette() } }
                     .help("Choose an image file to extract an Oklab-balanced 3D palette.")
             }
             .controlSize(.small)

@@ -149,7 +149,7 @@ refuses the file; in a timeline key or the mixer, that key or the mixer is left 
 | `StudioBrowser`, `StudioVaryView`, `PinsStrip`, `SceneThumbnail`, `ShortcutsPopover` | The resizable 3-tab Studio Drawer (Presets, Forms, docked 3×3 Vary grid), collapsible bottom Pins filmstrip, and `?` shortcuts popover. |
 | `FileMenu`, `PresetsMenu` (Studio, Mixer, Timeline, View and Help are in `FoldscapeApp`) | Menus. |
 | `FinalRender*`, `VideoRender*`, `RenderStrip`, `RenderText`, `MovieWriter` | Render dialogs and progress strips; joining frames into a movie with AVFoundation. |
-| `ControlChannel`, `ControlCommand`, `AppState+Control` | Optional `--control` local UNIX socket server and command dispatch onto `AppState` ([Control channel](features/control-channel.md)). |
+| `ControlChannel`, `ControlCommand`, `AppState+Control`, `ControlRegister`, `AppState+ControlRegister` | Optional `--control` local UNIX socket server, command dispatch onto `AppState`, and the register of inspector controls its `controls`, `press`, `set` and `choose` work ([Control channel](features/control-channel.md)). |
 
 `MetalViewport` feeds the window's renderer a snapshot each frame and hands out closures for one-off
 jobs: a final render (to `AppState`), background thumbnails (to `AppState`), the Frame Shape, Get Out, lowest-point, and camera-safe shape mutation probes (to

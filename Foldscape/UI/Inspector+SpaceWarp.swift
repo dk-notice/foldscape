@@ -41,9 +41,8 @@ extension Inspector {
                 .marked("fractal.warp.bend")
             if warp.twist != 0 || warp.bend != 0 || state.filtersInspector {
                 row("Warp axis", help: "Axis that Twist spirals around and Bend curves along.") {
-                    Picker("Warp axis", selection: sceneValue(\.fractal.warp.warpAxis, actionName: "Change Warp Axis")) {
-                        ForEach(SpaceWarp.Axis.allCases, id: \.self) { Text($0.name).tag($0) }
-                    }
+                    ControlPicker("Warp axis", selection: sceneValue(\.fractal.warp.warpAxis, actionName: "Change Warp Axis"),
+                              SpaceWarp.Axis.allCases, title: \.name)
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()
@@ -53,9 +52,8 @@ extension Inspector {
             }
 
             row("Repeat", help: "Repeats the fractal infinitely along the chosen axes. Mirror reflects alternate cells seamlessly even when overlapping.") {
-                Picker("Repeat", selection: sceneValue(\.fractal.warp.repeatMode, actionName: "Change Spatial Repeat")) {
-                    ForEach(SpaceWarp.RepeatMode.allCases, id: \.self) { Text($0.name).tag($0) }
-                }
+                ControlPicker("Repeat", selection: sceneValue(\.fractal.warp.repeatMode, actionName: "Change Spatial Repeat"),
+                              SpaceWarp.RepeatMode.allCases, title: \.name)
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
@@ -92,7 +90,9 @@ extension Inspector {
     }
 
     private func repeatAxisChip(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Bool>, isOn: Bool) -> some View {
-        Button { FileMenu.afterEditing { state.set(keyPath, to: !isOn, actionName: isOn ? "Disable Repeat \(label)" : "Enable Repeat \(label)") } } label: {
+        ControlButton("Repeat \(label)", isOn: isOn, action: {
+            FileMenu.afterEditing { state.set(keyPath, to: !isOn, actionName: isOn ? "Disable Repeat \(label)" : "Enable Repeat \(label)") }
+        }) {
             quickChipLabel(label, isSelected: isOn)
         }
         .buttonStyle(.plain)

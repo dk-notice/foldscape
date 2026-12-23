@@ -81,7 +81,7 @@ extension Inspector {
                     .marked("haloSize")
             }
             row("Bounces", help: "How many surfaces light may touch on its way to the camera: 1 is direct light only, each step up adds one more bounce between surfaces. More: deep crevices and insides fill with light, but the picture takes longer to clear.") {
-                Stepper(value: bounces, in: Lighting.bounceRange) {
+                ControlStepper("Bounces", value: bounces, in: Lighting.bounceRange) {
                     Text("\(state.scene.lighting.bounces)").monospacedDigit()
                 }
                 .accessibilityLabel("Bounces")
@@ -100,7 +100,8 @@ extension Inspector {
 
     /// Sets a full studio or outdoor lighting mood in one undo step.
     private func lightingMoodButton(_ mood: LightingMood, isSelected: Bool) -> some View {
-        Button { FileMenu.afterEditing { state.applyLightingMood(mood) } } label: {
+        ControlButton(mood.name, value: isSelected ? "selected" : nil,
+                      action: { FileMenu.afterEditing { state.applyLightingMood(mood) } }) {
             quickChipLabel(mood.name, isSelected: isSelected)
         }
         .buttonStyle(.plain)
@@ -112,7 +113,9 @@ extension Inspector {
     /// Sets the sun and sky colours in one undo step.
     private func lightColoursButton(_ name: String, _ colours: Lighting.Colours) -> some View {
         let isSelected = state.scene.lighting.colours == colours
-        return Button { FileMenu.afterEditing { state.set(\.lighting.colours, to: colours, actionName: "\(name) Light") } } label: {
+        return ControlButton(name, value: isSelected ? "selected" : nil, action: {
+            FileMenu.afterEditing { state.set(\.lighting.colours, to: colours, actionName: "\(name) Light") }
+        }) {
             quickChipLabel(name, isSelected: isSelected)
         }
         .buttonStyle(.plain)

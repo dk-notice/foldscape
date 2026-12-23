@@ -1,0 +1,240 @@
+import AppKit
+import Foundation
+import SwiftUI
+import Testing
+import simd
+@testable import Foldscape
+
+/// Every inspector control must register with `ControlRegister`, or the control channel's
+/// `controls`, `press`, `set` and `choose` can't see it. A click can't be driven from a test, so
+/// this reads the source, as `InspectorCheckboxTests` does: no `Inspector*.swift` file makes a
+/// SwiftUI button, picker, menu, toggle or stepper of its own, nor does `SectionKeys.swift` (the
+/// ◀ ◆ ▶ on a section's heading). Each has a registering twin in
+/// `ControlRegister.swift`; the slider rows and color swatches register inside `SliderRow` and
+/// `ColourSwatch` (`ControlRegisterViewTests` checks those on the real inspector).
+@Suite(.tags(.model))
+struct InspectorControlTests {
+    @Test func everyInspectorControlRegisters() throws {
+        // The word boundary lets `ControlButton(` and helpers such as `lightingMoodButton(` through.
+        let bare = try Regex(#"\b(Button|Picker|Menu|Toggle|Stepper)\s*[({]"#)
+        var registering = 0
+        let files = try InspectorCheckboxTests.inspectorFiles()
+            + [InspectorCheckboxTests.uiFolder.appending(path: "SectionKeys.swift")]
+        for file in files {
+            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() {
+                if line.trimmingCharacters(in: .whitespaces).hasPrefix("//") { continue }
+                registering += line.components(separatedBy: "Control").count - 1
+                #expect(!line.contains(bare),
+                        "\(file.lastPathComponent):\(i + 1) makes a control the control channel can't see: use ControlButton, ControlPicker, ControlMenu, ControlStepper or toggleRow")
+            }
+        }
+        #expect(registering > 40, "found the inspector's controls")
+    }
+}
+
+/// The register itself: how a control is found by name, and how the list reads.
+@Suite(.tags(.model))
+@MainActor
+struct ControlRegisterTests {
+    private static func entry(_ section: String, _ name: String, enabled: Bool = true) -> ControlRegister.Entry {
+        ControlRegister.Entry(section: section, name: name, kind: .button(value: nil, press: {}), isEnabled: enabled)
+    }
+
+    @Test func aNameSharedByTwoControlsNeedsItsSection() throws {
+        let register = ControlRegister()
+        register.update(UUID(), Self.entry("Fog", "Reset"))
+        register.update(UUID(), Self.entry("Ground", "Reset"))
+        register.update(UUID(), Self.entry("Fractal", "Scale"))
+
+        #expect(try register.find("scale").fullName == "Fractal/Scale")
+        #expect(try register.find("ground/reset").fullName == "Ground/Reset")
+        #expect(throws: ControlError("'Reset' names 2 controls: 'Fog/Reset', 'Ground/Reset'")) {
+            try register.find("Reset")
+        }
+        #expect(throws: ControlError("no control named 'Scal' is showing (try 'controls')")) {
+            try register.find("Scal")
+        }
+    }
+
+    @Test func controlsAreListedInScreenOrderUntilTheyLeaveTheScreen() {
+        let register = ControlRegister()
+        let fog = UUID(), scale = UUID()
+        register.update(fog, Self.entry("Fog", "Reset", enabled: false))
+        register.update(scale, Self.entry("Fractal", "Scale"))
+        // Listed as they read on screen, whichever registered first.
+        register.place(fog, .init(isInRows: true, origin: CGPoint(x: 10, y: 300)))
+        register.place(scale, .init(isInRows: true, origin: CGPoint(x: 10, y: 40)))
+        #expect(register.listing == "Fractal/Scale\tbutton\t-\tenabled\nFog/Reset\tbutton\t-\tdisabled")
+        register.remove(scale)
+        #expect(register.showing.map(\.fullName) == ["Fog/Reset"])
+    }
+}
+
+/// `controls`, `press`, `set` and `choose` against a register filled by hand: what each accepts
+/// and refuses. The real inspector's rows are in `ControlRegisterViewTests`.
+@Suite(.tags(.model))
+@MainActor
+struct ControlRegisterCommandTests {
+    /// What the hand-made controls below were told to do.
+    final class Log {
+        var presses = 0
+        var isOn = false
+        var number = 1.0
+        var colour = SIMD3<Double>(0, 0, 0)
+        var picked = "Directional"
+    }
+
+    private static func makeState() -> (AppState, Log) {
+        let state = AppState.forTests()
+        let register = ControlRegister()
+        state.controlRegister = register
+        let log = Log()
+        func add(_ name: String, _ kind: ControlRegister.Kind, enabled: Bool = true) {
+            register.update(UUID(), .init(section: "Lights", name: name, kind: kind, isEnabled: enabled))
+        }
+        add("Add Light", .button(value: nil, press: { log.presses += 1 }))
+        add("Remove Light", .button(value: nil, press: { log.presses += 100 }), enabled: false)
+        add("Follows camera", .toggle(isOn: false, set: { log.isOn = $0 }))
+        add("Brightness", .number(value: 1, set: { log.number = $0 }))
+        add("Color", .colour(value: SIMD3(1, 1, 1), set: { log.colour = $0 }))
+        add("Kind", .choice(options: ["Directional", "Local"].map { title in
+            ControlOption(title: title) { log.picked = title }
+        }, current: "Directional"))
+        return (state, log)
+    }
+
+    @Test func theNewCommandsParse() {
+        #expect(ControlCommand.parse("controls") == .success(.controls))
+        #expect(ControlCommand.parse("press Add Light") == .success(.press(name: "Add Light")))
+        #expect(ControlCommand.parse("set Sky brightness = 1.4")
+                == .success(.setControl(name: "Sky brightness", value: .number(1.4))))
+        #expect(ControlCommand.parse("set Separate backdrop=on")
+                == .success(.setControl(name: "Separate backdrop", value: .isOn(true))))
+        #expect(ControlCommand.parse("set Gradient Color 2 = 1 0.5 0.25")
+                == .success(.setControl(name: "Gradient Color 2", value: .colour(SIMD3(1, 0.5, 0.25)))))
+        #expect(ControlCommand.parse("choose Fold Planes/Symmetry = Icosahedral > Corner: Dodecahedron")
+                == .success(.choose(name: "Fold Planes/Symmetry", item: "Icosahedral > Corner: Dodecahedron")))
+        for bad in ["press", "set Scale 2", "set Scale = ", "set Scale = 1 2", "set Scale = nan", "choose Kind", "choose = Local"] {
+            guard case .failure = ControlCommand.parse(bad) else {
+                Issue.record("'\(bad)' should be refused")
+                continue
+            }
+        }
+    }
+
+    @Test func eachCommandRunsItsControlsOwnAction() async {
+        let (state, log) = Self.makeState()
+        #expect(await state.respondToControl("press add light") == "ok press Lights/Add Light")
+        #expect(log.presses == 1)
+        #expect(await state.respondToControl("set Follows camera = on") == "ok set Lights/Follows camera = off")
+        #expect(log.isOn, "the reply reads the control back; this hand-made one never redraws")
+        #expect(await state.respondToControl("press Follows camera") == "ok press Lights/Follows camera = off")
+        #expect(await state.respondToControl("set Brightness = 2.5") == "ok set Lights/Brightness = 1")
+        #expect(log.number == 2.5)
+        #expect(await state.respondToControl("set Color = 1 0.5 0.25") == "ok set Lights/Color = 1 1 1")
+        #expect(log.colour == SIMD3(1, 0.5, 0.25))
+        #expect(await state.respondToControl("choose Kind = local") == "ok choose Lights/Kind = Directional")
+        #expect(log.picked == "Local")
+        let listing = await state.respondToControl("controls")
+        #expect(listing.contains("Lights/Kind\tmenu\tDirectional\tenabled\titems: Directional | Local"))
+    }
+
+    @Test func aDisabledOrMismatchedControlIsRefusedAndNothingRuns() async {
+        let (state, log) = Self.makeState()
+        #expect(await state.respondToControl("press Remove Light") == "error: 'Lights/Remove Light' is disabled")
+        #expect(await state.respondToControl("set Follows camera = off") == "ok set Lights/Follows camera = off (no change)")
+        #expect(await state.respondToControl("set Brightness = on") == "error: 'Lights/Brightness' is a number: set it to one number")
+        #expect(await state.respondToControl("set Add Light = 1") == "error: 'Lights/Add Light' is a button: use 'press'")
+        #expect(await state.respondToControl("press Kind") == "error: 'Lights/Kind' is a menu, not a button: use 'choose'")
+        #expect(await state.respondToControl("choose Kind = Spot")
+                == "error: 'Lights/Kind' has no item 'Spot': it has 'Directional', 'Local'")
+        #expect(await state.respondToControl("press Nothing") == "error: no control named 'Nothing' is showing (try 'controls')")
+        #expect(log.presses == 0 && !log.isOn && log.number == 1 && log.picked == "Directional")
+
+        let unregistered = AppState.forTests()
+        #expect(await unregistered.respondToControl("controls") == "error: no control register: launch with --control")
+    }
+}
+
+/// The real inspector in a window that is never shown: its rows register, and the control
+/// channel works them the way a click would.
+@Suite(.tags(.model))
+@MainActor
+struct ControlRegisterViewTests {
+    /// An inspector on `tab`, with section open/closed choices kept out of the real preferences.
+    private static func makeInspector(tab: String) async -> (AppState, NSWindow) {
+        let state = AppState.forTests()
+        state.controlRegister = ControlRegister()
+        state.undoManager = UndoManager()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 900),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: Inspector(state: state).defaultAppStorage(.ephemeral()))
+        _ = await state.respondToControl("tab \(tab)")
+        return (state, window)
+    }
+
+    @Test func pressingAddLightThenChoosingLocalWorksLikeTheClicks() async throws {
+        let (state, window) = await Self.makeInspector(tab: "light")
+        defer { window.close() }
+        #expect(state.scene.lighting.lights.isEmpty)
+        #expect(await state.respondToControl("press Remove Light").hasPrefix("error: no control named"),
+                "Remove Light isn't on screen while the sun is picked")
+
+        #expect(await state.respondToControl("press Add Light") == "ok press Lights/Add Light")
+        #expect(state.scene.lighting.lights.count == 1)
+        #expect(state.selectedLight == .extra(0), "the new light is picked, as after a click")
+        #expect(await state.respondToControl("choose Kind = Local") == "ok choose Lights/Kind = Local")
+        #expect(state.scene.lighting.lights.first?.kind == .local)
+
+        // One number set is one undo step, and the reply is the value the row then shows.
+        let before = state.scene.lighting.lights[0].brightness
+        let reply = await state.respondToControl("set Lights/Brightness = \(before + 0.5)")
+        #expect(state.scene.lighting.lights[0].brightness == before + 0.5)
+        #expect(reply == "ok set Lights/Brightness = \(ControlRegister.number(before + 0.5))")
+        state.undoManager?.undo()
+        #expect(state.scene.lighting.lights.first?.brightness == before)
+
+        #expect(await state.respondToControl("choose Light = Sun") == "ok choose Lights/Light = Sun")
+        #expect(state.selectedLight == .sun)
+    }
+
+    /// With every setting changed (so every optional row shows: all four material drivers, a
+    /// cutout, the warps), every section open and switched on, and keys on every track, no two
+    /// controls on a tab share a full name, so each can be reached. Rows that repeat (a fold
+    /// plane's, a driver's) carry their group in the name.
+    @Test(arguments: ["shape", "surface", "light", "camera"])
+    func everyControlOnATabHasANameOfItsOwn(tab: String) async throws {
+        let (state, window) = await Self.makeInspector(tab: tab)
+        defer { window.close() }
+        let register = try #require(state.controlRegister)
+        state.set(\.self, to: EverySettingTests.changed, actionName: "Every Setting")
+        _ = await state.respondToControl("quick-loop turntable")
+        // Open what is closed and switch on what is off, until nothing more appears.
+        for _ in 0..<4 {
+            await AppState.viewsUpdated()
+            for entry in register.showing where entry.isEnabled {
+                switch entry.kind {
+                case .button(let value, _) where value == "closed":
+                    _ = await state.respondToControl("press \(entry.fullName)")
+                case .toggle(let isOn, _) where !isOn && entry.name.hasPrefix("Enable "):
+                    _ = await state.respondToControl("set \(entry.fullName) = on")
+                default:
+                    break
+                }
+            }
+        }
+        await AppState.viewsUpdated()
+        let names = register.showing.map(\.fullName)
+        #expect(names.count > 15, "found the \(tab) tab's controls")
+        let repeated = Dictionary(grouping: names, by: { $0.lowercased() }).filter { $0.value.count > 1 }.keys.sorted()
+        #expect(repeated.isEmpty, "controls sharing one name on the \(tab) tab: \(repeated)")
+        if tab == "surface" {
+            #expect(names.contains("Finish/Metal driver/Min"), "the scene shows the material drivers' rows")
+        }
+        if tab == "camera" {
+            #expect(names.contains("Camera/Next Camera key"), "a keyed track's heading shows its key buttons")
+        }
+    }
+}

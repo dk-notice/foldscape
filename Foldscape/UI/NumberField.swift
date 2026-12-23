@@ -12,6 +12,8 @@ struct NumberField: View {
     let label: String
     @Binding var value: Double
     var format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
+    /// False inside a `SliderRow`, which registers the number itself (`ControlRegister`).
+    var registers = true
 
     @State private var text = ""
     /// What the box showed when the user last had it untouched; any difference is their typing.
@@ -29,6 +31,7 @@ struct NumberField: View {
             .onChange(of: isFocused) { if isFocused { selectAllAfterClick() } else { commit() } }
             .onAppear { show(value) }
             .onChange(of: value) { if text == untouchedText { show(value) } }
+            .modifier(Registered(label: registers ? label : nil, value: $value))
     }
 
     /// A click into the box selects the whole value, as Tab does, so typing replaces it.
@@ -38,6 +41,23 @@ struct NumberField: View {
     private func selectAllAfterClick() {
         RunLoop.main.perform(inModes: [.default]) {
             MainActor.assumeIsolated { (NSApp.keyWindow?.firstResponder as? NSText)?.selectAll(nil) }
+        }
+    }
+
+    /// A box on its own (a light's angles, the camera's target) is a number to the control
+    /// channel, set as a typed value is: through the binding, after any other box has sent its own.
+    private struct Registered: ViewModifier {
+        let label: String?
+        @Binding var value: Double
+
+        func body(content: Content) -> some View {
+            if let label {
+                content.control(label, .number(value: value, set: { [$value] number in
+                    FileMenu.afterEditing { $value.wrappedValue = number }
+                }))
+            } else {
+                content
+            }
         }
     }
 

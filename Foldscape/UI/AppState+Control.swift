@@ -246,6 +246,18 @@ extension AppState {
             windowAppearance = appearance
             return "ok appearance \(appearance.rawValue)"
 
+        case .controls:
+            return try await listControls()
+
+        case .press(let name):
+            return try await pressControl(named: name)
+
+        case .setControl(let name, let value):
+            return try await setControl(named: name, to: value)
+
+        case .choose(let name, let item):
+            return try await chooseControl(named: name, item: item)
+
         case .tab(let tab):
             inspectorTab = tab.inspectorTab
             showsInspector = true

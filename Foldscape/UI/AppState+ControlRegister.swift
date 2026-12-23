@@ -1,0 +1,112 @@
+import AppKit
+import Foundation
+
+/// The control channel's `controls`, `press`, `set` and `choose`: listing and working the
+/// inspector controls on screen through `ControlRegister` (step 65c-1).
+extension AppState {
+    func listControls() async throws -> String {
+        let register = try await settledRegister()
+        return register.listing
+    }
+
+    /// Presses a button, or flips a checkbox or switch.
+    func pressControl(named name: String) async throws -> String {
+        let entry = try await enabledControl(named: name)
+        switch entry.kind {
+        case .button(_, let press): press()
+        case .toggle(let isOn, let set): set(!isOn)
+        case .number, .colour, .choice:
+            throw ControlError("'\(entry.fullName)' is a \(entry.kind.word), not a button: use '\(entry.kind.word == "menu" ? "choose" : "set")'")
+        }
+        return try await reply("press", after: entry)
+    }
+
+    func setControl(named name: String, to value: ControlCommand.ControlValue) async throws -> String {
+        let entry = try await enabledControl(named: name)
+        switch (entry.kind, value) {
+        case (.toggle(let isOn, let set), .isOn(let wanted)):
+            guard isOn != wanted else { return "ok set \(entry.fullName) = \(wanted ? "on" : "off") (no change)" }
+            set(wanted)
+        case (.number(_, let set), .number(let number)):
+            set(number)
+        case (.colour(_, let set), .colour(let colour)):
+            set(colour)
+        case (.toggle, _):
+            throw ControlError("'\(entry.fullName)' is a toggle: set it on or off")
+        case (.number, _):
+            throw ControlError("'\(entry.fullName)' is a number: set it to one number")
+        case (.colour, _):
+            throw ControlError("'\(entry.fullName)' is a color: set it to three numbers (red green blue, linear light)")
+        case (.button, _):
+            throw ControlError("'\(entry.fullName)' is a button: use 'press'")
+        case (.choice, _):
+            throw ControlError("'\(entry.fullName)' is a menu: use 'choose'")
+        }
+        return try await reply("set", after: entry)
+    }
+
+    func chooseControl(named name: String, item: String) async throws -> String {
+        let entry = try await enabledControl(named: name)
+        guard case .choice(let options, _) = entry.kind else {
+            throw ControlError("'\(entry.fullName)' is a \(entry.kind.word), not a menu")
+        }
+        guard let option = options.first(where: { $0.title.lowercased() == item.lowercased() }) else {
+            let titles = options.map { "'\($0.title)'" }.joined(separator: ", ")
+            throw ControlError("'\(entry.fullName)' has no item '\(item)': it has \(titles)")
+        }
+        option.pick()
+        return try await reply("choose", after: entry)
+    }
+
+    // MARK: Pieces
+
+    private func settledRegister() async throws -> ControlRegister {
+        guard let controlRegister else {
+            throw ControlError("no control register: launch with --control")
+        }
+        // An earlier command (`tab light`, `preset …`) may have changed what is on screen.
+        await Self.viewsUpdated()
+        return controlRegister
+    }
+
+    private func enabledControl(named name: String) async throws -> ControlRegister.Entry {
+        let entry = try await settledRegister().find(name)
+        guard entry.isEnabled else {
+            throw ControlError("'\(entry.fullName)' is disabled")
+        }
+        return entry
+    }
+
+    /// `ok <verb> <name> = <value>`, the value read back once the views have caught up, so a
+    /// clamped number shows as what it became. A control that went away (Remove Light after
+    /// the last light) is reported without one.
+    private func reply(_ verb: String, after entry: ControlRegister.Entry) async throws -> String {
+        await Self.viewsUpdated()
+        guard let now = try? controlRegister?.find(entry.fullName) else {
+            return "ok \(verb) \(entry.fullName) (no longer showing)"
+        }
+        let value = ControlRegister.valueText(now.kind)
+        return value == "-" ? "ok \(verb) \(now.fullName)" : "ok \(verb) \(now.fullName) = \(value)"
+    }
+
+    /// Returns once SwiftUI has rebuilt the views for everything queued so far. A control's
+    /// action waits a turn of the main queue itself (`FileMenu.afterEditing`), and what it
+    /// changes reaches the views at the end of a run-loop pass; some then settle in a second
+    /// pass (a section opening after its switch), so this waits for two.
+    static func viewsUpdated() async {
+        for _ in 0..<2 {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.main.async { continuation.resume() }
+            }
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                // After SwiftUI's and Core Animation's own before-waiting work (the last order).
+                let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue,
+                                                                  false, CFIndex.max) { _, _ in
+                    continuation.resume()
+                }
+                CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+                CFRunLoopWakeUp(CFRunLoopGetMain())
+            }
+        }
+    }
+}

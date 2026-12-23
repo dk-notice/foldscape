@@ -56,7 +56,8 @@ For an agent that isn't Claude Code:
   diverged or uncommitted changes, stop and tell the owner; CI
   failed, tell the owner, and fixing it comes before anything else. No report in the context:
   run `python3 scripts/session-start.py`. Then list the
-  project's other running sessions (the app's session list, if the session has one): if one is
+  project's other running sessions (the app's session list, if the session has one it can read
+  without asking the owner for a permission): if one is
   working in the main checkout (a step branch, a merge), tell the owner before starting anything
   there. Several sessions sharing one checkout show up otherwise only as a half-finished merge.
 - **One step or sub-step** from `docs/plan.md` per session. Never start the next one unasked.

@@ -1,8 +1,8 @@
 {
-  "template_commit": "5ad4c99",
+  "template_commit": "5a0eff9",
   "files": {
     ".claude/skills/light-step/SKILL.md": "bf757d4ffd6ae816",
-    ".claude/skills/next-step/SKILL.md": "4b20eb4c4c033376",
+    ".claude/skills/next-step/SKILL.md": "c7cc28a65eb0be00",
     ".claude/skills/start-project/SKILL.md": "08c14bba83c6e515",
     ".claude/skills/update-from-template/SKILL.md": "808df130d8268db3",
     ".githooks/pre-commit": "e21e21a99a3ffa8d",
@@ -16,7 +16,7 @@
   },
   "blocks": {
     ".gitignore#basics": "34cc84673669577c",
-    "AGENTS.md#rules": "5ea54d6c98a1ae25",
+    "AGENTS.md#rules": "5a9a2e83f19f6b3a",
     "docs/bugs.md#intro": "feda6a58e8311f15",
     "docs/features/README.md#intro": "d5f539d923b1363c",
     "docs/howto.md#procedures": "0304c60b94c32252",

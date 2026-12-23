@@ -1207,15 +1207,24 @@ struct ControlDispatchTests {
                 == (try #require(PixelImage(contentsOf: manualUniformURL))).bytes)
 
         // 3. Busy refusal while a render is paused in flight, followed by clean cancellation.
+        // Keep refreshing `renderProgress.report(..., isPreview: true)` so `isFollowingTheMouse`'s
+        // 0.5 s freshness window cannot expire under parallel test load before cancellation runs.
         let cancelledURL = dir.appendingPathComponent("cancelled.png")
-        state.renderProgress.report(samples: 1, target: 32, isPreview: true,
-                                    pixelSize: SIMD2(64, 64), previewScale: 2)
+        let keepPreviewAlive = {
+            state.renderProgress.report(samples: 1, target: 32, isPreview: true,
+                                        pixelSize: SIMD2(64, 64), previewScale: 2)
+        }
+        keepPreviewAlive()
         let inFlight = Task {
             await state.respondToControl("render \(cancelledURL.path) 64 64 16")
         }
-        while state.finalRender?.isPaused != true {
-            await Task.yield()
+        let pauseDeadline = ContinuousClock.now + .seconds(15)
+        while state.finalRender?.isPaused != true && ContinuousClock.now < pauseDeadline {
+            keepPreviewAlive()
+            try? await Task.sleep(for: .milliseconds(10))
         }
+        try #require(state.finalRender?.isPaused == true)
+        keepPreviewAlive()
         let concurrentReply = await state.respondToControl("render \(dir.appendingPathComponent("second.png").path) 64 64 4")
         #expect(concurrentReply == "error: another render is already running")
 

@@ -16,6 +16,10 @@ IGNORE = {"Source.json", "video-render.json"}   # inside a scene package
 # trim of 2026-12-19 and 15,831 after; over the limit means trim it (docs/howto.md, "Trimming
 # `state.md` and `docs/plan.md`"), not raise the number.
 STATE_LIMIT = 18000
+# AGENTS.md's size limit in bytes: Antigravity cuts a rules file off at 24,000 bytes
+# (antigravity.google/docs/rules-workflows, looked up 2026-12-22), the tightest limit of the
+# agents used here. Over it, move detail out of the project's sections, don't raise the number.
+RULES_LIMIT = 24_000
 
 # template:start main
 """Mechanical checks on the docs: things a script can settle exactly, so readers needn't.

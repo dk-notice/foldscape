@@ -9,11 +9,11 @@ Between batches, the lists in `docs/bugs.md`, `docs/tweaks.md` and `docs/ideas.m
 session goes through them with the owner: what to fix before the next batch, which ideas join it,
 which to drop. It doesn't fix anything itself; fixes go to their own sessions.
 
-The rules in `CLAUDE.md` all hold (buttons for choices, record decisions with a date, git).
+The rules in `AGENTS.md` all hold (buttons for choices, record decisions with a date, git).
 
 ## 1. Read
 
-- Start from GitHub's latest (`CLAUDE.md`, "How we work").
+- Start from GitHub's latest (`AGENTS.md`, "How we work").
 - `state.md`; `docs/bugs.md`, `docs/tweaks.md` and `docs/ideas.md` in full; in `docs/plan.md`, the
   next batch or two (their outlines and any "Owner asked … not yet agreed" lines).
 

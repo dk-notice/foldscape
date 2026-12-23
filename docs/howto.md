@@ -413,7 +413,7 @@ computed property over a private stored one (`currentTime`).
 
 ## Adding a function constant
 
-Only with a measured speed reason (`CLAUDE.md`). Today there are ten (`docs/how-it-works.md`).
+Only with a measured speed reason (`AGENTS.md`). Today there are ten (`docs/how-it-works.md`).
 1. An index in the `FunctionConstant` enum in `SharedTypes.h`.
 2. In the shader: `constant bool xValue [[function_constant(...)]]` plus
    `constant bool x = is_function_constant_defined(xValue) && xValue;` so unset (test kernels that don't call `distanceEstimate()`, e.g. `GradientCheck`) is off.
@@ -820,7 +820,7 @@ above).
 
 ### Code-only read of the docs
 
-Not run in this project since 2026-12-15 (`CLAUDE.md`, "Owner's decisions on the shared rules").
+Not run in this project since 2026-12-15 (`AGENTS.md`, "Owner's decisions on the shared rules").
 Not taken by that read, so not to be
 raised again: the feature pages don't list every bar's range or every row hidden while a section
 is off (`controls.md` lists every row but only some ranges; a bar's range and curve are in its row

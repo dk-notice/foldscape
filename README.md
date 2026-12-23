@@ -187,7 +187,7 @@ filter shows only the settings that change. Play runs it in real time; Render Vi
 
 Project working notes, not needed to use the app: [docs/plan.md](docs/plan.md) (the build plan),
 [docs/ideas.md](docs/ideas.md) (parked ideas), [docs/bugs.md](docs/bugs.md) (known bugs),
-[docs/tweaks.md](docs/tweaks.md) (small changes waiting their turn), [state.md](state.md) and [CLAUDE.md](CLAUDE.md) (status
+[docs/tweaks.md](docs/tweaks.md) (small changes waiting their turn), [state.md](state.md) and [AGENTS.md](AGENTS.md) (status
 and rules for the AI coding assistant, Claude Code, that the project is built with).
 
 ## Credits and sources

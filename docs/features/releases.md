@@ -96,7 +96,7 @@ Not verified:
   since a bundle ID change later resets every user's remembered settings. The XMP namespace inside
   renders (`http://local.foldscape/1.0/`) stays, so renders made before still open their scene.
 - **arm64 only**, though the project's Release setting builds Intel too: the app is made and tested
-  on Apple silicon only (`CLAUDE.md`, Platform), and Intel code no one has run shouldn't ship.
+  on Apple silicon only (`AGENTS.md`, Platform), and Intel code no one has run shouldn't ship.
 - **Signing settings live in the script, hardened runtime in Release too:** day-to-day Debug builds
   keep the Apple Development certificate, while the Release build configuration enables
   `ENABLE_HARDENED_RUNTIME = YES` directly and `scripts/release.sh` adds Developer ID signing,

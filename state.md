@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (Curated 20 built-in presets and refreshed Gallery baselines; next: Batch D Step 65b)
+Updated: 2026-12-22 (Template update `58f720d`: rules moved to `AGENTS.md`; next: Batch D Step 65b)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -44,7 +44,7 @@ Keeping it short without losing anything:
 
 ## Where things are
 
-- Rules: `CLAUDE.md` (and `.agents/rules/foldscape.md` for Antigravity). The plan, visual target, backlog and dropped list: `docs/plan.md`. Finished
+- Rules: `AGENTS.md`, read by every coding agent (`CLAUDE.md` only imports it; what differs for Antigravity: `.agents/rules/foldscape.md`). The plan, visual target, backlog and dropped list: `docs/plan.md`. Finished
   steps (the key to "step N") and batch-end checks: `docs/finished.md`. How each feature works now and why: `docs/features/`. Terms, layers and one frame:
   `docs/how-it-works.md`. Every control: `docs/controls.md`. What is tested: `docs/testing.md`.
   Maths: `docs/math.md`; sources: `docs/references.md`; research write-ups: `docs/research/`.
@@ -57,7 +57,7 @@ Keeping it short without losing anything:
 ## Decisions that steer future work
 
 Only what a step in any area must respect, one line each. How a feature behaves, and why (its
-"Decisions"), is on its page in `docs/features/`; working rules are in `CLAUDE.md` and
+"Decisions"), is on its page in `docs/features/`; working rules are in `AGENTS.md` and
 `docs/plan.md`, Part 2. Don't repeat those here.
 
 ### Project

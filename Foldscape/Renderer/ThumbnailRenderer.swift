@@ -7,7 +7,7 @@ import simd
 /// marcher detail) for the Studio Drawer (`Presets`, `Forms`, 3×3 `Vary` grid) and bottom `Pins` strip.
 ///
 /// Shares the window's `Renderer` (so compiled pipelines are reused) and is created only by
-/// `MetalViewport` (`CLAUDE.md`, Architecture).
+/// `MetalViewport` (`AGENTS.md`, Architecture).
 ///
 /// Designed never to stall viewport orbiting or leak GPU memory:
 /// - **Serialized & draft-first:** one thumbnail renders at a time; queued `.draft` requests jump

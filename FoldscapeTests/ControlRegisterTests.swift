@@ -68,6 +68,8 @@ struct ControlRegisterTests {
         #expect(register.listing == "Fractal/Scale\tbutton\t-\tenabled\nFog/Reset\tbutton\t-\tdisabled")
         register.remove(scale)
         #expect(register.showing.map(\.fullName) == ["Fog/Reset"])
+        register.removeSection("Fog")
+        #expect(register.showing.isEmpty)
     }
 }
 

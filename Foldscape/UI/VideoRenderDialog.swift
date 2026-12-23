@@ -119,10 +119,14 @@ struct VideoRenderDialog: View {
             title: "Render Video",
             lines: dialogSummary,
             buttons: [
-                .init(title: "Cancel", isCancel: true) { dismiss() },
+                .init(title: "Cancel", isCancel: true) {
+                    state.openDialog = nil
+                    dismiss()
+                },
                 .init(title: "Render…", isDefault: true, isEnabled: canRender) {
                     FileMenu.afterEditing {
                         guard tooBigForMovie == nil else { return }
+                        state.openDialog = nil
                         dismiss()
                         if state.videoRenderSettings.format.isMovie { chooseMovieAndRender() } else { chooseFolderAndRender() }
                     }

@@ -47,7 +47,7 @@ import SwiftUI
 
     /// The coordinate space the rows' places are measured in: the inspector's scrolling
     /// content, so scrolling moves nothing.
-    static let rowsSpace = "ControlRegister.rows"
+    nonisolated static let rowsSpace = "ControlRegister.rows"
 
     private var entries: [UUID: Entry] = [:]
     /// Where each control sits, for listing them as they read on screen.
@@ -71,6 +71,16 @@ import SwiftUI
     func remove(_ id: UUID) {
         entries[id] = nil
         places[id] = nil
+    }
+
+    /// Removes every entry registered under `section` (called as soon as a popover begins closing
+    /// so its fading-out window never duplicates controls if reopened before `onDisappear`).
+    func removeSection(_ section: String) {
+        let doomed = entries.filter { $0.value.section == section }.map(\.key)
+        for id in doomed {
+            entries[id] = nil
+            places[id] = nil
+        }
     }
 
     /// Every control showing, as they read on screen: top to bottom, and left to right
@@ -190,7 +200,7 @@ private struct RegisteredControl: ViewModifier {
                     screen.isOn = false
                     register.remove(id)
                 }
-                .onGeometryChange(for: CGPoint.self) { geometry in
+                .onGeometryChange(for: CGPoint.self) { [isInRows] geometry in
                     geometry.frame(in: isInRows ? .named(ControlRegister.rowsSpace) : .global).origin
                 } action: { [isInRows, isInPopover] origin in
                     register.place(id, .init(isInRows: isInRows, isInPopover: isInPopover, origin: origin))

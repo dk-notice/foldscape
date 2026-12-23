@@ -98,9 +98,13 @@ struct FinalRenderDialog: View {
             title: "Render Final Image",
             lines: dialogSummary,
             buttons: [
-                .init(title: "Cancel", isCancel: true) { dismiss() },
+                .init(title: "Cancel", isCancel: true) {
+                    state.openDialog = nil
+                    dismiss()
+                },
                 .init(title: "Render…", isDefault: true) {
                     FileMenu.afterEditing {
+                        state.openDialog = nil
                         dismiss()
                         chooseFileAndRender()
                     }

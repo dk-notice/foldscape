@@ -24,7 +24,7 @@ enum ControlMenuBar {
                 guard let submenu = item.submenu else { continue }
                 let title = menuTitle(of: item)
                 guard !title.isEmpty else { continue }
-                submenu.update()
+                refresh(submenu)
                 collect(from: submenu, prefix: [title], includeServices: false, into: &lines)
             }
         }
@@ -50,7 +50,7 @@ enum ControlMenuBar {
         }
         let canonical = (prefix + [item.title]).joined(separator: " > ")
         if let submenu = item.submenu {
-            submenu.update()
+            refresh(submenu)
             let available = visibleItems(in: submenu).map { "'\($0.title)'" }.joined(separator: ", ")
             throw ControlError("'\(canonical)' is a submenu: choose one of \(available)")
         }
@@ -82,7 +82,14 @@ enum ControlMenuBar {
         menu.items.filter { !$0.isHidden && !$0.isSeparatorItem && !$0.title.isEmpty }
     }
 
-    /// Walks `segments` from `mainMenu`, calling `update()` at each submenu, and returns the
+    /// Forces SwiftUI's menu delegate to rebuild dynamic titles/items (`menuNeedsUpdate`), then
+    /// validates enabled state and checkmarks (`update`).
+    private static func refresh(_ menu: NSMenu) {
+        menu.delegate?.menuNeedsUpdate?(menu)
+        menu.update()
+    }
+
+    /// Walks `segments` from `mainMenu`, refreshing each submenu, and returns the
     /// target submenu together with its canonical title path.
     private static func resolveSubmenu(segments: [String], in mainMenu: NSMenu) throws -> (NSMenu, [String]) {
         let topLevel = mainMenu.items.filter { !$0.isHidden && !$0.isSeparatorItem && $0.submenu != nil }
@@ -91,7 +98,7 @@ enum ControlMenuBar {
             let available = topLevel.map { "'\(menuTitle(of: $0))'" }.joined(separator: ", ")
             throw ControlError("no menu named '\(segments[0])': available menus are \(available)")
         }
-        current.update()
+        refresh(current)
         var prefix = [menuTitle(of: first)]
 
         for segment in segments.dropFirst() {
@@ -103,7 +110,7 @@ enum ControlMenuBar {
             guard let sub = nextItem.submenu else {
                 throw ControlError("'\((prefix + [nextItem.title]).joined(separator: " > "))' is not a submenu")
             }
-            sub.update()
+            refresh(sub)
             prefix.append(nextItem.title)
             current = sub
         }
@@ -117,7 +124,7 @@ enum ControlMenuBar {
                 // macOS populates the Services submenu lazily with third-party system services;
                 // skip it in an unfiltered `menus` dump unless explicitly requested.
                 if !includeServices && submenu.title == "Services" { continue }
-                submenu.update()
+                refresh(submenu)
                 collect(from: submenu, prefix: path, includeServices: includeServices, into: &lines)
             } else {
                 var fields = [path.joined(separator: " > "), item.isEnabled ? "enabled" : "disabled"]

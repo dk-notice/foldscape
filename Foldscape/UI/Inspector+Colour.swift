@@ -116,6 +116,9 @@ extension Inspector {
                             .environment(\.controlIsInRows, false)
                             .environment(\.controlIsInPopover, true)
                         }
+                        .onChange(of: showsPalettes) { _, open in
+                            if !open { state.controlRegister?.removeSection("Palettes") }
+                        }
                     ControlButton("Reverse") { FileMenu.afterEditing { reverseGradient() } }
                         .help("Reverse the gradient stops, keeping each stop's emission paired.")
                     ControlButton("Tune…", value: showsGradientTune ? "open" : nil) {
@@ -129,6 +132,9 @@ extension Inspector {
                                 .environment(\.controlSection, "Tune Gradient")
                                 .environment(\.controlIsInRows, false)
                                 .environment(\.controlIsInPopover, true)
+                        }
+                        .onChange(of: showsGradientTune) { _, open in
+                            if !open { state.controlRegister?.removeSection("Tune Gradient") }
                         }
                         .help("Nudge Hue, Saturation, and Lightness across all active gradient colors in Oklab.")
                 }

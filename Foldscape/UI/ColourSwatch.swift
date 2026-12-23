@@ -85,6 +85,9 @@ struct ColourSwatch: View {
                 .environment(\.controlIsInRows, false)
                 .environment(\.controlIsInPopover, true)
         }
+        .onChange(of: isEditing) { _, open in
+            if !open { controlRegister?.removeSection(label) }
+        }
         .contextMenu {
             if let stopActions {
                 Button("Move Left") { stopActions.moveLeft() }

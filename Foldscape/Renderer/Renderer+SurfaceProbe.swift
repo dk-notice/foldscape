@@ -79,7 +79,9 @@ extension Renderer {
             aspect: 1,
             near: Float(camera.nearPlane),
             lensRadius: 0,
-            focusDistance: 0)
+            focusDistance: 0,
+            bokehBlades: 0,
+            bokehRotation: 0)
 
         let neighborhoodTex = makeAccumulation(width: n, height: n, storageMode: .shared)
         let aheadHeight = Self.aheadGrid

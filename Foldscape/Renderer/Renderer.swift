@@ -15,6 +15,14 @@ final class Renderer {
     private let pipelineCache: PipelineCache?
     /// The present pass has no function constants, so one pipeline serves every scene.
     private let presentPipeline: MTLComputePipelineState
+    /// Optical bloom pyramid pipelines (no function constants; run only when `post.bloom > 0`).
+    private let bloomPrefilterPipeline: MTLComputePipelineState
+    private let bloomDownsamplePipeline: MTLComputePipelineState
+    private let bloomUpsamplePipeline: MTLComputePipelineState
+    /// Cached 5-level `rgba16Float` bloom mip chain keyed to the output resolution.
+    private var bloomMips: [MTLTexture] = []
+    private var bloomOutputSize = SIMD2<Int>(0, 0)
+    private static let bloomMipLevels = 5
     /// Adaptive export sampling helper kernels (no function constants).
     private let clearAdaptiveBlocksPipeline: MTLComputePipelineState
     private let evaluateAdaptiveBlocksPipeline: MTLComputePipelineState
@@ -56,11 +64,17 @@ final class Renderer {
         }
         do {
             guard let present = library.makeFunction(name: "presentImage"),
+                  let bloomPrefilter = library.makeFunction(name: "bloomPrefilter"),
+                  let bloomDownsample = library.makeFunction(name: "bloomDownsample"),
+                  let bloomUpsample = library.makeFunction(name: "bloomUpsample"),
                   let clearAdaptive = library.makeFunction(name: "clearAdaptiveBlocks"),
                   let evalAdaptive = library.makeFunction(name: "evaluateAdaptiveBlocks"),
                   let normAdaptive = library.makeFunction(name: "normalizeAdaptiveAccumulation")
             else { throw RendererError.missingFunction }
             presentPipeline = try Self.compileComputePipeline(function: present, device: device, cache: pipelineCache)
+            bloomPrefilterPipeline = try Self.compileComputePipeline(function: bloomPrefilter, device: device, cache: pipelineCache)
+            bloomDownsamplePipeline = try Self.compileComputePipeline(function: bloomDownsample, device: device, cache: pipelineCache)
+            bloomUpsamplePipeline = try Self.compileComputePipeline(function: bloomUpsample, device: device, cache: pipelineCache)
             clearAdaptiveBlocksPipeline = try Self.compileComputePipeline(function: clearAdaptive, device: device, cache: pipelineCache)
             evaluateAdaptiveBlocksPipeline = try Self.compileComputePipeline(function: evalAdaptive, device: device, cache: pipelineCache)
             normalizeAdaptivePipeline = try Self.compileComputePipeline(function: normAdaptive, device: device, cache: pipelineCache)
@@ -253,6 +267,7 @@ final class Renderer {
     /// beam-depth texture when the beam prepass is not active.
     private lazy var placeholderGuide = makePlaceholder(usage: .shaderWrite)
     private lazy var placeholderDenoised = makePlaceholder(usage: .shaderRead)
+    private lazy var placeholderBloom = makePlaceholder(usage: .shaderRead)
     private lazy var placeholderBeamDepth = makePlaceholder(.r32Float, usage: .shaderRead)
     private lazy var placeholderAdaptiveVariance = makePlaceholder(.r32Float, usage: [.shaderRead, .shaderWrite])
     private lazy var placeholderAdaptiveBlockCounts = makePlaceholder(.r16Uint, usage: .shaderRead)
@@ -410,20 +425,93 @@ final class Renderer {
     func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
                        on commandBuffer: MTLCommandBuffer, debugView: DebugView, post: Post, headroom: Float = 1,
                        denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1,
-                       mode: PresentOutput = .picture) {
+                       mode: PresentOutput = .picture, focusRatio: Float = 1) {
+        let effectiveDenoisedWeight: Float = denoised == nil ? 0 : denoisedWeight
+        var bloomTexture: MTLTexture = placeholderBloom
+        if debugView == .shaded && post.bloom > 0,
+           let mips = bloomPyramid(forWidth: output.width, height: output.height) {
+            encodeBloom(from: accumulation, sampleCount: sampleCount, denoised: denoised,
+                        denoisedSampleCount: denoisedSampleCount, denoisedWeight: effectiveDenoisedWeight,
+                        post: post, into: mips, on: commandBuffer)
+            bloomTexture = mips[0]
+        }
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         var present = PresentUniforms(sampleCount: sampleCount, debugView: debugView,
-                                      denoisedWeight: denoised == nil ? 0 : denoisedWeight,
+                                      denoisedWeight: effectiveDenoisedWeight,
                                       denoisedSampleCount: denoisedSampleCount, post: post, headroom: headroom,
-                                      output: mode, height: output.height)
+                                      output: mode, height: output.height, focusRatio: focusRatio)
         encoder.setComputePipelineState(presentPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(output, index: 1)
         encoder.setTexture(denoised ?? placeholderDenoised, index: 2)
+        encoder.setTexture(bloomTexture, index: 3)
         encoder.setBytes(&present, length: MemoryLayout<PresentUniforms>.stride, index: 0)
         Self.dispatch(encoder, presentPipeline, width: output.width, height: output.height)
         encoder.endEncoding()
+    }
+
+    /// Allocates or reuses the 5-level half-res bloom mip chain for `width × height`.
+    private func bloomPyramid(forWidth width: Int, height: Int) -> [MTLTexture]? {
+        let size = SIMD2(width, height)
+        if bloomOutputSize == size && !bloomMips.isEmpty { return bloomMips }
+        var mips: [MTLTexture] = []
+        var w = max(width / 2, 1), h = max(height / 2, 1)
+        for _ in 0..<Self.bloomMipLevels {
+            guard let tex = device.makeTexture2D(.rgba16Float, width: w, height: h,
+                                                 usage: [.shaderRead, .shaderWrite], storageMode: .private)
+            else { return nil }
+            mips.append(tex)
+            if w == 1 && h == 1 { break }
+            w = max(w / 2, 1)
+            h = max(h / 2, 1)
+        }
+        bloomMips = mips
+        bloomOutputSize = size
+        return mips
+    }
+
+    /// Encodes the Karis prefilter + downsample + tent-upsample bloom pyramid into `mips[0]`.
+    private func encodeBloom(from accumulation: MTLTexture, sampleCount: Int, denoised: MTLTexture?,
+                             denoisedSampleCount: Int, denoisedWeight: Float, post: Post,
+                             into mips: [MTLTexture], on commandBuffer: MTLCommandBuffer) {
+        var params = BloomUniforms(
+            sampleCount: UInt32(clamping: max(sampleCount, 1)),
+            denoisedWeight: denoisedWeight,
+            denoisedSampleCount: UInt32(clamping: max(denoisedSampleCount, 1)),
+            exposureScale: Float(post.exposureScale),
+            threshold: Float(post.bloomThreshold),
+            knee: max(Float(post.bloomThreshold) * 0.5, 0.05),
+            radius: Float(post.bloomRadius)
+        )
+        if let encoder = commandBuffer.makeComputeCommandEncoder() {
+            encoder.setComputePipelineState(bloomPrefilterPipeline)
+            encoder.setTexture(accumulation, index: 0)
+            encoder.setTexture(denoised ?? placeholderDenoised, index: 1)
+            encoder.setTexture(mips[0], index: 2)
+            encoder.setBytes(&params, length: MemoryLayout<BloomUniforms>.stride, index: 0)
+            Self.dispatch(encoder, bloomPrefilterPipeline, width: mips[0].width, height: mips[0].height)
+            encoder.endEncoding()
+        }
+        for i in 1..<mips.count {
+            if let encoder = commandBuffer.makeComputeCommandEncoder() {
+                encoder.setComputePipelineState(bloomDownsamplePipeline)
+                encoder.setTexture(mips[i - 1], index: 0)
+                encoder.setTexture(mips[i], index: 1)
+                Self.dispatch(encoder, bloomDownsamplePipeline, width: mips[i].width, height: mips[i].height)
+                encoder.endEncoding()
+            }
+        }
+        for i in stride(from: mips.count - 2, through: 0, by: -1) {
+            if let encoder = commandBuffer.makeComputeCommandEncoder() {
+                encoder.setComputePipelineState(bloomUpsamplePipeline)
+                encoder.setTexture(mips[i + 1], index: 0)
+                encoder.setTexture(mips[i], index: 1)
+                encoder.setBytes(&params, length: MemoryLayout<BloomUniforms>.stride, index: 0)
+                Self.dispatch(encoder, bloomUpsamplePipeline, width: mips[i].width, height: mips[i].height)
+                encoder.endEncoding()
+            }
+        }
     }
 
     /// Width in pixels of each thread group of the main kernel. The GPU runs a SIMD group's 32
@@ -498,7 +586,8 @@ final class Renderer {
               let commandBuffer = commandQueue.makeCommandBuffer()
         else { fatalError("Could not create an offscreen texture") }
         encodePresent(from: accumulation, sampleCount: samples, into: output,
-                      on: commandBuffer, debugView: debugView, post: scene.post)
+                      on: commandBuffer, debugView: debugView, post: scene.post,
+                      focusRatio: Float(scene.lens.focus))
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         return output

@@ -482,21 +482,66 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                range: Lens.apertureRange, display: 0...0.05, \.lens.aperture),
         scalar("lens.focus", .lens, "Focus", unit: "×",
                range: Lens.focusRange, display: 0.1...5, \.lens.focus),
+        whole("lens.bokehBlades", .lens, "Bokeh blades",
+              range: 0...Lens.bokehBladeMax, \.lens.bokehBlades),
+        scalar("lens.bokehRotation", .lens, "Bokeh rotation", unit: "°",
+               range: Lens.bokehRotationRange, \.lens.bokehRotation),
     ]
 
     private static let post: [CurveParameter] = [
         scalar("post.exposure", .post, "Exposure", unit: " EV",
                range: Post.exposureRange, display: -4...4, \.post.exposure),
+        scalar("post.bloom", .post, "Bloom",
+               range: Post.bloomRange, \.post.bloom),
+        scalar("post.bloomThreshold", .post, "Bloom threshold",
+               range: Post.bloomThresholdRange, \.post.bloomThreshold),
+        scalar("post.bloomRadius", .post, "Bloom radius",
+               range: Post.bloomRadiusRange, \.post.bloomRadius),
         scalar("post.vignette", .post, "Vignette",
                range: Post.vignetteRange, display: 0...2, \.post.vignette),
         scalar("post.grain", .post, "Grain", unit: "%", isPercent: true,
                range: Post.grainRange, display: 0...0.05, \.post.grain),
         scalar("post.chromaticAberration", .post, "Chromatic aberration", unit: "%", isPercent: true,
                range: Post.chromaticAberrationRange, display: 0...0.005, \.post.chromaticAberration),
+        scalar("post.depthAberration", .post, "Depth aberration", unit: "%", isPercent: true,
+               range: Post.depthAberrationRange, display: 0...0.005, \.post.depthAberration),
+        scalar("post.lensDistortion", .post, "Lens distortion",
+               range: Post.lensDistortionRange, \.post.lensDistortion),
     ] + gradeParameters("all", "", \.post.grade.all.lift, \.post.grade.all.gamma, \.post.grade.all.gain)
       + gradeParameters("red", " red", \.post.grade.red.lift, \.post.grade.red.gamma, \.post.grade.red.gain)
       + gradeParameters("green", " green", \.post.grade.green.lift, \.post.grade.green.gamma, \.post.grade.green.gain)
       + gradeParameters("blue", " blue", \.post.grade.blue.lift, \.post.grade.blue.gamma, \.post.grade.blue.gain)
+      + curveParameters("all", "", \.post.curve.all.blacks, \.post.curve.all.shadows,
+                        \.post.curve.all.midtones, \.post.curve.all.highlights, \.post.curve.all.whites)
+      + curveParameters("red", " red", \.post.curve.red.blacks, \.post.curve.red.shadows,
+                        \.post.curve.red.midtones, \.post.curve.red.highlights, \.post.curve.red.whites)
+      + curveParameters("green", " green", \.post.curve.green.blacks, \.post.curve.green.shadows,
+                        \.post.curve.green.midtones, \.post.curve.green.highlights, \.post.curve.green.whites)
+      + curveParameters("blue", " blue", \.post.curve.blue.blacks, \.post.curve.blue.shadows,
+                        \.post.curve.blue.midtones, \.post.curve.blue.highlights, \.post.curve.blue.whites)
+
+    private static func curveParameters(
+        _ name: String,
+        _ suffix: String,
+        _ blacks: WritableKeyPath<SceneModel, Double> & Sendable,
+        _ shadows: WritableKeyPath<SceneModel, Double> & Sendable,
+        _ midtones: WritableKeyPath<SceneModel, Double> & Sendable,
+        _ highlights: WritableKeyPath<SceneModel, Double> & Sendable,
+        _ whites: WritableKeyPath<SceneModel, Double> & Sendable
+    ) -> [CurveParameter] {
+        [
+            scalar("post.curve.\(name).blacks", .post, "Curve\(suffix) blacks",
+                   range: ToneCurveSpline.Channel.range, blacks),
+            scalar("post.curve.\(name).shadows", .post, "Curve\(suffix) shadows",
+                   range: ToneCurveSpline.Channel.range, shadows),
+            scalar("post.curve.\(name).midtones", .post, "Curve\(suffix) midtones",
+                   range: ToneCurveSpline.Channel.range, midtones),
+            scalar("post.curve.\(name).highlights", .post, "Curve\(suffix) highlights",
+                   range: ToneCurveSpline.Channel.range, highlights),
+            scalar("post.curve.\(name).whites", .post, "Curve\(suffix) whites",
+                   range: ToneCurveSpline.Channel.range, whites),
+        ]
+    }
 
     private static func gradeParameters(
         _ name: String,

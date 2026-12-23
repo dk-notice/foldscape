@@ -47,13 +47,25 @@ struct SharedTypesTests {
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.headroom) == 96)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.output) == 100)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.grainSize) == 104)
-        #expect(MemoryLayout<PresentUniforms>.stride == 112)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.bloom) == 108)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.bloomThreshold) == 112)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.bloomRadius) == 116)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.depthAberration) == 120)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.focusRatio) == 124)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.lensDistortion) == 128)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.hasCurve) == 132)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.curveAll) == 136)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.curveRed) == 156)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.curveGreen) == 176)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.curveBlue) == 196)
+        #expect(MemoryLayout<PresentUniforms>.stride == 224)
+        #expect(MemoryLayout<BloomUniforms>.stride == 28)
     }
 }
 
 /// Metal's float3 is 16 bytes (padded to 4 floats) and 16-byte aligned, and simd_float3
-/// matches it. So each vector takes 16 bytes, the six floats land at 64–84, and the
-/// struct rounds up to its 16-byte alignment, 96.
+/// matches it. So each vector takes 16 bytes, the eight 4-byte fields land at 64–92, and the
+/// struct stays at its 16-byte alignment, 96.
 @Suite(.tags(.model))
 struct CameraUniformsLayoutTests {
     @Test func cameraUniformsMatchesMetalLayout() {
@@ -67,6 +79,8 @@ struct CameraUniformsLayoutTests {
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.near) == 76)
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.lensRadius) == 80)
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.focusDistance) == 84)
+        #expect(MemoryLayout<CameraUniforms>.offset(of: \.bokehBlades) == 88)
+        #expect(MemoryLayout<CameraUniforms>.offset(of: \.bokehRotation) == 92)
         #expect(MemoryLayout<CameraUniforms>.stride == 96)
     }
 }

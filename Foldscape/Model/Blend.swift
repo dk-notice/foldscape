@@ -844,11 +844,18 @@ nonisolated extension OrbitCamera {
 }
 
 nonisolated extension Lens {
-    /// Both values are relative to the camera's distance, so they blend straight.
+    /// Relative aperture and focus blend straight; polygonal blades blend when both ends are
+    /// polygonal and switch at halfway when transitioning from circular.
     static func blend(_ a: Lens, _ b: Lens, _ t: Double) -> Lens {
         var mix = a
         mix.aperture = Blend.value(a.aperture, b.aperture, t)
         mix.focus = Blend.value(a.focus, b.focus, t)
+        if a.bokehBlades >= Lens.bokehBladeMinPolygon && b.bokehBlades >= Lens.bokehBladeMinPolygon {
+            mix.bokehBlades = Blend.whole(a.bokehBlades, b.bokehBlades, t)
+        } else {
+            mix.bokehBlades = Blend.choice(a.bokehBlades, b.bokehBlades, t)
+        }
+        mix.bokehRotation = Blend.value(a.bokehRotation, b.bokehRotation, t)
         return mix
     }
 }
@@ -861,8 +868,34 @@ nonisolated extension Post {
         mix.toneMap = Blend.choice(a.toneMap, b.toneMap, t)
         mix.vignette = Blend.value(a.vignette, b.vignette, t)
         mix.grain = Blend.value(a.grain, b.grain, t)
+        mix.bloom = Blend.value(a.bloom, b.bloom, t)
+        mix.bloomThreshold = Blend.value(a.bloomThreshold, b.bloomThreshold, t)
+        mix.bloomRadius = Blend.value(a.bloomRadius, b.bloomRadius, t)
         mix.chromaticAberration = Blend.value(a.chromaticAberration, b.chromaticAberration, t)
+        mix.depthAberration = Blend.value(a.depthAberration, b.depthAberration, t)
+        mix.lensDistortion = Blend.value(a.lensDistortion, b.lensDistortion, t)
         mix.grade = .blend(a.grade, b.grade, t)
+        mix.curve = .blend(a.curve, b.curve, t)
+        return mix
+    }
+}
+
+nonisolated extension ToneCurveSpline {
+    static func blend(_ a: ToneCurveSpline, _ b: ToneCurveSpline, _ t: Double) -> ToneCurveSpline {
+        func channel(_ a: Channel, _ b: Channel) -> Channel {
+            var mix = a
+            mix.blacks = Blend.value(a.blacks, b.blacks, t)
+            mix.shadows = Blend.value(a.shadows, b.shadows, t)
+            mix.midtones = Blend.value(a.midtones, b.midtones, t)
+            mix.highlights = Blend.value(a.highlights, b.highlights, t)
+            mix.whites = Blend.value(a.whites, b.whites, t)
+            return mix
+        }
+        var mix = a
+        mix.all = channel(a.all, b.all)
+        mix.red = channel(a.red, b.red)
+        mix.green = channel(a.green, b.green)
+        mix.blue = channel(a.blue, b.blue)
         return mix
     }
 }

@@ -14,7 +14,9 @@ extension CameraUniforms {
             aspect: Float(aspect),
             near: Float(camera.nearPlane),
             lensRadius: Float(lens.lensRadius(cameraDistance: camera.distance)),
-            focusDistance: Float(lens.focusDistance(cameraDistance: camera.distance))
+            focusDistance: Float(lens.focusDistance(cameraDistance: camera.distance)),
+            bokehBlades: UInt32(lens.bokehBlades < Lens.bokehBladeMinPolygon ? 0 : lens.bokehBlades),
+            bokehRotation: Float(lens.bokehRotation * .pi / 180)
         )
     }
 }

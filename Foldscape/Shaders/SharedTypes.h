@@ -114,6 +114,7 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     ToneCurveACES = 0,
     ToneCurveAgX,
     ToneCurveFilmic,
+    ToneCurveUchimura,
 } ToneCurve;
 
 // What the present pass writes (FinalImage picks it for each file format).
@@ -152,7 +153,30 @@ typedef struct {
     // Grain clumps are this many pixels across (at least 1): the picture's height ÷
     // GrainReferenceHeight, so grain looks the same at any size (docs/math.md, "Post").
     float grainSize;
+    // Optical bloom, depth-coupled CA, lens distortion, and 5-point tone curve (step 66a).
+    float bloom;            // 0 is off; >0 adds multi-level bloom before tone curve
+    float bloomThreshold;   // linear threshold above which light blooms
+    float bloomRadius;      // 0…1 spread of the bloom pyramid
+    float depthAberration;  // depth-coupled chromatic aberration scaled by distance from focus
+    float focusRatio;       // Lens.focus (focusDistance / targetDistance), for depth-coupled CA
+    float lensDistortion;   // −0.5 pincushion … +0.5 barrel; 0 is off
+    uint32_t hasCurve;      // 1 if any tone curve channel differs from identity
+    float curveAll[5];      // Y values at X = 0, 0.25, 0.5, 0.75, 1.0
+    float curveRed[5];
+    float curveGreen[5];
+    float curveBlue[5];
 } PresentUniforms;
+
+// Settings for the multi-level optical bloom pyramid passes in Present.metal (step 66a).
+typedef struct {
+    uint32_t sampleCount;
+    float denoisedWeight;
+    uint32_t denoisedSampleCount;
+    float exposureScale;
+    float threshold;
+    float knee;
+    float radius;
+} BloomUniforms;
 
 // The picture height, in pixels, at which grain is one pixel: about the window's height on
 // the owner's screen (930 points, less the title bar, × 2), so the window's grain looks as
@@ -177,6 +201,8 @@ typedef struct {
     // is a pinhole: no lens sample is drawn, so the picture is exactly the pinhole one.
     float lensRadius;
     float focusDistance;       // from the camera to the plane of sharp focus, along `forward`
+    uint32_t bokehBlades;      // 0: circular disc, 5…9: polygonal diaphragm (step 66a)
+    float bokehRotation;       // radians, rotation of the polygonal diaphragm
 } CameraUniforms;
 
 // A rotation then a shift, applied to the point once per iteration (Model/FractalTransform).

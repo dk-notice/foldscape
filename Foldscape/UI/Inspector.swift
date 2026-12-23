@@ -67,11 +67,14 @@ struct Inspector: View {
     @AppStorage("section.fog") var showsFog = false
     @AppStorage("section.ground") var showsGround = false
     @AppStorage("section.post") var showsPost = true
+    @AppStorage("section.postCurve") var showsPostCurve = false
     @AppStorage("section.camera") var showsCamera = true
     @AppStorage("section.cameraCoordinates") var showsCameraCoordinates = false
     @AppStorage("section.lens") var showsLens = true
     /// Which channel the post section's lift / gamma / gain sliders edit.
     @State var gradeChannel = GradeChannel.all
+    /// Which channel the post section's 5-point tone curve edits.
+    @State var curveChannel = GradeChannel.all
     /// Gradient popovers and photo-drop highlight in `Inspector+Colour.swift`.
     @State var showsPalettes = false
     @State var showsGradientTune = false

@@ -36,7 +36,21 @@ static inline float2 lensOffset(constant FrameUniforms& frame, constant CameraUn
                          thread RandomStream& random)
 {
     if (camera.lensRadius <= 0.0 || frame.debugView != DebugViewShaded) return 0.0;
-    return concentricDisc(random.sample2D(DimLens));
+    float2 u = random.sample2D(DimLens);
+    if (camera.bokehBlades < 5u) return concentricDisc(u);
+    // Uniform area sampling of a regular N-gon of circumradius 1, rotated by bokehRotation.
+    float n = float(camera.bokehBlades);
+    float sector = min(floor(u.x * n), n - 1.0);
+    float a = fract(u.x * n);
+    float b = u.y;
+    if (a + b > 1.0) {
+        a = 1.0 - a;
+        b = 1.0 - b;
+    }
+    float stepAngle = (2.0 * M_PI_F) / n;
+    float theta0 = camera.bokehRotation + sector * stepAngle;
+    float theta1 = theta0 + stepAngle;
+    return a * float2(cos(theta0), sin(theta0)) + b * float2(cos(theta1), sin(theta1));
 }
 
 // The image is a rectangle one unit in front of the camera, spanning ±tan(fov/2) vertically

@@ -16,9 +16,22 @@ nonisolated struct Lens: Codable, Equatable {
     /// 0 is a pinhole: everything sharp, exactly the picture without a lens.
     var aperture: Double = 0
     var focus: Double = 1
+    /// Polygonal diaphragm blade count for out-of-focus bokeh: 0 is circular (default),
+    /// 5…9 shapes highlights into pentagons through nonagons.
+    var bokehBlades: Int = 0
+    /// Rotation of the polygonal aperture in degrees (0…360).
+    var bokehRotation: Double = 0
 
     static let apertureRange: ClosedRange<Double> = 0...0.5
     static let focusRange: ClosedRange<Double> = 0.001...1000
+    static let bokehBladeOptions: [Int] = [0, 5, 6, 7, 8, 9]
+    static let bokehBladeMinPolygon = 5
+    static let bokehBladeMax = 9
+    static let bokehRotationRange: ClosedRange<Double> = 0...360
+
+    static func bokehLabel(for blades: Int) -> String {
+        blades < bokehBladeMinPolygon ? "Circle" : "\(blades) blades"
+    }
 
     /// Distance from the camera to the plane of sharp focus, for a camera `distance` from its target.
     func focusDistance(cameraDistance distance: Double) -> Double { focus * distance }
@@ -43,12 +56,16 @@ nonisolated extension Lens {
         let d = Lens()
         aperture = try c.decodeIfPresent(Double.self, forKey: .aperture) ?? d.aperture
         focus = try c.decodeIfPresent(Double.self, forKey: .focus) ?? d.focus
+        bokehBlades = try c.decodeIfPresent(Int.self, forKey: .bokehBlades) ?? d.bokehBlades
+        bokehRotation = try c.decodeIfPresent(Double.self, forKey: .bokehRotation) ?? d.bokehRotation
     }
 
     func clamped() -> Lens {
         var lens = self
         lens.aperture = aperture.clamped(to: Self.apertureRange)
         lens.focus = focus.clamped(to: Self.focusRange)
+        lens.bokehBlades = bokehBlades < Self.bokehBladeMinPolygon ? 0 : min(bokehBlades, Self.bokehBladeMax)
+        lens.bokehRotation = bokehRotation.clamped(to: Self.bokehRotationRange)
         return lens
     }
 }

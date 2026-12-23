@@ -44,13 +44,22 @@ nonisolated extension SliderTravel {
 
     // Lens and post.
     static let aperture = SliderTravel(range: 0...2)
+    static let bokehRotation = SliderTravel(range: Lens.bokehRotationRange)
     static let exposure = SliderTravel(range: -4...4)
+    /// Curved: 0 is off, subtle halos (0.05…0.5) get half the bar, up to 2 for strong glow.
+    static let bloom = SliderTravel(range: Post.bloomRange, scale: .curved)
+    /// Curved: 0…2.5 gets half the bar where most emissive and specular thresholds sit.
+    static let bloomThreshold = SliderTravel(range: Post.bloomThresholdRange, scale: .curved)
+    static let bloomRadius = SliderTravel(range: Post.bloomRadiusRange)
     static let vignette = SliderTravel(range: 0...2)
     static let grain = SliderTravel(range: 0...5)
     static let chromaticAberration = SliderTravel(range: 0...0.5)
+    static let depthAberration = SliderTravel(range: 0...0.5)
+    static let lensDistortion = SliderTravel(range: Post.lensDistortionRange)
     static let gradeLift = SliderTravel(range: -0.2...0.2)
     static let gradeGamma = SliderTravel(range: 0.5...2, scale: .logarithmic)
     static let gradeGain = SliderTravel(range: 0.5...1.5)
+    static let curvePoint = SliderTravel(range: ToneCurveSpline.Channel.range)
 
     // Surface and placement.
     static let slopeAmount = SliderTravel(range: Material.amountRange)

@@ -181,10 +181,97 @@ struct PostTests {
         var post = Self.plain
         post.exposure = 4
         post.toneMap = .filmic
+        post.bloom = 0.8
         post.vignette = 1
         post.grain = 0.1
         post.chromaticAberration = 0.03
+        post.depthAberration = 0.03
+        post.lensDistortion = 0.25
         post.grade.all.gain = 2
+        post.curve.all.midtones = 0.75
         #expect(try Self.present(post, debugView: .normals).bytes == Self.present(Self.plain, debugView: .normals).bytes)
+    }
+
+    /// Optical bloom adds bright-highlight halo energy without darkening the picture, and a higher
+    /// threshold isolates fewer highlights.
+    @Test func opticalBloomBrightensHighlightsAndRespectsThreshold() throws {
+        var lowThresh = Self.plain
+        lowThresh.bloom = 0.8
+        lowThresh.bloomThreshold = 0.2
+        lowThresh.bloomRadius = 0.6
+
+        var highThresh = lowThresh
+        highThresh.bloomThreshold = 3.0
+
+        let base = try Self.present(Self.plain)
+        let bloomed = try Self.present(lowThresh)
+        let isolated = try Self.present(highThresh)
+
+        #expect(Self.meanBrightness(bloomed) > Self.meanBrightness(base) + 2)
+        #expect(Self.meanBrightness(bloomed) > Self.meanBrightness(isolated))
+        #expect(Self.meanBrightness(isolated) >= Self.meanBrightness(base) - 0.5)
+    }
+
+    /// Depth-coupled chromatic aberration shifts red/blue while keeping green anchored.
+    @Test func depthAberrationShiftsRedAndBlueOnly() throws {
+        var post = Self.plain
+        post.depthAberration = 0.03
+        let plain = try Self.present(Self.plain), shifted = try Self.present(post)
+        var greenDiffers = 0, redOrBlueDiffers = 0
+        for index in stride(from: 0, to: plain.bytes.count, by: 4) {
+            if abs(Int(plain.bytes[index + 1]) - Int(shifted.bytes[index + 1])) > 1 { greenDiffers += 1 }
+            if plain.bytes[index] != shifted.bytes[index] || plain.bytes[index + 2] != shifted.bytes[index + 2] {
+                redOrBlueDiffers += 1
+            }
+        }
+        #expect(greenDiffers == 0)
+        #expect(redOrBlueDiffers > plain.bytes.count / 4 / 10)
+    }
+
+    /// Barrel and pincushion lens distortion bend the image without leaving black border pixels.
+    @Test(arguments: [0.3, -0.3])
+    func lensDistortionWarpsWithoutBlackBorders(amount: Double) throws {
+        var post = Self.plain
+        post.lensDistortion = amount
+        let plain = try Self.present(Self.plain), warped = try Self.present(post)
+        #expect(warped.bytes != plain.bytes)
+        // Corner pixel in the lit reference scene stays non-black (auto edge-fit scaling).
+        let cornerSum = Int(warped.bytes[0]) + Int(warped.bytes[1]) + Int(warped.bytes[2])
+        #expect(cornerSum > 30)
+    }
+
+    /// The 5-point monotone cubic spline is identity at defaults, monotone for rising points,
+    /// and shapes luminance and individual RGB channels in Present.metal.
+    @Test func toneCurveSplineShapesLuminanceAndChannels() throws {
+        let identity = ToneCurveSpline.Channel()
+        for step in 0...10 {
+            let x = Double(step) / 10.0
+            #expect(abs(identity.evaluate(x) - x) < 1e-12)
+        }
+        let sCurve = ToneCurveSpline.Channel(blacks: 0.0, shadows: 0.15, midtones: 0.5, highlights: 0.85, whites: 1.0)
+        var prev = -1.0
+        for step in 0...40 {
+            let y = sCurve.evaluate(Double(step) / 40.0)
+            #expect(y >= prev - 1e-12 && y >= 0 && y <= 1)
+            prev = y
+        }
+
+        let plain = try Self.present(Self.plain)
+        var lifted = Self.plain
+        lifted.curve.all.midtones = 0.72
+        #expect(Self.meanBrightness(try Self.present(lifted)) > Self.meanBrightness(plain) + 5)
+
+        var redDrop = Self.plain
+        redDrop.curve.red.midtones = 0.25
+        redDrop.curve.red.highlights = 0.55
+        let after = try Self.present(redDrop)
+        var changed: [Int] = [0, 0, 0, 0], darker: [Int] = [0, 0, 0, 0]
+        for index in plain.bytes.indices where plain.bytes[index] != after.bytes[index] {
+            changed[index % 4] += 1
+            if after.bytes[index] < plain.bytes[index] { darker[index % 4] += 1 }
+        }
+        // B, G, R, A
+        #expect(changed[0] == 0 && changed[1] == 0, "only red should change: \(changed)")
+        #expect(darker[2] > plain.bytes.count / 4 / 2)
     }
 }

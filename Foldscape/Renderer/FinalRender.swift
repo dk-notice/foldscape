@@ -343,7 +343,7 @@ final class FinalRender {
     func present(as format: FinalRenderSettings.Format) async throws -> [FinalImage.Picture]? {
         guard let accumulation else { return nil }
         return try await FinalImage.present(accumulation, samples: presentSampleCount, post: scene.post, format: format,
-                                            renderer: renderer)
+                                            renderer: renderer, focusRatio: Float(scene.lens.focus))
     }
 
     /// Holds the render while `shouldPause` says so (the window is following the mouse).

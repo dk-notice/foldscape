@@ -22,9 +22,9 @@ using namespace metal;
 // whatever an earlier scene left there. A sum (not a running average) in 32-bit float keeps
 // full precision for millions of samples.
 static void accumulate(texture2d<float, access::read_write> accumulation, uint2 pixel,
-                       float3 colour, uint sampleIndex)
+                       float3 colour, float depth, uint sampleIndex)
 {
-    float4 sample = float4(colour, 0.0);
+    float4 sample = float4(colour, depth);
     accumulation.write(sampleIndex == 0 ? sample : accumulation.read(pixel) + sample, pixel);
 }
 
@@ -33,9 +33,9 @@ static void accumulate(texture2d<float, access::read_write> accumulation, uint2 
 // float32 cancellation.
 static void accumulateAdaptive(texture2d<float, access::read_write> accumulation,
                                texture2d<float, access::read_write> adaptiveVariance,
-                               uint2 pixel, float3 colour, uint sampleIndex)
+                               uint2 pixel, float3 colour, float depth, uint sampleIndex)
 {
-    float4 sampleVal = float4(colour, 0.0);
+    float4 sampleVal = float4(colour, depth);
     if (sampleIndex == 0u) {
         accumulation.write(sampleVal, pixel);
         adaptiveVariance.write(float4(0.0), pixel);
@@ -231,6 +231,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
     }
 
     float3 colour;
+    float depth = 0.0;
     if (frame.debugView == DebugViewDistance) {
         colour = distanceView(ray, camera, fractal, pixelAngle);
     } else {
@@ -245,6 +246,14 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
                 FirstHit hit;
                 colour = radiance(ray, marched, fractal, lighting, material, pixelAngle, random, hit,
                                   frame.debugView != DebugViewShaded);
+                if (frame.debugView == DebugViewShaded) {
+                    if (hit.hitSurface) {
+                        float ahead = max(dot(hit.position - camera.position, camera.forward), 0.0);
+                        depth = min(ahead / max(camera.targetDistance, 1e-6), 8.0);
+                    } else {
+                        depth = 8.0;
+                    }
+                }
                 if (frame.debugView == DebugViewAlbedo) colour = hit.albedo;
                 if (frame.debugView == DebugViewMotion) colour = motionView(motion(hit, ray.direction, camera, previousCamera), frame.resolution);
                 if (frame.writesGuides) {
@@ -256,8 +265,8 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
         }
     }
     if (frame.adaptiveBlockSize > 0u) {
-        accumulateAdaptive(accumulation, adaptiveVariance, pixel, colour, frame.sampleIndex);
+        accumulateAdaptive(accumulation, adaptiveVariance, pixel, colour, depth, frame.sampleIndex);
     } else {
-        accumulate(accumulation, pixel, colour, frame.sampleIndex);
+        accumulate(accumulation, pixel, colour, depth, frame.sampleIndex);
     }
 }

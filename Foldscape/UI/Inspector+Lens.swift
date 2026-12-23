@@ -22,6 +22,21 @@ extension Inspector {
             row("Focus at", help: "How far from the camera the sharpest place is, in the scene's units.") {
                 Text(focusDistance.formatted(.number.precision(.significantDigits(1...4))))
             }
+            if state.scene.lens.aperture > 0 || state.filtersInspector {
+                row("Bokeh", help: "Shape of the lens diaphragm: Circle for smooth round blur, or 5–9 blades for polygonal highlights.") {
+                    ControlPicker("Bokeh", selection: sceneValue(\.lens.bokehBlades, actionName: "Change Bokeh"),
+                                  Lens.bokehBladeOptions, title: Lens.bokehLabel(for:))
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                .marked("lens.bokehBlades")
+                if state.scene.lens.bokehBlades >= Lens.bokehBladeMinPolygon || state.filtersInspector {
+                    numberRow("Bokeh angle", \.lens.bokehRotation, range: Lens.bokehRotationRange,
+                              bar: .bokehRotation, unit: "°", format: .number.precision(.fractionLength(0)),
+                              help: "Turns the polygonal bokeh blades around the lens axis.")
+                        .marked("lens.bokehRotation")
+                }
+            }
             note("Double-click the picture to focus there.")
         }
     }

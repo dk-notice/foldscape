@@ -234,19 +234,33 @@ nonisolated struct SettingName: Sendable {
     private static let lens: [SettingName] = [
         SettingName("lens.aperture", "Aperture", .number(unit: "%", percent: true, significant: true)),
         SettingName("lens.focus", "Focus", .number(unit: "×", significant: true)),
+        SettingName("lens.bokehBlades", "Bokeh blades"),
+        SettingName("lens.bokehRotation", "Bokeh rotation", degrees),
     ]
 
     private static let post: [SettingName] = [
         SettingName("post.exposure", "Exposure", .number(unit: " EV")),
         SettingName("post.toneMap", "Tone map", .choice { Post.ToneMap(rawValue: $0)?.name ?? $0 }),
+        SettingName("post.bloom", "Bloom"),
+        SettingName("post.bloomThreshold", "Bloom threshold"),
+        SettingName("post.bloomRadius", "Bloom radius"),
         SettingName("post.vignette", "Vignette"),
         SettingName("post.grain", "Grain", percent),
         SettingName("post.chromaticAberration", "Chromatic aberration", percent),
+        SettingName("post.depthAberration", "Depth aberration", percent),
+        SettingName("post.lensDistortion", "Lens distortion"),
     ] + ["all", "red", "green", "blue"].flatMap { channel in
         let name = channel == "all" ? "" : " \(channel)"
         return [SettingName("post.grade.\(channel).lift", "Lift\(name)"),
                 SettingName("post.grade.\(channel).gamma", "Gamma\(name)"),
                 SettingName("post.grade.\(channel).gain", "Gain\(name)")]
+    } + ["all", "red", "green", "blue"].flatMap { channel in
+        let name = channel == "all" ? "" : " \(channel)"
+        return [SettingName("post.curve.\(channel).blacks", "Curve\(name) blacks"),
+                SettingName("post.curve.\(channel).shadows", "Curve\(name) shadows"),
+                SettingName("post.curve.\(channel).midtones", "Curve\(name) midtones"),
+                SettingName("post.curve.\(channel).highlights", "Curve\(name) highlights"),
+                SettingName("post.curve.\(channel).whites", "Curve\(name) whites")]
     }
 
     // MARK: Looking up

@@ -203,6 +203,8 @@
     },
     "lens" : {
       "aperture" : 0,
+      "bokehBlades" : 0,
+      "bokehRotation" : 0,
       "focus" : 1
     },
     "lighting" : {
@@ -369,7 +371,41 @@
       "size" : 1
     },
     "post" : {
+      "bloom" : 0,
+      "bloomRadius" : 0.5,
+      "bloomThreshold" : 1,
       "chromaticAberration" : 0,
+      "curve" : {
+        "all" : {
+          "blacks" : 0,
+          "highlights" : 0.75,
+          "midtones" : 0.5,
+          "shadows" : 0.25,
+          "whites" : 1
+        },
+        "blue" : {
+          "blacks" : 0,
+          "highlights" : 0.75,
+          "midtones" : 0.5,
+          "shadows" : 0.25,
+          "whites" : 1
+        },
+        "green" : {
+          "blacks" : 0,
+          "highlights" : 0.75,
+          "midtones" : 0.5,
+          "shadows" : 0.25,
+          "whites" : 1
+        },
+        "red" : {
+          "blacks" : 0,
+          "highlights" : 0.75,
+          "midtones" : 0.5,
+          "shadows" : 0.25,
+          "whites" : 1
+        }
+      },
+      "depthAberration" : 0,
       "exposure" : -0.38,
       "grade" : {
         "all" : {
@@ -394,6 +430,7 @@
         }
       },
       "grain" : 0.018,
+      "lensDistortion" : 0,
       "toneMap" : "aces",
       "vignette" : 0.15
     }

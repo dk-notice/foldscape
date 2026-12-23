@@ -281,8 +281,8 @@ Cutout, 4D Slice, Fold Planes, Hybrid Schedule, Space Warp, Box & Sphere, the tr
 | Section | Settings |
 |---|---|
 | **Camera** | **Field of view** sits at the top above a collapsible **Coordinates** disclosure (collapsed by default with a `distance · yaw° / pitch°` summary; auto-opens when animated) holding Target x, y, z (what the camera orbits), Distance, Yaw, Pitch, and Position (read only). Reset puts the camera back where it starts. Camera changes are never undone (unless one adds a timeline Camera key). |
-| **Lens** | Aperture (0 = everything sharp; as a percentage of the focus distance), Focus (as a multiple of the camera's distance) and the distance it gives (Focus at). Double-click the picture to focus there. |
-| **Post** | Exposure (EV), Tone map (AgX, ACES, Filmic), Vignette, Grain, Chromatic aberration, and the Grade: All / R / G / B, then Lift, Gamma and Gain for that channel. Post changes never restart the picture. |
+| **Lens** | Aperture (0 = everything sharp; as a percentage of the focus distance), Focus (as a multiple of the camera's distance), the distance it gives (Focus at), and (once Aperture is above 0) **Bokeh** (Circle or 5–9 blades) and **Bokeh angle** (`0°–360°`, when polygonal). Double-click the picture to focus there. |
+| **Post** | Exposure (EV), Tone map (AgX, ACES, Filmic, Uchimura), **Bloom** (0–2 curved bar; reveals **Threshold** and **Radius** when above 0), Vignette, Grain, Chromatic aberration, **Depth aberration**, **Lens distortion** (`−0.5` pincushion to `+0.5` barrel), the **Grade** (All / R / G / B, then Lift, Gamma and Gain), and a collapsible **Tone Curve** disclosure (All / R / G / B 5-point interactive spline graph plus Blacks, Shadows, Midtones, Highlights, and Whites sliders). Post changes never restart the picture. |
 
 ## Mixer and timeline strip
 

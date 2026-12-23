@@ -321,7 +321,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             activeBeamDepth = nil
         }
         var presented = Presented(accumulation: accumulation, sampleCount: sampleCount + 1,
-                                  debugView: inputs.debugView, look: look)
+                                  debugView: inputs.debugView, look: look,
+                                  focusRatio: Float(inputs.scene.lens.focus))
         if let previewDenoiser {
             // A fresh one-sample frame every time: the denoiser does the averaging.
             let jitter = Denoiser.jitter(frame: frameCounter)
@@ -384,6 +385,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         var denoised: MTLTexture?
         var denoisedSampleCount = 1
         var denoisedWeight: Float = 1
+        var focusRatio: Float = 1
     }
     private var lastPresented: Presented?
 
@@ -391,7 +393,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         renderer.encodePresent(from: presented.accumulation, sampleCount: presented.sampleCount, into: output,
                                on: commandBuffer, debugView: presented.debugView, post: presented.look.post,
                                headroom: presented.look.headroom, denoised: presented.denoised, denoisedSampleCount: presented.denoisedSampleCount,
-                               denoisedWeight: presented.denoisedWeight)
+                               denoisedWeight: presented.denoisedWeight, focusRatio: presented.focusRatio)
         lastPresented = presented
     }
 
@@ -715,7 +717,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                into: output, on: commandBuffer, debugView: presented.debugView,
                                post: scene.post, headroom: 1, denoised: presented.denoised,
                                denoisedSampleCount: presented.denoisedSampleCount,
-                               denoisedWeight: presented.denoisedWeight)
+                               denoisedWeight: presented.denoisedWeight, focusRatio: presented.focusRatio)
         let failedFramesBefore = failedFrames
         guard await commandBuffer.commitAndWait().error == nil else { throw ControlFailure("GPU present pass failed during capture") }
         // The frame captured may still have been on the GPU, and failed there meanwhile.

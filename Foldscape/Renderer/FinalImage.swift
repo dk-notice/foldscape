@@ -83,14 +83,15 @@ enum FinalImage {
     static func write(_ accumulation: MTLTexture, samples: Int, scene: SceneModel,
                       format: FinalRenderSettings.Format, to url: URL, renderer: Renderer) async throws {
         let pictures = try await present(accumulation, samples: samples, post: scene.post, format: format,
-                                         renderer: renderer)
+                                         renderer: renderer, focusRatio: Float(scene.lens.focus))
         try await encode(pictures, scene: scene, format: format, to: url)
     }
 
     /// The present pass for `format`, finished on the GPU: one picture, or two for HDR (the
     /// ordinary one first).
     static func present(_ accumulation: MTLTexture, samples: Int, post: Post,
-                        format: FinalRenderSettings.Format, renderer: Renderer) async throws -> [Picture] {
+                        format: FinalRenderSettings.Format, renderer: Renderer,
+                        focusRatio: Float = 1) async throws -> [Picture] {
         let little16 = CGBitmapInfo.byteOrder16Little.rawValue
         let float16 = little16 | CGBitmapInfo.floatComponents.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
         func layout(_ bits: Int, _ bytes: Int, _ info: UInt32, _ space: CFString) -> Layout {
@@ -120,7 +121,8 @@ enum FinalImage {
                                                              usage: [.shaderWrite], storageMode: .shared)
             else { throw WriteError.couldNotEncode }
             renderer.encodePresent(from: accumulation, sampleCount: samples, into: output, on: commandBuffer,
-                                   debugView: .shaded, post: post, headroom: headroom, mode: mode)
+                                   debugView: .shaded, post: post, headroom: headroom, mode: mode,
+                                   focusRatio: focusRatio)
             outputs.append(output)
         }
         if await commandBuffer.commitAndWait().error != nil { throw WriteError.couldNotEncode }

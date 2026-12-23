@@ -68,7 +68,8 @@ struct SettingReachesGPUTests {
     static func sent(for scene: SceneModel) -> (fields: [String: String], kernel: PipelineKey) {
         let aspect = 1.5
         let present = PresentUniforms(sampleCount: 1, debugView: .shaded, denoisedWeight: 0, denoisedSampleCount: 1,
-                                      post: scene.post, headroom: 1, output: .picture, height: 100)
+                                      post: scene.post, headroom: 1, output: .picture, height: 100,
+                                      focusRatio: Float(scene.lens.focus))
         return ([
             "camera": fields(CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)),
             "fractal": fields(FractalUniforms(scene.fractal, placement: scene.placement)),

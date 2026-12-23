@@ -14,6 +14,8 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 66a — Interactive Tone Curve graph drag & double-click reset**:
+  In **Inspector → Camera → Post → Tone Curve**, drag any of the five handles vertically on the curve graph (in `All`, `R`, `G`, and `B`) and verify smooth live updates without restarting samples and one-step `⌘Z` undo; double-click the graph to reset that channel back to the diagonal identity. *(Bloom, Uchimura, Depth aberration, Lens distortion, Bokeh blades/angle, and numeric Tone Curve sliders verified by `agent via --control`, 2026-12-23.)* → `docs/features/lens-and-post.md`
 - [ ] **Step 65b — Local light pointer drags (`LightBall` & `Move: Light`)**:
   In **Inspector → Light → Lights**, add a **Local** light and drag its halo dot on the **LightBall** (plus **Front | Rim** and **Option-drag** / **Move: Light**) — the bulb should orbit smoothly around the shape at its **Distance**, updating both the live-lit ball and viewport. *(Controls, `Distance`/`Radius`/`Fall-off` sweeps, and `Place at Camera` verified by `agent via --control`, 2026-12-22.)* → `docs/features/lights.md`
 - [ ] **Step 63 — Photo Palette Drop & swatch right-click menu**:

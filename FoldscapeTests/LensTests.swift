@@ -95,6 +95,26 @@ struct LensTests {
         #expect(Self.sums(wide, samples: 1) != Self.sums(ReferenceImageTests.scene, samples: 1))
     }
 
+    /// Polygonal bokeh clamps invalid blade counts to circular (0) or 5…9, repeats
+    /// deterministically, differs from circular bokeh, and responds to blade rotation.
+    @Test func polygonalBokehShapesBlurAndClampsBlades() {
+        #expect(Lens(bokehBlades: 3).clamped().bokehBlades == 0)
+        #expect(Lens(bokehBlades: 12).clamped().bokehBlades == Lens.bokehBladeMax)
+        #expect(Lens(bokehBlades: 6).clamped().bokehBlades == 6)
+
+        var circular = ReferenceImageTests.scene
+        circular.lens = Lens(aperture: 0.05, focus: 0.6, bokehBlades: 0, bokehRotation: 0)
+        var hex = circular
+        hex.lens.bokehBlades = 6
+        var rotated = hex
+        rotated.lens.bokehRotation = 30
+
+        let hexFirst = Self.sums(hex, samples: 4)
+        #expect(Self.sums(hex, samples: 4) == hexFirst)
+        #expect(hexFirst != Self.sums(circular, samples: 4))
+        #expect(Self.sums(rotated, samples: 4) != hexFirst)
+    }
+
     static func sums(_ scene: SceneModel, samples: Int = 8, view: DebugView = .shaded) -> [Float] {
         let width = 160, height = 120
         let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,

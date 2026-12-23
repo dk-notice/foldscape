@@ -370,7 +370,8 @@ extension Renderer {
                          debugView: .shaded, detailHeight: ThumbnailRenderer.detailHeight)
         }
         encodePresent(from: accumulation, sampleCount: samples, into: output,
-                      on: commandBuffer, debugView: .shaded, post: scene.post)
+                      on: commandBuffer, debugView: .shaded, post: scene.post,
+                      focusRatio: Float(scene.lens.focus))
         guard await commandBuffer.commitAndWait().error == nil else { return nil }
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
         output.getBytes(&bytes, bytesPerRow: width * 4,

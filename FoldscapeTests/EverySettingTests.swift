@@ -84,10 +84,23 @@ struct EverySettingTests {
         scene.material.coatDriver = MaterialDriver(source: .cavity, rangeMin: 0.15, rangeMax: 0.85, low: 0.1, high: 0.8)
         scene.material.emissionDriver = MaterialDriver(source: .radial, rangeMin: 0.3, rangeMax: 0.9, low: 0.5, high: 4.5)
         scene.material.emissionDriverColour = [0.2, 0.8, 0.9]
+        scene.lens.bokehBlades = 6
+        scene.lens.bokehRotation = 25
         scene.post.toneMap = .filmic
+        scene.post.bloom = 0.4
+        scene.post.bloomThreshold = 1.6
+        scene.post.bloomRadius = 0.7
+        scene.post.depthAberration = 0.015
+        scene.post.lensDistortion = 0.2
         scene.post.grade.red = .init(lift: 0.03, gamma: 1.2, gain: 1.03)
         scene.post.grade.green = .init(lift: -0.02, gamma: 0.95, gain: 1.1)
         scene.post.grade.blue = .init(lift: -0.01, gamma: 0.9, gain: 0.95)
+        scene.post.curve = ToneCurveSpline(
+            all: .init(blacks: 0.04, shadows: 0.22, midtones: 0.56, highlights: 0.80, whites: 0.96),
+            red: .init(blacks: 0.02, shadows: 0.28, midtones: 0.53, highlights: 0.78, whites: 0.98),
+            green: .init(blacks: 0.01, shadows: 0.24, midtones: 0.48, highlights: 0.73, whites: 0.97),
+            blue: .init(blacks: 0.03, shadows: 0.21, midtones: 0.46, highlights: 0.72, whites: 0.95)
+        )
         return scene
     }()
 

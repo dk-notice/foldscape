@@ -180,6 +180,7 @@ nonisolated enum InspectorStatus {
             let sign = normalized > 0 ? "+" : ""
             return "\(sign)\(format(normalized, decimals: 1)) EV"
         }
+        if post.bloom > 0 { return "Bloom" }
         if post.toneMap != defaultScene.post.toneMap { return post.toneMap.name }
         return "Modified"
     }

@@ -20,5 +20,5 @@ settle it). -->
 
 <!-- Why each choice was made, so a later change doesn't undo it by mistake. One to four lines
 each: the choice, the reason, the number or rejected alternative, the step (and how it was
-decided: CLAUDE.md, "How we work"). Rewrite an entry when the choice changes; don't add a second
+decided: AGENTS.md, "How we work"). Rewrite an entry when the choice changes; don't add a second
 one. Not which test guards it: scripts/test.sh enforces that. -->

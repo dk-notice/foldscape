@@ -14,7 +14,7 @@ The template is `dk-notice/claude-project-template` unless `state.md` names anot
 
 ## 1. Read and fetch
 
-- Start from GitHub's latest (`CLAUDE.md`, "How we work"). `git status --short` must then be
+- Start from GitHub's latest (`AGENTS.md`, "How we work"). `git status --short` must then be
   empty and the current branch `main`; otherwise stop and tell the
   owner.
 - Read `state.md`, including "Workflow changes to upstream": those lines may now be in the
@@ -33,16 +33,18 @@ Rename the session "Template update".
 **`.template-lock.json` exists:** a regular update. Go to step 3.
 
 **It doesn't:** the project was made before the template had shared blocks, so this is its first
-move to that layout. Do this first, and show it to the owner as part of step 4:
+move to that layout. Do this first, and show it to the owner as part of step 4. Its rules are
+still in `CLAUDE.md`: where the steps below say `AGENTS.md`, rearrange `CLAUDE.md`, and don't
+create an `AGENTS.md` by hand. The script moves the file in step 5.
 
 1. Compare each file that has blocks in the template (`grep -rl "template:start"` there, plus
-   `CLAUDE.md`) with the project's copy. Find what is the project's own inside the parts that will
+   `AGENTS.md`) with the project's copy. Find what is the project's own inside the parts that will
    become shared: a project rule added to "How we work", language rules in "Code style", test-tool
    notes in "Testing", extra entries in `.gitignore`, project checks in `check-docs.py`, extra
    batch-end checks in `docs/howto.md`.
 2. Rearrange the project's files to the template's layout: the same markers with the same block
    names, in the same places. Move each project-specific piece outside its block, into the
-   matching project section the template has (in `CLAUDE.md`: "Architecture (fixed)", "Code style
+   matching project section the template has (in `AGENTS.md`: "Architecture (fixed)", "Code style
    for this project", "Testing in this project", or a new project section after those; in
    `docs/howto.md`: the project sections, "Reading by kind of step", "Project-specific checks" and
    "Project additions"; below the block in `.gitignore`; in `check-docs.py`, the settings at the top
@@ -52,7 +54,7 @@ move to that layout. Do this first, and show it to the owner as part of step 4:
 3. **The project's skills** (`.claude/skills/` files the template owns): compare each with the
    template's. A step that only fits this project moves to the project's docs where the
    template's skill already looks: "Checking it works" (access to ask for, how to launch),
-   "Reading by kind of step", "Project additions", `CLAUDE.md`'s project sections. A step every
+   "Reading by kind of step", "Project additions", `AGENTS.md`'s project sections. A step every
    project would want, missing from the template, is a template change: list it for the owner
    and stop the update until the template has it (or the owner drops it); otherwise the update
    would lose it.
@@ -100,8 +102,17 @@ In plain words, grouped, not as diffs:
   shows them. For example a line in the project's own `scripts/test.sh`: each with what it
   changes. They're done in this update.
 - **New settings** that a shared script reads from its top, outside its block (e.g.
-  `NOT_READ_BY_TESTS` in `scripts/guard.py`, the template's `TEMPLATE.md` says which are new): propose
+  `NOT_READ_BY_TESTS` in `scripts/guard.py`, `RULES_LIMIT` in `scripts/check-docs.py`, the template's `TEMPLATE.md` says which are new): propose
   this project's value. Until it is set, the script keeps its safe default.
+- **Rules move to `AGENTS.md`** (once per project: the dry run prints `move     CLAUDE.md ->
+  AGENTS.md`): the script moves the project's whole rules file there, text unchanged, and
+  `CLAUDE.md` becomes one line that imports it, so Codex, Antigravity and other agents read the
+  same rules as Claude Code. Say how big `AGENTS.md` will be: Antigravity cuts a rules file off
+  at 24,000 bytes, so over that, propose what moves out of the project's own sections (to
+  `docs/howto.md` or `docs/how-it-works.md`, with a pointer left), and `RULES_LIMIT = 24_000`
+  among the new settings below. If the script stops because both files hold text (the project
+  already had an `AGENTS.md`): with the owner's OK, move that file's text into a project section
+  of `CLAUDE.md`, below the shared block, delete `AGENTS.md`, commit, and run the dry run again.
 - **History still in the plan:** if `docs/finished.md` doesn't exist and `docs/plan.md` has any
   of "Finished batches", "Finished steps" or "Batch-end checks", they move (step 5). Say how many
   lines `plan.md` has now and will have after.
@@ -118,6 +129,13 @@ In plain words, grouped, not as diffs:
   the template's text.
 - Run the script again with `--apply`. Add `--force` only when every conflict it lists is one the
   owner agreed to overwrite.
+- **Rules moved to `AGENTS.md`** (once per project, when step 4 found it): after `--apply`, fix
+  the project's own pointers to the old name, in its docs, its own skills, its scripts' comments
+  and the settings above the shared blocks (`grep -rn "CLAUDE\.md" --exclude-dir=.git .`). Leave
+  `CLAUDE.md` itself, `docs/finished.md` and other history as they are. In `AGENTS.md`, a title
+  that says "instructions for Claude Code" becomes "instructions for coding agents". A tool the
+  owner uses that reads neither file (a Cursor rule, `GEMINI.md` for the Gemini CLI) gets a thin
+  file pointing to `AGENTS.md`, if the owner wants one.
 - **History out of the plan** (once per project, when step 4 found it): create
   `docs/finished.md` with the template's intro (its copy in `$TMP/template/docs/finished.md`),
   then move the sections "Finished batches", "Finished steps" and "Batch-end checks" from
@@ -140,7 +158,7 @@ In plain words, grouped, not as diffs:
 - Commit, then `scripts/test.sh`, `scripts/check-docs.py` and `scripts/check-tests.py` must pass
   on the branch's last commit, with nothing uncommitted (the guard, newly updated, refuses the
   merge otherwise). The doc check also confirms that the shared text matches the lock.
-- Read the result once as the next session would: `CLAUDE.md` top to bottom, and each changed
+- Read the result once as the next session would: `AGENTS.md` top to bottom, and each changed
   skill. Pointers must lead to sections that exist, and no project rule may be left inside a
   shared block.
 

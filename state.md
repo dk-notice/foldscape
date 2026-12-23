@@ -5,7 +5,7 @@ Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity r
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
-belongs on its page in `docs/features/`; working rules are in `CLAUDE.md` and `docs/plan.md`.
+belongs on its page in `docs/features/`; working rules are in `AGENTS.md` and `docs/plan.md`.
 Don't repeat those here: point to them.
 
 Keeping it short without losing anything:

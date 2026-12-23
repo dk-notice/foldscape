@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report, at the start of a session, how this checkout stands against GitHub (CLAUDE.md,
+"""Report, at the start of a session, how this checkout stands against GitHub (AGENTS.md,
 "Start from GitHub's latest"). Claude Code runs it as a SessionStart hook
 (.claude/settings.json, "hooks"); what it prints is added to the session's context.
 

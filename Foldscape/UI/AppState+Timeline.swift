@@ -170,8 +170,8 @@ extension AppState {
     /// (preserving middle keys), as one undo step.
     func initCurveKeys(for parameter: CurveParameter? = nil) {
         let param = parameter ?? activeCurveParameter
-        let liveScene = liveScene
-        editTimeline("Init Keys [0,1]") { $0.timeline.initKeys(for: param.track, over: liveScene) }
+        // `liveScene` is read inside: `editTimeline` pauses first, which can commit a move into it.
+        editTimeline("Init Keys [0,1]") { $0.timeline.initKeys(for: param.track, over: self.liveScene) }
     }
 
     /// Moves a key horizontally (time) and/or vertically (`parameter` value) in the Curve Editor.

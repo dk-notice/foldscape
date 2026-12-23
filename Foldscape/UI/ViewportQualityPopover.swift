@@ -38,7 +38,7 @@ struct ViewportQualityPopover: View {
                 menuRow("View", selection: $state.debugView, DebugView.allCases, name: \.name)
                 .help("What the picture shows: the shaded render or a debug view (⌘1–⌘7).")
 
-                menuRow("Samples", selection: $state.sampleTarget, AppState.sampleTargetChoices) { "\($0) samples" }
+                menuRow("Samples", selection: $state.sampleTarget, AppState.sampleTargetChoices) { "\($0.formatted()) samples" }
                 .help("How many samples per pixel the viewport refines to before resting. Remembered across launches.")
 
                 Divider()

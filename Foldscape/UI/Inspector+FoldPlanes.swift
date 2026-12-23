@@ -187,57 +187,43 @@ extension Inspector {
                 }
             }
             .marked("fractal.planes[\(index)]")
-            planeAngleRow("Azimuth", \.azimuth, of: index, range: FoldPlane.azimuthRange,
+            planeNumberRow("Azimuth", \.azimuth, of: index, range: FoldPlane.azimuthRange, unit: "°",
                           actionName: "Change \(name) Azimuth",
                           help: "Swings this mirror around the up-down axis, like a door on its hinges. Moving any mirror changes the whole shape.")
                 .marked("fractal.planes[\(index)].normal")
-            planeAngleRow("Elevation", \.elevation, of: index, range: FoldPlane.elevationRange,
+            planeNumberRow("Elevation", \.elevation, of: index, range: FoldPlane.elevationRange, unit: "°",
                           actionName: "Change \(name) Elevation",
                           help: "Tilts which way this mirror faces: 0 stands it upright, 90 or −90 lays it flat.")
                 .marked("fractal.planes[\(index)].normal")
-            planeOffsetRow(of: index, actionName: "Change \(name) Offset")
+            planeNumberRow("Offset", \.offset, of: index, range: FoldPlane.offsetRange, bar: .planeOffset,
+                           actionName: "Change \(name) Offset",
+                           help: "Slides this mirror along its direction. Negative values widen the shape into hollow cages and cratered webs; positive values tighten and carve it inward.")
                 .marked("fractal.planes[\(index)].offset")
         }
         // Every plane has the same rows, so the control channel names them by plane too.
         .environment(\.controlSection, "Fold Planes/\(name)")
     }
 
-    /// One angle of plane `index`. Not a key path into the list: a row can outlive its plane
-    /// (below), so reading and writing check the index.
-    private func planeAngleRow(_ label: String, _ angle: WritableKeyPath<FoldPlane, Double>, of index: Int,
-                               range: ClosedRange<Double>, actionName: String, help: String) -> some View {
-        let fallback = defaultPlane(at: index)[keyPath: angle]
+    /// One number of plane `index`: an angle or its offset (signed distance from the origin).
+    /// Not a key path into the list: a row can outlive its plane (below), so reading and writing
+    /// check the index. `bar`: the slider's travel, the whole `range` unless given.
+    private func planeNumberRow(_ label: String, _ value: WritableKeyPath<FoldPlane, Double>, of index: Int,
+                                range: ClosedRange<Double>, bar: SliderTravel? = nil, unit: String = "",
+                                actionName: String, help: String) -> some View {
+        let fallback = defaultPlane(at: index)[keyPath: value]
         return numberRow(label,
-                  value: Binding(get: { plane(index, in: state.scene.fractal)[keyPath: angle] },
+                  value: Binding(get: { plane(index, in: state.scene.fractal)[keyPath: value] },
                                  set: { newValue in
                                      changePlane(index, actionName: actionName) {
-                                         $0[keyPath: angle] = newValue.clamped(to: range)
+                                         $0[keyPath: value] = newValue.clamped(to: range)
                                      }
                                  }),
-                  bar: SliderTravel(range: range), unit: "°", actionName: actionName,
+                  bar: bar ?? SliderTravel(range: range), unit: unit, actionName: actionName,
                   defaultValue: fallback,
                   onReset: {
-                      changePlane(index, actionName: "Reset Plane \(index + 1) \(label)") { $0[keyPath: angle] = fallback }
+                      changePlane(index, actionName: "Reset Plane \(index + 1) \(label)") { $0[keyPath: value] = fallback }
                   },
                   help: help)
-    }
-
-    /// Signed distance of plane `index` from the origin.
-    private func planeOffsetRow(of index: Int, actionName: String) -> some View {
-        let fallback = defaultPlane(at: index).offset
-        return numberRow("Offset",
-                  value: Binding(get: { plane(index, in: state.scene.fractal).offset },
-                                 set: { newValue in
-                                     changePlane(index, actionName: actionName) {
-                                         $0.offset = newValue.clamped(to: FoldPlane.offsetRange)
-                                     }
-                                 }),
-                  bar: .planeOffset, actionName: actionName,
-                  defaultValue: fallback,
-                  onReset: {
-                      changePlane(index, actionName: "Reset Plane \(index + 1) Offset") { $0.offset = fallback }
-                  },
-                  help: "Slides this mirror along its direction. Negative values widen the shape into hollow cages and cratered webs; positive values tighten and carve it inward.")
     }
 
     /// Changes plane `index`, if it's still there.

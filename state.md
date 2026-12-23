@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch D — 3D Color, Materials, Studio Lighting & Optics** is in progress (`docs/plan.md`; Batch C Steps
-61a–62 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
+61a–62 and their batch-end checks are in `docs/finished.md`; last public release `v2.2`, tagged after Step 66b).
 
 - **Step 63 (3D-native palettes & gradient tools):** done (`docs/features/surface.md`; Finder photo drop & swatch right-click in `docs/hand-checks.md`).
 - **Step 64a (Expanded 3D coloring drivers & clamped gradient range):** done (`docs/features/surface.md`).
@@ -159,7 +159,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - Older files must still open, but needn't keep their look (2026-11-30).
 - Skip per-batch version bumps and GitHub Releases while only the owner uses the app (owner,
   2026-12-19; supersedes 2026-12-04's per-batch release rule): keep batch-end checks, and tag /
-  notarize a release only when ready for a public milestone (`releases.md`).
+  notarize a release only when ready for a public milestone (`releases.md`). `v2.2` was a one-off
+  mid-Batch D release so a friend could try the app (owner, 2026-12-23); the rule stands.
 - One window, not a document app; a crash backup every 15 s (27b; `files-and-presets.md`).
 - The Move picker, with no click-to-select (`lights.md`).
 - Zooming out gently recenters an off-center orbit target toward the shape's placed middle

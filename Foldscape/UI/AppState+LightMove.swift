@@ -3,7 +3,7 @@ import Foundation
 /// Moving a light with a drag in the picture (steps 21a, 23b) or on the light ball (step 21b), the
 /// way `AppState+CameraMove` moves the camera: the light goes into `movingLighting`, which the
 /// renderer reads each frame but SwiftUI doesn't observe, and is written into the scene once, as
-/// one undo step, when the drag ends. Only directional lights move; a headlight travels with the camera.
+/// one undo step, when the drag ends. Directional and local lights move; a headlight travels with the camera.
 extension AppState {
     /// Whether the light is lighting the scene from behind, as the picture shows it now. Read
     /// once at the start of a drag (`Light.swing`).
@@ -47,7 +47,7 @@ extension AppState {
         set(\.lighting, to: lighting, actionName: "\(choice.name) \(inView.z < 0 ? "Behind" : "in Front")")
     }
 
-    /// Places a directional light on the front (`behind == false`) or rim/behind (`behind == true`)
+    /// Places a directional or local light on the front (`behind == false`) or rim/behind (`behind == true`)
     /// hemisphere in camera view space. No-op when already on that side (with non-zero depth);
     /// nudges an exact side-on light half a degree onto the requested side so the Front / Rim
     /// toggle always responds cleanly. One undo step.

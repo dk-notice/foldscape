@@ -45,9 +45,9 @@ nonisolated struct Light: Codable, Equatable {
     /// Headlight only: how much of the beam, from its rim inwards, fades out. 0 is a hard-edged
     /// circle, 1 fades all the way from the middle (Blender's "spot blend").
     var beamEdge = 0.5
-    /// Headlight only: how fast its light fades with distance. 1 is a real lamp (inverse square:
-    /// twice as far, a quarter of the light), 0 lights near and far alike, as a big lamp far
-    /// behind the camera would; between, the inverse square raised to this power.
+    /// Local light and headlight: how fast its light fades with distance. 1 is a real lamp
+    /// (inverse square: twice as far, a quarter of the light), 0 lights near and far alike, as a
+    /// big lamp far behind the camera would; between, the inverse square raised to this power.
     var falloff = 1.0
     /// Headlight only: how far ahead of the camera it is carried, along the view, as a share of
     /// the camera's orbit distance: 0 is at the camera, 1 the point the camera orbits. Off the

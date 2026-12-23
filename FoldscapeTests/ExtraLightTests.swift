@@ -539,7 +539,7 @@ struct ExtraLightTests {
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
 
-        var camera = OrbitCamera(target: [0.5, -0.2, 0.3], distance: 4.5, yaw: 35, pitch: 20)
+        let camera = OrbitCamera(target: [0.5, -0.2, 0.3], distance: 4.5, yaw: 35, pitch: 20)
         var placement = Placement(position: [1.0, -0.5, 0.25], rotation: .zero, size: 1.4)
         var light = Light(kind: .local, azimuth: 45, elevation: 20, followsCamera: true,
                           localDistance: 3.0, localRadius: 0.3)
@@ -570,7 +570,6 @@ struct ExtraLightTests {
         #expect(state.scene.lighting == before)
 
         // Edge case: camera sitting right at placement.position puts localDistance at 0 cleanly.
-        camera = OrbitCamera(target: placement.position, distance: 0.001, yaw: 0, pitch: 0)
         light.place(at: placement.position, around: placement.position)
         #expect(light.localDistance == 0 && !light.followsCamera)
         #expect(simd_distance(light.localPosition(cameraYaw: 0, around: placement.position), placement.position) < 1e-12)

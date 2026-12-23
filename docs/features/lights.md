@@ -192,20 +192,20 @@ timings):
   `Light.swift` (kinds, the fill light, the headlight, clamping), `Light+View.swift` (the ball
   maths, swinging, names), `LightChoice.swift`, `LightingMood.swift` (camera-relative studio and
   outdoor lighting moods); blending in `Blend.swift`.
-- Renderer: `LightingUniforms+Lighting.swift` (world directions, a headlight's place, bulb radius and the beam's two cones for the GPU).
+- Renderer: `LightingUniforms+Lighting.swift` (world directions, local light world position and fixed reference distance, a headlight's place, bulb radius and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the direct and stochastic light
   loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march),
   `directionalLightWeight()` and `extraLightWeight()` (unbiased local culling and importance
   weights), `towardsLight()` (a Sobol point on a light's disc).
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `LightBall.swift`, `SoloButton.swift`,
   `AppState+Lights.swift` (adding, removing, the headlight's switch), `AppState+LightMove.swift`
-  (the drags), `MoveTarget.swift`.
+  (the drags, Front/Rim flipping, Follows camera, and Place at Camera), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
   inside hollows).
 - Tests: `ExtraLightTests` (extra lights, local light saving/clamping/blending, placement around
   `placement.position`, `Place at Camera`, zoom-independent inverse-square fall-off and occlusion,
   the headlight's beam, fall-off, switch and carried distance, on the GPU too), `SamplingTests`
-  (4-light indirect transport linearity for directional, headlight, and point/finite-radius local
+  (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
   (Move → Light, Solo, names), `HeadlightSheets` (opt-in sheet), `RangeSheets` (local distance and
@@ -230,7 +230,7 @@ timings):
 - Keep Mix halfway between two different kinds keeps a light at (near) brightness 0.
 - The headlight stays on the camera's view: it can be carried ahead, not to the side, and not
   aimed away from the view.
-- Distance is a share of the orbit distance, which inside a hollow may be much more than the
+- A headlight's Distance is a share of the orbit distance, which inside a hollow may be much more than the
   hollow's depth: a small Distance can already put the light in the far wall, and the picture
   goes dark. The bar is curved to give the small values room.
 - A wide bulb adds grain, and where it reaches into a wall that part of it is shut off.

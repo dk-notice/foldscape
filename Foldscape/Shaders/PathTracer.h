@@ -345,9 +345,9 @@ static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant Grou
     return march(ray, fractal, 0.0, tolerance, maxBounceSteps).end == MarchEnd::leftBounds;
 }
 
-// Unified shadow-ray march for both far lights (`shadowDistance >= noGround`) and point/bulb
-// headlights (`shadowDistance < noGround`), keeping a single inlined `march()` call so a SIMD
-// group sampling different lights in parallel never serializes two separate march loops.
+// Unified shadow-ray march for far lights (`shadowDistance >= noGround`) and local/headlight
+// point or bulb lights (`shadowDistance < noGround`), keeping a single inlined `march()` call so a
+// SIMD group sampling different lights in parallel never serializes two separate march loops.
 static bool shadowUnoccluded(float3 origin, float3 towards, float shadowDistance,
                              constant FractalUniforms& fractal, constant GroundUniforms& ground,
                              float tolerance, thread RandomStream& random)

@@ -11,9 +11,10 @@ import Testing
 /// is checked the day it is added. Each one is changed alone, from `EverySettingTests.changed` to
 /// another value, and what the renderer sends for a frame must change: the uniforms' fields, or
 /// the compiled kernel (`PipelineKey`). Some settings only count for one kind of light (a
-/// headlight sits at the camera, so its Azimuth does nothing), so the check runs twice, with the
-/// two extra lights' kinds swapped: a setting must reach the GPU in one of the two. A setting that
-/// rightly never does goes in `staysOnTheCPU`, with its reason.
+/// headlight sits at the camera, so its Azimuth does nothing), so the check runs three times,
+/// cycling every extra light across directional, local, and headlight kinds: a setting must reach
+/// the GPU in at least one run. A setting that rightly never does goes in `staysOnTheCPU`, with
+/// its reason.
 @Suite(.tags(.model))
 @MainActor
 struct SettingReachesGPUTests {

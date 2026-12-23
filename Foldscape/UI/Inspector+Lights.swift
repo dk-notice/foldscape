@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The lights (steps 21b, 23a, 23b): the sun and up to three extra lights, each a directional
-/// light or a headlight. A picker (Sun, 1, 2, 3) chooses the light shown, the light ball shows them
-/// all, + adds a fill light, the flashlight switches the headlight on and off, − removes the one
-/// shown; then the shown light's settings. Every
+/// The lights (steps 21b, 23a, 23b, 65b): the sun and up to three extra lights, each a
+/// directional light, a free-standing local bulb, or a headlight. A picker (Sun, 1, 2, 3) chooses
+/// the light shown, the light ball shows them all, + adds a fill light, the flashlight switches
+/// the headlight on and off, − removes the one shown; then the shown light's settings. Every
 /// change is one undo step (through `AppState.set`).
 extension Inspector {
     var lightsSection: some View {
@@ -98,7 +98,7 @@ extension Inspector {
         state.scene.lighting.describe(state.shownLight, seenFrom: state.activeViewportCamera)
     }
 
-    /// Explicit Front / Rim toggle directly under the light ball for directional lights.
+    /// Explicit Front / Rim toggle directly under the light ball for directional and local lights.
     /// Solid vs hollow circle mirrors the ball's dot legend; each press is one undo step.
     private func lightSidePicker(for choice: LightChoice, isBehind: Bool) -> some View {
         HStack(spacing: 2) {
@@ -202,7 +202,7 @@ extension Inspector {
                     state.setFollowsCamera(choice, $0)
                 }
                 .marked(lightMark(choice, "sunFollowsCamera", "lights[#].followsCamera"))
-                if light.kind == .directional {
+                if light.kind == .directional || (light.kind == .local && state.filtersInspector) {
                     lightNumberRow("Size", choice, \.size, noun: noun, bar: .lightSize, unit: "°",
                                    mark: lightMark(choice, "sunSize", "lights[#].size"),
                                    help: "How big the light looks from the shape. Bigger: softer shadow edges, like a hazy sun. 0: crisp shadows.")

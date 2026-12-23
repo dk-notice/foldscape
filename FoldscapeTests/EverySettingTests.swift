@@ -422,16 +422,9 @@ struct EverySettingTests {
 
     // MARK: Undo and Swap, through the app's state
 
-    private func stateWithUndo() -> (AppState, UndoManager) {
-        let state = AppState.forTests()
-        let undoManager = UndoManager.groupedByHand()
-        state.undoManager = undoManager
-        return (state, undoManager)
-    }
-
     /// Undo covers everything but the camera.
     @Test func undoAndRedoCoverEverySettingButTheCamera() throws {
-        let (state, undoManager) = stateWithUndo()
+        let (state, undoManager) = AppState.forTestsWithUndo()
         undoManager.asOneEvent { state.load(Self.changed, from: nil, actionName: "Choose Preset") }
         #expect(state.scene == Self.changed)
 
@@ -448,7 +441,7 @@ struct EverySettingTests {
 
     /// Swap exchanges exactly what B carries; undo puts both ends back.
     @Test func swapExchangesEverySettingBCarries() throws {
-        let (state, undoManager) = stateWithUndo()
+        let (state, undoManager) = AppState.forTestsWithUndo()
         undoManager.asOneEvent { state.load(Self.other, from: nil, actionName: "Choose Preset") }
         undoManager.asOneEvent { state.fillMixerB(named: "B", from: Self.changed, actionName: "Fill B") }
         var mixer = state.mixer

@@ -215,11 +215,8 @@ struct SampleSheets {
     }
 
     static func offscreenTexture(width: Int = width, height: Int = height) -> MTLTexture {
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
-        descriptor.usage = [.shaderWrite]
-        descriptor.storageMode = .shared
-        return renderer.device.makeTexture(descriptor: descriptor)!
+        return renderer.device.makeTexture2D(Renderer.pixelFormat, width: width, height: height,
+            usage: .shaderWrite, storageMode: .shared)!
     }
 
     // MARK: - The sheet

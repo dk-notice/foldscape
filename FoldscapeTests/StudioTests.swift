@@ -7,9 +7,7 @@ import Testing
 @MainActor
 struct StudioTests {
     @Test func pinSnapshotCapturesCurrentMixAndLoadsBackInOneUndoStep() throws {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
 
         // Simulate a saved file so we verify jumping back to a snapshot keeps `fileURL`.
         let fakeURL = URL(filePath: "/tmp/studio-test.foldscape")
@@ -55,9 +53,7 @@ struct StudioTests {
     }
 
     @Test func sendTwoSnapshotsToMixerAndTimelineInOneUndoStepEach() throws {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
 
         var scene1 = SceneModel(); scene1.fractal.scale = 1.9
         var scene2 = SceneModel(); scene2.fractal.scale = 2.6; scene2.lighting.colours = .warm
@@ -87,9 +83,7 @@ struct StudioTests {
     }
 
     @Test func shuffleBMovesZeroMixToHalfAndAvoidsRepeatingCurrentB() throws {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
 
         var s1 = SceneModel(); s1.fractal.scale = 1.8
         var s2 = SceneModel(); s2.fractal.scale = 2.4
@@ -126,9 +120,7 @@ struct StudioTests {
     }
 
     @Test func beginningSliderDragAutoPausesPlaybackAndRecordsOneUndoStep() throws {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
 
         // Create a two-key timeline so playback can start.
         state.addKey()
@@ -240,9 +232,7 @@ struct StudioTests {
     }
 
     @Test func addAllSnapshotsToTimelineAppendsAllPinsInOneUndoStep() throws {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
 
         var s1 = SceneModel(); s1.fractal.scale = 1.7
         var s2 = SceneModel(); s2.fractal.scale = 2.1
@@ -334,9 +324,7 @@ struct StudioTests {
     }
 
     @Test func presetMatchesIgnoresCameraButClearsWhenAnySceneSettingChanges() {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
 
         var preset = SceneModel()
         preset.fractal.scale = 2.35
@@ -359,9 +347,7 @@ struct StudioTests {
     }
 
     @Test func mutateAndVaryHonorAutoKeyOffBetweenKeys() {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
 
         // Two keys on Shape and Surface at 0 s and 4 s; move cursor between keys at 2 s.
         state.addKey()

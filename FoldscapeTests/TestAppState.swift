@@ -19,6 +19,14 @@ extension AppState {
     static func forTests(userDefaults: UserDefaults = .ephemeral()) -> AppState {
         AppState(presetLibrary: .noPresets, userDefaults: userDefaults, recordsRecentFiles: false)
     }
+
+    /// The same with a hand-grouped undo manager attached (`UndoManager.groupedByHand`).
+    static func forTestsWithUndo() -> (AppState, UndoManager) {
+        let state = forTests()
+        let undoManager = UndoManager.groupedByHand()
+        state.undoManager = undoManager
+        return (state, undoManager)
+    }
 }
 
 extension PresetLibrary {

@@ -410,7 +410,7 @@ struct Slice4DTests {
         var menger4D = menger3D
         menger4D.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: 0, centreW: 0)
         let gpu = try BoundingBallTests.GPU()
-        // `extendedStackCheck` evaluates `distanceEstimate()` at 2,048 points scaled by
+        // `extendedStackCheck` evaluates `distanceEstimate()` at 4,096 points scaled by
         // `boundingRadius()`; with `shape.size = 0.5`, 3D and 4D share the exact same radius.
         let d3 = try ExtendedStackTests.estimates(for: menger3D, key: PipelineKey(for: menger3D), gpu)
         let d4 = try ExtendedStackTests.estimates(for: menger4D, key: PipelineKey(for: menger4D), gpu)

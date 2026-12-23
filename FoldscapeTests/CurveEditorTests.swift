@@ -396,9 +396,7 @@ struct CurveEditorTests {
 
     @MainActor
     @Test func appStateCurveEditingHandlesUndoAndCameraKeys() async throws {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
 
         let scaleParam = try #require(CurveParameter.parameter(id: "fractal.scale"))
         let distanceParam = try #require(CurveParameter.parameter(id: "camera.distance"))

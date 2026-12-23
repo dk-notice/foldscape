@@ -89,7 +89,7 @@ extension AppState {
         alert.addButton(withTitle: "Cancel")                  // the default: Return keeps it
         alert.addButton(withTitle: goAhead)
         alert.buttons[1].hasDestructiveAction = true
-        return alert.runModal() == .alertSecondButtonReturn
+        return ControlAlert.run(alert) == .alertSecondButtonReturn
     }
 
     /// The save box's suggestion: the scene file's name (or "Foldscape") with the date and time.

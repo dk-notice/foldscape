@@ -460,11 +460,15 @@ final class AppState {
     /// Brief HUD notice shown below the top Move pill (e.g. when attempting to drag a Headlight
     /// in Move: Light or recalling an empty camera slot). Viewing state: not saved, not undone.
     var viewportNotice: String?
+    /// Most recent HUD notice message shown, kept after the pill auto-clears so the control
+    /// channel's `notice` command can read it back reliably.
+    @ObservationIgnored private(set) var lastViewportNotice: String?
     @ObservationIgnored private var viewportNoticeTask: Task<Void, Never>?
 
     /// Displays a transient notice pill in the viewport HUD, auto-clearing after `duration`.
     func showViewportNotice(_ message: String, duration: Duration = .seconds(2.8)) {
         viewportNotice = message
+        lastViewportNotice = message
         viewportNoticeTask?.cancel()
         viewportNoticeTask = Task { [weak self] in
             try? await Task.sleep(for: duration)
@@ -480,9 +484,22 @@ final class AppState {
         viewportNotice = nil
     }
 
+    /// Clears both the visible HUD notice and the remembered last notice (`notice clear`).
+    func clearNoticeHistory() {
+        clearViewportNotice()
+        lastViewportNotice = nil
+    }
+
     /// The inspector controls now on screen, for the control channel (`ControlRegister`). Nil
     /// unless launched with `--control`, so a normal launch registers nothing.
     @ObservationIgnored var controlRegister: ControlRegister?
+    /// Currently open SwiftUI sheet dialog (`FinalRenderDialog` or `VideoRenderDialog`), for the
+    /// control channel's `alert` / `answer`. Nil unless launched with `--control` and a dialog is open.
+    @ObservationIgnored var openDialog: ControlAlert.Dialog?
+    /// Whether this `AppState` inspects process-wide AppKit modals (`NSAlert` / `NSApp.modalWindow`).
+    /// On when launched with `--control`; off in `AppState.forTests()` unless a test opts in, so
+    /// parallel tests never interfere via a shared modal alert.
+    @ObservationIgnored var tracksModalAlerts = false
 
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
@@ -744,7 +761,10 @@ final class AppState {
                 recordsRecentFiles: false,
                 ephemeralDefaultsSuiteName: suiteName
             )
-            if controlSocketPath != nil { state.controlRegister = ControlRegister() }
+            if controlSocketPath != nil {
+                state.controlRegister = ControlRegister()
+                state.tracksModalAlerts = true
+            }
         } else {
             state = AppState(presetLibrary: presetLibrary, userDefaults: standardDefaults)
         }

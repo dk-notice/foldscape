@@ -46,6 +46,7 @@ struct ColourSwatch: View {
     @State private var isEditing = false
     @State private var ownDrag = OwnDrag()
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.controlRegister) private var controlRegister
     @State private var hsb = HSBColour(hue: 0, saturation: 0, brightness: 0)
 
     var body: some View {
@@ -65,17 +66,27 @@ struct ColourSwatch: View {
         .buttonStyle(.plain)
         .help(help ?? label)
         .accessibilityLabel(label)
-        // The control channel sets the color as one wheel drag does: one undo step.
+        // The control channel sets the color as one wheel drag does (one undo step), and `press`
+        // toggles the swatch's editor popover open or closed.
         .control(label, .colour(value: colour, set: { [set, onDrag] colour in
             FileMenu.afterEditing {
                 onDrag(true)
                 set(colour)
                 onDrag(false)
             }
+        }, openEditor: {
+            isEditing.toggle()
         }))
         .popover(isPresented: $isEditing, arrowEdge: .leading) {
-            // Not registered with the control channel: the editor's boxes share the rows' names.
-            editor.preferredColorScheme(colorScheme).environment(\.controlRegister, nil)
+            editor
+                .preferredColorScheme(colorScheme)
+                .environment(\.controlRegister, controlRegister)
+                .environment(\.controlSection, label)
+                .environment(\.controlIsInRows, false)
+                .environment(\.controlIsInPopover, true)
+        }
+        .onChange(of: isEditing) { _, open in
+            if !open { controlRegister?.removeSection(label) }
         }
         .contextMenu {
             if let stopActions {
@@ -97,7 +108,7 @@ struct ColourSwatch: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let stopActions {
                     HStack(spacing: 3) {
-                        Button {
+                        ControlButton("Move Left") {
                             stopActions.moveLeft()
                             isEditing = false
                         } label: {
@@ -107,7 +118,7 @@ struct ColourSwatch: View {
                         .help("Move this color stop left (keeps its emission paired).")
                         .accessibilityLabel("Move Left")
 
-                        Button {
+                        ControlButton("Move Right") {
                             stopActions.moveRight()
                             isEditing = false
                         } label: {
@@ -117,7 +128,7 @@ struct ColourSwatch: View {
                         .help("Move this color stop right (keeps its emission paired).")
                         .accessibilityLabel("Move Right")
 
-                        Button(role: .destructive) {
+                        ControlButton("Remove Stop", role: .destructive) {
                             stopActions.remove()
                             isEditing = false
                         } label: {

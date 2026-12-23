@@ -14,18 +14,14 @@ struct PaletteBrowserPopover: View {
             HStack(spacing: 6) {
                 Text("Palettes").font(.headline)
                 Spacer(minLength: 0)
-                Button {
+                ControlButton("Harmonize", systemImage: "sparkles") {
                     FileMenu.afterEditing { onHarmonize() }
-                } label: {
-                    Label("Harmonize", systemImage: "sparkles")
                 }
                 .controlSize(.small)
                 .help("Generate a new 3D-safe harmonious Oklab palette.")
 
-                Button {
+                ControlButton("From Photo…", systemImage: "photo") {
                     FileMenu.afterEditing { onFromPhoto() }
-                } label: {
-                    Label("From Photo…", systemImage: "photo")
                 }
                 .controlSize(.small)
                 .help("Pick an image file to extract an Oklab-balanced 3D palette.")
@@ -55,7 +51,7 @@ struct PaletteBrowserPopover: View {
     }
 
     private func paletteRow(_ set: GradientSet) -> some View {
-        Button {
+        ControlButton(set.name) {
             FileMenu.afterEditing { onApplySet(set) }
         } label: {
             HStack(spacing: 8) {
@@ -104,7 +100,7 @@ struct GradientTunePopover: View {
             HStack {
                 Text("Tune Gradient").font(.headline)
                 Spacer(minLength: 0)
-                Button("Reset") {
+                ControlButton("Reset") {
                     FileMenu.afterEditing {
                         pauseAndRefreshBase()
                         guard let baseColours, !tune.isIdentity else { return }

@@ -30,8 +30,8 @@ import SwiftUI
         case toggle(isOn: Bool, set: (Bool) -> Void)
         /// In the units the row shows (percent, degrees).
         case number(value: Double, set: (Double) -> Void)
-        /// Linear light, as the scene stores it.
-        case colour(value: SIMD3<Double>, set: (SIMD3<Double>) -> Void)
+        /// Linear light, as the scene stores it. `openEditor` toggles the swatch's popover on `press`.
+        case colour(value: SIMD3<Double>, set: (SIMD3<Double>) -> Void, openEditor: (() -> Void)? = nil)
         case choice(options: [ControlOption], current: String?)
 
         var word: String {
@@ -47,20 +47,30 @@ import SwiftUI
 
     /// The coordinate space the rows' places are measured in: the inspector's scrolling
     /// content, so scrolling moves nothing.
-    static let rowsSpace = "ControlRegister.rows"
+    nonisolated static let rowsSpace = "ControlRegister.rows"
 
     private var entries: [UUID: Entry] = [:]
     /// Where each control sits, for listing them as they read on screen.
     private var places: [UUID: Place] = [:]
 
     struct Place {
-        /// True for a control in the scrolling rows; the tab bar's come first.
+        /// True for a control in the scrolling rows; the tab bar's come first, popovers last.
         let isInRows: Bool
+        var isInPopover = false
         let origin: CGPoint
     }
 
     func update(_ id: UUID, _ entry: Entry) {
         entries[id] = entry
+    }
+
+    /// Refreshes an entry only if it is still registered, so a closing popover whose section was
+    /// already cleared by `removeSection` cannot resurrect stale entries if its body rebuilds
+    /// before `.onDisappear` finishes.
+    func updateIfPresent(_ id: UUID, _ entry: Entry) {
+        if entries[id] != nil {
+            entries[id] = entry
+        }
     }
 
     func place(_ id: UUID, _ place: Place) {
@@ -72,13 +82,24 @@ import SwiftUI
         places[id] = nil
     }
 
+    /// Removes every entry registered under `section` (called as soon as a popover begins closing
+    /// so its fading-out window never duplicates controls if reopened before `onDisappear`).
+    func removeSection(_ section: String) {
+        let doomed = entries.filter { $0.value.section == section }.map(\.key)
+        for id in doomed {
+            entries[id] = nil
+            places[id] = nil
+        }
+    }
+
     /// Every control showing, as they read on screen: top to bottom, and left to right
     /// along a row.
     var showing: [Entry] {
         func key(_ id: UUID) -> (Int, Double, Double) {
-            guard let place = places[id] else { return (2, 0, 0) }
+            guard let place = places[id] else { return (3, 0, 0) }
             // Controls on one row differ by a few points in height.
-            return (place.isInRows ? 1 : 0, (place.origin.y / 8).rounded(), place.origin.x)
+            let group = place.isInPopover ? 2 : (place.isInRows ? 1 : 0)
+            return (group, (place.origin.y / 8).rounded(), place.origin.x)
         }
         // A control not placed yet goes last; the name settles a tie, so the order is steady.
         return entries.sorted { a, b in
@@ -125,7 +146,7 @@ import SwiftUI
         case .button(let value, _): value ?? "-"
         case .toggle(let isOn, _): isOn ? "on" : "off"
         case .number(let value, _): number(value)
-        case .colour(let value, _): "\(number(value.x)) \(number(value.y)) \(number(value.z))"
+        case .colour(let value, _, _): "\(number(value.x)) \(number(value.y)) \(number(value.z))"
         case .choice(_, let current): current ?? "-"
         }
     }
@@ -150,6 +171,8 @@ extension EnvironmentValues {
     @Entry var controlSection = ""
     /// True inside the inspector's scrolling rows (`ControlRegister.rowsSpace`).
     @Entry var controlIsInRows = false
+    /// True inside an inspector popover (`Palettes`, `Tune Gradient`, or a color swatch editor).
+    @Entry var controlIsInPopover = false
 }
 
 /// Keeps one control's entry in the register while its view is on screen.
@@ -160,6 +183,7 @@ private struct RegisteredControl: ViewModifier {
     @Environment(\.controlSection) private var section
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.controlIsInRows) private var isInRows
+    @Environment(\.controlIsInPopover) private var isInPopover
     @State private var id = UUID()
     /// Whether the view is on screen. A class, so setting it redraws nothing.
     @State private var screen = Screen()
@@ -172,10 +196,10 @@ private struct RegisteredControl: ViewModifier {
         if let register {
             let entry = ControlRegister.Entry(section: section, name: name, kind: kind, isEnabled: isEnabled)
             // The closures hold what the row showed when it was built (a light's index, a
-            // checkbox's state), so each rebuild replaces the entry. Only while on screen:
-            // SwiftUI may build a view it never shows, or once more as it goes, and that
-            // entry would never leave. The register isn't observed, so this redraws nothing.
-            let _ = screen.isOn ? register.update(id, entry) : ()
+            // checkbox's state), so each rebuild replaces the entry if it is still registered.
+            // `updateIfPresent` ensures a closing popover cleared by `removeSection` cannot
+            // resurrect entries while fading out. The register isn't observed, so this redraws nothing.
+            let _ = screen.isOn ? register.updateIfPresent(id, entry) : ()
             content
                 .onAppear {
                     screen.isOn = true
@@ -185,10 +209,10 @@ private struct RegisteredControl: ViewModifier {
                     screen.isOn = false
                     register.remove(id)
                 }
-                .onGeometryChange(for: CGPoint.self) { geometry in
+                .onGeometryChange(for: CGPoint.self) { [isInRows] geometry in
                     geometry.frame(in: isInRows ? .named(ControlRegister.rowsSpace) : .global).origin
-                } action: { [isInRows] origin in
-                    register.place(id, .init(isInRows: isInRows, origin: origin))
+                } action: { [isInRows, isInPopover] origin in
+                    register.place(id, .init(isInRows: isInRows, isInPopover: isInPopover, origin: origin))
                 }
         } else {
             content
@@ -212,20 +236,22 @@ struct ControlButton<Label: View>: View {
     let name: String
     var value: String? = nil
     var isOn: Bool? = nil
+    var role: ButtonRole? = nil
     let action: () -> Void
     @ViewBuilder let label: () -> Label
 
-    init(_ name: String, value: String? = nil, isOn: Bool? = nil, action: @escaping () -> Void,
-         @ViewBuilder label: @escaping () -> Label) {
+    init(_ name: String, value: String? = nil, isOn: Bool? = nil, role: ButtonRole? = nil,
+         action: @escaping () -> Void, @ViewBuilder label: @escaping () -> Label) {
         self.name = name
         self.value = value
         self.isOn = isOn
+        self.role = role
         self.action = action
         self.label = label
     }
 
     var body: some View {
-        Button(action: action, label: label)
+        Button(role: role, action: action, label: label)
             .control(name, isOn.map { .toggle(isOn: $0, set: { _ in action() }) }
                            ?? .button(value: value, press: action))
     }

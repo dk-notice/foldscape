@@ -362,7 +362,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 path: socketPath,
                 onReplyWritten: { [weak self] line in
                     guard line.trimmingCharacters(in: .whitespacesAndNewlines) == "quit" else { return }
-                    DispatchQueue.main.async { self?.finishControlQuitIfPending() }
+                    ControlAlert.scheduleOnMainRunLoop { self?.finishControlQuitIfPending() }
                 }
             ) { line in
                 await state.respondToControl(line)
@@ -390,7 +390,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         state?.cleanupEphemeralDefaults()
         controlChannel?.close()
         controlChannel = nil
-        NSApp.terminate(nil)
+        if let modal = NSApp.modalWindow {
+            // Schedule termination for after the modal loop unwinds, then stop the modal cleanly
+            // without `abortModal()` (which throws an ObjC exception across Swift frames).
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+            if let panel = modal as? NSSavePanel {
+                panel.cancel(nil)
+            } else {
+                NSApp.stopModal(withCode: .abort)
+            }
+        } else {
+            NSApp.terminate(nil)
+        }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -459,14 +470,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert.informativeText = "All \(video.frames.count) frames are saved in “\(video.folder.url.lastPathComponent)”. Render the same movie again later and it goes straight to making the movie."
             alert.addButton(withTitle: "Keep Making Movie")   // the default: Return keeps it
             alert.addButton(withTitle: "Quit Now")
-            return alert.runModal()
+            return ControlAlert.run(alert)
         }
         alert.messageText = "A video is rendering"
         alert.informativeText = "\(video.framesFinished) of \(video.frames.count) frames are done and saved in “\(video.folder.url.lastPathComponent)”. Render Video into the same folder later to resume."
         alert.addButton(withTitle: "Keep Rendering")          // the default: Return keeps it
         alert.addButton(withTitle: "Finish This Frame and Quit")
         alert.addButton(withTitle: "Quit Now")
-        return alert.runModal()
+        return ControlAlert.run(alert)
     }
 
     private func askAboutFinalRender() -> NSApplication.ModalResponse {
@@ -477,6 +488,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "Save What’s Done and Quit")
         alert.addButton(withTitle: "Quit Without Saving")
         alert.buttons[2].hasDestructiveAction = true
-        return alert.runModal()
+        return ControlAlert.run(alert)
     }
 }

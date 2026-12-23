@@ -109,7 +109,7 @@ extension AppState {
         let alert = NSAlert()
         alert.messageText = "Part of “\(url.deletingPathExtension().lastPathComponent)” couldn't be read."
         alert.informativeText = leftOut.sentence + " The rest opened as usual. Save will ask for a new name, so the original file stays as it is."
-        alert.runModal()
+        ControlAlert.run(alert)
     }
 
     // MARK: Save
@@ -212,7 +212,7 @@ extension AppState {
         alert.addButton(withTitle: "Cancel")           // Escape
         alert.addButton(withTitle: "Don’t Save")
         alert.buttons[2].hasDestructiveAction = true
-        switch alert.runModal() {
+        switch ControlAlert.run(alert) {
         case .alertFirstButtonReturn: return .save
         case .alertThirdButtonReturn: return .discard
         default: return .cancel

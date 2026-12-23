@@ -100,21 +100,41 @@ extension Inspector {
         row("Palettes", help: "Curated 3D-native Oklab palettes by mood, Reverse stop order, Tune Hue/Saturation/Lightness in Oklab, or extract a palette from a photo.") {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
-                    ControlButton("Palettes…") { FileMenu.afterEditing { showsPalettes = true } }
+                    ControlButton("Palettes…", value: showsPalettes ? "open" : nil) {
+                        FileMenu.afterEditing { showsPalettes.toggle() }
+                    } label: {
+                        Text("Palettes…")
+                    }
                         .popover(isPresented: $showsPalettes, arrowEdge: .leading) {
                             PaletteBrowserPopover(
                                 onApplySet: { applyGradientSet($0) },
                                 onHarmonize: { applyHarmonizedGradient() },
                                 onFromPhoto: { showsPalettes = false; pickPhotoForPalette() }
                             )
-                            .environment(\.controlRegister, nil)  // popovers aren't registered
+                            .environment(\.controlRegister, state.controlRegister)
+                            .environment(\.controlSection, "Palettes")
+                            .environment(\.controlIsInRows, false)
+                            .environment(\.controlIsInPopover, true)
+                        }
+                        .onChange(of: showsPalettes) { _, open in
+                            if !open { state.controlRegister?.removeSection("Palettes") }
                         }
                     ControlButton("Reverse") { FileMenu.afterEditing { reverseGradient() } }
                         .help("Reverse the gradient stops, keeping each stop's emission paired.")
-                    ControlButton("Tune…") { FileMenu.afterEditing { showsGradientTune = true } }
+                    ControlButton("Tune…", value: showsGradientTune ? "open" : nil) {
+                        FileMenu.afterEditing { showsGradientTune.toggle() }
+                    } label: {
+                        Text("Tune…")
+                    }
                         .popover(isPresented: $showsGradientTune, arrowEdge: .leading) {
                             GradientTunePopover(state: state)
-                                .environment(\.controlRegister, nil)  // popovers aren't registered
+                                .environment(\.controlRegister, state.controlRegister)
+                                .environment(\.controlSection, "Tune Gradient")
+                                .environment(\.controlIsInRows, false)
+                                .environment(\.controlIsInPopover, true)
+                        }
+                        .onChange(of: showsGradientTune) { _, open in
+                            if !open { state.controlRegister?.removeSection("Tune Gradient") }
                         }
                         .help("Nudge Hue, Saturation, and Lightness across all active gradient colors in Oklab.")
                 }

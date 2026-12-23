@@ -6,16 +6,125 @@ import simd
 extension AppState {
     /// Parses and runs one control-channel command line, always returning a plain-text reply
     /// (`ok ...`, a data line, or `error: ...`).
-    func respondToControl(_ line: String) async -> String {
+    ///
+    /// Kept `nonisolated` so modal-safe commands (`alert`, `answer`, `notice`, `window-id`,
+    /// `quit`, `help`) dispatch via `CFRunLoopPerformBlock` in `.commonModes` and never deadlock
+    /// while `NSAlert.runModal()` pauses `DispatchQueue.main` (and `@MainActor`).
+    nonisolated func respondToControl(_ line: String) async -> String {
         switch ControlCommand.parse(line) {
         case .failure(let error):
             return "error: \(error)"
         case .success(let command):
             do {
-                return try await performControl(command)
+                return try await dispatchControl(command)
             } catch {
                 return "error: \(error)"
             }
+        }
+    }
+
+    /// Routes modal-safe commands through `.commonModes`, refuses non-modal commands cleanly
+    /// while an alert or file panel is open, and runs everything else on `@MainActor`.
+    private nonisolated func dispatchControl(_ command: ControlCommand) async throws -> String {
+        switch command {
+        case .help:
+            return ControlCommand.helpText
+
+        case .alert:
+            return try await ControlAlert.performOnMainRunLoop {
+                ControlAlert.describeOpen(in: self)
+            }
+
+        case .answer(let button, let text):
+            let pressed = try await ControlAlert.performAndWaitForUI {
+                try ControlAlert.triggerAnswer(button: button, text: text, in: self)
+            }
+            let suffix = try await ControlAlert.performOnMainRunLoop {
+                ControlAlert.postActionSuffix(in: self)
+            }
+            return "ok answer \(pressed)\(suffix)"
+
+        case .notice(let clear):
+            return try await ControlAlert.performOnMainRunLoop {
+                if clear {
+                    self.clearNoticeHistory()
+                    return "ok notice clear"
+                }
+                if let showing = self.viewportNotice {
+                    return "showing: \(showing)"
+                }
+                if let last = self.lastViewportNotice {
+                    return "last: \(last)"
+                }
+                return "none"
+            }
+
+        case .windowID(let target):
+            return try await ControlAlert.performOnMainRunLoop {
+                try self.windowIDReply(for: target)
+            }
+
+        case .quit:
+            return try await ControlAlert.performOnMainRunLoop {
+                guard let requestControlQuit = self.requestControlQuit else {
+                    throw ControlError("quit handler is not wired")
+                }
+                requestControlQuit()
+                return "ok"
+            }
+
+        default:
+            break
+        }
+
+        // Refuse normal commands immediately while an alert/panel is running modally rather than
+        // stalling on `@MainActor` (which waits for `DispatchQueue.main` to resume).
+        if let modalTitle = try await ControlAlert.performOnMainRunLoop({ self.tracksModalAlerts ? ControlAlert.openModalTitle : nil }) {
+            throw ControlError("an alert is open (\"\(modalTitle)\"): read it with 'alert' or answer it with 'answer'")
+        }
+
+        switch command {
+        case .menu(let path):
+            await self.finishEditingIfNeeded()
+            let canonical = try await ControlAlert.performAndWaitForUI { () throws -> String in
+                let (canonicalPath, perform) = try ControlMenuBar.prepareInvocation(path: path)
+                // Invoke asynchronously before `performAndWaitForUI`'s marker so a menu item
+                // that opens a modal synchronously (e.g. Quit / Close with unsaved changes)
+                // never blocks this run-loop callback.
+                DispatchQueue.main.async { perform() }
+                return canonicalPath
+            }
+            let suffix = try await ControlAlert.performOnMainRunLoop {
+                ControlAlert.postActionSuffix(in: self)
+            }
+            return "ok menu \(canonical)\(suffix)"
+
+        case .press(let name):
+            return try await self.pressControlModalSafe(named: name)
+
+        default:
+            return try await self.performControl(command)
+        }
+    }
+
+    private func finishEditingIfNeeded() async {
+        await FileMenu.finishEditing()
+    }
+
+    private func windowIDReply(for target: ControlCommand.WindowTarget) throws -> String {
+        switch target {
+        case .main:
+            guard let window = mainWindow else { throw ControlError("main window is not open") }
+            return "\(window.windowNumber)"
+        case .sheet:
+            guard let window = mainWindow else { throw ControlError("main window is not open") }
+            guard let sheet = window.attachedSheet else { throw ControlError("no sheet is open") }
+            return "\(sheet.windowNumber)"
+        case .alert:
+            guard tracksModalAlerts, let number = ControlAlert.modalWindowNumber else {
+                throw ControlError("no alert is open")
+            }
+            return "\(number)"
         }
     }
 
@@ -32,18 +141,7 @@ extension AppState {
             return controlStateSummary
 
         case .windowID(let target):
-            guard let window = mainWindow else {
-                throw ControlError("main window is not open")
-            }
-            switch target {
-            case .main:
-                return "\(window.windowNumber)"
-            case .sheet:
-                guard let sheet = window.attachedSheet else {
-                    throw ControlError("no sheet is open")
-                }
-                return "\(sheet.windowNumber)"
-            }
+            return try windowIDReply(for: target)
 
         case .windowSize(let width, let height):
             guard let window = mainWindow else {
@@ -247,6 +345,29 @@ extension AppState {
 
         case .choose(let name, let item):
             return try await chooseControl(named: name, item: item)
+
+        case .menus(let filter):
+            return try ControlMenuBar.list(filter: filter)
+
+        case .menu(let path):
+            let canonical = try ControlMenuBar.invoke(path: path)
+            return "ok menu \(canonical)"
+
+        case .alert:
+            return ControlAlert.describeOpen(in: self)
+
+        case .answer(let button, let text):
+            let pressed = try ControlAlert.triggerAnswer(button: button, text: text, in: self)
+            return "ok answer \(pressed)"
+
+        case .notice(let clear):
+            if clear {
+                clearNoticeHistory()
+                return "ok notice clear"
+            }
+            if let showing = viewportNotice { return "showing: \(showing)" }
+            if let last = lastViewportNotice { return "last: \(last)" }
+            return "none"
 
         case .tab(let tab):
             inspectorTab = tab

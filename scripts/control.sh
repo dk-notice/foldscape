@@ -6,7 +6,7 @@
 #   scripts/control.sh wait-samples 64
 #   scripts/control.sh capture viewport.png           save the viewport PNG (permission-free)
 #   scripts/control.sh capture-window window.png      save the full SwiftUI+Metal window via screencapture
-#   scripts/control.sh window-id [main|sheet]
+#   scripts/control.sh window-id [main|sheet|alert]
 #   scripts/control.sh window-size [1440 930]
 #   scripts/control.sh open scene.foldscape
 #   scripts/control.sh save copy.foldscape
@@ -19,6 +19,11 @@
 #   scripts/control.sh press Add Light               press a button by its name
 #   scripts/control.sh set Sky brightness = 1.4      a number, on|off, or three numbers for a color
 #   scripts/control.sh choose Kind = Local           pick a menu item
+#   scripts/control.sh menus [View]                  list menu-bar items, enabled state and checkmarks
+#   scripts/control.sh menu "View > Clean Canvas"    invoke a menu-bar item by title
+#   scripts/control.sh alert                         read back an open alert, dialog or file panel
+#   scripts/control.sh answer Save = Pin 1           answer an open alert (with optional text input)
+#   scripts/control.sh notice [clear]                read back or clear the last HUD notice
 #   scripts/control.sh quit
 #   scripts/control.sh --socket <path> <command>      talk to a window started with --control <path>
 #
@@ -74,7 +79,7 @@ resolve_path() {
 # caller's shell so it uses the caller's Screen Recording permission rather than prompting Foldscape.
 if [ "$1" = capture-window ]; then
     if [ -z "$2" ] || [ $# -gt 3 ]; then
-        echo "usage: scripts/control.sh capture-window <path.png> [main|sheet]" >&2
+        echo "usage: scripts/control.sh capture-window <path.png> [main|sheet|alert]" >&2
         exit 2
     fi
     target_path=$(resolve_path "$2")

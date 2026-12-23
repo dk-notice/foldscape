@@ -233,8 +233,9 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
 - **Control channel:** a local UNIX-domain socket, opened only when launched with `--control`,
   readable and writable by this user only (mode `0600`). No network listener
   (`docs/features/control-channel.md`). Through it a local program can do what a click in the
-  inspector can: press its buttons, set its values, choose from its menus (step 65c-1;
-  recommended, owner OK'd, 2026-12-22).
+  inspector, its popovers (`Palettes…`, `Tune…`, color swatch editors), the menu bar, or an alert
+  or dialog can: press buttons, set values, choose menu items, read and answer alerts and dialogs,
+  and read on-screen notices (steps 65c-1, 65c-2; recommended, owner OK'd, 2026-12-22).
 - **No network access, no stored secrets, no outside code.** The notarization credential is in the
   macOS keychain (`foldscape-notary`), never in the repository.
 

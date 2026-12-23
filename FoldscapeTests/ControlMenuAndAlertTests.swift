@@ -1,0 +1,243 @@
+import AppKit
+import Foundation
+import Testing
+@testable import Foldscape
+
+/// Tests for `ControlMenuBar`: listing menus with enabled/checked state, invoking by path,
+/// ellipsis fallback, and refusing disabled items or submenu headers.
+@Suite(.tags(.model))
+@MainActor
+struct ControlMenuBarTests {
+    private final class Target: NSObject {
+        var calls: [String] = []
+        @objc func handle(_ sender: NSMenuItem) {
+            calls.append(sender.title)
+        }
+    }
+
+    private static func makeMenu(target: Target) -> NSMenu {
+        let bar = NSMenu(title: "Main")
+
+        let viewRoot = NSMenuItem(title: "View", action: nil, keyEquivalent: "")
+        let viewMenu = NSMenu(title: "View")
+        viewMenu.autoenablesItems = false
+        let clean = NSMenuItem(title: "Clean Canvas", action: #selector(Target.handle(_:)), keyEquivalent: "")
+        clean.target = target
+        let denoise = NSMenuItem(title: "Denoise", action: #selector(Target.handle(_:)), keyEquivalent: "")
+        denoise.target = target
+        denoise.state = .on
+        let disabled = NSMenuItem(title: "Disabled Action", action: #selector(Target.handle(_:)), keyEquivalent: "")
+        disabled.target = target
+        disabled.isEnabled = false
+        let hidden = NSMenuItem(title: "Secret", action: #selector(Target.handle(_:)), keyEquivalent: "")
+        hidden.target = target
+        hidden.isHidden = true
+
+        let navItem = NSMenuItem(title: "Navigation", action: nil, keyEquivalent: "")
+        let navMenu = NSMenu(title: "Navigation")
+        navMenu.autoenablesItems = false
+        let invert = NSMenuItem(title: "Invert Mouse Scroll Zoom", action: #selector(Target.handle(_:)), keyEquivalent: "")
+        invert.target = target
+        navMenu.addItem(invert)
+        navItem.submenu = navMenu
+
+        viewMenu.addItem(clean)
+        viewMenu.addItem(NSMenuItem.separator())
+        viewMenu.addItem(denoise)
+        viewMenu.addItem(disabled)
+        viewMenu.addItem(hidden)
+        viewMenu.addItem(navItem)
+        viewRoot.submenu = viewMenu
+        bar.addItem(viewRoot)
+
+        let presetsRoot = NSMenuItem(title: "Presets", action: nil, keyEquivalent: "")
+        let presetsMenu = NSMenu(title: "Presets")
+        presetsMenu.autoenablesItems = false
+        let savePreset = NSMenuItem(title: "Save as Preset…", action: #selector(Target.handle(_:)), keyEquivalent: "")
+        savePreset.target = target
+        presetsMenu.addItem(savePreset)
+        presetsRoot.submenu = presetsMenu
+        bar.addItem(presetsRoot)
+        return bar
+    }
+
+    @Test func listsAndInvokesMenuItemsAndRefusesDisabledAndSubmenus() throws {
+        let target = Target()
+        let bar = Self.makeMenu(target: target)
+
+        let viewListing = try ControlMenuBar.list(in: bar, filter: "View")
+        #expect(viewListing.contains("View > Clean Canvas\tenabled"))
+        #expect(viewListing.contains("View > Denoise\tenabled\tchecked"))
+        #expect(viewListing.contains("View > Disabled Action\tdisabled"))
+        #expect(viewListing.contains("View > Navigation > Invert Mouse Scroll Zoom\tenabled"))
+        #expect(!viewListing.contains("Secret"), "hidden items stay out of menus")
+
+        // Case-insensitive match, submenu traversal, and ASCII `...` matching Unicode `…`.
+        #expect(try ControlMenuBar.invoke(path: "view > navigation > invert mouse scroll zoom", in: bar)
+                == "View > Navigation > Invert Mouse Scroll Zoom")
+        #expect(try ControlMenuBar.invoke(path: "Presets > Save as Preset...", in: bar)
+                == "Presets > Save as Preset…")
+        #expect(target.calls == ["Invert Mouse Scroll Zoom", "Save as Preset…"])
+
+        // Disabled items, submenus, and missing items are refused without firing anything.
+        #expect(throws: ControlError("'View > Disabled Action' is disabled")) {
+            try ControlMenuBar.invoke(path: "View > Disabled Action", in: bar)
+        }
+        #expect(throws: ControlError("'View > Navigation' is a submenu: choose one of 'Invert Mouse Scroll Zoom'")) {
+            try ControlMenuBar.invoke(path: "View > Navigation", in: bar)
+        }
+        #expect(throws: ControlError.self) {
+            try ControlMenuBar.invoke(path: "View > Missing", in: bar)
+        }
+        #expect(target.calls.count == 2)
+    }
+}
+
+/// Tests for Step 65c-2's alert, dialog, notice, and modal-safe control-channel dispatch.
+@Suite(.serialized, .tags(.model))
+@MainActor
+struct ControlAlertAndNoticeTests {
+    @Test func parsesMenuAlertAnswerAndNoticeCommands() {
+        #expect(ControlCommand.parse("menus") == .success(.menus(filter: nil)))
+        #expect(ControlCommand.parse("menus View > Camera Slots") == .success(.menus(filter: "View > Camera Slots")))
+        #expect(ControlCommand.parse("menu View > Clean Canvas") == .success(.menu(path: "View > Clean Canvas")))
+        #expect(ControlCommand.parse("alert") == .success(.alert))
+        #expect(ControlCommand.parse("answer Cancel") == .success(.answer(button: "Cancel", text: nil)))
+        #expect(ControlCommand.parse("answer Save = Pin 1") == .success(.answer(button: "Save", text: "Pin 1")))
+        #expect(ControlCommand.parse("notice") == .success(.notice(clear: false)))
+        #expect(ControlCommand.parse("notice clear") == .success(.notice(clear: true)))
+        #expect(ControlCommand.parse("window-id alert") == .success(.windowID(.alert)))
+
+        for bad in ["menu View", "menu", "answer", "answer Save =", "answer = Pin 1", "notice extra", "window-id other"] {
+            guard case .failure = ControlCommand.parse(bad) else {
+                Issue.record("'\(bad)' should be refused")
+                continue
+            }
+        }
+    }
+
+    /// Every `NSAlert` in Foldscape must go through `ControlAlert.run(_:)` so the control channel
+    /// can read and answer it instead of deadlocking. (`NSOpenPanel` / `NSSavePanel` still call
+    /// `panel.runModal()` directly.)
+    @Test func everyNSAlertRunsThroughControlAlert() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "Foldscape")
+        let enumerator = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
+        let runModalCall = try Regex(#"\.runModal\s*\("#)
+        let allowedPanelCall = try Regex(#"\bpanel\.runModal\s*\("#)
+        var checked = 0
+        for case let file as URL in enumerator where file.pathExtension == "swift" {
+            if file.lastPathComponent == "ControlAlert.swift" { continue }
+            checked += 1
+            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            for (index, line) in lines.enumerated() {
+                if line.trimmingCharacters(in: .whitespaces).hasPrefix("//") { continue }
+                if line.contains(runModalCall) {
+                    #expect(line.contains(allowedPanelCall),
+                            "\(file.lastPathComponent):\(index + 1) calls .runModal() directly; route NSAlerts through ControlAlert.run(_:)")
+                }
+            }
+        }
+        #expect(checked > 30, "scanned Foldscape source files")
+    }
+
+    @Test func noticeReadsShowingLastAndClear() async {
+        let state = AppState.forTests()
+        #expect(await state.respondToControl("notice") == "none")
+
+        state.showViewportNotice("Camera Slot 1 is empty", duration: .seconds(10))
+        #expect(await state.respondToControl("notice") == "showing: Camera Slot 1 is empty")
+
+        state.clearViewportNotice()
+        #expect(await state.respondToControl("notice") == "last: Camera Slot 1 is empty")
+
+        #expect(await state.respondToControl("notice clear") == "ok notice clear")
+        #expect(await state.respondToControl("notice") == "none")
+    }
+
+    @Test func dialogReadbackAndAnswerWorksForSheetDialogs() async {
+        let state = AppState.forTests()
+        #expect(await state.respondToControl("alert") == "none")
+        #expect(await state.respondToControl("answer Cancel") == "error: no alert or dialog is open")
+
+        var cancelled = 0
+        state.openDialog = ControlAlert.Dialog(
+            title: "Render Final Image",
+            lines: ["1920 × 1080 · 0.1 GB of memory"],
+            buttons: [
+                .init(title: "Cancel", isCancel: true) { cancelled += 1; state.openDialog = nil },
+                .init(title: "Render…", isDefault: true, isEnabled: false) {},
+            ]
+        )
+
+        let description = await state.respondToControl("alert")
+        #expect(description.contains("kind=dialog"))
+        #expect(description.contains("title: Render Final Image"))
+        #expect(description.contains("1920 × 1080"))
+        #expect(description.contains("Cancel (cancel) | Render… (default, disabled)"))
+
+        #expect(await state.respondToControl("answer Render...") == "error: 'Render…' is disabled")
+        #expect(await state.respondToControl("answer Cancel = extra") == "error: this dialog has no alert text field")
+        #expect(await state.respondToControl("answer Cancel") == "ok answer Cancel")
+        #expect(cancelled == 1)
+        #expect(await state.respondToControl("alert") == "none")
+    }
+
+    /// Proves that while a real `NSAlert` is blocked in `runModal()` (pausing `DispatchQueue.main`
+    /// and `@MainActor`), the control channel reads it back, refuses non-modal commands cleanly,
+    /// fills its text field, and clicks a button to end the modal loop without deadlocking.
+    @Test func modalAlertCanBeReadTextFilledAndAnsweredWithoutDeadlock() async {
+        let state = AppState.forTests()
+        state.tracksModalAlerts = true
+        let alert = NSAlert()
+        alert.messageText = "Save as Preset"
+        alert.informativeText = "The preset appears in the Presets menu."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
+        field.stringValue = "My Preset"
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+
+        #expect(ControlAlert.titlesMatch("Don't Save", "Don’t Save"))
+        #expect(ControlAlert.titlesMatch("Save as Preset...", "Save as Preset…"))
+
+        // Detached background task talks to `respondToControl` while the main thread sits inside
+        // `NSAlert.runModal()` — the exact path `ControlChannel`'s background socket queue takes.
+        let driver = Task.detached { () -> (alertReply: String, blockedReply: String, windowReply: String, answerReply: String) in
+            // Always close the modal if the test times out or fails, so `scripts/test.sh` can never hang.
+            defer {
+                ControlAlert.scheduleOnMainRunLoop {
+                    if ControlAlert.currentAlert != nil {
+                        NSApp.stopModal(withCode: .abort)
+                    }
+                }
+            }
+            // Wait up to 5 s until the alert is actually active in the modal loop.
+            for _ in 0..<250 {
+                let open = await state.respondToControl("alert")
+                if open.contains("title: Save as Preset") {
+                    let blocked = await state.respondToControl("state")
+                    let wid = await state.respondToControl("window-id alert")
+                    let answered = await state.respondToControl("answer Save = Pin 1")
+                    return (open, blocked, wid, answered)
+                }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            return ("timeout", "", "", "")
+        }
+
+        let response = ControlAlert.run(alert)
+        let result = await driver.value
+
+        #expect(response == .alertFirstButtonReturn)
+        #expect(field.stringValue == "Pin 1")
+        #expect(result.alertReply.contains("kind=alert"))
+        #expect(result.alertReply.contains("field: My Preset"))
+        #expect(result.alertReply.contains("Save (default) | Cancel (cancel)"))
+        #expect(result.blockedReply.hasPrefix("error: an alert is open (\"Save as Preset\")"))
+        #expect(Int(result.windowReply) != nil)
+        #expect(result.answerReply == "ok answer Save")
+    }
+}

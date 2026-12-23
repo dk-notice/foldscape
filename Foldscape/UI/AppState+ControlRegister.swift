@@ -9,16 +9,54 @@ extension AppState {
         return register.listing
     }
 
-    /// Presses a button, or flips a checkbox or switch.
-    func pressControl(named name: String) async throws -> String {
-        let entry = try await enabledControl(named: name)
-        switch entry.kind {
-        case .button(_, let press): press()
-        case .toggle(let isOn, let set): set(!isOn)
-        case .number, .colour, .choice:
-            throw ControlError("'\(entry.fullName)' is a \(entry.kind.word), not a button: use '\(entry.kind.word == "menu" ? "choose" : "set")'")
+    /// Presses a button, or flips a checkbox or switch. Uses modal-safe waiting so pressing a
+    /// button that opens an `NSAlert` or file panel replies immediately instead of deadlocking.
+    nonisolated func pressControlModalSafe(named name: String) async throws -> String {
+        await finishEditingAndSettleRegister()
+        let fullName = try await ControlAlert.performAndWaitForUI { () throws -> String in
+            guard let register = self.controlRegister else {
+                throw ControlError("no control register: launch with --control")
+            }
+            let entry = try register.find(name)
+            guard entry.isEnabled else {
+                throw ControlError("'\(entry.fullName)' is disabled")
+            }
+            switch entry.kind {
+            case .button(_, let press): press()
+            case .toggle(let isOn, let set): set(!isOn)
+            case .colour(_, _, let openEditor):
+                guard let openEditor else {
+                    throw ControlError("'\(entry.fullName)' is a color, not a button: use 'set'")
+                }
+                openEditor()
+            case .number, .choice:
+                throw ControlError("'\(entry.fullName)' is a \(entry.kind.word), not a button: use '\(entry.kind.word == "menu" ? "choose" : "set")'")
+            }
+            return entry.fullName
         }
-        return try await reply("press", after: entry)
+        return try await ControlAlert.performOnMainRunLoop {
+            let suffix = ControlAlert.postActionSuffix(in: self)
+            if !suffix.isEmpty {
+                return "ok press \(fullName)\(suffix)"
+            }
+            guard let now = try? self.controlRegister?.find(fullName) else {
+                return "ok press \(fullName) (no longer showing)"
+            }
+            let value = ControlRegister.valueText(now.kind)
+            return value == "-" ? "ok press \(now.fullName)" : "ok press \(now.fullName) = \(value)"
+        }
+    }
+
+    private func finishEditingAndSettleRegister() async {
+        await FileMenu.finishEditing()
+        if controlRegister != nil {
+            await Self.viewsUpdated()
+        }
+    }
+
+    /// Presses a button, or flips a checkbox or switch (direct `@MainActor` entry point).
+    func pressControl(named name: String) async throws -> String {
+        try await pressControlModalSafe(named: name)
     }
 
     func setControl(named name: String, to value: ControlCommand.ControlValue) async throws -> String {
@@ -29,7 +67,7 @@ extension AppState {
             set(wanted)
         case (.number(_, let set), .number(let number)):
             set(number)
-        case (.colour(_, let set), .colour(let colour)):
+        case (.colour(_, let set, _), .colour(let colour)):
             set(colour)
         case (.toggle, _):
             throw ControlError("'\(entry.fullName)' is a toggle: set it on or off")

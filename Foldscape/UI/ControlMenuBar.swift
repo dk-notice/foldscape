@@ -31,9 +31,14 @@ enum ControlMenuBar {
         return lines.isEmpty ? "(no menu items)" : lines.joined(separator: "\n")
     }
 
-    /// Invokes a menu-bar item by its `>`-separated title path (e.g. `"View > Clean Canvas"`),
-    /// refusing disabled items and submenu headers. Returns the canonical path invoked.
-    static func invoke(path: String, in mainMenu: NSMenu? = NSApp.mainMenu) throws -> String {
+    /// Validates and resolves a menu-bar item by its `>`-separated title path (e.g.
+    /// `"View > Clean Canvas"`), refusing disabled items and submenu headers. Returns the
+    /// canonical path and a closure that invokes the item, so callers can dispatch the action on
+    /// `DispatchQueue.main.async` and never block inside a synchronous modal action.
+    static func prepareInvocation(
+        path: String,
+        in mainMenu: NSMenu? = NSApp.mainMenu
+    ) throws -> (canonicalPath: String, perform: @MainActor () -> Void) {
         guard let mainMenu else {
             throw ControlError("menu bar is not available")
         }
@@ -41,7 +46,7 @@ enum ControlMenuBar {
         guard segments.count >= 2 else {
             throw ControlError("usage: menu <Menu > Item> (e.g. menu View > Clean Canvas)")
         }
-        let (parentMenu, prefix) = try resolveSubmenu(segments: Array(segments.dropLast()), in: mainMenu)
+        let (parentMenu, prefix) = try resolveSubmenu(segments: Array(segments.dropLast()), in: mainMenu, requireEnabled: true)
         let targetName = segments[segments.count - 1]
         let candidates = visibleItems(in: parentMenu)
         guard let item = ControlAlert.matchItem(named: targetName, in: candidates, title: \.title) else {
@@ -57,11 +62,22 @@ enum ControlMenuBar {
         guard item.isEnabled, item.action != nil else {
             throw ControlError("'\(canonical)' is disabled")
         }
-        let index = parentMenu.index(of: item)
-        guard index >= 0 else {
+        guard parentMenu.index(of: item) >= 0 else {
             throw ControlError("'\(canonical)' is no longer in its menu")
         }
-        parentMenu.performActionForItem(at: index)
+        return (canonical, {
+            let index = parentMenu.index(of: item)
+            if index >= 0 {
+                parentMenu.performActionForItem(at: index)
+            }
+        })
+    }
+
+    /// Invokes a menu-bar item immediately by its `>`-separated title path.
+    @discardableResult
+    static func invoke(path: String, in mainMenu: NSMenu? = NSApp.mainMenu) throws -> String {
+        let (canonical, perform) = try prepareInvocation(path: path, in: mainMenu)
+        perform()
         return canonical
     }
 
@@ -91,7 +107,11 @@ enum ControlMenuBar {
 
     /// Walks `segments` from `mainMenu`, refreshing each submenu, and returns the
     /// target submenu together with its canonical title path.
-    private static func resolveSubmenu(segments: [String], in mainMenu: NSMenu) throws -> (NSMenu, [String]) {
+    private static func resolveSubmenu(
+        segments: [String],
+        in mainMenu: NSMenu,
+        requireEnabled: Bool = false
+    ) throws -> (NSMenu, [String]) {
         let topLevel = mainMenu.items.filter { !$0.isHidden && !$0.isSeparatorItem && $0.submenu != nil }
         guard let first = ControlAlert.matchItem(named: segments[0], in: topLevel, title: menuTitle(of:)),
               var current = first.submenu else {
@@ -107,8 +127,12 @@ enum ControlMenuBar {
                 let available = candidates.map { "'\($0.title)'" }.joined(separator: ", ")
                 throw ControlError("no menu item '\(segment)' in '\(prefix.joined(separator: " > "))': it has \(available)")
             }
+            let nextPath = (prefix + [nextItem.title]).joined(separator: " > ")
             guard let sub = nextItem.submenu else {
-                throw ControlError("'\((prefix + [nextItem.title]).joined(separator: " > "))' is not a submenu")
+                throw ControlError("'\(nextPath)' is not a submenu")
+            }
+            if requireEnabled && !nextItem.isEnabled {
+                throw ControlError("'\(nextPath)' is disabled")
             }
             refresh(sub)
             prefix.append(nextItem.title)
@@ -127,7 +151,8 @@ enum ControlMenuBar {
                 refresh(submenu)
                 collect(from: submenu, prefix: path, includeServices: includeServices, into: &lines)
             } else {
-                var fields = [path.joined(separator: " > "), item.isEnabled ? "enabled" : "disabled"]
+                let usable = item.isEnabled && item.action != nil
+                var fields = [path.joined(separator: " > "), usable ? "enabled" : "disabled"]
                 if item.state == .on { fields.append("checked") }
                 lines.append(fields.joined(separator: "\t"))
             }

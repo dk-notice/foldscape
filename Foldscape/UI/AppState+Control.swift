@@ -86,8 +86,13 @@ extension AppState {
         switch command {
         case .menu(let path):
             await self.finishEditingIfNeeded()
-            let canonical = try await ControlAlert.performAndWaitForUI {
-                try ControlMenuBar.invoke(path: path)
+            let canonical = try await ControlAlert.performAndWaitForUI { () throws -> String in
+                let (canonicalPath, perform) = try ControlMenuBar.prepareInvocation(path: path)
+                // Invoke asynchronously before `performAndWaitForUI`'s marker so a menu item
+                // that opens a modal synchronously (e.g. Quit / Close with unsaved changes)
+                // never blocks this run-loop callback.
+                DispatchQueue.main.async { perform() }
+                return canonicalPath
             }
             let suffix = try await ControlAlert.performOnMainRunLoop {
                 ControlAlert.postActionSuffix(in: self)
@@ -116,7 +121,9 @@ extension AppState {
             guard let sheet = window.attachedSheet else { throw ControlError("no sheet is open") }
             return "\(sheet.windowNumber)"
         case .alert:
-            guard let number = ControlAlert.modalWindowNumber else { throw ControlError("no alert is open") }
+            guard tracksModalAlerts, let number = ControlAlert.modalWindowNumber else {
+                throw ControlError("no alert is open")
+            }
             return "\(number)"
         }
     }

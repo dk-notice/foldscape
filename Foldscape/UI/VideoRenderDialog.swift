@@ -113,7 +113,7 @@ struct VideoRenderDialog: View {
     }
 
     private func publishDialog() {
-        guard state.controlRegister != nil else { return }
+        guard state.controlRegister != nil, state.showsVideoRenderDialog else { return }
         let canRender = tooBigForMovie == nil
         state.openDialog = ControlAlert.Dialog(
             title: "Render Video",

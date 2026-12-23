@@ -30,7 +30,7 @@ enum ControlAlert {
     static var currentAlert: NSAlert? { alertStack.last }
 
     /// Runs `alert.runModal()` while tracking it for the control channel. Every `NSAlert` in
-    /// Foldscape goes through here (`ControlAlertSourceTests`).
+    /// Foldscape goes through here (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
     @discardableResult
     static func run(_ alert: NSAlert) -> NSApplication.ModalResponse {
         alertStack.append(alert)
@@ -230,24 +230,26 @@ enum ControlAlert {
         return ""
     }
 
-    /// Case-insensitive title match, falling back to `...` ↔ `…` normalization so shell callers
-    /// need not type a Unicode ellipsis.
+    /// Case-insensitive title match, falling back to `...` ↔ `…` and `’` ↔ `'` normalization so
+    /// shell callers need not type Unicode punctuation (e.g. `Don't Save`, `Save as Preset...`).
     nonisolated static func matchItem<Item>(named wanted: String, in items: [Item], title: (Item) -> String) -> Item? {
         let lower = wanted.lowercased()
         if let exact = items.first(where: { title($0).lowercased() == lower }) {
             return exact
         }
-        let normalized = normalizeEllipsis(lower)
-        return items.first { normalizeEllipsis(title($0).lowercased()) == normalized }
+        let normalized = normalizePunctuation(lower)
+        return items.first { normalizePunctuation(title($0).lowercased()) == normalized }
     }
 
     nonisolated static func titlesMatch(_ a: String, _ b: String) -> Bool {
         let la = a.lowercased(), lb = b.lowercased()
-        return la == lb || normalizeEllipsis(la) == normalizeEllipsis(lb)
+        return la == lb || normalizePunctuation(la) == normalizePunctuation(lb)
     }
 
-    private nonisolated static func normalizeEllipsis(_ text: String) -> String {
+    private nonisolated static func normalizePunctuation(_ text: String) -> String {
         text.replacingOccurrences(of: "...", with: "…")
+            .replacingOccurrences(of: "’", with: "'")
+            .replacingOccurrences(of: "‘", with: "'")
     }
 
     // MARK: Modal-safe main run loop dispatch

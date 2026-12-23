@@ -70,6 +70,8 @@ struct ControlRegisterTests {
         #expect(register.showing.map(\.fullName) == ["Fog/Reset"])
         register.removeSection("Fog")
         #expect(register.showing.isEmpty)
+        register.updateIfPresent(fog, Self.entry("Fog", "Reset"))
+        #expect(register.showing.isEmpty, "a closing view's rebuild cannot resurrect a removed section")
     }
 }
 

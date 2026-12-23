@@ -383,9 +383,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func finishAutomatedQuit() {
         isAutomatedQuit = true
-        if NSApp.modalWindow != nil {
-            NSApp.abortModal()
-        }
         state?.stopFinalRender()
         state?.stopVideoRender()
         state?.autosaveTask?.cancel()
@@ -393,7 +390,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         state?.cleanupEphemeralDefaults()
         controlChannel?.close()
         controlChannel = nil
-        NSApp.terminate(nil)
+        if let modal = NSApp.modalWindow {
+            // Schedule termination for after the modal loop unwinds, then stop the modal cleanly
+            // without `abortModal()` (which throws an ObjC exception across Swift frames).
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+            if let panel = modal as? NSSavePanel {
+                panel.cancel(nil)
+            } else {
+                NSApp.stopModal(withCode: .abort)
+            }
+        } else {
+            NSApp.terminate(nil)
+        }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

@@ -125,7 +125,8 @@ struct ControlAlertAndNoticeTests {
             .deletingLastPathComponent()
             .appending(path: "Foldscape")
         let enumerator = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
-        let runModalCall = try Regex(#"\b([A-Za-z_][A-Za-z0-9_]*)\.runModal\s*\("#)
+        let runModalCall = try Regex(#"\.runModal\s*\("#)
+        let allowedPanelCall = try Regex(#"\bpanel\.runModal\s*\("#)
         var checked = 0
         for case let file as URL in enumerator where file.pathExtension == "swift" {
             if file.lastPathComponent == "ControlAlert.swift" { continue }
@@ -133,10 +134,9 @@ struct ControlAlertAndNoticeTests {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
             for (index, line) in lines.enumerated() {
                 if line.trimmingCharacters(in: .whitespaces).hasPrefix("//") { continue }
-                for match in line.matches(of: runModalCall) {
-                    let receiver = String(match.output[1].substring ?? "")
-                    #expect(receiver == "panel",
-                            "\(file.lastPathComponent):\(index + 1) calls \(receiver).runModal() directly; route NSAlerts through ControlAlert.run(_:)")
+                if line.contains(runModalCall) {
+                    #expect(line.contains(allowedPanelCall),
+                            "\(file.lastPathComponent):\(index + 1) calls .runModal() directly; route NSAlerts through ControlAlert.run(_:)")
                 }
             }
         }
@@ -200,11 +200,22 @@ struct ControlAlertAndNoticeTests {
         alert.addButton(withTitle: "Save")
         alert.addButton(withTitle: "Cancel")
 
+        #expect(ControlAlert.titlesMatch("Don't Save", "Don’t Save"))
+        #expect(ControlAlert.titlesMatch("Save as Preset...", "Save as Preset…"))
+
         // Detached background task talks to `respondToControl` while the main thread sits inside
         // `NSAlert.runModal()` — the exact path `ControlChannel`'s background socket queue takes.
         let driver = Task.detached { () -> (alertReply: String, blockedReply: String, windowReply: String, answerReply: String) in
-            // Wait until the alert is actually active in the modal loop.
-            for _ in 0..<50 {
+            // Always close the modal if the test times out or fails, so `scripts/test.sh` can never hang.
+            defer {
+                ControlAlert.scheduleOnMainRunLoop {
+                    if ControlAlert.currentAlert != nil {
+                        NSApp.stopModal(withCode: .abort)
+                    }
+                }
+            }
+            // Wait up to 5 s until the alert is actually active in the modal loop.
+            for _ in 0..<250 {
                 let open = await state.respondToControl("alert")
                 if open.contains("title: Save as Preset") {
                     let blocked = await state.respondToControl("state")

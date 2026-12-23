@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (Step 65c-1 and a whole-project simplify done; next: Batch D Step 65c-2)
+Updated: 2026-12-22 (Step 65c-2 done; next: Batch D Step 65d)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -29,19 +29,20 @@ Keeping it short without losing anything:
 **Batch D — 3D Color, Materials, Studio Lighting & Optics** is in progress (`docs/plan.md`; Batch C Steps
 61a–62 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
 
-- **Step 63 (3D-native palettes & gradient tools):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
-- **Step 64a (Expanded 3D coloring drivers & clamped gradient range):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
-- **Step 64b (True Geode Cutout & decoupled material drivers):** done (`docs/features/surface.md`; hand-check queued in `docs/hand-checks.md`).
-- **Step 65a (Decoupled background & Emissive Multiplier):** done (`docs/features/sky-and-fog.md`; hand-check queued in `docs/hand-checks.md`; external HDRI dropped from Step 65 and parked in `docs/ideas.md`, owner 2026-12-22).
+- **Step 63 (3D-native palettes & gradient tools):** done (`docs/features/surface.md`; Finder photo drop & swatch right-click still queued in `docs/hand-checks.md`).
+- **Step 64a (Expanded 3D coloring drivers & clamped gradient range):** done (`docs/features/surface.md`; verified live via `--control`).
+- **Step 64b (True Geode Cutout & decoupled material drivers):** done (`docs/features/surface.md`; verified live via `--control`).
+- **Step 65a (Decoupled background & Emissive Multiplier):** done (`docs/features/sky-and-fog.md`; verified live via `--control`; external HDRI dropped from Step 65 and parked in `docs/ideas.md`, owner 2026-12-22).
 - **Step 65a-2 (Control channel `probe-center` and `patch`):** done (`docs/features/control-channel.md`).
-- **Step 65b (Free-standing local lights):** done (`docs/features/lights.md`; hand-check queued in `docs/hand-checks.md`; local softboxes and procedural studio dome deferred, owner 2026-12-22).
+- **Step 65b (Free-standing local lights):** done (`docs/features/lights.md`; `LightBall` / pointer drags still queued in `docs/hand-checks.md`; local softboxes and procedural studio dome deferred, owner 2026-12-22).
 - **Step 65c-1 (Control channel lists and works the inspector's controls):** done (`docs/features/control-channel.md`).
+- **Step 65c-2 (Control channel reaches menus, alerts, dialogs, notices, and inspector popovers):** done (`docs/features/control-channel.md`; cleared all control-reachable queued items in `docs/hand-checks.md`).
 - **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
 - **Whole-project simplify (2026-12-22):** done, behavior unchanged; record in `docs/finished.md`
   ("Batch-end checks"), candidates not applied in `docs/tweaks.md`, faults noticed in `docs/bugs.md`.
-- **Next:** **Batch D Step 65c-2** (Control channel reaches the menus, alerts and notices, then the queued hand-checks), then **65d** (exact-size render command), both ahead of Step 66, in `docs/plan.md`.
+- **Next:** **Batch D Step 65d** (Control channel renders at an exact size), then **Step 66**, in `docs/plan.md`.
 - **Legacy feature pruning** and **Preset & baseline refresh** (both 2026-12-22): done; what was removed, retired and re-approved is in `docs/finished.md` (rows "Pruning" and "Presets", after 65c-1).
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
@@ -116,11 +117,12 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   - Sections live in `Inspector+…` files: `InspectorHelpTests` and `InspectorMarkTests` read
     `Inspector+…`, `InspectorCheckboxTests` reads `Inspector*`. Which tab a
     new control goes on: the Decisions.
-  - Every button, picker, menu and stepper in an `Inspector*.swift` file or `SectionKeys.swift` is
-    one of `ControlRegister.swift`'s registering types, so the control channel can work it
-    (`InspectorControlTests`); rows that repeat in one section (a fold plane's, a material
-    driver's) set `controlSection` so each has a name of its own
-    (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn`).
+  - Every button, picker, menu and stepper in an `Inspector*.swift` file, `SectionKeys.swift`, or
+    `GradientPopovers.swift` is one of `ControlRegister.swift`'s registering types, so the control
+    channel can work it (`InspectorControlTests`); rows that repeat in one section (a fold plane's,
+    a material driver's) set `controlSection` so each has a name of its own
+    (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn`). Every `NSAlert` runs through
+    `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
   - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
     and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
@@ -192,7 +194,7 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   Click the surface to light that spot stays parked (`docs/ideas.md`).
 - **The control channel should be as capable as agents need** to check their own work, instead
   of handing checks to the owner (owner, 2026-12-22): a gap an agent meets there is worth
-  proposing as a step or an idea (`docs/features/control-channel.md`; Steps 65c-2 and 65d).
+  proposing as a step or an idea (`docs/features/control-channel.md`; Step 65d).
 - A 2D Fractint-style app is a separate project for later.
 
 ## Known limits

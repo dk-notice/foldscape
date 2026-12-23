@@ -93,7 +93,7 @@ struct FinalRenderDialog: View {
     }
 
     private func publishDialog() {
-        guard state.controlRegister != nil else { return }
+        guard state.controlRegister != nil, state.showsFinalRenderDialog else { return }
         state.openDialog = ControlAlert.Dialog(
             title: "Render Final Image",
             lines: dialogSummary,

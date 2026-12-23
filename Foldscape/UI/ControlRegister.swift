@@ -64,6 +64,15 @@ import SwiftUI
         entries[id] = entry
     }
 
+    /// Refreshes an entry only if it is still registered, so a closing popover whose section was
+    /// already cleared by `removeSection` cannot resurrect stale entries if its body rebuilds
+    /// before `.onDisappear` finishes.
+    func updateIfPresent(_ id: UUID, _ entry: Entry) {
+        if entries[id] != nil {
+            entries[id] = entry
+        }
+    }
+
     func place(_ id: UUID, _ place: Place) {
         places[id] = place
     }
@@ -187,10 +196,10 @@ private struct RegisteredControl: ViewModifier {
         if let register {
             let entry = ControlRegister.Entry(section: section, name: name, kind: kind, isEnabled: isEnabled)
             // The closures hold what the row showed when it was built (a light's index, a
-            // checkbox's state), so each rebuild replaces the entry. Only while on screen:
-            // SwiftUI may build a view it never shows, or once more as it goes, and that
-            // entry would never leave. The register isn't observed, so this redraws nothing.
-            let _ = screen.isOn ? register.update(id, entry) : ()
+            // checkbox's state), so each rebuild replaces the entry if it is still registered.
+            // `updateIfPresent` ensures a closing popover cleared by `removeSection` cannot
+            // resurrect entries while fading out. The register isn't observed, so this redraws nothing.
+            let _ = screen.isOn ? register.updateIfPresent(id, entry) : ()
             content
                 .onAppear {
                     screen.isOn = true

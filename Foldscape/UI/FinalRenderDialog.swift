@@ -77,6 +77,36 @@ struct FinalRenderDialog: View {
             secondsPerPixelSample = cost
             trialFailed = cost == nil
         }
+        .onAppear { publishDialog() }
+        .onChange(of: dialogSummary) { publishDialog() }
+        .onDisappear { state.openDialog = nil }
+    }
+
+    private var dialogSummary: [String] {
+        var lines: [String] = []
+        if state.finalRenderSettings.isDraft {
+            lines.append("Draft: a little grainy. The window looks cleaner below 128 samples because it's denoised; the file isn't.")
+        }
+        lines.append(formatNote)
+        lines.append(estimate)
+        return lines
+    }
+
+    private func publishDialog() {
+        guard state.controlRegister != nil else { return }
+        state.openDialog = ControlAlert.Dialog(
+            title: "Render Final Image",
+            lines: dialogSummary,
+            buttons: [
+                .init(title: "Cancel", isCancel: true) { dismiss() },
+                .init(title: "Render…", isDefault: true) {
+                    FileMenu.afterEditing {
+                        dismiss()
+                        chooseFileAndRender()
+                    }
+                },
+            ]
+        )
     }
 
     private var aspect: Double {

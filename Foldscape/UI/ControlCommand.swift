@@ -11,7 +11,7 @@ nonisolated struct ControlError: Error, Equatable, CustomStringConvertible, Send
 /// Every mutating command drives `AppState` through the same actions as the UI.
 nonisolated enum ControlCommand: Equatable, Sendable {
     enum WindowTarget: String, Equatable, Sendable {
-        case main, sheet
+        case main, sheet, alert
     }
 
     // Inspection & capture
@@ -85,6 +85,13 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case setControl(name: String, value: ControlValue)
     case choose(name: String, item: String)
 
+    // Menu bar, alerts/dialogs, and on-screen notices (step 65c-2)
+    case menus(filter: String?)
+    case menu(path: String)
+    case alert
+    case answer(button: String, text: String?)
+    case notice(clear: Bool)
+
     /// What `set` gives a control: on or off for a checkbox or switch, one number for a slider
     /// row, three (red, green, blue in linear light) for a color.
     enum ControlValue: Equatable, Sendable {
@@ -103,7 +110,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     commands:
       help
       state
-      window-id [main|sheet]
+      window-id [main|sheet|alert]
       window-size [<width> <height>]
       wait-samples [<n> [<timeout-s>]]
       capture <path>
@@ -163,6 +170,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       press <control>
       set <control> = on|off | <number> | <red> <green> <blue>
       choose <control> = <item>
+      menus [<Menu [> Submenu]>]
+      menu <Menu > Item>
+      alert
+      answer <button> [= <text>]
+      notice [clear]
     a <control> is a name from 'controls': "Scale", or "Fog/Reset" where several share one
     """
 
@@ -171,7 +183,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         "help": .help, "state": .state, "quit": .quit,
         "presets": .presets, "reset-camera": .resetCamera, "frame": .frame,
         "get-out": .getOut, "probe-center": .probeCenter, "pin": .pin,
-        "undo": .undo, "redo": .redo, "controls": .controls,
+        "undo": .undo, "redo": .redo, "controls": .controls, "alert": .alert,
         "shuffle-b": .shuffleB, "close-loop": .closeLoop, "stretch-keys": .stretchKeys,
         "smooth-tangents": .smoothTangents, "init-keys": .initKeys,
     ]
@@ -212,7 +224,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case "window-id":
             if words.isEmpty { return .success(.windowID(.main)) }
             guard words.count == 1, let target = WindowTarget(rawValue: words[0]) else {
-                return .failure(ControlError("usage: window-id [main|sheet]"))
+                return .failure(ControlError("usage: window-id [main|sheet|alert]"))
             }
             return .success(.windowID(target))
 
@@ -373,6 +385,38 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             }
             return .success(.choose(name: name, item: item))
 
+        case "menus":
+            if remainder.isEmpty { return .success(.menus(filter: nil)) }
+            guard let filter = parseTrailingArgument(remainder) else {
+                return .failure(ControlError("usage: menus [<Menu [> Submenu]>]"))
+            }
+            return .success(.menus(filter: filter))
+
+        case "menu":
+            guard let path = parseTrailingArgument(remainder), path.contains(">") else {
+                return .failure(ControlError("usage: menu <Menu > Item>"))
+            }
+            return .success(.menu(path: path))
+
+        case "answer":
+            if remainder.contains("=") {
+                guard let (button, text) = splitAtEquals(remainder) else {
+                    return .failure(ControlError("usage: answer <button> [= <text>]"))
+                }
+                return .success(.answer(button: button, text: text))
+            }
+            guard let button = parseTrailingArgument(remainder) else {
+                return .failure(ControlError("usage: answer <button> [= <text>]"))
+            }
+            return .success(.answer(button: button, text: nil))
+
+        case "notice":
+            if words.isEmpty { return .success(.notice(clear: false)) }
+            guard words.count == 1, words[0] == "clear" else {
+                return .failure(ControlError("usage: notice [clear]"))
+            }
+            return .success(.notice(clear: true))
+
         case "tab":
             guard words.count == 1, let tab = InspectorTab(rawValue: words[0]) else {
                 return .failure(ControlError("usage: tab shape|surface|light|camera"))
@@ -489,7 +533,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut,
              .probeCenter, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerB, .shuffleB,
              .addKey, .duplicateKey, .closeLoop, .stretchKeys, .quickLoop, .time,
-             .smoothTangents, .initKeys, .historyJump, .controls, .press, .setControl, .choose:
+             .smoothTangents, .initKeys, .historyJump, .controls, .press, .setControl, .choose,
+             .menus, .menu:
             true
         default:
             false

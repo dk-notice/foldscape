@@ -45,7 +45,7 @@ struct PresetsMenu: Commands {
         alert.addButton(withTitle: "Save")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard ControlAlert.run(alert) == .alertFirstButtonReturn else { return }
         let clamped = scene.clamped()
         do {
             try state.presetLibrary.saveUserPreset(clamped, named: field.stringValue)
@@ -58,7 +58,7 @@ struct PresetsMenu: Commands {
             confirm.addButton(withTitle: "Cancel")
             confirm.addButton(withTitle: "Replace")
             confirm.buttons[1].hasDestructiveAction = true
-            guard confirm.runModal() == .alertSecondButtonReturn else { return }
+            guard ControlAlert.run(confirm) == .alertSecondButtonReturn else { return }
             do {
                 try state.presetLibrary.saveUserPreset(clamped, named: field.stringValue, replace: true)
                 state.reloadUserPresets()
@@ -83,7 +83,7 @@ struct PresetsMenu: Commands {
         alert.addButton(withTitle: "Rename")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard ControlAlert.run(alert) == .alertFirstButtonReturn else { return }
         do {
             try state.renameUserPreset(named: currentName, to: field.stringValue)
         } catch {
@@ -100,7 +100,7 @@ struct PresetsMenu: Commands {
         alert.addButton(withTitle: "Move to Trash")
         alert.addButton(withTitle: "Cancel")
         alert.buttons[0].hasDestructiveAction = true
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard ControlAlert.run(alert) == .alertFirstButtonReturn else { return }
         do {
             try state.deleteUserPreset(named: name)
         } catch {

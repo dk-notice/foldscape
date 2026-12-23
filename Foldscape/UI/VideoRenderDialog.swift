@@ -99,6 +99,36 @@ struct VideoRenderDialog: View {
             secondsPerPixelSample = cost
             trialFailed = cost == nil
         }
+        .onAppear { publishDialog() }
+        .onChange(of: dialogSummary) { publishDialog() }
+        .onDisappear { state.openDialog = nil }
+    }
+
+    private var dialogSummary: [String] {
+        var lines = [note, estimate]
+        if let maxSide = tooBigForMovie {
+            lines.append("\(state.videoRenderSettings.format.name)s can be at most \(maxSide) pixels a side: choose a smaller size or another format.")
+        }
+        return lines
+    }
+
+    private func publishDialog() {
+        guard state.controlRegister != nil else { return }
+        let canRender = tooBigForMovie == nil
+        state.openDialog = ControlAlert.Dialog(
+            title: "Render Video",
+            lines: dialogSummary,
+            buttons: [
+                .init(title: "Cancel", isCancel: true) { dismiss() },
+                .init(title: "Render…", isDefault: true, isEnabled: canRender) {
+                    FileMenu.afterEditing {
+                        guard tooBigForMovie == nil else { return }
+                        dismiss()
+                        if state.videoRenderSettings.format.isMovie { chooseMovieAndRender() } else { chooseFolderAndRender() }
+                    }
+                },
+            ]
+        )
     }
 
     /// What the trial render depends on: which frames it times, and the picture's shape.
@@ -249,7 +279,7 @@ struct VideoRenderDialog: View {
             alert.informativeText = "The folder was last rendered from this timeline with these settings. Render All Again deletes these frames first."
             alert.addButton(withTitle: "Cancel")
             alert.addButton(withTitle: "Render All Again")
-            return alert.runModal() == .alertSecondButtonReturn ? false : nil
+            return ControlAlert.run(alert) == .alertSecondButtonReturn ? false : nil
         }
         if done == total {
             alert.messageText = "All \(total) frames are already rendered"
@@ -262,7 +292,7 @@ struct VideoRenderDialog: View {
         }
         alert.addButton(withTitle: "Render All Again")
         alert.addButton(withTitle: "Cancel")
-        switch alert.runModal() {
+        switch ControlAlert.run(alert) {
         case .alertFirstButtonReturn: return true
         case .alertSecondButtonReturn: return false
         default: return nil
@@ -276,7 +306,7 @@ struct VideoRenderDialog: View {
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Replace")
         alert.buttons[1].hasDestructiveAction = true
-        return alert.runModal() == .alertSecondButtonReturn
+        return ControlAlert.run(alert) == .alertSecondButtonReturn
     }
 
     private func confirmLowDiskSpace(needed: Int64, free: Int64) -> Bool {
@@ -285,6 +315,6 @@ struct VideoRenderDialog: View {
         alert.informativeText = "The frames could take up to \(RenderText.gigabytes(needed)); \(RenderText.gigabytes(free)) is free. Usually they take less."
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Render Anyway")
-        return alert.runModal() == .alertSecondButtonReturn
+        return ControlAlert.run(alert) == .alertSecondButtonReturn
     }
 }

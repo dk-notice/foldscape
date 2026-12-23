@@ -92,6 +92,6 @@ struct FileMenu: Commands {
         let alert = NSAlert()
         alert.messageText = message
         alert.informativeText = error.localizedDescription
-        alert.runModal()
+        ControlAlert.run(alert)
     }
 }

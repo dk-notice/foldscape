@@ -72,7 +72,7 @@ extension AppState {
         alert.addButton(withTitle: "Restore")          // the default: Return restores
         alert.addButton(withTitle: "Don’t Restore")
         alert.buttons[1].hasDestructiveAction = true
-        if alert.runModal() == .alertFirstButtonReturn {
+        if ControlAlert.run(alert) == .alertFirstButtonReturn {
             restore(backup)
         } else {
             autosave.remove()
@@ -91,7 +91,7 @@ extension AppState {
         }
         alert.addButton(withTitle: "OK")
         if url != nil { alert.addButton(withTitle: "Show in Finder") }
-        if alert.runModal() == .alertSecondButtonReturn, let url {
+        if ControlAlert.run(alert) == .alertSecondButtonReturn, let url {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         }
     }

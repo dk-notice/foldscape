@@ -368,6 +368,12 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("wait-samples 32 15").get() == .waitSamples(count: 32, timeoutSeconds: 15))
         #expect(try ControlCommand.parse("capture /tmp/my shot.png").get() == .capture(path: "/tmp/my shot.png"))
         #expect(try ControlCommand.parse("capture \"/tmp/quoted shot.png\"").get() == .capture(path: "/tmp/quoted shot.png"))
+        #expect(try ControlCommand.parse("render /tmp/House of Windows.png 1680 2100 512").get()
+                == .render(path: "/tmp/House of Windows.png", width: 1680, height: 2100, samples: 512, adaptive: true))
+        #expect(try ControlCommand.parse("render \"/tmp/House of Windows.png\" 16 16384 1 adaptive").get()
+                == .render(path: "/tmp/House of Windows.png", width: 16, height: 16384, samples: 1, adaptive: true))
+        #expect(try ControlCommand.parse("render /tmp/My 2026 Shot.png 640 800 2048 uniform").get()
+                == .render(path: "/tmp/My 2026 Shot.png", width: 640, height: 800, samples: 2048, adaptive: false))
         #expect(try ControlCommand.parse("quit").get() == .quit)
         #expect(try ControlCommand.parse("presets").get() == .presets)
         #expect(try ControlCommand.parse("preset Gossamer Cage").get() == .preset(name: "Gossamer Cage"))
@@ -444,6 +450,16 @@ struct ControlCommandTests {
         "wait-samples 0",
         "wait-samples 32 0",
         "capture",
+        "render",
+        "render /tmp/out.png 640 800",
+        "render /tmp/out.png 15 800 32",
+        "render /tmp/out.png 640 16385 32",
+        "render /tmp/out.png 640 800 0",
+        "render /tmp/out.png 640 800 2049",
+        "render /tmp/out.png 640 800 32 fast",
+        "render /tmp/out.png 640 800 32 adaptive uniform",
+        "render 640 800 32",
+        "render \"\" 640 800 32",
         "preset",
         "camera 10 20",
         "camera 0 95 5",
@@ -1082,6 +1098,155 @@ struct ControlDispatchTests {
         #expect(reply.hasPrefix("ok "))
         #expect(FileMenu.isTyping == false)
         #expect(state.snapshots.count == 1)
+    }
+
+    @Test(.tags(.model)) func renderRejectsInvalidPathsAndBusyStateWithoutStarting() async throws {
+        let dir = try makeControlTempDir(prefix: "fc-render-guard-")
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let state = AppState.forTests()
+        var started = false
+        state.makeFinalRender = { _, _, _, _, _ in
+            started = true
+            fatalError("makeFinalRender must not be called when validation fails")
+        }
+
+        let jpgURL = dir.appendingPathComponent("shot.jpg")
+        let jpgReply = await state.respondToControl("render \(jpgURL.path) 64 48 16")
+        #expect(jpgReply == "error: render path must end with .png")
+
+        let dirPNG = dir.appendingPathComponent("folder.png", isDirectory: true)
+        try FileManager.default.createDirectory(at: dirPNG, withIntermediateDirectories: true)
+        let dirReply = await state.respondToControl("render \(dirPNG.path) 64 48 16")
+        #expect(dirReply.hasPrefix("error: render path is a directory"))
+
+        let trailingSlash = dir.appendingPathComponent("trailing.png").path + "/"
+        let slashReply = await state.respondToControl("render \(trailingSlash) 64 48 16")
+        #expect(slashReply.hasPrefix("error: render path is a directory"))
+
+        let missingParent = dir.appendingPathComponent("missing/shot.png")
+        let missingReply = await state.respondToControl("render \(missingParent.path) 64 48 16")
+        #expect(missingReply.hasPrefix("error: destination folder does not exist"))
+
+        let validURL = dir.appendingPathComponent("valid.png")
+        state.isSavingFinalRender = true
+        let busyReply = await state.respondToControl("render \(validURL.path) 64 48 16")
+        #expect(busyReply == "error: another render is already running")
+        state.isSavingFinalRender = false
+
+        state.makeFinalRender = nil
+        let notReadyReply = await state.respondToControl("render \(validURL.path) 64 48 16")
+        #expect(notReadyReply == "error: renderer is not ready")
+
+        #expect(started == false)
+        #expect(state.finalRenderOutcome == nil)
+        #expect(state.unsavedFinalRender == nil)
+    }
+
+    /// Exact-size control render freezes `shownScene` (mixer on, Solo ignored), matches a direct
+    /// `FinalRender` bit-for-bit in both adaptive and uniform modes, reopens cleanly, and reports
+    /// busy, cancelled, unsaved-render, and failed-save states without dialogs or leftover banners.
+    @Test(.tags(.gpu)) func renderMatchesManualFinalRenderReopensAndHandlesBusyCancelAndSaveFailure() async throws {
+        let dir = try makeControlTempDir(prefix: "fc-render-gpu-")
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let renderer = ReferenceImageTests.renderer
+        let state = AppState.forTests()
+        state.makeFinalRender = { scene, size, samples, randomOffset, adaptive in
+            FinalRender(renderer: renderer, scene: scene, width: size.x, height: size.y,
+                        samples: samples, randomOffset: randomOffset, adaptiveSampling: adaptive)
+        }
+
+        // Mix toward an altered B scene and hold Solo so we prove `render` freezes `shownScene`
+        // (ignoring Solo, matching `Render Final Image`).
+        var sceneB = SceneModel()
+        sceneB.fractal.scale = 2.35
+        sceneB.post.exposure = 0.35
+        state.fillMixerB(named: "Alt", from: sceneB, actionName: "Load B")
+        var mixed = state.mixer
+        mixed.amount = 0.4
+        state.setMixer(mixed, actionName: "Mix")
+        state.solosLight = true
+        let expectedScene = state.shownScene
+        #expect(expectedScene != state.liveScene)
+
+        // 1. Portrait adaptive render (default mode) matches a direct adaptive FinalRender bit-for-bit.
+        let adaptiveURL = dir.appendingPathComponent("House of Windows.png")
+        let adaptiveReply = await state.respondToControl("render \(adaptiveURL.path) 72 90 32")
+        #expect(adaptiveReply == "ok 72x90 samples=32 \(adaptiveURL.path)")
+        #expect(state.isRendering == false)
+        #expect(state.finalRenderOutcome == nil)
+        #expect(state.unsavedFinalRender == nil)
+
+        let manualAdaptiveURL = dir.appendingPathComponent("manual-adaptive.png")
+        let manualAdaptive = FinalRender(renderer: renderer, scene: expectedScene, width: 72, height: 90,
+                                         samples: 32, adaptiveSampling: true)
+        try await manualAdaptive.run()
+        try await manualAdaptive.save(as: .png, to: manualAdaptiveURL)
+        let renderedAdaptive = try #require(PixelImage(contentsOf: adaptiveURL))
+        let directAdaptive = try #require(PixelImage(contentsOf: manualAdaptiveURL))
+        #expect(renderedAdaptive.width == 72 && renderedAdaptive.height == 90)
+        #expect(renderedAdaptive.bytes == directAdaptive.bytes)
+
+        // Reopen the rendered PNG in a fresh AppState and confirm the embedded scene matches.
+        let reopened = AppState.forTests()
+        #expect(await reopened.respondToControl("open \(adaptiveURL.path)") == "ok \(adaptiveURL.path)")
+        #expect(reopened.scene == expectedScene)
+
+        // 2. Explicit uniform mode + uppercase .PNG matches a direct uniform FinalRender bit-for-bit.
+        let uniformURL = dir.appendingPathComponent("UNIFORM.PNG")
+        let uniformReply = await state.respondToControl("render \(uniformURL.path) 64 80 4 uniform")
+        #expect(uniformReply == "ok 64x80 samples=4 \(uniformURL.path)")
+
+        let manualUniformURL = dir.appendingPathComponent("manual-uniform.png")
+        let manualUniform = FinalRender(renderer: renderer, scene: expectedScene, width: 64, height: 80,
+                                        samples: 4, adaptiveSampling: false)
+        try await manualUniform.run()
+        try await manualUniform.save(as: .png, to: manualUniformURL)
+        #expect(try #require(PixelImage(contentsOf: uniformURL)).bytes
+                == (try #require(PixelImage(contentsOf: manualUniformURL))).bytes)
+
+        // 3. Busy refusal while a render is paused in flight, followed by clean cancellation.
+        let cancelledURL = dir.appendingPathComponent("cancelled.png")
+        state.renderProgress.report(samples: 1, target: 32, isPreview: true,
+                                    pixelSize: SIMD2(64, 64), previewScale: 2)
+        let inFlight = Task {
+            await state.respondToControl("render \(cancelledURL.path) 64 64 16")
+        }
+        while state.finalRender?.isPaused != true {
+            await Task.yield()
+        }
+        let concurrentReply = await state.respondToControl("render \(dir.appendingPathComponent("second.png").path) 64 64 4")
+        #expect(concurrentReply == "error: another render is already running")
+
+        state.cancelFinalRender()
+        let cancelReply = await inFlight.value
+        #expect(cancelReply == "error: render was cancelled")
+        #expect(FileManager.default.fileExists(atPath: cancelledURL.path) == false)
+        #expect(state.isRendering == false)
+        #expect(state.finalRenderOutcome == nil)
+        #expect(state.unsavedFinalRender == nil)
+
+        // 4. An unsaved interactive final render blocks control renders without dropping it.
+        let kept = FinalRender(renderer: renderer, scene: expectedScene, width: 32, height: 32, samples: 1)
+        state.unsavedFinalRender = kept
+        let keptReply = await state.respondToControl("render \(dir.appendingPathComponent("blocked.png").path) 32 32 1")
+        #expect(keptReply == "error: an unsaved final render is waiting in the strip")
+        #expect(state.unsavedFinalRender === kept)
+        state.unsavedFinalRender = nil
+
+        // 5. Failed save (read-only folder) returns an error without keeping unsavedFinalRender.
+        let readOnlyDir = dir.appendingPathComponent("ro", isDirectory: true)
+        try FileManager.default.createDirectory(at: readOnlyDir, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: readOnlyDir.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: readOnlyDir.path) }
+        state.renderProgress.report(samples: 1, target: 32, isPreview: false,
+                                    pixelSize: SIMD2(64, 64), previewScale: 1)
+        let failSaveReply = await state.respondToControl("render \(readOnlyDir.appendingPathComponent("fail.png").path) 32 32 1")
+        #expect(failSaveReply.hasPrefix("error:"))
+        #expect(state.isRendering == false)
+        #expect(state.unsavedFinalRender == nil)
+        #expect(state.finalRenderOutcome == nil)
     }
 }
 

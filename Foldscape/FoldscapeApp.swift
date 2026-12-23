@@ -383,6 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func finishAutomatedQuit() {
         isAutomatedQuit = true
+        state?.cancelFinalRender()
         state?.stopFinalRender()
         state?.stopVideoRender()
         state?.autosaveTask?.cancel()

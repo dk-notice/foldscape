@@ -21,6 +21,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case windowSize(width: Int?, height: Int?)
     case waitSamples(count: Int?, timeoutSeconds: Double)
     case capture(path: String)
+    case render(path: String, width: Int, height: Int, samples: Int, adaptive: Bool)
     case quit
 
     // Navigation & studio
@@ -114,6 +115,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       window-size [<width> <height>]
       wait-samples [<n> [<timeout-s>]]
       capture <path>
+      render <path.png> <width> <height> <samples> [adaptive|uniform]
       quit
       presets
       preset <name>
@@ -257,6 +259,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: capture <path>"))
             }
             return .success(.capture(path: path))
+
+        case "render":
+            return parseRender(remainder)
 
         case "preset":
             guard let name = parseTrailingArgument(remainder) else {
@@ -530,7 +535,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     /// (`FileMenu.finishEditing()`), matching menu buttons and shortcuts.
     var finishesTextEditing: Bool {
         switch self {
-        case .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut,
+        case .render, .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut,
              .probeCenter, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerB, .shuffleB,
              .addKey, .duplicateKey, .closeLoop, .stretchKeys, .quickLoop, .time,
              .smoothTangents, .initKeys, .historyJump, .controls, .press, .setControl, .choose,
@@ -550,6 +555,60 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         let verb = String(text[..<space])
         let rest = String(text[space...]).trimmingCharacters(in: .whitespacesAndNewlines)
         return (verb, rest)
+    }
+
+    private static func splitTrailingWord(_ text: String) -> (head: String, word: String)? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        guard let space = trimmed.lastIndex(where: \.isWhitespace) else {
+            return ("", trimmed)
+        }
+        let head = String(trimmed[..<space]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let word = String(trimmed[trimmed.index(after: space)...])
+        return (head, word)
+    }
+
+    /// Parses `<path.png> <width> <height> <samples> [adaptive|uniform]` by peeling the trailing
+    /// arguments from the right so file paths containing spaces need no quoting.
+    private static func parseRender(_ remainder: String) -> Result<ControlCommand, ControlError> {
+        let side = FinalRenderSettings.sideRange
+        let samplesLimit = FinalRenderSettings.sampleRange
+        let usage = ControlError(
+            "usage: render <path.png> <width \(side.lowerBound)..\(side.upperBound)> "
+                + "<height \(side.lowerBound)..\(side.upperBound)> "
+                + "<samples \(samplesLimit.lowerBound)..\(samplesLimit.upperBound)> [adaptive|uniform]"
+        )
+        var rest = remainder
+        var adaptive = true
+        if let trailing = splitTrailingWord(rest) {
+            if trailing.word == "adaptive" {
+                adaptive = true
+                rest = trailing.head
+            } else if trailing.word == "uniform" {
+                adaptive = false
+                rest = trailing.head
+            }
+        }
+        guard let (afterSamples, samplesWord) = splitTrailingWord(rest),
+              let (afterHeight, heightWord) = splitTrailingWord(afterSamples),
+              let (pathHead, widthWord) = splitTrailingWord(afterHeight),
+              let path = parseTrailingArgument(pathHead),
+              let width = Int(widthWord),
+              let height = Int(heightWord),
+              let samples = Int(samplesWord) else {
+            return .failure(usage)
+        }
+        guard side.contains(width), side.contains(height) else {
+            return .failure(ControlError(
+                "render width and height must be \(side.lowerBound) to \(side.upperBound) pixels"
+            ))
+        }
+        guard samplesLimit.contains(samples) else {
+            return .failure(ControlError(
+                "render samples must be \(samplesLimit.lowerBound) to \(samplesLimit.upperBound)"
+            ))
+        }
+        return .success(.render(path: path, width: width, height: height, samples: samples, adaptive: adaptive))
     }
 
     /// Trims whitespace and optional matching surrounding single or double quotes.

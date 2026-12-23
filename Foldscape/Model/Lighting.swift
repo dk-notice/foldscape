@@ -67,7 +67,7 @@ nonisolated struct Lighting: Codable, Equatable {
     static let sunBrightnessRange: ClosedRange<Double> = 0...20
     static let skyBrightnessRange: ClosedRange<Double> = 0...10
     /// A plain setting with a fixed maximum loop in the shader, not a function constant
-    /// (CLAUDE.md rule; measured in step 5). The 8 must match `MaxBounces` in SharedTypes.h.
+    /// (AGENTS.md rule; measured in step 5). The 8 must match `MaxBounces` in SharedTypes.h.
     static let bounceRange: ClosedRange<Int> = 1...8
     static let colourRange: ClosedRange<Double> = 0...1
     static let haloStrengthRange: ClosedRange<Double> = 0...20

@@ -89,7 +89,7 @@ Read before adding or changing a test.
 - To prove a test catches a fault, commit the work first, then plant the fault, see the test fail,
   and undo it with `git checkout <file>`. Never `git checkout` a file with uncommitted edits: it
   throws them away.
-- Where the project can be driven without its interface (`CLAUDE.md`, "Architecture"), test
+- Where the project can be driven without its interface (`AGENTS.md`, "Architecture"), test
   features through that route: it is the same path a user's action takes.
 <!-- template:end writing-a-test -->
 
@@ -413,7 +413,7 @@ computed property over a private stored one (`currentTime`).
 
 ## Adding a function constant
 
-Only with a measured speed reason (`CLAUDE.md`). Today there are ten (`docs/how-it-works.md`).
+Only with a measured speed reason (`AGENTS.md`). Today there are ten (`docs/how-it-works.md`).
 1. An index in the `FunctionConstant` enum in `SharedTypes.h`.
 2. In the shader: `constant bool xValue [[function_constant(...)]]` plus
    `constant bool x = is_function_constant_defined(xValue) && xValue;` so unset (test kernels that don't call `distanceEstimate()`, e.g. `GradientCheck`) is off.
@@ -471,7 +471,7 @@ a session doing a procedure reads both. -->
 
 ## Docs for a step
 
-Every step leaves the docs as true as the code (`CLAUDE.md`). Before merging:
+Every step leaves the docs as true as the code (`AGENTS.md`). Before merging:
 
 1. **Feature page** (`docs/features/`) of each feature the step changed: what it does, how to use
    it, how it works, files (the code and its tests), known limits, decisions (template in
@@ -553,7 +553,7 @@ it does in full.
 
 | Script | When it runs | What it does |
 |---|---|---|
-| `scripts/guard.py` | Before every Bash command Claude runs | Blocks, with the reason and the fix: force-push, deleting `main` on GitHub, `git reset --hard` on `main`, discarding all uncommitted work at once (`git clean -f`, `git checkout .`, `git restore .`), `git branch -D`, `--no-verify`, `scripts/test.sh` or `git merge` followed by `\|`, `&&`, `;` or a new line, a push to `main` that the last full pass doesn't cover (below), a merge of a branch into `main` before `check-tests.py`, `check-docs.py` and a full test run passed on its last commit, a new branch from `main` while `origin/main` is ahead, the test tool run by hand (`TEST_TOOL`), and a commit that could carry a secret (below) |
+| `scripts/guard.py` | Before every Bash command Claude Code runs (a hook; other agents don't run it: `AGENTS.md`, top) | Blocks, with the reason and the fix: force-push, deleting `main` on GitHub, `git reset --hard` on `main`, discarding all uncommitted work at once (`git clean -f`, `git checkout .`, `git restore .`), `git branch -D`, `--no-verify`, `scripts/test.sh` or `git merge` followed by `\|`, `&&`, `;` or a new line, a push to `main` that the last full pass doesn't cover (below), a merge of a branch into `main` before `check-tests.py`, `check-docs.py` and a full test run passed on its last commit, a new branch from `main` while `origin/main` is ahead, the test tool run by hand (`TEST_TOOL`), and a commit that could carry a secret (below) |
 | `scripts/land.py` | At the end of a step (`/next-step`, step 5) | Lands a step branch: runs `check-docs.py` and `check-tests.py`, merges into `main` with `--no-ff` once the guard's merge check passes, pushes once its push check passes, and deletes the branch; stops at the first problem with what to do next. The guard treats it like `test.sh`: a command of its own |
 | `scripts/test.sh` | By hand | A full run calls `scripts/record-pass.py` (shared) before and after: a pass with nothing uncommitted or untracked writes the commit to `build/tests-passed` (the guard's push check reads it) and appends the commit and its run time to `build/test-times.log`; otherwise it says the pass wasn't recorded |
 | `scripts/session-start.py` | When a session starts, resumes or is cleared | Reports whether `main` is behind, ahead of or diverged from GitHub, uncommitted changes, and the last CI run (or that the project has no CI). Changes nothing |
@@ -607,7 +607,7 @@ step gains little: each helper reads its files from scratch.
   plan already spells out, lookups, drafts (a changelog section, stale lines in `state.md`).
 - **Opus helpers:** a fresh-eyes review, and careful reading of sources where a slip would end up
   in the product. A large self-contained piece of code goes to an Opus helper in its own worktree
-  (`CLAUDE.md`, "Worktrees only for parallel work").
+  (`AGENTS.md`, "Worktrees only for parallel work").
 - **The brief:** what to read and what not to, the project's conventions that apply (for example
   which dated tags to keep), and the report format: one line per finding,
   `file:line — what's wrong — fix`, then a count. Free-form reports fill the lead's context, and
@@ -647,7 +647,7 @@ doc edits (the lead's included): corrections are often wrong or loose.
 The review of each step looks at that step's changes; this one looks at the whole code with no
 history, which catches faults that many step reviews pass.
 
-1. Start one fresh Opus helper with the repository only: the code, the README and `CLAUDE.md`
+1. Start one fresh Opus helper with the repository only: the code, the README and `AGENTS.md`
    (so it knows the fixed architecture). No `state.md`, `docs/plan.md`, `docs/finished.md` or
    `docs/ideas.md`.
 2. Ask for at most ten points, most serious first, each with the file and line, what could go
@@ -663,7 +663,7 @@ history, which catches faults that many step reviews pass.
 
 ### Dependency audit
 
-When `CLAUDE.md`'s "Exposure" isn't "None" and the project has outside packages, run the
+When `AGENTS.md`'s "Exposure" isn't "None" and the project has outside packages, run the
 language's audit tool (`pip-audit`, `npm audit`, `cargo audit`, …). A known flaw in a package is
 fixed by updating it, or raised with the owner, before the tag.
 
@@ -820,7 +820,7 @@ above).
 
 ### Code-only read of the docs
 
-Not run in this project since 2026-12-15 (`CLAUDE.md`, "Owner's decisions on the shared rules").
+Not run in this project since 2026-12-15 (`AGENTS.md`, "Owner's decisions on the shared rules").
 Not taken by that read, so not to be
 raised again: the feature pages don't list every bar's range or every row hidden while a section
 is off (`controls.md` lists every row but only some ranges; a bar's range and curve are in its row

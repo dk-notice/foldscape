@@ -1,38 +1,24 @@
 ---
 trigger: always_on
-description: Load Foldscape's project workflow rules and current state snapshot in every session.
+description: What differs for Antigravity in Foldscape; the rules themselves are in AGENTS.md.
 ---
 
-# Foldscape Workspace Rules
+# Foldscape: where Antigravity differs
 
-Before proposing or making changes in this repository, read:
-1. [CLAUDE.md](../../CLAUDE.md) — architecture boundaries, coding conventions, git flow, and testing rules.
-2. [state.md](../../state.md) — current step, invariants, and owner decisions.
+The rules are in [AGENTS.md](../../AGENTS.md), which Antigravity loads itself: how sessions start,
+skills as files to read, the guard's rules and landing a step with `scripts/land.py`. Read
+[state.md](../../state.md) before proposing anything. This file holds only what is specific to
+Antigravity here.
 
-## How to run a session
-
-The process lives in one place, shared with Claude Code. Its skills are plain Markdown: read the
-whole file at the start of the session and follow it.
-
-- A step from `docs/plan.md`: [.claude/skills/next-step/SKILL.md](../../.claude/skills/next-step/SKILL.md)
-- Small work (tweaks, small bugs): [.claude/skills/light-step/SKILL.md](../../.claude/skills/light-step/SKILL.md)
-- Going through bugs, tweaks and ideas between batches: [.claude/skills/triage/SKILL.md](../../.claude/skills/triage/SKILL.md)
-
-After the proposal, stop and wait for the owner's reply; don't start code in the same turn.
-
-## Where Antigravity differs from Claude Code
-
-- **Start from GitHub's latest:** `.claude/settings.json` hooks don't run here, so run
-  `python3 scripts/session-start.py` at session start and act on it as `CLAUDE.md` says.
-- **The guard doesn't run here.** `scripts/guard.py` only checks Claude Code's commands; the
-  portable `.githooks/pre-push` hook covers pushing `main` (`docs/howto.md`, "Project-specific
-  checks"). The rest of what the guard blocks is still the rule: never force-push, use
-  `git branch -D`, pass `--no-verify`, or run `xcodebuild test` instead of `scripts/test.sh`;
-  merge into `main` only with `python3 scripts/land.py`, which runs `check-docs.py` and
-  `check-tests.py` first.
+- **Skills:** `/triage` is [.claude/skills/triage/SKILL.md](../../.claude/skills/triage/SKILL.md),
+  like the others. After a skill's proposal, stop and wait for the owner's reply; don't start
+  code in the same turn.
+- **Pushing `main`:** the portable `.githooks/pre-push` hook covers it, since the guard doesn't
+  run here (`docs/howto.md`, "Project-specific checks"). Never run `xcodebuild test` instead of
+  `scripts/test.sh`.
 - **Review:** where a skill says `/code-review` or `/simplify`, give the branch diff
   (`main..HEAD`) to a fresh-context subagent and ask for bugs, messy or duplicated code,
-  redundant or slow tests, and Exposure boundaries (`CLAUDE.md`, "Exposure").
+  redundant or slow tests, and Exposure boundaries (`AGENTS.md`, "Exposure").
 - **Choices:** where a skill says to use the question tool, ask in plain text with numbered
   options, the recommended one first.
 - **Checking it works on screen:** no `app_click` / `app_ax_find` here. Use `--control` /

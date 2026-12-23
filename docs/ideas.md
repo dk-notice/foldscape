@@ -2,7 +2,7 @@
 
 <!-- template:start intro -->
 One line each, with what it relates to. Not part of the plan until promoted into `plan.md`
-(`CLAUDE.md`, "How we work"). Bugs are in [bugs.md](bugs.md) and tiny changes in [tweaks.md](tweaks.md), not here.
+(`AGENTS.md`, "How we work"). Bugs are in [bugs.md](bugs.md) and tiny changes in [tweaks.md](tweaks.md), not here.
 An idea promoted into the plan moves there: its details (measurements, sources, the owner's
 words) go into the step's section of `plan.md`, and its line here is deleted. "Not taken" and
 "Not wanted" hold one line each: what, a few words why, and the decision's tag. Longer reasoning
@@ -232,7 +232,7 @@ Use these gallery concepts to judge the ideas above alongside the planned
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
 - **External HDRI environment maps (`.hdr`/`.exr`) vs. procedural studio dome** (dropped from Step
   65, owner 2026-12-22): external HDRI files add 2D importance-sampling CDF/MIS complexity, a new
-  `CLAUDE.md` Exposure boundary, external file-path management, and poor Mixer/Timeline morphing,
+  `AGENTS.md` Exposure boundary, external file-path management, and poor Mixer/Timeline morphing,
   with main payoff only on glossy/glass surfaces. Revisit only if refractive glass (Step 67) or
   chrome specimens want real-world reflections, or build a lightweight procedural studio dome
   (math softbox panels in the sky shader, zero external files, smoothly blendable).
@@ -417,7 +417,7 @@ Points from code reviews and cleanups that were looked at and left; kept so they
 again without a new reason. One line each.
 
 - Drop the older-file fallbacks and add a format version: files already carry `"version": 1`, and the three `forOlderFiles` stay (owner, 2026-11-30).
-- A protocol for the renderer closures `MetalViewport` hands to `AppState`: that is the fixed architecture in `CLAUDE.md` (outside review, 2026-12-02).
+- A protocol for the renderer closures `MetalViewport` hands to `AppState`: that is the fixed architecture in `AGENTS.md` (outside review, 2026-12-02).
 - A decode helper for the many `decodeIfPresent … ?? d.x` lines in the model: churn for little gain (steps 20, 26).
 - Moving the 128-sample cap during a final render out of `ViewportRenderer`: sharing the GPU is a renderer decision (steps 20, 26).
 - Removing `MovieWriter.Codec.fileType` / `fileExtension`: the writer needs its own answer for AVFoundation (steps 20, 26).

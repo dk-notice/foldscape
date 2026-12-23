@@ -2,7 +2,7 @@ import SwiftUI
 
 /// One scene colour: a small swatch that opens a popover with a color wheel (hue and saturation,
 /// `ColourWheel`), a brightness slider, and boxes for typing exact hue, saturation and brightness.
-/// On-screen text says "color" (US spelling); code and file keys keep "colour" (`CLAUDE.md`).
+/// On-screen text says "color" (US spelling); code and file keys keep "colour" (`AGENTS.md`).
 ///
 /// Why not SwiftUI's `ColorPicker` (the system color panel): it reports a stream of
 /// changes with no start or end, so it can't make one drag one undo step. Here a wheel or slider

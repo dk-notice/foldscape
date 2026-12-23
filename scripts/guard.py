@@ -7,7 +7,7 @@
 TEST_TOOL = r"^xcodebuild\b.*\btest\b"
 
 # template:start guard
-"""Block shell commands that break a rule a script can check exactly (CLAUDE.md, "Git" and
+"""Block shell commands that break a rule a script can check exactly (AGENTS.md, "Git" and
 "Testing"). Claude Code runs it before every Bash command (.claude/settings.json, "hooks"):
 
     PreToolUse hook: reads {"tool_name": "Bash", "tool_input": {"command": ...}, "cwd": ...}
@@ -203,7 +203,7 @@ def check_push(args, cwd):
               or (a.startswith("+") and len(a) > 1)]
     if forced:
         problems.append(f"force-push ({forced[0]}) rewrites GitHub's history. Never force-push "
-                        "(CLAUDE.md, \"Git\"): if the push is refused, stop and tell the owner.")
+                        "(AGENTS.md, \"Git\"): if the push is refused, stop and tell the owner.")
     deleting = "--delete" in args or any("d" in short_flags(a) for a in args)
     # Which local commits go to main? Positional words: the remote, then refspecs.
     positional, skip = [], False
@@ -326,7 +326,7 @@ def check_command(command, cwd, depth=0):
                 problems.append("git branch -D deletes a branch even with work main lacks. Use "
                                 "`git branch -d`; to drop unmerged work, tag it "
                                 "(`git tag dropped/<branch> <branch>`), push the tag, and give "
-                                "the owner the -D line to run (CLAUDE.md, \"Git\").")
+                                "the owner the -D line to run (AGENTS.md, \"Git\").")
         if sub == "commit":
             problems += check_secrets(repo)
         if discards_everything(sub, args):
@@ -421,7 +421,7 @@ def check_new_branch(sub, args, cwd):
         return []
     return [f"a new branch from main, but origin/main has {behind} commit(s) main lacks (as of "
             "the last fetch). On main, `git pull --ff-only` first, so the step starts from "
-            "GitHub's latest (CLAUDE.md, \"Start from GitHub's latest\")."]
+            "GitHub's latest (AGENTS.md, \"Start from GitHub's latest\")."]
 
 
 def discards_everything(sub, args):

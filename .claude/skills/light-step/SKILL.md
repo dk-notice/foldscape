@@ -9,14 +9,16 @@ For small work: tweaks, small bugs, stale docs, an "Owner asked" note that turne
 owner may type nothing after `/light-step`, or a hint ("housekeeping", "the export bug"). Either
 way, Claude reads first and proposes; the owner doesn't have to work out what to ask for.
 
-The rules in `CLAUDE.md` all hold. This skill only shortens the reading and the doc checks.
+The rules in `AGENTS.md` all hold. This skill only shortens the reading and the doc checks.
 
 If `TEMPLATE.md` still exists, run `/start-project` instead.
 
 ## 1. Read (short)
 
-- First, start from GitHub's latest (`CLAUDE.md`, "How we work").
-- `state.md`. (`CLAUDE.md` is already in the session's context: don't read it again.)
+- First, start from GitHub's latest (`AGENTS.md`, "How we work").
+- `state.md`. (`AGENTS.md` is already in the session's context: don't read it again. The
+  exception: an agent whose tool cut the file off or didn't load it reads it in full. Its last
+  section is "Testing in this project".)
 - `docs/tweaks.md`, `docs/bugs.md`, `docs/ideas.md` (skim for anything one session could do).
 - `docs/plan.md`: the status line and any "Owner asked … not yet agreed" lines.
 - `git status` and `git log --oneline -10`, to see where things stand.
@@ -38,7 +40,7 @@ what you noticed instead (stale docs, a failing check), or that there's nothing 
 
 Ask the owner to pick (the question tool with multiple choice, if there is one). The owner may
 also add something of their own: if it's small, take it; if not, say so and park it
-(`CLAUDE.md`, "Nothing outside the step gets built").
+(`AGENTS.md`, "Nothing outside the step gets built").
 
 ## 3. Confirm the plan
 

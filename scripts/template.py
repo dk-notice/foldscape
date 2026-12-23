@@ -12,7 +12,7 @@
 What the template owns, and a project doesn't edit:
 
 - **Whole files** listed in WHOLE_FILES below (the skills, this script, the feature page
-  template). An update replaces them. A project may delete one (e.g. the start-project skill
+  template, and `CLAUDE.md`, which only imports `AGENTS.md`). An update replaces them. A project may delete one (e.g. the start-project skill
   after step 0); an update then leaves it deleted.
 - **Blocks** of text inside other files, between a start and an end marker:
 
@@ -27,6 +27,10 @@ What the template owns, and a project doesn't edit:
   (a project's permissions) is the project's. An update replaces only those keys. A project's own
   hook would sit inside the template's key, so an update reports it as a conflict rather than
   dropping it.
+
+A file whose text the template moved to a new name is listed in MOVED (`CLAUDE.md`'s rules, now
+in `AGENTS.md`). An update moves a project's copy the same way first, text unchanged, so its
+blocks are updated in the new place and the project's own text is kept.
 
 `.template-lock.json` records a hash of each whole file, block and key as the template last shipped
 it, so `check` can tell when one was edited by hand (an update would lose that edit), and
@@ -47,6 +51,7 @@ import sys
 from pathlib import Path
 
 WHOLE_FILES = [
+    "CLAUDE.md",
     ".claude/skills/next-step/SKILL.md",
     ".claude/skills/light-step/SKILL.md",
     ".claude/skills/start-project/SKILL.md",
@@ -57,6 +62,10 @@ WHOLE_FILES = [
     "scripts/session-start.py",
     "scripts/template.py",
 ]
+# old name: new name. The old name is in WHOLE_FILES: what the template now ships under it.
+MOVED = {
+    "CLAUDE.md": "AGENTS.md",
+}
 # JSON files whose named top-level keys the template owns.
 OWNED_KEYS = {
     ".claude/settings.json": ["hooks"],
@@ -238,6 +247,27 @@ def cmd_update(root, source, apply, force):
 
     writes, deletes, notes, conflicts = {}, [], [], []
 
+    # Files the template moved: a project that still has its text under the old name (the lock
+    # doesn't yet list that name as a whole file) gets it moved first, unchanged.
+    moved = set()
+    for old, new in MOVED.items():
+        old_text = read(root / old)
+        if old_text is None or old in p_files_old or old_text == read(source / old):
+            continue
+        if (root / new).exists():
+            raise SystemExit(f"{old} and {new} both hold text here, and the template now keeps "
+                             f"the rules in {new} with {old} only importing it. Move {new}'s "
+                             f"text into a section of {old}, delete {new}, and run again: the "
+                             f"update then moves all of it to {new} (the update-from-template "
+                             "skill, step 4).")
+        print(f"move     {old} -> {new}: its text, unchanged")
+        moved.add(old)
+        writes[new] = p_texts[new] = old_text
+        p_texts.pop(old, None)
+        for table in (p_blocks_old, p_blocks):
+            for key in [k for k in table if k.startswith(old + "#")]:
+                table[new + "#" + key.split("#")[1]] = table.pop(key)
+
     # Whole files.
     for rel in WHOLE_FILES:
         new, here = read(source / rel), read(root / rel)
@@ -252,12 +282,15 @@ def cmd_update(root, source, apply, force):
             continue
         if here == new:
             continue
-        if rel in p_files_old and digest(here) != p_files_old[rel]:
+        if rel in moved:
+            print(f"replace  {rel}: the template's new one (its old text is now in {MOVED[rel]})")
+        elif rel in p_files_old and digest(here) != p_files_old[rel]:
             conflicts.append(rel)
             print(f"CONFLICT {rel}: edited here since the last update")
         else:
             print(f"update   {rel}")
-        show_diff(rel, here, new)
+        if rel not in moved:
+            show_diff(rel, here, new)
         writes[rel] = new
     for rel in p_files_old:
         if rel not in WHOLE_FILES and (root / rel).exists():

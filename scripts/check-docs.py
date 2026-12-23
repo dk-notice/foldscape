@@ -16,6 +16,10 @@ IGNORE = {"Source.json", "video-render.json"}   # inside a scene package
 # trim of 2026-12-19 and 15,831 after; over the limit means trim it (docs/howto.md, "Trimming
 # `state.md` and `docs/plan.md`"), not raise the number.
 STATE_LIMIT = 18000
+# AGENTS.md's size limit in bytes: Antigravity cuts a rules file off at 24,000 bytes
+# (antigravity.google/docs/rules-workflows, looked up 2026-12-22), the tightest limit of the
+# agents used here. Over it, move detail out of the project's sections, don't raise the number.
+RULES_LIMIT = 24_000
 
 # template:start main
 """Mechanical checks on the docs: things a script can settle exactly, so readers needn't.
@@ -27,12 +31,12 @@ STATE_LIMIT = 18000
 2. Every file path named in backticks (`src/model/Scene.py`, `scripts/test.sh`) exists. Checked:
    names with a known extension, and slash paths that start in a top-level folder of the
    repository. Generated paths (GENERATED, e.g. `build/`) are skipped. Checked in the current
-   docs only: the README, CLAUDE.md, docs/*.md and docs/features/, except NOT_CURRENT (the plan
+   docs only: the README, AGENTS.md, docs/*.md and docs/features/, except NOT_CURRENT (the plan
    and the ideas list name files not written yet; so does state.md's "Next", so it's left out) and
    docs/finished.md (history: it names files that have since moved). Placeholders (`X.swift`, `<name>`) are skipped. A bare file
    name passes if any tracked file has that name; a path passes if it exists beside the doc or
    with one of PATH_PREFIXES in front. Names in IGNORE, paths git ignores (local or generated
-   files), bare extensions (`.json`), HTML comments and CLAUDE.md's shared rules (they name files
+   files), bare extensions (`.json`), HTML comments and AGENTS.md's shared rules (they name files
    only some projects have) are skipped.
 3. docs/plan.md and docs/ideas.md say each thing once: no "**Planned: step N**" in ideas.md (a
    promoted idea moves into its step), no "**Done" or "**Built" marker there, no section in
@@ -42,7 +46,8 @@ STATE_LIMIT = 18000
    docs/finished.md, or from plan.md in a project that hasn't moved its history yet; with both,
    plan.md's copy is reported (the history belongs in finished.md).
 4. state.md is no bigger than STATE_LIMIT bytes, if the settings set one: every session reads it
-   in full, so it mustn't turn into a second set of feature pages.
+   in full, so it mustn't turn into a second set of feature pages. AGENTS.md is no bigger than
+   RULES_LIMIT bytes, if set: some agents cut a rules file off past their own limit.
 5. The text shared with the template wasn't edited by hand (`scripts/template.py check`).
 
 The settings above the shared block are the project's. Add project-specific checks between the
@@ -64,6 +69,7 @@ GENERATED = tuple(globals().get("GENERATED", ("build/",)))
 PATH_PREFIXES = tuple(globals().get("PATH_PREFIXES", ()))
 IGNORE = set(globals().get("IGNORE", set()))
 STATE_LIMIT = globals().get("STATE_LIMIT")
+RULES_LIMIT = globals().get("RULES_LIMIT")
 START = re.compile(r"^\s*<!--\s*template:start\s")   # shared-text markers (scripts/template.py)
 END = re.compile(r"^\s*<!--\s*template:end\s")
 EXTENSIONS = {"md", "py", "sh", "js", "ts", "tsx", "jsx", "json", "toml", "yaml", "yml", "swift",
@@ -82,7 +88,7 @@ markdown = [f for f in files if f.suffix == ".md" and f.exists()]
 current = [f for f in markdown
            if f.name not in NOT_CURRENT and (
                f.parent == root / "docs" / "features" or f.parent == root / "docs"
-               or f in (root / "README.md", root / "CLAUDE.md"))]
+               or f in (root / "README.md", root / "AGENTS.md"))]
 
 problems = []
 
@@ -115,7 +121,7 @@ def anchors_of(path):
 
 def lines_outside_code(path, skip_shared=False):
     """Lines outside fenced code blocks and HTML comments (a comment may span lines or start
-    mid-line). With skip_shared, also outside the template's shared blocks: CLAUDE.md's rules name
+    mid-line). With skip_shared, also outside the template's shared blocks: AGENTS.md's rules name
     files only some projects have (TAKEOVER.md, the CI workflow); the template checks them."""
     text = path.read_text(encoding="utf-8")
     shared, inside = set(), False
@@ -157,7 +163,7 @@ for md in markdown:
 
 # 2. Files named in backticks.
 for md in current:
-    for no, line in lines_outside_code(md, skip_shared=md.name == "CLAUDE.md"):
+    for no, line in lines_outside_code(md, skip_shared=md.name == "AGENTS.md"):
         for name in re.findall(r"`([^`\s]+)`", line):
             name = name.rstrip("/")
             if name.startswith(GENERATED) or name.startswith(("/", "-", "$", "~", "http")):
@@ -255,6 +261,11 @@ state = root / "state.md"
 if STATE_LIMIT and state.exists() and state.stat().st_size > STATE_LIMIT:
     report(state, 1, f"state.md is {state.stat().st_size:,} bytes, over {STATE_LIMIT:,}: "
            "move per-feature lines to their feature pages (the rules at its top)")
+rules = root / "AGENTS.md"
+if RULES_LIMIT and rules.exists() and rules.stat().st_size > RULES_LIMIT:
+    report(rules, 1, f"AGENTS.md is {rules.stat().st_size:,} bytes, over {RULES_LIMIT:,}: some "
+           "agents cut off what is past their limit. Move detail from the project's sections to "
+           "docs/howto.md or docs/how-it-works.md and point to it")
 
 # 5. Shared template text not edited by hand.
 template_script = root / "scripts" / "template.py"

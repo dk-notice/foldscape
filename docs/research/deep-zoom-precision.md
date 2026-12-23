@@ -141,7 +141,7 @@ What the code says about the advice above, as of step 26 (`v1.2`).
   (`Shaders/Marcher.h`, step 22d). Still to do from recommended step 1: per-ray iteration count,
   analytic normals, spawn offsets.
 - **Iterations are a function constant, max 20** (`MaxIterations` in `SharedTypes.h`, also the size of
-  `preRotations[]`). A per-ray N needs a uniform loop, which `CLAUDE.md` allows only after measuring the
+  `preRotations[]`). A per-ray N needs a uniform loop, which `AGENTS.md` allows only after measuring the
   speed cost; it joins the parked "Detail that grows as you zoom" idea.
 - **Rotations are float matrices** (`preRotations`, `postTransform.rotation`). For df64 they need
   hi/lo pairs made from `Double` on the CPU, as the research says.

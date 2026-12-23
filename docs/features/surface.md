@@ -413,8 +413,7 @@ Not verified:
   (step 13a).
 - **A field missing from a file means its old value, not today's default**
   (`Material.forOlderFiles`: the pre-13a colors, Fold color 0.8, the gradient off and written out
-  in full), so changing a default never changes a saved scene. `Material.earthTones` feeds the
-  defaults, older files and the Earth set, so its numbers must not change (steps 13a, 13b).
+  in full), so changing a default never changes a saved scene (steps 13a, 13b).
 - **The gradient reads the orbit average, not the trap.** The trap is a minimum and sits on one
   value over whole surfaces. The weight is ½ per iteration (`orbitFalloff`): versions weighting
   later iterations more came out noisy, then flat (step 13b).

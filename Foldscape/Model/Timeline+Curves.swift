@@ -22,8 +22,8 @@ nonisolated extension Timeline {
         /// nearest real key's (held), and the dot moves in time only.
         let isAbsent: Bool
         /// Effective handles used for drawing the tangent stems even when no custom handle is set.
-        var effectiveInHandle: CurveHandle { inHandle ?? CurveHandle.defaultIn(for: easing) }
-        var effectiveOutHandle: CurveHandle { outHandle ?? CurveHandle.defaultOut(for: easing) }
+        var effectiveInHandle: CurveHandle { inHandle ?? CurveHandle.standard(for: easing) }
+        var effectiveOutHandle: CurveHandle { outHandle ?? CurveHandle.standard(for: easing) }
     }
 
     struct CurveSample: Equatable {
@@ -55,15 +55,14 @@ nonisolated extension Timeline {
         // spins and short-way crossings plot smoothly without ±180° jumps.
         let unrolledKeyValues = unrolledValues(for: parameter, in: track)
         let keyPoints: [CurveKeyPoint] = track.keys.enumerated().map { index, key in
-            let precededByHold = index > 0 && track.keys[index - 1].easing == .hold
             return CurveKeyPoint(
                 id: key.id,
                 index: index,
                 time: key.time,
                 value: unrolledKeyValues[index],
                 easing: key.easing,
-                inHandle: (index > 0 && !precededByHold) ? key.inHandle : nil,
-                outHandle: (index + 1 < track.keys.count && key.easing != .hold) ? key.outHandle : nil,
+                inHandle: track.canArrive(at: index) ? key.inHandle : nil,
+                outHandle: track.canLeave(at: index) ? key.outHandle : nil,
                 isAbsent: parameter.isPresent.map { !$0(key.scene) } ?? false
             )
         }
@@ -201,27 +200,22 @@ nonisolated extension Timeline {
         inHandle: CurveHandle?? = nil,
         outHandle: CurveHandle?? = nil
     ) -> Bool {
-        var changed = false
+        let before = handles(in: trackName)
         updateTrack(trackName) { track in
             guard let index = track.keys.firstIndex(where: { $0.id == keyID }) else { return }
             if let inHandle {
-                let canArrive = index > 0 && track.keys[index - 1].easing != .hold
-                let nextIn = canArrive ? inHandle?.clamped() : nil
-                if track.keys[index].inHandle != nextIn {
-                    track.keys[index].inHandle = nextIn
-                    changed = true
-                }
+                track.keys[index].inHandle = track.canArrive(at: index) ? inHandle?.clamped() : nil
             }
             if let outHandle {
-                let canLeave = index + 1 < track.keys.count && track.keys[index].easing != .hold
-                let nextOut = canLeave ? outHandle?.clamped() : nil
-                if track.keys[index].outHandle != nextOut {
-                    track.keys[index].outHandle = nextOut
-                    changed = true
-                }
+                track.keys[index].outHandle = track.canLeave(at: index) ? outHandle?.clamped() : nil
             }
         }
-        return changed
+        return handles(in: trackName) != before
+    }
+
+    /// Every key's two handles in `trackName`, to tell whether an edit changed any of them.
+    private func handles(in trackName: Track.Name) -> [[CurveHandle?]] {
+        track(trackName).keys.map { [$0.inHandle, $0.outHandle] }
     }
 
     /// True when any key of `names` at `time` carries an active custom Bézier handle.
@@ -229,9 +223,8 @@ nonisolated extension Timeline {
         names.contains { name in
             let t = track(name)
             guard let k = t.keyIndex(at: time) else { return false }
-            let hasIn = k > 0 && t.keys[k - 1].easing != .hold && t.keys[k].inHandle != nil
-            let hasOut = k + 1 < t.keys.count && t.keys[k].easing != .hold && t.keys[k].outHandle != nil
-            return hasIn || hasOut
+            return (t.canArrive(at: k) && t.keys[k].inHandle != nil)
+                || (t.canLeave(at: k) && t.keys[k].outHandle != nil)
         }
     }
 
@@ -299,18 +292,12 @@ nonisolated extension Timeline {
         // `MonotoneCubic`'s exact C¹ continuity across every camera channel while easing smoothly
         // at endpoints and Hold boundaries.
         let usesSmoothCamera = parameter.track == .camera && cameraPath == .smooth && n > 2
-        var changed = false
+        let before = handles(in: parameter.track)
         updateTrack(parameter.track) { track in
             for i in 0..<(n - 1) {
                 if track.keys[i].easing == .hold {
-                    if track.keys[i].outHandle != nil {
-                        track.keys[i].outHandle = nil
-                        changed = true
-                    }
-                    if track.keys[i + 1].inHandle != nil {
-                        track.keys[i + 1].inHandle = nil
-                        changed = true
-                    }
+                    track.keys[i].outHandle = nil
+                    track.keys[i + 1].inHandle = nil
                     continue
                 }
                 let outDy: Double
@@ -330,27 +317,13 @@ nonisolated extension Timeline {
                         inDy = 0
                     }
                 }
-                let nextOut = CurveHandle(dx: reach, dy: outDy)
-                let nextIn = CurveHandle(dx: reach, dy: inDy)
-                if track.keys[i].outHandle != nextOut {
-                    track.keys[i].outHandle = nextOut
-                    changed = true
-                }
-                if track.keys[i + 1].inHandle != nextIn {
-                    track.keys[i + 1].inHandle = nextIn
-                    changed = true
-                }
+                track.keys[i].outHandle = CurveHandle(dx: reach, dy: outDy)
+                track.keys[i + 1].inHandle = CurveHandle(dx: reach, dy: inDy)
             }
-            if track.keys[0].inHandle != nil {
-                track.keys[0].inHandle = nil
-                changed = true
-            }
-            if track.keys[n - 1].outHandle != nil {
-                track.keys[n - 1].outHandle = nil
-                changed = true
-            }
+            track.keys[0].inHandle = nil
+            track.keys[n - 1].outHandle = nil
         }
-        return changed
+        return handles(in: parameter.track) != before
     }
 
     // MARK: Init Keys [0,1]

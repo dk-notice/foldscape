@@ -330,7 +330,7 @@ struct CurveEditorTests {
         for entry in SettingName.all where !internalFades.contains(entry.path) {
             let concretePath = entry.path.replacingOccurrences(of: "#", with: "0")
             switch entry.style {
-            case .number, .named:
+            case .number:
                 #expect(CurveParameter.parameter(id: concretePath) != nil,
                         "missing CurveParameter for numeric setting \(entry.path)")
             case .xyz:

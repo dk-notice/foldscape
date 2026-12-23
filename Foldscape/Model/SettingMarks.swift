@@ -13,9 +13,9 @@ nonisolated struct SettingMarks: Equatable, Sendable {
     /// What changes between any two neighbouring keys of a track.
     var animated: Set<String> = []
 
-    /// Whether `paths` holds `path` or a value under it: "material.dark" covers
-    /// "material.dark[1]", "lights[1]" covers "lights[1].brightness", but "post.glow" doesn't cover
-    /// "post.glowSize".
+    /// Whether `paths` holds `path` or a value under it: "material.gradientColours" covers
+    /// "material.gradientColours[1]", "lights[1]" covers "lights[1].brightness", but "post.grain"
+    /// doesn't cover "post.grade".
     static func covers(_ paths: Set<String>, _ path: String) -> Bool {
         paths.contains { $0 == path || ($0.hasPrefix(path) && [".", "["].contains($0.dropFirst(path.count).first)) }
     }

@@ -43,13 +43,18 @@ nonisolated struct SceneDocument: Equatable {
     /// values it would write in).
     func scene(at time: Double) -> SceneModel {
         guard !timeline.isEmpty else { return liveScene }
-        return timeline.scene(at: timeline.moment(at: time)?.time ?? time, over: liveScene, snapsToKeys: true)
+        return timeline.scene(at: snapped(time), over: liveScene, snapsToKeys: true)
     }
 
     /// The picture at exactly `time`, with no snapping to a key: what playback and the video
     /// dialog's trial render show, so they match the video (`VideoRender` reads `Timeline.scene(at:over:)`).
     func playingScene(at time: Double) -> SceneModel {
         timeline.isEmpty ? liveScene : timeline.scene(at: time, over: liveScene)
+    }
+
+    /// `time`, or the time of the moment the cursor counts as being on there.
+    private func snapped(_ time: Double) -> Double {
+        timeline.moment(at: time)?.time ?? time
     }
 
     // MARK: Edits
@@ -59,7 +64,7 @@ nonisolated struct SceneDocument: Equatable {
     /// preview when Auto-Key is off.
     func tracksThatWouldAutoKey(_ edited: SceneModel, at time: Double) -> [Track.Name] {
         let current = scene(at: time)
-        let snapped = timeline.moment(at: time)?.time ?? time
+        let snapped = snapped(time)
         return Track.Name.allCases.filter { name in
             let track = timeline.track(name)
             guard !track.keys.isEmpty, track.keyIndex(at: snapped) == nil else { return false }
@@ -75,7 +80,7 @@ nonisolated struct SceneDocument: Equatable {
     func editing(_ edited: SceneModel, at time: Double, autoKey: Bool) -> SceneDocument {
         var next = self
         let current = scene(at: time)
-        let snapped = timeline.moment(at: time)?.time ?? time
+        let snapped = snapped(time)
         let changed = Track.Name.allCases.filter { name in name.settings.contains { !$0.isEqual(current, edited) } }
         let keyed = changed.filter { !timeline.track($0).keys.isEmpty }
         for name in changed where !keyed.contains(name) { name.copy(from: edited, into: &next.liveScene) }

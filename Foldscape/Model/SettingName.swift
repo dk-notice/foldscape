@@ -2,13 +2,13 @@ import Foundation
 
 /// The on-screen name of every value a timeline key saves, and how to show it. A
 /// value is named by its place in the saved settings, as in the scene's JSON: `camera.yaw`,
-/// `material.planeColours[2]`. A list index is written `#` in the table, and `#` in the label
+/// `material.gradientColours[2]`. A list index is written `#` in the table, and `#` in the label
 /// becomes the item's number, counted from 1: `lights[#].brightness` is "Light # brightness", so
 /// `lights[1].brightness` shows as "Light 2 brightness".
 ///
 /// Read by the hover list of a key (`KeyChanges.swift`); the inspector's rows are tagged with
 /// the same names. The labels are the inspector's, with the section added where two tracks'
-/// settings would read alike ("Fog distance", "Glow size"). The table is in inspector order, and
+/// settings would read alike ("Fog distance", "Fog fade"). The table is in inspector order, and
 /// lines are listed in that order. `KeyChangesTests.everySavedValueHasAName` fails for a saved value with no name here,
 /// so a new setting can't drop out of the list unnoticed.
 ///
@@ -26,8 +26,6 @@ nonisolated struct SettingName: Sendable {
         case onOff
         /// A word saved as text (an enum's raw value), shown by `name`.
         case choice(@Sendable (String) -> String)
-        /// A number shown by `name`.
-        case named(@Sendable (Double) -> String)
         /// The length of a list whose items can be added and removed ("Extra lights 1 → 2").
         case count
         /// Everything saved under this name is one line, "<label> changed".

@@ -1,7 +1,7 @@
 import Foundation
 
 /// What a key changes against its track's key before it, as lines for the key's tooltip:
-/// "Yaw -126° → -66°", "Plane 3 color changed". The two keys' settings are compared
+/// "Yaw -126° → -66°", "Top color changed". The two keys' settings are compared
 /// value by value in their saved form, the same way `EverySettingTests` finds every setting, so
 /// a setting added to the model is compared the day it is added; its on-screen name comes from
 /// `SettingName`.
@@ -113,8 +113,6 @@ nonisolated extension SettingName {
         switch (style, a, b) {
         case (.number, .number(let x), .number(let y)):
             return arrow(label, format(x, locale: locale), format(y, locale: locale))
-        case (.named(let name), .number(let x), .number(let y)):
-            return arrow(label, name(x), name(y))
         case (.xyz, .numbers(let x), .numbers(let y)) where x.count == y.count:
             return zip(x, y).enumerated().flatMap { axis, pair in
                 arrow("\(label) \(Self.axes[min(axis, 2)])", format(pair.0, locale: locale), format(pair.1, locale: locale))

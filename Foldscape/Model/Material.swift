@@ -116,12 +116,6 @@ nonisolated struct Material: Codable, Equatable {
     /// Room for the most colours a gradient can use (`MaxGradientColours`; a test checks).
     static let gradientColourCount = 5
 
-    /// Earth tones (screen colours) used by the Earth gradient set.
-    static let earthTones: [SIMD3<Double>] = [
-        [0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58],
-        [0.90, 0.82, 0.62], [0.55, 0.18, 0.10], [0.55, 0.52, 0.30],
-    ]
-
     /// Nearly polished, like fresh lacquer (chosen from `MaterialSheets.coatRoughness`, step 32).
     static let defaultCoatRoughness = 0.1
 
@@ -216,20 +210,10 @@ nonisolated extension Material {
         let emissions = Self.padded(gradientEmissions, count: Self.gradientColourCount)
         let used = gradientCount.clamped(to: Self.gradientCountRange)
         if count == used { return Array(emissions.prefix(count)) }
-        if gradientClamp {
-            return (0..<count).map { step in
-                let w = Double(step) / Double(max(count - 1, 1))
-                let x = w * Double(used - 1)
-                let i = min(Int(x.rounded(.down)), used - 2), j = i + 1
-                let f = (x - Double(i)).clamped(to: 0...1)
-                return Blend.value(emissions[i], emissions[j], f * f * (3 - 2 * f))
-            }
-        }
+        let divisor = Double(gradientClamp ? max(count - 1, 1) : count)
         return (0..<count).map { step in
-            let x = Double(step) / Double(count) * Double(used)
-            let i = Int(x.rounded(.down)) % used, j = (i + 1) % used
-            let f = x - x.rounded(.down)
-            return Blend.value(emissions[i], emissions[j], f * f * (3 - 2 * f))
+            let segment = GradientRamp.segment(at: Double(step) / divisor, count: used, isClamped: gradientClamp)
+            return Blend.value(emissions[segment.i], emissions[segment.j], segment.eased)
         }
     }
 
@@ -254,15 +238,15 @@ nonisolated extension Material {
             return true
         }
         if material.roughnessDriver.isEnabled && (material.roughnessDriver.low < 1 || material.roughnessDriver.high < 1) { return true }
-        if material.metalDriver.isEnabled && (material.metalDriver.low > 0 || material.metalDriver.high > 0) { return true }
-        if material.coatDriver.isEnabled && (material.coatDriver.low > 0 || material.coatDriver.high > 0) { return true }
+        if material.metalDriver.reachesAboveZero { return true }
+        if material.coatDriver.reachesAboveZero { return true }
         return false
     }
 
     /// Whether Coat roughness has any active coat to affect (whole surface, Coat driver, or Cut Face).
     var coatRoughnessShows: Bool {
         coat > 0
-            || (coatDriver.isEnabled && (coatDriver.low > 0 || coatDriver.high > 0))
+            || coatDriver.reachesAboveZero
             || (cutFace.isEnabled && cutFace.amount > 0 && cutFace.coat > 0)
     }
 
@@ -270,9 +254,7 @@ nonisolated extension Material {
     var hasActiveEmission: Bool {
         let material = clamped()
         let gradientEmits = material.gradientEmissions.prefix(material.gradientCount).contains { $0 > 0 }
-        let driverEmits = material.emissionDriver.isEnabled
-            && (material.emissionDriver.low > 0 || material.emissionDriver.high > 0)
-        return gradientEmits || material.cutFace.hasEmission || driverEmits
+        return gradientEmits || material.cutFace.hasEmission || material.emissionDriver.reachesAboveZero
     }
 
     // MARK: Section resets (Color, Finish, Cut Face)

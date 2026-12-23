@@ -15,7 +15,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     /// On-screen label in inspector order (e.g. `"Scale"`, `"4D unfold"`, `"Target x"`).
     let label: String
     let unit: String
-    /// True for fractions shown as percentages (`Aperture`, `Grain`, `Chromatic aberration`, `Glow size`).
+    /// True for fractions shown as percentages (`Aperture`, `Grain`, `Chromatic aberration`).
     let isPercent: Bool
     /// True when the parameter blends and plots logarithmically (`Distance`, `Size`, `Fog distance`, …).
     let isLogarithmic: Bool
@@ -89,7 +89,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         Dictionary(grouping: standard, by: \.track)
 
     /// Looks up a parameter by `id`, including dynamic indexed parameters (fold plane offsets,
-    /// extra light settings, per-color finishes and emissions).
+    /// extra light settings, per-color emissions).
     static func parameter(id: String) -> CurveParameter? {
         if let found = standardByID[id] { return found }
         return indexedParameter(for: id)
@@ -515,7 +515,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         ]
     }
 
-    // MARK: Dynamic indexed parameters (planes, extra lights, per-color finishes/emissions)
+    // MARK: Dynamic indexed parameters (planes, extra lights, per-color emissions)
 
     private static func planeOffsetParameter(index: Int) -> CurveParameter? {
         guard (0..<Fractal.planeCountRange.upperBound).contains(index) else { return nil }

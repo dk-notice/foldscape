@@ -152,9 +152,8 @@ nonisolated enum PhotoPaletteExtractor {
         centers.sort { $0.x < $1.x }
         return centers.map { lab in
             let safeLab = SIMD3(lab.x.clamped(to: 0.30...0.84), lab.y, lab.z)
-            return Oklab.toLinear(safeLab)
-                .clampedComponents(to: 0.01...0.82)
-                .clampedComponents(to: Material.colourRange)
+            // 0.01…0.82 lies inside `Material.colourRange`, so no second clamp is needed.
+            return Oklab.toLinear(safeLab).clampedComponents(to: 0.01...0.82)
         }
     }
 }

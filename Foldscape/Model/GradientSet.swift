@@ -65,7 +65,7 @@ nonisolated struct GradientSet: Equatable {
         screen: [[0.36, 0.16, 0.12], [0.66, 0.32, 0.20], [0.80, 0.56, 0.36], [0.50, 0.26, 0.18]])
     static let earth = GradientSet(
         name: "Earth", mood: .mineral,
-        screen: Array(Material.earthTones.prefix(4)))
+        screen: [[0.70, 0.25, 0.14], [0.85, 0.60, 0.20], [0.35, 0.50, 0.25], [0.25, 0.38, 0.58]])
 
     // MARK: Ceramic & Patina
 

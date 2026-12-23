@@ -126,8 +126,8 @@ nonisolated struct Timeline: Equatable {
         let u = u.clamped(to: 0...1)
         if leaving == .hold { return u < 1 ? 0 : 1 }
         if outHandle != nil || inHandle != nil {
-            let p1 = outHandle ?? CurveHandle.defaultOut(for: leaving)
-            let p2 = inHandle ?? CurveHandle.defaultIn(for: arriving)
+            let p1 = outHandle ?? CurveHandle.standard(for: leaving)
+            let p2 = inHandle ?? CurveHandle.standard(for: arriving)
             return CurveHandle.evaluate(u: u, outHandle: p1, inHandle: p2)
         }
         switch (leaving == .ease, arriving == .ease) {
@@ -259,7 +259,7 @@ nonisolated struct Timeline: Equatable {
     }
 
     /// Replaces the keys of track `name` (used by Quick Loops and timeline actions in
-    /// `Timeline+Actions.swift`), keeping keys sorted and safe.
+    /// `Timeline+Actions.swift`). The caller supplies them sorted.
     mutating func setKeys(_ keys: [Track.Key], of name: Track.Name) {
         tracks[Self.place(of: name)].keys = keys
     }
@@ -408,10 +408,10 @@ nonisolated extension Timeline: Codable {
                 // Only when it turns, so files without turns stay as they were.
                 if key.turns != 0 { try k.encode(key.turns, forKey: .turns) }
                 // Only when custom handles are set, so existing files stay unchanged.
-                if let inHandle = key.inHandle, index > 0, track.keys[index - 1].easing != .hold {
+                if let inHandle = key.inHandle, track.canArrive(at: index) {
                     try k.encode(inHandle, forKey: .inHandle)
                 }
-                if let outHandle = key.outHandle, index + 1 < track.keys.count, key.easing != .hold {
+                if let outHandle = key.outHandle, track.canLeave(at: index) {
                     try k.encode(outHandle, forKey: .outHandle)
                 }
                 var settings = k.nestedContainer(keyedBy: TrackSetting.FileKey.self, forKey: .settings)

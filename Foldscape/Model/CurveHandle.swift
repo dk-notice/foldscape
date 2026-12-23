@@ -44,13 +44,8 @@ nonisolated struct CurveHandle: Codable, Equatable, Sendable {
         )
     }
 
-    /// Default outgoing handle equivalent to a standard `Timeline.Easing`.
-    static func defaultOut(for easing: Timeline.Easing) -> CurveHandle {
-        easing == .ease ? .ease : .steady
-    }
-
-    /// Default incoming handle equivalent to a standard `Timeline.Easing`.
-    static func defaultIn(for easing: Timeline.Easing) -> CurveHandle {
+    /// The handle, incoming or outgoing, equivalent to a standard `Timeline.Easing`.
+    static func standard(for easing: Timeline.Easing) -> CurveHandle {
         easing == .ease ? .ease : .steady
     }
 

@@ -142,9 +142,7 @@ nonisolated struct PresetLibrary {
                 throw LibraryError.alreadyExists(newSafe)
             }
         } else if !isCaseOnlyRename {
-            let existingFiles = (try? fm.contentsOfDirectory(atPath: userFolder.path)) ?? []
-            let targetFile = newSafe + ".json"
-            if existingFiles.contains(where: { $0.caseInsensitiveCompare(targetFile) == .orderedSame }) {
+            if Self.existingCaseInsensitiveMatch(for: newSafe + ".json", in: userFolder) != nil {
                 throw LibraryError.alreadyExists(newSafe)
             }
         }

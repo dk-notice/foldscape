@@ -334,14 +334,15 @@ static float3 translucencyLight(float3 p, float3 geomNormal, float3 towards, flo
     const float step2 = depth;
     const float d1 = placedDistance(p + step1 * probeDir, fractal);
     const float d2 = placedDistance(p + step2 * probeDir, fractal);
-    const float t1 = saturate(0.5 + 0.5 * (d1 / step1));
-    const float t2 = saturate(0.5 + 0.5 * (d2 / step2));
-    const float thinness = saturate(0.35 * t1 + 0.65 * t2);
+    const float solid1 = saturate(-d1 / step1);
+    const float solid2 = saturate(-d2 / step2);
+    const float open = 1.0 - (0.45 * solid1 + 0.55 * solid2);
+    const float thinness = open * open * open;
     if (thinness <= 1e-4) return 0.0;
     const float3 halfBack = normalize(towards + 0.45 * geomNormal);
     const float forward = pow(saturate(dot(viewDir, -halfBack)), 3.0);
     const float backMask = saturate(0.5 - 0.5 * dot(geomNormal, towards));
-    const float scatter = thinness * (0.25 + 0.75 * forward) * backMask;
+    const float scatter = 0.4 * thinness * (0.15 + 0.85 * forward) * backMask;
     return through * material.translucency * material.translucencyColour * scatter * lightPower;
 }
 

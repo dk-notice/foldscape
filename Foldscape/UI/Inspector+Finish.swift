@@ -87,12 +87,12 @@ extension Inspector {
                       help: "Thin-edge backlighting through narrow coral fins, jade ridges, and wax edges when lit from behind. 0: off.")
                 .marked("material.translucency")
             if material.translucency > 0 || state.filtersInspector {
-                numberRow("Translucency depth", \.material.translucencyDepth, range: Material.translucencyDepthRange,
+                numberRow("Edge depth", \.material.translucencyDepth, range: Material.translucencyDepthRange,
                           bar: .translucencyDepth, actionName: "Change Translucency Depth",
                           help: "How thick an edge can be and still transmit backlight. Larger values let thicker walls glow.")
                     .marked("material.translucencyDepth")
                 let translucencyColourHelp = "Subsurface color glowing through thin backlit edges."
-                row("Translucency color", help: translucencyColourHelp) {
+                row("Backlight", help: translucencyColourHelp) {
                     colourSwatch("Translucency Color", \.material.translucencyColour, range: Material.colourRange,
                                  help: translucencyColourHelp)
                 }

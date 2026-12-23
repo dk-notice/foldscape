@@ -37,7 +37,7 @@ Only when the step is of that kind:
 Once you know which step it is, rename the session to the step number and its short name from
 `docs/plan.md`, e.g. "Step 17a: Export dialog" (a session-title tool if there is one, such as
 `mcp__ccd_session_mgmt__set_session_title` with `session_id` "self"; load it with ToolSearch if
-it's deferred). For other kinds of session use the kind and a few words: "Bug: export hangs",
+it's deferred; skip the renaming where it would need a permission from the owner). For other kinds of session use the kind and a few words: "Bug: export hangs",
 "Cleanup: model". If the plan later splits the step (17 → 17a), rename it again to the sub-step
 being built.
 

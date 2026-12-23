@@ -1,23 +1,25 @@
 {
-  "template_commit": "58f720d",
+  "template_commit": "77c7ff3",
   "files": {
     ".claude/skills/light-step/SKILL.md": "bf757d4ffd6ae816",
-    ".claude/skills/next-step/SKILL.md": "8e941eb4844d0635",
-    ".claude/skills/start-project/SKILL.md": "862dcdeb02d602d1",
-    ".claude/skills/update-from-template/SKILL.md": "3450e643fce6ec69",
+    ".claude/skills/next-step/SKILL.md": "4b20eb4c4c033376",
+    ".claude/skills/start-project/SKILL.md": "08c14bba83c6e515",
+    ".claude/skills/update-from-template/SKILL.md": "808df130d8268db3",
+    ".githooks/pre-commit": "e21e21a99a3ffa8d",
+    ".githooks/pre-push": "139d1c9ee1a84ebc",
     "CLAUDE.md": "3cff18b7cb046618",
     "docs/features/_template.md": "6bff258d1a95c174",
     "scripts/land.py": "c564529913f84609",
     "scripts/record-pass.py": "1e69648c293568a7",
-    "scripts/session-start.py": "37de367c1014773f",
-    "scripts/template.py": "52815a0a1b5f4d6d"
+    "scripts/session-start.py": "54827b1f546aafc3",
+    "scripts/template.py": "8b257e933c41c806"
   },
   "blocks": {
     ".gitignore#basics": "34cc84673669577c",
-    "AGENTS.md#rules": "211fd9536fd8248f",
+    "AGENTS.md#rules": "907daee6a4598cc1",
     "docs/bugs.md#intro": "feda6a58e8311f15",
     "docs/features/README.md#intro": "d5f539d923b1363c",
-    "docs/howto.md#procedures": "6c14e0fdd8442e84",
+    "docs/howto.md#procedures": "0304c60b94c32252",
     "docs/howto.md#writing-a-test": "abfb47fff84282fe",
     "docs/ideas.md#intro": "41a30c731ad9344d",
     "docs/tweaks.md#intro": "df07e71b63473cdb",

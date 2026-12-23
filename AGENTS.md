@@ -23,12 +23,28 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
 `/start-project`; an existing project being taken over (`TAKEOVER.md` exists), with
 `/takeover-project`.
 
-A command such as `/next-step` is a skill: the file `.claude/skills/<name>/SKILL.md`. An agent
-without that command reads the file and follows it when the owner asks for it by name. The guard
-and the session-start report are hooks that only Claude Code runs (`.claude/settings.json`).
-Another agent does the session-start check by hand, keeps the guard's rules itself
-(`docs/howto.md`, "Guards"), and lands a step only with `scripts/land.py`, which runs the
-guard's merge and push checks whichever agent calls it.
+These rules win over an agent's own user-level rules and skills where they disagree (a softer git
+rule, another way to merge); the owner's word in the session wins over both.
+
+For an agent that isn't Claude Code:
+
+- A command such as `/next-step` is a skill: the file `.claude/skills/<name>/SKILL.md`. Without
+  that command, read the file and follow it when the owner asks for it by name.
+- The session-start report and the guard are Claude Code hooks (`.claude/settings.json`), so
+  they don't run by themselves. Start every session with `python3 scripts/session-start.py`
+  and act on what it says. Keep the guard's rules yourself (`docs/howto.md`, "Guards"): the git
+  hooks in `.githooks/` refuse an untested or forced push to `main` and a commit that holds a
+  key, for every agent, once turned on (`git config core.hooksPath .githooks`; the report says
+  when they aren't). Nothing stops the rest (`--no-verify`, `git branch -D`,
+  `git reset --hard`). Land a step only with `scripts/land.py`, which runs the guard's merge
+  and push checks whichever agent calls it (the one exception, a worktree session: `/next-step`,
+  step 5).
+- Where a rule names a Claude Code command or tool you don't have, do what it is for. A review
+  (`/code-review`, `/simplify`, `/security-review`): a fresh helper with no memory of the
+  session reads the branch's changes (`git diff main...HEAD`) for that one purpose, and what's
+  real is fixed. A "Sonnet helper" is your cheaper model and an "Opus helper" your stronger
+  one. Naming a session, listing sessions, a side chat: use your tool's equivalent, or skip it
+  and say so.
 
 ## How we work
 
@@ -38,12 +54,12 @@ guard's merge and push checks whichever agent calls it.
   `git pull --ff-only` on `main` (the guard refuses a new branch from a `main` that's behind);
   diverged or uncommitted changes, stop and tell the owner; CI
   failed, tell the owner, and fixing it comes before anything else. No report in the context:
-  do the check by hand (`git fetch`, `gh run list --branch main --limit 1`). Then list the
+  run `python3 scripts/session-start.py`. Then list the
   project's other running sessions (the app's session list, if the session has one): if one is
   working in the main checkout (a step branch, a merge), tell the owner before starting anything
   there. Several sessions sharing one checkout show up otherwise only as a half-finished merge.
 - **One step or sub-step** from `docs/plan.md` per session. Never start the next one unasked.
-- **Plan first:** before writing code, explain in plain language what will change and what the
+- **Plan first:** before writing code or creating the step's branch, explain in plain language what will change and what the
   owner will see when it's done, then wait for approval. Code-level details are Claude's call.
 - Keep commits small, so any bad change can be undone cleanly.
 - **Worktrees only for parallel work.** One session at a time, of any agent, works in the main checkout on a step

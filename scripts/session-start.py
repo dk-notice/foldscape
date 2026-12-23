@@ -6,7 +6,8 @@
     python3 scripts/session-start.py      # the same report, by hand
 
 It runs `git fetch`, then says whether `main` is behind, ahead of or diverged from `origin/main`,
-whether the checkout has uncommitted changes, and the last CI run on `main` if `gh` is installed.
+whether the checkout has uncommitted changes, whether the git hooks (`.githooks/`) are turned on
+in this clone, and the last CI run on `main` if `gh` is installed.
 It only reports: it never pulls, switches branch or changes a file. Acting on the report is the
 session's job. Anything missing (no network, no `gh`, not a git repository) gives a one-line note;
 it always exits 0, so it can't stop a session from starting.
@@ -48,6 +49,13 @@ def report():
     lines.append(f"Checkout is on {branch or 'a detached HEAD'}, " + (
         f"with {len(changes.splitlines())} uncommitted change(s): stop and tell the owner."
         if changes else "with no uncommitted changes."))
+
+    if Path(".githooks").is_dir():
+        _, hooks_path = run("git", "config", "core.hooksPath")
+        if hooks_path != ".githooks":
+            lines.append("Git hooks are not turned on in this clone (they check pushes to main "
+                         "and commits for every agent): run `git config core.hooksPath "
+                         ".githooks`.")
 
     code, counts = run("git", "rev-list", "--left-right", "--count", "main...origin/main")
     if code != 0:

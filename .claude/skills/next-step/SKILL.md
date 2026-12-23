@@ -43,7 +43,8 @@ being built.
 
 ## 2. Propose, then stop
 
-- Work on a new branch from `main` in the main checkout (worktrees: `AGENTS.md`, "How we work").
+- The work happens on a new branch from `main` in the main checkout (worktrees: `AGENTS.md`,
+  "How we work"), created once the owner has agreed, not before.
 - **Is there a better way?** (The owner used to ask this every session, and it often paid off.)
   Ask it here, once, with the step read and before proposing, not at the end: how the workflow
   itself is going is for `/workflow-retro`. Before proposing, challenge the step as written: is it still the

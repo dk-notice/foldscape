@@ -554,6 +554,7 @@ it does in full.
 | Script | When it runs | What it does |
 |---|---|---|
 | `scripts/guard.py` | Before every Bash command Claude Code runs (a hook; other agents don't run it: `AGENTS.md`, top) | Blocks, with the reason and the fix: force-push, deleting `main` on GitHub, `git reset --hard` on `main`, discarding all uncommitted work at once (`git clean -f`, `git checkout .`, `git restore .`), `git branch -D`, `--no-verify`, `scripts/test.sh` or `git merge` followed by `\|`, `&&`, `;` or a new line, a push to `main` that the last full pass doesn't cover (below), a merge of a branch into `main` before `check-tests.py`, `check-docs.py` and a full test run passed on its last commit, a new branch from `main` while `origin/main` is ahead, the test tool run by hand (`TEST_TOOL`), and a commit that could carry a secret (below) |
+| `.githooks/pre-push`, `.githooks/pre-commit` | When git pushes or commits, for every agent and every terminal, once turned on in the clone (`git config core.hooksPath .githooks`) | Git's own hooks, running the guard's rules: refuse a push that deletes `main`, rewrites it (a force-push) or isn't covered by the last full pass, and a commit that could carry a secret. What Claude Code's guard blocks and these can't: below |
 | `scripts/land.py` | At the end of a step (`/next-step`, step 5) | Lands a step branch: runs `check-docs.py` and `check-tests.py`, merges into `main` with `--no-ff` once the guard's merge check passes, pushes once its push check passes, and deletes the branch; stops at the first problem with what to do next. The guard treats it like `test.sh`: a command of its own |
 | `scripts/test.sh` | By hand | A full run calls `scripts/record-pass.py` (shared) before and after: a pass with nothing uncommitted or untracked writes the commit to `build/tests-passed` (the guard's push check reads it) and appends the commit and its run time to `build/test-times.log`; otherwise it says the pass wasn't recorded |
 | `scripts/session-start.py` | When a session starts, resumes or is cleared | Reports whether `main` is behind, ahead of or diverged from GitHub, uncommitted changes, and the last CI run (or that the project has no CI). Changes nothing |
@@ -573,6 +574,14 @@ it does in full.
   (`.env.example` is fine), naming the file, line and kind but never the value. A key belongs in
   the environment or a git-ignored file. A known fake (a vendor's published test key in a
   fixture) is skipped by adding its path to `SECRET_ALLOW`, with the owner's OK.
+- **Agents other than Claude Code** (Codex, Antigravity) don't run `scripts/guard.py` as a
+  hook, so the two git hooks carry its push and secret rules to them, loading the rules from
+  `scripts/guard.py` so they can't differ. A clone has them on after one
+  `git config core.hooksPath .githooks`; `scripts/session-start.py` says when it doesn't. Git
+  has no hook for the rest: `--no-verify` (it skips both hooks), `git branch -D`,
+  `git reset --hard`, discarding uncommitted work, a merge into `main` before the checks
+  passed (`scripts/land.py` checks that one), and the test tool run by hand. For those agents
+  these are rules to follow, not blocks.
 - **The project's settings** are at the top of `scripts/guard.py` (`TEST_TOOL`, `NOT_READ_BY_TESTS`,
   `SECRET_ALLOW`)
   and `scripts/check-tests.py` (`TEST_FILES`, `TEST_PATTERN`, `SKIP_PATTERN`), set at step 0;

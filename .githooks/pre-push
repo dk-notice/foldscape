@@ -1,51 +1,64 @@
 #!/usr/bin/env python3
-"""Portable git pre-push hook for Foldscape.
+"""Git's pre-push hook: the push rules of scripts/guard.py for every agent and every terminal,
+not only Claude Code (whose own hook checks the command before git even runs).
 
-Blocks pushes to `main` unless the last full `scripts/test.sh` pass
-(`build/tests-passed`) covers the commit being pushed: the same commit, or a
-later one that changed only files no test reads. The rule is the guard's own
-(`untested_change` in `scripts/guard.py`; docs/howto.md, "Guards"), loaded from
-there so the two never differ. Works identically in Antigravity, Claude Code,
-and plain terminal git pushes once enabled via:
+Turned on once per clone:
 
     git config core.hooksPath .githooks
+
+Refuses a push that deletes `main`, one that rewrites it (a force-push: GitHub's `main` has
+commits the pushed one doesn't build on), and one that the last full `scripts/test.sh` pass
+doesn't cover. That last rule is the guard's own (`untested_change`), loaded from there so the
+two can't differ. Pushes to other branches aren't checked. `--no-verify` skips this hook: the
+rules forbid it (AGENTS.md, "Git"), and only Claude Code's guard can block it.
+
+(Started as Foldscape's hook, written there for Antigravity.)
 """
 import importlib.util
 import subprocess
 import sys
 from pathlib import Path
 
-ZERO_SHA = "0" * 40
+ZERO = "0" * 40
 
 
-def main() -> int:
+def main():
     root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
-    marker = root / "build" / "tests-passed"
-    passed = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
-    sys.dont_write_bytecode = True   # no __pycache__ left behind as an untracked file
+    sys.dont_write_bytecode = True   # no scripts/__pycache__ left behind as an untracked folder
     spec = importlib.util.spec_from_file_location("guard", root / "scripts" / "guard.py")
     guard = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(guard)
+    marker = root / guard.MARKER
+    passed = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
 
+    # One line per ref being pushed: local ref, local commit, remote ref, remote commit.
     for line in sys.stdin:
         parts = line.split()
-        if len(parts) < 4:
+        if len(parts) < 4 or parts[2] != "refs/heads/main":
             continue
-        _local_ref, local_sha, remote_ref, _remote_sha = parts[:4]
-        if remote_ref != "refs/heads/main" or local_sha == ZERO_SHA:
-            continue
-        why = guard.untested_change(root, passed, local_sha)
+        local, remote = parts[1], parts[3]
+        if local == ZERO:
+            why = "it deletes main on GitHub. Never delete main; tell the owner what you meant to do."
+        elif remote != ZERO and guard.run_git(root, "merge-base", "--is-ancestor", remote,
+                                              local) is None:
+            why = ("GitHub's main has commits this one doesn't build on, so the push would "
+                   "rewrite its history. Never force-push: fetch, and if main has diverged, "
+                   "stop and tell the owner.")
+        else:
+            reason = guard.untested_change(root, passed, local)
+            why = reason and (
+                f"{guard.MARKER} doesn't cover the commit being pushed ({local[:12]}; last full "
+                f"pass: {passed[:12] or 'none'}; {reason}). Run scripts/test.sh on main as a "
+                "command of its own, read that it passed, then push.")
         if why:
-            print(
-                f"Blocked by .githooks/pre-push: pushing {local_sha[:12]} to main, "
-                f"but build/tests-passed holds {passed[:12] or 'nothing'} ({why}).\n"
-                "Run `scripts/test.sh` on a clean checkout of main as a command of its own, "
-                "confirm it passes, then push.",
-                file=sys.stderr,
-            )
+            print(f"Blocked by .githooks/pre-push: push to main, but {why}", file=sys.stderr)
             return 1
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as e:   # as in scripts/guard.py: a bug here must not block every push
+        print(f".githooks/pre-push failed ({e!r}): not checked.", file=sys.stderr)
+        sys.exit(0)

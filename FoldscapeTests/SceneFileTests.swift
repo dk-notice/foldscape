@@ -81,9 +81,8 @@ struct SceneFileTests {
     /// shader), while Fossil Reliquary keeps its box and sphere folds.
     @Test func olderPresetsKeepThePlainStack() throws {
         let plainNames: Set = [
-            "Bioluminescent Cavern", "Brain Coral", "Cathedral Vault", "Fossil Reliquary",
-            "Fractal Dodecahedron", "Ivory Radiolarian", "Mossy Tangle", "Obsidian Geode",
-            "Redrock Strata", "Sierpinski Octahedron", "Tidal Monolith", "Travertine",
+            "Bioluminescent Cavern", "Brain Coral", "Fossil Reliquary",
+            "Fractal Dodecahedron", "Sierpinski Octahedron",
         ]
         let presets = PresetLibrary.standard.builtInPresets()
         let plain = presets.filter { plainNames.contains($0.name) }

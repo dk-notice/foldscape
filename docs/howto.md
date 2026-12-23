@@ -161,9 +161,9 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   told instead, a few milliseconds earlier than the refresh that showed them, so single frame gaps and `p95` are
   rougher there than `fps`; one that came within two 60 Hz refreshes of the last frame shown is taken as dropped) to
   `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeOrbitBenchmark.txt`:
-  `open -n --env FOLDSCAPE_ORBIT_BENCHMARK=8 --env FOLDSCAPE_BENCHMARK_LABEL=mine --env FOLDSCAPE_BENCHMARK_PRESET="Obsidian Geode" --env FOLDSCAPE_BENCHMARK_PREVIEW=full --env FOLDSCAPE_BENCHMARK_DENOISE=off --env FOLDSCAPE_BENCHMARK_QUIT=1 build/Build/Products/Debug/Foldscape.app`
+  `open -n --env FOLDSCAPE_ORBIT_BENCHMARK=8 --env FOLDSCAPE_BENCHMARK_LABEL=mine --env FOLDSCAPE_BENCHMARK_PRESET="Gossamer Cage" --env FOLDSCAPE_BENCHMARK_PREVIEW=full --env FOLDSCAPE_BENCHMARK_DENOISE=off --env FOLDSCAPE_BENCHMARK_QUIT=1 build/Build/Products/Debug/Foldscape.app`
   `FOLDSCAPE_ORBIT_BENCHMARK` isolates `UserDefaults` and skips `Autosave/`, so preview/denoise overrides never change
-  saved preferences or stall on a recovery alert. For the standard 4-scene suite (`Default`, `Obsidian Geode`,
+  saved preferences or stall on a recovery alert. For the standard 4-scene suite (`Default`, `Gossamer Cage`,
   `Bioluminescent Cavern`, `Fossil Reliquary`), run `scripts/benchmark.sh` (or `scripts/benchmark.sh --matrix` for
   `Full/Raw`, `Full/Denoise`, `720p/Denoise`, and `Auto/Denoise`). Run it **without `-g`**: a window behind others is
   shown less reliably by macOS (18b measured 35–50 fps behind, a steady 60 in front, same build). Only one

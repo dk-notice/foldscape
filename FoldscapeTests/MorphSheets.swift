@@ -25,8 +25,10 @@ struct MorphSheets {
         tetrahedral.fractal = tetrahedral.fractal.withSymmetry(.tetrahedral, centreAt: .vertex)
         let pairs: [(title: String, a: SceneModel, b: SceneModel)] = [
             ("Default → Sierpinski Octahedron", base, try SceneModel.builtInPreset("Sierpinski Octahedron")),
-            ("Default → Cathedral Vault", base, try SceneModel.builtInPreset("Cathedral Vault")),
-            ("Default → Kintsugi Basalt", base, try SceneModel.builtInPreset("Kintsugi Basalt")),
+            ("Default → Gossamer Cage", base, try SceneModel.builtInPreset("Gossamer Cage")),
+            ("Default → Shakudo Carapace", base, try SceneModel.builtInPreset("Shakudo Carapace")),
+            ("Default → Undertow", base, try SceneModel.builtInPreset("Undertow")),
+            ("Default → Verdigris", base, try SceneModel.builtInPreset("Verdigris")),
             ("Default → Tetrahedral", base, tetrahedral),
             ("Default → Brain Coral", base, try SceneModel.builtInPreset("Brain Coral")),
             ("Octahedron → Tetrahedral",

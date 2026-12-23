@@ -55,11 +55,11 @@ nonisolated struct PresetLibrary {
     /// studio backdrop for smooth Mixer and Shuffle B crossfades.
     static let museumSpecimenNames: Set<String> = [
         "Fractal Dodecahedron",
-        "Glazed Celadon",
-        "Ivory Radiolarian",
-        "Kintsugi Basalt",
-        "Obsidian Geode",
+        "Gossamer Cage",
+        "Shakudo Carapace",
         "Sierpinski Octahedron",
+        "Undertow",
+        "Verdigris",
     ]
 
     /// User-preset rename/delete failures surfaced with a plain-language message.

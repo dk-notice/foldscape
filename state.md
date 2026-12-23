@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (Pruned legacy features, shims, and unused enum cases; next: preset & baseline refresh, then Batch D Step 65b)
+Updated: 2026-12-22 (Curated 20 built-in presets and refreshed Gallery baselines; next: Batch D Step 65b)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -39,12 +39,7 @@ Keeping it short without losing anything:
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
 - **Next:** **Batch D Step 65b** (Free-standing local lights) in `docs/plan.md`.
 - **Legacy feature pruning (2026-12-22):** done — removed `finishPerColour`, Planes coloring mode, `BaseShape.cutRadius`/`cutAxis`, `Post.glow`, `SpaceWarp.RepeatMode.tile`, `Post.ToneMap.reinhard`/`.none`, `Material.GradientSource.planeTrap`/`.iteration`, and legacy save fallbacks (`forOlderFiles`, `Fractal.LegacyKeys`, `Timeline+OldFiles`); converted `Fossil Reliquary` and `Kintsugi Basalt` to `MaterialDriver`, dropped obsolete legacy Gallery fixtures (`Old step 4 file`, `Old v1.0 default`), and re-approved the 6 affected reference PNGs.
-- **Preset showcase (2026-12-22, Antigravity session):** 105 candidate scenes rendered outside the
-  repo (`.foldscape` files and PNGs in that session's artifact folder, `showcase/`); after
-  landing the pruning pass, the owner will pick new Museum Specimens, Macros & Environments,
-  gallery test scenes and presets to retire. Of the tooling it asked for, the `--control` additions
-  are built (Step 65a-2); the rest (`--render`, render reports, sweeps) is parked in `docs/ideas.md`,
-  "Working on Foldscape".
+- **Preset & baseline refresh (2026-12-22):** done — refreshed the built-in library to 20 presets (6 Museum Specimens: `Fractal Dodecahedron`, `Gossamer Cage`, `Shakudo Carapace`, `Sierpinski Octahedron`, `Undertow`, `Verdigris`; 14 Macros & Environments: `Bioluminescent Cavern`, `Brain Coral`, `East Gate`, `Fossil Reliquary`, `House of Windows`, `Night Lantern`, `Porcelain 4D`, `Salt Garden`, `Sleeping Quarter`, `Spiral Oculus`, `The Bellows`, `The Inner Sun`, `The Stepwell`, `Zenith`), retired 9 older presets (`Cathedral Vault`, `Glazed Celadon`, `Ivory Radiolarian`, `Kintsugi Basalt`, `Mossy Tangle`, `Obsidian Geode`, `Redrock Strata`, `Tidal Monolith`, `Travertine`), added 4 frozen modern-feature fixtures to `FoldscapeTests/Gallery/` (`Cutout and 4D slice`, `Hybrid and box fold`, `Rippled water and grade`, `Space warp and drivers`), approved the 19 new reference PNGs (owner, 2026-12-22), regenerated `docs/images/preset-*.jpg`, and verified the Studio Presets drawer live via `--control` (`capture-window`). Candidate tooling parked in `docs/ideas.md`, "Working on Foldscape".
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
 ## Where things are
@@ -167,10 +162,10 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
   starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
 - The default launch look (`SceneModel()`, 17b, kept unchanged in 51b on owner's OK 2026-12-16): the
-  original Fractal Dodecahedron shape and view, Gradient coloring, Cool light, AgX. All 14 curated
-  built-in presets use Gradient coloring (10 Cavity, 3 Crease, 1 Orbit), and the 6 museum-specimen
-  presets share a matched centered framing and dark studio backdrop for smooth Mixer/Shuffle B
-  crossfades (51b, owner 2026-12-16).
+  original Fractal Dodecahedron shape and view, Gradient coloring, Cool light, AgX. All 20 curated
+  built-in presets use Gradient coloring, and the 6 museum-specimen presets share a matched centered
+  framing and dark studio backdrop for smooth Mixer/Shuffle B crossfades (51b, owner 2026-12-16;
+  curated lineup refreshed, owner 2026-12-22).
 - Sample numbers (viewport default `32` remembered across launches, choices `16…1024`; final image
   default `128`, choices `32…2048`; video default `32`, choices `8…512`; owner, 2026-12-18), and
   final renders and video raw, never denoised (steps 15, 16; `rendering.md`).

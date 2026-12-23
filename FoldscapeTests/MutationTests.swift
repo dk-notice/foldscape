@@ -354,7 +354,7 @@ struct MutationTests {
     @MainActor
     @Test(.tags(.gpu)) func repeatedWildShapeMutationsStayVisiblyLitAtRetinaDetail() async throws {
         let renderer = ReferenceImageTests.renderer
-        for presetName in ["Obsidian Geode", "Ivory Radiolarian", "Kintsugi Basalt"] {
+        for presetName in ["Gossamer Cage", "Shakudo Carapace", "Verdigris"] {
             var current = try SceneModel.builtInPreset(presetName)
             for step in 1...8 {
                 let next = try #require(

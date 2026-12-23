@@ -145,11 +145,14 @@ struct SymmetryTests {
         let expected: [String: Symmetry] = [
             "Sierpinski Octahedron": .octahedral,
             "Fractal Dodecahedron": .icosahedral,
-            "Travertine": .icosahedral,
-            "Kintsugi Basalt": .octahedral,
-            "Glazed Celadon": .icosahedral,
-            "Cathedral Vault": .octahedral,
-            "Tidal Monolith": .octahedral,
+            "Night Lantern": .icosahedral,
+            "East Gate": .octahedral,
+            "House of Windows": .octahedral,
+            "Porcelain 4D": .octahedral,
+            "Sleeping Quarter": .octahedral,
+            "Spiral Oculus": .octahedral,
+            "The Bellows": .octahedral,
+            "The Stepwell": .octahedral,
         ]
         for (name, symmetry) in expected {
             let preset = presets.first { $0.name == name }

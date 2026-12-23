@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (Step 65b done; control channel Steps 65c and 65d added to the plan; next: Batch D Step 65c)
+Updated: 2026-12-22 (Step 65c-1 done; next: Batch D Step 65c-2)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -35,12 +35,12 @@ Keeping it short without losing anything:
 - **Step 65a (Decoupled background & Emissive Multiplier):** done (`docs/features/sky-and-fog.md`; hand-check queued in `docs/hand-checks.md`; external HDRI dropped from Step 65 and parked in `docs/ideas.md`, owner 2026-12-22).
 - **Step 65a-2 (Control channel `probe-center` and `patch`):** done (`docs/features/control-channel.md`).
 - **Step 65b (Free-standing local lights):** done (`docs/features/lights.md`; hand-check queued in `docs/hand-checks.md`; local softboxes and procedural studio dome deferred, owner 2026-12-22).
+- **Step 65c-1 (Control channel lists and works the inspector's controls):** done (`docs/features/control-channel.md`).
 - **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
-- **Next:** **Batch D Step 65c** (Control channel drives and reads the interface), then **65d** (exact-size render command), both added 2026-12-22 ahead of Step 66, in `docs/plan.md`.
-- **Legacy feature pruning (2026-12-22):** done — removed `finishPerColour`, Planes coloring mode, `BaseShape.cutRadius`/`cutAxis`, `Post.glow`, `SpaceWarp.RepeatMode.tile`, `Post.ToneMap.reinhard`/`.none`, `Material.GradientSource.planeTrap`/`.iteration`, and legacy save fallbacks (`forOlderFiles`, `Fractal.LegacyKeys`, `Timeline+OldFiles`); converted `Fossil Reliquary` and `Kintsugi Basalt` to `MaterialDriver`, dropped obsolete legacy Gallery fixtures (`Old step 4 file`, `Old v1.0 default`), and re-approved the 6 affected reference PNGs.
-- **Preset & baseline refresh (2026-12-22):** done — refreshed the built-in library to 20 presets (6 Museum Specimens: `Fractal Dodecahedron`, `Gossamer Cage`, `Shakudo Carapace`, `Sierpinski Octahedron`, `Undertow`, `Verdigris`; 14 Macros & Environments: `Bioluminescent Cavern`, `Brain Coral`, `East Gate`, `Fossil Reliquary`, `House of Windows`, `Night Lantern`, `Porcelain 4D`, `Salt Garden`, `Sleeping Quarter`, `Spiral Oculus`, `The Bellows`, `The Inner Sun`, `The Stepwell`, `Zenith`), retired 9 older presets (`Cathedral Vault`, `Glazed Celadon`, `Ivory Radiolarian`, `Kintsugi Basalt`, `Mossy Tangle`, `Obsidian Geode`, `Redrock Strata`, `Tidal Monolith`, `Travertine`), added 4 frozen modern-feature fixtures to `FoldscapeTests/Gallery/` (`Cutout and 4D slice`, `Hybrid and box fold`, `Rippled water and grade`, `Space warp and drivers`), approved the 19 new reference PNGs (owner, 2026-12-22), regenerated `docs/images/preset-*.jpg`, and verified the Studio Presets drawer live via `--control` (`capture-window`). Candidate tooling parked in `docs/ideas.md`, "Working on Foldscape".
+- **Next:** **Batch D Step 65c-2** (Control channel reaches the menus, alerts and notices, then the queued hand-checks), then **65d** (exact-size render command), both ahead of Step 66, in `docs/plan.md`.
+- **Legacy feature pruning** and **Preset & baseline refresh** (both 2026-12-22): done; what was removed, retired and re-approved is in `docs/finished.md` (rows "Pruning" and "Presets", after 65c-1).
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
 ## Where things are
@@ -114,6 +114,11 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   - Sections live in `Inspector+…` files: `InspectorHelpTests` and `InspectorMarkTests` read
     `Inspector+…`, `InspectorCheckboxTests` reads `Inspector*`. Which tab a
     new control goes on: the Decisions.
+  - Every button, picker, menu and stepper in an `Inspector*.swift` file or `SectionKeys.swift` is
+    one of `ControlRegister.swift`'s registering types, so the control channel can work it
+    (`InspectorControlTests`); rows that repeat in one section (a fold plane's, a material
+    driver's) set `controlSection` so each has a name of its own
+    (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn`).
   - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
     and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
@@ -185,7 +190,7 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   Click the surface to light that spot stays parked (`docs/ideas.md`).
 - **The control channel should be as capable as agents need** to check their own work, instead
   of handing checks to the owner (owner, 2026-12-22): a gap an agent meets there is worth
-  proposing as a step or an idea (`docs/features/control-channel.md`; Steps 65c and 65d).
+  proposing as a step or an idea (`docs/features/control-channel.md`; Steps 65c-2 and 65d).
 - A 2D Fractint-style app is a separate project for later.
 
 ## Known limits

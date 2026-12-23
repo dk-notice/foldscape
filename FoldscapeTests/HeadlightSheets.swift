@@ -21,7 +21,7 @@ struct HeadlightSheets {
     /// (the first, the last two), some lit only by what bounces in.
     static let caves: [(preset: String, distance: Double)] = [
         ("Sierpinski Octahedron", 0.25), ("Sierpinski Octahedron", 0.08), ("Fractal Dodecahedron", 0.25),
-        ("Cathedral Vault", 0.35), ("Megastructure", 0.6),
+        ("Fossil Reliquary", 0.35), ("Megastructure", 0.6),
     ]
 
     static func headlight(_ change: (inout Light) -> Void) -> Light {

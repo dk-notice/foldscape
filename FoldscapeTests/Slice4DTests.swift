@@ -305,7 +305,7 @@ struct Slice4DTests {
 
     @MainActor
     @Test(.tags(.gpu)) func slice4DCombinesCleanlyWithSmoothnessCutoutAndEmissiveGeode() throws {
-        let base = try SceneModel.builtInPreset("Obsidian Geode")
+        let base = PresetStudioSheets.obsidianGeodeCandidates()[1].1
         try #require(base.material.hasActiveEmission)
         var combined = base
         combined.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 120, sliceW: 0.15, centreW: 0.7, xw: 25)

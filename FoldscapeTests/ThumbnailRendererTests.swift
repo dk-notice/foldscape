@@ -46,9 +46,9 @@ struct ThumbnailRendererTests {
         let thumbs = ThumbnailRenderer(renderer: renderer)
         let size = ThumbnailRenderer.defaultSize
 
-        // Obsidian Geode: coarse marching stops outside its glowing ember cavities and turns the
+        // Emissive geode: coarse marching stops outside its glowing ember cavities and turns the
         // specimen cool grey-blue; Retina detailHeight keeps the warm copper-brown ember look.
-        let geode = try SceneModel.builtInPreset("Obsidian Geode")
+        let geode = PresetStudioSheets.obsidianGeodeCandidates()[1].1
         let geodeThumbImage = try #require(await thumbs.render(scene: geode))
         let geodeThumb = try #require(PixelImage(image: geodeThumbImage))
         let geodeHighRes = PixelImage(texture: renderer.renderOffscreen(
@@ -62,27 +62,27 @@ struct ThumbnailRendererTests {
         let geodeThumbWarmth = Self.shapeRedMinusBlue(geodeThumb)
         let geodeRefWarmth = Self.shapeRedMinusBlue(geodeHighRes)
         let geodeCoarseWarmth = Self.shapeRedMinusBlue(geodeCoarse)
-        #expect(geodeRefWarmth > 15, "High-res Obsidian Geode reference should read warm (R−B = \(geodeRefWarmth))")
-        #expect(geodeThumbWarmth > 15, "Obsidian Geode thumbnail should preserve warm ember glow (R−B = \(geodeThumbWarmth), coarse was \(geodeCoarseWarmth))")
+        #expect(geodeRefWarmth > 15, "High-res emissive geode reference should read warm (R−B = \(geodeRefWarmth))")
+        #expect(geodeThumbWarmth > 15, "Emissive geode thumbnail should preserve warm ember glow (R−B = \(geodeThumbWarmth), coarse was \(geodeCoarseWarmth))")
         #expect(abs(geodeThumbWarmth - geodeRefWarmth) < abs(geodeCoarseWarmth - geodeRefWarmth),
                 "Retina-detail thumbnail warmth (\(geodeThumbWarmth)) should beat coarse marching (\(geodeCoarseWarmth)) vs reference (\(geodeRefWarmth))")
 
-        // Ivory Radiolarian: 13-iteration filigree shifts strongly in brightness/structure when
-        // rays stop at thumbnail pixel width instead of Retina scale.
-        let radiolarian = try SceneModel.builtInPreset("Ivory Radiolarian")
-        let radThumbImage = try #require(await thumbs.render(scene: radiolarian))
+        // Fine 13-iteration filigree: shifts strongly in brightness/structure when rays stop at
+        // thumbnail pixel width instead of Retina scale.
+        let finePreset = PresetStudioSheets.ivoryRadiolarianCandidates()[1].1
+        let radThumbImage = try #require(await thumbs.render(scene: finePreset))
         let radThumb = try #require(PixelImage(image: radThumbImage))
         let radHighRes = PixelImage(texture: renderer.renderOffscreen(
-            width: size.x * 4, height: size.y * 4, samples: 48, scene: radiolarian, debugView: .shaded
+            width: size.x * 4, height: size.y * 4, samples: 48, scene: finePreset, debugView: .shaded
         )).shrunk(by: 4)
         let radCoarse = PixelImage(texture: renderer.renderOffscreen(
             width: size.x, height: size.y, samples: ThumbnailRenderer.defaultSamples,
-            scene: radiolarian, debugView: .shaded, detailHeight: 0
+            scene: finePreset, debugView: .shaded, detailHeight: 0
         ))
 
         let radThumbError = ImageComparison(radThumb, radHighRes).meanDifference
         let radCoarseError = ImageComparison(radCoarse, radHighRes).meanDifference
-        #expect(radThumbError < 6.0, "Ivory Radiolarian thumbnail should closely match high-res reference (mean diff \(radThumbError))")
+        #expect(radThumbError < 6.0, "Fine-detail thumbnail should closely match high-res reference (mean diff \(radThumbError))")
         #expect(radThumbError < radCoarseError * 0.6,
                 "Retina-detail thumbnail error (\(radThumbError)) should be much lower than coarse marching (\(radCoarseError))")
     }

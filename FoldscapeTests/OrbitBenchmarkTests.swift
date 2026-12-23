@@ -13,12 +13,12 @@ struct OrbitBenchmarkTests {
         #expect(OrbitBenchmark.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "8"]))
 
         let overrides = OrbitBenchmark.Overrides.fromEnvironment([
-            "FOLDSCAPE_BENCHMARK_PRESET": "  Obsidian Geode  ",
+            "FOLDSCAPE_BENCHMARK_PRESET": "  Gossamer Cage  ",
             "FOLDSCAPE_BENCHMARK_PREVIEW": "FULL",
             "FOLDSCAPE_BENCHMARK_DENOISE": "off",
             "FOLDSCAPE_BENCHMARK_QUIT": "1",
         ])
-        #expect(overrides.preset == "Obsidian Geode")
+        #expect(overrides.preset == "Gossamer Cage")
         #expect(overrides.previewResolution == .full)
         #expect(overrides.denoise == false)
         #expect(overrides.autoQuit)
@@ -210,7 +210,7 @@ struct OrbitBenchmarkTests {
             standardDefaults: standardDefaults,
             environment: [
                 "FOLDSCAPE_ORBIT_BENCHMARK": "8",
-                "FOLDSCAPE_BENCHMARK_PRESET": "obsidian geode",
+                "FOLDSCAPE_BENCHMARK_PRESET": "gossamer cage",
                 "FOLDSCAPE_BENCHMARK_PREVIEW": "full",
                 "FOLDSCAPE_BENCHMARK_DENOISE": "off",
             ]
@@ -221,7 +221,7 @@ struct OrbitBenchmarkTests {
         #expect(state.denoise == false)
         #expect(state.recordsRecentFiles == false)
         #expect(standardDefaults.string(forKey: "previewResolution") == PreviewResolution.p360.rawValue)
-        let obsidian = try #require(state.builtInPresets.first { $0.name == "Obsidian Geode" })
-        #expect(state.scene == obsidian.scene)
+        let gossamer = try #require(state.builtInPresets.first { $0.name == "Gossamer Cage" })
+        #expect(state.scene == gossamer.scene)
     }
 }

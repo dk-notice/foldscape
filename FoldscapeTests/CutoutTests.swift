@@ -280,7 +280,7 @@ struct CutoutTests {
 
     @MainActor
     @Test(.tags(.gpu)) func sliceExposesEmissiveInteriorLightAndStaysFinite() throws {
-        var geode = try SceneModel.builtInPreset("Obsidian Geode")
+        var geode = PresetStudioSheets.obsidianGeodeCandidates()[1].1
         try #require(geode.material.hasActiveEmission)
         let uncutImage = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
             width: 96, height: 64, samples: 16, scene: geode, debugView: .shaded))
@@ -298,7 +298,7 @@ struct CutoutTests {
 
         // Turn off external light (sun, sky, extra lights) so only emissive interior light remains:
         // slicing the geode open must expose brighter emissive interior glow than the closed shell.
-        var darkUncut = try SceneModel.builtInPreset("Obsidian Geode")
+        var darkUncut = PresetStudioSheets.obsidianGeodeCandidates()[1].1
         darkUncut.lighting.sunBrightness = 0
         darkUncut.lighting.skyBrightness = 0
         darkUncut.lighting.lights = []

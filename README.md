@@ -54,11 +54,13 @@ Presets menu → pick one to load it. Each is a whole scene: shape, colors, ligh
 
 | | | |
 |---|---|---|
-| ![](docs/images/preset-fractal-dodecahedron.jpg) Fractal Dodecahedron | ![](docs/images/preset-sierpinski-octahedron.jpg) Sierpinski Octahedron | ![](docs/images/preset-ivory-radiolarian.jpg) Ivory Radiolarian |
-| ![](docs/images/preset-obsidian-geode.jpg) Obsidian Geode | ![](docs/images/preset-kintsugi-basalt.jpg) Kintsugi Basalt | ![](docs/images/preset-glazed-celadon.jpg) Glazed Celadon |
-| ![](docs/images/preset-fossil-reliquary.jpg) Fossil Reliquary | ![](docs/images/preset-tidal-monolith.jpg) Tidal Monolith | ![](docs/images/preset-bioluminescent-cavern.jpg) Bioluminescent Cavern |
-| ![](docs/images/preset-brain-coral.jpg) Brain Coral | ![](docs/images/preset-mossy-tangle.jpg) Mossy Tangle | ![](docs/images/preset-cathedral-vault.jpg) Cathedral Vault |
-| ![](docs/images/preset-travertine.jpg) Travertine | ![](docs/images/preset-redrock-strata.jpg) Redrock Strata | |
+| ![](docs/images/preset-fractal-dodecahedron.jpg) Fractal Dodecahedron | ![](docs/images/preset-gossamer-cage.jpg) Gossamer Cage | ![](docs/images/preset-shakudo-carapace.jpg) Shakudo Carapace |
+| ![](docs/images/preset-sierpinski-octahedron.jpg) Sierpinski Octahedron | ![](docs/images/preset-undertow.jpg) Undertow | ![](docs/images/preset-verdigris.jpg) Verdigris |
+| ![](docs/images/preset-bioluminescent-cavern.jpg) Bioluminescent Cavern | ![](docs/images/preset-brain-coral.jpg) Brain Coral | ![](docs/images/preset-east-gate.jpg) East Gate |
+| ![](docs/images/preset-fossil-reliquary.jpg) Fossil Reliquary | ![](docs/images/preset-house-of-windows.jpg) House of Windows | ![](docs/images/preset-night-lantern.jpg) Night Lantern |
+| ![](docs/images/preset-porcelain-4d.jpg) Porcelain 4D | ![](docs/images/preset-salt-garden.jpg) Salt Garden | ![](docs/images/preset-sleeping-quarter.jpg) Sleeping Quarter |
+| ![](docs/images/preset-spiral-oculus.jpg) Spiral Oculus | ![](docs/images/preset-the-bellows.jpg) The Bellows | ![](docs/images/preset-the-inner-sun.jpg) The Inner Sun |
+| ![](docs/images/preset-the-stepwell.jpg) The Stepwell | ![](docs/images/preset-zenith.jpg) Zenith | |
 
 These pictures are made by the app itself (`scripts/docs-pictures.sh`): 960 × 600, 512 samples per
 pixel, exactly as a final render would draw them.

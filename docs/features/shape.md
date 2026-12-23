@@ -11,7 +11,7 @@ through a set of mirrors, each copy smaller than the last. Each repeat is one **
 
 The same controls make very different shapes: compare the
 [Sierpinski Octahedron](../images/preset-sierpinski-octahedron.jpg),
-[Ivory Radiolarian](../images/preset-ivory-radiolarian.jpg) and
+[Undertow](../images/preset-undertow.jpg) and
 [Fossil Reliquary](../images/preset-fossil-reliquary.jpg) presets.
 
 ## How to use it

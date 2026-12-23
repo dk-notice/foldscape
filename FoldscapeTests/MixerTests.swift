@@ -166,9 +166,10 @@ struct MixerTests {
         tetrahedral.fractal = tetrahedral.fractal.withSymmetry(.tetrahedral, centreAt: .vertex)
         let targets: [(String, SceneModel)] = [
             ("Sierpinski Octahedron", try SceneModel.builtInPreset("Sierpinski Octahedron")),
-            ("Cathedral Vault", try SceneModel.builtInPreset("Cathedral Vault")),
-            ("Kintsugi Basalt", try SceneModel.builtInPreset("Kintsugi Basalt")),
-            ("Ivory Radiolarian", try SceneModel.builtInPreset("Ivory Radiolarian")),
+            ("Gossamer Cage", try SceneModel.builtInPreset("Gossamer Cage")),
+            ("Shakudo Carapace", try SceneModel.builtInPreset("Shakudo Carapace")),
+            ("Undertow", try SceneModel.builtInPreset("Undertow")),
+            ("Verdigris", try SceneModel.builtInPreset("Verdigris")),
             ("Tetrahedral", tetrahedral),
         ]
         for (name, target) in targets {

@@ -873,10 +873,6 @@ struct PresetStudioSheets {
     @Test func renderSalvagedSheets() throws {
         let rows = [
             try Self.brainCoralRow(),
-            try Self.mossyTangleRow(),
-            try Self.cathedralVaultRow(),
-            try Self.travertineRow(),
-            try Self.redrockStrataRow(),
         ]
         let grid = TileGrid(columns: 4, rows: rows.count, tileWidth: 320, tileHeight: 200)
         for (r, row) in rows.enumerated() {
@@ -903,18 +899,18 @@ struct PresetStudioSheets {
         // Museum-specimen 0-100% morph strips across the 6 shipped centered studio specimens
         let dodeca = try SceneModel.builtInPreset("Fractal Dodecahedron")
         let octa = try SceneModel.builtInPreset("Sierpinski Octahedron")
-        let radio = try SceneModel.builtInPreset("Ivory Radiolarian")
-        let geode = try SceneModel.builtInPreset("Obsidian Geode")
-        let kintsugi = try SceneModel.builtInPreset("Kintsugi Basalt")
-        let celadon = try SceneModel.builtInPreset("Glazed Celadon")
+        let gossamer = try SceneModel.builtInPreset("Gossamer Cage")
+        let shakudo = try SceneModel.builtInPreset("Shakudo Carapace")
+        let undertow = try SceneModel.builtInPreset("Undertow")
+        let verdigris = try SceneModel.builtInPreset("Verdigris")
 
         let pairs: [(String, SceneModel, SceneModel)] = [
             ("Dodecahedron → Octahedron", dodeca, octa),
-            ("Dodecahedron → Radiolarian", dodeca, radio),
-            ("Radiolarian → Obsidian Geode", radio, geode),
-            ("Obsidian Geode → Kintsugi", geode, kintsugi),
-            ("Kintsugi → Glazed Celadon", kintsugi, celadon),
-            ("Glazed Celadon → Octahedron", celadon, octa),
+            ("Dodecahedron → Gossamer Cage", dodeca, gossamer),
+            ("Gossamer Cage → Shakudo Carapace", gossamer, shakudo),
+            ("Shakudo Carapace → Undertow", shakudo, undertow),
+            ("Undertow → Verdigris", undertow, verdigris),
+            ("Verdigris → Octahedron", verdigris, octa),
         ]
         let amounts = [0.0, 0.25, 0.5, 0.75, 1.0]
         let morphGrid = TileGrid(columns: amounts.count, rows: pairs.count, tileWidth: 240, tileHeight: 150)

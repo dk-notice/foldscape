@@ -138,10 +138,12 @@ extension Inspector {
                     .labelsHidden()
                     .controlSize(.small)
                     if !state.scene.post.curve.isIdentity {
-                        ControlButton("Reset Curve") {
+                        ControlButton("Reset Curve", action: {
                             FileMenu.afterEditing {
                                 state.set(\.post.curve, to: ToneCurveSpline(), actionName: "Reset Tone Curve")
                             }
+                        }) {
+                            Text("Reset")
                         }
                         .controlSize(.small)
                     }

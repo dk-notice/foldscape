@@ -40,13 +40,7 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
-- **Step 66: Physical surface realism, optical post & water motion** *(owner, 2026-12-19)*
-  - **Optical Bloom** in `Present.metal` (separable pass, zero extra path-tracing samples) for
-    emissive cavities and metallic glints, **Spectral & Depth-Coupled Chromatic Aberration**
-    (`CA Rad` + `CA Depth` multi-tap dispersion), **Lens Distortion**, and **Polygonal Bokeh**
-    (blade count/rotation in `CameraRay.h`).
-  - **Per-channel RGB + Luminance Tone Curve spline** and **Uchimura** tone mapper alongside
-    AgX/ACES in Post.
+- **Step 66b: Physical surface realism & water motion** *(owner, 2026-12-19; split from Step 66, 2026-12-23)*
   - **Procedural Micro-Surface Bump** (normal perturbation — stone grain, coral pores, carved
     strata, orbit-trap grooves — zero ray-marching overshoot) and energy-conserving **Velvet /
     Mineral Sheen** (`GlossTests`, `FurnaceTests`).

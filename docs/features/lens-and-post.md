@@ -3,8 +3,8 @@
 ## What it does
 
 The **lens** gives depth of field: one distance is sharp, nearer and farther things blur, as with a
-real camera's open aperture. **Post** is what happens to the finished light on its way to the
-screen: exposure, a tone curve, vignette, grain, colored fringes, and a color grade. **HDR highlights** let the brightest parts shine past white on a screen
+real camera's open aperture (circular or polygonal diaphragm blades). **Post** is what happens to the finished light on its way to the
+screen: exposure, a tone curve (AgX, ACES, Filmic, or Uchimura), optical bloom, vignette, grain, spectral and depth-coupled colored fringes, lens distortion, a color grade, and a 5-point Luma/RGB tone curve. **HDR highlights** let the brightest parts shine past white on a screen
 that can show it.
 
 | The default (no blur, AgX tone map) | Depth of field: Aperture 2 %, Focus 0.72 × |
@@ -28,12 +28,21 @@ toolbar's **Viewport Quality** popover. Every row: [controls.md, Camera tab](../
 - **Lens:** **Aperture** (0 = everything sharp; slider 0–2 %, typed up to 50 %) and **Focus** (a
   multiple of the camera's distance to its target: 1 keeps the target sharp; log slider 0.1–10).
   The **Focus at** row shows what that is in world units for the picture's camera (the Custom
-  Camera's while that is on). **Double-click** the picture to
+  Camera's while that is on). Once Aperture is above 0, **Bokeh** picks between **Circle** (the
+  default) and **5–9 blades** for polygonal out-of-focus highlights, with **Bokeh angle**
+  (`0°–360°`) turning the blades. **Double-click** the picture to
   focus on the surface there (one undo step; shows a brief HUD notice over open sky).
 - **Post:** **Exposure** in stops (each +1 doubles the light; default +1.2), **Tone map** (AgX,
-  the default; ACES, Filmic), **Vignette**, **Grain**, **Chromatic
-  aberration**, and the **Grade**: pick All, R, G or B, then Lift (the shadows), Gamma (the
-  midtones) and Gain (mostly the highlights) for that channel. Every effect is off by default.
+  the default; ACES, Filmic, Uchimura), **Bloom** (0–2 curved bar, default 0; once above 0,
+  **Threshold** and **Radius** appear underneath for soft optical halos around emissive cavities
+  and specular glints), **Vignette**, **Grain**, **Chromatic aberration** (radial spectral
+  fringing), **Depth aberration** (scales spectral fringing by distance from the focus plane),
+  **Lens distortion** (`−0.5` pincushion to `+0.5` barrel, with automatic edge-fit scaling so
+  corners never clip black), the **Grade** (pick All, R, G or B, then Lift, Gamma and Gain for
+  that channel), and a collapsible **Tone Curve** disclosure (All / R / G / B 5-point monotone
+  cubic spline with an interactive graph — drag points vertically, double-click to reset the
+  channel — plus numeric sliders for Blacks, Shadows, Midtones, Highlights, and Whites). Every
+  effect is off or neutral by default.
 - Post changes never restart the picture: the samples already gathered are shown again with the
   new settings, so you can drag Exposure on a finished picture. The lens restarts it, like any scene change.
 
@@ -61,9 +70,13 @@ Double-click focus reuses the pointer's surface probe ([Camera](camera.md)) and 
 into a Focus multiple (`Lens.setFocusDistance`). The debug views ignore the lens.
 
 **Post** runs in the present pass, on the finished average of the samples (blended with the
-denoised picture while that lasts; [Rendering](rendering.md)), in this order: chromatic aberration
-(red read from slightly further out, blue slightly further in) → exposure →
-vignette (dims light towards the corners, like a lens) → tone curve → grade → grain → HDR stretch.
+denoised picture while that lasts; [Rendering](rendering.md)), in this order: radial lens distortion
+→ multi-tap spectral & depth-coupled chromatic aberration (green anchored at center, red and blue
+dispersed across three spectral taps each, scaled by radial distance plus primary-hit defocus
+carried in the accumulation texture's alpha channel) → exposure → optional 5-level Karis-weighted
+mip-pyramid optical bloom (skipped completely at Bloom 0) → vignette → tone curve (AgX, ACES,
+Filmic, or Uchimura) → grade → optional 5-point Fritsch–Carlson monotone cubic tone curve (Luma,
+then R/G/B; skipped when identity) → grain → HDR stretch.
 Because it never touches the samples, it can run again on the kept picture at any time. Grain is
 seeded by pixel position only: the same pattern every frame, and renders repeat exactly. Formulas
 for each, and the tone curves compared: [math.md, "Post"](../math.md#post).
@@ -74,15 +87,15 @@ white it can show), capped at 4×, keeping its hue.
 
 ## Files
 
-- Model: `Foldscape/Model/Lens.swift`, `Post.swift` (exposure, tone map, effects),
-  `Grade.swift`; blending in `Blend.swift`.
+- Model: `Foldscape/Model/Lens.swift`, `Post.swift` (exposure, tone map, bloom, effects),
+  `Grade.swift`, `ToneCurveSpline.swift` (5-point Fritsch–Carlson spline); blending in `Blend.swift`.
 - Renderer: `PresentUniforms+Post.swift`, `CameraUniforms+OrbitCamera.swift` (the lens's values),
-  `ViewportRenderer.swift` (post kept out of the restart check; showing the kept picture again).
-- Shaders: `Foldscape/Shaders/CameraRay.h` (lens rays), `Present.metal` (the post stack).
-- Interface: `Foldscape/UI/Inspector+Lens.swift`, `Inspector+Post.swift`;
+  `Renderer.swift` (5-level bloom mip pyramid), `ViewportRenderer.swift` (post kept out of the restart check; showing the kept picture again).
+- Shaders: `Foldscape/Shaders/CameraRay.h` (circular and polygonal lens rays), `Render.metal` (primary hit depth in `accumulation.a`), `Present.metal` (bloom pyramid kernels and the post stack).
+- Interface: `Foldscape/UI/Inspector+Lens.swift`, `Inspector+Post.swift`, `ToneCurveGraph.swift`;
   double-click focus in `ViewportView.swift` (the arithmetic in `Model/Lens.swift`); the HDR toggle in `ContentView.swift`.
-- Tests: `LensTests` (rays meet on the plane of focus; Aperture 0), `SurfaceProbeTests` (the lens
-  leaves a double-click's measure alone), `PostTests` (exposure, tone maps, effects, grade, HDR),
+- Tests: `LensTests` (rays meet on the plane of focus; Aperture 0; polygonal bokeh blades and rotation), `SurfaceProbeTests` (the lens
+  leaves a double-click's measure alone), `PostTests` (exposure, tone maps including Uchimura, bloom, spectral and depth-coupled CA, lens distortion, grade, 5-point tone curve spline, HDR),
   `SceneFileTests` (files without lens or post), `UndoTests` (one step per drag);
   gallery and reference pictures (tone curves, exposures, a depth-of-field scene).
 
@@ -132,8 +145,11 @@ Not verified:
   albedo interact. AgX fades bright colors towards white instead of clipping to neon. The exposure
   makes up for realistic albedos (bounced light falls off as albedo^bounces): +2 with step 13a's
   earth colors, +1.2 with the lighter default gradient (steps 13a, 17b).
-- **The grade is lift / gamma / gain,** not a point-curve editor (parked in [ideas.md](../ideas.md))
-  (step 9).
+- **The grade is lift / gamma / gain, paired with a fixed 5-point monotone cubic Tone Curve spline** (steps 9, 66a): fixed horizontal anchors (`0, 0.25, 0.5, 0.75, 1`) keep timeline blending, `EverySettingTests`, `SettingName`, and `--control` deterministic while supporting an interactive curve graph in Post.
+- **5-level Karis mip-pyramid Optical Bloom in `Present.metal` (step 66a).** A Karis-weighted half-res prefilter, 13-tap Jimenez downsamples, and 9-tap tent upsamples produce a wide, firefly-free optical halo around emissive cavities and metallic glints with zero extra path-tracing samples and no accumulation restart; skipped completely when `Bloom == 0`.
+- **Primary depth in `accumulation.a` for Depth-Coupled CA and Lens Distortion in `Present.metal` (step 66a).** Carrying normalized primary hit depth (`ahead / targetDistance`, capped at `8.0`) in the unused alpha channel of `accumulation` keeps `LensTests.pinholeIgnoresFocus` intact, works across viewport, adaptive final renders, and video with zero extra textures, and lets both Depth aberration and Lens distortion update without restarting accumulation.
+- **Multi-tap spectral CA anchored on green (step 66a).** Red and blue each integrate three spectral taps (`0.35 / 0.85 / 1.35 × dispersion`) around an unshifted green center, giving smooth prism dispersion without double-image ghosting while preserving sharp green registration.
+- **Polygonal bokeh via direct triangle-sector area mapping in `CameraRay.h` (step 66a).** Uniformly samples a regular 5–9 blade polygon of circumradius 1 with zero rejection sampling; circular bokeh (`0`) keeps the exact concentric disc path.
 - **The HDR stretch leaves everything below linear 0.5 untouched,** so midtones and the grade look
   the same with HDR on or off; above it the stretch grows as t⁴ and scales all three channels
   alike. The cap is 4× (`maxHeadroom`): the MacBook Pro screen it was tuned on offers up to 16×, and

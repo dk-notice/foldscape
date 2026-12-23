@@ -195,7 +195,9 @@
       "isShown" : false,
       "metal" : 0,
       "radius" : 3,
+      "rippleAngle" : 0,
       "ripplePattern" : "choppy",
+      "ripplePhase" : 0,
       "rippleSize" : 0.3,
       "ripples" : 0,
       "roughness" : 1,
@@ -274,6 +276,9 @@
       "sunSize" : 7
     },
     "material" : {
+      "bump" : 0,
+      "bumpPattern" : "grain",
+      "bumpSize" : 0.08,
       "coat" : 0,
       "coatDriver" : {
         "high" : 1,
@@ -367,13 +372,27 @@
         "rangeMin" : 0,
         "source" : "crease"
       },
+      "sheen" : 0,
+      "sheenColour" : [
+        0.8900054069935289,
+        0.8688993866725532,
+        0.8275708303626798
+      ],
+      "sheenRoughness" : 0.5,
       "slopeAmount" : 0,
       "slopeAngle" : 60,
       "top" : [
         0.6038273388553378,
         0.5542217602988447,
         0.46236136930676214
-      ]
+      ],
+      "translucency" : 0,
+      "translucencyColour" : [
+        1,
+        0.5704815954749093,
+        0.23302199930143813
+      ],
+      "translucencyDepth" : 0.15
     },
     "placement" : {
       "position" : [

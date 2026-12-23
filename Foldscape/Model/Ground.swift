@@ -42,6 +42,10 @@ nonisolated struct Ground: Codable, Equatable {
     /// The longest wave's length in world units.
     var rippleSize = 0.3
     var ripplePattern = RipplePattern.choppy
+    /// Wind direction in degrees (−180…180; 0 runs along +x) for Waves and Choppy ripples.
+    var rippleAngle = 0.0
+    /// Water drift in wave cycles (keyframeable on the Timeline for animated ripples).
+    var ripplePhase = 0.0
 
     static let heightRange: ClosedRange<Double> = -20...20
     static let colourRange: ClosedRange<Double> = 0...1
@@ -50,6 +54,8 @@ nonisolated struct Ground: Codable, Equatable {
     static let amountRange: ClosedRange<Double> = 0...1
     static let ripplesRange: ClosedRange<Double> = 0...1
     static let rippleSizeRange: ClosedRange<Double> = 0.01...10
+    static let rippleAngleRange: ClosedRange<Double> = -180...180
+    static let ripplePhaseRange: ClosedRange<Double> = -1000...1000
 
     /// Whether the renderer draws it at all.
     var isVisible: Bool { isShown && amount > 0 }
@@ -74,6 +80,8 @@ nonisolated extension Ground {
         ripples = try c.decodeIfPresent(Double.self, forKey: .ripples) ?? d.ripples
         rippleSize = try c.decodeIfPresent(Double.self, forKey: .rippleSize) ?? d.rippleSize
         ripplePattern = (try? c.decodeIfPresent(RipplePattern.self, forKey: .ripplePattern)) ?? d.ripplePattern
+        rippleAngle = try c.decodeIfPresent(Double.self, forKey: .rippleAngle) ?? d.rippleAngle
+        ripplePhase = try c.decodeIfPresent(Double.self, forKey: .ripplePhase) ?? d.ripplePhase
     }
 
     func clamped() -> Ground {
@@ -86,6 +94,8 @@ nonisolated extension Ground {
         ground.amount = amount.clamped(to: Self.amountRange)
         ground.ripples = ripples.clamped(to: Self.ripplesRange)
         ground.rippleSize = rippleSize.clamped(to: Self.rippleSizeRange)
+        ground.rippleAngle = rippleAngle.clamped(to: Self.rippleAngleRange)
+        ground.ripplePhase = ripplePhase.clamped(to: Self.ripplePhaseRange)
         return ground
     }
 }

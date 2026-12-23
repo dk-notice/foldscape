@@ -238,7 +238,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
         float tMin = frame.beamBlockSize > 0 ? beamDepth.read(pixel / frame.beamBlockSize).x : 0.0;
         March marched = march(ray, fractal, pixelAngle, 0.0, maxSteps, 1e30, tMin);
         switch (frame.debugView) {
-            case DebugViewNormals: colour = normalsView(ray, marched, fractal, lighting.ground, pixelAngle); break;
+            case DebugViewNormals: colour = normalsView(ray, marched, fractal, lighting.ground, material, pixelAngle); break;
             case DebugViewSteps:   colour = stepsView(marched); break;
             case DebugViewDepth:   colour = depthView(ray, marched, camera, lighting.ground); break;
             case DebugViewFocusProbe: colour = focusProbe(ray, marched, lighting.ground); break;

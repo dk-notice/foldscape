@@ -64,6 +64,15 @@ extension MaterialUniforms {
         metalDriver = MaterialDriverUniforms(material.metalDriver)
         coatDriver = MaterialDriverUniforms(material.coatDriver)
         emissionDriver = MaterialDriverUniforms(material.emissionDriver)
+        sheenColour = simd_float3(material.sheenColour)
+        translucencyColour = simd_float3(material.translucencyColour)
+        bump = Float(material.bump)
+        bumpSize = Float(material.bumpSize.clamped(to: Material.bumpSizeRange))
+        bumpPattern = BumpPattern(material.bumpPattern)
+        sheen = Float(material.sheen)
+        sheenRoughness = Float(material.sheenRoughness)
+        translucency = Float(material.translucency)
+        translucencyDepth = Float(material.translucencyDepth.clamped(to: Material.translucencyDepthRange))
     }
 }
 
@@ -90,6 +99,17 @@ extension GradientDriver {
         case .strata: self = .strata
         case .radial: self = .radial
         case .veining: self = .veining
+        }
+    }
+}
+
+extension BumpPattern {
+    nonisolated init(_ pattern: Material.BumpPattern) {
+        switch pattern {
+        case .grain: self = .grain
+        case .pores: self = .pores
+        case .strata: self = .strata
+        case .grooves: self = .grooves
         }
     }
 }

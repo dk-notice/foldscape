@@ -127,32 +127,34 @@ static float2 rippleTrain(float2 xz, float2 heading, float wavelength, float ste
 // less steep: wind on a lake, with long crests. The headings and lengths share no common
 // measure, so the pattern doesn't visibly repeat. (Six trains spread over 130° were tried
 // first: they wove a regular net.) Steepnesses are scaled so the whole has a slope of 1
-// (root mean square).
-static float2 rippleWaves(float2 xz, GroundFootprint footprint, thread float& lost)
+// (root mean square). `drift` advances each train with deep-water dispersion (1 / √wavelength),
+// leaving `drift == 0` bit-identical.
+static float2 rippleWaves(float2 xz, float drift, GroundFootprint footprint, thread float& lost)
 {
     const float scale = 0.6217;  // √(2 / Σ steepness²)
+    const float w = -2.0 * M_PI_F * drift;
     float2 slope = 0.0;
-    slope += rippleTrain(xz, float2(1.0000,  0.0000), 1.00, 1.00 * scale, 0.0, footprint, lost);
-    slope += rippleTrain(xz, float2(0.9703,  0.2419), 0.78, 0.95 * scale, 1.7, footprint, lost);
-    slope += rippleTrain(xz, float2(0.9816, -0.1908), 0.61, 0.90 * scale, 4.1, footprint, lost);
-    slope += rippleTrain(xz, float2(0.9063,  0.4226), 0.47, 0.85 * scale, 2.9, footprint, lost);
-    slope += rippleTrain(xz, float2(0.9336, -0.3584), 0.37, 0.80 * scale, 5.3, footprint, lost);
-    slope += rippleTrain(xz, float2(0.9945,  0.1045), 0.29, 0.70 * scale, 0.6, footprint, lost);
-    slope += rippleTrain(xz, float2(0.8480, -0.5299), 0.22, 0.60 * scale, 3.4, footprint, lost);
-    slope += rippleTrain(xz, float2(0.8192,  0.5736), 0.17, 0.50 * scale, 2.2, footprint, lost);
+    slope += rippleTrain(xz, float2(1.0000,  0.0000), 1.00, 1.00 * scale, 0.0 + w * 1.0000, footprint, lost);
+    slope += rippleTrain(xz, float2(0.9703,  0.2419), 0.78, 0.95 * scale, 1.7 + w * 1.1323, footprint, lost);
+    slope += rippleTrain(xz, float2(0.9816, -0.1908), 0.61, 0.90 * scale, 4.1 + w * 1.2804, footprint, lost);
+    slope += rippleTrain(xz, float2(0.9063,  0.4226), 0.47, 0.85 * scale, 2.9 + w * 1.4586, footprint, lost);
+    slope += rippleTrain(xz, float2(0.9336, -0.3584), 0.37, 0.80 * scale, 5.3 + w * 1.6440, footprint, lost);
+    slope += rippleTrain(xz, float2(0.9945,  0.1045), 0.29, 0.70 * scale, 0.6 + w * 1.8570, footprint, lost);
+    slope += rippleTrain(xz, float2(0.8480, -0.5299), 0.22, 0.60 * scale, 3.4 + w * 2.1320, footprint, lost);
+    slope += rippleTrain(xz, float2(0.8192,  0.5736), 0.17, 0.50 * scale, 2.2 + w * 2.4254, footprint, lost);
     return slope;
 }
 
 // Circles spreading from `centre`, lower the further out, as a circular wave thins while
 // it spreads (its height falls with the square root of the distance): half as steep 12
-// wave lengths out as at the middle.
-static float2 rippleRings(float2 xz, float2 centre, GroundFootprint footprint, thread float& lost)
+// wave lengths out as at the middle. `drift` expands rings outward by one wavelength per cycle.
+static float2 rippleRings(float2 xz, float2 centre, float drift, GroundFootprint footprint, thread float& lost)
 {
     float2 offset = xz - centre;
     float distance = length(offset);
     if (distance < 1e-6) return 0.0;
     float steepness = M_SQRT2_F / sqrt(1.0 + 0.25 * distance);
-    return rippleTrain(offset, offset / distance, 1.0, steepness, 0.0, footprint, lost);
+    return rippleTrain(offset, offset / distance, 1.0, steepness, -2.0 * M_PI_F * drift, footprint, lost);
 }
 
 // A random height at every whole-number point, blended smoothly between them ("value noise"),
@@ -173,7 +175,8 @@ static float2 noiseSlope(float2 at)
 }
 
 // Four layers of that noise, each finer and turned: an irregular, hammered surface.
-static float2 rippleChoppy(float2 xz, GroundFootprint footprint, thread float& lost)
+// `drift` advects each octave downwind along +x (rotated by `rippleAngle`), leaving `drift == 0` bit-identical.
+static float2 rippleChoppy(float2 xz, float drift, GroundFootprint footprint, thread float& lost)
 {
     // 1 / the noise's own slope (about 0.61, root mean square), times 1 / √(Σ steepness²).
     const float scale = 1.64 * 0.6576;
@@ -186,7 +189,8 @@ static float2 rippleChoppy(float2 xz, GroundFootprint footprint, thread float& l
         lost += 0.61 * 0.61 * steepness * steepness * (1.0 - shown * shown);
         // The noise's cells are half a wave long. Each layer is turned by 37° and moved, so
         // their grids don't line up.
-        float2 at = xz * (2.0 / wavelength) + float(i) * float2(17.3, 5.9);
+        float2 drifted = drift != 0.0 ? (xz - float2(drift * sqrt(wavelength), 0.0)) : xz;
+        float2 at = drifted * (2.0 / wavelength) + float(i) * float2(17.3, 5.9);
         float2 turned = noiseSlope(float2(0.7986 * at.x - 0.6018 * at.y, 0.6018 * at.x + 0.7986 * at.y));
         slope += shown * steepness * float2(0.7986 * turned.x + 0.6018 * turned.y, -0.6018 * turned.x + 0.7986 * turned.y);
         wavelength *= 0.55;
@@ -210,10 +214,22 @@ static float3 rippledNormal(float3 p, float3 direction, float width, constant Gr
     float2 xz = p.xz / ground.rippleSize;
     float lost = 0.0;
     float2 slope;
+    const bool rotate = ground.ripplePattern != GroundRippleRings && ground.rippleAngle != 0.0;
+    float ca = 1.0, sa = 0.0;
+    if (rotate) {
+        ca = cos(ground.rippleAngle);
+        sa = sin(ground.rippleAngle);
+        xz = float2(ca * xz.x + sa * xz.y, -sa * xz.x + ca * xz.y);
+        footprint.along = float2(ca * footprint.along.x + sa * footprint.along.y,
+                                 -sa * footprint.along.x + ca * footprint.along.y);
+    }
     switch (ground.ripplePattern) {
-        case GroundRippleRings:  slope = rippleRings(xz, ground.centre / ground.rippleSize, footprint, lost); break;
-        case GroundRippleChoppy: slope = rippleChoppy(xz, footprint, lost); break;
-        default:                 slope = rippleWaves(xz, footprint, lost); break;
+        case GroundRippleRings:  slope = rippleRings(xz, ground.centre / ground.rippleSize, ground.ripplePhase, footprint, lost); break;
+        case GroundRippleChoppy: slope = rippleChoppy(xz, ground.ripplePhase, footprint, lost); break;
+        default:                 slope = rippleWaves(xz, ground.ripplePhase, footprint, lost); break;
+    }
+    if (rotate) {
+        slope = float2(ca * slope.x - sa * slope.y, sa * slope.x + ca * slope.y);
     }
     roughening = ground.ripples * ground.ripples * lost;
     slope *= ground.ripples;

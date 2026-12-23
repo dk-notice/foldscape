@@ -108,6 +108,9 @@ nonisolated enum InspectorStatus {
             return preset.chipName
         }
         if material.hasMaterialDrivers { return "Driven" }
+        if material.translucency > 0 { return "Translucent" }
+        if material.sheen > 0 { return "Sheen" }
+        if material.bump > 0 { return "Textured" }
         if material.coat > 0 { return "Coated" }
         if material.metal >= 0.5 { return "Metal" }
         return "Modified"

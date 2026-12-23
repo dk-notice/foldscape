@@ -585,6 +585,23 @@ nonisolated extension Material {
         mix.emissionDriverColour = Blend.activeSide(a.emissionDriverColour, b.emissionDriverColour, t,
                                                     aOn: a.emissionDriver.isEnabled, bOn: b.emissionDriver.isEnabled,
                                                     with: Blend.vector)
+        mix.bump = Blend.value(a.bump, b.bump, t)
+        mix.bumpSize = Blend.activeSide(a.bumpSize, b.bumpSize, t,
+                                        aOn: a.bump > 0, bOn: b.bump > 0, with: Blend.logScale)
+        mix.bumpPattern = Blend.activeSide(a.bumpPattern, b.bumpPattern, t,
+                                           aOn: a.bump > 0, bOn: b.bump > 0, with: Blend.choice)
+        mix.sheen = Blend.value(a.sheen, b.sheen, t)
+        mix.sheenRoughness = Blend.activeSide(a.sheenRoughness, b.sheenRoughness, t,
+                                              aOn: a.sheen > 0, bOn: b.sheen > 0, with: Blend.value)
+        mix.sheenColour = Blend.activeSide(a.sheenColour, b.sheenColour, t,
+                                           aOn: a.sheen > 0, bOn: b.sheen > 0, with: Blend.vector)
+        mix.translucency = Blend.value(a.translucency, b.translucency, t)
+        mix.translucencyDepth = Blend.activeSide(a.translucencyDepth, b.translucencyDepth, t,
+                                                 aOn: a.translucency > 0, bOn: b.translucency > 0,
+                                                 with: Blend.logScale)
+        mix.translucencyColour = Blend.activeSide(a.translucencyColour, b.translucencyColour, t,
+                                                  aOn: a.translucency > 0, bOn: b.translucency > 0,
+                                                  with: Blend.vector)
         return mix
     }
 
@@ -767,6 +784,10 @@ nonisolated extension Ground {
                                               aOn: a.ripples > 0, bOn: b.ripples > 0, with: Blend.logScale)
             mix.ripplePattern = Blend.activeSide(a.ripplePattern, b.ripplePattern, t,
                                                  aOn: a.ripples > 0, bOn: b.ripples > 0, with: Blend.choice)
+            mix.rippleAngle = Blend.activeSide(a.rippleAngle, b.rippleAngle, t,
+                                               aOn: a.ripples > 0, bOn: b.ripples > 0, with: Blend.angle)
+            mix.ripplePhase = Blend.activeSide(a.ripplePhase, b.ripplePhase, t,
+                                               aOn: a.ripples > 0, bOn: b.ripples > 0, with: Blend.value)
             return mix
         }
     }

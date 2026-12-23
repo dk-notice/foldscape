@@ -170,6 +170,181 @@ static float fbm3D(float3 p)
     return value;
 }
 
+// Analytic 3D lattice value noise returning (value, d/dx, d/dy, d/dz) for micro-surface bump (step 66b).
+static float4 valueNoise3DGrad(float3 p)
+{
+    const float3 i = floor(p);
+    const float3 f = p - i;
+    const float3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    const float3 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    const float a = hash31(i + float3(0, 0, 0));
+    const float b = hash31(i + float3(1, 0, 0));
+    const float c = hash31(i + float3(0, 1, 0));
+    const float d = hash31(i + float3(1, 1, 0));
+    const float e = hash31(i + float3(0, 0, 1));
+    const float g = hash31(i + float3(1, 0, 1));
+    const float h = hash31(i + float3(0, 1, 1));
+    const float k = hash31(i + float3(1, 1, 1));
+    const float k0 = a;
+    const float k1 = b - a;
+    const float k2 = c - a;
+    const float k3 = e - a;
+    const float k4 = a - b - c + d;
+    const float k5 = a - c - e + h;
+    const float k6 = a - b - e + g;
+    const float k7 = -a + b + c - d + e - g - h + k;
+    const float val = k0 + k1 * u.x + k2 * u.y + k3 * u.z
+                    + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x
+                    + k7 * u.x * u.y * u.z;
+    const float3 grad = du * float3(
+        k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z,
+        k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x,
+        k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y);
+    return float4(val, grad);
+}
+
+// 3D jittered hash in [0.15, 0.85]^3 for smooth cellular coral pores.
+static float3 hash33(float3 p)
+{
+    float3 q = float3(
+        hash31(p + float3(0.0, 0.0, 0.0)),
+        hash31(p + float3(17.1, 31.7, 11.3)),
+        hash31(p + float3(43.3, 7.9, 23.5)));
+    return 0.15 + 0.7 * q;
+}
+
+// Smooth cellular pit gradient in fractal space (3x3x3 Worley neighborhood): rounded pores like
+// travertine, bone, or coral without cell-boundary clipping.
+static float3 worleyPoreGrad(float3 p)
+{
+    const float3 cell = floor(p);
+    const float3 local = p - cell;
+    float minDist2 = 10.0;
+    float3 bestDelta = 0.0;
+    for (int z = -1; z <= 1; z++) {
+        for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+                float3 offset = float3(float(x), float(y), float(z));
+                float3 center = offset + hash33(cell + offset);
+                float3 delta = local - center;
+                float d2 = dot(delta, delta);
+                if (d2 < minDist2) {
+                    minDist2 = d2;
+                    bestDelta = delta;
+                }
+            }
+        }
+    }
+    float dist = sqrt(max(minDist2, 1e-6));
+    // Smooth crater profile: rises from bottom of pore (dist = 0.12) to rim (dist = 0.52).
+    const float r0 = 0.12, r1 = 0.52;
+    if (dist <= r0 || dist >= r1) return 0.0;
+    float t = (dist - r0) / (r1 - r0);
+    float dProfile = 6.0 * t * (1.0 - t) / (r1 - r0);
+    return (bestDelta / dist) * dProfile;
+}
+
+// Procedural micro-surface bump (step 66b): perturbs only the shading normal after a ray hits,
+// with zero ray-marching overshoot. Fades out smoothly when the pixel footprint approaches the
+// feature size so distant views stay clean and glitter-free.
+static float3 microBumpNormal(float3 pSurf, float3 geomNormal, float3 viewDir, float tolerance,
+                              constant FractalUniforms& fractal, constant MaterialUniforms& material)
+{
+    const float size = max(material.bumpSize, 0.005);
+    const float fractalPixel = tolerance / max(fractal.placement.size, 1e-6);
+    const float baseFade = 1.0 - smoothstep(0.25, 1.0, fractalPixel / size);
+    if (baseFade <= 0.0) return geomNormal;
+
+    const float3 q = toFractalSpace(pSurf, fractal);
+    float3 gradF = 0.0;
+    float gain = 0.35;
+
+    switch (material.bumpPattern) {
+        case BumpPatternGrain: {
+            float freq = 1.0 / size;
+            float amp = 1.0;
+            for (int k = 0; k < 3; k++) {
+                float octFade = 1.0 - smoothstep(0.25, 1.0, fractalPixel * freq);
+                if (octFade <= 0.0) break;
+                float4 n = valueNoise3DGrad(q * freq + float(k) * float3(11.3, 27.1, 41.7));
+                gradF += (amp * octFade) * n.yzw;
+                freq *= 2.07;
+                amp *= 0.55;
+            }
+            gain = 0.45;
+            break;
+        }
+        case BumpPatternPores: {
+            gradF = worleyPoreGrad(q / size) * baseFade;
+            gain = 0.30;
+            break;
+        }
+        case BumpPatternStrata: {
+            const float invSize = 1.0 / size;
+            float4 warp = valueNoise3DGrad(q * (0.4 * invSize));
+            float phase = 2.0 * M_PI_F * (q.y * invSize + 0.55 * warp.x);
+            float dWave = (cos(phase) + 0.7 * cos(2.0 * phase)) * baseFade;
+            float3 dPhase = float3(0.0, 1.0, 0.0) + 0.22 * warp.yzw;
+            gradF = dWave * dPhase;
+            gain = 0.28;
+            break;
+        }
+        case BumpPatternGrooves: {
+            const float h = clamp(size * 0.25, 0.001, 0.02);
+            const float s = h * 0.57735027;
+            const float o0 = colourSources(q, fractal, false).orbit;
+            const float o1 = colourSources(q + float3( s, -s, -s), fractal, false).orbit;
+            const float o2 = colourSources(q + float3(-s, -s,  s), fractal, false).orbit;
+            const float o3 = colourSources(q + float3(-s,  s, -s), fractal, false).orbit;
+            const float o4 = colourSources(q + float3( s,  s,  s), fractal, false).orbit;
+            const float3 dOrbit = (float3( 1, -1, -1) * o1 + float3(-1, -1,  1) * o2
+                                 + float3(-1,  1, -1) * o3 + float3( 1,  1,  1) * o4) / (4.0 * s);
+            const float phase = 2.0 * M_PI_F * o0 / max(size * 2.0, 0.02);
+            gradF = cos(phase) * dOrbit * (baseFade * size * 1.5);
+            gain = 0.40;
+            break;
+        }
+    }
+
+    // Rotate fractal-space gradient into world space (placement.toFractal = R^T / size; its transpose is R / size).
+    const float3 worldGrad = transpose(fractal.placement.toFractal) * (gradF * fractal.placement.size);
+    const float3 tangentGrad = worldGrad - dot(worldGrad, geomNormal) * geomNormal;
+    const float tangentLen = length(tangentGrad);
+    const float maxSlope = 1.6;
+    const float3 clampedGrad = tangentLen > maxSlope ? tangentGrad * (maxSlope / tangentLen) : tangentGrad;
+    float3 bumped = normalize(geomNormal - (material.bump * gain) * clampedGrad);
+    // Keep the perturbed normal facing the viewer and well inside the geometric hemisphere.
+    float nv = dot(bumped, viewDir);
+    if (nv < 0.05) {
+        bumped = normalize(mix(geomNormal, bumped, saturate((nv + 0.2) / 0.25)));
+    }
+    return bumped;
+}
+
+// Fast 2-probe DE thickness backlighting for thin-edge translucency (jade, wax, coral; step 66b).
+// Probes `placedDistance` at 0.35× and 1.0× `translucencyDepth` along the inward-bent light
+// direction: thick cores give d ≈ -step (thinness → 0), thin edges exit the far wall (thinness → 1).
+static float3 translucencyLight(float3 p, float3 geomNormal, float3 towards, float3 viewDir,
+                                constant FractalUniforms& fractal, constant MaterialUniforms& material,
+                                float through, float3 lightPower)
+{
+    const float depth = max(material.translucencyDepth, 0.01) * max(fractal.placement.size, 1e-4);
+    const float3 probeDir = normalize(towards - 0.35 * geomNormal);
+    const float step1 = 0.35 * depth;
+    const float step2 = depth;
+    const float d1 = placedDistance(p + step1 * probeDir, fractal);
+    const float d2 = placedDistance(p + step2 * probeDir, fractal);
+    const float t1 = saturate(0.5 + 0.5 * (d1 / step1));
+    const float t2 = saturate(0.5 + 0.5 * (d2 / step2));
+    const float thinness = saturate(0.35 * t1 + 0.65 * t2);
+    if (thinness <= 1e-4) return 0.0;
+    const float3 halfBack = normalize(towards + 0.45 * geomNormal);
+    const float forward = pow(saturate(dot(viewDir, -halfBack)), 3.0);
+    const float backMask = saturate(0.5 - 0.5 * dot(geomNormal, towards));
+    const float scatter = thinness * (0.25 + 0.75 * forward) * backMask;
+    return through * material.translucency * material.translucencyColour * scatter * lightPower;
+}
+
 // Resolution-independent object-space SDF mean curvature via a 4-tap regular tetrahedron
 // Laplacian in fractal space (`sum(d(q + h·e_i)) - 4·d(q)`): independent of pixel-width normals
 // and residual marching distance, mapping concave crevices → 0, flat faces → 0.5, convex edges → 1.
@@ -415,26 +590,26 @@ static float extraLightWeight(constant ExtraLightUniforms& extra, float3 p, floa
 
 // Evaluates one direct light (slot 0 = sun, slots 1..lightCount = extra lights) using the unified
 // shadow march, scaled by `invPdf` for unbiased stochastic selection.
-static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, float3 p, float3 origin, float3 normal,
-                            constant FractalUniforms& fractal, float tolerance, float2 lightSample,
-                            thread RandomStream& random, bool coated, bool glossy, float3 albedo,
-                            Gloss gloss, Gloss coat, float through, float invPdf)
+static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, float3 p, float3 origin,
+                            float3 geomNormal, float3 normal, float3 viewDir,
+                            constant FractalUniforms& fractal, constant MaterialUniforms& material,
+                            float tolerance, float2 lightSample, thread RandomStream& random,
+                            bool onGround, bool coated, bool sheenActive, bool glossy,
+                            float3 albedo, Gloss gloss, Gloss coat, float through, float baseThrough,
+                            float invPdf)
 {
     float3 towards;
-    float3 arriving;
+    float3 lightPower;
     float shadowDistance = noGround;
+    const bool hasTranslucency = !onGround && material.translucency > 0.0;
     if (slot == 0u) {
         towards = towardsLight(lighting.sunDirection, lighting.sunCosRadius, lightSample);
-        float facing = dot(normal, towards);
-        if (facing <= 0.0) return 0.0;
-        arriving = lighting.sunLight * (facing * invPdf);
+        lightPower = lighting.sunLight * invPdf;
     } else {
         constant ExtraLightUniforms& extra = lighting.lights[slot - 1u];
         if (extra.kind == LightKindDirectional) {
             towards = towardsLight(extra.direction, extra.cosRadius, lightSample);
-            float facing = dot(normal, towards);
-            if (facing <= 0.0) return 0.0;
-            arriving = extra.light * (facing * invPdf);
+            lightPower = extra.light * invPdf;
         } else if (extra.kind == LightKindLocal) {
             float3 center = extra.direction;
             float3 position = center;
@@ -454,14 +629,12 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
             float3 offset = position - origin;
             float distance = length(offset);
             towards = offset / max(distance, 1e-20);
-            float facing = dot(normal, towards);
-            if (facing <= 0.0) return 0.0;
             float3 fromSurface = position - p;
             float reference2 = extra.referenceDistance * extra.referenceDistance;
             float nearness = reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
             if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
             shadowDistance = distance;
-            arriving = extra.light * (facing * nearness * invPdf);
+            lightPower = extra.light * (nearness * invPdf);
         } else {
             float3 position = extra.direction;
             if (extra.bulbRadius > 0.0) {
@@ -471,8 +644,6 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
             float3 offset = position - origin;
             float distance = length(offset);
             towards = offset / max(distance, 1e-20);
-            float facing = dot(normal, towards);
-            if (facing <= 0.0) return 0.0;
             float3 fromSurface = position - p;
             float beam = saturate((dot(-fromSurface, extra.axis) / max(length(fromSurface), 1e-20) - extra.beamCosOuter)
                                   / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
@@ -482,16 +653,29 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
             float nearness = reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
             if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
             shadowDistance = distance;
-            arriving = extra.light * (facing * beam * nearness * invPdf);
+            lightPower = extra.light * (beam * nearness * invPdf);
         }
     }
-    if (!shadowUnoccluded(origin, towards, shadowDistance, fractal, lighting.ground, tolerance, random)) return 0.0;
-    if (coated) {
-        float3 below = glossy ? reflected(gloss, towards) : albedo;
-        return (reflected(coat, towards) + through * below) * arriving;
+    float3 total = 0.0;
+    if (hasTranslucency) {
+        total += translucencyLight(p, geomNormal, towards, viewDir, fractal, material, through, lightPower);
     }
-    if (glossy) return reflected(gloss, towards) * arriving;
-    return albedo * arriving;
+    float facing = dot(normal, towards);
+    if (facing <= 0.0) return total;
+    if (!shadowUnoccluded(origin, towards, shadowDistance, fractal, lighting.ground, tolerance, random)) return total;
+    float3 arriving = lightPower * facing;
+    if (coated || sheenActive) {
+        float3 below = glossy ? reflected(gloss, towards) : albedo;
+        float3 surface = baseThrough * below;
+        if (sheenActive) {
+            surface += through * sheenReflected(normal, viewDir, towards, material.sheen,
+                                                material.sheenRoughness, material.sheenColour);
+        }
+        if (coated) surface += reflected(coat, towards);
+        return total + surface * arriving;
+    }
+    if (glossy) return total + reflected(gloss, towards) * arriving;
+    return total + albedo * arriving;
 }
 
 // The light arriving at the camera along `ray`, whose first march (`marched`) the kernel has
@@ -556,14 +740,20 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         float3 p = ray.origin + t * ray.direction;
         if (bounce == 0) tolerance = normalOffset(t, p, pixelAngle);
         else if (fromShinyGround && !onGround) tolerance = normalOffset(pathDistance + t, p, pixelAngle);
-        float3 normal = groundNormal;
+        float3 geomNormal = groundNormal;
         float precomputedBend = 0.0;
         if (!onGround) {
             float3 gradient = surfaceGradient(p, fractal, tolerance);
-            normal = normalFromGradient(gradient);
+            geomNormal = normalFromGradient(gradient);
             if (!firstHitOnly && material.glitterSpread > 0.0) {
                 precomputedBend = bendFromGradient(p, gradient, tolerance);
             }
+        }
+        float3 normal = geomNormal;
+        const bool bumped = !onGround && material.bump > 0.0;
+        if (bumped) {
+            float3 pBump = onSurface(p, geomNormal, fractal);
+            normal = microBumpNormal(pBump, geomNormal, -ray.direction, tolerance, fractal, material);
         }
         float2 finish = float2(material.roughness, material.metal);
         float coatAmount = material.coat;
@@ -640,7 +830,9 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             origin = p + max(1e-5 * (1.0 + length(p)), min(4.0 * tolerance, 1e-3 * (1.0 + length(p)))) * normal;
             pathDistance += t;
         } else {
-            origin = p + 4.0 * tolerance * normal;
+            // Lift off along the geometric normal when micro-bump is active so shadow and bounce
+            // rays never self-intersect into the surface. Without bump, `geomNormal == normal`.
+            origin = p + 4.0 * tolerance * (bumped ? geomNormal : normal);
         }
         fromShinyGround = shinyGround;
         Gloss gloss, coat;
@@ -671,6 +863,12 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         }
         // What the coat's facet let through to the surface below (1 without a coat).
         float through = coated ? 1.0 - coat.mirrored.x : 1.0;
+        // Velvet / mineral sheen (step 66b): splits the remaining light below the coat so a white
+        // surface still returns exactly 1.0 on every sample (`FurnaceTests`).
+        bool sheenActive = !onGround && material.sheen > 0.0;
+        float sheenWeight = sheenActive ? sheenShare(normal, -ray.direction, material.sheen, material.sheenRoughness) : 0.0;
+        float baseThrough = sheenActive ? through * (1.0 - sheenWeight) : through;
+        float3 viewDir = -ray.direction;
 
         uint lightCount = min(lighting.lightCount, uint(MaxExtraLights));
         if (lightCount == 0u) {
@@ -679,11 +877,21 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             if (any(lighting.sunLight > 0.0)) {
                 float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius,
                                               random.sample2D(dimBase + DimLightSample0));
+                if (!onGround && material.translucency > 0.0) {
+                    light += throughput * translucencyLight(p, geomNormal, sunward, viewDir,
+                                                            fractal, material, through, lighting.sunLight);
+                }
                 float facing = dot(normal, sunward);
                 if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance, random)) {
-                    if (coated) {
+                    if (coated || sheenActive) {
                         float3 below = glossy ? reflected(gloss, sunward) : albedo;
-                        light += throughput * (reflected(coat, sunward) + through * below) * lighting.sunLight * facing;
+                        float3 surface = baseThrough * below;
+                        if (sheenActive) {
+                            surface += through * sheenReflected(normal, viewDir, sunward, material.sheen,
+                                                                material.sheenRoughness, material.sheenColour);
+                        }
+                        if (coated) surface += reflected(coat, sunward);
+                        light += throughput * surface * lighting.sunLight * facing;
                     }
                     else if (glossy) light += throughput * reflected(gloss, sunward) * lighting.sunLight * facing;
                     else light += throughput * albedo * lighting.sunLight * facing;
@@ -695,16 +903,20 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             // direct lighting and 1st-bounce GI.
             uint lightSlot = 0u;
             if (any(lighting.sunLight > 0.0)) {
-                light += throughput * evaluateLight(0u, lighting, p, origin, normal, fractal, tolerance,
+                light += throughput * evaluateLight(0u, lighting, p, origin, geomNormal, normal, viewDir,
+                                                    fractal, material, tolerance,
                                                     random.sample2D(dimBase + DimLightSample0 + lightSlot), random,
-                                                    coated, glossy, albedo, gloss, coat, through, 1.0);
+                                                    onGround, coated, sheenActive, glossy,
+                                                    albedo, gloss, coat, through, baseThrough, 1.0);
                 lightSlot += 1u;
             }
             for (uint i = 0u; i < lightCount; i++) {
                 if (all(lighting.lights[i].light <= 0.0)) continue;
-                light += throughput * evaluateLight(i + 1u, lighting, p, origin, normal, fractal, tolerance,
+                light += throughput * evaluateLight(i + 1u, lighting, p, origin, geomNormal, normal, viewDir,
+                                                    fractal, material, tolerance,
                                                     random.sample2D(dimBase + DimLightSample0 + lightSlot), random,
-                                                    coated, glossy, albedo, gloss, coat, through, 1.0);
+                                                    onGround, coated, sheenActive, glossy,
+                                                    albedo, gloss, coat, through, baseThrough, 1.0);
                 lightSlot += 1u;
             }
         } else {
@@ -732,9 +944,11 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                 }
             }
             if (eligible == 1u) {
-                light += throughput * evaluateLight(slots[0], lighting, p, origin, normal, fractal, tolerance,
+                light += throughput * evaluateLight(slots[0], lighting, p, origin, geomNormal, normal, viewDir,
+                                                    fractal, material, tolerance,
                                                     random.sample2D(dimBase + DimLightSample0), random,
-                                                    coated, glossy, albedo, gloss, coat, through, 1.0);
+                                                    onGround, coated, sheenActive, glossy,
+                                                    albedo, gloss, coat, through, baseThrough, 1.0);
             } else if (eligible >= 2u) {
                 float u = random.sample1D(dimBase + DimLightPick);
                 float uniformShare = 0.2 / float(eligible);
@@ -751,24 +965,35 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                         break;
                     }
                 }
-                light += throughput * evaluateLight(slots[picked], lighting, p, origin, normal, fractal, tolerance,
+                light += throughput * evaluateLight(slots[picked], lighting, p, origin, geomNormal, normal, viewDir,
+                                                    fractal, material, tolerance,
                                                     random.sample2D(dimBase + DimLightSample0), random,
-                                                    coated, glossy, albedo, gloss, coat, through, 1.0 / pickedPdf);
+                                                    onGround, coated, sheenActive, glossy,
+                                                    albedo, gloss, coat, through, baseThrough, 1.0 / pickedPdf);
             }
         }
 
-        // Off the coat's facet, as often as its share of the light: the path's light is then
-        // carried on whole, and whole to the surface below otherwise (the two chances are the
-        // two shares, so neither needs a weight).
+        // Off the coat's facet, or the velvet/mineral sheen layer, as often as each layer's share
+        // of the light: each chosen layer carries on whole (multiplied by its colour for sheen),
+        // and the base surface below carries on whole otherwise, so no layer adds energy.
         bool countedBounce = true;
-        float lobeChoice = (coated || glossy) ? random.sample1D(dimBase + DimLobeChoice) : 0.0;
-        if (coated && lobeChoice < coat.mirrored.x) {
+        float lobeChoice = (coated || glossy || sheenActive) ? random.sample1D(dimBase + DimLobeChoice) : 0.0;
+        float coatProb = coated ? coat.mirrored.x : 0.0;
+        float sheenProb = sheenActive ? (through * sheenWeight) : 0.0;
+        if (coated && lobeChoice < coatProb) {
             blur = max(blur, coatSpread);
             ray = Ray{origin, coat.mirrorDirection};
+        } else if (sheenActive && lobeChoice < coatProb + sheenProb) {
+            throughput *= material.sheenColour;
+            blur = 1.0;
+            ray = Ray{origin, cosineDirection(normal, random.sample2D(dimBase + DimDiffuseDir))};
         } else if (glossy) {
-            // Rescale the conditional 1D choice to [0, 1) when the coat branch was not taken so
-            // coated glossy bounces stay stratified on a single 1D Sobol dimension.
-            float glossChoice = coated ? min(max((lobeChoice - coat.mirrored.x) / max(1.0 - coat.mirrored.x, 1e-6), 0.0), 0.99999994f) : lobeChoice;
+            // Rescale the conditional 1D choice to [0, 1) when coat/sheen were not taken so
+            // glossy bounces stay stratified on a single 1D Sobol dimension.
+            float usedProb = coatProb + sheenProb;
+            float glossChoice = usedProb > 0.0
+                ? min(max((lobeChoice - usedProb) / max(1.0 - usedProb, 1e-6), 0.0), 0.99999994f)
+                : lobeChoice;
             float3 carried;
             bool offMirror;
             float3 direction = glossBounce(gloss, cosineDirection(normal, random.sample2D(dimBase + DimDiffuseDir)),
@@ -804,10 +1029,14 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                 throughput /= survive;
             }
         }
-        // Off a tilted ripple a ray can leave downwards, into the flat plane. On real water it
-        // would meet the next wave and be sent up again: turn it up here, with no light lost
-        // or gained. (Left alone it would meet the ground again at once.)
+        // Off a tilted ripple or micro-bump a bounce can leave below the geometric surface. Turn
+        // it back into the geometric hemisphere with no light lost or gained, so it never plunges
+        // straight into the solid.
         if (rippled && ray.direction.y < 0.0) ray.direction.y = -ray.direction.y;
+        if (bumped) {
+            float into = dot(ray.direction, geomNormal);
+            if (into < 0.001) ray.direction = normalize(ray.direction - (into - 0.001) * 2.0 * geomNormal);
+        }
     }
     return light;
 }

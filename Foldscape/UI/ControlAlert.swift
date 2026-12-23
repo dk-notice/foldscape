@@ -70,16 +70,18 @@ enum ControlAlert {
 
     /// Describes the currently open alert, file panel, or sheet dialog, or `"none"`.
     static func describeOpen(in state: AppState) -> String {
-        if let alert = currentAlert {
-            return formatAlert(alert)
-        }
-        if let panel = NSApp.modalWindow as? NSSavePanel {
-            return formatPanel(panel)
+        if state.tracksModalAlerts {
+            if let alert = currentAlert {
+                return formatAlert(alert)
+            }
+            if let panel = NSApp.modalWindow as? NSSavePanel {
+                return formatPanel(panel)
+            }
         }
         if let dialog = state.openDialog {
             return formatDialog(dialog)
         }
-        if let modal = NSApp.modalWindow {
+        if state.tracksModalAlerts, let modal = NSApp.modalWindow {
             let title = modal.title.isEmpty ? "Modal" : modal.title
             return "kind=alert\ntitle: \(title)"
         }
@@ -94,9 +96,12 @@ enum ControlAlert {
         if let field = textField(in: alert) {
             lines.append("field: \(field.stringValue)")
         }
+        let defaultCell = alert.window.defaultButtonCell
         let buttons = alert.buttons.map { button -> String in
             var tags: [String] = []
-            if button.keyEquivalent == "\r" { tags.append("default") }
+            if button.keyEquivalent == "\r" || (defaultCell != nil && button.cell === defaultCell) {
+                tags.append("default")
+            }
             if button.keyEquivalent == "\u{1b}" { tags.append("cancel") }
             if button.hasDestructiveAction { tags.append("destructive") }
             if !button.isEnabled { tags.append("disabled") }
@@ -156,7 +161,7 @@ enum ControlAlert {
     /// Clicks the named button on the currently open alert, sheet dialog, or file panel (optionally
     /// setting an alert's text field first). Returns the canonical title of the button pressed.
     static func triggerAnswer(button buttonName: String, text: String?, in state: AppState) throws -> String {
-        if let alert = currentAlert {
+        if state.tracksModalAlerts, let alert = currentAlert {
             guard let button = matchItem(named: buttonName, in: alert.buttons, title: \.title) else {
                 let titles = alert.buttons.map { "'\($0.title)'" }.joined(separator: ", ")
                 throw ControlError("alert has no button '\(buttonName)': it has \(titles)")
@@ -179,7 +184,7 @@ enum ControlAlert {
             return title
         }
 
-        if let panel = NSApp.modalWindow as? NSSavePanel {
+        if state.tracksModalAlerts, let panel = NSApp.modalWindow as? NSSavePanel {
             if text != nil {
                 throw ControlError("file panels don't accept text input over the control channel")
             }
@@ -211,11 +216,13 @@ enum ControlAlert {
 
     /// Suffix describing any modal alert, panel, or sheet dialog that is open after an action.
     static func postActionSuffix(in state: AppState) -> String {
-        if let alert = currentAlert {
-            return " (alert: \"\(alert.messageText)\")"
-        }
-        if let panel = NSApp.modalWindow as? NSSavePanel {
-            return " (panel: \"\(panelTitle(panel))\")"
+        if state.tracksModalAlerts {
+            if let alert = currentAlert {
+                return " (alert: \"\(alert.messageText)\")"
+            }
+            if let panel = NSApp.modalWindow as? NSSavePanel {
+                return " (panel: \"\(panelTitle(panel))\")"
+            }
         }
         if let dialog = state.openDialog {
             return " (dialog: \"\(dialog.title)\")"

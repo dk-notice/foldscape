@@ -79,7 +79,7 @@ extension AppState {
 
         // Refuse normal commands immediately while an alert/panel is running modally rather than
         // stalling on `@MainActor` (which waits for `DispatchQueue.main` to resume).
-        if let modalTitle = try await ControlAlert.performOnMainRunLoop({ ControlAlert.openModalTitle }) {
+        if let modalTitle = try await ControlAlert.performOnMainRunLoop({ self.tracksModalAlerts ? ControlAlert.openModalTitle : nil }) {
             throw ControlError("an alert is open (\"\(modalTitle)\"): read it with 'alert' or answer it with 'answer'")
         }
 

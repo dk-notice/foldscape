@@ -496,6 +496,10 @@ final class AppState {
     /// Currently open SwiftUI sheet dialog (`FinalRenderDialog` or `VideoRenderDialog`), for the
     /// control channel's `alert` / `answer`. Nil unless launched with `--control` and a dialog is open.
     @ObservationIgnored var openDialog: ControlAlert.Dialog?
+    /// Whether this `AppState` inspects process-wide AppKit modals (`NSAlert` / `NSApp.modalWindow`).
+    /// On when launched with `--control`; off in `AppState.forTests()` unless a test opts in, so
+    /// parallel tests never interfere via a shared modal alert.
+    @ObservationIgnored var tracksModalAlerts = false
 
     /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
     var showsShortcuts = false
@@ -757,7 +761,10 @@ final class AppState {
                 recordsRecentFiles: false,
                 ephemeralDefaultsSuiteName: suiteName
             )
-            if controlSocketPath != nil { state.controlRegister = ControlRegister() }
+            if controlSocketPath != nil {
+                state.controlRegister = ControlRegister()
+                state.tracksModalAlerts = true
+            }
         } else {
             state = AppState(presetLibrary: presetLibrary, userDefaults: standardDefaults)
         }

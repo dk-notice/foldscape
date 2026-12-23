@@ -17,18 +17,18 @@ extension AppState {
     }
 
     /// Awaits Frame Shape for the control channel (no alert beep; returns the moved camera or an error).
-    func frameShapeFromControl() async -> Result<OrbitCamera, ControlError> {
-        guard let measureFraming else { return .failure(ControlError("renderer framing probe is not ready")) }
+    func frameShapeFromControl() async throws -> OrbitCamera {
+        guard let measureFraming else { throw ControlError("renderer framing probe is not ready") }
         let aspect = viewportAspect
-        return await measureCameraAsync(nothingToDo: "no shape in view to frame") { scene in
+        return try await measureCameraAsync(nothingToDo: "no shape in view to frame") { scene in
             await measureFraming(scene, aspect)
         }
     }
 
     /// Awaits Get Out for the control channel (no alert beep; returns the moved camera or an error).
-    func getOutFromControl() async -> Result<OrbitCamera, ControlError> {
-        guard let measureGetOut else { return .failure(ControlError("renderer get-out probe is not ready")) }
-        return await measureCameraAsync(nothingToDo: "camera is already outside the shape") { scene in
+    func getOutFromControl() async throws -> OrbitCamera {
+        guard let measureGetOut else { throw ControlError("renderer get-out probe is not ready") }
+        return try await measureCameraAsync(nothingToDo: "camera is already outside the shape") { scene in
             await measureGetOut(scene)
         }
     }
@@ -58,8 +58,8 @@ extension AppState {
     }
 
     private func measureCameraAsync(nothingToDo: String,
-                                    _ measure: (SceneModel) async -> OrbitCamera?) async -> Result<OrbitCamera, ControlError> {
-        guard !isMeasuringCamera else { return .failure(ControlError("camera measurement already in progress")) }
+                                    _ measure: (SceneModel) async -> OrbitCamera?) async throws -> OrbitCamera {
+        guard !isMeasuringCamera else { throw ControlError("camera measurement already in progress") }
         pause()
         isMeasuringCamera = true
         let scene = shownScene
@@ -67,11 +67,11 @@ extension AppState {
         isMeasuringCamera = false
         guard shownScene.camera == scene.camera, shownScene.fractal == scene.fractal,
               shownScene.placement == scene.placement else {
-            return .failure(ControlError("scene changed while measuring camera"))
+            throw ControlError("scene changed while measuring camera")
         }
-        guard let camera else { return .failure(ControlError(nothingToDo)) }
+        guard let camera else { throw ControlError(nothingToDo) }
         moveCamera { $0 = camera }
         commitMovingCamera()
-        return .success(camera)
+        return camera
     }
 }

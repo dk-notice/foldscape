@@ -529,14 +529,14 @@ final class AppState {
     var showsEmptyLanes: Bool {
         didSet {
             userDefaults.set(showsEmptyLanes, forKey: "showsEmptyTimelineLanes")
-            if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+            deselectHiddenRow()
         }
     }
     /// The lanes opened into one row per track (step 40a), remembered like `showsLanes`.
     var openLanes: Set<Lane> {
         didSet {
             userDefaults.set(openLanes.map(\.rawValue).sorted(), forKey: "openTimelineLanes")
-            if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+            deselectHiddenRow()
         }
     }
     /// Whether the Timeline strip shows the Spline Curve Editor instead of key lanes (step 57b).
@@ -544,9 +544,14 @@ final class AppState {
     var showsCurveEditor: Bool {
         didSet {
             userDefaults.set(showsCurveEditor, forKey: "showsTimelineCurveEditor")
-            if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+            deselectHiddenRow()
         }
     }
+    /// A hidden row's key is never the selected one.
+    private func deselectHiddenRow() {
+        if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+    }
+
     /// The parameter id currently plotted in the Spline Curve Editor (nil auto-picks the first
     /// animated numeric parameter). Viewing choice only; not saved.
     var selectedCurveParameterID: String?
@@ -687,24 +692,20 @@ final class AppState {
         workspaceMode = mode
         windowAppearance = WindowAppearance(remembered: userDefaults.string(forKey: "windowAppearance"))
         inspectorTab = InspectorTab(remembered: userDefaults.string(forKey: "inspectorTab"))
-        showsStudioBrowser = hasSavedWorkspace
-            ? (userDefaults.object(forKey: "showsStudioBrowser") as? Bool ?? mode.defaultShowsStudioBrowser)
-            : mode.defaultShowsStudioBrowser
+        // A panel is as it was left; in a mode never used before, as that mode starts.
+        let remembered = { (key: String, fallback: Bool) in
+            hasSavedWorkspace ? (userDefaults.object(forKey: key) as? Bool ?? fallback) : fallback
+        }
+        showsStudioBrowser = remembered("showsStudioBrowser", mode.defaultShowsStudioBrowser)
         let savedDrawerWidth = userDefaults.object(forKey: "studioDrawerWidth") as? Double
         storedStudioDrawerWidth = savedDrawerWidth.map { CGFloat($0).clamped(to: StudioBrowser.widthRange) }
             ?? StudioBrowser.defaultWidth
         let savedInspectorWidth = userDefaults.object(forKey: "inspectorWidth") as? Double
         storedInspectorWidth = savedInspectorWidth.map { CGFloat($0).clamped(to: Inspector.widthRange) }
             ?? Inspector.defaultWidth
-        showsInspector = hasSavedWorkspace
-            ? (userDefaults.object(forKey: "showsInspector") as? Bool ?? mode.defaultShowsInspector)
-            : mode.defaultShowsInspector
-        showsMixer = hasSavedWorkspace
-            ? (userDefaults.object(forKey: "showsMixer") as? Bool ?? mode.defaultShowsMixer)
-            : mode.defaultShowsMixer
-        showsTimeline = hasSavedWorkspace
-            ? (userDefaults.object(forKey: "showsTimeline") as? Bool ?? mode.defaultShowsTimeline)
-            : mode.defaultShowsTimeline
+        showsInspector = remembered("showsInspector", mode.defaultShowsInspector)
+        showsMixer = remembered("showsMixer", mode.defaultShowsMixer)
+        showsTimeline = remembered("showsTimeline", mode.defaultShowsTimeline)
         showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
         trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
         invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
@@ -775,8 +776,7 @@ final class AppState {
             self.denoise = denoise
         }
         if let presetName = overrides.preset, presetName.lowercased() != "default" {
-            let needle = presetName.lowercased()
-            if let match = (builtInPresets + userPresets).first(where: { $0.name.lowercased() == needle }) {
+            if let match = preset(named: presetName) {
                 load(match.scene, from: nil, actionName: "Load \(match.name)", countsAsSaved: true)
             } else {
                 FileHandle.standardError.write(Data("OrbitBenchmark: unknown preset '\(presetName)' (falling back to Default)\n".utf8))
@@ -997,6 +997,12 @@ final class AppState {
                 self.onPresetFolderChange?()
             }
         }
+    }
+
+    /// The built-in or user preset called `name`, whatever its capitals.
+    func preset(named name: String) -> Preset? {
+        let needle = name.lowercased()
+        return (builtInPresets + userPresets).first { $0.name.lowercased() == needle }
     }
 
     /// Renames a saved user preset and refreshes `userPresets` (even on error, so externally

@@ -1,7 +1,7 @@
 /// The inspector's four tabs, rendered as Darkroom pills at the top of the panel (step 12c; four
 /// since step 22c, ordered from the object out to the viewer; text pills since step 52c). Which
 /// one is showing is a viewing choice, remembered across launches (`AppState.inspectorTab`).
-enum InspectorTab: String, CaseIterable {
+nonisolated enum InspectorTab: String, CaseIterable, Sendable {
     case shape, surface, light, camera
 
     /// The tab a remembered choice names. "look" is the tab before step 22c split it into
@@ -21,7 +21,7 @@ enum InspectorTab: String, CaseIterable {
 
     /// The tracks whose settings it shows: the lanes' tabs (`Lane.inspectorTab`), so Lens and
     /// Post are on Camera.
-    var tracks: [Track.Name] {
+    @MainActor var tracks: [Track.Name] {
         Track.Name.allCases.filter { Lane.showing($0).inspectorTab == self }
     }
 

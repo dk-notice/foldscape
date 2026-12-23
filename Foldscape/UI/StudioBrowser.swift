@@ -3,7 +3,7 @@ import simd
 import SwiftUI
 
 /// Which shelf is open in the left-hand Studio Drawer. Viewing choice: not saved in scene files.
-enum StudioBrowserTab: String, CaseIterable {
+nonisolated enum StudioBrowserTab: String, CaseIterable, Sendable {
     case presets
     case forms
     case vary

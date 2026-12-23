@@ -14,23 +14,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case main, sheet
     }
 
-    enum Tab: String, CaseIterable, Equatable, Sendable {
-        case shape, surface, light, camera
-    }
-
-    enum BrowserTab: String, CaseIterable, Equatable, Sendable {
-        case presets, forms, vary
-
-        static func parse(_ token: String) -> BrowserTab? {
-            if token == "symmetries" { return .forms }
-            return BrowserTab(rawValue: token)
-        }
-    }
-
-    enum MoveMode: String, CaseIterable, Equatable, Sendable {
-        case camera, light, fractal
-    }
-
     // Inspection & capture
     case help
     case state
@@ -62,9 +45,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     // UI, mixer, timeline & viewing controls
     case mode(WorkspaceMode)
     case appearance(WindowAppearance)
-    case tab(Tab)
+    case tab(InspectorTab)
     case inspector(Bool)
-    case browser(Bool, tab: BrowserTab?)
+    case browser(Bool, tab: StudioBrowserTab?)
     case pins(Bool)
     case mixer(Bool, amount: Double?)
     case timeline(Bool)
@@ -83,7 +66,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case curves(Bool, parameterID: String?)
     case smoothTangents
     case initKeys
-    case move(MoveMode)
+    case move(MoveTarget)
     case quality(Bool)
     case shortcuts(Bool)
     case cleanCanvas(Bool)
@@ -391,7 +374,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return .success(.choose(name: name, item: item))
 
         case "tab":
-            guard words.count == 1, let tab = Tab(rawValue: words[0]) else {
+            guard words.count == 1, let tab = InspectorTab(rawValue: words[0]) else {
                 return .failure(ControlError("usage: tab shape|surface|light|camera"))
             }
             return .success(.tab(tab))
@@ -400,9 +383,10 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             guard (1...2).contains(words.count), let on = parseOnOff(words[0]) else {
                 return .failure(ControlError("usage: browser on|off [presets|forms|vary]"))
             }
-            var tab: BrowserTab?
+            var tab: StudioBrowserTab?
             if words.count == 2 {
-                guard let parsed = BrowserTab.parse(words[1]) else {
+                // "symmetries" is the Forms shelf's older name.
+                guard let parsed = words[1] == "symmetries" ? .forms : StudioBrowserTab(rawValue: words[1]) else {
                     return .failure(ControlError("browser tab must be presets, forms, or vary"))
                 }
                 tab = parsed
@@ -458,7 +442,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return .success(.curves(on, parameterID: parameterID))
 
         case "move":
-            guard words.count == 1, let mode = MoveMode(rawValue: words[0]) else {
+            guard words.count == 1, let mode = MoveTarget(rawValue: words[0]) else {
                 return .failure(ControlError("usage: move camera|light|fractal"))
             }
             return .success(.move(mode))

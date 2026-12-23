@@ -230,12 +230,13 @@ Use these gallery concepts to judge the ideas above alongside the planned
   there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
-- **External HDRI environment maps (`.hdr`/`.exr`) vs. procedural studio dome** (dropped from Step
+- **External HDRI environment maps (`.hdr`/`.exr`), procedural studio dome, and local studio softboxes** (dropped/deferred from Step
   65, owner 2026-12-22): external HDRI files add 2D importance-sampling CDF/MIS complexity, a new
   `AGENTS.md` Exposure boundary, external file-path management, and poor Mixer/Timeline morphing,
-  with main payoff only on glossy/glass surfaces. Revisit only if refractive glass (Step 67) or
-  chrome specimens want real-world reflections, or build a lightweight procedural studio dome
-  (math softbox panels in the sky shader, zero external files, smoothly blendable).
+  and NEE-only large local softboxes add highlight noise on mirrors without BSDF-to-light MIS.
+  Revisit only if refractive glass (Step 67) or chrome specimens want sharp studio reflections—a
+  lightweight procedural studio dome (math softbox panels in `sky()`, zero external files, smoothly
+  blendable) is the cleaner mechanism since mirror bounce rays already sample `sky()` cleanly.
 
 ## Shapes and formulas
 

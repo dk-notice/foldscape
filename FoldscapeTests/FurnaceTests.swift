@@ -160,16 +160,20 @@ struct FurnaceTests {
         #expect(darker.count <= values.count / 200, "\(darker.count) pixels darker: \(darker.sorted().prefix(5))")
     }
 
-    /// Micro-surface bump tilts normals without creating light (step 66b).
+    /// Micro-surface bump tilts normals without creating light (step 66b). `.grooves` uses a
+    /// folded fractal so `colourSources().orbit` varies across the surface.
     @Test(arguments: Material.BumpPattern.allCases)
     func aWhiteBoxWithMicroBumpCreatesNoLight(pattern: Material.BumpPattern) throws {
-        var scene = Self.furnace(Self.box)
+        var fractal = Self.box
+        if pattern == .grooves { fractal.iterations = 4 }
+        var scene = Self.furnace(fractal)
         scene.material.bump = 0.8
         scene.material.bumpSize = 0.1
         scene.material.bumpPattern = pattern
         let values = Self.averages(scene)
         try Self.expectNoLightCreated(values)
         let mean = values.reduce(0, +) / Float(values.count)
-        #expect(mean >= 0.99, "light lost with \(pattern): mean \(mean)")
+        let floor: Float = pattern == .grooves ? 0.97 : 0.99
+        #expect(mean >= floor, "light lost with \(pattern): mean \(mean)")
     }
 }

@@ -343,7 +343,10 @@ static float3 sheenReflected(float3 normal, float3 view, float3 towards, float s
     float invAlpha = 1.0 / alpha;
     float nv = max(dot(normal, view), 1e-3);
     float nl = max(dot(normal, towards), 1e-3);
-    float3 halfway = normalize(view + towards);
+    float3 hSum = view + towards;
+    float hLen2 = dot(hSum, hSum);
+    if (hLen2 < 1e-12) return 0.0;
+    float3 halfway = hSum * rsqrt(hLen2);
     float nh = saturate(dot(normal, halfway));
     float sin2h = max(1.0 - nh * nh, 1e-4);
     float dCharlie = (2.0 + invAlpha) * pow(sin2h, 0.5 * invAlpha) * 0.5;

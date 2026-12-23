@@ -285,7 +285,8 @@ These are particular to Foldscape:
 - **Micro-surface bump tilts only the shading normal** (`microBumpNormal()` in `PathTracer.h`,
   also called by `normalsView()` in `DebugViews.h`). Evaluated in fractal space after `onSurface()`
   using analytic 3D noise/Worley/strata derivatives or 4-tap orbit-trap differences (`Grooves`),
-  projected onto the geometric tangent plane and faded by the pixel footprint (`tolerance / bumpSize`).
+  projected onto the geometric tangent plane and faded by the fractal-space pixel footprint
+  (`(tolerance / placement.size) / bumpSize`).
   Ray lift-off still uses the geometric normal and bounces that dip below it are reflected back
   into the geometric hemisphere, so zero ray-marching overshoot or self-shadowing occurs.
 - **Velvet / mineral sheen splits energy below the coat** (`sheenShare()` and `sheenReflected()`

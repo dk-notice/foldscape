@@ -329,7 +329,10 @@ static float3 translucencyLight(float3 p, float3 geomNormal, float3 towards, flo
                                 float through, float3 lightPower)
 {
     const float depth = max(material.translucencyDepth, 0.01) * max(fractal.placement.size, 1e-4);
-    const float3 probeDir = normalize(towards - 0.35 * geomNormal);
+    const float ndl = dot(geomNormal, towards);
+    // Keep the probe direction strictly inside the geometric surface even for front-lit grazing
+    // rays so thick walls never sample open air outside the shape and emit false backlight glow.
+    const float3 probeDir = normalize(towards - (max(ndl, 0.0) + 0.35) * geomNormal);
     const float step1 = 0.35 * depth;
     const float step2 = depth;
     const float d1 = placedDistance(p + step1 * probeDir, fractal);

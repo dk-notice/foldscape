@@ -46,7 +46,7 @@ Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab]
   reflection is faint seen from above and strong from a low camera.
 - **Ripples** (0–0.3 on the slider, up to 1 typed): how steep the waves are; 0 is flat. Once above 0, **Ripple
   size** (0.02–5 on the slider, 0.01–10 typed; the length of the longest waves, in the scene's
-  units), **Pattern**, **Wind direction**, and **Water drift** appear underneath: Waves run along
+  units), **Pattern**, **Wind direction** (shown for Waves and Choppy), and **Water drift** appear underneath: Waves run along
   the chosen **Wind direction** (`−180°…180°`, default `0°` along `+x`); Rings spread from under
   the fractal and flatten outwards; Choppy has no wave-crest alignment and drifts downwind along
   **Wind direction**. **Water drift** (bar `0–10` wave cycles, typed `±1000`, keyframeable on the

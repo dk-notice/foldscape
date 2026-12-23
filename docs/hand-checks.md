@@ -14,6 +14,9 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 65b — Free-standing local lights (`Directional · Local` & `Place at Camera`)**:
+  1. In **Inspector → Light → Lights**, add an extra light (`+`), switch **Kind** to **Local**, and drag its halo dot on the **LightBall** (plus **Front | Rim** and **Option-drag** / **Move: Light**) — the bulb should orbit smoothly around the shape at its **Distance**, updating both the live-lit ball and viewport.
+  2. Sweep **Distance** (`0…15`), **Radius** (`0` crisp point shadows → `2` soft wrap), and **Fall-off** (`0…1`); then fly inside a hollow (e.g. *Bioluminescent Cavern* or *House of Windows*), click **Place at Camera** (confirm **Follows camera** switches off), pull the camera back, and orbit around the glowing chamber. → `docs/features/lights.md`
 - [ ] **Step 65a — Separate backdrop & Emissive multiplier**:
   1. In **Inspector → Light → Sky**, raise **Sky brightness** (e.g. `1.4`) and check **Separate backdrop** — the background should drop immediately to pure black while the fractal stays softly sky-lit, revealing **Backdrop brightness** and **Backdrop** swatches; try tinting the backdrop and confirm the specimen's illumination doesn't shift.
   2. Open *Bioluminescent Cavern* and drag **Emissive multiplier** from `0` (mutes all glow) through `1` to `3+`, and confirm tooltips read clearly on hover. → `docs/features/sky-and-fog.md`

@@ -345,9 +345,9 @@ static bool reachesSky(Ray ray, constant FractalUniforms& fractal, constant Grou
     return march(ray, fractal, 0.0, tolerance, maxBounceSteps).end == MarchEnd::leftBounds;
 }
 
-// Unified shadow-ray march for both far lights (`shadowDistance >= noGround`) and point/bulb
-// headlights (`shadowDistance < noGround`), keeping a single inlined `march()` call so a SIMD
-// group sampling different lights in parallel never serializes two separate march loops.
+// Unified shadow-ray march for far lights (`shadowDistance >= noGround`) and local/headlight
+// point or bulb lights (`shadowDistance < noGround`), keeping a single inlined `march()` call so a
+// SIMD group sampling different lights in parallel never serializes two separate march loops.
 static bool shadowUnoccluded(float3 origin, float3 towards, float shadowDistance,
                              constant FractalUniforms& fractal, constant GroundUniforms& ground,
                              float tolerance, thread RandomStream& random)
@@ -375,8 +375,8 @@ static float directionalLightWeight(float3 lightColour, float3 dir, float cosRad
     return power * cosEst;
 }
 
-// Conservative unshadowed local weight for an extra light (directional or headlight) at surface
-// point `p` / shadow-ray start `origin`. Returns 0 only when no point on the light can contribute.
+// Conservative unshadowed local weight for an extra light (directional, local, or headlight) at
+// surface point `p` / shadow-ray start `origin`. Returns 0 only when no point on the light can contribute.
 static float extraLightWeight(constant ExtraLightUniforms& extra, float3 p, float3 origin, float3 normal)
 {
     if (extra.kind == LightKindDirectional) {
@@ -393,10 +393,13 @@ static float extraLightWeight(constant ExtraLightUniforms& extra, float3 p, floa
     }
     float3 fromSurface = extra.direction - p;
     float distSurface2 = dot(fromSurface, fromSurface);
-    float beam = saturate((dot(-fromSurface, extra.axis) / max(sqrt(distSurface2), 1e-20) - extra.beamCosOuter)
-                          / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
-    beam = beam * beam * (3.0 - 2.0 * beam);
-    if (extra.bulbRadius <= 0.0 && beam <= 0.0) return 0.0;
+    float beam = 1.0;
+    if (extra.kind == LightKindHeadlight) {
+        beam = saturate((dot(-fromSurface, extra.axis) / max(sqrt(distSurface2), 1e-20) - extra.beamCosOuter)
+                        / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
+        beam = beam * beam * (3.0 - 2.0 * beam);
+        if (extra.bulbRadius <= 0.0 && beam <= 0.0) return 0.0;
+    }
     float reference2 = extra.referenceDistance * extra.referenceDistance;
     float nearness = reference2 / max(distSurface2, 0.01 * reference2);
     if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
@@ -432,6 +435,33 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
             float facing = dot(normal, towards);
             if (facing <= 0.0) return 0.0;
             arriving = extra.light * (facing * invPdf);
+        } else if (extra.kind == LightKindLocal) {
+            float3 center = extra.direction;
+            float3 position = center;
+            if (extra.bulbRadius > 0.0) {
+                // Sample the facing disc perpendicular to (center - p) via concentricDisc() to keep
+                // 2D Owen-Sobol stratification and prevent samples behind the bulb center or inside walls.
+                float3 toCenter = center - p;
+                float centerDist = length(toCenter);
+                if (centerDist > 1e-6) {
+                    float3 u, v;
+                    perpendiculars(toCenter / centerDist, u, v);
+                    float2 disc = concentricDisc(lightSample);
+                    float effectiveRadius = min(extra.bulbRadius, 0.9 * centerDist);
+                    position = center + effectiveRadius * (disc.x * u + disc.y * v);
+                }
+            }
+            float3 offset = position - origin;
+            float distance = length(offset);
+            towards = offset / max(distance, 1e-20);
+            float facing = dot(normal, towards);
+            if (facing <= 0.0) return 0.0;
+            float3 fromSurface = position - p;
+            float reference2 = extra.referenceDistance * extra.referenceDistance;
+            float nearness = reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
+            if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+            shadowDistance = distance;
+            arriving = extra.light * (facing * nearness * invPdf);
         } else {
             float3 position = extra.direction;
             if (extra.bulbRadius > 0.0) {

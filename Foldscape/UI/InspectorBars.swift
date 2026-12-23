@@ -19,6 +19,10 @@ nonisolated extension SliderTravel {
     /// Curved: the light is usually carried a little way, and inside a hollow a small share of
     /// the orbit distance is already at the far wall.
     static let headlightDistance = SliderTravel(range: 0...1, scale: .curved)
+    /// Curved: fine precision inside hollows and close to the specimen (0…4), reaching wider rigs up to 15.
+    static let localLightDistance = SliderTravel(range: 0...15, scale: .curved)
+    /// Curved: 0 is a crisp point light, small bulbs (0.05…0.5) get half the bar, up to 2 for wide wrap.
+    static let localLightRadius = SliderTravel(range: 0...2, scale: .curved)
     /// Wider than a far light's: a bulb carried ahead softens its shadows visibly up to the
     /// limit of 45°.
     static let headlightSize = SliderTravel(range: Lighting.sunSizeRange)

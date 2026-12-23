@@ -3,11 +3,13 @@
 ## What it does
 
 The fractal is lit by the sun and the sky (see [Sky and fog](sky-and-fog.md)), plus up to three
-extra lights. An extra light is either **directional** (far away, like a second sun) or the
+extra lights. An extra light is **directional** (far away, like a second sun), **local** (a
+free-standing 3D sphere or point bulb placed spherically around the shape or dropped inside a
+hollow with **Place at Camera**, with physical distance fall-off and world-unit radius), or the
 **headlight** (a light at the camera that reaches into crevices and insides: a gentle fill light
 when new, narrowed to a beam like a torch's, or carried a little ahead of the camera like a
-lantern). Every directional light can be placed by eye on a light ball, dragged in the picture, or
-typed in as angles; the headlight travels with the camera and shines where it looks.
+lantern). Every directional and local light can be placed by eye on a light ball, dragged in the
+picture, or typed in as angles; the headlight travels with the camera and shines where it looks.
 
 | The sun alone (the default) | Plus a fill light (+) | Plus a headlight |
 |---|---|---|
@@ -19,6 +21,12 @@ camera.
 | Inside a hollow (Sierpinski Octahedron, moved in) | The headlight switched on | Narrowed to a 45° beam, brightness 1 | Carried ahead: Distance 0.3, Fall-off 0.5 |
 |---|---|---|---|
 | ![A sunlit shape seen from inside a dark hollow](../images/feature-lights-hollow.jpg) | ![The headlight fills the hollow evenly](../images/feature-lights-hollow-headlight.jpg) | ![A narrow beam lights a spot in the middle](../images/feature-lights-hollow-spot.jpg) | ![A lantern ahead of the camera casts soft shadows](../images/feature-lights-hollow-ahead.jpg) |
+
+| Close local bulb wrap (default shape, Distance 2.4, Radius 0.3) | Cavity bulb inside a Sphere Cutout hollow (Distance 0.25, Radius 0.15) |
+|---|---|
+| ![A warm free-standing local bulb wrapping closely around the front right of the default shape](../images/feature-lights-local-wrap.jpg) | ![A warm local bulb parked inside a scooped Sphere Cutout hollow illuminating the inner walls while the outer shell stays cool](../images/feature-lights-local-cavity.jpg) |
+
+Both local-light pictures dim the sun and sky so the bulb's close inverse-square fall-off and radial cavity shadows stand out.
 
 ## How to use it
 
@@ -34,29 +42,44 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   or the section is Reset. A new headlight is a fill light: at the camera, all
   round, fall-off 0, brightness 0.25, size 30°.
 - **The light ball** is a live-lit sphere standing for the scene as the camera sees it, shaded in
-  real time by every active directional light (sun + extra lights), headlight fill, and sky tint
-  (and showing only the soloed light while **Solo** is held), with a dot per light in its color.
-  A solid dot lights the side you see; a hollow ring shines from behind, towards the camera (rim
-  light, tracing a grazing crescent along the sphere's edge). A headlight is a diamond in the
-  middle. The shown light has a white ring. Click a dot to show its light, drag it to move it,
-  click elsewhere on the ball to move the shown light there, click **Front** or **Rim** directly
-  under the ball (or double-click a dot) to flip it front ↔ behind. A press while a number box
-  is still being typed in waits a moment for that number to land, so the typed value is kept
-  and is its own undo step (`TypingHandoff`). Under the ball, the light's
-  name says where it shines from ("Light 1: right, in front", "Headlight 2: at the camera").
+  real time by every active directional and local light (sun + extra lights), headlight fill, and
+  sky tint (and showing only the soloed light while **Solo** is held), with a dot per light in its
+  color. A solid dot lights the side you see; a hollow ring shines from behind, towards the camera
+  (rim light, tracing a grazing crescent along the sphere's edge). A local bulb shows a subtle
+  outer halo around its dot or ring; a headlight is a diamond in the middle. The shown light has a
+  white ring. Click a dot to show its light, drag it to move it, click elsewhere on the ball to
+  move the shown light there, click **Front** or **Rim** directly under the ball (or double-click
+  a dot) to flip it front ↔ behind. A press while a number box is still being typed in waits a
+  moment for that number to land, so the typed value is kept and is its own undo step
+  (`TypingHandoff`). Under the ball, the light's name says where it shines from ("Light 1: right,
+  in front", "Local 1: upper left, in front", "Headlight 2: at the camera").
 - **In the picture:** switch the floating **Move** pill at the top center of the picture to **Light**
   (tinted warm amber with the active light's name and a subtle amber viewport perimeter hairline),
-  then drag: the shown light swings in camera view space, matching the light ball (right → lit more
-  from the right on screen, up → higher on screen, even at steep camera pitch). **Option-drag** does
-  the same whatever Move says. With a headlight shown, dragging leaves the camera still and displays
+  then drag: the shown directional or local light swings in camera view space, matching the light
+  ball (right → lit more from the right on screen, up → higher on screen, even at steep camera
+  pitch; a local bulb orbits around the shape at its current Distance). **Option-drag** does the
+  same whatever Move says. With a headlight shown, dragging leaves the camera still and displays
   a brief HUD notice instead of silently orbiting the camera. Rows and gestures:
   [The Move picker](../controls.md#the-move-picker).
-- **The rows:** a collapsible **Angles** disclosure (showing a compact `Azimuth° · Elevation°`
-  summary in its header, expanding into exact Azimuth and Elevation degree boxes, auto-opening
-  whenever Azimuth or Elevation changes in the timeline, and showing animated angle rows directly
-  under **Show Only Animated Settings**), **Follows camera**, Size (softer shadows; its bar is curved, so the small sizes, where
-  shadows change most, get half of it) for directional lights; Brightness and Color for every light.
+- **The rows:** for extra lights other than the headlight, **Kind** switches between
+  **Directional** and **Local** (keeping Azimuth, Elevation, Follows camera, Brightness, and Color).
+  Directional and local lights share a collapsible **Angles** disclosure (showing a compact
+  `Azimuth° · Elevation°` summary in its header, expanding into exact Azimuth and Elevation degree
+  boxes, auto-opening whenever Azimuth or Elevation changes in the timeline, and showing animated
+  angle rows directly under **Show Only Animated Settings**) and **Follows camera**; directional
+  lights add Size (softer shadows; its bar is curved, so the small sizes, where shadows change
+  most, get half of it); Brightness and Color appear for every light.
   A typed Azimuth wraps round: 270 becomes −90, the same direction.
+- **The local light's rows:**
+  - **Distance:** world units from the shape's placed center (`placement.position`) along the
+    light's direction (`0` sits right at the center; curved bar `0…15`, typed `0…100`).
+  - **Place at Camera:** drops the bulb at the viewport camera's current world position and turns
+    **Follows camera** off, so you can pull back and leave it anchored inside a hollow (one undo
+    step).
+  - **Radius:** the bulb's physical radius in world units (`0` gives crisp point shadows; larger
+    values soften shadow edges and close wrap; curved bar `0…2`, typed `0…10`).
+  - **Fall-off:** how fast the light fades with distance (`0` constant, `1` physical inverse-square
+    around a fixed 2-unit world reference distance, independent of camera zoom).
 - **Lighting Moods (Sky section):** four one-click camera-relative moods (**Pure Black**,
   **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
   halo together with `Follows camera` on so they light the subject consistently from any camera
@@ -91,10 +114,11 @@ light or fractal drag ends that drag: moving on with the button held does nothin
 press.
 
 **Mixer and timeline:** lights pair up by place in the list. Two of the same kind blend setting by
-setting (azimuth the short way round; a headlight's distance, beam, edge and fall-off by value, so a spot
-widens smoothly into a flood). A light on one end only fades in from brightness 0. Two
-different kinds in one place: the first dims to 0 at halfway, then the second rises, so no light
-pops. Ends that differ in Follows camera blend in the world and switch at halfway without a jump.
+setting (azimuth the short way round; a local light's distance, radius and fall-off straight; a
+headlight's distance, beam, edge and fall-off by value, so a spot widens smoothly into a flood). A
+light on one end only fades in from brightness 0. Two different kinds in one place (such as
+Directional ↔ Local): the first dims to 0 at halfway, then the second rises, so no light pops. Ends
+that differ in Follows camera blend in the world and switch at halfway without a jump.
 
 ## How it works
 
@@ -105,6 +129,17 @@ estimation), and on deeper indirect bounces (`bounce ≥ 2`) with multiple light
 eligible light: if nothing is in the way, the light's contribution is added. Each directional light,
 like the sun, aims its shadow ray at a Sobol point on its disc, so one sample has a hard shadow and
 the average has soft edges as wide as the light's Size.
+
+A **local light** (`LightKindLocal`) sits at `placement.position + localDistance * direction(cameraYaw:)`
+in world space. Unlike a headlight, its `Brightness` is defined at a fixed world reference distance
+(`Light.localReferenceDistance = 2.0`), so zooming or orbiting the camera never alters its
+intensity; near the bulb the inverse-square factor is capped at 100× (matching the headlight) and
+raised to `falloff`. When `localRadius > 0`, each sample picks a stratified point on the facing
+disc perpendicular to `center - p` via `concentricDisc()` (clamped to `0.9 * centerDist` when very
+close), keeping every sample at or beyond the bulb's center while softening shadows. Its shadow
+rays pass `tMax = distance` through the unified `shadowUnoccluded()` march, and from `bounce ≥ 2`
+onward `extraLightWeight()` applies conservative tangent-plane culling using `bulbRadius` without
+any beam cone.
 
 A **headlight** is a point at the camera, or, with Distance above 0, that share of the camera's
 orbit distance ahead of it along the view. Its Brightness is what a surface facing it receives one
@@ -157,28 +192,34 @@ timings):
   `Light.swift` (kinds, the fill light, the headlight, clamping), `Light+View.swift` (the ball
   maths, swinging, names), `LightChoice.swift`, `LightingMood.swift` (camera-relative studio and
   outdoor lighting moods); blending in `Blend.swift`.
-- Renderer: `LightingUniforms+Lighting.swift` (world directions, a headlight's place, bulb radius and the beam's two cones for the GPU).
+- Renderer: `LightingUniforms+Lighting.swift` (world directions, local light world position and fixed reference distance, a headlight's place, bulb radius and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the direct and stochastic light
   loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march),
   `directionalLightWeight()` and `extraLightWeight()` (unbiased local culling and importance
   weights), `towardsLight()` (a Sobol point on a light's disc).
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `LightBall.swift`, `SoloButton.swift`,
   `AppState+Lights.swift` (adding, removing, the headlight's switch), `AppState+LightMove.swift`
-  (the drags), `MoveTarget.swift`.
+  (the drags, Front/Rim flipping, Follows camera, and Place at Camera), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
   inside hollows).
-- Tests: `ExtraLightTests` (extra lights, the headlight's beam, fall-off, switch and carried
-  distance, on the GPU too), `SamplingTests` (4-light indirect transport linearity),
-  `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
+- Tests: `ExtraLightTests` (extra lights, local light saving/clamping/blending, placement around
+  `placement.position`, `Place at Camera`, zoom-independent inverse-square fall-off and occlusion,
+  the headlight's beam, fall-off, switch and carried distance, on the GPU too), `SamplingTests`
+  (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
+  bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
-  (Move → Light, Solo, names), `HeadlightSheets` (opt-in sheet); `GalleryTests` and
-  `ReferenceImageTests` cover the sun and sky in warm, neutral and orange colors.
+  (Move → Light, Solo, names), `HeadlightSheets` (opt-in sheet), `RangeSheets` (local distance and
+  radius bars); `GalleryTests` and `ReferenceImageTests` cover the sun and sky in warm, neutral and
+  orange colors.
 
 ## Known limits
 
 - Primary hits and 1st-bounce indirect hits (`bounce < 2`) still trace one shadow ray per active
   light (for noise-free direct lighting and 1st-bounce GI); deeper bounces (`bounce ≥ 2`) trace one
   stochastically chosen eligible light per bounce.
+- Local lights are studio bulbs invisible to camera rays (no glowing sphere appears in the frame),
+  and placing a local light inside solid geometry blocks its shadow rays (pull it out or drop it
+  inside an open cavity with **Place at Camera**).
 - While mixing, the ball and drags show and move end A's lights.
 - Lights straight on overlap the headlight's diamond in the middle of the ball; a press there picks
   the shown light first.
@@ -189,7 +230,7 @@ timings):
 - Keep Mix halfway between two different kinds keeps a light at (near) brightness 0.
 - The headlight stays on the camera's view: it can be carried ahead, not to the side, and not
   aimed away from the view.
-- Distance is a share of the orbit distance, which inside a hollow may be much more than the
+- A headlight's Distance is a share of the orbit distance, which inside a hollow may be much more than the
   hollow's depth: a small Distance can already put the light in the far wall, and the picture
   goes dark. The bar is curved to give the small values room.
 - A wide bulb adds grain, and where it reaches into a wall that part of it is shut off.
@@ -339,3 +380,21 @@ Not verified:
 - **The beam costs nothing measurable.** With an all-round real-lamp headlight: 11.30 ms per
   sample before step 29 and 11.34–11.39 after on the default scene, 8.27 and 8.23–8.30 on
   Megastructure (M4 Max, 1600 × 1000, 64 samples, best of 5, old and new builds run in turn).
+- **Local lights use a fixed world reference distance (`2.0` units), not `camera.distance`** (step
+  65b). A headlight scales with orbit distance so zooming keeps the subject evenly lit, whereas a
+  free-standing bulb inside a cavity or beside a specimen must keep constant physical output while
+  the camera moves.
+- **Local lights store spherical coordinates around `placement.position`, and Place at Camera turns
+  Follows camera off** (step 65b). Reusing `azimuth`, `elevation`, and `followsCamera` lets
+  `LightBall`, **Front | Rim**, and **Move: Light** orbit local bulbs with no extra angle model,
+  while moving the fractal carries its local rig with it; dropping a bulb at the camera turns
+  `followsCamera` off so backing out leaves it parked inside the hollow.
+- **Local bulbs sample the facing disc via `concentricDisc()` rather than the full sphere** (step
+  65b). Sampling a perpendicular disc of radius `min(bulbRadius, 0.9 * centerDist)` preserves 2D
+  Owen-Sobol stratification and guarantees every sample lies at or beyond the bulb center's
+  distance (preventing samples from landing behind the center or collapsing fall-off near walls).
+- **Local rectangular softboxes and a procedural studio dome were deferred** (owner, 2026-12-22;
+  step 65b). On matte/mineral surfaces a wide local sphere bulb already provides close wrap, while
+  NEE-only large area panels add highlight noise on mirrors without BSDF-to-light MIS; a procedural
+  studio dome in `Sky` belongs with refractive glass (Step 67) if mirror-sharp studio reflections
+  are wanted later.

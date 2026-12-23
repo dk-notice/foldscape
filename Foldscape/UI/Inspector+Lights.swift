@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The lights (steps 21b, 23a, 23b): the sun and up to three extra lights, each a directional
-/// light or a headlight. A picker (Sun, 1, 2, 3) chooses the light shown, the light ball shows them
-/// all, + adds a fill light, the flashlight switches the headlight on and off, − removes the one
-/// shown; then the shown light's settings. Every
+/// The lights (steps 21b, 23a, 23b, 65b): the sun and up to three extra lights, each a
+/// directional light, a free-standing local bulb, or a headlight. A picker (Sun, 1, 2, 3) chooses
+/// the light shown, the light ball shows them all, + adds a fill light, the flashlight switches
+/// the headlight on and off, − removes the one shown; then the shown light's settings. Every
 /// change is one undo step (through `AppState.set`).
 extension Inspector {
     var lightsSection: some View {
@@ -18,7 +18,7 @@ extension Inspector {
             row("Direction", help: LightBall.help) {
                 VStack(alignment: .center, spacing: 6) {
                     LightBall(state: state)
-                    if let light = state.scene.lighting.light(state.shownLight), light.kind == .directional {
+                    if let light = state.scene.lighting.light(state.shownLight), light.hasDirection {
                         lightSidePicker(for: state.shownLight, isBehind: light.isBehindScene(seenFrom: state.activeViewportCamera))
                     }
                 }
@@ -98,7 +98,7 @@ extension Inspector {
         state.scene.lighting.describe(state.shownLight, seenFrom: state.activeViewportCamera)
     }
 
-    /// Explicit Front / Rim toggle directly under the light ball for directional lights.
+    /// Explicit Front / Rim toggle directly under the light ball for directional and local lights.
     /// Solid vs hollow circle mirrors the ball's dot legend; each press is one undo step.
     private func lightSidePicker(for choice: LightChoice, isBehind: Bool) -> some View {
         HStack(spacing: 2) {
@@ -156,14 +156,30 @@ extension Inspector {
             let isSun = choice == .sun
             let noun = isSun ? "Sun" : "Light"
             if !isSun {
-                row("Kind", help: "Directional: light from far away, like the sun, falling the same way everywhere. Headlight: a lamp that travels with the camera.") {
-                    Text(light.kind == .directional ? "Directional"
-                         : light.distanceAhead > 0 ? "Headlight, ahead of the camera" : "Headlight, at the camera")
-                        .foregroundStyle(.secondary)
+                row("Kind", help: "Directional: light from far away, like the sun, falling the same way everywhere. Local: a free-standing 3D bulb placed around the shape or inside a hollow. Headlight: a lamp that travels with the camera.") {
+                    if light.kind == .headlight {
+                        Text(light.distanceAhead > 0 ? "Headlight, ahead of the camera" : "Headlight, at the camera")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Picker("Kind", selection: Binding(
+                            get: { light.kind },
+                            set: { newKind in
+                                FileMenu.afterEditing {
+                                    updateLight(choice, actionName: "Change Light Kind") { $0.kind = newKind }
+                                }
+                            }
+                        )) {
+                            Text("Directional").tag(Light.Kind.directional)
+                            Text("Local").tag(Light.Kind.local)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .controlSize(.small)
+                    }
                 }
                 .marked(lightMark(choice, extra: "lights[#].kind"))
             }
-            if light.kind == .directional || state.filtersInspector {
+            if light.hasDirection || state.filtersInspector {
                 LightAnglesDisclosure(
                     azimuth: light.azimuth,
                     elevation: light.elevation,
@@ -186,11 +202,27 @@ extension Inspector {
                     state.setFollowsCamera(choice, $0)
                 }
                 .marked(lightMark(choice, "sunFollowsCamera", "lights[#].followsCamera"))
-                if light.kind == .directional {
+                if light.kind == .directional || (light.kind == .local && state.filtersInspector) {
                     lightNumberRow("Size", choice, \.size, noun: noun, bar: .lightSize, unit: "°",
                                    mark: lightMark(choice, "sunSize", "lights[#].size"),
                                    help: "How big the light looks from the shape. Bigger: softer shadow edges, like a hazy sun. 0: crisp shadows.")
                 }
+            }
+            if !isSun && (light.kind == .local || state.filtersInspector) {
+                lightNumberRow("Distance", choice, \.localDistance, noun: noun,
+                               bar: .localLightDistance,
+                               mark: lightMark(choice, extra: "lights[#].localDistance"),
+                               help: "How far the bulb sits from the shape's center, in world units. 0 puts it right at the center.")
+                if light.kind == .local && !state.filtersInspector {
+                    row("Place", help: "Drop this bulb at the camera's current position and turn Follows camera off, so you can back out and leave it inside a hollow.") {
+                        Button("Place at Camera") { FileMenu.afterEditing { state.placeLightAtCamera(choice) } }
+                            .controlSize(.small)
+                    }
+                }
+                lightNumberRow("Radius", choice, \.localRadius, noun: noun,
+                               bar: .localLightRadius,
+                               mark: lightMark(choice, extra: "lights[#].localRadius"),
+                               help: "The bulb's physical radius in world units. 0: crisp point shadows. Larger: softer shadow edges and wrap.")
             }
             if !isSun && (light.kind == .headlight || state.filtersInspector) {
                 lightNumberRow("Distance", choice, \.distanceAhead, noun: noun,
@@ -214,6 +246,8 @@ extension Inspector {
                                help: "0: the beam ends in a sharp circle. 1: it fades gently from the middle. Grayed out for a 360 beam, which has no edge.")
                     .disabled(light.beamWidth >= Light.allRoundBeam)
                     .opacity(light.beamWidth >= Light.allRoundBeam ? 0.5 : 1)
+            }
+            if !isSun && (light.kind != .directional || state.filtersInspector) {
                 lightNumberRow("Fall-off", choice, \.falloff, noun: noun,
                                bar: .headlightFalloff,
                                mark: lightMark(choice, extra: "lights[#].falloff"),
@@ -264,7 +298,11 @@ extension Inspector {
         case .sun:
             Self.defaultScene.lighting.sun
         case .extra:
-            state.scene.lighting.light(choice)?.kind == .headlight ? Light.headlight : Light()
+            switch state.scene.lighting.light(choice)?.kind {
+            case .headlight: Light.headlight
+            case .local: Light(kind: .local)
+            default: Light()
+            }
         }
     }
 

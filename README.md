@@ -29,9 +29,11 @@ renders from older versions keep opening.
   like chalk, or with a shine, from satin to polished stone and metal, and a clear coat like lacquer or glaze;
   **Material** quick chips (Chalk, Satin, Stone, Glazed, Gold, Copper) plus **More finishes…** set them in one click;
   each color can have its own roughness and metal, for gold veins in matte stone.
-- **Light:** a sun with soft shadows, up to three extra lights (directional, or a headlight at the
-  camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), a sky with a halo around the sun, up to 8 bounces of light, an optional ground (matte, or shiny up to a mirror, flat or rippled like water), height fog
-  and a glow around the shape.
+- **Light:** a sun with soft shadows, up to three extra lights (directional, free-standing local
+  3D sphere/point bulbs with **Place at Camera** for cavity lighting and close wrap, or a headlight
+  at the camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), a sky with a
+  separate backdrop option, emissive multiplier, and halo around the sun, up to 8 bounces of light,
+  an optional ground (matte, or shiny up to a mirror, flat or rippled like water), and height fog.
 - **Camera:** orbit, zoom towards whatever is under the pointer, frame the shape in one keystroke; a
   thin lens for depth of field; a post stack (exposure, tone curve, color grade, vignette, grain) and
   HDR highlights on screens that can show them.

@@ -40,14 +40,6 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
-- **Step 65b: Free-standing local lights** *(owner, 2026-12-19; split & HDRI dropped 2026-12-22)*
-  - **Free-standing local lights (3D sphere/point lights & optional studio area softboxes):**
-    placed spherically around the specimen (Azimuth, Elevation, Distance, reusing `LightBall` and
-    `Move: Light`, plus a one-click "Place at camera" for dropping a bulb inside fractal hollows)
-    for independent internal cavity lights, close specimen wrap, and crisp specular reflections.
-    *(External `.hdr`/`.exr` HDRI maps dropped from the plan and parked in `docs/ideas.md` on
-    2026-12-22; evaluate whether a lightweight procedural studio dome fits here if glossy
-    reflections want it.)*
 - **Step 66: Physical surface realism, optical post & water motion** *(owner, 2026-12-19)*
   - **Optical Bloom** in `Present.metal` (separable pass, zero extra path-tracing samples) for
     emissive cavities and metallic glints, **Spectral & Depth-Coupled Chromatic Aberration**

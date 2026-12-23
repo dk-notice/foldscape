@@ -122,36 +122,20 @@ struct SamplingTests {
         }
     }
 
-    /// Linearity of light transport: a 4-light, 4-bounce scene (sun + directional + narrow-beam
-    /// point headlight + carried finite-bulb headlight, mixed matte/glossy, sky off) using
-    /// stochastic indirect light selection from bounce 2 onward must converge to the exact sum
-    /// of rendering each light alone, exercising directional, point-beam, and finite-bulb culling.
-    @Test func stochasticIndirectLightsMatchSumOfIndividualLights() {
+    /// Verifies that rendering `base` together with `extras` (using bounce-2+ stochastic light
+    /// selection) matches the sum of rendering the sun and each extra light individually.
+    private static func expectLinearIndirectTransport(
+        base: SceneModel,
+        extras: [Light],
+        label: String,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
         let width = 80, height = 60, samples = 256
-        var base = SceneModel()
-        base.lighting.skyBrightness = 0
-        base.lighting.bounces = 4
-        base.lighting.sunBrightness = 2.4
-        base.lighting.sunColour = [1.0, 0.85, 0.70]
-        base.lighting.sunAzimuth = 45
-        base.lighting.sunElevation = 35
-        base.lighting.sunSize = 6
-        base.material.roughness = 0.55
-
-        let extras: [Light] = [
-            Light(kind: .directional, azimuth: -120, elevation: 20, size: 12, brightness: 1.5, colour: [0.5, 0.75, 1.0]),
-            // Point headlight (bulbRadius == 0) with a narrow beam to exercise point & beam culling.
-            Light(kind: .headlight, brightness: 1.2, colour: [0.95, 0.55, 0.90], beamWidth: 45, beamEdge: 0.3, falloff: 0.5, distanceAhead: 0),
-            // Carried finite-bulb headlight (bulbRadius > 0) with a mid beam to exercise bulb culling & floor.
-            Light(kind: .headlight, size: 24, brightness: 0.8, colour: [0.8, 1.0, 0.8], beamWidth: 90, beamEdge: 0.4, falloff: 0.4, distanceAhead: 0.25),
-        ]
-
         var combinedScene = base
         combinedScene.lighting.lights = extras
         let combined = Self.renderer.renderAccumulation(width: width, height: height, samples: samples,
                                                         scene: combinedScene, debugView: .shaded).rgbaFloats()
 
-        // Sum of four independent single-light renders (no stochastic light selection).
         var sum = [Float](repeating: 0, count: combined.count)
         var sunOnly = base
         sunOnly.lighting.lights = []
@@ -186,13 +170,58 @@ struct SamplingTests {
                 channelCount += 1
             }
         }
-        #expect(nonFinite == 0, "\(nonFinite) non-finite or negative channels")
+        #expect(nonFinite == 0, "\(nonFinite) non-finite or negative channels", sourceLocation: sourceLocation)
         let meanRef = refEnergy / Double(channelCount)
         let relSignedBias = abs(signedDiff / Double(channelCount)) / max(meanRef, 1e-6)
         let relAbsDiff = (absDiff / Double(channelCount)) / max(meanRef, 1e-6)
-        #expect(meanRef > 0.05, "scene was unexpectedly dark: meanRef \(meanRef)")
-        #expect(relSignedBias < 0.005, "stochastic light selection showed \(relSignedBias * 100)% signed bias")
-        #expect(relAbsDiff < 0.02, "stochastic light selection differed by \(relAbsDiff * 100)% mean abs")
+        #expect(meanRef > 0.05, "scene was unexpectedly dark: meanRef \(meanRef)", sourceLocation: sourceLocation)
+        #expect(relSignedBias < 0.005, "\(label) showed \(relSignedBias * 100)% signed bias", sourceLocation: sourceLocation)
+        #expect(relAbsDiff < 0.02, "\(label) differed by \(relAbsDiff * 100)% mean abs", sourceLocation: sourceLocation)
+    }
+
+    /// Linearity of light transport: a 4-light, 4-bounce scene (sun + directional + narrow-beam
+    /// point headlight + carried finite-bulb headlight, mixed matte/glossy, sky off) using
+    /// stochastic indirect light selection from bounce 2 onward must converge to the exact sum
+    /// of rendering each light alone, exercising directional, point-beam, and finite-bulb culling.
+    @Test func stochasticIndirectLightsMatchSumOfIndividualLights() {
+        var base = SceneModel()
+        base.lighting.skyBrightness = 0
+        base.lighting.bounces = 4
+        base.lighting.sunBrightness = 2.4
+        base.lighting.sunColour = [1.0, 0.85, 0.70]
+        base.lighting.sunAzimuth = 45
+        base.lighting.sunElevation = 35
+        base.lighting.sunSize = 6
+        base.material.roughness = 0.55
+
+        let extras: [Light] = [
+            Light(kind: .directional, azimuth: -120, elevation: 20, size: 12, brightness: 1.5, colour: [0.5, 0.75, 1.0]),
+            // Point headlight (bulbRadius == 0) with a narrow beam to exercise point & beam culling.
+            Light(kind: .headlight, brightness: 1.2, colour: [0.95, 0.55, 0.90], beamWidth: 45, beamEdge: 0.3, falloff: 0.5, distanceAhead: 0),
+            // Carried finite-bulb headlight (bulbRadius > 0) with a mid beam to exercise bulb culling & floor.
+            Light(kind: .headlight, size: 24, brightness: 0.8, colour: [0.8, 1.0, 0.8], beamWidth: 90, beamEdge: 0.4, falloff: 0.4, distanceAhead: 0.25),
+        ]
+        Self.expectLinearIndirectTransport(base: base, extras: extras, label: "stochastic light selection")
+    }
+
+    /// Linearity of light transport for free-standing local bulbs (point `localRadius == 0` and
+    /// finite-radius `localRadius > 0`) alongside the sun from bounce 2 onward, guarding
+    /// `extraLightWeight()` culling and `evaluateLight()` for `LightKindLocal`.
+    @Test func stochasticIndirectLocalLightsMatchSumOfIndividualLights() {
+        var base = SceneModel()
+        base.lighting.skyBrightness = 0
+        base.lighting.bounces = 4
+        base.lighting.sunBrightness = 1.6
+        base.lighting.sunColour = [1.0, 0.90, 0.78]
+        base.material.roughness = 0.55
+
+        let extras: [Light] = [
+            Light(kind: .local, azimuth: 35, elevation: 18, brightness: 2.2, colour: [1.0, 0.65, 0.35],
+                  falloff: 1.0, localDistance: 2.8, localRadius: 0),
+            Light(kind: .local, azimuth: -130, elevation: 25, brightness: 1.8, colour: [0.45, 0.80, 1.0],
+                  falloff: 0.7, localDistance: 3.4, localRadius: 0.45),
+        ]
+        Self.expectLinearIndirectTransport(base: base, extras: extras, label: "local-light stochastic indirect transport")
     }
 }
 

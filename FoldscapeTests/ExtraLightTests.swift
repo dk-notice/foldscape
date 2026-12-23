@@ -500,4 +500,129 @@ struct ExtraLightTests {
         let wide = ExtraLightUniforms(Light(kind: .headlight, size: 40, distanceAhead: 0.2), camera: camera)
         #expect(abs(far.bulbRadius - 2 * near.bulbRadius) < 1e-6 && wide.bulbRadius > 2 * near.bulbRadius)
     }
+
+    // MARK: Free-standing local lights (step 65b)
+
+    @Test(.tags(.model)) func localLightIsSavedClampedBlendedAndNamed() throws {
+        // Older files without localDistance/localRadius pick up defaults cleanly.
+        let older = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "lights": [{ "kind": "local" }] } } }"#
+        let decoded = try SceneFile.scene(from: Data(older.utf8)).lighting.lights[0]
+        #expect(decoded.kind == .local)
+        #expect(decoded.localDistance == Light.defaultLocalDistance)
+        #expect(decoded.localRadius == Light.defaultLocalRadius)
+
+        // Clamping enforces world-unit bounds.
+        let clampedHigh = Light(kind: .local, localDistance: 500, localRadius: 99).clamped()
+        let clampedLow = Light(kind: .local, localDistance: -4, localRadius: -1).clamped()
+        #expect(clampedHigh.localDistance == Light.localDistanceRange.upperBound)
+        #expect(clampedHigh.localRadius == Light.localRadiusRange.upperBound)
+        #expect(clampedLow.localDistance == 0 && clampedLow.localRadius == 0)
+
+        // Same-kind local lights blend distance and radius smoothly; mixed kinds fade through 0 at halfway.
+        var a = Lighting(), b = Lighting()
+        a.lights = [Light(kind: .local, azimuth: 0, elevation: 0, brightness: 2, localDistance: 2, localRadius: 0.2)]
+        b.lights = [Light(kind: .local, azimuth: 80, elevation: 40, brightness: 6, localDistance: 6, localRadius: 1.0)]
+        let mid = Lighting.blend(a, b, 0.25, cameraYaws: Self.yaws).lights[0]
+        #expect(abs(mid.localDistance - 3.0) < 1e-12)
+        #expect(abs(mid.localRadius - 0.4) < 1e-12)
+
+        b.lights = [Light(kind: .directional, brightness: 4)]
+        let crossMid = Lighting.blend(a, b, 0.5, cameraYaws: Self.yaws).lights[0]
+        #expect(crossMid.brightness == 0, "switching between local and directional fades through 0 without popping")
+
+        let camera = SceneModel().camera
+        #expect(a.describe(.extra(0), seenFrom: camera).hasPrefix("Local 1: "))
+    }
+
+    @Test(.tags(.model)) func localLightAnchorsAroundPlacementAndPlacesAtCamera() {
+        let state = AppState.forTests()
+        let undoManager = UndoManager.groupedByHand()
+        state.undoManager = undoManager
+
+        let camera = OrbitCamera(target: [0.5, -0.2, 0.3], distance: 4.5, yaw: 35, pitch: 20)
+        var placement = Placement(position: [1.0, -0.5, 0.25], rotation: .zero, size: 1.4)
+        var light = Light(kind: .local, azimuth: 45, elevation: 20, followsCamera: true,
+                          localDistance: 3.0, localRadius: 0.3)
+
+        // Uniforms place the bulb spherically around placement.position with fixed world reference distance.
+        let u = ExtraLightUniforms(light, camera: camera, placement: placement)
+        #expect(u.kind == .local)
+        #expect(simd_distance(u.direction, simd_float3(light.localPosition(cameraYaw: camera.yaw, around: placement.position))) < 1e-5)
+        #expect(u.referenceDistance == Float(Light.localReferenceDistance))
+        #expect(u.bulbRadius == Float(0.3))
+
+        // Place at camera drops the bulb at camera.position, turns followsCamera off, and is one undo step.
+        state.scene.camera = camera
+        state.scene.placement = placement
+        state.scene.lighting.lights = [light]
+        state.selectedLight = .extra(0)
+        #expect(state.draggableLight == .extra(0), "local lights orbit via Move: Light and LightBall")
+
+        let before = state.scene.lighting
+        undoManager.asOneEvent { state.placeLightAtCamera(.extra(0)) }
+        let placed = state.scene.lighting.lights[0]
+        #expect(placed.followsCamera == false, "Place at Camera turns Follows camera off so orbiting leaves the bulb parked")
+        let worldPos = placed.localPosition(cameraYaw: camera.yaw, around: placement.position)
+        #expect(simd_distance(worldPos, camera.position) < 1e-9)
+        #expect(undoManager.undoActionName == "Place Light at Camera")
+
+        undoManager.undo()
+        #expect(state.scene.lighting == before)
+
+        // Edge case: camera sitting right at placement.position puts localDistance at 0 cleanly.
+        light.place(at: placement.position, around: placement.position)
+        #expect(light.localDistance == 0 && !light.followsCamera)
+        #expect(simd_distance(light.localPosition(cameraYaw: 0, around: placement.position), placement.position) < 1e-12)
+        placement.position = [0, 0, 0]
+        #expect(simd_length(light.localPosition(cameraYaw: 0, around: placement.position)) < 1e-12)
+    }
+
+    /// A local point light follows physical inverse-square fall-off from a fixed world reference
+    /// distance (`Light.localReferenceDistance`), stays invariant when the camera zooms, stops
+    /// shadow rays at the bulb, and respects occlusion behind the box.
+    @Test(.tags(.gpu)) func localLightFollowsInverseSquareFalloffIndependentOfCameraZoom() {
+        var scene = Self.boxScene()
+        // boxScene() is a box of half-side 1 centered at origin; front face is at z = +1.
+        // Camera is at z = +5 looking at origin. Place a local point bulb at z = +3 (2 units from front face).
+        scene.lighting.lights = [Light(kind: .local, azimuth: 0, elevation: 0, brightness: 1.6,
+                                       falloff: 1, localDistance: 3.0, localRadius: 0)]
+        let atTwoUnits = Self.averages(scene, samples: 4)[Self.centre]
+        // At distance 2 from the face (= localReferenceDistance), nearness == 1.0 → 0.5 * brightness.
+        let expectedAtTwo = Float(0.5 * 1.6)
+        #expect(abs(atTwoUnits - expectedAtTwo) / expectedAtTwo < 0.02,
+                "at ref distance: got \(atTwoUnits), expected \(expectedAtTwo)")
+
+        // Zoom camera out from 5 to 8: unlike a headlight, a free-standing local light must not change brightness.
+        var zoomed = scene
+        zoomed.camera.distance = 8
+        let afterZoom = Self.averages(zoomed, samples: 4)[Self.centre]
+        #expect(abs(afterZoom - atTwoUnits) / atTwoUnits < 0.02,
+                "local light brightness shifted on camera zoom: \(atTwoUnits) vs \(afterZoom)")
+
+        // Move the bulb to z = +2 (1 unit from the front face): inverse-square should quadruple brightness.
+        var closer = scene
+        closer.lighting.lights[0].localDistance = 2.0
+        let atOneUnit = Self.averages(closer, samples: 4)[Self.centre]
+        let expectedAtOne = Float(0.5 * 1.6 * 4.0)
+        #expect(abs(atOneUnit - expectedAtOne) / expectedAtOne < 0.02,
+                "at half distance: got \(atOneUnit), expected \(expectedAtOne)")
+
+        // Fall-off 0 removes distance attenuation: 0.5 * brightness at any distance in front of the face.
+        var flatFalloff = closer
+        flatFalloff.lighting.lights[0].falloff = 0
+        let flat = Self.averages(flatFalloff, samples: 4)[Self.centre]
+        #expect(abs(flat - expectedAtTwo) / expectedAtTwo < 0.02,
+                "falloff 0: got \(flat), expected \(expectedAtTwo)")
+
+        // Behind the box (z = -3): front face is occluded and receives zero light.
+        var behind = scene
+        behind.lighting.lights[0].azimuth = 180
+        #expect(Self.averages(behind, samples: 2).allSatisfy { $0 == 0 }, "occluded local light must not leak through box")
+
+        // Finite bulb radius illuminates cleanly with finite positive radiance.
+        var finiteBulb = scene
+        finiteBulb.lighting.lights[0].localRadius = 0.4
+        let bulbLit = Self.averages(finiteBulb, samples: 8)[Self.centre]
+        #expect(bulbLit.isFinite && bulbLit > 0.4 && bulbLit < 1.2)
+    }
 }

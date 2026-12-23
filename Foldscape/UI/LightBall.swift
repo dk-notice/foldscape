@@ -204,7 +204,7 @@ struct LightBall: View {
         let light: LightChoice
         let inView: SIMD3<Double>
         let colour: Color?  // nil: the light is off
-        let isHeadlight: Bool
+        let kind: Light.Kind
     }
 
     /// Every light's dot, the shown light's last so it's drawn on top.
@@ -216,7 +216,7 @@ struct LightBall: View {
             guard let light = lighting.light(choice) else { return nil }
             let inView = liveDrag.flatMap { $0.light == choice ? $0.inView : nil } ?? light.inView(of: camera)
             return Dot(light: choice, inView: inView, colour: Self.colour(of: light),
-                       isHeadlight: light.kind == .headlight)
+                       kind: light.kind)
         }
         return dots.filter { $0.light != shown } + dots.filter { $0.light == shown }
     }
@@ -350,7 +350,11 @@ struct LightBall: View {
         let r = dot.colour == nil ? 3.5 : Self.dotRadius
         let isPicked = dot.light == state.shownLight
         return ZStack {
-            if dot.isHeadlight {
+            if dot.kind == .local {
+                Circle().strokeBorder(shown.opacity(0.45), lineWidth: 1.5)
+                    .frame(width: 2 * r + 4, height: 2 * r + 4)
+            }
+            if dot.kind == .headlight {
                 Rectangle().fill(shown).strokeBorder(.black.opacity(0.5))
                     .rotationEffect(.degrees(45)).frame(width: 1.3 * r, height: 1.3 * r)
             } else if dot.inView.z < 0 {
@@ -420,7 +424,7 @@ struct LightBall: View {
                     FileMenu.afterEditing { state.flipLight(hit.light) }
                     return
                 }
-                if hit.isHeadlight {
+                if hit.kind == .headlight {
                     pressIsUsedUp = true
                     return
                 }
@@ -431,7 +435,7 @@ struct LightBall: View {
             }
             // Off every dot: the shown light jumps here, if it's one that can move.
             let shown = state.shownLight
-            guard let light = lighting.light(shown), light.kind == .directional else {
+            guard let light = lighting.light(shown), light.hasDirection else {
                 pressIsUsedUp = true
                 return
             }

@@ -10,7 +10,7 @@ nonisolated extension Light {
     /// negative: it shines from behind the scene). Includes the camera's tilt, so it matches the
     /// picture, whatever `followsCamera` says. A headlight is straight on, (0, 0, 1).
     func inView(of camera: OrbitCamera) -> SIMD3<Double> {
-        guard kind == .directional else { return [0, 0, 1] }
+        guard hasDirection else { return [0, 0, 1] }
         let toLight = direction(cameraYaw: camera.yaw)
         return [(toLight * camera.right).sum(), (toLight * camera.up).sum(), -(toLight * camera.forward).sum()]
     }
@@ -34,7 +34,7 @@ nonisolated extension Light {
     /// decides `fromBehind` once per drag so the light never stalls at the rim.
     mutating func swing(right degreesRight: Double, up degreesUp: Double, fromBehind: Bool,
                         inViewOf camera: OrbitCamera) {
-        guard kind == .directional else { return }
+        guard hasDirection else { return }
         let v = inView(of: camera)
         let currentEl = asin(v.y.clamped(to: -1...1)) * 180 / .pi
         let horizontal = hypot(v.x, v.z)
@@ -52,7 +52,7 @@ nonisolated extension Light {
     /// Where the light shines from, in plain words, as the camera sees it: "Upper left, in
     /// front", "Straight on", "Directly behind" (after gpucaster-mac's `DescribeLightDirection`).
     func placeName(seenFrom camera: OrbitCamera) -> String {
-        guard kind == .directional else { return distanceAhead > 0 ? "Ahead of the camera" : "At the camera" }
+        guard hasDirection else { return distanceAhead > 0 ? "Ahead of the camera" : "At the camera" }
         return Self.placeName(inView: inView(of: camera))
     }
 

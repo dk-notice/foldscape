@@ -55,9 +55,14 @@ struct EverySettingTests {
         scene.lighting.emissiveMultiplier = 2.5
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: 20, elevation: 10, size: 3, brightness: 0.7, colour: [1, 0.8, 0.6],
-                  followsCamera: true, beamWidth: 80, beamEdge: 0.2, falloff: 0.3, distanceAhead: 0.4),
+                  followsCamera: true, beamWidth: 80, beamEdge: 0.2, falloff: 0.3, distanceAhead: 0.4,
+                  localDistance: 5.5, localRadius: 0.8),
             Light(kind: .directional, azimuth: -100, elevation: 50, size: 8, brightness: 2, colour: [0.5, 0.7, 1],
-                  beamWidth: 120, beamEdge: 0.9, falloff: 0.6, distanceAhead: 0.7),
+                  beamWidth: 120, beamEdge: 0.9, falloff: 0.6, distanceAhead: 0.7,
+                  localDistance: 2.2, localRadius: 0.1),
+            Light(kind: .local, azimuth: 65, elevation: -15, size: 12, brightness: 3.1, colour: [1, 0.6, 0.4],
+                  followsCamera: true, beamWidth: 90, beamEdge: 0.3, falloff: 0.8, distanceAhead: 0.5,
+                  localDistance: 4.8, localRadius: 0.65),
         ]
         scene.material.slopeAmount = 0.2
         scene.material.slopeAngle = 35
@@ -109,9 +114,14 @@ struct EverySettingTests {
         scene.lighting.backgroundZenith = [0.3, 0.2, 0.4]
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: -60, elevation: 40, size: 1, brightness: 1.5, colour: [0.9, 1, 0.7],
-                  beamWidth: 40, beamEdge: 0.7, falloff: 0.8, distanceAhead: 0.2),
+                  beamWidth: 40, beamEdge: 0.7, falloff: 0.8, distanceAhead: 0.2,
+                  localDistance: 1.8, localRadius: 0.15),
             Light(kind: .directional, azimuth: 150, elevation: -20, size: 2, brightness: 0.5, colour: [1, 0.6, 0.9],
-                  followsCamera: true, beamWidth: 30, beamEdge: 0.4, falloff: 0.1, distanceAhead: 0.9),
+                  followsCamera: true, beamWidth: 30, beamEdge: 0.4, falloff: 0.1, distanceAhead: 0.9,
+                  localDistance: 6.4, localRadius: 1.1),
+            Light(kind: .local, azimuth: -40, elevation: 30, size: 5, brightness: 1.2, colour: [0.4, 0.9, 1],
+                  beamWidth: 160, beamEdge: 0.8, falloff: 0.2, distanceAhead: 0.15,
+                  localDistance: 1.9, localRadius: 0.05),
         ]
         scene.lighting.fog = Fog(isShown: true, distance: 25, hug: 0.5, amount: 0.9)
         scene.ground = Ground(isShown: true, height: -0.5, colour: [0.6, 0.5, 0.2], roughness: 0.9, metal: 0.1, shape: .endless, radius: 2,
@@ -151,7 +161,7 @@ struct EverySettingTests {
         "fractal.warp.inversionEnabled", "fractal.warp.repeatMode",
         "material.cutFace.isEnabled",
         "ground.isShown", "lighting.fog.isShown", "lighting.separateBackground",
-        "lighting.lights.0.kind", "lighting.lights.1.kind",
+        "lighting.lights.0.kind", "lighting.lights.1.kind", "lighting.lights.2.kind",
     ]
 
     /// Settings whose blend is the larger of the two ends, which here is `other`'s (the default).

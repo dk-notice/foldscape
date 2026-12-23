@@ -5,20 +5,16 @@ description: What differs for Antigravity in Foldscape; the rules themselves are
 
 # Foldscape: where Antigravity differs
 
-The rules are in [AGENTS.md](../../AGENTS.md), which Antigravity loads itself: how sessions start,
-skills as files to read, the guard's rules and landing a step with `scripts/land.py`. Read
-[state.md](../../state.md) before proposing anything. This file holds only what is specific to
-Antigravity here.
+The rules are in [AGENTS.md](../../AGENTS.md), which Antigravity loads itself; its top says what an
+agent that isn't Claude Code does (the session-start report, skills as files, the git hooks,
+reviews, landing a step). Read [state.md](../../state.md) before proposing anything. This file
+holds only what is specific to Antigravity here.
 
-- **Skills:** `/triage` is [.claude/skills/triage/SKILL.md](../../.claude/skills/triage/SKILL.md),
-  like the others. After a skill's proposal, stop and wait for the owner's reply; don't start
-  code in the same turn.
-- **Pushing `main`:** the portable `.githooks/pre-push` hook covers it, since the guard doesn't
-  run here (`docs/howto.md`, "Project-specific checks"). Never run `xcodebuild test` instead of
-  `scripts/test.sh`.
-- **Review:** where a skill says `/code-review` or `/simplify`, give the branch diff
-  (`main..HEAD`) to a fresh-context subagent and ask for bugs, messy or duplicated code,
-  redundant or slow tests, and Exposure boundaries (`AGENTS.md`, "Exposure").
+- **After a skill's proposal,** stop and wait for the owner's reply; don't start code in the
+  same turn.
+- **Tests:** never run `xcodebuild test` instead of `scripts/test.sh`.
+- **Review** also asks the fresh helper for redundant or slow tests and Exposure boundaries
+  (`AGENTS.md`, "Exposure").
 - **Choices:** where a skill says to use the question tool, ask in plain text with numbered
   options, the recommended one first.
 - **Checking it works on screen:** no `app_click` / `app_ax_find` here. Use `--control` /

@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Git's pre-commit hook: the secret scan of scripts/guard.py for every agent and every terminal,
+not only Claude Code (whose own hook checks the command before git even runs).
+
+Turned on once per clone:
+
+    git config core.hooksPath .githooks
+
+Refuses a commit when what it could carry looks like a key or token, or is a .env file: the
+guard's own check (`check_secrets`, with the project's SECRET_ALLOW), loaded from there so the
+two can't differ. It names the file, the line and the kind, never the value. `--no-verify` skips
+this hook: the rules forbid it (AGENTS.md, "Git").
+"""
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+
+
+def main():
+    root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
+    sys.dont_write_bytecode = True   # no scripts/__pycache__ left behind as an untracked folder
+    spec = importlib.util.spec_from_file_location("guard", root / "scripts" / "guard.py")
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    problems = guard.check_secrets(root)
+    for p in problems:
+        print(f"Blocked by .githooks/pre-commit: {p}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as e:   # as in scripts/guard.py: a bug here must not block every commit
+        print(f".githooks/pre-commit failed ({e!r}): not checked.", file=sys.stderr)
+        sys.exit(0)

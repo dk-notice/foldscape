@@ -97,6 +97,17 @@ In plain words, grouped, not as diffs:
   settings proposed for this project's test tool. They're done in this update, not later: the
   hooks are live as soon as the update is applied, and until the project's `scripts/test.sh`
   writes the pass marker the guard refuses every push to `main`, this update's included.
+- **Git hooks brought in for the first time** (the update adds `.githooks/pre-commit`): they
+  carry the guard's push and secret rules to every agent, not only Claude Code. They do nothing
+  until turned on in each clone, which step 5 does for this one. Turning them on switches off
+  every hook in `.git/hooks`, so look first: `git config core.hooksPath`, files in `.git/hooks`
+  without `.sample` (Git LFS installs its own there: `git lfs ls-files` lists anything it
+  tracks), a hooks tool. Say what each does and what happens to it; a hook that must keep
+  running (Git LFS's) is copied into `.githooks/` under a name of its own and called from a
+  line the project adds, or the hooks stay off, the owner's call. A project file already at
+  `.githooks/pre-push` or `.githooks/pre-commit` shows as a CONFLICT: one that only checks
+  for an untested push to `main` (Foldscape's) is replaced by the template's, which does that
+  and more; anything else is the owner's call.
 - **Hand edits** that the template's `TEMPLATE.md` lists in its dated sections ("By hand") added
   since this project's last update: `git -C "$TMP/template" diff <template_commit> -- TEMPLATE.md`
   shows them. For example a line in the project's own `scripts/test.sh`: each with what it
@@ -152,6 +163,10 @@ In plain words, grouped, not as diffs:
 - Make any project-side changes the owner agreed to (moved pieces, follow-ups written into
   `docs/plan.md` or `docs/tweaks.md`, suggestions taken). In `state.md`, delete "Workflow changes
   to upstream" lines that the template now has.
+- Git hooks brought in for the first time: `git config core.hooksPath .githooks`, then
+  `python3 scripts/session-start.py` no longer says they are off. Tell the owner that each
+  other clone of the project (another computer) needs that one command too, and that its
+  session-start report will say so.
 - Guards brought in for the first time: do the hand-made parts agreed in step 4, and prove the
   pass marker once (a full passing run on a clean checkout writes the commit to
   `build/tests-passed`).

@@ -6,9 +6,9 @@ comment. They are done together in a `/light-step` session. An entry says what w
 commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.md).
 <!-- template:end intro -->
 
-- **Three docs pictures are slightly out of date** (seen 2026-12-22, running
-  `scripts/docs-pictures.sh` on unchanged `main`): `feature-placement-placed.jpg` and
-  `preset-tidal-monolith.jpg` differ from the committed ones in about 150 bytes by at most 3
-  levels, `preset-kintsugi-basalt.jpg` across the picture by at most 11. Something merged after
-  they were last made (2026-12-21) changed them; which change wasn't looked for. Run the script,
-  look at the three, and commit them.
+- **One docs picture is slightly out of date** (seen 2026-12-22, running
+  `scripts/docs-pictures.sh` on unchanged `main`): `feature-placement-placed.jpg` differs from
+  the committed one in about 150 bytes by at most 3 levels (two retired preset pictures noticed
+  in the same run were removed during preset curation). Something merged after it was last made
+  (2026-12-21) changed it; which change wasn't looked for. Run the script, look at it, and commit
+  it.

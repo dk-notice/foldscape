@@ -2,7 +2,7 @@
 # Send one command to a running Foldscape window started with --control, and print its reply.
 #
 #   scripts/control.sh state
-#   scripts/control.sh preset "Obsidian Geode"
+#   scripts/control.sh preset "Gossamer Cage"
 #   scripts/control.sh wait-samples 64
 #   scripts/control.sh capture viewport.png           save the viewport PNG (permission-free)
 #   scripts/control.sh capture-window window.png      save the full SwiftUI+Metal window via screencapture

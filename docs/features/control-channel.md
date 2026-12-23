@@ -15,7 +15,7 @@ Normal launches without `--control` open no socket and start no background queue
 
 ```bash
 open -n build/Build/Products/Debug/Foldscape.app --args --control
-scripts/control.sh preset "Obsidian Geode"
+scripts/control.sh preset "Gossamer Cage"
 scripts/control.sh patch '{"material":{"roughness":0.2,"metal":1}}'
 scripts/control.sh probe-center
 scripts/control.sh wait-samples 32

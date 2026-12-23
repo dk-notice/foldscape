@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Runs Foldscape's OrbitBenchmark across the 4-scene suite (Default, Obsidian Geode,
+# Runs Foldscape's OrbitBenchmark across the 4-scene suite (Default, Gossamer Cage,
 # Bioluminescent Cavern, Fossil Reliquary), launching the window in front with auto-quit and
 # summarizing the lines appended to $(getconf DARWIN_USER_TEMP_DIR)FoldscapeOrbitBenchmark.txt.
 #
@@ -117,7 +117,7 @@ fi
 
 scenes=(
     "Default"
-    "Obsidian Geode"
+    "Gossamer Cage"
     "Bioluminescent Cavern"
     "Fossil Reliquary"
 )

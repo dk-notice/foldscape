@@ -13,7 +13,11 @@ import Testing
 ///   change this), shown at `timelineTime`, between two keys. Its keys hold only
 ///   cameras, so its shape is today's default `Fractal()`: a new default shape changes it.
 /// - Mix halfway: Megastructure blended halfway to Fractal Dodecahedron (the shape morph).
-/// - Gradient coloring: pins the gradient whatever the presets do. Wide aperture: no preset uses it.
+/// - Gradient coloring: pins the gradient whatever the presets do. Wide aperture: exercises strong
+///   thin-lens depth of field (`0.06`, stronger than any preset).
+/// - Cutout and 4D slice, Hybrid and box fold, Rippled water and grade, Space warp and drivers:
+///   frozen feature baselines covering cutouts + cut-face + 4D slicing, iteration schedules + box/
+///   sphere folds, rippled water + fog + grade, and space warps + material drivers + emissive boost.
 ///
 /// Every picture is rendered to `outputFolder` each run, with `gallery-contact-sheet.png` showing
 /// them all. A picture that differs or has no reference fails, and `gallery-changes.png` shows

@@ -135,6 +135,7 @@ struct Inspector: View {
                     .environment(\.settingMarks, marks)
                     .environment(\.filtersInspector, filters)
                     .environment(\.hidesUnmarkedRows, filters)
+                    .environment(\.controlRegister, state.controlRegister)
                     .environment(state)
                     .padding(.horizontal, 12)
                     .padding(.bottom, 12)
@@ -225,7 +226,8 @@ struct Inspector: View {
                 ForEach(InspectorTab.allCases, id: \.self) { tab in
                     let isSelected = state.inspectorTab == tab
                     let animated = !animatedTracks.isDisjoint(with: tab.tracks)
-                    Button { state.inspectorTab = tab } label: {
+                    ControlButton("\(tab.name) tab", value: isSelected ? "selected" : nil,
+                                  action: { state.inspectorTab = tab }) {
                         Text(tab.name)
                             .lineLimit(1)
                             .font(.caption.weight(isSelected ? .semibold : .medium))
@@ -270,7 +272,8 @@ struct Inspector: View {
         // Shown off while nothing changes, whatever the switch was left at.
         let on = state.filtersInspector
         // After a half-typed number is sent: the filter may hide the box it is in.
-        return Button { FileMenu.afterEditing { state.showsOnlyAnimated = !on } } label: {
+        return ControlButton("Only Animated Settings", value: on ? "on" : "off",
+                             action: { FileMenu.afterEditing { state.showsOnlyAnimated = !on } }) {
             Image(systemName: "line.3.horizontal.decrease.circle")
                 .symbolVariant(on ? .fill : .none)
                 .font(.system(size: 14))
@@ -416,7 +419,7 @@ struct Inspector: View {
     func toggleRow(_ title: String, isOn: Bool, help: String,
                    set: @escaping (Bool) -> Void) -> some View {
         LabeledContent("") {
-            Toggle(title, isOn: Binding(get: { isOn }, set: { on in FileMenu.afterEditing { set(on) } }))
+            ControlToggle(title: title, isOn: isOn, set: { on in FileMenu.afterEditing { set(on) } })
                 .help(help)
         }
     }
@@ -435,19 +438,16 @@ struct Inspector: View {
     /// and a quick link to the 3×3 Variations grid. Every scene edit runs through `afterEditing`.
     private func mutateBar(for scope: Mutation.Scope) -> some View {
         HStack(spacing: 6) {
-            Button("Mutate \(scope.name)", systemImage: "dice") { FileMenu.afterEditing { state.mutate(scope) } }
+            ControlButton("Mutate \(scope.name)", systemImage: "dice") { FileMenu.afterEditing { state.mutate(scope) } }
                 .help("Vary \(scope.name.lowercased()) settings at the chosen strength while keeping the rest of the scene intact (one undo step).")
-            Picker("Strength", selection: Bindable(state).mutationStrength) {
-                ForEach(Mutation.Strength.allCases, id: \.self) { strength in
-                    Text(strength.name).tag(strength)
-                }
-            }
+            ControlPicker("Strength", selection: Bindable(state).mutationStrength,
+                          Mutation.Strength.allCases, title: \.name)
             .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
             .help("How far Mutate moves \(scope.name.lowercased()) settings: Gentle, Medium, or Wild.")
             Spacer(minLength: 0)
-            Button("Variations", systemImage: "square.grid.3x3") { FileMenu.afterEditing { state.openVariations(scope: scope) } }
+            ControlButton("Variations", systemImage: "square.grid.3x3") { FileMenu.afterEditing { state.openVariations(scope: scope) } }
                 .labelStyle(.iconOnly)
                 .help("Open 8 visual \(scope.name.lowercased()) variations in the Studio Drawer (⌥⌘V).")
         }

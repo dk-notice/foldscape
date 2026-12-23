@@ -41,5 +41,13 @@ struct SliderRow: View {
                 .foregroundStyle(.secondary)
         }
         .help(help)
+        // The control channel sets the number as a click on the bar does: one undo step.
+        .control(label, .number(value: value, set: { [onDrag, $value] number in
+            FileMenu.afterEditing {
+                onDrag(true)
+                $value.wrappedValue = number
+                onDrag(false)
+            }
+        }))
     }
 }

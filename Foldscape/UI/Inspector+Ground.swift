@@ -26,7 +26,7 @@ extension Inspector {
                           help: "Raises or lowers the ground. Touch Shape puts it just under the shape.")
                     .marked("ground.height")
                 row("", help: "Moves the ground to touch the shape's lowest point, after you've moved or changed the fractal.") {
-                    Button("Touch Shape") { FileMenu.afterEditing { state.touchShape() } }
+                    ControlButton("Touch Shape") { FileMenu.afterEditing { state.touchShape() } }
                         .controlSize(.small)
                 }
                 let colourHelp = "The ground's color. On a metal ground it tints the reflection too."
@@ -52,11 +52,8 @@ extension Inspector {
                               help: "How long the longest waves are. Small: a fine texture. Large: broad swells.")
                         .marked("ground.rippleSize")
                     row("Pattern", help: "Waves run one way, as wind raises them. Rings spread from under the fractal. Choppy has no direction.") {
-                        Picker("Pattern", selection: sceneValue(\.ground.ripplePattern, actionName: "Change Ground Ripple Pattern")) {
-                            Text("Waves").tag(Ground.RipplePattern.waves)
-                            Text("Rings").tag(Ground.RipplePattern.rings)
-                            Text("Choppy").tag(Ground.RipplePattern.choppy)
-                        }
+                        ControlPicker("Pattern", selection: sceneValue(\.ground.ripplePattern, actionName: "Change Ground Ripple Pattern"),
+                                      ["Waves": .waves, "Rings": .rings, "Choppy": .choppy])
                         .pickerStyle(.segmented)
                         .labelsHidden()
                         .fixedSize()
@@ -65,10 +62,8 @@ extension Inspector {
                     .marked("ground.ripplePattern")
                 }
                 row("Shape", help: "An endless ground to the horizon, or a round disc centered under the fractal, like a stage.") {
-                    Picker("Shape", selection: sceneValue(\.ground.shape, actionName: "Change Ground Shape")) {
-                        Text("Endless").tag(Ground.Shape.endless)
-                        Text("Disc").tag(Ground.Shape.disc)
-                    }
+                    ControlPicker("Shape", selection: sceneValue(\.ground.shape, actionName: "Change Ground Shape"),
+                                  ["Endless": .endless, "Disc": .disc])
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()

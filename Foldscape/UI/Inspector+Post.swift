@@ -13,9 +13,8 @@ extension Inspector {
                     help: "Brightens or darkens the whole picture, like a camera's exposure. +1 lets in twice the light.")
                 .marked("post.exposure")
             row("Tone map", help: "How very bright light is brought into the screen's range, as a film stock would. Each gives highlights and colors its own character.") {
-                Picker("Tone map", selection: sceneValue(\.post.toneMap, actionName: "Change Tone Map")) {
-                    ForEach(Post.ToneMap.allCases, id: \.self) { Text($0.name).tag($0) }
-                }
+                ControlPicker("Tone map", selection: sceneValue(\.post.toneMap, actionName: "Change Tone Map"),
+                              Post.ToneMap.allCases, title: \.name)
                 .labelsHidden()
                 .fixedSize()
             }
@@ -73,11 +72,10 @@ extension Inspector {
     @ViewBuilder var gradeRows: some View {
         row("Grade", help: "Which colors the three rows below change: All, or only red, green or blue. Warm highlights over cool shadows is a classic look.") {
             // The boxes below are the picked channel's: a half-typed number goes to its own first.
-            Picker("Grade", selection: Binding(get: { gradeChannel },
-                                               set: { channel in FileMenu.afterEditing { gradeChannel = channel } })) {
-                // "R G B" rather than the names, so the switch fits a 320-point panel.
-                ForEach(GradeChannel.allCases, id: \.self) { Text($0 == .all ? "All" : String($0.rawValue.prefix(1))).tag($0) }
-            }
+            // "R G B" rather than the names, so the switch fits a 320-point panel.
+            ControlPicker("Grade", selection: Binding(get: { gradeChannel },
+                                                      set: { channel in FileMenu.afterEditing { gradeChannel = channel } }),
+                          GradeChannel.allCases, title: { $0 == .all ? "All" : String($0.rawValue.prefix(1)) })
             .pickerStyle(.segmented)
             .labelsHidden()
             .controlSize(.small)

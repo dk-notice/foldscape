@@ -16,9 +16,8 @@ extension Inspector {
                     .marked("fractal.shapeMorph")
             }
             row("Shape", help: "The small solid every copy of the fractal is made of. At high Iterations it's too small to see: set Iterations to 2 to watch it.") {
-                Picker("Shape", selection: shapeKind) {
-                    ForEach(BaseShape.Kind.allCases, id: \.self) { Text($0.name).tag($0) }
-                }
+                ControlPicker("Shape", selection: shapeKind,
+                              BaseShape.Kind.allCases, title: \.name)
                 .labelsHidden()
                 .fixedSize()
             }

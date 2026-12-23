@@ -30,7 +30,7 @@ extension Inspector {
                     planeRows(index)
                 }
                 row("", help: "Adds another mirror, up to 7. Each one changes the whole shape; the Symmetry menu then says Custom.") {
-                    Button("Add Plane", systemImage: "plus") { FileMenu.afterEditing { addPlane() } }
+                    ControlButton("Add Plane", systemImage: "plus") { FileMenu.afterEditing { addPlane() } }
                         .disabled(planes.count >= Fractal.planeCountRange.upperBound)
                 }
             }
@@ -42,31 +42,28 @@ extension Inspector {
     private var symmetryRow: some View {
         let current = Symmetry.matching(state.scene.fractal)?.name ?? "Custom"
         return row("Symmetry", help: "The quickest way to a new shape: sets the mirrors to the symmetry of a regular solid and puts the center on its corner, edge, face or in between.") {
-            Menu(current) {
-                ForEach(Symmetry.allCases, id: \.self) { symmetry in
-                    Menu(symmetry.name) {
-                        ForEach(Symmetry.CentrePlace.allCases, id: \.self) { place in
-                            Button("\(place.name): \(symmetry.shapeName(place))") {
-                                FileMenu.afterEditing {
-                                    state.change(\.fractal, actionName: "Set \(symmetry.name) Symmetry") {
-                                        $0 = $0.withSymmetry(symmetry, centreAt: place)
-                                    }
-                                }
+            ControlMenu(name: "Symmetry", title: current, current: current,
+                        items: Symmetry.allCases.map { symmetry in
+                .submenu(symmetry.name, Symmetry.CentrePlace.allCases.map { place in
+                    ControlOption(title: "\(place.name): \(symmetry.shapeName(place))") {
+                        FileMenu.afterEditing {
+                            state.change(\.fractal, actionName: "Set \(symmetry.name) Symmetry") {
+                                $0 = $0.withSymmetry(symmetry, centreAt: place)
                             }
                         }
                     }
-                }
-            }
+                })
+            })
             .fixedSize()
         }
     }
 
     private var foldPassesRow: some View {
         row("Fold passes", help: "How many times each copy goes through the mirrors. Most symmetries need 1; Icosahedral needs 5 to come out whole.") {
-            Stepper(value: sceneValue(\.fractal.foldPasses, actionName: "Change Fold Passes") {
-                        $0.clamped(to: Fractal.foldPassRange)
-                    },
-                    in: Fractal.foldPassRange) {
+            ControlStepper("Fold passes", value: sceneValue(\.fractal.foldPasses, actionName: "Change Fold Passes") {
+                               $0.clamped(to: Fractal.foldPassRange)
+                           },
+                           in: Fractal.foldPassRange) {
                 Text("\(state.scene.fractal.foldPasses)").monospacedDigit()
             }
             .accessibilityLabel("Fold passes")
@@ -117,11 +114,11 @@ extension Inspector {
         let fractal = state.scene.fractal
         let maxSplit = max(fractal.planes.count - 1, 1)
         row("Mid-fold", help: "Inserts a rotation and shift between mirrors: Repeat all mirrors every plane twice (megastructures), or Split planes divides the mirror list into two halves.") {
-            Menu(midFoldMode.name) {
-                Button("Off") { FileMenu.afterEditing { setMidFoldMode(.off) } }
-                Button("Repeat all") { FileMenu.afterEditing { setMidFoldMode(.repeatAll) } }
-                Button("Split planes") { FileMenu.afterEditing { setMidFoldMode(.splitPlanes) } }
-            }
+            ControlMenu(name: "Mid-fold", title: midFoldMode.name, current: midFoldMode.name, items: [
+                .option(ControlOption(title: "Off") { FileMenu.afterEditing { setMidFoldMode(.off) } }),
+                .option(ControlOption(title: "Repeat all") { FileMenu.afterEditing { setMidFoldMode(.repeatAll) } }),
+                .option(ControlOption(title: "Split planes") { FileMenu.afterEditing { setMidFoldMode(.splitPlanes) } }),
+            ])
             .fixedSize()
         }
         .marked("fractal.foldsTwice", "fractal.midFoldSplit")
@@ -130,7 +127,7 @@ extension Inspector {
                 let lower = state.filtersInspector ? 0 : 1
                 let split = fractal.midFoldSplit.clamped(to: lower...maxSplit)
                 row("Split after", help: "Runs planes 1 through this number, applies Rotate and Shift between, then runs the remaining mirrors.") {
-                    Stepper(value: Binding(get: { split }, set: { newValue in
+                    ControlStepper("Split after", value: Binding(get: { split }, set: { newValue in
                         state.change(\.fractal, actionName: "Change Mid-Fold Split") {
                             $0.midFoldSplit = newValue.clamped(to: lower...max($0.planes.count - 1, 1))
                         }
@@ -182,7 +179,7 @@ extension Inspector {
                     Text(vector(plane(index, in: state.scene.fractal).normal))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
-                    Button("Remove \(name)", systemImage: "minus.circle") { FileMenu.afterEditing { removePlane(index) } }
+                    ControlButton("Remove \(name)", systemImage: "minus.circle") { FileMenu.afterEditing { removePlane(index) } }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                         .disabled(state.scene.fractal.planes.count <= Fractal.planeCountRange.lowerBound)
@@ -201,6 +198,8 @@ extension Inspector {
             planeOffsetRow(of: index, actionName: "Change \(name) Offset")
                 .marked("fractal.planes[\(index)].offset")
         }
+        // Every plane has the same rows, so the control channel names them by plane too.
+        .environment(\.controlSection, "Fold Planes/\(name)")
     }
 
     /// One angle of plane `index`. Not a key path into the list: a row can outlive its plane

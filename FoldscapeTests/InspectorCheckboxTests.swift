@@ -25,7 +25,7 @@ struct InspectorCheckboxTests {
         #expect(files.count > 5, "found the inspector's files")
         for file in files {
             let toggles = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "Toggle(").count - 1
-            // toggleRow itself, in Inspector.swift, is the only Toggle allowed.
+            // toggleRow itself, in Inspector.swift, is the only one allowed (its `ControlToggle`).
             let allowed = file.lastPathComponent == "Inspector.swift" ? 1 : 0
             #expect(toggles == allowed, "\(file.lastPathComponent) makes its own Toggle: use toggleRow")
         }
@@ -38,19 +38,20 @@ struct InspectorCheckboxTests {
     ]
 
     @Test func everyInspectorButtonWaitsForTyping() throws {
-        // `Button` then its title on the same line (or none), then the action's opening brace.
-        // The word boundary skips helpers such as `materialPresetButton(`.
-        let anyButton = try Regex(#"\bButton\s*[({]"#)
-        let buttonAction = try Regex(#"\bButton\s*(?:\([^{\n]*\))?\s*\{\s*([^\n]*)"#)
+        // Every inspector button is a `ControlButton` and every menu item a `ControlOption`
+        // (`InspectorControlTests.everyInspectorControlRegisters`). The action is the first
+        // brace after the name and its other arguments (`action: {` or a trailing `{`), and what
+        // it does first is the first thing after that brace, on its line or the next.
+        let anyButton = try Regex(#"\bControl(?:Button|Option)\("#)
+        let buttonAction = try Regex(#"\bControl(?:Button|Option)\([^{]*\{\s*([^\n]*)"#)
         var buttonsSeen = 0
         for file in try Self.inspectorFiles() {
             let source = try String(contentsOf: file, encoding: .utf8)
             let name = file.lastPathComponent
             let actions = source.matches(of: buttonAction).compactMap { $0.output[1].substring.map(String.init) }
-            // A button this reading can't follow (a title over several lines, `Button(action:)`)
-            // must not slip through unchecked.
+            // A button this reading can't follow must not slip through unchecked.
             #expect(actions.count == source.matches(of: anyButton).count,
-                    "\(name) has a Button this test can't read: put its title on one line, its action in the trailing { }")
+                    "\(name) has a ControlButton or ControlOption this test can't read")
             for action in actions {
                 buttonsSeen += 1
                 let waits = action.hasPrefix("FileMenu.afterEditing")

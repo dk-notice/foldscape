@@ -9,9 +9,8 @@ extension Inspector {
             resetFractal(.cutout, actionName: "Reset Cutout")
         }, status: InspectorStatus.cutout(cutout), marks: ["fractal.cutout"]) {
             row("Mode", help: "Cuts away part of the finished fractal to look inside it. Off keeps the whole shape; Slice cuts it flat; Sphere scoops out a round bowl.") {
-                Picker("Mode", selection: sceneValue(\.fractal.cutout.kind, actionName: "Change Cutout")) {
-                    ForEach(Cutout.Kind.allCases, id: \.self) { Text($0.name).tag($0) }
-                }
+                ControlPicker("Mode", selection: sceneValue(\.fractal.cutout.kind, actionName: "Change Cutout"),
+                              Cutout.Kind.allCases, title: \.name)
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
@@ -36,14 +35,14 @@ extension Inspector {
                     .marked("fractal.cutout.elevation")
                 row("", help: "Face Camera aims the slice toward your current view; Flip swaps which half of the shape is kept.") {
                     HStack(spacing: 6) {
-                        Button("Face Camera") {
+                        ControlButton("Face Camera") {
                             FileMenu.afterEditing {
                                 state.change(\.fractal.cutout, actionName: "Aim Cutout at Camera") {
                                     $0 = $0.facingCamera(state.activeViewportCamera, placement: state.scene.placement)
                                 }
                             }
                         }
-                        Button("Flip") {
+                        ControlButton("Flip") {
                             FileMenu.afterEditing {
                                 state.change(\.fractal.cutout, actionName: "Flip Cutout") { $0 = $0.flipped() }
                             }
@@ -63,7 +62,7 @@ extension Inspector {
                         help: "Where the spherical cavity sits inside the fractal. Moving it to the front opens a bowl into the interior.")
                 row("", help: "Scoop Front places the bowl on the camera-facing side of the shape; Center moves it to the origin.") {
                     HStack(spacing: 6) {
-                        Button("Scoop Front") {
+                        ControlButton("Scoop Front") {
                             FileMenu.afterEditing {
                                 state.change(\.fractal.cutout, actionName: "Scoop Front") {
                                     $0 = $0.scoopingFront(of: state.scene.fractal, camera: state.activeViewportCamera,
@@ -71,7 +70,7 @@ extension Inspector {
                                 }
                             }
                         }
-                        Button("Center") {
+                        ControlButton("Center") {
                             FileMenu.afterEditing {
                                 state.set(\.fractal.cutout.center, to: .zero, actionName: "Center Cutout")
                             }

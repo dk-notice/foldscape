@@ -47,14 +47,12 @@ extension Inspector {
     private var lightPicker: some View {
         HStack(spacing: 6) {
             // The boxes below are the picked light's: a half-typed number goes to its own light first.
-            Picker("Light", selection: Binding(get: { state.shownLight },
-                                               set: { choice in FileMenu.afterEditing { state.selectedLight = choice } })) {
-                ForEach(state.scene.lighting.choices, id: \.self) { choice in
-                    Text(choice.shortName)
-                        .help(state.scene.lighting.describe(choice, seenFrom: state.activeViewportCamera))
-                        .tag(choice)
-                }
-            }
+            ControlPicker("Light", selection: Binding(get: { state.shownLight },
+                                                      set: { choice in FileMenu.afterEditing { state.selectedLight = choice } }),
+                          items: state.scene.lighting.choices.map { choice in
+                .init(title: choice.shortName, value: choice,
+                      help: state.scene.lighting.describe(choice, seenFrom: state.activeViewportCamera))
+            })
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
@@ -62,13 +60,13 @@ extension Inspector {
             // grows and Remove comes and goes, so pressing the switch twice is on, then off.
             Spacer(minLength: 0)
             if case .extra(let index) = state.shownLight {
-                Button { FileMenu.afterEditing { state.removeLight(at: index) } } label: {
+                ControlButton("Remove Light", action: { FileMenu.afterEditing { state.removeLight(at: index) } }) {
                     Image(systemName: "minus")
                 }
                 .help("Remove light \(index + 1).")
                 .accessibilityLabel("Remove Light")
             }
-            Button { FileMenu.afterEditing { state.addLight() } } label: {
+            ControlButton("Add Light", action: { FileMenu.afterEditing { state.addLight() } }) {
                 Image(systemName: "plus")
             }
             .help("Add a light from far away, like a second sun: a fill light opposite the sun, a third as bright.")
@@ -83,7 +81,8 @@ extension Inspector {
     /// `Toggle`, because the inspector's toggles are its checkboxes (`InspectorCheckboxTests`).
     @ViewBuilder private var headlightSwitch: some View {
         let isOn = state.hasHeadlight
-        let button = Button { FileMenu.afterEditing { state.switchHeadlight(on: !isOn) } } label: {
+        let button = ControlButton("Headlight", isOn: isOn,
+                                   action: { FileMenu.afterEditing { state.switchHeadlight(on: !isOn) } }) {
             Image(systemName: isOn ? "flashlight.on.fill" : "flashlight.off.fill")
         }
         .help(isOn ? "Switch the headlight off. Its settings come back when it is switched on again."
@@ -102,7 +101,8 @@ extension Inspector {
     /// Solid vs hollow circle mirrors the ball's dot legend; each press is one undo step.
     private func lightSidePicker(for choice: LightChoice, isBehind: Bool) -> some View {
         HStack(spacing: 2) {
-            Button { FileMenu.afterEditing { state.setLightSide(choice, behind: false) } } label: {
+            ControlButton("Front", value: !isBehind ? "selected" : nil,
+                          action: { FileMenu.afterEditing { state.setLightSide(choice, behind: false) } }) {
                 Label("Front", systemImage: "circle.fill")
                     .labelStyle(.titleAndIcon)
                     .font(.caption.weight(!isBehind ? .semibold : .medium))
@@ -120,7 +120,8 @@ extension Inspector {
             .help("Shine this light from the front, lighting the side the camera sees (solid dot).")
             .accessibilityAddTraits(!isBehind ? .isSelected : [])
 
-            Button { FileMenu.afterEditing { state.setLightSide(choice, behind: true) } } label: {
+            ControlButton("Rim", value: isBehind ? "selected" : nil,
+                          action: { FileMenu.afterEditing { state.setLightSide(choice, behind: true) } }) {
                 Label("Rim", systemImage: "circle")
                     .labelStyle(.titleAndIcon)
                     .font(.caption.weight(isBehind ? .semibold : .medium))
@@ -161,17 +162,14 @@ extension Inspector {
                         Text(light.distanceAhead > 0 ? "Headlight, ahead of the camera" : "Headlight, at the camera")
                             .foregroundStyle(.secondary)
                     } else {
-                        Picker("Kind", selection: Binding(
+                        ControlPicker("Kind", selection: Binding(
                             get: { light.kind },
                             set: { newKind in
                                 FileMenu.afterEditing {
                                     updateLight(choice, actionName: "Change Light Kind") { $0.kind = newKind }
                                 }
                             }
-                        )) {
-                            Text("Directional").tag(Light.Kind.directional)
-                            Text("Local").tag(Light.Kind.local)
-                        }
+                        ), ["Directional": Light.Kind.directional, "Local": .local])
                         .pickerStyle(.segmented)
                         .labelsHidden()
                         .controlSize(.small)
@@ -215,7 +213,7 @@ extension Inspector {
                                help: "How far the bulb sits from the shape's center, in world units. 0 puts it right at the center.")
                 if light.kind == .local && !state.filtersInspector {
                     row("Place", help: "Drop this bulb at the camera's current position and turn Follows camera off, so you can back out and leave it inside a hollow.") {
-                        Button("Place at Camera") { FileMenu.afterEditing { state.placeLightAtCamera(choice) } }
+                        ControlButton("Place at Camera") { FileMenu.afterEditing { state.placeLightAtCamera(choice) } }
                             .controlSize(.small)
                     }
                 }

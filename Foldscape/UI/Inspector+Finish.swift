@@ -117,17 +117,16 @@ extension Inspector {
     /// The named materials (`MaterialPreset`): finishes, which keep the colors, then metals,
     /// which also set one plain color. Each is one undo step.
     private var materialPresetMenu: some View {
-        Menu("More finishes…") {
-            ForEach(MaterialPreset.finishes, id: \.name) { materialPresetButton($0) }
-            Divider()
-            ForEach(MaterialPreset.metals, id: \.name) { materialPresetButton($0) }
-        }
+        ControlMenu(name: "More finishes…", title: "More finishes…",
+                    items: MaterialPreset.finishes.map(materialPresetOption) + [.divider]
+                        + MaterialPreset.metals.map(materialPresetOption))
         .fixedSize()
         .controlSize(.small)
     }
 
     private func materialChipButton(_ preset: MaterialPreset, isSelected: Bool) -> some View {
-        Button { FileMenu.afterEditing { state.applyMaterialPreset(preset) } } label: {
+        ControlButton(preset.name, value: isSelected ? "selected" : nil,
+                      action: { FileMenu.afterEditing { state.applyMaterialPreset(preset) } }) {
             quickChipLabel(preset.chipName, isSelected: isSelected)
         }
         .buttonStyle(.plain)
@@ -138,10 +137,10 @@ extension Inspector {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func materialPresetButton(_ preset: MaterialPreset) -> some View {
-        Button(preset.name) {
+    private func materialPresetOption(_ preset: MaterialPreset) -> ControlMenu.Item {
+        .option(ControlOption(title: preset.name) {
             FileMenu.afterEditing { state.applyMaterialPreset(preset) }
-        }
+        })
     }
 
     @ViewBuilder
@@ -155,16 +154,13 @@ extension Inspector {
     ) -> some View {
         let driver = state.scene[keyPath: keyPath]
         row(label, help: driverHelp) {
-            Picker(label, selection: Binding(get: { state.scene[keyPath: keyPath].source },
-                                             set: { source in
-                state.set(keyPath.appending(path: \.source), to: source, actionName: "Change \(label) Driver")
-            })) {
-                Text("Off").tag(Material.GradientSource?.none)
-                Divider()
-                ForEach(Material.GradientSource.allCases, id: \.self) { source in
-                    Text(source.name).tag(Material.GradientSource?.some(source))
-                }
+            let sources = Material.GradientSource.allCases.enumerated().map { index, source in
+                ControlPicker<Material.GradientSource?>.Item(title: source.name, value: source, startsGroup: index == 0)
             }
+            ControlPicker("\(label) driver", selection: Binding(get: { state.scene[keyPath: keyPath].source },
+                                                                set: { source in
+                state.set(keyPath.appending(path: \.source), to: source, actionName: "Change \(label) Driver")
+            }), items: [.init(title: "Off", value: nil)] + sources)
             .pickerStyle(.menu)
             .labelsHidden()
             .controlSize(.small)

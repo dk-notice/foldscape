@@ -65,6 +65,14 @@ struct ColourSwatch: View {
         .buttonStyle(.plain)
         .help(help ?? label)
         .accessibilityLabel(label)
+        // The control channel sets the color as one wheel drag does: one undo step.
+        .control(label, .colour(value: colour, set: { [set, onDrag] colour in
+            FileMenu.afterEditing {
+                onDrag(true)
+                set(colour)
+                onDrag(false)
+            }
+        }))
         .popover(isPresented: $isEditing, arrowEdge: .leading) {
             editor.preferredColorScheme(colorScheme)
         }

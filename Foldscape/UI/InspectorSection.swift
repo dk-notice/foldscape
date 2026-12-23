@@ -64,12 +64,12 @@ struct InspectorSection<Content: View>: View {
                 Divider()
                     .opacity(0.55)
                 HStack(spacing: 6) {
-                    Button {
+                    ControlButton("\(title) section", value: open ? "open" : "closed", action: {
                         FileMenu.afterEditing {
                             pendingSwitchExpansion = nil
                             isExpanded.toggle()
                         }
-                    } label: {
+                    }) {
                         HStack(spacing: 5) {
                             Image(systemName: "chevron.right")
                                 .font(.caption2.weight(.semibold))
@@ -105,7 +105,7 @@ struct InspectorSection<Content: View>: View {
                     if let reset, open, !filters, enable?.isOn ?? true {
                         // Like every inspector button: a half-typed number is sent first, so it
                         // can't land on top of the reset (`FileMenu.afterEditing`).
-                        Button("Reset") { FileMenu.afterEditing { reset() } }
+                        ControlButton("Reset") { FileMenu.afterEditing { reset() } }
                             .buttonStyle(.plain)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -122,6 +122,8 @@ struct InspectorSection<Content: View>: View {
                     .padding(.bottom, 6)
             }
         }
+        // The section's own header controls and its rows are named "<title>/…".
+        .environment(\.controlSection, title)
         .onChange(of: enable?.isOn) { _, isOn in
             guard let target = pendingSwitchExpansion, let isOn else { return }
             if isOn == target {
@@ -138,7 +140,8 @@ struct InspectorSection<Content: View>: View {
 
     private func headerSwitch(_ enable: SectionSwitch) -> some View {
         let changed = enable.mark.map { SettingMarks.covers(settingMarks.changed, any: [$0]) } ?? false
-        return Button { FileMenu.afterEditing { toggleHeader(enable) } } label: {
+        return ControlButton("Enable \(title)", isOn: enable.isOn,
+                             action: { FileMenu.afterEditing { toggleHeader(enable) } }) {
             ZStack(alignment: enable.isOn ? .trailing : .leading) {
                 Capsule()
                     .fill(enable.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.16)))
@@ -205,7 +208,8 @@ struct InspectorDisclosure<Content: View>: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                Button { FileMenu.afterEditing { isExpanded.toggle() } } label: {
+                ControlButton("\(title) group", value: open ? "open" : "closed",
+                              action: { FileMenu.afterEditing { isExpanded.toggle() } }) {
                     HStack(spacing: 5) {
                         Image(systemName: "chevron.right")
                             .font(.caption2.weight(.semibold))

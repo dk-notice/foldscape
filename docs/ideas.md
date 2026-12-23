@@ -9,6 +9,70 @@ words) go into the step's section of `plan.md`, and its line here is deleted. "N
 worth keeping goes in the feature page's "Decisions".
 <!-- template:end intro -->
 
+## Ideas from the galleries
+
+Codex proposals (2026-12-22) after making *The Glass Tide* (294 studies) and *Meridian*
+(436) with Foldscape's control channel. The owner asked to park these for discussion.
+Codex's top picks are selective symmetry breaking and camera discovery.
+[Scripted rendering](#scripted-stills-and-headless-rendering) would make it easier to
+explore and compare hundreds of studies.
+
+- **Selective symmetry breaking.** Light a single room in *House of Windows* while its
+  hundreds of twins stay dark. Let a click on the surface place one spherical mask with
+  radius and feather controls. Store its center in object space, before repetition and
+  folding, so the accent stays on the specimen as it turns and appears only once. Blend
+  color, finish or emission inside the mask, leaving geometry alone. Later, try selecting
+  a whole branch by the first few fold decisions at the picked point. Check whether that
+  selection stays meaningful as the shape morphs.
+- **Camera discovery in [Vary](features/studio.md).** Many of *Meridian*'s best views were
+  inside the form. Add Camera alongside Shape, Surface and Light. Keep the current view in
+  the center and show eight different framings of the same scene. Try a grazing macro,
+  a view through a gap, a chamber interior and a distant narrow-angle view. Use the existing
+  surface and visibility probes to reject views inside solid material or facing empty sky.
+  Let the user pin a view or adopt just its camera. Judge the grid by how different the
+  compositions are, even when all eight pass the probes.
+- **Photographic framing and focus.** Start with an aspect ratio lock shared by the
+  [camera](features/camera.md) preview and [final render](features/final-render.md).
+  A 4:5 portrait should keep its edges when a panel opens or the window changes size.
+  Add roll for diagonals, lens shift to frame a tall facade with a level camera, and
+  orthographic projection for architectural plates. For macros, try tilting the plane
+  of focus across a specimen, then focus stacking between two picked depths to keep
+  both the nearest ridges and the far side sharp. Check for halos around fine edges.
+- **Independent light mixing.** Once a still settles, let the artist rebalance the key,
+  fill and rim lights instantly. Try caching each light's contribution in linear light,
+  including its bounces, and recombining before tone mapping. Keep sky and surface emission
+  in the result. Start with intensity alone. Moving a lamp or changing geometry, materials
+  or camera requires a fresh render. Compare with a full rerender at the new intensities
+  and measure memory at 4K before extending this to more lights or color changes.
+- **Surface weathering.** Combine existing [material drivers](features/surface.md) into
+  an animatable wear mask. On a copper specimen, let patina gather in cavities while
+  convex edges stay polished. Try dust on sheltered upward faces, lichen in recesses,
+  worn gold leaf or a salt line near water level. One Age slider could spread the mask
+  across a fixed pattern, changing color and roughness together without flicker.
+- **Studio flags and black cards.** Give glossy black objects a readable outline against
+  black. Place a rectangular flag between a lamp and the subject to cut part of its beam,
+  or position a black card to draw a dark stripe in a reflection. Keep the card out of
+  the camera's direct view. Test with a softbox reflected in polished gold. Both effects
+  come from blocking light, so the renderer needs no negative light intensity.
+- **Multiple independent fractals.** Suspend a small gold sphere inside a dark lattice,
+  each with its own fold stack, placement and material. The parked shape editor combines
+  parts *before* folding. Here two complete specimens share one camera and lighting rig,
+  cast shadows on each other and appear in each other's reflections. Prototype two bounded
+  objects first. Check nearest-hit material selection, picking and render cost before
+  tackling unbounded repetition, a third object or animation.
+
+### Pictures to try as the tools become available
+
+Use these gallery concepts to judge the ideas above alongside the planned
+[lighting and materials work](plan.md).
+
+- *The Last Cathedral* — let one amber lamp pick out a distant chamber behind shafts of daylight.
+- *The Museum of Extinct Life* — backlight a porous ivory skeleton so the thin edges glow while the core stays opaque.
+- *The Mineral Kingdom* — hide a tiny light inside a crystal and see where it appears through the facets.
+- *Black Gold* — separate polished gold, etched obsidian and rough basalt with one softbox and a black card.
+- *The Deep* — keep a luminous reef legible through moving water as a second silhouette fades into the haze.
+- *Bloom* — photograph a translucent branching fern with its nearest curl and farthest tendril both in focus.
+
 ## Exploring
 
 - **Timeline lanes, later** (from step 36's research, [research/timeline-lanes.md](research/timeline-lanes.md),
@@ -250,33 +314,60 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
 
 ## Working on Foldscape
 
-- **Headless `--render` CLI mode** (owner OK'd parking, 2026-12-22; its two `--control` commands,
-  `probe-center` and `patch`, are Step 65a-2): for fast agent-assisted scene/preset creation
-  without writing temporary Swift test files or recompiling via `xcodebuild test`:
-  1. `Foldscape --render <scene.foldscape> --out <pic.png> --size WxH --samples N` (or a batch
-     JSON manifest), reusing the existing offscreen `Renderer`, with optional `--auto-frame`,
-     `--focus-center`, and `--touch-ground` flags so `.foldscape` scenes and contact sheets render
-     directly from JSON in seconds.
-     Prefer this over embedding an MCP server inside the app; if a shell-less chat client ever
-     needs MCP, wrap `scripts/control.sh` / `--render` externally.
-  2. A small report beside each render (owner OK'd parking, 2026-12-22): share of pixels that hit
-     the shape vs sky, clipped-white and crushed-black shares, mean brightness, camera started
-     inside, rough noise estimate. Lets a session reject black, empty, blown-out or camera-in-wall
-     drafts before looking (about a third of the 2026-12-22 showcase fix rounds were these).
-  3. Scene input as a base plus a few changes: start from a built-in preset, a file or the default
-     scene and apply a sparse JSON edit. A hand-written partial scene file is a trap: missing
-     material, light and post fields take `forOlderFiles`, not today's defaults.
-  4. `--sheet` (several scenes in one captioned grid), `--sweep <setting>=<from>:<to>:<steps>`
-     (one setting across values, what `RangeSheets` does through test code), and
-     `--vary N --seed S` (the app's existing Mutate/Vary search with its camera-inside and
-     empty-frame checks) for hunting shapes from the command line.
-  5. A generated list of every setting with its range, default and one-line meaning (from the
-     model, so it can't drift), and a warning when a passed value is clamped (clamping is silent
-     today).
-  6. Smaller: an optional denoised draft mode for judging low-sample drafts, and a command that
-     writes a scene into `Foldscape/Presets/` in the canonical format (today the
-     `writePresetsOut` test). None of 1–6 adds exposure: scene input is decoded and clamped by
-     `SceneFile` as now, and output goes only to paths the caller names.
+### Scripted stills and headless rendering
+
+The owner OK'd parking `--render` and render reports on 2026-12-22. Codex recommends the
+following order after making the [two galleries](#ideas-from-the-galleries). All new
+commands below are proposals. Step 65a-2 already supplies `probe-center` and `patch`.
+
+For *Meridian*, getting a 1680 × 2100 PNG via `capture` meant resizing the outer window
+to 840 × 1102 points on that display, allowing for the toolbar and Retina scale, then
+waiting for viewport samples. The [control channel](features/control-channel.md) can run
+hundreds of studies today. The first thing missing is an exact pixel size independent of
+the screen. The payoff is unattended work and repeatable framing. GPU speed gains are
+unmeasured.
+
+1. **Expose Final Render through the running app first.** The proposed command
+   `scripts/control.sh render "House of Windows.png" 1680 2100 512` takes an output path, width,
+   height and sample target. Resolve the path in the script, validate against the existing
+   export limits and freeze `shownScene` as the Render dialog does. Reuse `MetalViewport`'s
+   `makeFinalRender` closure and `FinalRender.run` / `save` for a [final PNG](features/final-render.md)
+   with the scene embedded. Leave `capture` for viewport previews. Return success only
+   after saving, and report busy, cancelled, invalid or failed jobs without a dialog.
+   Check the same portrait from two different window sizes against a manual export with
+   identical sampling settings. Compare decoded pixels and reopen the PNG in Foldscape.
+2. **Batch jobs in one running instance.** Start with an external script reading a JSON
+   list of jobs and sending commands sequentially. Give each job a fresh base (preset,
+   file or default scene), optional sparse `patch` and separate camera settings, output
+   path, dimensions and samples. Record each result so a failed job can be retried.
+   Reuse the renderer and compiled pipelines across jobs. Check that one job's edits
+   never leak into the next. Try a real gallery run here before deciding on stage 3.
+3. **Add a windowless launch path if keeping a window open still gets in the way.**
+   `Foldscape --render scene.foldscape --out pic.png --size 1680x2100 --samples 512`
+   or a batch manifest would run the same export without opening a window, starting a
+   socket or touching interactive preferences and recovery files. Settle who creates
+   the renderer outside `MetalViewport`, how Metal startup errors reach stderr and how
+   cancellation and exit status work. Keep one renderer per batch. Check output parity
+   with stage 1 and measure cold startup and total batch time separately.
+4. **Optional render reports.** Flag empty frames, cameras inside solid material, clipped
+   whites and crushed blacks. Report shape, ground and sky coverage, mean brightness
+   and estimated noise beside the image. These problems accounted for about a third of
+   the 2026-12-22 preset showcase fix rounds. Keep flags advisory so a deliberately dark
+   image such as *Night Arcade* survives. Reports can also run with stage 2 alone.
+5. **Tools for exploring variations.** Try `--sheet` for captioned grids,
+   `--sweep <setting>=<from>:<to>:<steps>` for one changing value (see `RangeSheets`),
+   and `--vary N --seed S` for repeatable Mutate/Vary searches with visibility checks.
+   Label each cell with its job ID so a favorite can be rendered full-size from the
+   saved scene. Try `--auto-frame`, `--focus-center` and `--touch-ground` as opt-ins.
+
+Other parked conveniences include a model-generated setting list with ranges, defaults
+and descriptions, warnings for clamped edits, denoised low-sample drafts and a canonical
+preset writer (see `writePresetsOut`). Keep scene decoding and clamping in `SceneFile`,
+apply edits through `ScenePatch` and write only to destinations the caller chooses.
+If a client needs MCP, wrap the existing tools externally.
+
+### Profiling and code cleanup
+
 - **Profile the GPU, not only time it** (2026-12-02): so far speed work (18a) timed whole frames.
   Apple's command-line tools, installed with Xcode, show where the time goes: `metalperftrace`
   (performance traces and summaries), `gpucapture` (capture a running app's frame) and `gpudebug`

@@ -724,13 +724,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                denoisedSampleCount: presented.denoisedSampleCount,
                                denoisedWeight: presented.denoisedWeight)
         let failedFramesBefore = failedFrames
-        let failed: Bool = await withCheckedContinuation { continuation in
-            commandBuffer.addCompletedHandler { @Sendable buffer in
-                continuation.resume(returning: buffer.status == .error)
-            }
-            commandBuffer.commit()
-        }
-        guard !failed else { throw ControlFailure("GPU present pass failed during capture") }
+        guard await commandBuffer.commitAndWait().error == nil else { throw ControlFailure("GPU present pass failed during capture") }
         // The frame captured may still have been on the GPU, and failed there meanwhile.
         guard failedFrames <= failedFramesBefore else { throw ControlFailure("the GPU failed to draw the frame being captured") }
         let layout = FinalImage.Layout(

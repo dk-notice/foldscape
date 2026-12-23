@@ -348,7 +348,9 @@ nonisolated extension Fractal {
         return Self.isInsideWedge(schedule.centre, planes: schedule.fold == .same ? planes : schedule.fold.planes)
     }
 
-    private static func foldPoint(_ point: SIMD3<Double>, through planes: [FoldPlane], passes: Int) -> SIMD3<Double> {
+    /// `point` mirrored into the planes' wedge: up to `passes` rounds (at least one), stopping
+    /// at the first round that mirrors nothing. Also `Mutation`'s, to keep a nudged centre in its wedge.
+    static func foldPoint(_ point: SIMD3<Double>, through planes: [FoldPlane], passes: Int) -> SIMD3<Double> {
         var p = point
         for _ in 0..<max(passes, 1) {
             var mirrored = false

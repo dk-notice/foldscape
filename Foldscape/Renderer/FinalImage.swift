@@ -123,11 +123,7 @@ enum FinalImage {
                                    debugView: .shaded, post: post, headroom: headroom, mode: mode)
             outputs.append(output)
         }
-        let failed: Bool = await withCheckedContinuation { continuation in
-            commandBuffer.addCompletedHandler { @Sendable buffer in continuation.resume(returning: buffer.status == .error) }
-            commandBuffer.commit()
-        }
-        if failed { throw WriteError.couldNotEncode }
+        if await commandBuffer.commitAndWait().error != nil { throw WriteError.couldNotEncode }
         return zip(passes, outputs).map { pass, texture in Picture(texture: texture, layout: pass.3) }
     }
 

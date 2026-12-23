@@ -372,13 +372,7 @@ final class FinalRender {
 
     /// Commits and waits for the GPU without blocking the main thread; returns the job's GPU time.
     private static func commitAndWait(_ commandBuffer: MTLCommandBuffer) async throws -> Double {
-        let (milliseconds, error): (Double, String?) = await withCheckedContinuation { continuation in
-            commandBuffer.addCompletedHandler { @Sendable buffer in
-                let error = buffer.status == .error ? (buffer.error?.localizedDescription ?? "unknown error") : nil
-                continuation.resume(returning: ((buffer.gpuEndTime - buffer.gpuStartTime) * 1000, error))
-            }
-            commandBuffer.commit()
-        }
+        let (milliseconds, error) = await commandBuffer.commitAndWait()
         if let error { throw RenderError.gpuFailed(error) }
         return milliseconds
     }

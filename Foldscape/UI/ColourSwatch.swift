@@ -74,7 +74,8 @@ struct ColourSwatch: View {
             }
         }))
         .popover(isPresented: $isEditing, arrowEdge: .leading) {
-            editor.preferredColorScheme(colorScheme)
+            // Not registered with the control channel: the editor's boxes share the rows' names.
+            editor.preferredColorScheme(colorScheme).environment(\.controlRegister, nil)
         }
         .contextMenu {
             if let stopActions {

@@ -159,20 +159,32 @@ private struct RegisteredControl: ViewModifier {
     @Environment(\.controlRegister) private var register
     @Environment(\.controlSection) private var section
     @Environment(\.isEnabled) private var isEnabled
-    @State private var id = UUID()
-
     @Environment(\.controlIsInRows) private var isInRows
+    @State private var id = UUID()
+    /// Whether the view is on screen. A class, so setting it redraws nothing.
+    @State private var screen = Screen()
+
+    private final class Screen {
+        var isOn = false
+    }
 
     func body(content: Content) -> some View {
         if let register {
             let entry = ControlRegister.Entry(section: section, name: name, kind: kind, isEnabled: isEnabled)
-            // Written while the view is built, not in `onAppear` alone: the closures hold what
-            // the row showed at the time (a light's index, a checkbox's state), so each rebuild
-            // replaces them. The register isn't observed, so this redraws nothing.
-            let _ = register.update(id, entry)
+            // The closures hold what the row showed when it was built (a light's index, a
+            // checkbox's state), so each rebuild replaces the entry. Only while on screen:
+            // SwiftUI may build a view it never shows, or once more as it goes, and that
+            // entry would never leave. The register isn't observed, so this redraws nothing.
+            let _ = screen.isOn ? register.update(id, entry) : ()
             content
-                .onAppear { register.update(id, entry) }
-                .onDisappear { register.remove(id) }
+                .onAppear {
+                    screen.isOn = true
+                    register.update(id, entry)
+                }
+                .onDisappear {
+                    screen.isOn = false
+                    register.remove(id)
+                }
                 .onGeometryChange(for: CGPoint.self) { geometry in
                     geometry.frame(in: isInRows ? .named(ControlRegister.rowsSpace) : .global).origin
                 } action: { [isInRows] origin in

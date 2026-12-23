@@ -167,22 +167,26 @@ extension Inspector {
         }
         .marked("material.\(key).source")
         if driver.isEnabled || state.filtersInspector {
-            numberRow("Min", keyPath.appending(path: \.rangeMin), range: Material.gradientBoundRange,
-                      bar: .gradientBound, actionName: "Change \(label) Driver Min",
-                      help: "Driver value mapped to Low (set Max below Min to invert).")
-                .marked("material.\(key).rangeMin")
-            numberRow("Max", keyPath.appending(path: \.rangeMax), range: Material.gradientBoundRange,
-                      bar: .gradientBound, actionName: "Change \(label) Driver Max",
-                      help: "Driver value mapped to High (set Max below Min to invert).")
-                .marked("material.\(key).rangeMax")
-            numberRow("Low", keyPath.appending(path: \.low), range: valueRange, bar: valueBar,
-                      actionName: "Change \(label) Driver Low",
-                      help: "\(label) value where the driver sits at or below Min.")
-                .marked("material.\(key).low")
-            numberRow("High", keyPath.appending(path: \.high), range: valueRange, bar: valueBar,
-                      actionName: "Change \(label) Driver High",
-                      help: "\(label) value where the driver sits at or above Max.")
-                .marked("material.\(key).high")
+            // Every driver has these four rows, so the control channel names them by driver.
+            Group {
+                numberRow("Min", keyPath.appending(path: \.rangeMin), range: Material.gradientBoundRange,
+                          bar: .gradientBound, actionName: "Change \(label) Driver Min",
+                          help: "Driver value mapped to Low (set Max below Min to invert).")
+                    .marked("material.\(key).rangeMin")
+                numberRow("Max", keyPath.appending(path: \.rangeMax), range: Material.gradientBoundRange,
+                          bar: .gradientBound, actionName: "Change \(label) Driver Max",
+                          help: "Driver value mapped to High (set Max below Min to invert).")
+                    .marked("material.\(key).rangeMax")
+                numberRow("Low", keyPath.appending(path: \.low), range: valueRange, bar: valueBar,
+                          actionName: "Change \(label) Driver Low",
+                          help: "\(label) value where the driver sits at or below Min.")
+                    .marked("material.\(key).low")
+                numberRow("High", keyPath.appending(path: \.high), range: valueRange, bar: valueBar,
+                          actionName: "Change \(label) Driver High",
+                          help: "\(label) value where the driver sits at or above Max.")
+                    .marked("material.\(key).high")
+            }
+            .environment(\.controlSection, "Finish/\(label) driver")
         }
     }
 }

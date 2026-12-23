@@ -105,12 +105,14 @@ extension Inspector {
                                 onHarmonize: { applyHarmonizedGradient() },
                                 onFromPhoto: { showsPalettes = false; pickPhotoForPalette() }
                             )
+                            .environment(\.controlRegister, nil)  // popovers aren't registered
                         }
                     ControlButton("Reverse") { FileMenu.afterEditing { reverseGradient() } }
                         .help("Reverse the gradient stops, keeping each stop's emission paired.")
                     ControlButton("Tune…") { FileMenu.afterEditing { showsGradientTune = true } }
                         .popover(isPresented: $showsGradientTune, arrowEdge: .leading) {
                             GradientTunePopover(state: state)
+                                .environment(\.controlRegister, nil)  // popovers aren't registered
                         }
                         .help("Nudge Hue, Saturation, and Lightness across all active gradient colors in Oklab.")
                 }

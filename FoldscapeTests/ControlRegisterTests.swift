@@ -8,7 +8,8 @@ import simd
 /// Every inspector control must register with `ControlRegister`, or the control channel's
 /// `controls`, `press`, `set` and `choose` can't see it. A click can't be driven from a test, so
 /// this reads the source, as `InspectorCheckboxTests` does: no `Inspector*.swift` file makes a
-/// SwiftUI button, picker, menu, toggle or stepper of its own. Each has a registering twin in
+/// SwiftUI button, picker, menu, toggle or stepper of its own, nor does `SectionKeys.swift` (the
+/// ◀ ◆ ▶ on a section's heading). Each has a registering twin in
 /// `ControlRegister.swift`; the slider rows and color swatches register inside `SliderRow` and
 /// `ColourSwatch` (`ControlRegisterViewTests` checks those on the real inspector).
 @Suite(.tags(.model))
@@ -17,7 +18,9 @@ struct InspectorControlTests {
         // The word boundary lets `ControlButton(` and helpers such as `lightingMoodButton(` through.
         let bare = try Regex(#"\b(Button|Picker|Menu|Toggle|Stepper)\s*[({]"#)
         var registering = 0
-        for file in try InspectorCheckboxTests.inspectorFiles() {
+        let files = try InspectorCheckboxTests.inspectorFiles()
+            + [InspectorCheckboxTests.uiFolder.appending(path: "SectionKeys.swift")]
+        for file in files {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
             for (i, line) in lines.enumerated() {
                 if line.trimmingCharacters(in: .whitespaces).hasPrefix("//") { continue }
@@ -197,13 +200,17 @@ struct ControlRegisterViewTests {
         #expect(state.selectedLight == .sun)
     }
 
-    /// With every section open and switched on, no two controls on a tab share a full name, so
-    /// each can be reached. Rows that repeat (a fold plane's) carry their group in the name.
+    /// With every setting changed (so every optional row shows: all four material drivers, a
+    /// cutout, the warps), every section open and switched on, and keys on every track, no two
+    /// controls on a tab share a full name, so each can be reached. Rows that repeat (a fold
+    /// plane's, a driver's) carry their group in the name.
     @Test(arguments: ["shape", "surface", "light", "camera"])
     func everyControlOnATabHasANameOfItsOwn(tab: String) async throws {
         let (state, window) = await Self.makeInspector(tab: tab)
         defer { window.close() }
         let register = try #require(state.controlRegister)
+        state.set(\.self, to: EverySettingTests.changed, actionName: "Every Setting")
+        _ = await state.respondToControl("quick-loop turntable")
         // Open what is closed and switch on what is off, until nothing more appears.
         for _ in 0..<4 {
             await AppState.viewsUpdated()
@@ -223,5 +230,11 @@ struct ControlRegisterViewTests {
         #expect(names.count > 15, "found the \(tab) tab's controls")
         let repeated = Dictionary(grouping: names, by: { $0.lowercased() }).filter { $0.value.count > 1 }.keys.sorted()
         #expect(repeated.isEmpty, "controls sharing one name on the \(tab) tab: \(repeated)")
+        if tab == "surface" {
+            #expect(names.contains("Finish/Metal driver/Min"), "the scene shows the material drivers' rows")
+        }
+        if tab == "camera" {
+            #expect(names.contains("Camera/Next Camera key"), "a keyed track's heading shows its key buttons")
+        }
     }
 }

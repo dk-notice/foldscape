@@ -49,7 +49,8 @@ struct SectionKeys: View {
 
     private func button(_ symbol: String, help: String, label: String,
                         action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        // Registered with the control channel under its spoken name ("Previous Light key").
+        ControlButton(label, action: action) {
             Image(systemName: symbol)
                 .frame(width: 16, height: 16)
                 .contentShape(.rect)

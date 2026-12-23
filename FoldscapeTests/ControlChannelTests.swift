@@ -7,18 +7,18 @@ import Testing
 import simd
 @testable import Foldscape
 
+/// A fresh folder in macOS's per-user temp directory, short enough that a socket path inside it
+/// stays well under the 103-byte `sun_path` limit.
+private func makeControlTempDir(prefix: String = "fc-") throws -> URL {
+    let dir = FileManager.default.temporaryDirectory
+        .appendingPathComponent("\(prefix)\(UUID().uuidString.prefix(8))", isDirectory: true)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    return dir
+}
+
 /// POSIX socket safety, timeouts, and `--control` launch argument parsing (`ControlChannel`).
 @Suite(.tags(.model))
 struct ControlChannelSocketTests {
-    /// Creates an isolated short socket path inside macOS's per-user temp directory (well under
-    /// the 103-byte `sun_path` limit).
-    private static func makeTempDir() throws -> URL {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fc-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
-    }
-
     /// Connects to a UNIX-domain socket, optionally writes `payload`, and reads the full reply.
     private static func sendRaw(_ payload: [UInt8], to path: String, chunkDelayMs: UInt64 = 0) throws -> String {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
@@ -61,7 +61,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func roundTripCommandAndCleanupRemovesSocket() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("a.sock").path
 
@@ -78,7 +78,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func replacesStaleSocketLeftByEarlierRun() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("stale.sock").path
 
@@ -106,7 +106,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func refusesActiveListenerAtSamePath() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("busy.sock").path
 
@@ -122,7 +122,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func refusesToDeleteRegularFileAtSocketPath() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appendingPathComponent("notes.txt")
         try Data("important notes".utf8).write(to: file)
@@ -135,7 +135,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func inodeCheckPreventsDeletingReplacedFileOnClose() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("inode.sock").path
 
@@ -151,7 +151,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func rejectsLineExceedingMaxLengthWithoutRunningHandler() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("long.sock").path
 
@@ -170,7 +170,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func rejectsUnfinishedLineAfterDeadlineWithoutRunningHandler() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("timeout.sock").path
 
@@ -188,7 +188,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func rejectsTricklingBytesExceedingWholeLineDeadline() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("trickle.sock").path
 
@@ -215,7 +215,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func closeReleasesChannelWithoutRetainCycle() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("dealloc.sock").path
 
@@ -231,7 +231,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func stalledClientDoesNotBlockConcurrentFastCommand() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("concurrent.sock").path
 
@@ -264,7 +264,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func capsConcurrentConnectionsAndRecoversOnceSlotFrees() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("cap.sock").path
 
@@ -331,7 +331,7 @@ struct ControlChannelSocketTests {
     }
 
     @Test func onReplyWrittenFiresAfterClientReceivesFullReply() throws {
-        let dir = try Self.makeTempDir()
+        let dir = try makeControlTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let sock = dir.appendingPathComponent("quit-hook.sock").path
 
@@ -499,9 +499,7 @@ struct ControlCommandTests {
 @MainActor
 struct ControlDispatchTests {
     private static func makeStateWithPresets() throws -> (AppState, URL) {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fc-state-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = try makeControlTempDir(prefix: "fc-state-")
         let library = PresetLibrary(builtInFolder: dir, userFolder: dir.appendingPathComponent("user"))
         var alt = SceneModel()
         alt.fractal.iterations = 12
@@ -763,9 +761,7 @@ struct ControlDispatchTests {
     }
 
     @Test(.tags(.model)) func saveAndOpenRoundTripOverControl() async throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fc-io-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = try makeControlTempDir(prefix: "fc-io-")
         defer { try? FileManager.default.removeItem(at: dir) }
 
         let state = AppState.forTests()
@@ -868,9 +864,7 @@ struct ControlDispatchTests {
     /// Item 8: `save` requires `.foldscape` and `capture` requires `.png`, naming the expected
     /// extension in the error reply without touching the filesystem or viewport.
     @Test(.tags(.model)) func saveAndCaptureRejectWrongFileExtensions() async throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fc-ext-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = try makeControlTempDir(prefix: "fc-ext-")
         defer { try? FileManager.default.removeItem(at: dir) }
 
         let state = AppState.forTests()
@@ -915,9 +909,7 @@ struct ControlDispatchTests {
     /// Item 7: `captureViewport` refuses to write a PNG when the scene has changed since the last
     /// frame drawn into the viewport, so pixels and embedded scene metadata never disagree.
     @Test(.tags(.gpu)) func captureViewportRefusesStaleFrameAfterSceneChange() async throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fc-cap-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = try makeControlTempDir(prefix: "fc-cap-")
         defer { try? FileManager.default.removeItem(at: dir) }
 
         let renderer = ReferenceImageTests.renderer
@@ -983,9 +975,7 @@ struct ControlDispatchTests {
     /// recording Open Recent entries so scripted runs never modify the owner's real preferences
     /// or Open Recent list.
     @Test(.tags(.model)) func controlLaunchIsolatesUserDefaultsAndSkipsOpenRecent() async throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fc-iso-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = try makeControlTempDir(prefix: "fc-iso-")
         defer { try? FileManager.default.removeItem(at: dir) }
 
         let standardDefaults = UserDefaults.ephemeral()
@@ -1036,9 +1026,7 @@ struct ControlDispatchTests {
     }
 
     @Test(.tags(.model)) func openRejectsUnsupportedExtensionsAndDirectories() async throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fc-open-guard-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = try makeControlTempDir(prefix: "fc-open-guard-")
         defer { try? FileManager.default.removeItem(at: dir) }
 
         let state = AppState.forTests()
@@ -1244,9 +1232,7 @@ struct ViewportRendererControlTests {
     }
 
     @Test func captureViewportWritesPNGWithExactSizeAndEmbeddedScene() async throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fc-vrcap-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = try makeControlTempDir(prefix: "fc-vrcap-")
         defer { try? FileManager.default.removeItem(at: dir) }
 
         var scene = SceneModel()

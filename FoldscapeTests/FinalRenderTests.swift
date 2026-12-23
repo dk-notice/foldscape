@@ -317,11 +317,8 @@ struct GrainSizeTests {
         let grey = [Float](repeating: 0.18, count: width * height * 4)
         accumulation.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: grey,
                              bytesPerRow: width * 16)
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
-        descriptor.usage = [.shaderWrite]
-        descriptor.storageMode = .shared
-        let output = try #require(renderer.device.makeTexture(descriptor: descriptor))
+        let output = try #require(renderer.device.makeTexture2D(Renderer.pixelFormat, width: width, height: height,
+            usage: .shaderWrite, storageMode: .shared))
         var post = Post()
         post.grain = 0.2
         post.toneMap = .aces

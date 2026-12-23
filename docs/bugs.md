@@ -8,3 +8,25 @@ fixed bug is deleted from here in the commit that fixes it. Limits accepted on p
 bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
+
+- **Stop is ignored while a final render is paused** (found reading the code in the whole-project
+  simplify, 2026-12-22; not reproduced): `FinalRender`'s wait loop (`waitWhilePaused`) sleeps while
+  the window follows the mouse and doesn't look at `isStopping`, so Stop pressed then only acts
+  once the pause ends.
+- **`docs/how-it-works.md` names shader things that no longer exist** (simplify review,
+  2026-12-22): `placedStepLength()`, `placedClipToCopies()`, a Space Warp "Tile" mode, a `Glow`
+  in Post and a glow "in the sum's alpha" are in its shader sections but not in
+  `Foldscape/Shaders` or the model. `scripts/check-docs.py` doesn't catch them.
+- **`docs/features/surface.md` still describes plane colors and `Material.forOlderFiles`**
+  (simplify, 2026-12-22): its decisions list ("Always seven plane colors…", "A field missing from
+  a file means its old value…") and `docs/features/files-and-presets.md` (a `planeColours`
+  example) describe fields that were removed; `docs/howto.md` ("Adding a scene part") also still
+  mentions "the three `forOlderFiles`". Check each against `SceneFile` and rewrite.
+- **`VideoRenderTests` leaves its temp folders behind** (simplify review, 2026-12-22):
+  `folder(_:)` makes one per test and none is removed, about 15 folders of pictures and movies
+  per full run. `MovieTests` and `FinalRenderTests` clean up with `defer`.
+- **`scripts/benchmark.sh` carries on after Ctrl-C** (simplify review, 2026-12-22; read, not
+  run): its `trap cleanup INT TERM` quits the app but doesn't exit, so the script ends with a
+  misleading "No benchmark result appended". `window-picture.sh` adds `trap 'exit 1' INT TERM HUP`.
+- **`KeyChanges.changeSummary(limit: 1)` would read `lines[-1]`** on a row with several tracks
+  (simplify review, 2026-12-22; latent: no caller passes a limit below the default 8).

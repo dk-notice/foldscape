@@ -241,11 +241,10 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
         // The debug views have no noise to average away: one sample is the finished picture.
         // The preview keeps refining (cheaply) until the full-resolution restart.
-        var target = inputs.debugView == .shaded ? max(sampleTargetSnapshot(), 1) : 1
         // While a final render runs, the window stops where its picture is already clean
         // (the denoiser has faded out) and leaves the rest of the GPU to the render. Raising
         // the target afterwards carries on from here: the target isn't part of `Inputs`.
-        if finalRenderRunningSnapshot() { target = min(target, Self.samplesDuringFinalRender) }
+        let target = effectiveTarget(for: inputs.debugView)
         let previewFrameRateFloor = previewFrameRateFloorSnapshot()
         if previewResolution != lastPreviewResolution || previewFrameRateFloor != lastPreviewFrameRateFloor {
             lastPreviewResolution = previewResolution
@@ -308,22 +307,16 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         let activeBeamDepth: MTLTexture?
         if renderer.canUseBeamPrepass(scene: inputs.scene, debugView: inputs.debugView,
                                       width: accumulation.width, height: accumulation.height) {
-            if isPreview {
-                let tex = beamTexture(&previewBeamDepth, accumulation.width, accumulation.height)
-                if let tex {
-                    renderer.encodeBeamPrepass(into: tex, width: accumulation.width, height: accumulation.height,
-                                               on: samplePass, scene: inputs.scene)
-                }
-                activeBeamDepth = tex
-            } else {
-                let tex = beamTexture(&fullBeamDepth, accumulation.width, accumulation.height)
-                if let tex, !fullBeamValid {
-                    renderer.encodeBeamPrepass(into: tex, width: accumulation.width, height: accumulation.height,
-                                               on: samplePass, scene: inputs.scene)
-                    fullBeamValid = true
-                }
-                activeBeamDepth = tex
+            // The preview's prepass is redone every frame; the full-resolution one once per restart.
+            let tex = isPreview
+                ? beamTexture(&previewBeamDepth, accumulation.width, accumulation.height)
+                : beamTexture(&fullBeamDepth, accumulation.width, accumulation.height)
+            if let tex, isPreview || !fullBeamValid {
+                renderer.encodeBeamPrepass(into: tex, width: accumulation.width, height: accumulation.height,
+                                           on: samplePass, scene: inputs.scene)
+                if !isPreview { fullBeamValid = true }
             }
+            activeBeamDepth = tex
         } else {
             activeBeamDepth = nil
         }
@@ -566,8 +559,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     /// Cached coarse beam-depth texture matching an accumulation texture of `width × height`.
     private func beamTexture(_ cached: inout MTLTexture?, _ width: Int, _ height: Int) -> MTLTexture? {
-        let bw = max((width + Renderer.beamBlockSize - 1) / Renderer.beamBlockSize, 1)
-        let bh = max((height + Renderer.beamBlockSize - 1) / Renderer.beamBlockSize, 1)
+        let bw = Renderer.blockCount(width, blockSize: Renderer.beamBlockSize)
+        let bh = Renderer.blockCount(height, blockSize: Renderer.beamBlockSize)
         if let texture = cached, texture.width == bw, texture.height == bh { return texture }
         let texture = renderer.makeBeamDepth(width: width, height: height)
         cached = texture
@@ -724,13 +717,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                denoisedSampleCount: presented.denoisedSampleCount,
                                denoisedWeight: presented.denoisedWeight)
         let failedFramesBefore = failedFrames
-        let failed: Bool = await withCheckedContinuation { continuation in
-            commandBuffer.addCompletedHandler { @Sendable buffer in
-                continuation.resume(returning: buffer.status == .error)
-            }
-            commandBuffer.commit()
-        }
-        guard !failed else { throw ControlFailure("GPU present pass failed during capture") }
+        guard await commandBuffer.commitAndWait().error == nil else { throw ControlFailure("GPU present pass failed during capture") }
         // The frame captured may still have been on the GPU, and failed there meanwhile.
         guard failedFrames <= failedFramesBefore else { throw ControlFailure("the GPU failed to draw the frame being captured") }
         let layout = FinalImage.Layout(

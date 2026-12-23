@@ -101,9 +101,7 @@ struct MutationTests {
 
     @MainActor
     @Test(.tags(.model)) func mutateAndPickVariationAreSingleUndoSteps() {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
         let original = state.scene
 
         undo.asOneEvent { state.mutate(.shape, strength: .gentle, seed: 101) }
@@ -168,9 +166,7 @@ struct MutationTests {
         #expect(safe.camera != trapped.camera)
         #expect(safe.camera.target == .zero)
 
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
         state.load(trapped, from: nil, actionName: "Load Trapped", countsAsSaved: true)
 
         undo.asOneEvent { state.applyVariation(safe, scope: .shape) }
@@ -196,9 +192,7 @@ struct MutationTests {
         let collidingSeed = Mutation.variationSeed(baseSeed: 1, slot: 6)
         try #require(await renderer.isCameraInside(scene: Mutation.apply(.shape, strength: .wild, to: base, seed: collidingSeed)) == true)
 
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
         state.load(base, from: nil, actionName: "Load Preset", countsAsSaved: true)
         state.resolveMutation = { scope, scene, strength, seed, aspect, shownScene in
             await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed,
@@ -238,9 +232,7 @@ struct MutationTests {
     /// an in-flight `mutate(.shape)` probe so it cannot leak into the drag's undo group.
     @MainActor
     @Test(.tags(.model)) func shapeMutationHandlesTimelineCameraFallbackAndMidDragCancel() async {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
 
         // Build a two-key timeline and park the cursor between keys.
         state.addKey()
@@ -422,9 +414,7 @@ struct MutationTests {
         }
 
         // Verify wired `AppState.mutate(.light)` and `.surface` use `resolveMutation` in one undo step.
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
         state.load(darkSky, from: nil, actionName: "Load Dark Sky", countsAsSaved: true)
         state.resolveMutation = { scope, scene, strength, seed, aspect, shownScene in
             await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed,

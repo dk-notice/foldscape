@@ -42,23 +42,28 @@ nonisolated struct GradientRamp {
     func colour(at u: Double) -> SIMD3<Double> {
         let count = stops.count
         if count <= 1 { return simd_max(Oklab.toLinear(stops[0]), .zero) }
+        let segment = Self.segment(at: u, count: count, isClamped: isClamped)
+        let a = stops[segment.i], b = stops[segment.j]
+        return simd_max(Oklab.toLinear(a + (b - a) * segment.eased), .zero)
+    }
+
+    /// Where `u` falls on a ramp of `count` stops (at least 2): the two stops it lies between and
+    /// how far from the first to the second, eased (smoothstep). Colours and emissions both
+    /// resample through this, so they can't drift apart.
+    static func segment(at u: Double, count: Int, isClamped: Bool) -> (i: Int, j: Int, eased: Double) {
+        let i: Int, j: Int, f: Double
         if isClamped {
-            let w = u.clamped(to: 0...1)
-            let x = w * Double(count - 1)
-            let i = min(Int(x.rounded(.down)), count - 2)
-            let j = i + 1
-            let f = (x - Double(i)).clamped(to: 0...1)
-            let eased = f * f * (3 - 2 * f)
-            let a = stops[i], b = stops[j]
-            return simd_max(Oklab.toLinear(a + (b - a) * eased), .zero)
+            let x = u.clamped(to: 0...1) * Double(count - 1)
+            i = min(Int(x.rounded(.down)), count - 2)
+            j = i + 1
+            f = (x - Double(i)).clamped(to: 0...1)
+        } else {
+            let x = (u - u.rounded(.down)) * Double(count)
+            i = Int(x.rounded(.down)) % count
+            j = (i + 1) % count
+            f = x - x.rounded(.down)
         }
-        let x = (u - u.rounded(.down)) * Double(count)
-        let i = Int(x.rounded(.down)) % count
-        let j = (i + 1) % count
-        let f = x - x.rounded(.down)
-        let eased = f * f * (3 - 2 * f)
-        let a = stops[i], b = stops[j]
-        return simd_max(Oklab.toLinear(a + (b - a) * eased), .zero)
+        return (i, j, f * f * (3 - 2 * f))
     }
 }
 

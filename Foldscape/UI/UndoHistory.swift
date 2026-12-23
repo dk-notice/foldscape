@@ -8,21 +8,19 @@ nonisolated struct UndoHistory: Equatable, Sendable {
     struct Entry: Identifiable, Equatable, Sendable {
         let id: UUID
         var actionName: String
-        let isInitial: Bool
     }
 
     private(set) var entries: [Entry]
     private(set) var currentIndex: Int
 
     init() {
-        entries = [Entry(id: UUID(), actionName: "Initial Scene", isInitial: true)]
+        entries = [Entry(id: UUID(), actionName: "Initial Scene")]
         currentIndex = 0
     }
 
     var canUndo: Bool { currentIndex > 0 }
     var canRedo: Bool { currentIndex + 1 < entries.count }
     var undoCount: Int { currentIndex }
-    var redoCount: Int { max(0, entries.count - 1 - currentIndex) }
 
     /// Records a newly registered forward edit. If `replacingCurrentGroup` is true (a second
     /// registration inside the same open `UndoManager` group), updates the active entry's label
@@ -37,7 +35,7 @@ nonisolated struct UndoHistory: Equatable, Sendable {
         if currentIndex + 1 < entries.count {
             entries.removeSubrange((currentIndex + 1)..<entries.count)
         }
-        entries.append(Entry(id: UUID(), actionName: label, isInitial: false))
+        entries.append(Entry(id: UUID(), actionName: label))
         currentIndex = entries.count - 1
         if maxLevels > 0, entries.count > maxLevels + 1 {
             let dropCount = entries.count - (maxLevels + 1)
@@ -55,7 +53,6 @@ nonisolated struct UndoHistory: Equatable, Sendable {
     }
 
     mutating func reset() {
-        entries = [Entry(id: UUID(), actionName: "Initial Scene", isInitial: true)]
-        currentIndex = 0
+        self = UndoHistory()
     }
 }

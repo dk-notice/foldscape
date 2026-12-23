@@ -35,7 +35,7 @@ nonisolated enum Blend {
         return a == b ? a : exp(value(log(a), log(b), t))
     }
 
-    /// A part that can be off (fog, ground, glow): shown at both ends, `bothShown` blends it. Shown
+    /// A part that can be off (fog, ground): shown at both ends, `bothShown` blends it. Shown
     /// at one end only, that end's part comes in (or goes) with the blend, its `fade` value (amount
     /// or strength) scaled towards 0 at the other end, so it never pops. Off at both, it stays off
     /// and its stored values blend the same way, so Swap A and B keeps them and Keep Mix stores
@@ -348,7 +348,9 @@ nonisolated extension Fractal {
         return Self.isInsideWedge(schedule.centre, planes: schedule.fold == .same ? planes : schedule.fold.planes)
     }
 
-    private static func foldPoint(_ point: SIMD3<Double>, through planes: [FoldPlane], passes: Int) -> SIMD3<Double> {
+    /// `point` mirrored into the planes' wedge: up to `passes` rounds (at least one), stopping
+    /// at the first round that mirrors nothing. Also `Mutation`'s, to keep a nudged centre in its wedge.
+    static func foldPoint(_ point: SIMD3<Double>, through planes: [FoldPlane], passes: Int) -> SIMD3<Double> {
         var p = point
         for _ in 0..<max(passes, 1) {
             var mirrored = false
@@ -586,7 +588,7 @@ nonisolated extension Material {
         return mix
     }
 
-    /// One of the gradient's per-stop lists (colours, emissions, finishes): the steps in use blend
+    /// One of the gradient's per-stop lists (colours, emissions): the steps in use blend
     /// between the two ramps resampled to the same count (`stopsA`, `stopsB`), the unused slots
     /// after them as stored.
     private static func blendRamp<T>(_ storedA: [T], _ storedB: [T], _ stopsA: [T], _ stopsB: [T], _ t: Double,

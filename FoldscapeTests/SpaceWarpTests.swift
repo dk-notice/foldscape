@@ -177,22 +177,7 @@ struct SpaceWarpGPUTests {
         fractal.warp.inversionCenter = [0, -2.5, 0]
         fractal.warp.inversionRadius = 1.6
         #expect(!fractal.isUnbounded)
-        let function = try gpu.library.makeFunction(name: "boundingRadiusCheck",
-                                                    constantValues: PipelineKey(for: fractal).constantValues)
-        let pipeline = try gpu.device.makeComputePipelineState(function: function)
-        let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<Float>.stride, options: .storageModeShared))
-        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        var uniforms = FractalUniforms(fractal)
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
-        encoder.setBuffer(output, offset: 0, index: 1)
-        encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        let gpuRadius = Double(output.contents().bindMemory(to: Float.self, capacity: 1).pointee)
+        let gpuRadius = Double(try MengerAndScheduleTests.gpuBoundingRadius(for: fractal, gpu))
         #expect(abs(fractal.estimatedBoundingRadius - gpuRadius) < 1e-4,
                 "CPU estimatedBoundingRadius (\(fractal.estimatedBoundingRadius)) != GPU boundingRadius (\(gpuRadius))")
     }

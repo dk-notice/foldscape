@@ -15,7 +15,7 @@
 // changes nothing about the loops and switching is instant.
 // `enum_extensibility(closed)` makes Swift import it as a real enum (.shaded, .normals, …).
 typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
-    DebugViewShaded = 0,  // sun and sky lighting
+    DebugViewShaded = 0,  // the path-traced picture
     DebugViewNormals,     // surface direction as colour
     DebugViewSteps,       // how many distance estimates each ray took
     DebugViewDepth,       // how far along the ray the surface is
@@ -72,7 +72,7 @@ typedef struct {
     // the same for every pixel: the denoiser wants one known shift per frame ("jitter").
     simd_float2 jitter;
     DebugView debugView;
-    uint32_t writesGuides;  // 1: write the guide images at texture(1…4) for the denoiser
+    uint32_t writesGuides;  // 1: write the guide images at texture(1…6) for the denoiser
     // Where this pass's threads start in the image. The window draws the whole image at once
     // (0, 0); the final render draws a tile at a time (FinalRender), with the same random
     // numbers per pixel, so tiling never changes the picture.

@@ -147,6 +147,12 @@ nonisolated struct Track: Equatable {
         keys.insert(key, at: keys.firstIndex { $0.time > key.time } ?? keys.count)
     }
 
+    /// Whether key `k`'s in-handle counts: there is a key before it, and that key doesn't Hold.
+    func canArrive(at k: Int) -> Bool { k > 0 && keys[k - 1].easing != .hold }
+
+    /// Whether key `k`'s out-handle counts: there is a key after it, and this key doesn't Hold.
+    func canLeave(at k: Int) -> Bool { k + 1 < keys.count && keys[k].easing != .hold }
+
     /// Removes key `k`. Its turns join the key before's, so a spin across it keeps its whole
     /// turns; a key left last gets 0, with nothing to turn towards.
     mutating func removeKey(at k: Int) {

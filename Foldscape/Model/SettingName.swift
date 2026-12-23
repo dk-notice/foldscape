@@ -2,13 +2,13 @@ import Foundation
 
 /// The on-screen name of every value a timeline key saves, and how to show it. A
 /// value is named by its place in the saved settings, as in the scene's JSON: `camera.yaw`,
-/// `material.planeColours[2]`. A list index is written `#` in the table, and `#` in the label
+/// `material.gradientColours[2]`. A list index is written `#` in the table, and `#` in the label
 /// becomes the item's number, counted from 1: `lights[#].brightness` is "Light # brightness", so
 /// `lights[1].brightness` shows as "Light 2 brightness".
 ///
 /// Read by the hover list of a key (`KeyChanges.swift`); the inspector's rows are tagged with
 /// the same names. The labels are the inspector's, with the section added where two tracks'
-/// settings would read alike ("Fog distance", "Glow size"). The table is in inspector order, and
+/// settings would read alike ("Fog distance", "Fog fade"). The table is in inspector order, and
 /// lines are listed in that order. `KeyChangesTests.everySavedValueHasAName` fails for a saved value with no name here,
 /// so a new setting can't drop out of the list unnoticed.
 ///
@@ -26,8 +26,6 @@ nonisolated struct SettingName: Sendable {
         case onOff
         /// A word saved as text (an enum's raw value), shown by `name`.
         case choice(@Sendable (String) -> String)
-        /// A number shown by `name`.
-        case named(@Sendable (Double) -> String)
         /// The length of a list whose items can be added and removed ("Extra lights 1 → 2").
         case count
         /// Everything saved under this name is one line, "<label> changed".
@@ -135,6 +133,16 @@ nonisolated struct SettingName: Sendable {
         SettingName("fractal.rotationStep", "Rotation step", .xyz(unit: "°")),
     ]
 
+    /// The five rows of one material driver, in the inspector's order.
+    private static func driver(_ key: String, _ label: String) -> [SettingName] {
+        [SettingName("material.\(key).source", label,
+                     .choice { $0 == "off" ? "Off" : (Material.GradientSource(rawValue: $0)?.name ?? $0) }),
+         SettingName("material.\(key).rangeMin", "\(label) min"),
+         SettingName("material.\(key).rangeMax", "\(label) max"),
+         SettingName("material.\(key).low", "\(label) low"),
+         SettingName("material.\(key).high", "\(label) high")]
+    }
+
     private static let material: [SettingName] = [
         SettingName("material.gradientColours[#]", "Gradient color #", .colour),
         SettingName("material.gradientEmissions", "Gradient emissions", .whole),
@@ -155,30 +163,8 @@ nonisolated struct SettingName: Sendable {
         SettingName("material.glitterSmoothing", "Glitter smoothing"),
         SettingName("material.coat", "Coat"),
         SettingName("material.coatRoughness", "Coat roughness"),
-        SettingName("material.roughnessDriver.source", "Roughness driver",
-                    .choice { $0 == "off" ? "Off" : (Material.GradientSource(rawValue: $0)?.name ?? $0) }),
-        SettingName("material.roughnessDriver.rangeMin", "Roughness driver min"),
-        SettingName("material.roughnessDriver.rangeMax", "Roughness driver max"),
-        SettingName("material.roughnessDriver.low", "Roughness driver low"),
-        SettingName("material.roughnessDriver.high", "Roughness driver high"),
-        SettingName("material.metalDriver.source", "Metal driver",
-                    .choice { $0 == "off" ? "Off" : (Material.GradientSource(rawValue: $0)?.name ?? $0) }),
-        SettingName("material.metalDriver.rangeMin", "Metal driver min"),
-        SettingName("material.metalDriver.rangeMax", "Metal driver max"),
-        SettingName("material.metalDriver.low", "Metal driver low"),
-        SettingName("material.metalDriver.high", "Metal driver high"),
-        SettingName("material.coatDriver.source", "Coat driver",
-                    .choice { $0 == "off" ? "Off" : (Material.GradientSource(rawValue: $0)?.name ?? $0) }),
-        SettingName("material.coatDriver.rangeMin", "Coat driver min"),
-        SettingName("material.coatDriver.rangeMax", "Coat driver max"),
-        SettingName("material.coatDriver.low", "Coat driver low"),
-        SettingName("material.coatDriver.high", "Coat driver high"),
-        SettingName("material.emissionDriver.source", "Emission driver",
-                    .choice { $0 == "off" ? "Off" : (Material.GradientSource(rawValue: $0)?.name ?? $0) }),
-        SettingName("material.emissionDriver.rangeMin", "Emission driver min"),
-        SettingName("material.emissionDriver.rangeMax", "Emission driver max"),
-        SettingName("material.emissionDriver.low", "Emission driver low"),
-        SettingName("material.emissionDriver.high", "Emission driver high"),
+    ] + [("roughnessDriver", "Roughness driver"), ("metalDriver", "Metal driver"),
+         ("coatDriver", "Coat driver"), ("emissionDriver", "Emission driver")].flatMap(driver) + [
         SettingName("material.emissionDriverColour", "Emission driver color", .colour),
         SettingName("material.cutFace.isEnabled", "Cut face", .onOff),
         SettingName("material.cutFace.amount", "Cut face fade", percent),

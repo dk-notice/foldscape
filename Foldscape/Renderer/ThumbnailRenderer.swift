@@ -125,7 +125,7 @@ final class ThumbnailRenderer {
                 renderer.encodePresent(from: accum, sampleCount: clampedSamples, into: out,
                                        on: commandBuffer, debugView: .shaded, post: scene.post)
             }
-            let succeeded = await Self.commitAndWait(commandBuffer)
+            let succeeded = await commandBuffer.commitAndWait().error == nil
             guard succeeded, !Task.isCancelled else { return nil }
         }
 
@@ -227,15 +227,6 @@ final class ThumbnailRenderer {
         output = out
         scratchSize = size
         return (accum, out)
-    }
-
-    private static func commitAndWait(_ commandBuffer: MTLCommandBuffer) async -> Bool {
-        await withCheckedContinuation { continuation in
-            commandBuffer.addCompletedHandler { @Sendable buffer in
-                continuation.resume(returning: buffer.status != .error)
-            }
-            commandBuffer.commit()
-        }
     }
 
     @concurrent

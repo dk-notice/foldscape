@@ -114,7 +114,6 @@ extension AppState {
         }
         guard edited != scene || movedCustomCamera != nil else { return }
         if let movedCustomCamera {
-            movingCamera = nil
             storeCustomCamera(movedCustomCamera)
         }
         guard edited != scene else { return }
@@ -230,16 +229,7 @@ extension AppState {
     /// Jumps back to a pinned snapshot (scene + camera) as one undo step, keeping `fileURL` intact
     /// and returning the mixer slider to A so the exact snapshot shows.
     func loadSnapshot(_ snapshot: Snapshot) {
-        pause()
-        cancelGroundProbe()
-        cancelShapeMutation()
-        stillWheelCommit?.cancel()
-        stillWheelCommit = nil
-        movingCamera = nil
-        movingLighting = nil
-        movingPlacement = nil
-        setCustomCamera(false)
-        clearUnkeyedPreview()
+        dropMovesAndPreviews()
         let clamped = snapshot.scene.clamped()
         var next = document.editing(clamped, at: currentTime, autoKey: true)
         next.mixer.amount = 0
@@ -251,16 +241,7 @@ extension AppState {
 
     /// Sends two pinned snapshots straight to Mixer A and B at 50 % as one undo step.
     func sendSnapshotsToMixer(a: Snapshot, b: Snapshot) {
-        pause()
-        cancelGroundProbe()
-        cancelShapeMutation()
-        stillWheelCommit?.cancel()
-        stillWheelCommit = nil
-        movingCamera = nil
-        movingLighting = nil
-        movingPlacement = nil
-        setCustomCamera(false)
-        clearUnkeyedPreview()
+        dropMovesAndPreviews()
         let sceneA = a.scene.clamped()
         let sceneB = b.scene.clamped()
         var next = document.editing(sceneA, at: currentTime, autoKey: true)
@@ -273,31 +254,35 @@ extension AppState {
         }
     }
 
+    /// Stops playback and drops everything in flight (probes, a move under way, the Custom
+    /// Camera, an unkeyed preview) before a snapshot replaces the scene.
+    private func dropMovesAndPreviews() {
+        pause()
+        cancelGroundProbe()
+        cancelShapeMutation()
+        stillWheelCommit?.cancel()
+        stillWheelCommit = nil
+        movingCamera = nil
+        movingLighting = nil
+        movingPlacement = nil
+        setCustomCamera(false)
+        clearUnkeyedPreview()
+    }
+
     /// Appends a pinned snapshot as a Timeline key (at 0 s if empty, otherwise 2 s after the last
     /// key) as one undo step, expanding timeline length when needed.
     func addSnapshotToTimeline(_ snapshot: Snapshot) {
-        pause()
-        var next = document
-        let targetTime: Double
-        if next.timeline.isEmpty {
-            targetTime = 0
-        } else {
-            let lastTime = next.timeline.moments(in: Track.Name.allCases).last?.time ?? 0
-            targetTime = lastTime + 2
-            if targetTime > next.timeline.length {
-                next.timeline.length = targetTime
-            }
-        }
-        let landed = next.addKey(snapshot.scene.clamped(), at: targetTime, in: Track.Name.allCases)
-        showsTimeline = true
-        applyDocument(next, actionName: "Add Snapshot to Timeline")
-        currentTime = landed
+        appendToTimeline([snapshot])
     }
 
     /// Appends every pinned snapshot sequentially to the Timeline (2 s apart, starting at 0 s if
     /// empty or 2 s after the last existing key) as one undo step.
     func addAllSnapshotsToTimeline() {
         guard !snapshots.isEmpty else { return }
+        appendToTimeline(snapshots)
+    }
+
+    private func appendToTimeline(_ pinned: [Snapshot]) {
         pause()
         var next = document
         var nextTime: Double
@@ -308,7 +293,7 @@ extension AppState {
             nextTime = lastTime + 2
         }
         var landed = currentTime
-        for snapshot in snapshots {
+        for snapshot in pinned {
             if nextTime > next.timeline.length {
                 next.timeline.length = nextTime
             }
@@ -316,7 +301,7 @@ extension AppState {
             nextTime = landed + 2
         }
         showsTimeline = true
-        let actionName = snapshots.count == 1 ? "Add Snapshot to Timeline" : "Add Snapshots to Timeline"
+        let actionName = pinned.count == 1 ? "Add Snapshot to Timeline" : "Add Snapshots to Timeline"
         applyDocument(next, actionName: actionName)
         currentTime = landed
     }

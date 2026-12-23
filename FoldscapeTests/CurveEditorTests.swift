@@ -330,7 +330,7 @@ struct CurveEditorTests {
         for entry in SettingName.all where !internalFades.contains(entry.path) {
             let concretePath = entry.path.replacingOccurrences(of: "#", with: "0")
             switch entry.style {
-            case .number, .named:
+            case .number:
                 #expect(CurveParameter.parameter(id: concretePath) != nil,
                         "missing CurveParameter for numeric setting \(entry.path)")
             case .xyz:
@@ -396,9 +396,7 @@ struct CurveEditorTests {
 
     @MainActor
     @Test func appStateCurveEditingHandlesUndoAndCameraKeys() async throws {
-        let state = AppState.forTests()
-        let undo = UndoManager.groupedByHand()
-        state.undoManager = undo
+        let (state, undo) = AppState.forTestsWithUndo()
 
         let scaleParam = try #require(CurveParameter.parameter(id: "fractal.scale"))
         let distanceParam = try #require(CurveParameter.parameter(id: "camera.distance"))

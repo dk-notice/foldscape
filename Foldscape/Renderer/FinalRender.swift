@@ -161,11 +161,7 @@ final class FinalRender {
                 targetSamples = max(1, (unit + tiles.count - 1) / tiles.count)
                 if unit >= targetSamples * tiles.count { break }
             }
-            while shouldPause() {
-                isPaused = true
-                try await Task.sleep(for: .milliseconds(50))  // throws if cancelled
-            }
-            isPaused = false
+            try await waitWhilePaused(shouldPause)
             if isStopping {
                 targetSamples = max(1, (unit + tiles.count - 1) / tiles.count)
                 if unit >= targetSamples * tiles.count { break }
@@ -190,16 +186,7 @@ final class FinalRender {
                 unit += 1
             } while unit < end && pixels < jobPixels
 
-            let started = Date()
-            let gpuMilliseconds = try await Self.commitAndWait(commandBuffer)
-            renderingSeconds += Date().timeIntervalSince(started)
-            gpuSeconds += gpuMilliseconds / 1000
-            // Aim the next job at jobMilliseconds; at most double or halve at a time, so one
-            // odd job doesn't swing it.
-            if gpuMilliseconds > 0 {
-                jobPixels = (jobPixels * (Self.jobMilliseconds / gpuMilliseconds).clamped(to: 0.5...2))
-                    .clamped(to: 65_536...64_000_000)
-            }
+            try await runJob(commandBuffer)
             let done = unit / tiles.count
             weightedSamplesDone = Double(done)
             samplesDone = done
@@ -246,11 +233,7 @@ final class FinalRender {
                 targetSamples = max(1, sample + (tileCursor > 0 ? 1 : 0))
                 if sample >= targetSamples { break }
             }
-            while shouldPause() {
-                isPaused = true
-                try await Task.sleep(for: .milliseconds(50))
-            }
-            isPaused = false
+            try await waitWhilePaused(shouldPause)
             if isStopping {
                 targetSamples = max(1, sample + (tileCursor > 0 ? 1 : 0))
                 if sample >= targetSamples { break }
@@ -314,14 +297,7 @@ final class FinalRender {
                 )
             }
 
-            let started = Date()
-            let gpuMilliseconds = try await Self.commitAndWait(commandBuffer)
-            renderingSeconds += Date().timeIntervalSince(started)
-            gpuSeconds += gpuMilliseconds / 1000
-            if gpuMilliseconds > 0 {
-                jobPixels = (jobPixels * (Self.jobMilliseconds / gpuMilliseconds).clamped(to: 0.5...2))
-                    .clamped(to: 65_536...64_000_000)
-            }
+            try await runJob(commandBuffer)
 
             if evaluateAtSampleCount != nil {
                 let counts = tileActiveBuffer.contents().bindMemory(to: UInt32.self, capacity: tiles.count + 1)
@@ -370,15 +346,32 @@ final class FinalRender {
                                             renderer: renderer)
     }
 
+    /// Holds the render while `shouldPause` says so (the window is following the mouse).
+    private func waitWhilePaused(_ shouldPause: () -> Bool) async throws {
+        while shouldPause() {
+            isPaused = true
+            try await Task.sleep(for: .milliseconds(50))  // throws if cancelled
+        }
+        isPaused = false
+    }
+
+    /// Runs one job on the GPU, adds its time to the totals and sizes the next job from it.
+    private func runJob(_ commandBuffer: MTLCommandBuffer) async throws {
+        let started = Date()
+        let gpuMilliseconds = try await Self.commitAndWait(commandBuffer)
+        renderingSeconds += Date().timeIntervalSince(started)
+        gpuSeconds += gpuMilliseconds / 1000
+        // Aim the next job at jobMilliseconds; at most double or halve at a time, so one
+        // odd job doesn't swing it.
+        if gpuMilliseconds > 0 {
+            jobPixels = (jobPixels * (Self.jobMilliseconds / gpuMilliseconds).clamped(to: 0.5...2))
+                .clamped(to: 65_536...64_000_000)
+        }
+    }
+
     /// Commits and waits for the GPU without blocking the main thread; returns the job's GPU time.
     private static func commitAndWait(_ commandBuffer: MTLCommandBuffer) async throws -> Double {
-        let (milliseconds, error): (Double, String?) = await withCheckedContinuation { continuation in
-            commandBuffer.addCompletedHandler { @Sendable buffer in
-                let error = buffer.status == .error ? (buffer.error?.localizedDescription ?? "unknown error") : nil
-                continuation.resume(returning: ((buffer.gpuEndTime - buffer.gpuStartTime) * 1000, error))
-            }
-            commandBuffer.commit()
-        }
+        let (milliseconds, error) = await commandBuffer.commitAndWait()
         if let error { throw RenderError.gpuFailed(error) }
         return milliseconds
     }

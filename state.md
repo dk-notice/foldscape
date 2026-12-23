@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (Step 65c-1 done; next: Batch D Step 65c-2)
+Updated: 2026-12-22 (Step 65c-1 and a whole-project simplify done; next: Batch D Step 65c-2)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -39,6 +39,8 @@ Keeping it short without losing anything:
 - **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
+- **Whole-project simplify (2026-12-22):** done, behavior unchanged; record in `docs/finished.md`
+  ("Batch-end checks"), candidates not applied in `docs/tweaks.md`, faults noticed in `docs/bugs.md`.
 - **Next:** **Batch D Step 65c-2** (Control channel reaches the menus, alerts and notices, then the queued hand-checks), then **65d** (exact-size render command), both ahead of Step 66, in `docs/plan.md`.
 - **Legacy feature pruning** and **Preset & baseline refresh** (both 2026-12-22): done; what was removed, retired and re-approved is in `docs/finished.md` (rows "Pruning" and "Presets", after 65c-1).
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.

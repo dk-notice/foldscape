@@ -2,7 +2,7 @@
 /// light the Light tab shows (`AppState.draggableLight`), as Option-drag always does; with a
 /// headlight shown the drag moves the camera, which carries the headlight. Fractal (step 23c) turns
 /// the whole fractal about its middle, and Shift-drag slides it (`AppState+PlacementMove`).
-enum MoveTarget: String, CaseIterable {
+nonisolated enum MoveTarget: String, CaseIterable, Sendable {
     case camera, light, fractal
 
     var name: String {

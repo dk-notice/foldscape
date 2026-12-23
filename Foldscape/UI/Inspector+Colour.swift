@@ -22,7 +22,9 @@ extension Inspector {
                       help: "How much of the top color covers surfaces that face up. 0: none.")
                 .marked("material.slopeAmount")
             if material.slopeAmount > 0 || state.filtersInspector {
-                row("Top color", help: Self.topColourHelp) { topSwatch }
+                row("Top color", help: Self.topColourHelp) {
+                    colourSwatch("Top Color", \.material.top, range: Material.colourRange, help: Self.topColourHelp)
+                }
                     .marked("material.top")
                 numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
                           bar: .slopeAngle, unit: "°",
@@ -288,18 +290,6 @@ extension Inspector {
     static let emissionHelp = "Light this color gives off on its own, illuminating nearby surfaces. 0: none. Higher: a brighter glow."
 
     static let topColourHelp = "A color laid on surfaces that face up, like snow on ledges. Slope amount and Slope angle say how much."
-
-    /// The top color's swatch.
-    private var topSwatch: some View {
-        let title = "Top Color"
-        let actionName = "Change \(title)"
-        return ColourSwatch(
-            label: title,
-            colour: state.scene.material.top,
-            set: { state.set(\.material.top, to: $0.clampedComponents(to: Material.colourRange), actionName: actionName) },
-            onDrag: drag(actionName),
-            help: Self.topColourHelp)
-    }
 
     private func gradientEmissionEditing(_ index: Int, title: String) -> ColourSwatch.EmissionEditing {
         let actionName = "Change \(title) Emission"

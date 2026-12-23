@@ -238,7 +238,7 @@ struct MengerAndScheduleTests {
     }
 
     /// Evaluates GPU `boundingRadius(fractal)` via `boundingRadiusCheck`.
-    private static func gpuBoundingRadius(for fractal: Fractal, _ gpu: BoundingBallTests.GPU) throws -> Float {
+    static func gpuBoundingRadius(for fractal: Fractal, _ gpu: BoundingBallTests.GPU) throws -> Float {
         let key = PipelineKey(for: fractal)
         let function = try gpu.library.makeFunction(name: "boundingRadiusCheck", constantValues: key.constantValues)
         let pipeline = try gpu.device.makeComputePipelineState(function: function)

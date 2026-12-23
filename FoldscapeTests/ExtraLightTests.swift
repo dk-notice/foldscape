@@ -141,9 +141,7 @@ struct ExtraLightTests {
     // MARK: Undo
 
     @Test(.tags(.model)) func addingAndRemovingAreOneUndoStepEach() {
-        let state = AppState.forTests()
-        let undoManager = UndoManager.groupedByHand()
-        state.undoManager = undoManager
+        let (state, undoManager) = AppState.forTestsWithUndo()
 
         undoManager.asOneEvent { state.addLight() }
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
@@ -361,9 +359,7 @@ struct ExtraLightTests {
     }
 
     @Test(.tags(.model)) func theSwitchKeepsTheHeadlightsSettingsAndIsOneUndoStepEachWay() {
-        let state = AppState.forTests()
-        let undoManager = UndoManager.groupedByHand()
-        state.undoManager = undoManager
+        let (state, undoManager) = AppState.forTestsWithUndo()
 
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(state.scene.lighting.lights == [.headlight] && state.hasHeadlight)
@@ -397,9 +393,7 @@ struct ExtraLightTests {
     /// switch it on, but one that is on can always be switched off, and off takes the headlight
     /// (the shown one first), never another light.
     @Test(.tags(.model)) func theSwitchSharesTheThreePlaces() {
-        let state = AppState.forTests()
-        let undoManager = UndoManager.groupedByHand()
-        state.undoManager = undoManager
+        let (state, undoManager) = AppState.forTestsWithUndo()
 
         for _ in 0..<3 { undoManager.asOneEvent { state.addLight() } }
         #expect(state.canSwitchHeadlight == false)
@@ -535,9 +529,7 @@ struct ExtraLightTests {
     }
 
     @Test(.tags(.model)) func localLightAnchorsAroundPlacementAndPlacesAtCamera() {
-        let state = AppState.forTests()
-        let undoManager = UndoManager.groupedByHand()
-        state.undoManager = undoManager
+        let (state, undoManager) = AppState.forTestsWithUndo()
 
         let camera = OrbitCamera(target: [0.5, -0.2, 0.3], distance: 4.5, yaw: 35, pitch: 20)
         var placement = Placement(position: [1.0, -0.5, 0.25], rotation: .zero, size: 1.4)

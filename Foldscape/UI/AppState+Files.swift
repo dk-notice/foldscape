@@ -126,16 +126,12 @@ extension AppState {
 
     /// Writes to the current file, or asks where. False if nothing was saved (cancelled or failed).
     @discardableResult func save() -> Bool {
-        commitMovingCamera()
-        commitMovingLight()
-        commitMovingPlacement()
+        commitMoves()
         return if let fileURL { write(to: fileURL) } else { saveAs() }
     }
 
     @discardableResult func saveAs() -> Bool {
-        commitMovingCamera()
-        commitMovingLight()
-        commitMovingPlacement()
+        commitMoves()
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.foldscapeScene]
         panel.nameFieldStringValue = displayName + ".foldscape"
@@ -155,9 +151,7 @@ extension AppState {
 
     /// Writes the current document to `url` without showing a modal alert on failure.
     func writeFile(to url: URL) throws {
-        commitMovingCamera()
-        commitMovingLight()
-        commitMovingPlacement()
+        commitMoves()
         try SceneFile.data(for: fileContents).write(to: url, options: .atomic)
         fileURL = url
         markSaved()
@@ -209,9 +203,7 @@ extension AppState {
 
     /// The standard question, Save / Cancel / Don't Save; nil when there's nothing unsaved.
     func askAboutUnsavedChanges() -> UnsavedChoice? {
-        commitMovingCamera()
-        commitMovingLight()
-        commitMovingPlacement()
+        commitMoves()
         guard hasUnsavedChanges else { return nil }
         let alert = NSAlert()
         alert.messageText = "Do you want to save the changes to “\(displayName)”?"

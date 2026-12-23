@@ -134,7 +134,8 @@ refuses the file; in a timeline key or the mixer, that key or the mixer is left 
 | `FinalRender`, `FinalImage` | Final renders, tile by tile, and their file formats. |
 | `ThumbnailRenderer` | Background 224 × 168 (progressive 4 → 16-sample, Retina `detailHeight`, draft-first) thumbnails for the Studio Drawer (Presets, Forms, 3×3 Vary grid) and bottom Pins strip; yields while the viewport orbits or plays. |
 | `Renderer+SurfaceProbe` | The 5 × 5 cursor ray-grid surface probe (exact center first, lacy-gap neighborhood fallback for focus, ⌘-double-click, and zoom) plus the aspect-matched forward-clearance zoom probe (`probeZoom`, 7 rows tall). |
-| `Renderer+CameraProbes` | Small pictures of the shape alone: how big it looks from a direction and how far it reaches (Frame Shape, Get Out), its lowest point (the ground), and whether the camera starts inside the fractal (camera-safe shape mutations and variations). |
+| `Renderer+CameraProbes` | Small pictures of the shape alone: how big it looks from a direction and how far it reaches (Frame Shape, Get Out), its lowest point (the ground), and whether the camera starts inside the fractal. |
+| `Renderer+SafeMutation` | The search for a usable Studio mutation: each candidate is probed (camera not inside, shape still in view, picture not black) and re-rolled, made gentler or reframed if it fails. |
 | `XUniforms+X` | Turn model parts into the structs the GPU reads. |
 | `MTLDevice+Texture2D`, `RenderProgress`, `OrbitBenchmark` | Textures; the progress it reports; a frame-rate benchmark ([howto.md](howto.md)). |
 

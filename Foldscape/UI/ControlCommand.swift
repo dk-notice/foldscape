@@ -14,23 +14,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case main, sheet
     }
 
-    enum Tab: String, CaseIterable, Equatable, Sendable {
-        case shape, surface, light, camera
-    }
-
-    enum BrowserTab: String, CaseIterable, Equatable, Sendable {
-        case presets, forms, vary
-
-        static func parse(_ token: String) -> BrowserTab? {
-            if token == "symmetries" { return .forms }
-            return BrowserTab(rawValue: token)
-        }
-    }
-
-    enum MoveMode: String, CaseIterable, Equatable, Sendable {
-        case camera, light, fractal
-    }
-
     // Inspection & capture
     case help
     case state
@@ -62,9 +45,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     // UI, mixer, timeline & viewing controls
     case mode(WorkspaceMode)
     case appearance(WindowAppearance)
-    case tab(Tab)
+    case tab(InspectorTab)
     case inspector(Bool)
-    case browser(Bool, tab: BrowserTab?)
+    case browser(Bool, tab: StudioBrowserTab?)
     case pins(Bool)
     case mixer(Bool, amount: Double?)
     case timeline(Bool)
@@ -83,7 +66,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case curves(Bool, parameterID: String?)
     case smoothTangents
     case initKeys
-    case move(MoveMode)
+    case move(MoveTarget)
     case quality(Bool)
     case shortcuts(Bool)
     case cleanCanvas(Bool)
@@ -183,6 +166,25 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     a <control> is a name from 'controls': "Scale", or "Fog/Reset" where several share one
     """
 
+    /// The verbs that take no argument.
+    private static let plainVerbs: [String: ControlCommand] = [
+        "help": .help, "state": .state, "quit": .quit,
+        "presets": .presets, "reset-camera": .resetCamera, "frame": .frame,
+        "get-out": .getOut, "probe-center": .probeCenter, "pin": .pin,
+        "undo": .undo, "redo": .redo, "controls": .controls,
+        "shuffle-b": .shuffleB, "close-loop": .closeLoop, "stretch-keys": .stretchKeys,
+        "smooth-tangents": .smoothTangents, "init-keys": .initKeys,
+    ]
+
+    /// The verbs that take exactly `on` or `off`.
+    private static let onOffVerbs: [String: @Sendable (Bool) -> ControlCommand] = [
+        "inspector": ControlCommand.inspector, "pins": ControlCommand.pins, "timeline": ControlCommand.timeline,
+        "auto-key": ControlCommand.autoKey, "custom-camera": ControlCommand.customCamera, "empty-lanes": ControlCommand.emptyLanes,
+        "lanes": ControlCommand.lanes, "quality": ControlCommand.quality, "shortcuts": ControlCommand.shortcuts,
+        "clean-canvas": ControlCommand.cleanCanvas, "history": ControlCommand.history, "denoise": ControlCommand.denoise,
+        "hdr": ControlCommand.hdr,
+    ]
+
     /// Parses one control-channel line into a `ControlCommand` or a readable `ControlError`.
     static func parse(_ line: String) -> Result<ControlCommand, ControlError> {
         let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -195,15 +197,18 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         let (verb, remainder) = splitLeadingWord(trimmed)
         let words = remainder.split(whereSeparator: \.isWhitespace).map(String.init)
 
+        if let command = plainVerbs[verb] {
+            guard words.isEmpty else { return .failure(ControlError("usage: \(verb)")) }
+            return .success(command)
+        }
+        if let command = onOffVerbs[verb] {
+            guard words.count == 1, let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: \(verb) on|off"))
+            }
+            return .success(command(on))
+        }
+
         switch verb {
-        case "help":
-            guard words.isEmpty else { return .failure(ControlError("usage: help")) }
-            return .success(.help)
-
-        case "state":
-            guard words.isEmpty else { return .failure(ControlError("usage: state")) }
-            return .success(.state)
-
         case "window-id":
             if words.isEmpty { return .success(.windowID(.main)) }
             guard words.count == 1, let target = WindowTarget(rawValue: words[0]) else {
@@ -240,14 +245,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: capture <path>"))
             }
             return .success(.capture(path: path))
-
-        case "quit":
-            guard words.isEmpty else { return .failure(ControlError("usage: quit")) }
-            return .success(.quit)
-
-        case "presets":
-            guard words.isEmpty else { return .failure(ControlError("usage: presets")) }
-            return .success(.presets)
 
         case "preset":
             guard let name = parseTrailingArgument(remainder) else {
@@ -294,22 +291,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             }
             return .success(.setCamera(yaw: yaw, pitch: pitch, distance: dist, target: target))
 
-        case "reset-camera":
-            guard words.isEmpty else { return .failure(ControlError("usage: reset-camera")) }
-            return .success(.resetCamera)
-
-        case "frame":
-            guard words.isEmpty else { return .failure(ControlError("usage: frame")) }
-            return .success(.frame)
-
-        case "get-out":
-            guard words.isEmpty else { return .failure(ControlError("usage: get-out")) }
-            return .success(.getOut)
-
-        case "probe-center":
-            guard words.isEmpty else { return .failure(ControlError("usage: probe-center")) }
-            return .success(.probeCenter)
-
         case "patch":
             // The JSON is taken whole, quotes and spaces included: it is not a path or a name.
             guard !remainder.isEmpty else {
@@ -353,18 +334,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: variations open|close [shape|surface|light]"))
             }
 
-        case "pin":
-            guard words.isEmpty else { return .failure(ControlError("usage: pin")) }
-            return .success(.pin)
-
-        case "undo":
-            guard words.isEmpty else { return .failure(ControlError("usage: undo")) }
-            return .success(.undo)
-
-        case "redo":
-            guard words.isEmpty else { return .failure(ControlError("usage: redo")) }
-            return .success(.redo)
-
         case "mode":
             guard words.count == 1, let mode = WorkspaceMode(rawValue: words[0]) else {
                 return .failure(ControlError("usage: mode explore|edit|animate"))
@@ -376,10 +345,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: appearance darkroom|system"))
             }
             return .success(.appearance(appearance))
-
-        case "controls":
-            guard words.isEmpty else { return .failure(ControlError("usage: controls")) }
-            return .success(.controls)
 
         case "press":
             guard let name = parseTrailingArgument(remainder) else {
@@ -409,35 +374,24 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return .success(.choose(name: name, item: item))
 
         case "tab":
-            guard words.count == 1, let tab = Tab(rawValue: words[0]) else {
+            guard words.count == 1, let tab = InspectorTab(rawValue: words[0]) else {
                 return .failure(ControlError("usage: tab shape|surface|light|camera"))
             }
             return .success(.tab(tab))
-
-        case "inspector":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: inspector on|off"))
-            }
-            return .success(.inspector(on))
 
         case "browser":
             guard (1...2).contains(words.count), let on = parseOnOff(words[0]) else {
                 return .failure(ControlError("usage: browser on|off [presets|forms|vary]"))
             }
-            var tab: BrowserTab?
+            var tab: StudioBrowserTab?
             if words.count == 2 {
-                guard let parsed = BrowserTab.parse(words[1]) else {
+                // "symmetries" is the Forms shelf's older name.
+                guard let parsed = words[1] == "symmetries" ? .forms : StudioBrowserTab(rawValue: words[1]) else {
                     return .failure(ControlError("browser tab must be presets, forms, or vary"))
                 }
                 tab = parsed
             }
             return .success(.browser(on, tab: tab))
-
-        case "pins":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: pins on|off"))
-            }
-            return .success(.pins(on))
 
         case "mixer":
             guard (1...2).contains(words.count), let on = parseOnOff(words[0]) else {
@@ -452,21 +406,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             }
             return .success(.mixer(on, amount: amount))
 
-        case "timeline":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: timeline on|off"))
-            }
-            return .success(.timeline(on))
-
         case "mixer-b":
             guard let name = parseTrailingArgument(remainder) else {
                 return .failure(ControlError("usage: mixer-b <preset>"))
             }
             return .success(.mixerB(presetName: name))
-
-        case "shuffle-b":
-            guard words.isEmpty else { return .failure(ControlError("usage: shuffle-b")) }
-            return .success(.shuffleB)
 
         case "key":
             guard words.count == 1 else {
@@ -484,43 +428,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             }
             return .success(.quickLoop(loop))
 
-        case "close-loop":
-            guard words.isEmpty else { return .failure(ControlError("usage: close-loop")) }
-            return .success(.closeLoop)
-
-        case "stretch-keys":
-            guard words.isEmpty else { return .failure(ControlError("usage: stretch-keys")) }
-            return .success(.stretchKeys)
-
         case "time":
             guard words.count == 1, let seconds = parseFiniteDouble(words[0]), seconds >= 0 else {
                 return .failure(ControlError("usage: time <seconds>"))
             }
             return .success(.time(seconds))
-
-        case "auto-key":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: auto-key on|off"))
-            }
-            return .success(.autoKey(on))
-
-        case "custom-camera":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: custom-camera on|off"))
-            }
-            return .success(.customCamera(on))
-
-        case "empty-lanes":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: empty-lanes on|off"))
-            }
-            return .success(.emptyLanes(on))
-
-        case "lanes":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: lanes on|off"))
-            }
-            return .success(.lanes(on))
 
         case "curves":
             guard (1...2).contains(words.count), let on = parseOnOff(words[0]) else {
@@ -529,43 +441,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             let parameterID = words.count == 2 ? words[1] : nil
             return .success(.curves(on, parameterID: parameterID))
 
-        case "smooth-tangents":
-            guard words.isEmpty else { return .failure(ControlError("usage: smooth-tangents")) }
-            return .success(.smoothTangents)
-
-        case "init-keys":
-            guard words.isEmpty else { return .failure(ControlError("usage: init-keys")) }
-            return .success(.initKeys)
-
         case "move":
-            guard words.count == 1, let mode = MoveMode(rawValue: words[0]) else {
+            guard words.count == 1, let mode = MoveTarget(rawValue: words[0]) else {
                 return .failure(ControlError("usage: move camera|light|fractal"))
             }
             return .success(.move(mode))
-
-        case "quality":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: quality on|off"))
-            }
-            return .success(.quality(on))
-
-        case "shortcuts":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: shortcuts on|off"))
-            }
-            return .success(.shortcuts(on))
-
-        case "clean-canvas":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: clean-canvas on|off"))
-            }
-            return .success(.cleanCanvas(on))
-
-        case "history":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: history on|off"))
-            }
-            return .success(.history(on))
 
         case "history-jump":
             guard words.count == 1, let index = Int(words[0]), index >= 0 else {
@@ -596,18 +476,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: samples 16|32|64|128|256|512|1024"))
             }
             return .success(.samples(count))
-
-        case "denoise":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: denoise on|off"))
-            }
-            return .success(.denoise(on))
-
-        case "hdr":
-            guard words.count == 1, let on = parseOnOff(words[0]) else {
-                return .failure(ControlError("usage: hdr on|off"))
-            }
-            return .success(.hdr(on))
 
         default:
             return .failure(ControlError("unknown command '\(verb)' (try 'help')"))

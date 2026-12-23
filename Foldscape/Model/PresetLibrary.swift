@@ -27,16 +27,6 @@ nonisolated struct PresetLibrary {
     /// Moves a deleted preset file to Trash; injectable so tests never touch the user's real `~/.Trash`.
     var trashItem: @Sendable (URL) throws -> URL? = PresetLibrary.moveToSystemTrash
 
-    init(
-        builtInFolder: URL,
-        userFolder: URL,
-        trashItem: @escaping @Sendable (URL) throws -> URL? = PresetLibrary.moveToSystemTrash
-    ) {
-        self.builtInFolder = builtInFolder
-        self.userFolder = userFolder
-        self.trashItem = trashItem
-    }
-
     static func moveToSystemTrash(_ url: URL) throws -> URL? {
         var resultingURL: NSURL?
         try FileManager.default.trashItem(at: url, resultingItemURL: &resultingURL)
@@ -142,9 +132,7 @@ nonisolated struct PresetLibrary {
                 throw LibraryError.alreadyExists(newSafe)
             }
         } else if !isCaseOnlyRename {
-            let existingFiles = (try? fm.contentsOfDirectory(atPath: userFolder.path)) ?? []
-            let targetFile = newSafe + ".json"
-            if existingFiles.contains(where: { $0.caseInsensitiveCompare(targetFile) == .orderedSame }) {
+            if Self.existingCaseInsensitiveMatch(for: newSafe + ".json", in: userFolder) != nil {
                 throw LibraryError.alreadyExists(newSafe)
             }
         }

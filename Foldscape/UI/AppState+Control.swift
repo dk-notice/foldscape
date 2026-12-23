@@ -148,20 +148,10 @@ extension AppState {
             return "ok \(formatCamera(shownScene.camera))"
 
         case .frame:
-            switch await frameShapeFromControl() {
-            case .success(let camera):
-                return "ok \(formatCamera(camera))"
-            case .failure(let error):
-                throw error
-            }
+            return "ok \(formatCamera(try await frameShapeFromControl()))"
 
         case .getOut:
-            switch await getOutFromControl() {
-            case .success(let camera):
-                return "ok \(formatCamera(camera))"
-            case .failure(let error):
-                throw error
-            }
+            return "ok \(formatCamera(try await getOutFromControl()))"
 
         case .probeCenter:
             guard let measureCenter else {
@@ -259,22 +249,22 @@ extension AppState {
             return try await chooseControl(named: name, item: item)
 
         case .tab(let tab):
-            inspectorTab = tab.inspectorTab
+            inspectorTab = tab
             showsInspector = true
             return "ok tab \(tab.rawValue)"
 
         case .inspector(let on):
             showsInspector = on
-            return "ok inspector \(on ? "on" : "off")"
+            return "ok inspector \(onOff(on))"
 
         case .browser(let on, let tab):
-            if let tab { studioBrowserTab = tab.studioBrowserTab }
+            if let tab { studioBrowserTab = tab }
             showsStudioBrowser = on
-            return "ok browser \(on ? "on" : "off") \(studioBrowserTab.rawValue)"
+            return "ok browser \(onOff(on)) \(studioBrowserTab.rawValue)"
 
         case .pins(let on):
             showsPinsStrip = on
-            return "ok pins \(on ? "on" : "off")"
+            return "ok pins \(onOff(on))"
 
         case .mixer(let on, let amount):
             showsMixer = on
@@ -283,11 +273,11 @@ extension AppState {
                 next.amount = amount.clamped(to: Mixer.amountRange)
                 setMixer(next, actionName: "Change Mix")
             }
-            return "ok mixer \(on ? "on" : "off") mix=\(format(mixer.amount, digits: 2))"
+            return "ok mixer \(onOff(on)) mix=\(format(mixer.amount, digits: 2))"
 
         case .timeline(let on):
             showsTimeline = on
-            return "ok timeline \(on ? "on" : "off")"
+            return "ok timeline \(onOff(on))"
 
         case .mixerB(let presetName):
             let preset = try findPreset(named: presetName)
@@ -342,19 +332,19 @@ extension AppState {
 
         case .autoKey(let on):
             autoKey = on
-            return "ok auto-key \(on ? "on" : "off")"
+            return "ok auto-key \(onOff(on))"
 
         case .customCamera(let on):
             setCustomCamera(on)
-            return "ok custom-camera \(on ? "on" : "off")"
+            return "ok custom-camera \(onOff(on))"
 
         case .emptyLanes(let on):
             showsEmptyLanes = on
-            return "ok empty-lanes \(on ? "on" : "off")"
+            return "ok empty-lanes \(onOff(on))"
 
         case .lanes(let on):
             showsLanes = on
-            return "ok lanes \(on ? "on" : "off")"
+            return "ok lanes \(onOff(on))"
 
         case .curves(let on, let parameterID):
             if let parameterID {
@@ -364,7 +354,7 @@ extension AppState {
                 selectedCurveParameterID = parameterID
             }
             showsCurveEditor = on
-            return "ok curves \(on ? "on" : "off") param=\(activeCurveParameter.id)"
+            return "ok curves \(onOff(on)) param=\(activeCurveParameter.id)"
 
         case .smoothTangents:
             guard canSmoothTangents else {
@@ -381,24 +371,24 @@ extension AppState {
             return "ok init-keys \(activeCurveParameter.track.rawValue) (keys=\(timeline.track(activeCurveParameter.track).keys.count))"
 
         case .move(let mode):
-            moveTarget = mode.moveTarget
+            moveTarget = mode
             return "ok move \(mode.rawValue)"
 
         case .quality(let on):
             showsViewportQuality = on
-            return "ok quality \(on ? "on" : "off")"
+            return "ok quality \(onOff(on))"
 
         case .shortcuts(let on):
             showsShortcuts = on
-            return "ok shortcuts \(on ? "on" : "off")"
+            return "ok shortcuts \(onOff(on))"
 
         case .cleanCanvas(let on):
             setCleanCanvas(on)
-            return "ok clean-canvas \(isCleanCanvas ? "on" : "off")"
+            return "ok clean-canvas \(onOff(isCleanCanvas))"
 
         case .history(let on):
             showsUndoHistory = on
-            return "ok history \(on ? "on" : "off")"
+            return "ok history \(onOff(on))"
 
         case .historyJump(let index):
             guard undoHistory.entries.indices.contains(index) else {
@@ -425,26 +415,21 @@ extension AppState {
 
         case .denoise(let on):
             denoise = on
-            return "ok denoise \(on ? "on" : "off")"
+            return "ok denoise \(onOff(on))"
 
         case .hdr(let on):
             hdr = on
-            return "ok hdr \(on ? "on" : "off")"
+            return "ok hdr \(onOff(on))"
         }
     }
 
     // MARK: Helpers
 
     private func findPreset(named name: String) throws -> Preset {
-        let needle = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let all = builtInPresets + userPresets
-        if let match = all.first(where: { $0.name.lowercased() == needle }) {
-            return match
-        }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let match = preset(named: trimmed) { return match }
         reloadPresets()
-        if let match = (builtInPresets + userPresets).first(where: { $0.name.lowercased() == needle }) {
-            return match
-        }
+        if let match = preset(named: trimmed) { return match }
         throw ControlError("unknown preset '\(name)' (run 'presets' to list)")
     }
 
@@ -461,31 +446,31 @@ extension AppState {
             "unsaved=\(hasUnsavedChanges)",
             "mode=\(workspaceMode.rawValue)",
             "appearance=\(windowAppearance.rawValue)",
-            "inspector=\(showsInspector ? "on" : "off")",
+            "inspector=\(onOff(showsInspector))",
             "tab=\(inspectorTab.rawValue)",
-            "browser=\(showsStudioBrowser ? "on" : "off")",
+            "browser=\(onOff(showsStudioBrowser))",
             "browser-tab=\(studioBrowserTab.rawValue)",
-            "mixer=\(showsMixer ? "on" : "off")",
+            "mixer=\(onOff(showsMixer))",
             "mix=\(format(mixer.amount, digits: 2))",
             "mixer-b=\(quoteIfNeeded(mixer.b?.name ?? "none"))",
-            "timeline=\(showsTimeline ? "on" : "off")",
-            "lanes=\(showsLanes ? "on" : "off")",
-            "empty-lanes=\(showsEmptyLanes ? "on" : "off")",
-            "curves=\(showsCurveEditor ? "on" : "off")",
+            "timeline=\(onOff(showsTimeline))",
+            "lanes=\(onOff(showsLanes))",
+            "empty-lanes=\(onOff(showsEmptyLanes))",
+            "curves=\(onOff(showsCurveEditor))",
             "curve-param=\(activeCurveParameter.id)",
-            "auto-key=\(autoKey ? "on" : "off")",
-            "custom-camera=\(usesCustomCamera ? "on" : "off")",
+            "auto-key=\(onOff(autoKey))",
+            "custom-camera=\(onOff(usesCustomCamera))",
             "time=\(format(currentTime, digits: 2))",
             "keys=\(keyCount)",
-            "variations=\(showsVariations ? "on" : "off")",
+            "variations=\(onOff(showsVariations))",
             "variations-scope=\(variationsScope.rawValue)",
             "pins=\(snapshots.count)",
-            "pins-strip=\(showsPinsStrip ? "on" : "off")",
+            "pins-strip=\(onOff(showsPinsStrip))",
             "move=\(moveTarget.rawValue)",
-            "quality=\(showsViewportQuality ? "on" : "off")",
-            "shortcuts=\(showsShortcuts ? "on" : "off")",
-            "clean-canvas=\(isCleanCanvas ? "on" : "off")",
-            "history=\(showsUndoHistory ? "on" : "off")",
+            "quality=\(onOff(showsViewportQuality))",
+            "shortcuts=\(onOff(showsShortcuts))",
+            "clean-canvas=\(onOff(isCleanCanvas))",
+            "history=\(onOff(showsUndoHistory))",
             "history-index=\(undoHistory.currentIndex)/\(undoHistory.entries.count - 1)",
             "preview-res=\(previewResolution.rawValue)",
             "fps-floor=\(previewFrameRateFloor.rawValue)",
@@ -495,8 +480,8 @@ extension AppState {
             "preview=\(renderProgress.isPreview)",
             "gpu-ms=\(gpuMs)",
             "size=\(size.x)x\(size.y)",
-            "denoise=\(denoise ? "on" : "off")",
-            "hdr=\(hdr ? "on" : "off")",
+            "denoise=\(onOff(denoise))",
+            "hdr=\(onOff(hdr))",
             formatCamera(cam),
         ]
         return parts.joined(separator: " ")
@@ -509,42 +494,13 @@ extension AppState {
             + "fov=\(format(camera.fieldOfView, digits: 1))"
     }
 
+    private func onOff(_ on: Bool) -> String { on ? "on" : "off" }
+
     private func format(_ value: Double, digits: Int) -> String {
         String(format: "%.\(digits)f", value)
     }
 
     private func quoteIfNeeded(_ value: String) -> String {
         value.contains(where: \.isWhitespace) ? "\"\(value)\"" : value
-    }
-}
-
-private extension ControlCommand.Tab {
-    var inspectorTab: InspectorTab {
-        switch self {
-        case .shape: .shape
-        case .surface: .surface
-        case .light: .light
-        case .camera: .camera
-        }
-    }
-}
-
-private extension ControlCommand.BrowserTab {
-    var studioBrowserTab: StudioBrowserTab {
-        switch self {
-        case .presets: .presets
-        case .forms: .forms
-        case .vary: .vary
-        }
-    }
-}
-
-private extension ControlCommand.MoveMode {
-    var moveTarget: MoveTarget {
-        switch self {
-        case .camera: .camera
-        case .light: .light
-        case .fractal: .fractal
-        }
     }
 }

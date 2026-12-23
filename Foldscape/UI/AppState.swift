@@ -45,9 +45,7 @@ final class AppState {
         set {
             // A camera, light or placement still moving goes into the scene at the old cursor,
             // where it was moved, not into the key at the new one.
-            commitMovingCamera()
-            commitMovingLight()
-            commitMovingPlacement()
+            commitMoves()
             let time = newValue.clamped(to: 0...timeline.length)
             // A lane's or track's key stays selected only while the cursor stays on it.
             if !Timeline.isSameMoment(time, cursorTime) { leaveMoment() }
@@ -122,7 +120,7 @@ final class AppState {
     /// True while one of them is measuring, so a second press waits its turn instead of racing it.
     @ObservationIgnored var isMeasuringCamera = false
     /// Measures the shape's lowest point for Show Ground and Touch Shape (`AppState+Ground`), set
-    /// by `MetalViewport` like the two above: scene → world height, or nil when no shape is seen.
+    /// by `MetalViewport` like the measurements above: scene → world height, or nil when no shape is seen.
     @ObservationIgnored var measureLowestPoint: ((SceneModel) async -> Double?)?
     @ObservationIgnored var isMeasuringGround = false
     @ObservationIgnored var groundProbeTask: Task<Void, Never>?
@@ -227,10 +225,8 @@ final class AppState {
     /// (without a camera still being moved).
     private var editedScene: SceneModel {
         var scene = document.scene(at: currentTime)
-        if !unkeyedPreview.isEmpty {
-            for (track, preview) in unkeyedPreview {
-                track.copy(from: preview, into: &scene)
-            }
+        for (track, preview) in unkeyedPreview {
+            track.copy(from: preview, into: &scene)
         }
         return scene
     }
@@ -531,14 +527,14 @@ final class AppState {
     var showsEmptyLanes: Bool {
         didSet {
             userDefaults.set(showsEmptyLanes, forKey: "showsEmptyTimelineLanes")
-            if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+            deselectHiddenRow()
         }
     }
     /// The lanes opened into one row per track (step 40a), remembered like `showsLanes`.
     var openLanes: Set<Lane> {
         didSet {
             userDefaults.set(openLanes.map(\.rawValue).sorted(), forKey: "openTimelineLanes")
-            if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+            deselectHiddenRow()
         }
     }
     /// Whether the Timeline strip shows the Spline Curve Editor instead of key lanes (step 57b).
@@ -546,9 +542,14 @@ final class AppState {
     var showsCurveEditor: Bool {
         didSet {
             userDefaults.set(showsCurveEditor, forKey: "showsTimelineCurveEditor")
-            if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+            deselectHiddenRow()
         }
     }
+    /// A hidden row's key is never the selected one.
+    private func deselectHiddenRow() {
+        if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+    }
+
     /// The parameter id currently plotted in the Spline Curve Editor (nil auto-picks the first
     /// animated numeric parameter). Viewing choice only; not saved.
     var selectedCurveParameterID: String?
@@ -689,24 +690,20 @@ final class AppState {
         workspaceMode = mode
         windowAppearance = WindowAppearance(remembered: userDefaults.string(forKey: "windowAppearance"))
         inspectorTab = InspectorTab(remembered: userDefaults.string(forKey: "inspectorTab"))
-        showsStudioBrowser = hasSavedWorkspace
-            ? (userDefaults.object(forKey: "showsStudioBrowser") as? Bool ?? mode.defaultShowsStudioBrowser)
-            : mode.defaultShowsStudioBrowser
+        // A panel is as it was left; in a mode never used before, as that mode starts.
+        let remembered = { (key: String, fallback: Bool) in
+            hasSavedWorkspace ? (userDefaults.object(forKey: key) as? Bool ?? fallback) : fallback
+        }
+        showsStudioBrowser = remembered("showsStudioBrowser", mode.defaultShowsStudioBrowser)
         let savedDrawerWidth = userDefaults.object(forKey: "studioDrawerWidth") as? Double
         storedStudioDrawerWidth = savedDrawerWidth.map { CGFloat($0).clamped(to: StudioBrowser.widthRange) }
             ?? StudioBrowser.defaultWidth
         let savedInspectorWidth = userDefaults.object(forKey: "inspectorWidth") as? Double
         storedInspectorWidth = savedInspectorWidth.map { CGFloat($0).clamped(to: Inspector.widthRange) }
             ?? Inspector.defaultWidth
-        showsInspector = hasSavedWorkspace
-            ? (userDefaults.object(forKey: "showsInspector") as? Bool ?? mode.defaultShowsInspector)
-            : mode.defaultShowsInspector
-        showsMixer = hasSavedWorkspace
-            ? (userDefaults.object(forKey: "showsMixer") as? Bool ?? mode.defaultShowsMixer)
-            : mode.defaultShowsMixer
-        showsTimeline = hasSavedWorkspace
-            ? (userDefaults.object(forKey: "showsTimeline") as? Bool ?? mode.defaultShowsTimeline)
-            : mode.defaultShowsTimeline
+        showsInspector = remembered("showsInspector", mode.defaultShowsInspector)
+        showsMixer = remembered("showsMixer", mode.defaultShowsMixer)
+        showsTimeline = remembered("showsTimeline", mode.defaultShowsTimeline)
         showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
         trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
         invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
@@ -777,8 +774,7 @@ final class AppState {
             self.denoise = denoise
         }
         if let presetName = overrides.preset, presetName.lowercased() != "default" {
-            let needle = presetName.lowercased()
-            if let match = (builtInPresets + userPresets).first(where: { $0.name.lowercased() == needle }) {
+            if let match = preset(named: presetName) {
                 load(match.scene, from: nil, actionName: "Load \(match.name)", countsAsSaved: true)
             } else {
                 FileHandle.standardError.write(Data("OrbitBenchmark: unknown preset '\(presetName)' (falling back to Default)\n".utf8))
@@ -816,9 +812,7 @@ final class AppState {
 
     private func clearCleanCanvasNotice() {
         guard viewportNotice == Self.cleanCanvasNotice else { return }
-        viewportNoticeTask?.cancel()
-        viewportNoticeTask = nil
-        viewportNotice = nil
+        clearViewportNotice()
     }
 
     private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
@@ -1001,32 +995,27 @@ final class AppState {
         }
     }
 
+    /// The built-in or user preset called `name`, whatever its capitals.
+    func preset(named name: String) -> Preset? {
+        let needle = name.lowercased()
+        return (builtInPresets + userPresets).first { $0.name.lowercased() == needle }
+    }
+
     /// Renames a saved user preset and refreshes `userPresets` (even on error, so externally
     /// deleted presets disappear instead of lingering as ghosts).
     @discardableResult
     func renameUserPreset(named currentName: String, to proposedName: String) throws -> String {
-        do {
-            let renamed = try presetLibrary.renameUserPreset(named: currentName, to: proposedName)
-            reloadUserPresets()
-            return renamed
-        } catch {
-            reloadUserPresets()
-            throw error
-        }
+        defer { reloadUserPresets() }
+        return try presetLibrary.renameUserPreset(named: currentName, to: proposedName)
     }
 
     /// Moves a saved user preset to the Trash and refreshes `userPresets`. If the file was already
     /// removed externally (e.g. in Finder), refreshes cleanly without reporting an error.
     func deleteUserPreset(named name: String) throws {
+        defer { reloadUserPresets() }
         do {
             try presetLibrary.deleteUserPreset(named: name)
-            reloadUserPresets()
-        } catch PresetLibrary.LibraryError.notFound {
-            reloadUserPresets()
-        } catch {
-            reloadUserPresets()
-            throw error
-        }
+        } catch PresetLibrary.LibraryError.notFound {}
     }
 
     /// Applies a named material finish or metal preset as one undo step, pausing playback first.

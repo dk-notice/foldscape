@@ -93,7 +93,7 @@ nonisolated struct Mixer: Codable, Equatable {
     func applied(to scene: SceneModel) -> SceneModel {
         guard let b, isMixing else { return scene }
         // Every track at one share (the usual case): one blend, as without weights.
-        if weights.areFull { return amount >= 1 ? b.written(into: scene) : b.blended(into: scene, amount) }
+        if weights.areFull { return b.blended(into: scene, amount) }
         // Otherwise each track is taken from a blend at its share; tracks at the same share
         // share one blend.
         var mixed = scene
@@ -101,7 +101,7 @@ nonisolated struct Mixer: Codable, Equatable {
         for track in Channel.tracks {
             let share = share(of: track)
             guard share > 0 else { continue }
-            let blend = blends[share] ?? (share >= 1 ? b.written(into: scene) : b.blended(into: scene, share))
+            let blend = blends[share] ?? b.blended(into: scene, share)
             blends[share] = blend
             track.copy(from: blend, into: &mixed)
         }

@@ -21,11 +21,8 @@ struct DenoiserTests {
                                              outputWidth: width, outputHeight: height))
         let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         let accumulation = renderer.makeAccumulation(width: width, height: height)
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
-        descriptor.usage = [.shaderWrite]
-        descriptor.storageMode = .shared
-        let output = try #require(renderer.device.makeTexture(descriptor: descriptor))
+        let output = try #require(renderer.device.makeTexture2D(Renderer.pixelFormat, width: width, height: height,
+            usage: .shaderWrite, storageMode: .shared))
         renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .shaded,
                               guides: denoiser.guides)
         denoiser.encode(colour: accumulation, sampleCount: 1, camera: scene.camera, jitter: SIMD2(0.5, 0.5),

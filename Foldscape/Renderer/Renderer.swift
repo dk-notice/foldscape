@@ -102,7 +102,7 @@ final class Renderer {
     private func pipeline(_ key: PipelineKey) -> MTLComputePipelineState {
         if let cached = pipelines[key] { return cached }
         compilesWhileEncoding += 1
-        let built = Self.makePipeline(key, library: library, device: device, cache: pipelineCache)
+        let built = Self.makePipeline(key, kernel: Self.sampleKernel, library: library, device: device, cache: pipelineCache)
         pipelines[key] = built
         return built
     }
@@ -118,17 +118,16 @@ final class Renderer {
     /// may have built the same one during the wait: the first one in stays.
     private func buildMissing(_ key: PipelineKey, beam: Bool) async {
         if pipelines[key] == nil {
-            let built = await Self.makePipelineInBackground(key, library: library, device: device, cache: pipelineCache)
+            let built = await Self.makePipelineInBackground(key, kernel: Self.sampleKernel, library: library,
+                                                            device: device, cache: pipelineCache)
             if pipelines[key] == nil { pipelines[key] = built }
         }
         if beam, beamPipelines[key] == nil {
-            let built = await Self.makeBeamPipelineInBackground(key, library: library, device: device, cache: pipelineCache)
+            let built = await Self.makePipelineInBackground(key, kernel: Self.beamKernel, library: library,
+                                                            device: device, cache: pipelineCache)
             if beamPipelines[key] == nil { beamPipelines[key] = built }
         }
     }
-
-    private var backgroundBuildTasks: [Int: Task<Void, Never>] = [:]
-    private var nextBackgroundBuildID = 0
 
     /// True when the exact compiled kernel for `fractal` is already in cache (for tests).
     func hasCachedPipeline(for fractal: Fractal) -> Bool {
@@ -140,17 +139,9 @@ final class Renderer {
         beamPipelines[PipelineKey(for: fractal)] != nil
     }
 
-    /// Waits for all in-flight background pipeline builds to finish (for tests).
-    func waitForBackgroundPipelines() async {
-        while !backgroundBuildTasks.isEmpty {
-            let tasks = Array(backgroundBuildTasks.values)
-            for task in tasks { await task.value }
-        }
-    }
-
     /// Builds the launch scene's key (if it has options) and the 6 plain plane-count kernels off
     /// the main thread, ordered nearest to `current.planeCount`. Already-compiled keys are skipped.
-    func buildAllPipelinesInBackground(startingWith current: PipelineKey) {
+    func warmPipelinesInBackground(startingWith current: PipelineKey) {
         var keys: [PipelineKey] = []
         if current.hasOptions { keys.append(current) }
         let planeCounts = Fractal.planeCountRange.sorted { abs($0 - current.planeCount) < abs($1 - current.planeCount) }
@@ -161,40 +152,33 @@ final class Renderer {
     /// Builds `keys` in order, each off the main thread; warms both `renderSample` and `beamPrepass`
     /// so the first shaded frame never stalls `@MainActor` compiling the beam prepass.
     private func buildInBackground(_ keys: [PipelineKey]) {
-        nextBackgroundBuildID += 1
-        let id = nextBackgroundBuildID
-        let task = Task(priority: .utility) { [weak self] in
-            defer { self?.backgroundBuildTasks.removeValue(forKey: id) }
+        Task(priority: .utility) { [weak self] in
             for key in keys {
                 guard let self else { return }
                 await buildMissing(key, beam: true)
             }
         }
-        backgroundBuildTasks[id] = task
     }
 
-    @concurrent
-    nonisolated private static func makeBeamPipelineInBackground(_ key: PipelineKey, library: MTLLibrary,
-                                                                 device: MTLDevice,
-                                                                 cache: PipelineCache?) async -> MTLComputePipelineState {
-        makeBeamPipeline(key, library: library, device: device, cache: cache)
-    }
+    /// The two kernels compiled per `PipelineKey`: the path tracer and the coarse beam prepass.
+    nonisolated private static let sampleKernel = "renderSample"
+    nonisolated private static let beamKernel = "beamPrepass"
 
     @concurrent
-    nonisolated private static func makePipelineInBackground(_ key: PipelineKey, library: MTLLibrary,
+    nonisolated private static func makePipelineInBackground(_ key: PipelineKey, kernel: String, library: MTLLibrary,
                                                              device: MTLDevice,
                                                              cache: PipelineCache?) async -> MTLComputePipelineState {
-        makePipeline(key, library: library, device: device, cache: cache)
+        makePipeline(key, kernel: kernel, library: library, device: device, cache: cache)
     }
 
-    nonisolated private static func makePipeline(_ key: PipelineKey, library: MTLLibrary,
+    nonisolated private static func makePipeline(_ key: PipelineKey, kernel: String, library: MTLLibrary,
                                                  device: MTLDevice,
                                                  cache: PipelineCache?) -> MTLComputePipelineState {
         do {
-            let function = try library.makeFunction(name: "renderSample", constantValues: key.constantValues)
+            let function = try library.makeFunction(name: kernel, constantValues: key.constantValues)
             return try compileComputePipeline(function: function, device: device, cache: cache)
         } catch {
-            fatalError("Could not build the render pipeline for \(key): \(error)")
+            fatalError("Could not build the \(kernel) pipeline for \(key): \(error)")
         }
     }
 
@@ -202,20 +186,9 @@ final class Renderer {
     private func beamPipeline(_ key: PipelineKey) -> MTLComputePipelineState {
         if let cached = beamPipelines[key] { return cached }
         compilesWhileEncoding += 1
-        let built = Self.makeBeamPipeline(key, library: library, device: device, cache: pipelineCache)
+        let built = Self.makePipeline(key, kernel: Self.beamKernel, library: library, device: device, cache: pipelineCache)
         beamPipelines[key] = built
         return built
-    }
-
-    nonisolated private static func makeBeamPipeline(_ key: PipelineKey, library: MTLLibrary,
-                                                     device: MTLDevice,
-                                                     cache: PipelineCache?) -> MTLComputePipelineState {
-        do {
-            let function = try library.makeFunction(name: "beamPrepass", constantValues: key.constantValues)
-            return try compileComputePipeline(function: function, device: device, cache: cache)
-        } catch {
-            fatalError("Could not build the beam prepass pipeline for \(key): \(error)")
-        }
     }
 
     nonisolated private static func compileComputePipeline(function: MTLFunction, device: MTLDevice,
@@ -239,8 +212,8 @@ final class Renderer {
 
     /// Allocates a coarse beam-depth texture sized for a `width × height` render.
     func makeBeamDepth(width: Int, height: Int) -> MTLTexture? {
-        let bw = max((width + Self.beamBlockSize - 1) / Self.beamBlockSize, 1)
-        let bh = max((height + Self.beamBlockSize - 1) / Self.beamBlockSize, 1)
+        let bw = Self.blockCount(width, blockSize: Self.beamBlockSize)
+        let bh = Self.blockCount(height, blockSize: Self.beamBlockSize)
         return device.makeTexture2D(.r32Float, width: bw, height: bh,
                                     usage: [.shaderRead, .shaderWrite], storageMode: .private)
     }
@@ -280,31 +253,16 @@ final class Renderer {
     /// beam-depth texture when the beam prepass is not active.
     private lazy var placeholderGuide = makePlaceholder(usage: .shaderWrite)
     private lazy var placeholderDenoised = makePlaceholder(usage: .shaderRead)
-    private lazy var placeholderBeamDepth: MTLTexture = {
-        guard let texture = device.makeTexture2D(.r32Float, width: 1, height: 1, usage: .shaderRead) else {
-            fatalError("Could not create a placeholder beam texture")
-        }
-        return texture
-    }()
-    private lazy var placeholderAdaptiveVariance: MTLTexture = {
-        guard let texture = device.makeTexture2D(.r32Float, width: 1, height: 1, usage: [.shaderRead, .shaderWrite]) else {
-            fatalError("Could not create a placeholder adaptive variance texture")
-        }
-        return texture
-    }()
-    private lazy var placeholderAdaptiveBlockCounts: MTLTexture = {
-        guard let texture = device.makeTexture2D(.r16Uint, width: 1, height: 1, usage: .shaderRead) else {
-            fatalError("Could not create a placeholder adaptive block texture")
-        }
-        return texture
-    }()
+    private lazy var placeholderBeamDepth = makePlaceholder(.r32Float, usage: .shaderRead)
+    private lazy var placeholderAdaptiveVariance = makePlaceholder(.r32Float, usage: [.shaderRead, .shaderWrite])
+    private lazy var placeholderAdaptiveBlockCounts = makePlaceholder(.r16Uint, usage: .shaderRead)
 
     /// Allocates the per-pixel Welford M2 texture (`r32Float`, 4 bytes/pixel) and per-8×8-block
     /// converged-sample texture (`r16Uint`) for an adaptive `FinalRender`.
     func makeAdaptiveTexturesIfPossible(width: Int, height: Int) -> (variance: MTLTexture, blockCounts: MTLTexture)? {
         let w = max(width, 1), h = max(height, 1)
-        let bw = max((w + Self.adaptiveBlockSize - 1) / Self.adaptiveBlockSize, 1)
-        let bh = max((h + Self.adaptiveBlockSize - 1) / Self.adaptiveBlockSize, 1)
+        let bw = Self.blockCount(w, blockSize: Self.adaptiveBlockSize)
+        let bh = Self.blockCount(h, blockSize: Self.adaptiveBlockSize)
         guard let variance = device.makeTexture2D(.r32Float, width: w, height: h,
                                                   usage: [.shaderRead, .shaderWrite], storageMode: .private),
               let blockCounts = device.makeTexture2D(.r16Uint, width: bw, height: bh,
@@ -361,9 +319,14 @@ final class Renderer {
         encoder.endEncoding()
     }
 
-    private func makePlaceholder(usage: MTLTextureUsage) -> MTLTexture {
-        guard let texture = device.makeTexture2D(.rgba16Float, width: 1, height: 1, usage: usage) else {
-            fatalError("Could not create a placeholder texture")
+    /// How many blocks of `blockSize` pixels cover `pixels`, rounding up; at least one.
+    nonisolated static func blockCount(_ pixels: Int, blockSize: Int) -> Int {
+        max((pixels + blockSize - 1) / blockSize, 1)
+    }
+
+    private func makePlaceholder(_ format: MTLPixelFormat = .rgba16Float, usage: MTLTextureUsage) -> MTLTexture {
+        guard let texture = device.makeTexture2D(format, width: 1, height: 1, usage: usage) else {
+            fatalError("Could not create a \(format) placeholder texture")
         }
         return texture
     }

@@ -18,11 +18,8 @@ struct PostTests {
 
     /// The shared accumulation through `post`, as 8-bit sRGB pixels.
     static func present(_ post: Post, debugView: DebugView = .shaded) throws -> PixelImage {
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
-        descriptor.usage = [.shaderWrite]
-        descriptor.storageMode = .shared
-        let output = try #require(renderer.device.makeTexture(descriptor: descriptor))
+        let output = try #require(renderer.device.makeTexture2D(Renderer.pixelFormat, width: width, height: height,
+            usage: .shaderWrite, storageMode: .shared))
         let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         renderer.encodePresent(from: accumulation, sampleCount: 16, into: output, on: commandBuffer,
                                debugView: debugView, post: post)
@@ -147,11 +144,8 @@ struct PostTests {
 
     /// The shared accumulation as the window gets it: 16-bit float, linear, values past 1 allowed.
     static func presentForWindow(_ post: Post, headroom: Float) throws -> [Float] {
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: Renderer.windowPixelFormat, width: width, height: height, mipmapped: false)
-        descriptor.usage = [.shaderWrite]
-        descriptor.storageMode = .shared
-        let output = try #require(renderer.device.makeTexture(descriptor: descriptor))
+        let output = try #require(renderer.device.makeTexture2D(Renderer.windowPixelFormat, width: width, height: height,
+            usage: .shaderWrite, storageMode: .shared))
         let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         renderer.encodePresent(from: accumulation, sampleCount: 16, into: output, on: commandBuffer,
                                debugView: .shaded, post: post, headroom: headroom)

@@ -1,7 +1,9 @@
 import AppKit
 
-/// Moving the timeline's cursor. The cursor is a viewing choice: none of this is
-/// saved or undone. The undoable key edits are in `AppState` beside the other edits.
+/// The timeline's cursor and its whole-timeline actions. Moving the cursor is a viewing choice,
+/// neither saved nor undone; Quick Loops, Close Loop, Duplicate, Stretch and the Curve Editor's
+/// edits are each one undo step. Adding, moving and deleting single keys is in `AppState`
+/// beside the other edits.
 extension AppState {
     /// The key before the cursor, or the start.
     func goToPreviousKey() { currentTime = timeline.previousKeyTime(before: currentTime) }
@@ -25,9 +27,7 @@ extension AppState {
     func applyQuickLoop(_ loop: Timeline.QuickLoop) {
         pause()
         let customView = usesCustomCamera ? shownScene.camera : nil
-        commitMovingCamera()
-        commitMovingLight()
-        commitMovingPlacement()
+        commitMoves()
         var base = scene
         if loop == .turntable360, let customView {
             base.camera = customView
@@ -46,12 +46,19 @@ extension AppState {
     /// Copies Key 1's settings of every keyed track to the end (`length`) as one undo step and
     /// enables Loop so the animation repeats seamlessly.
     func closeLoop() {
+        if editTimeline("Close Loop", { $0.timeline.closeLoop() }) { loops = true }
+    }
+
+    /// Changes the timeline as one undo step, if `change` says it changed anything. Not
+    /// `editUndoable`: that one would clear the unkeyed preview even when nothing changed.
+    @discardableResult
+    private func editTimeline(_ actionName: String, _ change: (inout SceneDocument) -> Bool) -> Bool {
         pause()
         var next = document
-        guard next.timeline.closeLoop() else { return }
+        guard change(&next) else { return false }
         clearUnkeyedPreview()
-        applyDocument(next, actionName: "Close Loop")
-        loops = true
+        applyDocument(next, actionName: actionName)
+        return true
     }
 
     var canDuplicateKey: Bool {
@@ -82,11 +89,7 @@ extension AppState {
 
     /// Proportionally rescales every key's timestamp so keys span `0...length` as one undo step.
     func stretchKeysToLength() {
-        pause()
-        var next = document
-        guard next.timeline.stretchToLength() else { return }
-        clearUnkeyedPreview()
-        applyDocument(next, actionName: "Stretch Keys to Length")
+        editTimeline("Stretch Keys to Length") { $0.timeline.stretchToLength() }
     }
 
     /// An inspector heading's ◀ or ▶: `track`'s key before or after the cursor,
@@ -160,22 +163,15 @@ extension AppState {
     /// as one undo step.
     func smoothTangents(for parameter: CurveParameter? = nil) {
         let param = parameter ?? activeCurveParameter
-        pause()
-        var next = document
-        guard next.timeline.smoothTangents(for: param) else { return }
-        clearUnkeyedPreview()
-        applyDocument(next, actionName: "Smooth Tangents")
+        editTimeline("Smooth Tangents") { $0.timeline.smoothTangents(for: param) }
     }
 
     /// Ensures `parameter`'s track has keys at `0 s` and `length` using current values at each end
     /// (preserving middle keys), as one undo step.
     func initCurveKeys(for parameter: CurveParameter? = nil) {
         let param = parameter ?? activeCurveParameter
-        pause()
-        var next = document
-        guard next.timeline.initKeys(for: param.track, over: liveScene) else { return }
-        clearUnkeyedPreview()
-        applyDocument(next, actionName: "Init Keys [0,1]")
+        // `liveScene` is read inside: `editTimeline` pauses first, which can commit a move into it.
+        editTimeline("Init Keys [0,1]") { $0.timeline.initKeys(for: param.track, over: self.liveScene) }
     }
 
     /// Moves a key horizontally (time) and/or vertically (`parameter` value) in the Curve Editor.

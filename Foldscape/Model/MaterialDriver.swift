@@ -20,6 +20,9 @@ nonisolated struct MaterialDriver: Codable, Equatable {
     var high: Double
 
     var isEnabled: Bool { source != nil }
+    /// On, and giving more than zero somewhere in its range (for Metal, Coat and Emission:
+    /// the driver has something to show).
+    var reachesAboveZero: Bool { isEnabled && (low > 0 || high > 0) }
 
     /// Default Roughness driver: matte in crevices/lows (1.0) → polished on convex edges/highs (0.15).
     static let defaultRoughness = MaterialDriver(low: 1.0, high: 0.15)

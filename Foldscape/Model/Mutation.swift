@@ -140,32 +140,22 @@ nonisolated enum Mutation {
 
         // Nudge centre while preserving solid wedge placement when the original sat in its wedge.
         let centreStep = 0.22 * k
-        var centre = f.centre + SIMD3(rng.signed() * centreStep, rng.signed() * centreStep, rng.signed() * centreStep)
+        var centre = f.centre + rng.signedVector() * centreStep
         if startedInsideWedge {
-            for _ in 0..<max(f.foldPasses, 2) {
-                var folded = false
-                for plane in f.planes {
-                    let dist = simd_dot(centre, plane.normal) - plane.offset
-                    if dist < 0 {
-                        centre -= 2 * dist * plane.normal
-                        folded = true
-                    }
-                }
-                if !folded { break }
-            }
+            centre = Fractal.foldPoint(centre, through: f.planes, passes: max(f.foldPasses, 2))
         }
         f.centre = centre.clampedComponents(to: Fractal.centreRange)
 
         // Subtle pre/post rotation twists create dramatic sculptural families without moving the camera.
         let rotStep = 16.0 * k
         f.preTransform.rotation = clampNudge(
-            f.preTransform.rotation + SIMD3(rng.signed() * rotStep, rng.signed() * rotStep, rng.signed() * rotStep),
+            f.preTransform.rotation + rng.signedVector() * rotStep,
             from: f.preTransform.rotation, band: -45...45
         )
         if strength != .gentle {
             let postStep = 12.0 * k
             f.postTransform.rotation = clampNudge(
-                f.postTransform.rotation + SIMD3(rng.signed() * postStep, rng.signed() * postStep, rng.signed() * postStep),
+                f.postTransform.rotation + rng.signedVector() * postStep,
                 from: f.postTransform.rotation, band: -45...45
             )
         }
@@ -207,7 +197,7 @@ nonisolated enum Mutation {
                                          from: f.cutout.radius, band: 0.25...2.2)
             let centerStep = 0.2 * k
             f.cutout.center = clampNudge(
-                f.cutout.center + SIMD3(rng.signed() * centerStep, rng.signed() * centerStep, rng.signed() * centerStep),
+                f.cutout.center + rng.signedVector() * centerStep,
                 from: f.cutout.center, band: -2.0...2.0
             )
         }
@@ -381,6 +371,12 @@ nonisolated enum Mutation {
         /// Uniform in [-1, 1).
         mutating func signed() -> Double {
             unit() * 2 - 1
+        }
+
+        /// Three draws, each uniform in [-1, 1), in x, y, z order.
+        mutating func signedVector() -> SIMD3<Double> {
+            let x = signed(), y = signed(), z = signed()
+            return SIMD3(x, y, z)
         }
 
         mutating func int(in range: Range<Int>) -> Int {

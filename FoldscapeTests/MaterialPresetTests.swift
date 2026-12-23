@@ -49,9 +49,7 @@ struct MaterialPresetTests {
     }
 
     @Test func applyingAPresetIsOneUndoStep() {
-        let state = AppState.forTests()
-        let undoManager = UndoManager.groupedByHand()
-        state.undoManager = undoManager
+        let (state, undoManager) = AppState.forTestsWithUndo()
         state.addKey()
         state.currentTime = 2
         state.addKey()

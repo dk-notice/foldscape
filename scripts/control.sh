@@ -15,6 +15,10 @@
 #   scripts/control.sh mutate shape|surface|light [gentle|medium|wild]
 #   scripts/control.sh probe-center                  distance to the surface at the picture's middle
 #   scripts/control.sh patch '{"material":{"roughness":0.2}}'   a partial scene edit, one undo step
+#   scripts/control.sh controls                      the inspector's controls now showing
+#   scripts/control.sh press Add Light               press a button by its name
+#   scripts/control.sh set Sky brightness = 1.4      a number, on|off, or three numbers for a color
+#   scripts/control.sh choose Kind = Local           pick a menu item
 #   scripts/control.sh quit
 #   scripts/control.sh --socket <path> <command>      talk to a window started with --control <path>
 #

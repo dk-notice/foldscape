@@ -352,7 +352,7 @@ unmeasured.
    Label each cell with its job ID so a favorite can be rendered full-size from the
    saved scene. Try `--auto-frame`, `--focus-center` and `--touch-ground` as opt-ins.
 
-Parked beside Step 65c ([plan.md](plan.md)), for when they are missed: pointer drags, clicks and
+Parked beside Step 65c-2 ([plan.md](plan.md)), for when they are missed: pointer drags, clicks and
 scrolls in the picture (orbit, a light drag, double-click focus), and a surface probe at any
 pixel, not only the middle (owner OK'd parking, 2026-12-22).
 

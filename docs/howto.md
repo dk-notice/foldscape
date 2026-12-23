@@ -184,6 +184,9 @@ access below in its proposal, so one OK covers the plan and the check.
 - Ask the owner for computer-use access (background control of Foldscape, bundle
   `io.github.dk-notice.Foldscape`) at the start of each session that needs screenshots.
 - Build ("Build and run"), then launch the built app with `open -g`. If no window appears, call `open_application` again.
+- The inspector's own controls need no computer use: launch with `--control` and use
+  `scripts/control.sh controls`, `press`, `set` and `choose` (pop-up menus included), then
+  `capture-window` to look (`docs/features/control-channel.md`).
 - Works in the background: drags, scrolling, menus (`app_menu`), focusing an inspector box with
   `app_focus` and typing into it, saving (type a plain name, expand the panel first).
 - Doesn't work in the background: pop-up menus (Tone map, Symmetry, Shape: need full-screen control

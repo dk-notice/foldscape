@@ -7,7 +7,7 @@ accepts plain-text commands from a terminal, script, or test harness via `script
 Commands drive `AppState` through the same actions as the menus, toolbar, and inspector: switch
 presets, open or save scene files, orbit or frame the camera, measure the distance to the surface at
 the middle of the picture, apply a partial scene edit written as JSON, trigger scoped mutations, open the
-Variations grid, pin snapshots, toggle panels and viewing modes, wait for full-resolution samples to
+Variations grid, pin snapshots, toggle panels and viewing modes, list the inspector's controls and work one by name (press a button, set a number, checkbox or color, choose a menu item), wait for full-resolution samples to
 converge, capture the viewport as a PNG, read the `NSWindow` number for full-window screenshots, and
 quit cleanly.
 
@@ -18,6 +18,11 @@ open -n build/Build/Products/Debug/Foldscape.app --args --control
 scripts/control.sh preset "Gossamer Cage"
 scripts/control.sh patch '{"material":{"roughness":0.2,"metal":1}}'
 scripts/control.sh probe-center
+scripts/control.sh tab light
+scripts/control.sh controls
+scripts/control.sh press Add Light
+scripts/control.sh choose Kind = Local
+scripts/control.sh set Lights/Radius = 0.5
 scripts/control.sh wait-samples 32
 scripts/control.sh capture shot.png
 scripts/control.sh capture-window full-window.png
@@ -85,6 +90,38 @@ and `2` on bad invocation):
 | | `samples 16\|32\|64\|128\|256\|512\|1024` | Sets the viewport sample target to one of the Viewport Quality picker's choices |
 | | `denoise on\|off` / `hdr on\|off` | Toggles MetalFX denoising or HDR highlights |
 
+### The inspector's controls
+
+`patch` changes a value without touching its control. These four commands work the controls
+themselves, so a script can show that a button, slider or menu does its job.
+
+| Command | Reply / Effect |
+|---|---|
+| `controls` | One line per control now showing in the inspector, top to bottom: `Section/Name`, its kind (`button`, `toggle`, `number`, `color`, `menu`), its value, `enabled` or `disabled`, and a menu's items, separated by tabs |
+| `press <control>` | Presses a button, or flips a checkbox or switch |
+| `set <control> = on\|off` | Ticks or clears a checkbox or a section's switch (`(no change)` when it is already so) |
+| `set <control> = <number>` | Sets a slider row, number box or stepper, in the units the row shows; one undo step. The reply gives the value the row then shows, so a clamped number is visible |
+| `set <control> = <r> <g> <b>` | Sets a color swatch (linear light, as scene files store it); one undo step |
+| `choose <control> = <item>` | Picks an item of a pop-up menu or segmented picker by its title; an item in a submenu is `Submenu > Item` |
+
+```bash
+scripts/control.sh choose Symmetry = Octahedral ">" Face: Octahedron
+scripts/control.sh set Enable Fog = on
+scripts/control.sh press Fog/Reset
+```
+
+- **Only what is showing is listed:** the current tab (`tab light`), open sections (`press Fog
+  section`), rows not hidden by another setting. A section's header is `<Title> section`
+  (value `open` or `closed`), its switch `Enable <Title>`, a sub-group `<Title> group`.
+- **Names:** the row's label, case ignored. Where several controls showing share a label
+  (`Reset`, `Radius`), give the section too: `Fog/Reset`. A bare shared label is refused with
+  the list of matches. Fold planes are `Fold Planes/Plane 2/Azimuth`. The rows of the picked
+  light are the only light rows showing: pick another with `choose Light = 2`.
+- **A disabled control refuses** (`error: 'Finish/Coat roughness' is disabled`), as does the
+  wrong verb for a control's kind, or a menu item that isn't there (the error lists the items).
+- Each command waits for the window to redraw before replying, so the next `controls` shows
+  the rows the action revealed or removed.
+
 ## How it works
 
 `ControlChannel` opens a non-blocking POSIX `AF_UNIX` `SOCK_STREAM` listener driven by a
@@ -116,6 +153,7 @@ and `2` on bad invocation):
   before fulfilling, preventing a stale-scene race immediately after a preset or camera change, and
   `ViewportRenderer.deinit` cancels and fails any pending waiters so continuations never leak.
 - **`patch` merges into the scene's own JSON:** `ScenePatch` writes the live scene out with `JSONEncoder`, lays the patch over it (an object key by key; a number or a list, such as the gradient's stops, whole), reads the result back with `JSONDecoder`, and clamps it. The decoder so always sees every key, and a section the patch doesn't name is handed back untouched. A patch key missing from the patched scene written out again is taken for a misspelling, and is an error. A `null` is refused too: the decoder reads it as a missing key, which takes a default. The edit then goes through the same `AppState` path as an inspector edit, so with timeline keys it follows Auto-Key as a slider would: with Auto-Key off, a value on a track keyed elsewhere is only previewed, the reply is still `ok patch`, and there is no undo step.
+- **The inspector's controls register themselves:** under `--control`, `AppState` holds a `ControlRegister`. Every inspector button, picker, menu, stepper, checkbox, slider row, number box and color swatch writes an entry into it each time SwiftUI builds the control: its section and name, its value, whether it is enabled (read from the environment, so any `.disabled` above it counts), and the closure a click runs. The entry leaves when the control leaves the screen. The buttons, pickers, menus and steppers are the registering types of `ControlRegister.swift` (`ControlButton`, `ControlPicker`, `ControlMenu`, `ControlStepper`, `ControlToggle`); `SliderRow`, `NumberField` and `ColourSwatch` register inside themselves. `press`, `set` and `choose` call the registered closure, which is the button's own action (most begin with `FileMenu.afterEditing`), a picker's own binding, or for a number the same begin-drag, set, end-drag a click on the bar makes: one undo step. The register is not observed and a normal launch has none, so the rows then register nothing. Each entry also records where its control sits in the scrolling content, which gives `controls` its top-to-bottom order. After acting, a command waits two passes of the main run loop (`AppState.viewsUpdated`) so SwiftUI has rebuilt the rows before the reply reads the value back.
 - **`probe-center` is one ray:** `Renderer.probeCenter` renders a 1 × 1 picture in the surface probe's debug mode (the mode behind double-click focus, Frame Shape and Get Out) through a pinhole copy of the camera, at the detail of the viewport's height in pixels, so the ray stops where the picture's middle pixel does.
 - **Viewport vs full-window capture:** `capture <path>` verifies `lastInputs == currentInputs(for: view)` so the pixels and embedded scene metadata always match, then runs `Renderer.encodePresent` once on demand from `ViewportRenderer.lastPresented` into a temporary shared 8-bit sRGB texture (`headroom: 1`) and writes a PNG via `FinalImage.encode` off the main thread—needing no Screen Recording permission and excluding overlapping windows (though the viewport must have drawn the current scene first; macOS pauses `MTKView` when minimized or on another Space). Full SwiftUI + Metal window screenshots use
   `window-id` paired with `screencapture -o -x -l` from the caller's shell
@@ -126,17 +164,22 @@ and `2` on bad invocation):
 - `Foldscape/UI/ControlChannel.swift` — POSIX `AF_UNIX` listener (`DispatchSourceRead`), safety guards, framing, and `--control` argument parser.
 - `Foldscape/UI/ControlCommand.swift` — command enum, line parser, `ControlError`, and `help` text.
 - `Foldscape/UI/AppState+Control.swift` — `@MainActor` command execution and `state` formatter.
+- `Foldscape/UI/ControlRegister.swift` — the register, the registering control types and the `.control(…)` modifier; `Foldscape/UI/AppState+ControlRegister.swift` — `controls`, `press`, `set`, `choose`.
 - `Foldscape/Model/ScenePatch.swift` — the `patch` merge; `Foldscape/Renderer/Renderer+CameraProbes.swift` — `probeCenter`.
 - `Foldscape/FoldscapeApp.swift` — `--control` startup (isolated `UserDefaults` suite, no Open Recent recording, skipping `Autosave/`), shutdown, and prompt-free control-channel `quit`.
 - `Foldscape/UI/AppState.swift`, `Foldscape/UI/AppState+Files.swift`, `Foldscape/UI/AppState+Framing.swift`, `Foldscape/UI/FileMenu.swift`, `Foldscape/UI/DocumentWindow.swift`, `Foldscape/UI/ContentView.swift`, `Foldscape/UI/MetalViewport.swift`, `Foldscape/Renderer/ViewportRenderer.swift` — `@ObservationIgnored` hooks, non-blocking off-main-thread file helpers, async framing helpers, async text-edit commit (`FileMenu.finishEditing`), weak window reference, on-demand viewport PNG capture, and sample waiter.
 - `scripts/control.sh` — `nc -U` shell client with path resolution and `capture-window`.
-- `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, `ControlDispatchTests`, and `ViewportRendererControlTests`; `ScenePatchTests` and `CameraProbeTests` in their own files.
-- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, concurrent-connection cap, post-reply `quit` callback, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, `open` extension/directory guards, playback-safe `mutate`, active text-edit commit, plus launch isolation and stale-frame capture rejection), `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior), `ScenePatchTests` (a patch changes only what it names, is clamped, and is refused when it can't apply), and `CameraProbeTests.probeCenterFindsTheFaceTheSkyAndTheInside` (the real GPU probe on a box).
+- `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, `ControlDispatchTests`, and `ViewportRendererControlTests`; `ScenePatchTests` and `CameraProbeTests` in their own files; `FoldscapeTests/ControlRegisterTests.swift` — `InspectorControlTests`, `ControlRegisterTests`, `ControlRegisterCommandTests` and `ControlRegisterViewTests`.
+- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, concurrent-connection cap, post-reply `quit` callback, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, `open` extension/directory guards, playback-safe `mutate`, active text-edit commit, plus launch isolation and stale-frame capture rejection), `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior), `ScenePatchTests` (a patch changes only what it names, is clamped, and is refused when it can't apply), `CameraProbeTests.probeCenterFindsTheFaceTheSkyAndTheInside` (the real GPU probe on a box), `InspectorControlTests` (no inspector file makes a button, picker, menu, toggle or stepper that doesn't register), `ControlRegisterTests` (finding a control by name, and the list's order), `ControlRegisterCommandTests` (what `press`, `set` and `choose` accept and refuse, on a register filled by hand), and `ControlRegisterViewTests` (the real inspector in an unshown window: Add Light, Kind and a number set work as the clicks do, and no two controls on a tab share a full name).
 
 ## Known limits
 
 - `capture <path>` writes the Metal viewport only (no SwiftUI toolbar, inspector, or overlays), returns `error: no frame drawn yet` before the first frame is encoded or immediately after a restart before the next draw, and returns `error: viewport hasn't drawn the current scene yet` if the scene changed since the last rendered frame (run `wait-samples` first).
 - `patch` must fit on one command line (4096 bytes with the verb). A list is replaced whole: its entries are not checked for unknown keys, and an entry written with only some of its fields takes defaults for the rest. A few values are left out of a saved scene at their usual value (a material driver's `amount` at 1), and a patch that sets one to that value is refused as an unknown key. A value that was clamped is not reported: read it back from a saved file. With the mixer showing a blend, the patch edits the scene under it (A), as the inspector does.
+- `controls`, `press`, `set` and `choose` reach the inspector only: not the toolbar, the Studio drawer, the mixer and timeline, the menu bar, dialogs or alerts. Inside the inspector they don't reach what a popover holds (the palette browser, Tune, a swatch's color wheel and its Move and Remove buttons), the light ball, a slider's double-click reset, or Solo, which works only while held.
+- They run a control's action and read its enabled state. They don't show that the control is drawn where a pointer can reach it: a row covered by another view would still answer. A screenshot (`capture-window`) covers that.
+- `set` on a number goes through the row's own binding, so it takes any value the number box would (often more than the bar's range), and a slider with steps isn't snapped to them.
+- A command line carries no quotes of its own: a name or menu item containing `=` can't be given (none has one today).
 - `probe-center` measures one ray: on a lacy shape the middle may look through a gap that the pixels around it don't. It doesn't say whether a wide lens's edge is inside the shape, which Mutate's own check does.
 - `capture-window` requires macOS Screen Recording permission for the calling terminal or app.
 - SwiftUI `.sheet` dialogs render in a child window (`window-id sheet`), separate from the main window (`window-id main`).
@@ -153,4 +196,7 @@ Not verified:
 - **Separate in-app viewport `capture` and shell `capture-window`:** running `Renderer.encodePresent` into a shared texture gives exact, permission-free viewport PNGs free of overlapping windows without adding ScreenCaptureKit to the app, while `window-id` + `screencapture -l` captures full SwiftUI + Metal chrome using the caller's existing Screen Recording permission. (Control channel; owner, 2026-12-17.)
 - **Stale-scene check in `wait-samples` and awaited GPU actions:** checking `lastInputs == currentInputs(for:)` and awaiting `frame`, `get-out`, and `mutate` prevents sequential scripts from racing ahead of a scene change or probe without adding any `@Observable` writes to the frame loop. (Control channel; owner, 2026-12-17.)
 - **`patch` over an MCP server or a partial scene file:** a hand-written partial `.foldscape` file is a trap, because a section missing from a file takes default values (`init()`), not the live scene's values; merging into the live scene's JSON keeps everything the patch doesn't name. An unknown key is an error because the decoder would otherwise skip a misspelling without a word. An MCP server inside the app was rejected: a shell-less client can wrap `scripts/control.sh` from outside. (Step 65a-2; owner, 2026-12-22.)
+- **Controls register themselves, instead of the app reading its accessibility tree:** tried first, since macOS already describes every control that way. From inside the app only AppKit-backed controls answered (text boxes, segmented pickers); SwiftUI's buttons, toggles and sliders were missing, and setting `AXEnhancedUserInterface` or `AXManualAccessibility` on the app didn't bring them. Reading the tree from outside works but needs the calling app to hold macOS Accessibility permission, which not every agent's app has. A register costs a line where each kind of control is defined and a source test to keep new controls in it. (Step 65c-1; recommended, owner OK'd, 2026-12-22.)
+- **`Name = value` with a bare name:** `scripts/control.sh` joins its arguments with spaces, so quotes typed in a shell never arrive; `=` marks where a name of several words ends. The section is needed only where a label repeats, so most commands read like the row (`set Scale = 2.5`). (Step 65c-1.)
+- **No `light` command:** the light picker is a registered control like any other (`choose Light = 2`). Pointer drags and clicks in the picture stay out (`docs/ideas.md`). (Step 65c-1.)
 - **Isolate preferences, Open Recent, and `Autosave/` under `--control`:** launching `AppState.forLaunch()` on an ephemeral `UserDefaults` suite with `recordsRecentFiles = false` and skipping `startAutosaving(to: .standard)` keeps scripted runs from overwriting interactive preferences, polluting File → Open Recent, blocking on crash-recovery alerts, or disturbing a real session's backup, while control-channel `quit` exits cleanly without save modals. (Control channel; owner, 2026-12-17, preference and Open Recent isolation added 2026-12-19.)

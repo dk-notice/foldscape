@@ -35,52 +35,19 @@ struct ViewportQualityPopover: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 10) {
-                LabeledContent("View") {
-                    Picker("View", selection: $state.debugView) {
-                        ForEach(DebugView.allCases, id: \.self) { Text($0.name).tag($0) }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .frame(width: 146, alignment: .trailing)
-                }
+                menuRow("View", selection: $state.debugView, DebugView.allCases, name: \.name)
                 .help("What the picture shows: the shaded render or a debug view (⌘1–⌘7).")
 
-                LabeledContent("Samples") {
-                    Picker("Samples", selection: $state.sampleTarget) {
-                        ForEach(AppState.sampleTargetChoices, id: \.self) {
-                            Text("\($0) samples").tag($0)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .frame(width: 146, alignment: .trailing)
-                }
+                menuRow("Samples", selection: $state.sampleTarget, AppState.sampleTargetChoices) { "\($0) samples" }
                 .help("How many samples per pixel the viewport refines to before resting. Remembered across launches.")
 
                 Divider()
 
-                LabeledContent("Preview") {
-                    Picker("Preview", selection: $state.previewResolution) {
-                        ForEach(PreviewResolution.allCases, id: \.self) {
-                            Text($0.name).tag($0)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .frame(width: 146, alignment: .trailing)
-                }
+                menuRow("Preview", selection: $state.previewResolution, PreviewResolution.allCases, name: \.name)
                 .help("Moving-preview resolution while orbiting or dragging. Auto adapts between 50% and 33%; Full keeps 100% native resolution; 720p–180p lock a lighter preview height for heavy scenes.")
 
-                LabeledContent("Target fps") {
-                    Picker("Target fps", selection: $state.previewFrameRateFloor) {
-                        ForEach(PreviewFrameRateFloor.allCases, id: \.self) {
-                            Text($0.name).tag($0)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .frame(width: 146, alignment: .trailing)
-                }
+                menuRow("Target fps", selection: $state.previewFrameRateFloor, PreviewFrameRateFloor.allCases,
+                        name: \.name)
                 .disabled(state.previewResolution != .auto)
                 .help(state.previewResolution == .auto
                       ? "Adaptive preview frame-rate floor in Auto mode. Lower keeps a sharper preview longer; 120 fps shrinks earlier for ProMotion smoothness."
@@ -100,5 +67,18 @@ struct ViewportQualityPopover: View {
         .padding(14)
         .frame(width: 264)
         .preferredColorScheme(state.windowAppearance.colorScheme)
+    }
+
+    /// One labelled pop-up menu of the popover, all the same width.
+    private func menuRow<Value: Hashable>(_ title: String, selection: Binding<Value>, _ values: [Value],
+                                          name: @escaping (Value) -> String) -> some View {
+        LabeledContent(title) {
+            Picker(title, selection: selection) {
+                ForEach(values, id: \.self) { Text(name($0)).tag($0) }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .frame(width: 146, alignment: .trailing)
+        }
     }
 }

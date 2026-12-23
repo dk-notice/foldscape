@@ -38,7 +38,6 @@ extension AppState {
         stillWheelCommit?.cancel()
         guard let moved = movingCamera else { return }
         if usesCustomCamera {
-            movingCamera = nil
             storeCustomCamera(moved)
             return
         }

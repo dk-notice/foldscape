@@ -114,7 +114,6 @@ extension AppState {
         }
         guard edited != scene || movedCustomCamera != nil else { return }
         if let movedCustomCamera {
-            movingCamera = nil
             storeCustomCamera(movedCustomCamera)
         }
         guard edited != scene else { return }

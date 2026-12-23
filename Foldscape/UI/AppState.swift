@@ -120,7 +120,7 @@ final class AppState {
     /// True while one of them is measuring, so a second press waits its turn instead of racing it.
     @ObservationIgnored var isMeasuringCamera = false
     /// Measures the shape's lowest point for Show Ground and Touch Shape (`AppState+Ground`), set
-    /// by `MetalViewport` like the two above: scene → world height, or nil when no shape is seen.
+    /// by `MetalViewport` like the measurements above: scene → world height, or nil when no shape is seen.
     @ObservationIgnored var measureLowestPoint: ((SceneModel) async -> Double?)?
     @ObservationIgnored var isMeasuringGround = false
     @ObservationIgnored var groundProbeTask: Task<Void, Never>?
@@ -225,10 +225,8 @@ final class AppState {
     /// (without a camera still being moved).
     private var editedScene: SceneModel {
         var scene = document.scene(at: currentTime)
-        if !unkeyedPreview.isEmpty {
-            for (track, preview) in unkeyedPreview {
-                track.copy(from: preview, into: &scene)
-            }
+        for (track, preview) in unkeyedPreview {
+            track.copy(from: preview, into: &scene)
         }
         return scene
     }
@@ -814,9 +812,7 @@ final class AppState {
 
     private func clearCleanCanvasNotice() {
         guard viewportNotice == Self.cleanCanvasNotice else { return }
-        viewportNoticeTask?.cancel()
-        viewportNoticeTask = nil
-        viewportNotice = nil
+        clearViewportNotice()
     }
 
     private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"

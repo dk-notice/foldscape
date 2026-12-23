@@ -89,21 +89,7 @@ extension Inspector {
                 })
     }
 
-    func target(_ axis: Int) -> Binding<Double> {
-        Binding(get: { state.activeViewportCamera.target[axis] },
-                set: {
-                    if state.usesCustomCamera {
-                        var camera = state.activeViewportCamera
-                        camera.target[axis] = $0
-                        state.storeCustomCamera(camera.clamped())
-                    } else {
-                        state.pause()
-                        var camera = state.scene.camera
-                        camera.target[axis] = $0
-                        state.scene.camera = camera.clamped()
-                    }
-                })
-    }
+    func target(_ axis: Int) -> Binding<Double> { camera(\.target[axis]) }
 
     /// Auto-pauses timeline playback when touching a Camera slider (no undo step for camera moves),
     /// unless Custom Camera preview is active (which orbits freely without pausing playback).

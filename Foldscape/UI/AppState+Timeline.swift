@@ -1,7 +1,9 @@
 import AppKit
 
-/// Moving the timeline's cursor. The cursor is a viewing choice: none of this is
-/// saved or undone. The undoable key edits are in `AppState` beside the other edits.
+/// The timeline's cursor and its whole-timeline actions. Moving the cursor is a viewing choice,
+/// neither saved nor undone; Quick Loops, Close Loop, Duplicate, Stretch and the Curve Editor's
+/// edits are each one undo step. Adding, moving and deleting single keys is in `AppState`
+/// beside the other edits.
 extension AppState {
     /// The key before the cursor, or the start.
     func goToPreviousKey() { currentTime = timeline.previousKeyTime(before: currentTime) }

@@ -252,54 +252,30 @@ struct StudioBrowser: View {
         let specimens = state.builtInPresets.filter { PresetLibrary.museumSpecimenNames.contains($0.name) }
         let environments = state.builtInPresets.filter { !PresetLibrary.museumSpecimenNames.contains($0.name) }
 
-        if !specimens.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("Museum Specimens")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    saveCurrentPresetButton
-                }
-                LazyVGrid(columns: thumbnailColumns, spacing: 8) {
-                    ForEach(specimens, id: \.name) { preset in
-                        presetTile(preset, isUserPreset: false,
-                                   isActive: Self.presetMatches(preset.scene, scene: currentScene))
-                    }
-                }
-            }
-        }
+        presetShelf("Museum Specimens", specimens, isUserPreset: false, showsSave: true, currentScene: currentScene)
+        presetShelf("Macros & Environments", environments, isUserPreset: false,
+                    showsSave: specimens.isEmpty, currentScene: currentScene)
+        presetShelf("Your Presets", state.userPresets, isUserPreset: true,
+                    showsSave: specimens.isEmpty && environments.isEmpty, currentScene: currentScene)
+    }
 
-        if !environments.isEmpty {
+    /// One titled grid of preset tiles; nothing when it has no presets. The Save button sits on
+    /// the first shelf shown.
+    @ViewBuilder
+    private func presetShelf(_ title: String, _ presets: [Preset], isUserPreset: Bool, showsSave: Bool,
+                             currentScene: SceneModel) -> some View {
+        if !presets.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("Macros & Environments")
+                    Text(title)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    if specimens.isEmpty { saveCurrentPresetButton }
+                    if showsSave { saveCurrentPresetButton }
                 }
                 LazyVGrid(columns: thumbnailColumns, spacing: 8) {
-                    ForEach(environments, id: \.name) { preset in
-                        presetTile(preset, isUserPreset: false,
-                                   isActive: Self.presetMatches(preset.scene, scene: currentScene))
-                    }
-                }
-            }
-        }
-
-        if !state.userPresets.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("Your Presets")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    if specimens.isEmpty && environments.isEmpty { saveCurrentPresetButton }
-                }
-                LazyVGrid(columns: thumbnailColumns, spacing: 8) {
-                    ForEach(state.userPresets, id: \.name) { preset in
-                        presetTile(preset, isUserPreset: true,
+                    ForEach(presets, id: \.name) { preset in
+                        PresetTile(state: state, preset: preset, isUserPreset: isUserPreset,
                                    isActive: Self.presetMatches(preset.scene, scene: currentScene))
                     }
                 }
@@ -317,10 +293,6 @@ struct StudioBrowser: View {
         .buttonStyle(.borderless)
         .controlSize(.small)
         .help("Save the current picture as a preset.")
-    }
-
-    private func presetTile(_ preset: Preset, isUserPreset: Bool, isActive: Bool) -> some View {
-        PresetTile(state: state, preset: preset, isUserPreset: isUserPreset, isActive: isActive)
     }
 
     // MARK: Forms (Platonic symmetries)

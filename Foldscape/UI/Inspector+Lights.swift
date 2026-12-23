@@ -97,47 +97,36 @@ extension Inspector {
         state.scene.lighting.describe(state.shownLight, seenFrom: state.activeViewportCamera)
     }
 
+    private func lightSideButton(_ title: String, symbol: String, behind: Bool, isSelected: Bool,
+                                 choice: LightChoice, help: String) -> some View {
+        ControlButton(title, value: isSelected ? "selected" : nil,
+                      action: { FileMenu.afterEditing { state.setLightSide(choice, behind: behind) } }) {
+            Label(title, systemImage: symbol)
+                .labelStyle(.titleAndIcon)
+                .font(.caption.weight(isSelected ? .semibold : .medium))
+                .foregroundStyle(isSelected ? .primary : .secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 3)
+                .background {
+                    if isSelected {
+                        RoundedRectangle(cornerRadius: 5).fill(.primary.opacity(0.16))
+                    }
+                }
+                .contentShape(.rect(cornerRadius: 5))
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
     /// Explicit Front / Rim toggle directly under the light ball for directional and local lights.
     /// Solid vs hollow circle mirrors the ball's dot legend; each press is one undo step.
     private func lightSidePicker(for choice: LightChoice, isBehind: Bool) -> some View {
         HStack(spacing: 2) {
-            ControlButton("Front", value: !isBehind ? "selected" : nil,
-                          action: { FileMenu.afterEditing { state.setLightSide(choice, behind: false) } }) {
-                Label("Front", systemImage: "circle.fill")
-                    .labelStyle(.titleAndIcon)
-                    .font(.caption.weight(!isBehind ? .semibold : .medium))
-                    .foregroundStyle(!isBehind ? .primary : .secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 3)
-                    .background {
-                        if !isBehind {
-                            RoundedRectangle(cornerRadius: 5).fill(.primary.opacity(0.16))
-                        }
-                    }
-                    .contentShape(.rect(cornerRadius: 5))
-            }
-            .buttonStyle(.plain)
-            .help("Shine this light from the front, lighting the side the camera sees (solid dot).")
-            .accessibilityAddTraits(!isBehind ? .isSelected : [])
-
-            ControlButton("Rim", value: isBehind ? "selected" : nil,
-                          action: { FileMenu.afterEditing { state.setLightSide(choice, behind: true) } }) {
-                Label("Rim", systemImage: "circle")
-                    .labelStyle(.titleAndIcon)
-                    .font(.caption.weight(isBehind ? .semibold : .medium))
-                    .foregroundStyle(isBehind ? .primary : .secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 3)
-                    .background {
-                        if isBehind {
-                            RoundedRectangle(cornerRadius: 5).fill(.primary.opacity(0.16))
-                        }
-                    }
-                    .contentShape(.rect(cornerRadius: 5))
-            }
-            .buttonStyle(.plain)
-            .help("Shine this light from behind the shape towards the camera for a rim silhouette (hollow ring).")
-            .accessibilityAddTraits(isBehind ? .isSelected : [])
+            lightSideButton("Front", symbol: "circle.fill", behind: false, isSelected: !isBehind, choice: choice,
+                            help: "Shine this light from the front, lighting the side the camera sees (solid dot).")
+            lightSideButton("Rim", symbol: "circle", behind: true, isSelected: isBehind, choice: choice,
+                            help: "Shine this light from behind the shape towards the camera for a rim silhouette (hollow ring).")
         }
         .imageScale(.small)
         .padding(2)

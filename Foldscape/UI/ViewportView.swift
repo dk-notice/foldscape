@@ -282,9 +282,7 @@ final class ViewportView: MTKView {
         blockedLightDrag = false
         warnedBlockedLightDrag = false
         movesFractal = false
-        state.commitMovingCamera()
-        state.commitMovingLight()
-        state.commitMovingPlacement()
+        state.commitMoves()
     }
     override func rightMouseUp(with event: NSEvent) {
         lastDragPoint = nil

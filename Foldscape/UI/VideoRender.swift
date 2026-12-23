@@ -44,8 +44,7 @@ final class VideoRender {
     /// False: the frames already in the folder are deleted when `run` starts.
     private let keepFinished: Bool
 
-    /// The frame being rendered now, and its render.
-    private(set) var currentFrame: Int?
+    /// The render of the frame being drawn now.
     private(set) var current: FinalRender?
     /// Frames this run has rendered; the last few may still be being written.
     private(set) var framesRendered = 0
@@ -139,7 +138,6 @@ final class VideoRender {
                            replacing: keepFinished ? 0..<0 : frames.range)
         defer {
             current = nil
-            currentFrame = nil
         }
 
         // Frames are written while the next ones render (export timing b): the GPU renders,
@@ -159,7 +157,6 @@ final class VideoRender {
                 let scene = timeline.scene(at: frames.time(of: frame), over: live)
                 let render = makeFrame(scene, Self.randomOffset(frame: frame))
                 current = render
-                currentFrame = frame
                 try await render.run(shouldPause: shouldPause)
                 // Time spent here, after the GPU's work, is what saving still costs a frame.
                 let waitStarted = Date()
@@ -185,7 +182,6 @@ final class VideoRender {
                 framesRendered += 1
             }
             current = nil
-            currentFrame = nil
             while try await saves.next() != nil {}
         }
         if movie != nil, !isStopping, folder.finishedFrames(in: frames.range).count == frames.count {

@@ -11,22 +11,11 @@ extension AppState {
     /// When `usesCustomCamera` is on, orbits/zooms/pans the free preview camera without pausing
     /// playback or modifying the animated Camera track.
     func moveCamera(_ change: (inout OrbitCamera) -> Void) {
-        if usesCustomCamera {
-            stillWheelCommit?.cancel()
-            var camera = movingCamera ?? customCamera ?? shownScene.camera
-            let previousTarget = camera.target
-            change(&camera)
-            movingCamera = camera
-            if simd_distance(previousTarget, camera.target) > 1e-9 {
-                onPivotMoved?()
-            }
-            onViewportNeedsRedraw?()
-            return
-        }
-        // Like any edit, moving the camera stops playback and acts on the paused picture.
-        pause()
+        // Like any edit, moving the camera stops playback and acts on the paused picture
+        // (but not the free preview camera, which is no edit).
+        if !usesCustomCamera { pause() }
         stillWheelCommit?.cancel()  // a wheel click or another move: wait again
-        var camera = scene.camera
+        var camera = usesCustomCamera ? (movingCamera ?? customCamera ?? shownScene.camera) : scene.camera
         let previousTarget = camera.target
         change(&camera)
         movingCamera = camera
@@ -34,6 +23,13 @@ extension AppState {
             onPivotMoved?()
         }
         onViewportNeedsRedraw?()
+    }
+
+    /// Writes whatever is still being dragged (camera, light, placement) into the scene.
+    func commitMoves() {
+        commitMovingCamera()
+        commitMovingLight()
+        commitMovingPlacement()
     }
 
     /// Writes the moving camera into the scene (the live scene, the Camera key at the cursor, or

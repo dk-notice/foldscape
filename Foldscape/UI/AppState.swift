@@ -45,9 +45,7 @@ final class AppState {
         set {
             // A camera, light or placement still moving goes into the scene at the old cursor,
             // where it was moved, not into the key at the new one.
-            commitMovingCamera()
-            commitMovingLight()
-            commitMovingPlacement()
+            commitMoves()
             let time = newValue.clamped(to: 0...timeline.length)
             // A lane's or track's key stays selected only while the cursor stays on it.
             if !Timeline.isSameMoment(time, cursorTime) { leaveMoment() }
@@ -1005,28 +1003,17 @@ final class AppState {
     /// deleted presets disappear instead of lingering as ghosts).
     @discardableResult
     func renameUserPreset(named currentName: String, to proposedName: String) throws -> String {
-        do {
-            let renamed = try presetLibrary.renameUserPreset(named: currentName, to: proposedName)
-            reloadUserPresets()
-            return renamed
-        } catch {
-            reloadUserPresets()
-            throw error
-        }
+        defer { reloadUserPresets() }
+        return try presetLibrary.renameUserPreset(named: currentName, to: proposedName)
     }
 
     /// Moves a saved user preset to the Trash and refreshes `userPresets`. If the file was already
     /// removed externally (e.g. in Finder), refreshes cleanly without reporting an error.
     func deleteUserPreset(named name: String) throws {
+        defer { reloadUserPresets() }
         do {
             try presetLibrary.deleteUserPreset(named: name)
-            reloadUserPresets()
-        } catch PresetLibrary.LibraryError.notFound {
-            reloadUserPresets()
-        } catch {
-            reloadUserPresets()
-            throw error
-        }
+        } catch PresetLibrary.LibraryError.notFound {}
     }
 
     /// Applies a named material finish or metal preset as one undo step, pausing playback first.

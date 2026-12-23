@@ -343,16 +343,17 @@ static float3 finishedLight(texture2d<float, access::sample> accumulation,
 }
 
 // Radial barrel (>0) or pincushion (<0) lens distortion with automatic edge-fit scaling so
-// corners never clip black. Identity when k == 0.
+// corners never clip black or fold back at any aspect ratio. Identity when k == 0.
 static inline float2 distortUV(float2 position, float aspect, float k)
 {
     if (abs(k) < 1e-6) return position;
     float2 fromCentre = position - 0.5;
     float2 d = fromCentre * float2(aspect, 1.0);
-    float r2 = dot(d, d);
-    float rMax2 = 0.25 * (aspect * aspect + 1.0);
-    float fitScale = (k > 0.0) ? (1.0 + k * rMax2) : 1.0;
-    float radial = (1.0 + k * r2) / fitScale;
+    float rMax2 = max(0.25 * (aspect * aspect + 1.0), 1e-6);
+    float rNorm2 = dot(d, d) / rMax2;
+    float radial = (k > 0.0)
+        ? (1.0 + k * rNorm2) / (1.0 + k)
+        : 1.0 / (1.0 - k * rNorm2);
     return clamp(0.5 + fromCentre * radial, 0.0, 1.0);
 }
 

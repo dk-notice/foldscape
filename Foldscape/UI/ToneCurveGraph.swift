@@ -6,7 +6,8 @@ import SwiftUI
 struct ToneCurveGraph: View {
     let channel: ToneCurveSpline.Channel
     let tint: Color
-    let onChange: (ToneCurveSpline.Channel) -> Void
+    let onPointChange: (WritableKeyPath<ToneCurveSpline.Channel, Double>, Double) -> Void
+    let onReset: () -> Void
     let onDrag: (Bool) -> Void
 
     @State private var activeIndex: Int?
@@ -78,7 +79,7 @@ struct ToneCurveGraph: View {
                 TapGesture(count: 2)
                     .onEnded {
                         FileMenu.afterEditing {
-                            onChange(ToneCurveSpline.Channel())
+                            onReset()
                         }
                     }
             )
@@ -121,15 +122,14 @@ struct ToneCurveGraph: View {
 
     private func update(index: Int, location: CGPoint, in rect: CGRect) {
         let fy = (1.0 - (location.y - rect.minY) / rect.height).clamped(to: 0...1)
-        var updated = channel
+        let path: WritableKeyPath<ToneCurveSpline.Channel, Double>
         switch index {
-        case 0: updated.blacks = fy
-        case 1: updated.shadows = fy
-        case 2: updated.midtones = fy
-        case 3: updated.highlights = fy
-        case 4: updated.whites = fy
-        default: break
+        case 0: path = \.blacks
+        case 1: path = \.shadows
+        case 2: path = \.midtones
+        case 3: path = \.highlights
+        default: path = \.whites
         }
-        onChange(updated)
+        onPointChange(path, fy)
     }
 }

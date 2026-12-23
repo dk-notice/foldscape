@@ -123,7 +123,8 @@ final class ThumbnailRenderer {
             }
             if end == clampedSamples {
                 renderer.encodePresent(from: accum, sampleCount: clampedSamples, into: out,
-                                       on: commandBuffer, debugView: .shaded, post: scene.post)
+                                       on: commandBuffer, debugView: .shaded, post: scene.post,
+                                       focusRatio: Float(scene.lens.focus))
             }
             let succeeded = await commandBuffer.commitAndWait().error == nil
             guard succeeded, !Task.isCancelled else { return nil }

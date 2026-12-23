@@ -153,8 +153,11 @@ extension Inspector {
             ToneCurveGraph(
                 channel: state.scene[keyPath: channelPath],
                 tint: curveChannel.curveTint,
-                onChange: { updated in
-                    state.set(channelPath, to: updated, actionName: "Edit Tone Curve")
+                onPointChange: { pointPath, value in
+                    state.set(channelPath.appending(path: pointPath), to: value, actionName: "Edit Tone Curve")
+                },
+                onReset: {
+                    state.set(channelPath, to: ToneCurveSpline.Channel(), actionName: "Reset Tone Curve")
                 },
                 onDrag: drag("Edit Tone Curve")
             )

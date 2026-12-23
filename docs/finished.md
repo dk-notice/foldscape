@@ -442,3 +442,18 @@ One line per check: when, what it covered, how many points came back and where e
   50.1–50.7 against 49.5–50.0 ms (Default), 63.0–63.1 against 63.2–63.4 (Obsidian Geode),
   222.0–222.7 against 223.2 (Bioluminescent Cavern), 312.5–314.2 against 310.6–311.4 (Fossil
   Reliquary): no difference beyond run-to-run. No Tile scene was timed.
+- 2026-12-22, whole-project simplify (after Step 65c-1; six read-only reviewers, one each for
+  Model, Renderer + Shaders, UI state, UI views, Tests, and cross-cutting + scripts; findings
+  checked and applied by the session): 72 files, about 570 lines fewer, no behavior change meant.
+  Largest: `ControlCommand.parse` takes 30 simple verbs from two tables; the control channel
+  uses the UI's own tab and move enums; `MTLCommandBuffer.commitAndWait` replaces six
+  continuations; one pipeline builder for both kernels; the mutation safety search moved to
+  `Renderer+SafeMutation.swift`; `Track.canArrive`/`canLeave` hold the handle rule;
+  `GradientRamp.segment` is the one resampler; test suites share `AppState.forTestsWithUndo`.
+  Removed as unused: `Renderer.waitForBackgroundPipelines`, `SettingName.Style.named`,
+  `Material.earthTones`, `UndoHistory.redoCount`, `VideoRender.currentFrame`. Shader code was
+  left alone apart from comments. 960 tests before and after (935 passed, 25 opt-in skipped).
+  What was found and not applied is in `docs/tweaks.md` ("Simplify candidates left over"); the
+  faults noticed on the way are in `docs/bugs.md`. Most of `scripts/` belongs to the template and
+  can't be simplified here.
+

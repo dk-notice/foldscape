@@ -41,7 +41,7 @@ constant bool hasCutoutValue [[function_constant(FunctionConstantCutout)]];
 constant bool hasCutout = is_function_constant_defined(hasCutoutValue) && hasCutoutValue;
 // Whether 4D KIFS iteration and slicing are on (step 55). A function constant because leaving the
 // 4D path compiled behind a uniform branch slowed Megastructure by 5.2–5.6% (6.84–6.90 → 7.22–7.26 ms/sample).
-// With it off, `boundingRadius()`, `distanceEstimate()`, and `colourSources()` compile identically to pre-step-55 3D code. Unset counts as off.
+// With it off, `distanceEstimate()` and `colourSources()` compile identically to pre-step-55 3D code. Unset counts as off.
 constant bool hasSlice4DValue [[function_constant(FunctionConstantSlice4D)]];
 constant bool hasSlice4D = is_function_constant_defined(hasSlice4DValue) && hasSlice4DValue;
 // Whether the conditional-Z Menger fold is on (step 59). Unset counts as off.

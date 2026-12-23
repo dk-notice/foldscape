@@ -141,7 +141,7 @@ final class Renderer {
 
     /// Builds the launch scene's key (if it has options) and the 6 plain plane-count kernels off
     /// the main thread, ordered nearest to `current.planeCount`. Already-compiled keys are skipped.
-    func buildAllPipelinesInBackground(startingWith current: PipelineKey) {
+    func warmPipelinesInBackground(startingWith current: PipelineKey) {
         var keys: [PipelineKey] = []
         if current.hasOptions { keys.append(current) }
         let planeCounts = Fractal.planeCountRange.sorted { abs($0 - current.planeCount) < abs($1 - current.planeCount) }
@@ -212,8 +212,8 @@ final class Renderer {
 
     /// Allocates a coarse beam-depth texture sized for a `width × height` render.
     func makeBeamDepth(width: Int, height: Int) -> MTLTexture? {
-        let bw = max((width + Self.beamBlockSize - 1) / Self.beamBlockSize, 1)
-        let bh = max((height + Self.beamBlockSize - 1) / Self.beamBlockSize, 1)
+        let bw = Self.blockCount(width, blockSize: Self.beamBlockSize)
+        let bh = Self.blockCount(height, blockSize: Self.beamBlockSize)
         return device.makeTexture2D(.r32Float, width: bw, height: bh,
                                     usage: [.shaderRead, .shaderWrite], storageMode: .private)
     }
@@ -261,8 +261,8 @@ final class Renderer {
     /// converged-sample texture (`r16Uint`) for an adaptive `FinalRender`.
     func makeAdaptiveTexturesIfPossible(width: Int, height: Int) -> (variance: MTLTexture, blockCounts: MTLTexture)? {
         let w = max(width, 1), h = max(height, 1)
-        let bw = max((w + Self.adaptiveBlockSize - 1) / Self.adaptiveBlockSize, 1)
-        let bh = max((h + Self.adaptiveBlockSize - 1) / Self.adaptiveBlockSize, 1)
+        let bw = Self.blockCount(w, blockSize: Self.adaptiveBlockSize)
+        let bh = Self.blockCount(h, blockSize: Self.adaptiveBlockSize)
         guard let variance = device.makeTexture2D(.r32Float, width: w, height: h,
                                                   usage: [.shaderRead, .shaderWrite], storageMode: .private),
               let blockCounts = device.makeTexture2D(.r16Uint, width: bw, height: bh,
@@ -317,6 +317,11 @@ final class Renderer {
         encoder.setBytes(&params, length: MemoryLayout<AdaptiveNormalizeUniforms>.stride, index: 0)
         Self.dispatch(encoder, normalizeAdaptivePipeline, width: accumulation.width, height: accumulation.height)
         encoder.endEncoding()
+    }
+
+    /// How many blocks of `blockSize` pixels cover `pixels`, rounding up; at least one.
+    nonisolated static func blockCount(_ pixels: Int, blockSize: Int) -> Int {
+        max((pixels + blockSize - 1) / blockSize, 1)
     }
 
     private func makePlaceholder(_ format: MTLPixelFormat = .rgba16Float, usage: MTLTextureUsage) -> MTLTexture {

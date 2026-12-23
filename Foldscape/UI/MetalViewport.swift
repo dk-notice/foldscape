@@ -19,7 +19,7 @@ struct MetalViewport: NSViewRepresentable {
         // The renderer pulls copies of the scene and viewing choices at the start of every
         // frame. All are values, so the copies can't be changed behind its back.
         let renderer = Renderer()
-        renderer.buildAllPipelinesInBackground(startingWith: PipelineKey(for: state.scene.fractal))
+        renderer.warmPipelinesInBackground(startingWith: PipelineKey(for: state.scene.fractal))
         view.probeSurface = { [renderer] scene, x, y, pixelSize, completion in
             renderer.probeSurface(scene: scene, imageX: x, y: y, pixelSize: pixelSize, completion: completion)
         }

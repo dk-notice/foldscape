@@ -26,22 +26,34 @@ nonisolated struct PipelineKey: Hashable {
     /// Pre-iteration space warps or infinite spatial repetition (`Fractal.usesSpaceWarp`, step 60).
     var spaceWarp = false
 
-    init(planeCount: Int, foldsRepeat: Bool = false, extendedStack: Bool = false,
-         boxAndSphereFolds: Bool = false, smoothFolds: Bool = false, cutout: Bool = false,
-         slice4D: Bool = false, mengerFold: Bool = false, schedule: Bool = false,
-         spaceWarp: Bool = false) {
-        self.planeCount = planeCount
-        self.foldsRepeat = foldsRepeat
-        self.extendedStack = extendedStack
-        self.boxAndSphereFolds = boxAndSphereFolds
-        self.smoothFolds = smoothFolds
-        self.cutout = cutout
-        self.slice4D = slice4D
-        self.mengerFold = mengerFold
-        self.schedule = schedule
-        self.spaceWarp = spaceWarp
+    /// True when any optional function constant is active beyond the 6 plain plane-count kernels
+    /// warmed at launch.
+    var hasOptions: Bool {
+        foldsRepeat || extendedStack || boxAndSphereFolds || smoothFolds || cutout || slice4D
+            || mengerFold || schedule || spaceWarp
     }
 
+    /// The function constants' values, to compile a kernel with.
+    var constantValues: MTLFunctionConstantValues {
+        let constants = MTLFunctionConstantValues()
+        var planeCount = UInt32(planeCount)
+        constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
+        let options: [(Bool, FunctionConstant)] = [
+            (foldsRepeat, FunctionConstantFoldsRepeat), (extendedStack, FunctionConstantExtendedStack),
+            (boxAndSphereFolds, FunctionConstantBoxAndSphereFolds), (smoothFolds, FunctionConstantSmoothFolds),
+            (cutout, FunctionConstantCutout), (slice4D, FunctionConstantSlice4D),
+            (mengerFold, FunctionConstantMengerFold), (schedule, FunctionConstantSchedule),
+            (spaceWarp, FunctionConstantSpaceWarp),
+        ]
+        for (isOn, constant) in options {
+            var isOn = isOn
+            constants.setConstantValue(&isOn, type: .bool, index: Int(constant.rawValue))
+        }
+        return constants
+    }
+}
+
+nonisolated extension PipelineKey {
     /// The version that draws `fractal`. Iteration count is passed as a uniform (`FractalUniforms.iterations`),
     /// so dragging the Iterations slider or animating iterations never switches pipelines.
     init(for fractal: Fractal) {
@@ -56,37 +68,47 @@ nonisolated struct PipelineKey: Hashable {
                   schedule: fractal.usesSchedule,
                   spaceWarp: fractal.usesSpaceWarp)
     }
+}
 
-    /// True when any optional function constant is active beyond the 6 plain plane-count kernels
-    /// warmed at launch.
-    var hasOptions: Bool {
-        foldsRepeat || extendedStack || boxAndSphereFolds || smoothFolds || cutout || slice4D
-            || mengerFold || schedule || spaceWarp
+// What decides the key: the shape's options that are function constants.
+nonisolated extension Fractal {
+    /// Whether any megastructure option is in use: a base shape other than the plain box, a
+    /// shape morph, a rotation step or the second fold. The renderer then picks pipelines compiled with them
+    /// (a function constant: left in for every shape, they made the default scene 25% slower).
+    var usesExtendedStack: Bool {
+        foldsTwice || rotationStep != .zero
+            || shape.kind != .box || shape.rounding != 0
+            || shapeMorph != nil
     }
 
-    /// The function constants' values, to compile a kernel with.
-    var constantValues: MTLFunctionConstantValues {
-        let constants = MTLFunctionConstantValues()
-        var planeCount = UInt32(planeCount)
-        var foldsRepeat = foldsRepeat
-        var extendedStack = extendedStack
-        var boxAndSphereFolds = boxAndSphereFolds
-        var smoothFolds = smoothFolds
-        var cutout = cutout
-        var slice4D = slice4D
-        var mengerFold = mengerFold
-        var schedule = schedule
-        var spaceWarp = spaceWarp
-        constants.setConstantValue(&planeCount, type: .uint, index: Int(FunctionConstantFoldPlaneCount.rawValue))
-        constants.setConstantValue(&foldsRepeat, type: .bool, index: Int(FunctionConstantFoldsRepeat.rawValue))
-        constants.setConstantValue(&extendedStack, type: .bool, index: Int(FunctionConstantExtendedStack.rawValue))
-        constants.setConstantValue(&boxAndSphereFolds, type: .bool, index: Int(FunctionConstantBoxAndSphereFolds.rawValue))
-        constants.setConstantValue(&smoothFolds, type: .bool, index: Int(FunctionConstantSmoothFolds.rawValue))
-        constants.setConstantValue(&cutout, type: .bool, index: Int(FunctionConstantCutout.rawValue))
-        constants.setConstantValue(&slice4D, type: .bool, index: Int(FunctionConstantSlice4D.rawValue))
-        constants.setConstantValue(&mengerFold, type: .bool, index: Int(FunctionConstantMengerFold.rawValue))
-        constants.setConstantValue(&schedule, type: .bool, index: Int(FunctionConstantSchedule.rawValue))
-        constants.setConstantValue(&spaceWarp, type: .bool, index: Int(FunctionConstantSpaceWarp.rawValue))
-        return constants
+    /// Whether the box or sphere fold is on (step 47a), in either main or detail schedule
+    /// iterations: pipelines compiled with them (a function constant of its own: under the
+    /// megastructure's, they made the Megastructure 28% slower).
+    var usesBoxAndSphereFolds: Bool {
+        boxFold || sphereFold || (schedule.isEnabled && (schedule.boxFold || schedule.sphereFold))
     }
+
+    /// Whether smooth folding is on (step 53): pipelines compiled with the smooth fillet so
+    /// sharp scenes (`foldSmoothness == 0`) compile to the exact untouched fold loop.
+    var usesSmoothFolds: Bool { foldSmoothness > 0 }
+
+    /// Whether a post-iteration cutout is on (step 54): pipelines compiled with `applyCutout()`
+    /// so uncut scenes don't keep `p` live across `iterate()` (5.6–7.5% faster on Megastructure).
+    var usesCutout: Bool { cutout.kind != .off }
+
+    /// Whether 4D KIFS iteration and slicing are on (step 55): pipelines compiled with `iterate4D()`
+    /// so 3D scenes don't pay the 5.2–5.6% Megastructure register-pressure cost and stay bit-identical.
+    var usesSlice4D: Bool { slice4D.isEnabled }
+
+    /// Whether the conditional-Z Menger fold is on (step 59), in either main or detail iterations.
+    var usesMengerFold: Bool { mengerFold || (schedule.isEnabled && schedule.mengerFold) }
+
+    /// Whether the per-iteration hybrid fold & scale schedule or interleaved mid-fold transform
+    /// (split plane list or rotation between folds) is active (step 59).
+    var usesSchedule: Bool {
+        schedule.isEnabled || (foldsTwice && (midFoldSplit > 0 || rotateBetweenFolds != .zero))
+    }
+
+    /// Whether any pre-iteration space warp or infinite spatial repetition is active (step 60).
+    var usesSpaceWarp: Bool { warp.isActive }
 }

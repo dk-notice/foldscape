@@ -20,7 +20,7 @@ extension CameraUniforms {
 }
 
 /// The camera as the two matrices the MetalFX denoiser wants. They must describe exactly the
-/// projection the shaders use (`generateRay` in Render.metal, `imagePosition` and
+/// projection the shaders use (`generateRay` in CameraRay.h, `imagePosition` and
 /// `reversedDepth` in Guides.h). Built in Double, converted at the end.
 extension OrbitCamera {
     /// The near plane of the depth guide image: a thousandth of the distance to the target,
@@ -38,7 +38,7 @@ extension OrbitCamera {
             SIMD4(b.x, b.y, b.z, -dot(b, p)),
             SIMD4(0, 0, 0, 1),
         ])
-        return Self.float(matrix)
+        return simd_float4x4(matrix)
     }
 
     /// The camera's frame → clip space, with reversed depth and no far plane: depth = near ÷
@@ -51,11 +51,6 @@ extension OrbitCamera {
             SIMD4(0, 0, 0, nearPlane),
             SIMD4(0, 0, -1, 0),
         ])
-        return Self.float(matrix)
-    }
-
-    private static func float(_ m: simd_double4x4) -> simd_float4x4 {
-        simd_float4x4(columns: (SIMD4<Float>(m.columns.0), SIMD4<Float>(m.columns.1),
-                                SIMD4<Float>(m.columns.2), SIMD4<Float>(m.columns.3)))
+        return simd_float4x4(matrix)
     }
 }

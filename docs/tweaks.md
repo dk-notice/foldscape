@@ -6,9 +6,10 @@ comment. They are done together in a `/light-step` session. An entry says what w
 commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.md).
 <!-- template:end intro -->
 
-- **One docs picture is slightly out of date** (seen 2026-12-22, running
-  `scripts/docs-pictures.sh` on unchanged `main`): `feature-placement-placed.jpg` differs from
-  the committed one in about 150 bytes by at most 3 levels (two retired preset pictures noticed
-  in the same run were removed during preset curation). Something merged after it was last made
-  (2026-12-21) changed it; which change wasn't looked for. Run the script, look at it, and commit
-  it.
+- **Antigravity's sandbox retries** (Gemini, after Step 65b, 2026-12-22): in its default sandbox,
+  git writes (`commit`, `checkout -b`, `fetch`), `scripts/test.sh` and renaming the session each
+  fail once before succeeding with `BypassSandbox: true`. Add a line to
+  `.agents/rules/foldscape.md` saying to use the bypass for those from the first call.
+- **`state.md`'s time for `scripts/docs-pictures.sh` is old** (2026-12-22): "Test speed left as
+  it is" gives 50 s, measured 2026-12-06; Gemini reported about 3.5 minutes after Step 65b.
+  Measure it, and put the current figure there.

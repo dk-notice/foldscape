@@ -40,6 +40,40 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
+- **Step 65c: Control channel drives and reads the interface** *(recommended, owner OK'd,
+  2026-12-22; the owner wants the control channel as capable as agents need to check their own
+  work)*
+  - **Why:** `patch` changes a value without touching its control, so an agent can show the scene
+    changed but not that a button or slider works; Step 65b's check of **Add Light**, **Local**
+    and **Place at Camera** needed a throwaway `AXUIElement` script. Most items in
+    [hand-checks.md](hand-checks.md) are "click this, confirm that".
+  - **List the controls:** every inspector control with its name, current value and whether it
+    is enabled (the rows already carry names: `SettingName`, `.marked(…)`).
+  - **Operate one by name:** press a button, set a slider, tick a checkbox, through the path a
+    click or drag takes (`FileMenu.afterEditing`, one undo step), not through `ScenePatch`.
+  - **Reach the rest:** select a light slot; choose a menu item by its title.
+  - **Read back:** an open alert's or dialog's text and buttons, and the last on-screen notice;
+    answer an alert.
+  - **Then:** do the queued hand-checks this makes possible, and say which still need a person.
+  - **Exposure:** the same local socket (`--control` only, this user only), with more reach
+    inside the app: update `AGENTS.md`, "Exposure", in this step.
+  - **To settle in the proposal:** the command names; how a control is named when two rows share
+    a label (one per light slot); whether pointer drags and clicks in the picture belong here or
+    stay parked ([ideas.md](ideas.md), "Working on Foldscape").
+- **Step 65d: Control channel renders at an exact size** *(recommended, owner OK'd, 2026-12-22;
+  proposed by Codex after making two galleries through the control channel)*
+  - `scripts/control.sh render "House of Windows.png" 1680 2100 512`: output path, width, height
+    and sample target, independent of the window and the screen. Today a 1680 × 2100 `capture`
+    means resizing the outer window to 840 × 1102 points on that display, allowing for the
+    toolbar and Retina scale.
+  - Resolve the path in the script, validate against the existing export limits and freeze
+    `shownScene` as the Render dialog does. Reuse `MetalViewport`'s `makeFinalRender` closure and
+    `FinalRender.run` / `save` for a [final PNG](features/final-render.md) with the scene
+    embedded. Leave `capture` for viewport previews.
+  - Reply success only after saving; report busy, cancelled, invalid or failed jobs without a
+    dialog.
+  - **Check:** the same portrait from two different window sizes against a manual export with
+    identical sampling settings: compare decoded pixels, and reopen the PNG in Foldscape.
 - **Step 66: Physical surface realism, optical post & water motion** *(owner, 2026-12-19)*
   - **Optical Bloom** in `Present.metal` (separable pass, zero extra path-tracing samples) for
     emissive cavities and metallic glints, **Spectral & Depth-Coupled Chromatic Aberration**

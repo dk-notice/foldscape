@@ -321,22 +321,13 @@ The owner OK'd parking `--render` and render reports on 2026-12-22. Codex recomm
 following order after making the [two galleries](#ideas-from-the-galleries). All new
 commands below are proposals. Step 65a-2 already supplies `probe-center` and `patch`.
 
-For *Meridian*, getting a 1680 × 2100 PNG via `capture` meant resizing the outer window
-to 840 × 1102 points on that display, allowing for the toolbar and Retina scale, then
-waiting for viewport samples. The [control channel](features/control-channel.md) can run
+The [control channel](features/control-channel.md) can run
 hundreds of studies today. The first thing missing is an exact pixel size independent of
 the screen. The payoff is unattended work and repeatable framing. GPU speed gains are
 unmeasured.
 
-1. **Expose Final Render through the running app first.** The proposed command
-   `scripts/control.sh render "House of Windows.png" 1680 2100 512` takes an output path, width,
-   height and sample target. Resolve the path in the script, validate against the existing
-   export limits and freeze `shownScene` as the Render dialog does. Reuse `MetalViewport`'s
-   `makeFinalRender` closure and `FinalRender.run` / `save` for a [final PNG](features/final-render.md)
-   with the scene embedded. Leave `capture` for viewport previews. Return success only
-   after saving, and report busy, cancelled, invalid or failed jobs without a dialog.
-   Check the same portrait from two different window sizes against a manual export with
-   identical sampling settings. Compare decoded pixels and reopen the PNG in Foldscape.
+1. **Expose Final Render through the running app first:** promoted to the plan as Step 65d
+   ([plan.md](plan.md)).
 2. **Batch jobs in one running instance.** Start with an external script reading a JSON
    list of jobs and sending commands sequentially. Give each job a fresh base (preset,
    file or default scene), optional sparse `patch` and separate camera settings, output
@@ -360,6 +351,16 @@ unmeasured.
    and `--vary N --seed S` for repeatable Mutate/Vary searches with visibility checks.
    Label each cell with its job ID so a favorite can be rendered full-size from the
    saved scene. Try `--auto-frame`, `--focus-center` and `--touch-ground` as opt-ins.
+
+Parked beside Step 65c ([plan.md](plan.md)), for when they are missed: pointer drags, clicks and
+scrolls in the picture (orbit, a light drag, double-click focus), and a surface probe at any
+pixel, not only the middle (owner OK'd parking, 2026-12-22).
+
+**Only some pictures from `scripts/docs-pictures.sh`** (Gemini, after Step 65b, 2026-12-22): it
+reported about 3.5 minutes to add two feature pictures, because the script renders every preset
+at 512 samples each time. An option naming the pictures to render would suit a step that only
+adds some. A step that changes the path tracer still needs the full run: that run is the check
+that no existing picture changed.
 
 Other parked conveniences include a model-generated setting list with ranges, defaults
 and descriptions, warnings for clamped edits, denoised low-sample drafts and a canonical

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (Batch D Step 65b: Free-standing local lights; next: Batch D Step 66)
+Updated: 2026-12-22 (Step 65b done; control channel Steps 65c and 65d added to the plan; next: Batch D Step 65c)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -38,7 +38,7 @@ Keeping it short without losing anything:
 - **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
-- **Next:** **Batch D Step 66** (Physical surface realism, optical post & water motion) in `docs/plan.md`.
+- **Next:** **Batch D Step 65c** (Control channel drives and reads the interface), then **65d** (exact-size render command), both added 2026-12-22 ahead of Step 66, in `docs/plan.md`.
 - **Legacy feature pruning (2026-12-22):** done — removed `finishPerColour`, Planes coloring mode, `BaseShape.cutRadius`/`cutAxis`, `Post.glow`, `SpaceWarp.RepeatMode.tile`, `Post.ToneMap.reinhard`/`.none`, `Material.GradientSource.planeTrap`/`.iteration`, and legacy save fallbacks (`forOlderFiles`, `Fractal.LegacyKeys`, `Timeline+OldFiles`); converted `Fossil Reliquary` and `Kintsugi Basalt` to `MaterialDriver`, dropped obsolete legacy Gallery fixtures (`Old step 4 file`, `Old v1.0 default`), and re-approved the 6 affected reference PNGs.
 - **Preset & baseline refresh (2026-12-22):** done — refreshed the built-in library to 20 presets (6 Museum Specimens: `Fractal Dodecahedron`, `Gossamer Cage`, `Shakudo Carapace`, `Sierpinski Octahedron`, `Undertow`, `Verdigris`; 14 Macros & Environments: `Bioluminescent Cavern`, `Brain Coral`, `East Gate`, `Fossil Reliquary`, `House of Windows`, `Night Lantern`, `Porcelain 4D`, `Salt Garden`, `Sleeping Quarter`, `Spiral Oculus`, `The Bellows`, `The Inner Sun`, `The Stepwell`, `Zenith`), retired 9 older presets (`Cathedral Vault`, `Glazed Celadon`, `Ivory Radiolarian`, `Kintsugi Basalt`, `Mossy Tangle`, `Obsidian Geode`, `Redrock Strata`, `Tidal Monolith`, `Travertine`), added 4 frozen modern-feature fixtures to `FoldscapeTests/Gallery/` (`Cutout and 4D slice`, `Hybrid and box fold`, `Rippled water and grade`, `Space warp and drivers`), approved the 19 new reference PNGs (owner, 2026-12-22), regenerated `docs/images/preset-*.jpg`, and verified the Studio Presets drawer live via `--control` (`capture-window`). Candidate tooling parked in `docs/ideas.md`, "Working on Foldscape".
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
@@ -183,6 +183,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   `docs/features/inspector.md`, Decisions.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click the surface to light that spot stays parked (`docs/ideas.md`).
+- **The control channel should be as capable as agents need** to check their own work, instead
+  of handing checks to the owner (owner, 2026-12-22): a gap an agent meets there is worth
+  proposing as a step or an idea (`docs/features/control-channel.md`; Steps 65c and 65d).
 - A 2D Fractint-style app is a separate project for later.
 
 ## Known limits

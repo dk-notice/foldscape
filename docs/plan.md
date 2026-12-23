@@ -40,12 +40,6 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
-- **Step 66b: Physical surface realism & water motion** *(owner, 2026-12-19; split from Step 66, 2026-12-23)*
-  - **Procedural Micro-Surface Bump** (normal perturbation — stone grain, coral pores, carved
-    strata, orbit-trap grooves — zero ray-marching overshoot) and energy-conserving **Velvet /
-    Mineral Sheen** (`GlossTests`, `FurnaceTests`).
-  - **Thin-Edge Translucency** (fast 2-probe DE thickness backlighting for jade, wax, and coral)
-    and **Ground Water Drift & Wind Direction** for animated ripples.
 - **Step 67: Volumetric atmosphere & refractive glass / SSS** *(owner, 2026-12-19)*
   - **True volumetric fog & light shafts** (scattering along rays so sunlight and crevices cast
     real god rays and backlit haze planes).

@@ -67,6 +67,12 @@ window (invertible by setting `Max` below `Min`) and `Low`–`High` output range
 **Glow color** for driven emission — e.g. `Orbit` or `Strata` driving color while `Curvature`
 polishes convex edges, `Creases` adds metallic veins, or `Cavity` adds a wet glaze or crevice glow.
 
+**Micro-bump**, **Sheen**, and **Translucency** add physical surface realism on top of the base
+finish without changing the marched geometry: **Micro-bump** perturbs the shading normal with
+procedural stone grain, coral pores, carved strata, or orbit grooves; **Sheen** adds an
+energy-conserving grazing-angle velvet or powdery mineral bloom; and **Translucency** backlights
+thin edges (coral fins, jade ridges, wax) through two fast distance-estimate thickness probes.
+
 **Cut Face** turns [Shape → Cutout](shape.md) into true geodes and banded agates: whenever a ray
 hits the exposed Slice or Sphere cross-section, it can override the cut face's color (with
 **Color mix** `0` keeping the fractal's interior bands for polished banded agates and `1`
@@ -122,6 +128,16 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   (0–1, default 0.1; greyed out while nothing has a coat): 0 is a polished coat. A coat costs 1 to 3 %
   more time per sample. How many samples it needs was not measured (a guess: about as many
   as the surface below, since a non-metal's shine cost almost nothing).
+- **Micro-bump** (0–1, default 0): procedural micro-surface normal perturbation. Once above 0,
+  **Bump size** (logarithmic `0.005–1.0` fractal units) and **Bump pattern** (**Grain**, **Pores**,
+  **Strata**, or **Grooves**) appear underneath. Fades out smoothly as the pixel footprint nears
+  the feature size so distant views stay clean, and shows in the Normals debug view (`⌘2`).
+- **Sheen** (0–1, default 0): soft grazing-angle velvet or powdery mineral sheen. Once above 0,
+  **Sheen roughness** (`0–1`, default `0.5`: tight velvet rim toward 0, broader mineral bloom
+  toward 1) and **Sheen color** appear underneath.
+- **Translucency** (0–1, default 0): thin-edge backlighting from direct lights behind the shape.
+  Once above 0, **Edge depth** (logarithmic `0.01–1.0` fractal units: how thick an edge can still
+  transmit backlight) and **Backlight** (subsurface tint) appear underneath.
 - **Material drivers** (under **Finish → Material drivers**, collapsed by default): four menus
   (**Roughness**, **Metal**, **Coat**, **Emission**), each `Off` or one of the eight structural
   drivers. Turning a channel on reveals **Min** / **Max** (`0–1.5` bar / `−2…4` typed; `Max < Min`
@@ -266,6 +282,22 @@ These are particular to Foldscape:
   of 0.5 shows as 0.29. i is 0.6 over a non-metal; over a metal it runs from 0.09 at Roughness 0
   to 0.6 at Roughness 1, since a polished metal's light leaves in one direction and mostly gets out. Coat below 1
   applies that much of the darkening.
+- **Micro-surface bump tilts only the shading normal** (`microBumpNormal()` in `PathTracer.h`,
+  also called by `normalsView()` in `DebugViews.h`). Evaluated in fractal space after `onSurface()`
+  using analytic 3D noise/Worley/strata derivatives or 4-tap orbit-trap differences (`Grooves`),
+  projected onto the geometric tangent plane and faded by the pixel footprint (`tolerance / bumpSize`).
+  Ray lift-off still uses the geometric normal and bounces that dip below it are reflected back
+  into the geometric hemisphere, so zero ray-marching overshoot or self-shadowing occurs.
+- **Velvet / mineral sheen splits energy below the coat** (`sheenShare()` and `sheenReflected()`
+  in `Gloss.h`): uses Estevez & Kulla's Charlie microfacet distribution for direct lights and an
+  analytical grazing reflectance share that splits bounce probability with the layer below, so a
+  white surface still returns exactly 1 in the furnace on every sample.
+- **Thin-edge translucency uses two fast DE probes** (`translucencyLight()` in `PathTracer.h`):
+  for each direct light (sun and extra/local lights), probes `placedDistance()` at `0.35×` and
+  `1.0×` `translucencyDepth` along the inward-bent light direction. Thick solid cores yield zero
+  transmission while thin edges and fins glow with a forward-peaked subsurface phase tinted by
+  `translucencyColour`. At `0`, none of the bump, sheen, or translucency code runs and existing
+  renders stay bit-identical.
 
 **Roughness and Metal per color** (step 33b) are read from the same record as the color, with
 the same weights: the strongest plane's own finish laid over the banding's by Fold color, two
@@ -301,6 +333,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `ColourWheel.swift`, `HSBColour.swift`.
 - Tests: `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
+  `SurfaceRealismTests` (all four micro-bump patterns in Normals view, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
   (same colors at any size), `HSBColourTests`, `FurnaceTests` (energy), `EverySettingTests`,
   `SceneFileTests`, `SceneModelTests`, `UndoTests`, `GlossTests` and `GlossRenderTests` (shine energy,
@@ -464,6 +497,15 @@ Not verified:
   the Roughness or Metal driver fades in by `amount` instead; [Mixer](mixer.md)), and grow
   `MaterialUniforms` from 496 to 672 bytes with no new function constants. A driver that lacks Low
   or High in a file takes its own channel's defaults.
+- **Physical surface realism: micro-bump, Charlie sheen, and 2-probe translucency (step 66b).**
+  Micro-bump perturbs only the shading normal after `onSurface()` (never `distanceEstimate()`),
+  keeping ray lift-off along `geomNormal` and fading by pixel footprint so there is zero marching
+  overshoot or distant glitter. Sheen uses an analytical grazing share + Charlie direct-light lobe
+  splitting energy below the coat (no 2D LUT texture), keeping `FurnaceTests` exact on every sample.
+  Translucency evaluates two `placedDistance()` probes with cubic solid-thickness falloff on direct
+  lights so thick fractal cores stay dark while thin edges glow, leaving full volumetric SSS to
+  Step 67. All three use progressive disclosure in Finish (revealing sub-controls only when > 0),
+  keep Finish Reset inclusive, and leave default renders bit-identical.
 - **`onSurface()` runs at every hit, bounces included, with three steps.** Correcting only the
   camera's hit cost 0.3 ms instead of 1 but left bounced light a little size-dependent. Capping |p|
   at the bounding radius was tried and was not enough; one or two steps were not enough, five no

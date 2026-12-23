@@ -46,10 +46,14 @@ Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab]
   reflection is faint seen from above and strong from a low camera.
 - **Ripples** (0–0.3 on the slider, up to 1 typed): how steep the waves are; 0 is flat. Once above 0, **Ripple
   size** (0.02–5 on the slider, 0.01–10 typed; the length of the longest waves, in the scene's
-  units) and **Pattern** appear underneath: Waves run one way, as wind raises them (along the world's x axis); Rings
-  spread from under the fractal and flatten outwards; Choppy has no direction. Ripples show best
-  on a ground with a shine, where the sun glitters on them at any Roughness. On a matte ground they show as light and
-  shade, like rippled sand.
+  units), **Pattern**, **Wind direction**, and **Water drift** appear underneath: Waves run along
+  the chosen **Wind direction** (`−180°…180°`, default `0°` along `+x`); Rings spread from under
+  the fractal and flatten outwards; Choppy has no wave-crest alignment and drifts downwind along
+  **Wind direction**. **Water drift** (bar `0–10` wave cycles, typed `±1000`, keyframeable on the
+  Timeline) advances Waves with deep-water dispersion, expands Rings outward, and drifts Choppy
+  downwind for repeatable animated water in videos. Ripples show best on a ground with a shine,
+  where the sun glitters on them at any Roughness. On a matte ground they show as light and shade,
+  like rippled sand.
 - **Shape** (Endless or Disc) and the disc's **Radius** (0.5–50 on
   the slider, 0.1–50 typed). A disc is centered under the fractal's [placement](placement.md), so it
   moves with it.
@@ -100,10 +104,13 @@ at each point by the slope of a wave pattern (a bump map, the usual way to draw 
 ripples change what the ground reflects and how light falls on it, not where rays meet it. Each
 pattern is a sum of waves whose slope is worked out directly (`Ground.h`):
 
-- **Waves:** a handful of wave trains within 35° of the x axis, each shorter one a little less steep.
+- **Waves:** a handful of wave trains within 35° of the **Wind direction** heading, each shorter
+  one a little less steep, advancing with deep-water dispersion (`1 / √wavelength`) as **Water
+  drift** increases.
 - **Rings:** one circular wave about the point under the fractal's placement, half as steep 12
-  wave lengths out as at the middle.
-- **Choppy:** a few layers of smooth random bumps ("value noise"), each finer and turned.
+  wave lengths out as at the middle, expanding outward by one wavelength per **Water drift** cycle.
+- **Choppy:** a few layers of smooth random bumps ("value noise"), each finer, turned, and
+  advected downwind along **Wind direction** as **Water drift** increases.
 
 Ripples is the slope's root mean square (for Rings, at the middle); Ripple size scales the whole
 pattern.
@@ -160,8 +167,6 @@ denoiser's guides have it.
 
 - Ripples only tilt the way the ground faces: waves cast no shadows on one another, the shape's
   shadow keeps a straight edge, and where the ground meets the shape the line is level.
-- Ripples stand still: nothing moves them in a video. Waves always run along the world's x
-  axis ([ideas.md](../ideas.md)).
 - Where waves fade out with distance depends on the pixel's size, so a picture rendered larger
   shows ripples a little further out than the window does.
 - Steep or very small ripples on a metal ground turn it pale towards the sun: sunlight
@@ -243,8 +248,14 @@ Not verified:
 - **Ripples is a slope, not a height,** so changing Ripple size keeps how broken the reflection
   is. Its bar ends at 0.3: on the sheets a reflection was broken up beyond telling by 0.25.
   Ripple size's bar is logarithmic, 0.02–5 (step 30c).
-- **In a blend, a flat end takes the other end's ripple size and pattern.** Blending them with
-  the flat end's unused values showed another pattern for half the blend, then jumped (step 30c).
+- **In a blend, a flat end takes the other end's ripple size, pattern, wind direction, and drift.**
+  Blending them with the flat end's unused values showed another pattern for half the blend, then
+  jumped (steps 30c, 66b).
+- **Keyframeable Water drift in wave cycles and Wind direction in `−180°…180°` (step 66b).** Because
+  the renderer has no wall-clock time (so renders repeat identically), water motion is driven by
+  keyframing `ripplePhase` on the Timeline (`Blend.value`, `−1000…1000`) while `rippleAngle` blends
+  shortest-way-round (`Blend.angle`). At `0°` and `0`, the shader skips rotation and phase offset so
+  existing rippled-ground renders stay bit-identical.
 - **The Roughness and Metal bars are plain 0–1,** as on the Surface tab; on the shine sheets the
   steps from 0.6 down to 0 each looked different (step 30b).
 - **The color is clamped to 0–1 in the model.** Above 1 the ground would reflect more light than

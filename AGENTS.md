@@ -42,9 +42,10 @@ For an agent that isn't Claude Code:
 - Where a rule names a Claude Code command or tool you don't have, do what it is for. A review
   (`/code-review`, `/simplify`, `/security-review`): a fresh helper with no memory of the
   session reads the branch's changes (`git diff main...HEAD`) for that one purpose, and what's
-  real is fixed. A "Sonnet helper" is your cheaper model and an "Opus helper" your stronger
-  one. Naming a session, listing sessions, a side chat: use your tool's equivalent, or skip it
-  and say so.
+  real is fixed. A "Sonnet helper" or an "Opus helper" is a helper on your session's own
+  model: don't pick another one for it unless the owner says so. Listing the other running
+  sessions, naming the session, a side chat: skip them unless your tool does it without asking
+  the owner for a permission (the owner decides which agent works when).
 
 ## How we work
 

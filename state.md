@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (Template update `58f720d`: rules moved to `AGENTS.md`; next: Batch D Step 65b)
+Updated: 2026-12-22 (Template update `77c7ff3`: rules in `AGENTS.md`, git hooks for every agent; next: Batch D Step 65b)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -200,6 +200,8 @@ None waiting. `/triage` stays Foldscape-only, not copied to the template (owner,
 
 ## Machine setup
 
+- Git hooks are on in this clone (`git config core.hooksPath .githooks`); another clone needs that
+  command once, and its session-start report says so.
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
 - Both the Claude app and Antigravity have macOS Screen Recording permission (verified live with

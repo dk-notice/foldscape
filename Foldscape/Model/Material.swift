@@ -44,6 +44,24 @@ nonisolated struct Material: Codable, Equatable {
         }
     }
 
+    /// Procedural micro-surface bump pattern (step 66b): perturbs the shading normal at the hit
+    /// point with zero ray-marching overshoot (`Shaders/PathTracer.h`).
+    enum BumpPattern: String, Codable, Equatable, CaseIterable {
+        case grain
+        case pores
+        case strata
+        case grooves
+
+        var name: String {
+            switch self {
+            case .grain: "Grain"
+            case .pores: "Pores"
+            case .strata: "Strata"
+            case .grooves: "Grooves"
+            }
+        }
+    }
+
     /// A crossfade towards a second gradient source during a Mixer or Timeline blend (step 50),
     /// matching `ShapeMorph`: `amount` in 0…1 is the share of `source`, the rest is `gradientSource`.
     nonisolated struct GradientSourceMorph: Codable, Equatable {
@@ -102,11 +120,31 @@ nonisolated struct Material: Codable, Equatable {
     var emissionDriver = MaterialDriver.defaultEmission
     /// Linear emission tint for `emissionDriver`, so dark rock can glow with any color in crevices.
     var emissionDriverColour = ScreenColour.linear([1.0, 0.72, 0.32])
+    /// Procedural micro-surface bump strength (0…1; 0 is off and leaves existing renders bit-identical).
+    var bump = 0.0
+    /// Micro-surface feature size in fractal space (0.005…1.0; smaller is finer grain).
+    var bumpSize = 0.08
+    /// Procedural micro-surface bump pattern (Grain, Pores, Strata, or orbit-trap Grooves).
+    var bumpPattern = BumpPattern.grain
+    /// Energy-conserving velvet / mineral sheen strength (0…1; 0 is off).
+    var sheen = 0.0
+    /// Sheen roughness (0…1; lower gives a tighter grazing rim, higher a broader powdery bloom).
+    var sheenRoughness = 0.5
+    /// Linear tint of the velvet / mineral sheen layer.
+    var sheenColour = ScreenColour.linear([0.95, 0.94, 0.92])
+    /// Thin-edge translucency backlighting strength (0…1; 0 is off).
+    var translucency = 0.0
+    /// Thickness reach in fractal units for 2-probe DE backlighting (0.01…1.0).
+    var translucencyDepth = 0.15
+    /// Linear subsurface tint for thin-edge backlighting.
+    var translucencyColour = ScreenColour.linear([1.0, 0.78, 0.52])
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
     static let amountRange: ClosedRange<Double> = 0...1
     static let emissionRange: ClosedRange<Double> = 0...100
+    static let bumpSizeRange: ClosedRange<Double> = 0.005...1.0
+    static let translucencyDepthRange: ClosedRange<Double> = 0.01...1.0
     static let slopeAngleRange: ClosedRange<Double> = 1...90
     static let gradientCountRange: ClosedRange<Int> = 2...5
     /// Above zero: the inspector's Repeat bar is logarithmic (`SliderTravel`).
@@ -163,6 +201,19 @@ nonisolated extension Material {
         coatDriver = try driver(.coatDriver, d.coatDriver)
         emissionDriver = try driver(.emissionDriver, d.emissionDriver)
         emissionDriverColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .emissionDriverColour) ?? d.emissionDriverColour
+        bump = try c.decodeIfPresent(Double.self, forKey: .bump) ?? d.bump
+        bumpSize = try c.decodeIfPresent(Double.self, forKey: .bumpSize) ?? d.bumpSize
+        if let raw = try c.decodeIfPresent(String.self, forKey: .bumpPattern) {
+            bumpPattern = BumpPattern(rawValue: raw) ?? d.bumpPattern
+        } else {
+            bumpPattern = d.bumpPattern
+        }
+        sheen = try c.decodeIfPresent(Double.self, forKey: .sheen) ?? d.sheen
+        sheenRoughness = try c.decodeIfPresent(Double.self, forKey: .sheenRoughness) ?? d.sheenRoughness
+        sheenColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .sheenColour) ?? d.sheenColour
+        translucency = try c.decodeIfPresent(Double.self, forKey: .translucency) ?? d.translucency
+        translucencyDepth = try c.decodeIfPresent(Double.self, forKey: .translucencyDepth) ?? d.translucencyDepth
+        translucencyColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .translucencyColour) ?? d.translucencyColour
     }
 
     /// Every value inside what the renderer handles. A gradient colour list of the wrong length is
@@ -201,6 +252,14 @@ nonisolated extension Material {
         material.coatDriver = coatDriver.clamped(valueRange: Self.amountRange)
         material.emissionDriver = emissionDriver.clamped(valueRange: Self.emissionRange)
         material.emissionDriverColour = emissionDriverColour.clampedComponents(to: Self.colourRange)
+        material.bump = bump.clamped(to: Self.amountRange)
+        material.bumpSize = bumpSize.clamped(to: Self.bumpSizeRange)
+        material.sheen = sheen.clamped(to: Self.amountRange)
+        material.sheenRoughness = sheenRoughness.clamped(to: Self.amountRange)
+        material.sheenColour = sheenColour.clampedComponents(to: Self.colourRange)
+        material.translucency = translucency.clamped(to: Self.amountRange)
+        material.translucencyDepth = translucencyDepth.clamped(to: Self.translucencyDepthRange)
+        material.translucencyColour = translucencyColour.clampedComponents(to: Self.colourRange)
         return material
     }
 
@@ -295,6 +354,15 @@ nonisolated extension Material {
         coatDriver = other.coatDriver
         emissionDriver = other.emissionDriver
         emissionDriverColour = other.emissionDriverColour
+        bump = other.bump
+        bumpSize = other.bumpSize
+        bumpPattern = other.bumpPattern
+        sheen = other.sheen
+        sheenRoughness = other.sheenRoughness
+        sheenColour = other.sheenColour
+        translucency = other.translucency
+        translucencyDepth = other.translucencyDepth
+        translucencyColour = other.translucencyColour
     }
 
     private mutating func takeCutFace(from other: Material) {

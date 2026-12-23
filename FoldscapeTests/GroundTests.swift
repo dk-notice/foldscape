@@ -396,4 +396,26 @@ struct GroundTests {
         let boxPixels = values.count { $0 < 0.05 }
         #expect(skyPixels > 500 && boxPixels > 100, "sky \(skyPixels), box \(boxPixels)")
     }
+
+    /// Wind direction rotates wave normals and water drift advances every ripple pattern (step 66b).
+    @Test func windDirectionAndWaterDriftMoveRipples() {
+        let scene = Self.sunLitScene()
+        var base = Self.ground()
+        base.roughness = 0.1
+        base.ripples = 0.18
+        base.rippleSize = 0.4
+        base.ripplePattern = .waves
+
+        let still = Self.averages(scene, ground: base, samples: 4)
+        var rotated = base; rotated.rippleAngle = 75
+        let turned = Self.averages(scene, ground: rotated, samples: 4)
+        #expect(turned != still, "Wind direction should change the wave pattern")
+
+        for pattern in Ground.RipplePattern.allCases {
+            var a = base; a.ripplePattern = pattern
+            var b = a; b.ripplePhase = 0.35
+            #expect(Self.averages(scene, ground: a, samples: 4) != Self.averages(scene, ground: b, samples: 4),
+                    "Water drift should advance \(pattern) ripples")
+        }
+    }
 }

@@ -142,4 +142,38 @@ struct FurnaceTests {
         try Self.expectNoLightCreated(values)
         #expect(mean >= 0.97, "light lost: mean \(mean)")
     }
+
+    /// Velvet / mineral sheen splits energy with the surface below (step 66b): a white box with
+    /// full white sheen over matte, satin, or coated surfaces still disappears cleanly.
+    @Test(arguments: [(1.0, 0.0, 0.0, 0.3), (0.4, 0.0, 0.0, 0.7), (0.5, 0.8, 0.8, 0.5)])
+    func aWhiteBoxWithSheenDisappears(roughness: Double, metal: Double, coat: Double, sheenRoughness: Double) throws {
+        var scene = Self.furnace(Self.box)
+        scene.material.roughness = roughness
+        scene.material.metal = metal
+        scene.material.coat = coat
+        scene.material.sheen = 1
+        scene.material.sheenRoughness = sheenRoughness
+        scene.material.sheenColour = [1, 1, 1]
+        let values = Self.averages(scene)
+        try Self.expectNoLightCreated(values)
+        let darker = values.filter { $0 < 0.999 }
+        #expect(darker.count <= values.count / 200, "\(darker.count) pixels darker: \(darker.sorted().prefix(5))")
+    }
+
+    /// Micro-surface bump tilts normals without creating light (step 66b). `.grooves` uses a
+    /// folded fractal so `colourSources().orbit` varies across the surface.
+    @Test(arguments: Material.BumpPattern.allCases)
+    func aWhiteBoxWithMicroBumpCreatesNoLight(pattern: Material.BumpPattern) throws {
+        var fractal = Self.box
+        if pattern == .grooves { fractal.iterations = 4 }
+        var scene = Self.furnace(fractal)
+        scene.material.bump = 0.8
+        scene.material.bumpSize = 0.1
+        scene.material.bumpPattern = pattern
+        let values = Self.averages(scene)
+        try Self.expectNoLightCreated(values)
+        let mean = values.reduce(0, +) / Float(values.count)
+        let floor: Float = pattern == .grooves ? 0.97 : 0.99
+        #expect(mean >= floor, "light lost with \(pattern): mean \(mean)")
+    }
 }

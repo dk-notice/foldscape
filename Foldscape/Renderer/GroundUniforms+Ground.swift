@@ -25,6 +25,8 @@ extension GroundUniforms {
                   ripples: Float(ground.ripples),
                   // The shader divides by it: never 0, even from a scene that wasn't clamped.
                   rippleSize: Float(ground.rippleSize.clamped(to: Ground.rippleSizeRange)),
-                  ripplePattern: pattern)
+                  ripplePattern: pattern,
+                  rippleAngle: Float(ground.rippleAngle.radians),
+                  ripplePhase: Float(ground.ripplePhase))
     }
 }

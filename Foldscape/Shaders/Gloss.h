@@ -319,4 +319,39 @@ static inline float3 glossBounce(Gloss gloss, float3 evenDirection, thread Rando
     return glossBounce(gloss, evenDirection, random.next(), weight, offMirror);
 }
 
+// MARK: Velvet / Mineral Sheen (step 66b)
+//
+// An energy-conserving grazing-angle micro-fiber / powdery mineral sheen layer (Estevez & Kulla,
+// "Production Friendly Microfacet Sheen BRDF", 2017). Like `coatAt()`, it splits the light
+// arriving from above rather than adding on top: `sheenShare()` is the fraction scattered by the
+// sheen layer (peaking at grazing silhouettes), and `1 - sheenShare()` passes through to the
+// surface below, so a white surface still carries on exactly 1.0 on every sample (`FurnaceTests`).
+static float sheenShare(float3 normal, float3 view, float strength, float roughness)
+{
+    float nv = saturate(dot(normal, view));
+    float rim = pow(1.0 - nv, mix(3.5, 1.4, roughness));
+    float headOn = mix(0.02, 0.14, roughness);
+    return saturate(strength * (headOn + (1.0 - headOn) * rim));
+}
+
+// Direct-light Charlie sheen lobe, scaled by π to match `reflected()`'s convention (Lambertian
+// matte returns `albedo`). Uses the Charlie inverted-Gaussian NDF with Ashikhmin visibility.
+static float3 sheenReflected(float3 normal, float3 view, float3 towards, float strength,
+                             float roughness, float3 colour)
+{
+    float alpha = mix(0.08, 1.0, roughness * roughness);
+    float invAlpha = 1.0 / alpha;
+    float nv = max(dot(normal, view), 1e-3);
+    float nl = max(dot(normal, towards), 1e-3);
+    float3 hSum = view + towards;
+    float hLen2 = dot(hSum, hSum);
+    if (hLen2 < 1e-12) return 0.0;
+    float3 halfway = hSum * rsqrt(hLen2);
+    float nh = saturate(dot(normal, halfway));
+    float sin2h = max(1.0 - nh * nh, 1e-4);
+    float dCharlie = (2.0 + invAlpha) * pow(sin2h, 0.5 * invAlpha) * 0.5;
+    float vis = 1.0 / max(4.0 * (nv + nl - nv * nl), 0.15);
+    return colour * (strength * min(dCharlie * vis, 4.0));
+}
+
 #endif

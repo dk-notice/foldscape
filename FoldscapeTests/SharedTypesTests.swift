@@ -101,14 +101,14 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.lightCount) == 72)
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.lights) == 80)
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.ground) == 320)
-        #expect(MemoryLayout<LightingUniforms>.offset(of: \.haloStrength) == 384)
-        #expect(MemoryLayout<LightingUniforms>.offset(of: \.haloPower) == 388)
-        #expect(MemoryLayout<LightingUniforms>.offset(of: \.fog) == 392)
-        #expect(MemoryLayout<LightingUniforms>.offset(of: \.emissiveMultiplier) == 404)
-        #expect(MemoryLayout<LightingUniforms>.offset(of: \.separateBackground) == 408)
-        #expect(MemoryLayout<LightingUniforms>.offset(of: \.backgroundHorizon) == 416)
-        #expect(MemoryLayout<LightingUniforms>.offset(of: \.backgroundZenith) == 432)
-        #expect(MemoryLayout<LightingUniforms>.stride == 448)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.haloStrength) == 400)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.haloPower) == 404)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.fog) == 408)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.emissiveMultiplier) == 420)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.separateBackground) == 424)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.backgroundHorizon) == 432)
+        #expect(MemoryLayout<LightingUniforms>.offset(of: \.backgroundZenith) == 448)
+        #expect(MemoryLayout<LightingUniforms>.stride == 464)
         #expect(MemoryLayout<FogUniforms>.stride == 12)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.centre) == 16)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.height) == 24)
@@ -119,7 +119,9 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.ripples) == 48)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.rippleSize) == 52)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.ripplePattern) == 56)
-        #expect(MemoryLayout<GroundUniforms>.stride == 64)
+        #expect(MemoryLayout<GroundUniforms>.offset(of: \.rippleAngle) == 60)
+        #expect(MemoryLayout<GroundUniforms>.offset(of: \.ripplePhase) == 64)
+        #expect(MemoryLayout<GroundUniforms>.stride == 80)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.light) == 16)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.axis) == 32)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.cosRadius) == 48)
@@ -161,7 +163,23 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.metalDriver) == 280)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.coatDriver) == 304)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.emissionDriver) == 328)
-        #expect(MemoryLayout<MaterialUniforms>.stride == 352)
+        #expect(MemoryLayout<BumpPattern>.size == 4)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.sheenColour) == 352)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.translucencyColour) == 368)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.bump) == 384)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.bumpSize) == 388)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.bumpPattern) == 392)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.sheen) == 396)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.sheenRoughness) == 400)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.translucency) == 404)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.translucencyDepth) == 408)
+        #expect(MemoryLayout<MaterialUniforms>.stride == 416)
+    }
+
+    /// The model's bump patterns reach the GPU as the matching enum values, in order.
+    @Test func bumpPatternsMatchSharedTypes() {
+        let patterns = Material.BumpPattern.allCases.map { BumpPattern($0).rawValue }
+        #expect(patterns == Array(0..<UInt32(Material.BumpPattern.allCases.count)))
     }
 
     /// The model's gradient sources reach the GPU as the matching enum values, in order.

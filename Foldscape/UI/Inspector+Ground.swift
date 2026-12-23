@@ -60,6 +60,16 @@ extension Inspector {
                         .controlSize(.small)
                     }
                     .marked("ground.ripplePattern")
+                    if ground.ripplePattern != .rings || state.filtersInspector {
+                        numberRow("Wind direction", \.ground.rippleAngle, range: Ground.rippleAngleRange,
+                                  bar: .groundRippleAngle, unit: "°", actionName: "Change Wind Direction",
+                                  help: "Compass heading the waves and choppy drift travel along. 0° runs along the world's x axis.")
+                            .marked("ground.rippleAngle")
+                    }
+                    numberRow("Water drift", \.ground.ripplePhase, range: Ground.ripplePhaseRange,
+                              bar: .groundRipplePhase, actionName: "Change Water Drift",
+                              help: "Advances the ripples in wave cycles. Keyframe on the Timeline to animate flowing waves, expanding rings, or drifting water.")
+                        .marked("ground.ripplePhase")
                 }
                 row("Shape", help: "An endless ground to the horizon, or a round disc centered under the fractal, like a stage.") {
                     ControlPicker("Shape", selection: sceneValue(\.ground.shape, actionName: "Change Ground Shape"),

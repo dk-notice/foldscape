@@ -386,6 +386,8 @@ typedef struct {
     float ripples;        // how steep the ripples are (their slope, root mean square); 0 is flat
     float rippleSize;     // the longest wave's length in world units
     GroundRipple ripplePattern;
+    float rippleAngle;    // wind direction in radians (0 runs along +x) for Waves & Choppy (step 66b)
+    float ripplePhase;    // water drift in wave cycles (keyframeable on Timeline; 0 is static)
 } GroundUniforms;
 
 // Distance fog (Model/Fog, step 25a, Fog.h): thickest at `height`, thinning above it.
@@ -433,6 +435,14 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     GradientDriverRadial,
     GradientDriverVeining,
 } GradientDriver;
+
+// Procedural micro-surface bump patterns (Model/Material.BumpPattern, step 66b), in the same order.
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    BumpPatternGrain = 0,
+    BumpPatternPores,
+    BumpPatternStrata,
+    BumpPatternGrooves,
+} BumpPattern;
 
 // One decoupled structural driver for Roughness, Metal, Coat, or Emission (Model/MaterialDriver, step 64b).
 typedef struct {
@@ -489,6 +499,16 @@ typedef struct {
     MaterialDriverUniforms metalDriver;
     MaterialDriverUniforms coatDriver;
     MaterialDriverUniforms emissionDriver;
+    // Procedural micro-surface bump, velvet/mineral sheen, and thin-edge translucency (step 66b).
+    simd_float3 sheenColour;
+    simd_float3 translucencyColour;
+    float bump;               // 0: off
+    float bumpSize;           // fractal-space feature size
+    BumpPattern bumpPattern;
+    float sheen;              // 0: off
+    float sheenRoughness;     // 0: tight rim … 1: broad mineral bloom
+    float translucency;       // 0: off
+    float translucencyDepth;  // fractal-space 2-probe thickness reach
 } MaterialUniforms;
 
 #endif

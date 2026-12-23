@@ -55,7 +55,7 @@ static float3 inferno(float x)
 // Normals as colour: each axis −1…1 becomes 0…1, so right-facing is red, up-facing green,
 // +z-facing blue. The usual convention, picked as screen values.
 static float3 normalsView(Ray ray, March marched, constant FractalUniforms& fractal, constant GroundUniforms& ground,
-                          float pixelAngle)
+                          constant MaterialUniforms& material, float pixelAngle)
 {
     float tGround = groundBeforeShape(ray, marched, ground);
     if (tGround < noGround) {
@@ -68,7 +68,14 @@ static float3 normalsView(Ray ray, March marched, constant FractalUniforms& frac
     }
     if (marched.end == MarchEnd::leftBounds) return debugBackground;
     if (marched.end == MarchEnd::startedInside) return insideColour;
-    return decodeSRGB(normalAtEnd(ray, marched, fractal, pixelAngle) * 0.5 + 0.5);
+    float3 p = ray.origin + marched.t * ray.direction;
+    float tolerance = normalOffset(marched.t, p, pixelAngle);
+    float3 normal = surfaceNormal(p, fractal, tolerance);
+    if (material.bump > 0.0) {
+        float3 pBump = onSurface(p, normal, fractal);
+        normal = microBumpNormal(pBump, normal, -ray.direction, tolerance, fractal, material);
+    }
+    return decodeSRGB(normal * 0.5 + 0.5);
 }
 
 // Steps on a log scale, so 4, 16, 64, 256 are evenly spaced: a linear scale would leave

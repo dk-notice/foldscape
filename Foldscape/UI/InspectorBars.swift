@@ -41,6 +41,9 @@ nonisolated extension SliderTravel {
     /// By 0.25 a reflection is broken up beyond telling (the ripple sheets, step 30c).
     static let groundRipples = SliderTravel(range: 0...0.3)
     static let groundRippleSize = SliderTravel(range: 0.02...5, scale: .logarithmic)
+    static let groundRippleAngle = SliderTravel(range: Ground.rippleAngleRange)
+    /// 0…10 wave cycles on the bar for quick scrubbing; type any value in ±1000 for long clips.
+    static let groundRipplePhase = SliderTravel(range: 0...10)
 
     // Lens and post.
     static let aperture = SliderTravel(range: 0...2)
@@ -71,6 +74,12 @@ nonisolated extension SliderTravel {
     static let glitterSmoothing = SliderTravel(range: Material.amountRange)
     static let coat = SliderTravel(range: Material.amountRange)
     static let coatRoughness = SliderTravel(range: Material.amountRange)
+    static let bump = SliderTravel(range: Material.amountRange)
+    static let bumpSize = SliderTravel(range: Material.bumpSizeRange, scale: .logarithmic)
+    static let sheen = SliderTravel(range: Material.amountRange)
+    static let sheenRoughness = SliderTravel(range: Material.amountRange)
+    static let translucency = SliderTravel(range: Material.amountRange)
+    static let translucencyDepth = SliderTravel(range: Material.translucencyDepthRange, scale: .logarithmic)
     static let cutFaceColourAmount = SliderTravel(range: Material.amountRange)
     /// Curved so 0 is off, subtle embers have room, and strong light-casting cores are reachable.
     static let emission = SliderTravel(range: 0...12, scale: .curved)

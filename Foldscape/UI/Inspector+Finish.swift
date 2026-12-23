@@ -11,6 +11,9 @@ extension Inspector {
         }, status: InspectorStatus.finish(material),
                                 marks: ["material.roughness", "material.metal", "material.glitterSmoothing",
                    "material.coat", "material.coatRoughness",
+                   "material.bump", "material.bumpSize", "material.bumpPattern",
+                   "material.sheen", "material.sheenRoughness", "material.sheenColour",
+                   "material.translucency", "material.translucencyDepth", "material.translucencyColour",
                    "material.roughnessDriver", "material.metalDriver", "material.coatDriver",
                    "material.emissionDriver", "material.emissionDriverColour"]) {
             row("Material", help: "Ready-made finishes, from chalk to car paint: each sets Roughness, Metal and the coat for the whole surface. Metals under the line also paint the shape one color.") {
@@ -46,6 +49,55 @@ extension Inspector {
                       help: "How sharp the coat's reflections are: 0 is polished. The surface under it keeps its own Roughness. Grayed out while nothing has a coat.")
                 .disabled(!material.coatRoughnessShows)
                 .marked("material.coatRoughness")
+            numberRow("Micro-bump", \.material.bump, range: Material.amountRange, bar: .bump,
+                      actionName: "Change Micro-Bump",
+                      help: "Procedural micro-surface texture that tilts the shading normal without changing geometry: stone grain, coral pores, carved strata, or orbit grooves. 0: off.")
+                .marked("material.bump")
+            if material.bump > 0 || state.filtersInspector {
+                numberRow("Bump size", \.material.bumpSize, range: Material.bumpSizeRange, bar: .bumpSize,
+                          actionName: "Change Bump Size",
+                          help: "Size of the micro-surface features in fractal space. Smaller is finer grain; larger is broader carved texture.")
+                    .marked("material.bumpSize")
+                row("Bump pattern", help: "Grain for stone and sandstone, Pores for coral and bone, Strata for carved layers, or Grooves following the fractal's orbit.") {
+                    ControlPicker("Bump pattern", selection: sceneValue(\.material.bumpPattern, actionName: "Change Bump Pattern"),
+                                  items: Material.BumpPattern.allCases.map { .init(title: $0.name, value: $0) })
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .controlSize(.small)
+                }
+                .marked("material.bumpPattern")
+            }
+            numberRow("Sheen", \.material.sheen, range: Material.amountRange, bar: .sheen,
+                      actionName: "Change Sheen",
+                      help: "Soft grazing-angle velvet or powdery mineral sheen that brightens silhouettes without adding extra energy. 0: off.")
+                .marked("material.sheen")
+            if material.sheen > 0 || state.filtersInspector {
+                numberRow("Sheen roughness", \.material.sheenRoughness, range: Material.amountRange, bar: .sheenRoughness,
+                          actionName: "Change Sheen Roughness",
+                          help: "0: tight velvet rim right along silhouettes. 1: broad powdery mineral bloom across grazing faces.")
+                    .marked("material.sheenRoughness")
+                let sheenColourHelp = "Color of the velvet or mineral sheen layer."
+                row("Sheen color", help: sheenColourHelp) {
+                    colourSwatch("Sheen Color", \.material.sheenColour, range: Material.colourRange, help: sheenColourHelp)
+                }
+                .marked("material.sheenColour")
+            }
+            numberRow("Translucency", \.material.translucency, range: Material.amountRange, bar: .translucency,
+                      actionName: "Change Translucency",
+                      help: "Thin-edge backlighting through narrow coral fins, jade ridges, and wax edges when lit from behind. 0: off.")
+                .marked("material.translucency")
+            if material.translucency > 0 || state.filtersInspector {
+                numberRow("Edge depth", \.material.translucencyDepth, range: Material.translucencyDepthRange,
+                          bar: .translucencyDepth, actionName: "Change Translucency Depth",
+                          help: "How thick an edge can be and still transmit backlight. Larger values let thicker walls glow.")
+                    .marked("material.translucencyDepth")
+                let translucencyColourHelp = "Subsurface color glowing through thin backlit edges."
+                row("Backlight", help: translucencyColourHelp) {
+                    colourSwatch("Translucency Color", \.material.translucencyColour, range: Material.colourRange,
+                                 help: translucencyColourHelp)
+                }
+                .marked("material.translucencyColour")
+            }
             InspectorDisclosure(
                 title: "Material drivers",
                 summary: InspectorStatus.materialDrivers(material),

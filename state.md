@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-23 (Step 66a done; next: Batch D Step 66b)
+Updated: 2026-12-23 (Step 66b done; next: Batch D Step 67)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -29,22 +29,22 @@ Keeping it short without losing anything:
 **Batch D — 3D Color, Materials, Studio Lighting & Optics** is in progress (`docs/plan.md`; Batch C Steps
 61a–62 and their batch-end checks are in `docs/finished.md`; last public release `v2.1`, `8dfa4b3`).
 
-- **Step 63 (3D-native palettes & gradient tools):** done (`docs/features/surface.md`; Finder photo drop & swatch right-click still queued in `docs/hand-checks.md`).
-- **Step 64a (Expanded 3D coloring drivers & clamped gradient range):** done (`docs/features/surface.md`; verified live via `--control`).
-- **Step 64b (True Geode Cutout & decoupled material drivers):** done (`docs/features/surface.md`; verified live via `--control`).
-- **Step 65a (Decoupled background & Emissive Multiplier):** done (`docs/features/sky-and-fog.md`; verified live via `--control`; external HDRI dropped from Step 65 and parked in `docs/ideas.md`, owner 2026-12-22).
+- **Step 63 (3D-native palettes & gradient tools):** done (`docs/features/surface.md`; Finder photo drop & swatch right-click in `docs/hand-checks.md`).
+- **Step 64a (Expanded 3D coloring drivers & clamped gradient range):** done (`docs/features/surface.md`).
+- **Step 64b (True Geode Cutout & decoupled material drivers):** done (`docs/features/surface.md`).
+- **Step 65a (Decoupled background & Emissive Multiplier):** done (`docs/features/sky-and-fog.md`; external HDRI parked in `docs/ideas.md`, owner 2026-12-22).
 - **Step 65a-2 (Control channel `probe-center` and `patch`):** done (`docs/features/control-channel.md`).
-- **Step 65b (Free-standing local lights):** done (`docs/features/lights.md`; `LightBall` / pointer drags still queued in `docs/hand-checks.md`; local softboxes and procedural studio dome deferred, owner 2026-12-22).
-- **Step 65c-1 (Control channel lists and works the inspector's controls):** done (`docs/features/control-channel.md`).
-- **Step 65c-2 (Control channel reaches menus, alerts, dialogs, notices, and inspector popovers):** done (`docs/features/control-channel.md`; cleared all control-reachable queued items in `docs/hand-checks.md`).
-- **Step 65d (Control channel renders at an exact size):** done (`docs/features/control-channel.md`; verified live via `--control` across two window sizes).
-- **Step 66a (Optical post, lens optics & tone mapping):** done (`docs/features/lens-and-post.md`; Bloom, Uchimura, Depth CA, Lens distortion, Bokeh, and numeric Tone Curve verified live via `--control`; interactive curve-graph pointer drag queued in `docs/hand-checks.md`).
+- **Step 65b (Free-standing local lights):** done (`docs/features/lights.md`; `LightBall` / pointer drags in `docs/hand-checks.md`; softboxes/studio dome deferred, owner 2026-12-22).
+- **Step 65c-1 & 65c-2 (Control channel inspector, menus, alerts, dialogs, notices, popovers):** done (`docs/features/control-channel.md`).
+- **Step 65d (Control channel exact-size `render`):** done (`docs/features/control-channel.md`).
+- **Step 66a (Optical post, lens optics & tone mapping):** done (`docs/features/lens-and-post.md`; curve-graph drag in `docs/hand-checks.md`).
+- **Step 66b (Physical surface realism & water motion):** done (`docs/features/surface.md`, `docs/features/ground.md`).
 - **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
 - **Whole-project simplify (2026-12-22):** done, behavior unchanged; record in `docs/finished.md`
   ("Batch-end checks"), candidates not applied in `docs/tweaks.md`, faults noticed in `docs/bugs.md`.
-- **Next:** **Batch D Step 66b** (Physical surface realism & water motion), then **Step 67**, in `docs/plan.md`.
+- **Next:** **Batch D Step 67** (Volumetric atmosphere & refractive glass / SSS) in `docs/plan.md`.
 - **Legacy feature pruning** and **Preset & baseline refresh** (both 2026-12-22): done; what was removed, retired and re-approved is in `docs/finished.md` (rows "Pruning" and "Presets", after 65c-1).
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 

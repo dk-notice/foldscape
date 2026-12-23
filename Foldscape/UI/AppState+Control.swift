@@ -185,6 +185,13 @@ extension AppState {
                 throw ControlError("\(error)")
             }
 
+        case .render(let path, let width, let height, let samples, let adaptive):
+            let url = URL(fileURLWithPath: path).standardizedFileURL
+            let done = try await renderFinalFromControl(
+                to: url, width: width, height: height, samples: samples, adaptive: adaptive
+            )
+            return "ok \(width)x\(height) samples=\(done) \(url.path)"
+
         case .quit:
             guard let requestControlQuit else {
                 throw ControlError("quit handler is not wired")

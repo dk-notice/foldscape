@@ -319,34 +319,32 @@ as proposals to show the owner. Owner agreed to park these, 2026-11-30. The ligh
 
 The owner OK'd parking `--render` and render reports on 2026-12-22. Codex recommends the
 following order after making the [two galleries](#ideas-from-the-galleries). All new
-commands below are proposals. Step 65a-2 already supplies `probe-center` and `patch`.
+commands below are proposals. Step 65a-2 supplies `probe-center` and `patch`, and Step 65d
+supplies exact-size `render`.
 
 The [control channel](features/control-channel.md) can run
-hundreds of studies today. The first thing missing is an exact pixel size independent of
-the screen. The payoff is unattended work and repeatable framing. GPU speed gains are
-unmeasured.
+hundreds of studies at exact pixel sizes today. The payoff below is unattended batch runs and
+automated screening. GPU speed gains are unmeasured.
 
-1. **Expose Final Render through the running app first:** promoted to the plan as Step 65d
-   ([plan.md](plan.md)).
-2. **Batch jobs in one running instance.** Start with an external script reading a JSON
+1. **Batch jobs in one running instance.** Start with an external script reading a JSON
    list of jobs and sending commands sequentially. Give each job a fresh base (preset,
    file or default scene), optional sparse `patch` and separate camera settings, output
    path, dimensions and samples. Record each result so a failed job can be retried.
    Reuse the renderer and compiled pipelines across jobs. Check that one job's edits
-   never leak into the next. Try a real gallery run here before deciding on stage 3.
-3. **Add a windowless launch path if keeping a window open still gets in the way.**
+   never leak into the next. Try a real gallery run here before deciding on stage 2.
+2. **Add a windowless launch path if keeping a window open still gets in the way.**
    `Foldscape --render scene.foldscape --out pic.png --size 1680x2100 --samples 512`
    or a batch manifest would run the same export without opening a window, starting a
    socket or touching interactive preferences and recovery files. Settle who creates
    the renderer outside `MetalViewport`, how Metal startup errors reach stderr and how
    cancellation and exit status work. Keep one renderer per batch. Check output parity
-   with stage 1 and measure cold startup and total batch time separately.
-4. **Optional render reports.** Flag empty frames, cameras inside solid material, clipped
+   with `scripts/control.sh render` and measure cold startup and total batch time separately.
+3. **Optional render reports.** Flag empty frames, cameras inside solid material, clipped
    whites and crushed blacks. Report shape, ground and sky coverage, mean brightness
    and estimated noise beside the image. These problems accounted for about a third of
    the 2026-12-22 preset showcase fix rounds. Keep flags advisory so a deliberately dark
-   image such as *Night Arcade* survives. Reports can also run with stage 2 alone.
-5. **Tools for exploring variations.** Try `--sheet` for captioned grids,
+   image such as *Night Arcade* survives. Reports can also run with stage 1 alone.
+4. **Tools for exploring variations.** Try `--sheet` for captioned grids,
    `--sweep <setting>=<from>:<to>:<steps>` for one changing value (see `RangeSheets`),
    and `--vary N --seed S` for repeatable Mutate/Vary searches with visibility checks.
    Label each cell with its job ID so a favorite can be rendered full-size from the

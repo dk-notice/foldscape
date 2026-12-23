@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-22 (Step 65c-2 done; next: Batch D Step 65d)
+Updated: 2026-12-22 (Step 65d done; next: Batch D Step 66)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -37,12 +37,13 @@ Keeping it short without losing anything:
 - **Step 65b (Free-standing local lights):** done (`docs/features/lights.md`; `LightBall` / pointer drags still queued in `docs/hand-checks.md`; local softboxes and procedural studio dome deferred, owner 2026-12-22).
 - **Step 65c-1 (Control channel lists and works the inspector's controls):** done (`docs/features/control-channel.md`).
 - **Step 65c-2 (Control channel reaches menus, alerts, dialogs, notices, and inspector popovers):** done (`docs/features/control-channel.md`; cleared all control-reachable queued items in `docs/hand-checks.md`).
+- **Step 65d (Control channel renders at an exact size):** done (`docs/features/control-channel.md`; verified live via `--control` across two window sizes).
 - **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
 - **Whole-project simplify (2026-12-22):** done, behavior unchanged; record in `docs/finished.md`
   ("Batch-end checks"), candidates not applied in `docs/tweaks.md`, faults noticed in `docs/bugs.md`.
-- **Next:** **Batch D Step 65d** (Control channel renders at an exact size), then **Step 66**, in `docs/plan.md`.
+- **Next:** **Batch D Step 66** (Physical surface realism, optical post & water motion), then **Step 67**, in `docs/plan.md`.
 - **Legacy feature pruning** and **Preset & baseline refresh** (both 2026-12-22): done; what was removed, retired and re-approved is in `docs/finished.md` (rows "Pruning" and "Presets", after 65c-1).
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
@@ -194,7 +195,7 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   Click the surface to light that spot stays parked (`docs/ideas.md`).
 - **The control channel should be as capable as agents need** to check their own work, instead
   of handing checks to the owner (owner, 2026-12-22): a gap an agent meets there is worth
-  proposing as a step or an idea (`docs/features/control-channel.md`; Step 65d).
+  proposing as a step or an idea (`docs/features/control-channel.md`).
 - A 2D Fractint-style app is a separate project for later.
 
 ## Known limits

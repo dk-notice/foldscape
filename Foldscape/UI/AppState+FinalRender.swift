@@ -125,6 +125,83 @@ extension AppState {
     /// Drops the render without saving.
     func cancelFinalRender() { finalRenderTask?.cancel() }
 
+    /// Runs one exact-size final PNG render to completion for the control channel (`render`),
+    /// without dialogs, notifications, or leaving a post-render banner behind. Reuses
+    /// `makeFinalRender` and freezes `shownScene` just like the Render Final Image dialog, while
+    /// keeping `finalRender` / `isSavingFinalRender` populated so `isRendering` blocks overlapping
+    /// renders, the viewport yields at 128 samples, and the strip's Cancel stops it cleanly.
+    func renderFinalFromControl(
+        to url: URL,
+        width: Int,
+        height: Int,
+        samples: Int,
+        adaptive: Bool
+    ) async throws -> Int {
+        guard !url.hasDirectoryPath else {
+            throw ControlError("render path is a directory: \(url.path)")
+        }
+        guard url.pathExtension.lowercased() == "png" else {
+            throw ControlError("render path must end with .png")
+        }
+        var isDirectory: ObjCBool = false
+        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue {
+            throw ControlError("render path is a directory: \(url.path)")
+        }
+        let parent = url.deletingLastPathComponent()
+        var parentIsDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: parent.path, isDirectory: &parentIsDirectory),
+              parentIsDirectory.boolValue else {
+            throw ControlError("destination folder does not exist: \(parent.path)")
+        }
+        guard !isRendering else {
+            throw ControlError("another render is already running")
+        }
+        guard unsavedFinalRender == nil else {
+            throw ControlError("an unsaved final render is waiting in the strip")
+        }
+        guard let makeFinalRender else {
+            throw ControlError("renderer is not ready")
+        }
+
+        pause()  // playback previews non-stop and would pause the render
+        let frozenScene = shownScene
+        let render = makeFinalRender(frozenScene, SIMD2(width, height), samples, 0, adaptive)
+        finalRender = render
+
+        var outcome: Result<Int, Error> = .failure(ControlError("render did not finish"))
+        let task = Task {
+            let activity = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .idleSystemSleepDisabled],
+                reason: "Rendering a final image"
+            )
+            defer {
+                ProcessInfo.processInfo.endActivity(activity)
+                DockProgress.show(nil)
+                finalRender = nil
+                isSavingFinalRender = false
+                finalRenderTask = nil
+            }
+            do {
+                try await render.run(shouldPause: { [renderProgress] in renderProgress.isFollowingTheMouse })
+                try Task.checkCancellation()
+                isSavingFinalRender = true
+                try await render.save(as: .png, to: url)
+                outcome = .success(render.samplesDone)
+            } catch is CancellationError {
+                outcome = .failure(ControlError("render was cancelled"))
+            } catch {
+                outcome = .failure(ControlError(error.localizedDescription))
+            }
+        }
+        finalRenderTask = task
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        return try outcome.get()
+    }
+
     static func askToNotify() {
         Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
     }

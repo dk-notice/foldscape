@@ -46,6 +46,8 @@ nonisolated struct FinalRenderSettings: Equatable {
     /// A final render is always raw (no denoiser: step 15 measured the denoised image worse
     /// than raw from ~32 samples). 32 and 64 are drafts (`isDraft`).
     static let sampleChoices = [32, 64, 128, 256, 512, 1024, 2048]
+    /// Accepted sample counts for exact-size renders (up to the dialog's 2048 ceiling).
+    static let sampleRange = 1...2048
 
     /// Below 128 the window's picture is still partly denoised, so it looks cleaner than this
     /// raw render will; from 128 the window shows the raw average and they match exactly.

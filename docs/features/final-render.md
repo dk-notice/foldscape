@@ -38,6 +38,7 @@ render unless a caption says otherwise (`scripts/docs-pictures.sh`).
   notification when Foldscape isn't the front app.
 - **File → Open** a PNG or HEIC made by Foldscape and its scene comes back. The picture isn't a
   scene file, so Save then asks where to save.
+- **Scripted exact-size PNGs:** when launched with `--control`, `scripts/control.sh render <path.png> <width> <height> <samples> [adaptive|uniform]` runs the same `FinalRender` pipeline at any size without opening a dialog ([Control channel](control-channel.md)).
 
 What gets rendered is the scene as it is once you have chosen where to save (always the Shaded
 view, with every light even while Solo is held): the scene as the inspector shows

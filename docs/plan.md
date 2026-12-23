@@ -40,20 +40,6 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
-- **Step 65d: Control channel renders at an exact size** *(recommended, owner OK'd, 2026-12-22;
-  proposed by Codex after making two galleries through the control channel)*
-  - `scripts/control.sh render "House of Windows.png" 1680 2100 512`: output path, width, height
-    and sample target, independent of the window and the screen. Today a 1680 × 2100 `capture`
-    means resizing the outer window to 840 × 1102 points on that display, allowing for the
-    toolbar and Retina scale.
-  - Resolve the path in the script, validate against the existing export limits and freeze
-    `shownScene` as the Render dialog does. Reuse `MetalViewport`'s `makeFinalRender` closure and
-    `FinalRender.run` / `save` for a [final PNG](features/final-render.md) with the scene
-    embedded. Leave `capture` for viewport previews.
-  - Reply success only after saving; report busy, cancelled, invalid or failed jobs without a
-    dialog.
-  - **Check:** the same portrait from two different window sizes against a manual export with
-    identical sampling settings: compare decoded pixels, and reopen the PNG in Foldscape.
 - **Step 66: Physical surface realism, optical post & water motion** *(owner, 2026-12-19)*
   - **Optical Bloom** in `Present.metal` (separable pass, zero extra path-tracing samples) for
     emissive cavities and metallic glints, **Spectral & Depth-Coupled Chromatic Aberration**

@@ -5,6 +5,7 @@
 #   scripts/control.sh preset "Gossamer Cage"
 #   scripts/control.sh wait-samples 64
 #   scripts/control.sh capture viewport.png           save the viewport PNG (permission-free)
+#   scripts/control.sh render shot.png 1680 2100 512  final PNG at an exact size (optional: adaptive|uniform)
 #   scripts/control.sh capture-window window.png      save the full SwiftUI+Metal window via screencapture
 #   scripts/control.sh window-id [main|sheet|alert]
 #   scripts/control.sh window-size [1440 930]
@@ -104,6 +105,18 @@ case $1 in
             shift
             file=$(resolve_path "$*")
             send_command "$cmd $file"
+            exit 0
+        fi
+        ;;
+    render)
+        if [ -n "$2" ]; then
+            file=$(resolve_path "$2")
+            shift 2
+            if [ $# -gt 0 ]; then
+                send_command "render $file $*"
+            else
+                send_command "render $file"
+            fi
             exit 0
         fi
         ;;

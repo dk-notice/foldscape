@@ -234,6 +234,15 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
 
 - Pictures come from `scripts/docs-pictures.sh`, never by hand.
 
+## Where things are in this project
+
+- `docs/how-it-works.md` (terms, layers, one frame) also before any step that touches the
+  renderer or shaders.
+- `docs/howto.md` also before timing a shader, or adding a scene part or a function constant.
+- `docs/math.md` and `docs/references.md`: when the maths or a technique is unclear.
+- `reference/shadertoy/`: the GLSL shaders Foldscape started from. Its `map()` is the reference for
+  `distanceEstimate()`; its shape is `Fractal.reference` in the tests (not the default scene).
+
 ## Testing in this project
 
 - **No CI on GitHub** (owner, 2026-12-05): GitHub's Macs are slow and virtual, with no real GPU,
@@ -244,12 +253,3 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
   `scripts/test.sh SceneFileTests/roundTripKeepsEveryValue`.
 - The stored references are pictures: how to look at a failed one and re-approve it is in
   `docs/howto.md`, "Reference images".
-
-## Where things are in this project
-
-- `docs/how-it-works.md` (terms, layers, one frame) also before any step that touches the
-  renderer or shaders.
-- `docs/howto.md` also before timing a shader, or adding a scene part or a function constant.
-- `docs/math.md` and `docs/references.md`: when the maths or a technique is unclear.
-- `reference/shadertoy/`: the GLSL shaders Foldscape started from. Its `map()` is the reference for
-  `distanceEstimate()`; its shape is `Fractal.reference` in the tests (not the default scene).

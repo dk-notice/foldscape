@@ -65,6 +65,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case keys(KeyRow?)
     case keyShow(KeyReference, paths: [String])
     case keySelect(KeyReference)
+    case keyEdit(KeyEdit)
     case evaluate(time: Double, paths: [String])
     case length(Double?)
     case getTime
@@ -165,6 +166,16 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       keys [<row>]
       key show <key> [<path> ...]
       key select <key>
+      key add <row>@<seconds> [<json>]
+      key set <key> <json>
+      key move <key> <seconds>
+      key copy <key> <seconds>
+      key delete <key>
+      key clear <row>
+      key ease <key> steady|ease|hold
+      key turns <key> <whole turns -20..20>
+      key handle <key> in|out <dx 0..1> <dy 0..1>
+      key handle <key> reset
       eval <seconds> [<path> ...]
       length [<seconds>]
       play
@@ -216,7 +227,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       (camera shape surface light look) or all
     a <key> is <row>@<seconds> (shape@3, lane:light@0, all@6) or id:<start of its id> (from 'keys')
     a <path> names a value as a scene file does: fractal.scale, lighting.lights[0].brightness
-    timeline info, keys, key show and eval reply with JSON
+    a <json> is a partial edit as 'patch' takes it, of the key's own values: {"fractal":{"scale":2.5}}
+    timeline info, keys, key show, eval and every key edit above reply with JSON
+      (key add and key duplicate alone, at the cursor, reply with one line)
     """
 
     /// The verbs that take no argument.
@@ -519,22 +532,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return .success(.keys(row))
 
         case "key":
-            let usage = ControlError("usage: key add|duplicate, key show <key> [<path> ...], key select <key>")
-            guard let action = words.first else { return .failure(usage) }
-            switch (action, words.count) {
-            case ("add", 1): return .success(.addKey)
-            case ("duplicate", 1): return .success(.duplicateKey)
-            case ("show", 2...), ("select", 2):
-                guard let reference = KeyReference(words[1]) else {
-                    return .failure(ControlError(
-                        "'\(words[1])' doesn't name a key: use <row>@<seconds> (shape@3, lane:light@0, all@6) "
-                            + "or id:<start of its id>; a row is \(KeyRow.referenceNames)"
-                    ))
-                }
-                return .success(action == "show" ? .keyShow(reference, paths: Array(words.dropFirst(2)))
-                                                 : .keySelect(reference))
-            default: return .failure(usage)
-            }
+            return parseKey(remainder)
 
         case "eval":
             guard let first = words.first, let seconds = parseFiniteDouble(first), seconds >= 0 else {
@@ -664,7 +662,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
              .menus, .menu,
              // A number being typed belongs to the scene these read, or to the key at the
              // cursor they move away from.
-             .timelineInfo, .keys, .keyShow, .keySelect, .evaluate, .length, .getTime, .play, .pause,
+             .timelineInfo, .keys, .keyShow, .keySelect, .keyEdit, .evaluate, .length, .getTime, .play, .pause,
              .go, .preview:
             true
         default:
@@ -673,6 +671,80 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     }
 
     // MARK: Parsing helpers
+
+    /// `key …`: the two older forms that act at the cursor (`key add`, `key duplicate`), and
+    /// the ones that name their key. A `<json>` is the rest of the line, spaces and all.
+    private static func parseKey(_ remainder: String) -> Result<ControlCommand, ControlError> {
+        let usage = ControlError(
+            "usage: key add|duplicate (at the cursor), key show <key> [<path> ...], key select|delete <key>, "
+                + "key add <row>@<seconds> [<json>], key set <key> <json>, key move|copy <key> <seconds>, "
+                + "key clear <row>, key ease <key> steady|ease|hold, key turns <key> <whole turns>, "
+                + "key handle <key> in|out <dx> <dy>, key handle <key> reset"
+        )
+        let (action, afterAction) = splitLeadingWord(remainder)
+        let (target, rest) = splitLeadingWord(afterAction)
+        let words = rest.split(whereSeparator: \.isWhitespace).map(String.init)
+        if target.isEmpty {
+            switch action {
+            case "add": return .success(.addKey)
+            case "duplicate": return .success(.duplicateKey)
+            default: return .failure(usage)
+            }
+        }
+        if action == "clear" {
+            guard words.isEmpty, let row = KeyRow(referenceName: target) else {
+                return .failure(ControlError("usage: key clear \(KeyRow.referenceNames)"))
+            }
+            return .success(.keyEdit(.clear(row)))
+        }
+        guard ["show", "select", "add", "set", "move", "copy", "delete", "ease", "turns", "handle"].contains(action) else {
+            return .failure(usage)
+        }
+        guard let reference = KeyReference(target) else {
+            return .failure(ControlError(
+                "'\(target)' doesn't name a key: use <row>@<seconds> (shape@3, lane:light@0, all@6) "
+                    + "or id:<start of its id>; a row is \(KeyRow.referenceNames)"
+            ))
+        }
+        switch (action, words.count) {
+        case ("show", _): return .success(.keyShow(reference, paths: words))
+        case ("select", 0): return .success(.keySelect(reference))
+        case ("delete", 0): return .success(.keyEdit(.delete(reference)))
+        case ("add", _):
+            // A new key has no id yet: only a row and a time can say where it goes.
+            guard case .at(let row, let time) = reference else {
+                return .failure(ControlError("usage: key add <row>@<seconds> [<json>]"))
+            }
+            return .success(.keyEdit(.add(row, time: time, patch: rest.isEmpty ? nil : rest)))
+        case ("set", 1...):
+            return .success(.keyEdit(.set(reference, patch: rest)))
+        case ("move", 1), ("copy", 1):
+            guard let seconds = parseFiniteDouble(words[0]), seconds >= 0 else {
+                return .failure(ControlError("usage: key \(action) <key> <seconds>"))
+            }
+            return .success(.keyEdit(action == "move" ? .move(reference, to: seconds) : .copy(reference, to: seconds)))
+        case ("ease", 1):
+            guard let easing = Timeline.Easing(rawValue: words[0]) else {
+                return .failure(ControlError("usage: key ease <key> steady|ease|hold"))
+            }
+            return .success(.keyEdit(.ease(reference, easing)))
+        case ("turns", 1):
+            guard let turns = Int(words[0]) else {
+                return .failure(ControlError("usage: key turns <key> <whole turns, such as 1 or -2>"))
+            }
+            return .success(.keyEdit(.turns(reference, turns)))
+        case ("handle", 1) where words[0] == "reset":
+            return .success(.keyEdit(.resetHandles(reference)))
+        case ("handle", 3):
+            guard let side = KeyEdit.HandleSide(rawValue: words[0]),
+                  let dx = parseFiniteDouble(words[1]), let dy = parseFiniteDouble(words[2]) else {
+                return .failure(ControlError("usage: key handle <key> in|out <dx> <dy>, or key handle <key> reset"))
+            }
+            return .success(.keyEdit(.handle(reference, side, CurveHandle(dx: dx, dy: dy))))
+        default:
+            return .failure(usage)
+        }
+    }
 
     private static func splitLeadingWord(_ text: String) -> (String, String) {
         guard let space = text.firstIndex(where: \.isWhitespace) else {

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-24 (Step 65e done: the control channel reads and directs the timeline; Step 65f next)
+Updated: 2026-12-24 (Step 65f done: the control channel edits keys at an exact time; Step 65g next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -27,8 +27,8 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch D — 3D Color, Materials, Studio Lighting & Optics** is complete (`docs/finished.md`; last public release `v2.2` after Step 66b): Steps 63–67b done (3D palettes & photo drop, expanded drivers & clamped range, Geode Cut Face & material drivers, decoupled backdrop & emissive multiplier, control channel `probe-center`/`patch`/UI/menus/alerts/`render`, free-standing local lights, optical post/lens/curves, micro-bump/sheen/translucency/water motion, volumetric fog & light shafts, refractive glass/crystal & volumetric SSS), plus 2026-12-22 preset refresh, legacy pruning, fresh-eyes review, whole-project simplify, and 2026-12-23 test warm-up.
-- **Control channel, directing an animation** (recommended, owner OK'd, 2026-12-24; `docs/plan.md`): three steps before Batch E so an agent can take an animation from inspecting a scene to a verified movie through `scripts/control.sh` alone. Step 65e done (reading the timeline as JSON, the cursor, transport, lanes and zoom).
-- **Next:** **Step 65f** (editing keys at an exact time), then **65g** (video to a destination, and the owner's acceptance demo; it adds a line to `AGENTS.md`'s Exposure, to be OK'd in its proposal). Then Batch D end checks (Metal validation, fresh-eyes review, trimming `state.md`, tests-still-lean), `/triage` and **Batch E Step 68a**.
+- **Control channel, directing an animation** (recommended, owner OK'd, 2026-12-24; `docs/plan.md`): three steps before Batch E so an agent can take an animation from inspecting a scene to a verified movie through `scripts/control.sh` alone. Steps 65e (reading the timeline as JSON, the cursor, transport, lanes and zoom) and 65f (editing keys at an exact time: `key add|set|move|copy|delete|clear|ease|turns|handle`) are done.
+- **Next:** **Step 65g** (video to a destination, and the owner's acceptance demo; it adds a line to `AGENTS.md`'s Exposure, to be OK'd in its proposal). Then Batch D end checks (Metal validation, fresh-eyes review, trimming `state.md`, tests-still-lean), `/triage` and **Batch E Step 68a**.
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md` (two "Not taken" lines still need owner yes/no), and `docs/hand-checks.md`.
 
 ## Where things are

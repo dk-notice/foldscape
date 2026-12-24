@@ -132,9 +132,10 @@ and [Timeline menu](../controls.md#timeline).
   Anyway. Render All Again and Replace delete the chosen stretch's old frames when the render starts,
   so a stopped run holds only new frames there and is reported as stopped.
 
-A script can read all of this and direct it without a click (the keys with their ids, a key's
-settings, the scene at any time, the cursor, playback, lanes and zoom): [Control channel, The
-timeline](control-channel.md#the-timeline).
+A script can read all of this, direct it and edit keys at an exact time without a click (the
+keys with their ids, a key's settings, the scene at any time, the cursor, playback, lanes and
+zoom; add, set, move, copy and delete a key, its easing, turns and handles): [Control channel,
+The timeline](control-channel.md#the-timeline).
 
 The timeline is saved in the scene file and undoable: a key edit, Add, Delete or Move Key, easing,
 length and the camera path. As everywhere, cameras aren't undone: undo puts the keys back but each

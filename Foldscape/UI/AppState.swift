@@ -1171,7 +1171,7 @@ final class AppState {
     /// once the Camera track has no keys, the view at the cursor (in `next`) becomes the live
     /// camera, as the rest of the scene does (not undone either: undoing brings the keys back,
     /// and each key its camera).
-    private func handBackLiveCamera(from next: SceneDocument) {
+    func handBackLiveCamera(from next: SceneDocument) {
         // Only when it differs: `liveScene` is observed, and a clear of another lane leaves it as it was.
         if timeline.track(.camera).keys.isEmpty, liveScene.camera != next.liveScene.camera {
             liveScene.camera = next.liveScene.camera
@@ -1180,7 +1180,7 @@ final class AppState {
 
     /// A selected row whose key at the cursor is gone is no longer selected, so it doesn't come
     /// back unclicked when a key of that row appears there again.
-    private func dropSelectionWithoutKey() {
+    func dropSelectionWithoutKey() {
         if selectedKeyRow == .allKeys { selectedRow = .allKeys }
     }
 

@@ -7,7 +7,7 @@ accepts plain-text commands from a terminal, script, or test harness via `script
 Commands drive `AppState` through the same actions as the menus, toolbar, and inspector: switch
 presets, open or save scene files, orbit or frame the camera, measure the distance to the surface at
 the middle of the picture, apply a partial scene edit written as JSON, trigger scoped mutations, open the
-Variations grid, pin snapshots, toggle panels and viewing modes, list the inspector's controls (and its open popovers) and work one by name (press a button, set a number, checkbox or color, choose a menu item), list and invoke menu-bar items, read and answer open alerts and sheet dialogs, read back the last on-screen notice, read the timeline as JSON (its keys, a key's settings, the scene a video shows at any time) and direct it (length, cursor, play, loop, lanes, ruler zoom), wait for full-resolution samples to
+Variations grid, pin snapshots, toggle panels and viewing modes, list the inspector's controls (and its open popovers) and work one by name (press a button, set a number, checkbox or color, choose a menu item), list and invoke menu-bar items, read and answer open alerts and sheet dialogs, read back the last on-screen notice, read the timeline as JSON (its keys, a key's settings, the scene a video shows at any time), direct it (length, cursor, play, loop, lanes, ruler zoom) and edit its keys at an exact time (add, set, move, copy, delete, clear, easing, turns, handles), wait for full-resolution samples to
 converge, capture the viewport as a PNG, render a final PNG at an exact size independent of the window, read the `NSWindow` number for full-window, sheet, or alert screenshots, and
 quit cleanly.
 
@@ -23,6 +23,7 @@ scripts/control.sh controls
 scripts/control.sh press Add Light
 scripts/control.sh choose Kind = Local
 scripts/control.sh set Lights/Radius = 0.5
+scripts/control.sh key add shape@3 '{"fractal":{"scale":2.4}}'
 scripts/control.sh keys shape
 scripts/control.sh eval 1.5 fractal.scale camera.yaw
 scripts/control.sh wait-samples 32
@@ -80,7 +81,7 @@ and `2` on bad invocation):
 | | `mixer on\|off [<0..1>]` | Shows or hides the standalone mixer bar (and optionally sets mix amount as an undo step) |
 | | `timeline on\|off` | Shows or hides the standalone timeline strip ([reading and directing it](#the-timeline) has its own commands) |
 | | `mixer-b <preset>` / `shuffle-b` | Loads a named preset into Mixer B, or runs Shuffle B |
-| | `key add` / `key duplicate` / `lanes on\|off` / `empty-lanes on\|off` | Adds or duplicates a timeline key at the cursor / shows or hides timeline lanes / shows or hides empty lanes |
+| | `key add` / `key duplicate` / `lanes on\|off` / `empty-lanes on\|off` | Adds or duplicates a timeline key at the cursor ([at an exact time](#editing-keys): `key add shape@3`) / shows or hides timeline lanes / shows or hides empty lanes |
 | | `quick-loop turntable\|unfold4d\|colorflow\|pingpong` / `close-loop` / `stretch-keys` | Applies a 1-click Quick Loop, closes the loop by copying Key 1 to the end, or stretches keys to fill the clip length |
 | | `time [<seconds>]` / `auto-key on\|off` / `custom-camera on\|off` | Moves the paused timeline cursor (alone, reads it back exactly: `time=1.2345`) / toggles Auto-Key / toggles Custom Camera preview override |
 | | `curves on\|off [<parameter-id>]` / `smooth-tangents` / `init-keys` | Toggles the Spline Curve Editor (optionally selecting a numeric parameter id) / runs `Smooth Tangents` / runs `Init Keys [0,1]` |
@@ -110,9 +111,9 @@ themselves, so a script can show that a button, slider or menu does its job.
 
 ### The timeline
 
-These read the timeline and direct it without changing a key. (Editing keys at an exact time and
-rendering a video to a path are the next steps in `docs/plan.md`; until then keys are made with
-`key add`, the Quick Loops and edits at the cursor.)
+The first table reads the timeline and directs it without changing a key; [Editing
+keys](#editing-keys) changes them. (Rendering a video to a path is the next step in
+`docs/plan.md`.)
 
 **Naming a key.** A `<key>` is a row and a time, `shape@3`, or the start of its id,
 `id:7f3a9c1e` (four characters or more, from `keys`; the id is saved in the file and stays when
@@ -168,6 +169,87 @@ scripts/control.sh key select sky@0
   live scene, and there is no video to render.
 - **Numbers** are written the shortest way that reads back as the same value: a scale set to
   1.716 reads `1.716`.
+
+#### Editing keys
+
+Each names its key as above (`shape@3`, `all@3`, `id:7f3a9c1e`; `key add` a row and a time,
+`key clear` a row), so none depends on what is selected or which lanes show, and none moves the
+cursor. Only `key clear` reads where the cursor is. Like every edit, one sent while the clip
+plays stops it on the frame shown first; a refused one leaves it playing.
+
+| Command | Effect |
+|---|---|
+| `key add <row>@<seconds> [<json>]` | A key in each of the row's tracks that has none there, holding what the clip shows at that time (a track without keys: the live scene), so the picture doesn't jump; the `<json>` is laid over it. Where every track of the row is keyed already it is an error: use `key set` |
+| `key set <key> <json>` | Changes the values the `<json>` names in that key and leaves its others. On `all@3` or a lane, each track's key takes its own part |
+| `key move <key> <seconds>` | Retimes the key (on a row of several tracks, each track's key there, together). It keeps its place among its track's keys: a time at or past a neighbour is an error |
+| `key copy <key> <seconds>` | A key at that time with the same settings and easing (not its turns or handles), past other keys if need be. Onto a key of the same track it replaces that key's settings |
+| `key delete <key>` / `key clear <row>` | Removes the key (each track's key there) / every key of the row's tracks. A track left without keys keeps, as the live scene's, the settings it showed there (`clear`: at the cursor) |
+| `key ease <key> steady\|ease\|hold` | The key's easing; as in the window, this clears its custom handles |
+| `key turns <key> <whole turns>` | Whole turns on the way to the next key, `-20..20`, on a Camera or Placement key that has a next key |
+| `key handle <key> in\|out <dx> <dy>` / `key handle <key> reset` | A cubic Bézier timing handle, each number `0..1`: `in` shapes the arrival from the key before, `out` the departure to the next / back to the easing's own curve |
+
+```bash
+scripts/control.sh key add all@0
+scripts/control.sh key add camera@6 '{"camera":{"yaw":0}}'
+scripts/control.sh key turns camera@0 1
+scripts/control.sh key add shape@3 '{"fractal":{"scale":2.4}}'
+scripts/control.sh key copy shape@0 6
+scripts/control.sh key ease shape@3 ease
+```
+
+```json
+{
+  "changed": true,
+  "edit": "add",
+  "keys": [
+    {
+      "changes": true,
+      "easing": "steady",
+      "id": "b0113253-0b4f-44a1-bccb-d7bfc928889e",
+      "inHandle": null,
+      "outHandle": null,
+      "time": 3,
+      "track": "shape",
+      "turns": 0,
+      "values": {
+        "fractal.scale": 2.4
+      }
+    }
+  ],
+  "notes": [],
+  "row": "shape",
+  "undo": "Add Shape Key"
+}
+```
+
+- **The `<json>`** is a partial edit as `patch` takes it, under the same names, and may name
+  `camera` for a Camera key. Every value it names must belong to a track the edit keys:
+  `key set shape@3 {"material":…}` is an error that says `material` is a surface value. Values
+  are clamped like a loaded file's, and the reply's `values` give them as stored. The shell
+  needs the JSON in single quotes.
+- **One undo step, or refused whole.** An edit that can't be done as asked (a key that isn't
+  there, a misspelled name, a time past the clip's end, a move past a neighbour) changes
+  nothing. The reply's `undo` is the step's name in the Edit menu, or `null` when nothing
+  changed. Changing the camera a Camera key already holds makes no undo step, since cameras are
+  never undone (a note says so, also when the same edit changed other values and so did make a
+  step: undo then leaves the camera). That covers `key set` and a `key copy` onto a Camera key
+  already there. Adding, moving or deleting a Camera key, and a copy that makes a new one, are
+  undone like any other.
+- **The reply** is JSON: `edit`, `row`, `changed`, `undo`, the `keys` it made or changed as
+  `keys` lists them (with `values` for a `<json>`), `removed` for `delete` and `clear`, and
+  `notes`, one line for each thing adjusted on the way:
+  - `key add` and `key copy`: a time within 0.01 s of a moment joins it, and one closer than
+    0.02 s is kept 0.02 s away (`asked 4.015 s: stored at 4.02 s, …`); with no room to stand
+    0.02 s from both neighbours it joins the nearer;
+  - `key move`: a time closer than 0.02 s to its own track's neighbour is kept 0.02 s away, and
+    one closer than 0.02 s to another track's key joins that moment;
+  - a key added inside a spin shares its turns with the key before, and a deleted key hands
+    its turns on (`the camera key at 0 s now has 0 turns (it had 1)`);
+  - an easing change, a neighbour set to Hold, or a deleted neighbour clears custom handles
+    (`… lost its custom out-handle`), and a key left last in its track has 0 turns;
+  - a copy that replaced a key's settings, and a track left with no keys.
+- **A tweak not keyed** (Auto-Key off) makes every key edit an error until it is kept or
+  dropped with `preview commit|discard`: the window's own key edits drop it without a word.
 
 ### Menus, alerts, dialogs and notices
 
@@ -237,6 +319,19 @@ scripts/control.sh press Fog/Reset
 - **`patch` merges into the scene's own JSON:** `ScenePatch` writes the live scene out with `JSONEncoder`, lays the patch over it (an object key by key; a number or a list, such as the gradient's stops, whole), reads the result back with `JSONDecoder`, and clamps it. The decoder so always sees every key, and a section the patch doesn't name is handed back untouched. A patch key missing from the patched scene written out again is taken for a misspelling, and is an error. A `null` is refused too: the decoder reads it as a missing key, which takes a default. The edit then goes through the same `AppState` path as an inspector edit, so with timeline keys it follows Auto-Key as a slider would: with Auto-Key off, a value on a track keyed elsewhere is only previewed, the reply is still `ok patch`, and there is no undo step.
 - **The inspector's controls (and popovers) register themselves:** under `--control`, `AppState` holds a `ControlRegister`. Every inspector button, picker, menu, stepper, checkbox, slider row, number box and color swatch writes an entry into it each time SwiftUI builds the control: its section and name, its value, whether it is enabled (read from the environment, so any `.disabled` above it counts), and the closure a click runs. The entry leaves when the control leaves the screen. The buttons, pickers, menus and steppers are the registering types of `ControlRegister.swift` (`ControlButton`, `ControlPicker`, `ControlMenu`, `ControlStepper`, `ControlToggle`); `SliderRow`, `NumberField` and `ColourSwatch` register inside themselves. An entry is written only between the control's `onAppear` and `onDisappear`, so a view SwiftUI builds without showing leaves nothing behind. The three inspector popovers (`PaletteBrowserPopover`, `GradientTunePopover`, and `ColourSwatch`'s editor) register under their own section prefixes (`Palettes/…`, `Tune Gradient/…`, `<Swatch>/…`) only while open, and clear their section (`ControlRegister.removeSection`) as soon as dismissal starts so rapid reopening never hits fading-out duplicates; `press` on `Palettes…`, `Tune…`, or a swatch toggles its popover open or closed. `press`, `set` and `choose` call the registered closure, which is the button's own action (most begin with `FileMenu.afterEditing`), a picker's own binding, or for a number the same begin-drag, set, end-drag a click on the bar makes: one undo step. The register is not observed and a normal launch has none, so the rows then register nothing. Each entry also records where its control sits in the scrolling content (with open popovers grouped last), which gives `controls` its top-to-bottom order. After acting, a command waits for the main run loop to settle (`ControlAlert.performAndWaitForUI` or `AppState.viewsUpdated`) before replying.
 - **Menus, modal alerts, dialogs and notices:** `ControlMenuBar` walks `NSApp.mainMenu`, calling `menu.delegate?.menuNeedsUpdate?(menu)` before `menu.update()` so SwiftUI rebuilds dynamic titles and items (`Clean Canvas` ↔ `Exit Clean Canvas`, `Show` ↔ `Hide`, user presets, `Camera Slots`) and refreshes enabled states and checkmarks, then invokes items via `performActionForItem(at:)`. Every `NSAlert` in Foldscape runs through `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`), and `FinalRenderDialog` / `VideoRenderDialog` publish a lightweight `ControlAlert.Dialog` snapshot while open under `--control`. Because `NSAlert.runModal()` enters `NSModalPanelRunLoopMode` and pauses `DispatchQueue.main` (and therefore Swift's `@MainActor`), `AppState.respondToControl(_:)` is `nonisolated` and dispatches `alert`, `answer`, `notice`, `window-id`, `quit`, and post-action settling onto the main run loop via `CFRunLoopPerformBlock` in `.commonModes` — keeping the socket responsive while an alert is up and returning immediately if a `menu` or `press` action opens an alert. `AppState.showViewportNotice` also records `lastViewportNotice` so `notice` still reads the last HUD message after its auto-clear timer fires.
+- **Editing keys:** `KeyEdit` (in the model) takes the document and gives the whole document
+  after the edit, or throws with nothing changed; `AppState` then makes it the document as one
+  undo step, through the function the Curve Editor's edits use. Each edit is the strip's own
+  (`Timeline.addKey`, `retimeMoment`, `setEasing`, `setTurns`, `setHandles`,
+  `SceneDocument.deleteKey` and `clearTracks`), so a key made by a command is no different from
+  one made by a click. A `<json>` is `ScenePatch`, laid over what the clip shows there (`key
+  add`) or over the named keys' settings put side by side in one scene (`key set`), after each
+  value's track is looked up in `TrackSetting.all`. The notes on turns and handles come from
+  comparing the timeline before and after, key by key by id, so one of those changed by a
+  function called here is reported without being named; a time note compares the time asked
+  with the time stored, and the others are written where they happen. Camera values set on a key that was already there are
+  written straight to the key, as a drag in the Curve Editor writes them: the undo path keeps
+  every existing key's camera.
 - **Reading and directing the timeline:** a key is found from its name by `KeyReference` (in the model): a row's moment at a time, or the one key whose id starts as given. `TimelineReadback` writes the JSON: a key's summary straight from `Track.Key`, a scene through `JSONEncoder` as `patch` reads it, and a key's settings as the parts of its scene its track holds (`TrackSetting.all`), put back under `lighting` where a saved Lights or Sky key leaves that level out. `eval` is `SceneDocument.playingScene(at:)`, which playback and the video dialog's trial render read; it wraps `Timeline.scene(at:over:)`, the function `VideoRender` reads. The JSON text is written by `TimelineReadback.text`, since `JSONSerialization` writes 0.3 as `0.29999999999999999`. The directing commands call what the strip's controls call (`setTimelineLength`, `play`, `goToKey(of:forward:)`, `setCameraPath`); `preview commit` is Add Key for just the tracks with a tweak waiting. The ruler's zoom is the strip's own view state (a pinch changes it at gesture rate), so `TimelineRow` hands `AppState` a closure while it shows (`rulerZoom`, not observed), and `zoom` presses through it.
 - **`probe-center` is one ray:** `Renderer.probeCenter` renders a 1 × 1 picture in the surface probe's debug mode (the mode behind double-click focus, Frame Shape and Get Out) through a pinhole copy of the camera, at the detail of the viewport's height in pixels, so the ray stops where the picture's middle pixel does.
 - **Viewport vs full-window capture:** `capture <path>` verifies `lastInputs == currentInputs(for: view)` so the pixels and embedded scene metadata always match, then runs `Renderer.encodePresent` once on demand from `ViewportRenderer.lastPresented` into a temporary shared 8-bit sRGB texture (`headroom: 1`) and writes a PNG via `FinalImage.encode` off the main thread—needing no Screen Recording permission and excluding overlapping windows (though the viewport must have drawn the current scene first; macOS pauses `MTKView` when minimized or on another Space). Full SwiftUI + Metal window screenshots use
@@ -249,7 +344,7 @@ scripts/control.sh press Fog/Reset
 - `Foldscape/UI/ControlChannel.swift` — POSIX `AF_UNIX` listener (`DispatchSourceRead`), safety guards, framing, and `--control` argument parser.
 - `Foldscape/UI/ControlCommand.swift` — command enum, line parser, `ControlError`, and `help` text.
 - `Foldscape/UI/AppState+Control.swift` — `nonisolated` modal-safe command router (`respondToControl`), `@MainActor` command execution, and `state` formatter.
-- `Foldscape/UI/AppState+ControlTimeline.swift` — the timeline's read and direct commands; `Foldscape/Model/KeyReference.swift` — naming and finding a key; `Foldscape/Model/TimelineReadback.swift` — the JSON.
+- `Foldscape/UI/AppState+ControlTimeline.swift` — the timeline's read, direct and key-edit commands; `Foldscape/Model/KeyReference.swift` — naming and finding a key; `Foldscape/Model/TimelineReadback.swift` — the JSON; `Foldscape/Model/KeyEdit.swift` — the key edits.
 - `Foldscape/UI/ControlRegister.swift` — the register, the registering control types and the `.control(…)` modifier; `Foldscape/UI/AppState+ControlRegister.swift` — `controls`, `press`, `set`, `choose`.
 - `Foldscape/UI/ControlAlert.swift` — tracked `NSAlert` runner (`ControlAlert.run(_:)`), sheet dialog snapshots (`ControlAlert.Dialog`), `alert` / `answer` formatting and execution, and `.commonModes` main-run-loop dispatch.
 - `Foldscape/UI/ControlMenuBar.swift` — `menus` and `menu` over `NSApp.mainMenu` (`menuNeedsUpdate:` + `update()`, disabled-item refusal, and `performActionForItem(at:)`).
@@ -258,7 +353,7 @@ scripts/control.sh press Fog/Reset
 - `Foldscape/UI/AppState.swift`, `Foldscape/UI/AppState+Files.swift`, `Foldscape/UI/AppState+Autosave.swift`, `Foldscape/UI/AppState+FinalRender.swift`, `Foldscape/UI/AppState+Framing.swift`, `Foldscape/UI/FileMenu.swift`, `Foldscape/UI/PresetsMenu.swift`, `Foldscape/UI/FinalRenderDialog.swift`, `Foldscape/UI/VideoRenderDialog.swift`, `Foldscape/UI/Inspector+Colour.swift`, `Foldscape/UI/GradientPopovers.swift`, `Foldscape/UI/ColourSwatch.swift`, `Foldscape/UI/DocumentWindow.swift`, `Foldscape/UI/ContentView.swift`, `Foldscape/UI/MetalViewport.swift`, `Foldscape/Renderer/ViewportRenderer.swift` — `@ObservationIgnored` hooks, notice history, dialog snapshots, popover registration, tracked alerts, non-blocking off-main-thread file helpers, async framing helpers, async text-edit commit (`FileMenu.finishEditing`), weak window reference, on-demand viewport PNG capture, and sample waiter.
 - `scripts/control.sh` — `nc -U` shell client with path resolution and `capture-window`.
 - `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, `ControlDispatchTests`, and `ViewportRendererControlTests`; `ScenePatchTests` and `CameraProbeTests` in their own files; `FoldscapeTests/ControlRegisterTests.swift` — `InspectorControlTests`, `ControlRegisterTests`, `ControlRegisterCommandTests` and `ControlRegisterViewTests`; `FoldscapeTests/ControlMenuAndAlertTests.swift` — `ControlMenuBarTests` and `ControlAlertAndNoticeTests`.
-- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, concurrent-connection cap, post-reply `quit` callback, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, `open` extension/directory guards, playback-safe `mutate`, active text-edit commit, launch isolation, stale-frame capture rejection, and exact-size `render` validation, GPU pixel parity with `FinalRender`, PNG reopen, busy/cancel/save-failure handling), `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior), `ScenePatchTests` (a patch changes only what it names, is clamped, and is refused when it can't apply), `CameraProbeTests.probeCenterFindsTheFaceTheSkyAndTheInside` (the real GPU probe on a box), `InspectorControlTests` (no inspector file, nor `SectionKeys.swift` or `GradientPopovers.swift`, makes a button, picker, menu, toggle or stepper that doesn't register), `ControlRegisterTests` (finding a control by name, section cleanup, and the list's order), `ControlRegisterCommandTests` (what `press`, `set` and `choose` accept and refuse, on a register filled by hand), `ControlRegisterViewTests` (the real inspector, `PaletteBrowserPopover`, `GradientTunePopover`, and `ColourSwatch` in unshown windows: Add Light, Kind, a number set, Palettes, Tune Gradient, and swatch `set`/`press` work as clicks do, and with every setting changed and keys on a track, no two controls on a tab share a full name), `ControlMenuBarTests` (real `NSMenu` listing with checkmarks/disabled state, ellipsis matching, invocation, and refusal of disabled items and submenus), `ControlTimelineTests` (the timeline's commands on an `AppState`: keys at one time on two tracks told apart, a key's own settings under scene-file names, a missing key or path refused with what is there, `eval` matching the played scene while moving nothing and leaving out a tweak not keyed, `preview commit` keying only the tweaked track as one undo step, and the cursor, transport, selection, lanes and length), and `ControlAlertAndNoticeTests` (command parsing, source check that every `NSAlert` uses `ControlAlert.run(_:)`, `notice` showing/last/clear, sheet dialog readback/answering, and a live modal `NSAlert` read, text-filled, and answered from a detached task without deadlocking `DispatchQueue.main`).
+- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, concurrent-connection cap, post-reply `quit` callback, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, `open` extension/directory guards, playback-safe `mutate`, active text-edit commit, launch isolation, stale-frame capture rejection, and exact-size `render` validation, GPU pixel parity with `FinalRender`, PNG reopen, busy/cancel/save-failure handling), `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior), `ScenePatchTests` (a patch changes only what it names, is clamped, and is refused when it can't apply), `CameraProbeTests.probeCenterFindsTheFaceTheSkyAndTheInside` (the real GPU probe on a box), `InspectorControlTests` (no inspector file, nor `SectionKeys.swift` or `GradientPopovers.swift`, makes a button, picker, menu, toggle or stepper that doesn't register), `ControlRegisterTests` (finding a control by name, section cleanup, and the list's order), `ControlRegisterCommandTests` (what `press`, `set` and `choose` accept and refuse, on a register filled by hand), `ControlRegisterViewTests` (the real inspector, `PaletteBrowserPopover`, `GradientTunePopover`, and `ColourSwatch` in unshown windows: Add Light, Kind, a number set, Palettes, Tune Gradient, and swatch `set`/`press` work as clicks do, and with every setting changed and keys on a track, no two controls on a tab share a full name), `ControlMenuBarTests` (real `NSMenu` listing with checkmarks/disabled state, ellipsis matching, invocation, and refusal of disabled items and submenus), `ControlTimelineTests` (the timeline's commands on an `AppState`: keys at one time on two tracks told apart, a key's own settings under scene-file names, a missing key or path refused with what is there, `eval` matching the played scene while moving nothing and leaving out a tweak not keyed, `preview commit` keying only the tweaked track as one undo step, and the cursor, transport, selection, lanes and length), `ControlKeyEditTests` (the key edits on an `AppState`: a partial edit keeping a key's other values and other tracks' keys; `set`, `add`, `copy` and `delete` undone back to the document before; the refusals it makes leaving the document, the cursor, the undo step on top and playback as they were; a Camera key's values set without an undo step; and the notes for a time kept clear or joined, turns shared inside a spin, cleared handles, a replaced copy and an emptied track), and `ControlAlertAndNoticeTests` (command parsing, source check that every `NSAlert` uses `ControlAlert.run(_:)`, `notice` showing/last/clear, sheet dialog readback/answering, and a live modal `NSAlert` read, text-filled, and answered from a detached task without deadlocking `DispatchQueue.main`).
 
 ## Known limits
 
@@ -272,7 +367,11 @@ scripts/control.sh press Fog/Reset
 - `set` on a number goes through the row's own binding, so it takes any value the number box would (often more than the bar's range), and a slider with steps isn't snapped to them.
 - The line is split at its first `=`, so a control whose name held one couldn't be given (none does today; a menu item may).
 - `probe-center` measures one ray: on a lacy shape the middle may look through a gap that the pixels around it don't. It doesn't say whether a wide lens's edge is inside the shape, which Mutate's own check does.
-- The timeline's commands read and direct; they don't yet edit a key at an exact time or render a video to a path (`docs/plan.md`).
+- The timeline's commands don't yet render a video to a path (`docs/plan.md`).
+- A key edit's `<json>` shares `patch`'s limits: the command line is at most 4096 bytes, a list (the gradient's stops, the extra lights) is replaced whole, and a value left out of a saved scene at its usual value can't be set to that value.
+- `key move` can't take a key past its track's neighbour: `key copy` it there, then `key delete` it (two undo steps, and the copy has a new id). `key copy` carries the settings and easing, not turns or handles.
+- `key handle … in|out` on a row of several tracks is refused unless every key there can take that handle; name the track's own key.
+- The key edits were also run on the built app: a six-second clip keyed by commands alone showed the same marks on the strip as `keys` listed (Camera at 0, 1.5 and 6 s; Shape at 0, 3 and 6 s, the middle one an hourglass after `key ease`), with scale 2.4 at the cursor on the key set to it (`agent via --control` + `capture-window`, 2026-12-24).
 - `key show` and `eval` reply with as much as they are asked for: a whole scene is a few hundred lines. A reply has no size limit; a command line is still at most 4096 bytes.
 - `zoom` works only while the strip shows, and can't scroll the zoomed ruler or pinch. `go prev|next <track>` selects the track's key through the strip's rows: with the lanes folded away the All keys row is selected, as with ◀ ▶.
 - `zoom`, `key select` and playback's readback were checked on the built app, not by a test: after `zoom in` twice a 10 s clip's ruler showed 0 to 2.25 s, `key select sky@0` opened the Light lane and showed the Sky key selected (`Sky key` in the key bar), and `timeline info` a second into `play` gave the playing time with no selection (`agent via --control` + `capture-window`, 2026-12-24).
@@ -297,3 +396,4 @@ scripts/control.sh press Fog/Reset
 - **Register the three inspector popovers, not the toolbar or Studio drawer:** `PaletteBrowserPopover`, `GradientTunePopover`, and `ColourSwatch`'s editor are unreachable any other way and only mount while open (so they never clutter `controls`), whereas every toolbar button already has a dedicated command or menu item, and registering the Studio drawer's lazy preset/form/vary grids would flood `controls` with 40+ tiles. (Step 65c-2; recommended, owner OK'd, 2026-12-22.)
 - **Exact-size `render` defaults to adaptive sampling (`[adaptive|uniform]`), accepts `1...2048` samples, validates paths up front, and skips notifications/banners:** defaulting to adaptive matches `FinalRenderDialog` independently of prior dialog edits while letting scripts request `uniform` explicitly; `1...2048` keeps the dialog's 2048 ceiling without forbidding fast low-sample drafts; pre-checking `.png`, non-directory, and parent folder avoids wasting minutes of GPU work on a bad path; and skipping macOS notifications and sticky post-render banners keeps unattended multi-render runs from blocking or cluttering screenshots while still sharing `finalRender` / `isRendering` for busy rejection and Cancel. (Step 65d; recommended, owner OK'd, 2026-12-22.)
 - **The timeline is read back as JSON, named by track and time, under scene-file names** (step 65e). The older replies are `key=value` lines, fine for a few flags; keys with handles and a scene's nested values need a structure a script can parse, so the new read commands reply with JSON and the old ones stay as they were. A key is `shape@3` rather than "the selected key", so a script never depends on which row was clicked, whether a lane is open, or the inspector's tab; the id form exists because a time changes when a key is retimed. Values use the scene's names (`lighting.fog`) even for a Lights or Sky key, saved without `lighting`: one set of names for `patch`, `eval` and `key show`. `eval` reads the exact time with no snapping and no preview, because its purpose is to say what a video frame will hold; what the window adds is listed apart (`notInVideo`). (Recommended, owner OK'd, 2026-12-24.)
+- **Key edits name their key, are refused rather than bent, and report what the timeline adjusted** (step 65f; recommended, owner OK'd, 2026-12-24). The strip's edits act on the selected key at the cursor and quietly fit a request to what is possible: a dragged key stops short of its neighbour. A script can't see that, so a time past the clip's end is an error, as for `eval`, and so is a move at or past a neighbour of the same track, which the window would have stopped 0.02 s short. The small adjustments the timeline needs (keys at least 0.02 s apart, turns shared inside a spin, handles cleared by an easing) are still made, and each is a line in the reply. A copy may pass other keys: it makes a new key in time order, and it is how a loop is closed. A Camera key's values follow the app's rule that cameras are never undone, rather than this step changing that rule for one command. `key add` holds what the clip shows at its time rather than the scene at the cursor, as Add Key does: the command has no cursor, and a key that changes nothing until it is edited is the safe start.

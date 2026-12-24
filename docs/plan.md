@@ -213,6 +213,13 @@ The steps, each building on the one before:
   Starts with the walkthrough. The Sun Size range trial (UI-002) and the review's Match Sky
   note. Ideas to weigh there, none agreed: click to light a spot, a headlight off to one side,
   a procedural studio dome, studio flags and black cards.
+  - Owner asked (2026-12-24), not yet agreed: give the Sun an explicit On/Off toggle (preserving
+    its brightness/angles and muting the sun disc/halo when off), treat the Headlight/Lantern as
+    its own dedicated toggleable light, and make **Local** the default when adding extra lights
+    while keeping Directional available as a secondary option (plus per-light mute toggles). Still
+    to settle in the Step 71 walkthrough: whether the Headlight stays one of the 3 extra-light
+    slots or gets its own dedicated slot, how old files/moods map, and whether Directional is a
+    compact `Parallel` toggle or a `Local | Directional` choice.
 - **Step 72: Camera and Post**
   Starts with the walkthrough. The Aperture, Bokeh and Chromatic Aberration range trials
   (UI-003, UI-004). Ideas to weigh there, none agreed: an aspect ratio lock, roll, lens shift,

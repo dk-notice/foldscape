@@ -228,7 +228,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     a <key> is <row>@<seconds> (shape@3, lane:light@0, all@6) or id:<start of its id> (from 'keys')
     a <path> names a value as a scene file does: fractal.scale, lighting.lights[0].brightness
     a <json> is a partial edit as 'patch' takes it, of the key's own values: {"fractal":{"scale":2.5}}
-    timeline info, keys, key show, eval and the key edits that name a key reply with JSON
+    timeline info, keys, key show, eval and every key edit above reply with JSON
+      (key add and key duplicate alone, at the cursor, reply with one line)
     """
 
     /// The verbs that take no argument.

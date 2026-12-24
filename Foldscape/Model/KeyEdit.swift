@@ -311,8 +311,10 @@ nonisolated enum KeyEdit: Equatable, Sendable {
                 // The lighting is two tracks' (Lights and Sky): its values are told apart one
                 // level down.
                 let parts: [(path: String, setting: String, value: Any)]
-                if name == "lighting", let lighting = value as? [String: Any] {
-                    parts = lighting.sorted { $0.key < $1.key }.map { ("lighting.\($0.key)", $0.key, $0.value) }
+                if name == "lighting" {
+                    // Not an object: `ScenePatch` says what is wrong with it.
+                    parts = (value as? [String: Any] ?? [:]).sorted { $0.key < $1.key }
+                        .map { ("lighting.\($0.key)", $0.key, $0.value) }
                 } else {
                     parts = [(name, name, value)]
                 }
@@ -343,13 +345,15 @@ nonisolated enum KeyEdit: Equatable, Sendable {
 
     // MARK: What was adjusted
 
-    /// Why a key isn't at the time asked: it joined a moment already there, or was kept a gap
-    /// from one. `moving`: the key's own old time, which is not a neighbour to itself.
+    /// Why a key isn't at the time asked: it joined a moment already there (a new key within
+    /// half a gap of one, a moved key within a gap of another track's, or either with no room
+    /// to stand apart), or was kept a gap from one. `moving`: the key's own old time, which is
+    /// not a neighbour to itself.
     private static func timeNotes(asked: Double, stored: Double, before: Timeline, moving: Double? = nil) -> [String] {
         guard stored != asked else { return [] }
         let others = before.moments.map(\.time).filter { time in moving.map { !Timeline.isSameMoment($0, time) } ?? true }
         if others.contains(stored) {
-            return ["asked \(seconds(asked)) s: joined the keys already at \(seconds(stored)) s (keys within \(seconds(Timeline.minimumGap / 2)) s are one moment)"]
+            return ["asked \(seconds(asked)) s: joined the keys already at \(seconds(stored)) s (two moments are never closer than \(seconds(Timeline.minimumGap)) s)"]
         }
         return ["asked \(seconds(asked)) s: stored at \(seconds(stored)) s, to stay \(seconds(Timeline.minimumGap)) s from the key beside it"]
     }

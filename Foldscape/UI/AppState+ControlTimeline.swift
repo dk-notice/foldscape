@@ -147,6 +147,8 @@ extension AppState {
             throw ControlError("a tweak not keyed is waiting on \(waiting.map(\.rawValue).joined(separator: ", ")): "
                                + "'preview commit' or 'preview discard' first")
         }
+        // Refused before it stops playback: an edit that can't be done changes nothing at all.
+        if isPlaying { _ = try edit.applied(to: document, cursor: time(at: .now)) }
         pause()
         let before = document
         let outcome = try edit.applied(to: before, cursor: currentTime)
@@ -173,11 +175,11 @@ extension AppState {
         for key in outcome.document.timeline.track(.camera).keys {
             _ = withCameras.timeline.setCamera(key.scene.camera, ofKeyID: key.id)
         }
-        if withCameras != document { document = withCameras }
-        if !outcome.removed.isEmpty {
-            handBackLiveCamera(from: outcome.document)
-            dropSelectionWithoutKey()
-        }
+        let setsCamera = withCameras != document
+        if setsCamera { document = withCameras }
+        if !outcome.removed.isEmpty { handBackLiveCamera(from: outcome.document) }
+        // A selected row whose key left the cursor (deleted, or moved away) is selected no more.
+        dropSelectionWithoutKey()
 
         let changed = document != before
         var reply: [String: Any] = [
@@ -185,17 +187,27 @@ extension AppState {
             "row": outcome.row.referenceName,
             "changed": changed,
             "undo": changed && undoable ? name : NSNull(),
-            "keys": try outcome.keys.compactMap { stored -> [String: Any]? in
+            "keys": outcome.keys.compactMap { stored -> [String: Any]? in
                 let track = timeline.track(stored.track)
                 guard let index = track.keys.firstIndex(where: { $0.id == stored.id }) else { return nil }
                 var entry = TimelineReadback.summary(ofKeyAt: index, in: track)
-                if let paths = outcome.patchedPaths[stored.track] {
-                    let settings = try TimelineReadback.settings(of: track.keys[index], in: stored.track)
-                    entry["values"] = try TimelineReadback.values(at: paths, in: settings)
+                // The edit is done: a value that can't be read back is left out, not an error.
+                if let paths = outcome.patchedPaths[stored.track],
+                   let settings = try? TimelineReadback.settings(of: track.keys[index], in: stored.track) {
+                    var values: [String: Any] = [:]
+                    for path in paths {
+                        if let value = try? TimelineReadback.values(at: [path], in: settings) {
+                            values.merge(value) { _, new in new }
+                        }
+                    }
+                    entry["values"] = values
                 }
                 return entry
             },
-            "notes": outcome.notes + (changed && !undoable ? ["a camera's values are not undone: this made no undo step"] : []),
+            "notes": outcome.notes + (!setsCamera ? [] : [
+                undoable ? "a camera's values are not undone: undo leaves the camera this set on the key that was already there"
+                         : "a camera's values are not undone: this made no undo step",
+            ]),
         ]
         if !outcome.removed.isEmpty { reply["removed"] = outcome.removed }
         return reply

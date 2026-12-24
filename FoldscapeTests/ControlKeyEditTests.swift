@@ -87,6 +87,12 @@ struct ControlKeyEditTests {
         #expect(shape(0).scene.fractal.scale == 2.2)
         #expect(camera(0).scene.camera.pitch == 20)
         #expect(keys(both).count == 2)
+        // Undo takes back the shape's part only, and the reply said so.
+        #expect(both["undo"] as? String == "Edit Key")
+        #expect(notes(both).contains { $0.hasPrefix("a camera's values are not undone: undo leaves the camera") })
+        undoManager.undo()
+        #expect(shape(0).scene.fractal.scale == 2 && camera(0).scene.camera.pitch == 20)
+        undoManager.redo()
 
         // Refused whole: a misspelling, a value whose track has no key there (though another
         // part of the patch could have applied), a key that isn't there, and text that isn't JSON.
@@ -96,6 +102,7 @@ struct ControlKeyEditTests {
         #expect(await refusal(#"key set lane:light@0 {"lighting":{"fog":{}}}"#).hasPrefix("no lane:light key at 0 s"))
         #expect(await refusal(#"key set shape@2 {"fractal":{"scale":2}}"#).hasPrefix("no shape key at 2 s"))
         #expect(await refusal("key set shape@4 scale=2").hasPrefix("patch must be a JSON object"))
+        #expect(await refusal(#"key set all@0 {"lighting":5}"#).hasPrefix("patch doesn't fit the scene"))
     }
 
     @Test func aCameraKeysValuesAreSetButNotUndoneLikeEveryCamera() async throws {
@@ -155,10 +162,11 @@ struct ControlKeyEditTests {
             let was = before.playingScene(at: time).camera.yaw, now = state.document.playingScene(at: time).camera.yaw
             #expect(abs(remainder(was - now, 360)) < 1e-9, "yaw at \(time) s")
         }
-        #expect(state.timeline.track(.camera).keys.map(\.turns).reduce(0, +) <= 1)
-        // Whichever key now carries a turn it didn't before is named.
-        let changed = zip(state.timeline.track(.camera).keys.map(\.turns), [1, 0, 0]).contains { $0 != $1 }
-        #expect(notes(reply).contains { $0.contains("turns") } == (changed || camera(1).turns != 0))
+        // The one turn is still there, now on the new key's stretch, and the reply names both
+        // the key that gave it up and the key that took it.
+        #expect(state.timeline.track(.camera).keys.map(\.turns) == [0, 1, 0])
+        #expect(notes(reply) == ["the camera key at 0 s now has 0 turns (it had 1)",
+                                 "the camera key at 2.5 s is new inside a spin and takes 1 of its turns"])
     }
 
     @Test func moveKeepsAKeysPlaceAmongItsTracksKeys() async throws {
@@ -197,6 +205,7 @@ struct ControlKeyEditTests {
         let last = camera(1)
         let replaced = try await edit("key copy camera@0 10")
         #expect(camera(1).id == last.id && camera(1).scene.camera.pitch == 20)
+        #expect(replaced["undo"] is NSNull)
         #expect(notes(replaced).contains { $0.hasPrefix("replaced the settings of the camera key already at 10 s") })
 
         #expect(await refusal("key copy shape@4 4.004").hasSuffix("that is where the key is"))
@@ -258,7 +267,14 @@ struct ControlKeyEditTests {
         #expect(await refusal("key turns camera@0 21") == "turns are whole numbers from -20 to 20")
     }
 
-    @Test func aTweakNotKeyedIsNeverDroppedByAKeyEdit() async {
+    @Test func aRefusedEditLeavesATweakNotKeyedAndPlaybackAlone() async throws {
+        state.playback = Playback(startTime: 1, startInstant: .now)
+        _ = await state.respondToControl("key move shape@4 12")
+        #expect(state.isPlaying)
+        // One that goes through stops on the frame shown, as every edit does.
+        _ = try await edit("key ease shape@4 ease")
+        #expect(state.isPlaying == false)
+
         state.autoKey = false
         state.currentTime = 2
         setScale(2.9)

@@ -32,6 +32,8 @@
 #   scripts/control.sh length 6 | play | pause | loop on|off | camera-path smooth|straight
 #   scripts/control.sh go start|end|prev|next [shape]    move the cursor; with a track, along its keys
 #   scripts/control.sh key select sky@0 | lane open light | zoom in|out|fit | preview commit|discard
+#   scripts/control.sh key add shape@3 '{"fractal":{"scale":2.4}}'    a key at an exact time (JSON reply)
+#   scripts/control.sh key set|move|copy|delete|ease|turns|handle <key> ... | key clear <row>
 #   scripts/control.sh quit
 #   scripts/control.sh --socket <path> <command>      talk to a window started with --control <path>
 #

@@ -25,6 +25,13 @@
 #   scripts/control.sh alert                         read back an open alert, dialog or file panel
 #   scripts/control.sh answer Save = Pin 1           answer an open alert (with optional text input)
 #   scripts/control.sh notice [clear]                read back or clear the last HUD notice
+#   scripts/control.sh timeline info                 the timeline as JSON: length, cursor, selection, rows
+#   scripts/control.sh keys [shape]                  every key's id, time, easing, turns and handles (JSON)
+#   scripts/control.sh key show shape@3 fractal.scale    a key's settings, or just the values named (JSON)
+#   scripts/control.sh eval 1.5 camera.yaw           the scene a video shows at a time; moves nothing (JSON)
+#   scripts/control.sh length 6 | play | pause | loop on|off | camera-path smooth|straight
+#   scripts/control.sh go start|end|prev|next [shape]    move the cursor; with a track, along its keys
+#   scripts/control.sh key select sky@0 | lane open light | zoom in|out|fit | preview commit|discard
 #   scripts/control.sh quit
 #   scripts/control.sh --socket <path> <command>      talk to a window started with --control <path>
 #

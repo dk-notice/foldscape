@@ -40,18 +40,13 @@ One remaining themed batch before the Polish batch (Batches A, B, C, and D are f
 
 ### Control channel: directing an animation (recommended, owner OK'd, 2026-12-24)
 
-Three steps before Batch E, so an agent can direct a whole animation session through
+Steps before Batch E, so an agent can direct a whole animation session through
 `scripts/control.sh`, from inspecting a scene to a verified movie, with no clicks, dialogs or
-hand-edited scene files. Existing commands keep working. New read commands reply with JSON; a
+hand-edited scene files. Step 65e (reading and directing the timeline) is done
+([finished.md](finished.md)). Existing commands keep working. New read commands reply with JSON; a
 key is named by track and time (`shape@3`), a lane or every track by `lane:light@3` / `all@3`,
 or by the start of its id (`id:7f3a9c1e`). Batch D's end checks run after these steps.
 
-- **Step 65e: Read and direct the timeline.** Changes no key. `timeline info` (length, cursor,
-  playing, loop, camera path, lanes, selection, tweaks not keyed, what is preview-only), `keys`,
-  `key show`, `eval <time> [paths]` (the scene a video shows at a time, without moving the
-  cursor), `length`, `time` read back exactly, `play`, `pause`, `loop`, `camera-path`,
-  `go start|end|prev|next [track]`, `lane open|close`, `zoom in|out|fit`,
-  `preview commit|discard`, `key select`.
 - **Step 65f: Edit keys precisely.** `key add|set|move|copy|delete|clear|ease|turns|handle` on
   the eight tracks, a lane or every track, at an exact time: a partial edit keeps the key's other
   values and other tracks' keys at the same time; each is one undo step or refused whole; the

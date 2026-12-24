@@ -51,6 +51,12 @@ When a step leaves something that only a person can check, it adds an item here,
 - [ ] **Step 57a — Hover key thumbnail previews & live Custom Camera orbit during playback**:
   1. Open **Animate** (Timeline), run **Quick Loops → Turntable 360°** and **4D Unfold 0°→360°**, and hover over a key mark on the ruler for ~0.2 s — a floating preview card with a crisp rendered thumbnail and change summary lines should appear above the timeline without blocking clicks or drags on the mark.
   2. Press **Space** to play, toggle **Custom Camera** on, and orbit/zoom smoothly with the pointer while playback runs. *(Playback with Custom Camera banner/Return and Auto-Key OFF preview without adding keys verified by `agent via --control`, 2026-12-22.)* → `docs/features/timeline-and-video.md`
+- [ ] **Step 65e — The control channel's `zoom` and `key select` on screen**: start the app with
+  `--control`, run `scripts/control.sh quick-loop turntable`, then `zoom in` twice and
+  `key select camera@0`. You should see: the ruler's seconds spread out four times wider, the
+  cursor at 0 s, and the Camera lane's key in the accent color. (The replies and `timeline info`
+  were checked; the window screenshot wasn't taken, a macOS permission prompt was waiting.) →
+  `docs/features/control-channel.md`
 - [ ] *(Optional, hard to set up)* **Low disk space**: rendering a video to a nearly full disk
   asks before Render Anyway. → `docs/features/timeline-and-video.md`
 

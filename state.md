@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-23 (Step 66b done; next: Batch D Step 67)
+Updated: 2026-12-23 (Step 66b and the test warm-up done; next: Batch D Step 67)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -42,6 +42,7 @@ Keeping it short without losing anything:
 - **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
+- **Test warm-up (2026-12-23):** done, outside the step sequence (`docs/finished.md`, row "Test warm-up").
 - **Whole-project simplify (2026-12-22):** done, behavior unchanged; record in `docs/finished.md`
   ("Batch-end checks"), candidates not applied in `docs/tweaks.md`, faults noticed in `docs/bugs.md`.
 - **Next:** **Batch D Step 67** (Volumetric atmosphere & refractive glass / SSS) in `docs/plan.md`.
@@ -184,9 +185,12 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   final renders and video raw, never denoised (steps 15, 16; `rendering.md`).
 - Over-relaxed marching, frame interpolation and two frames in flight stay dropped (2026-12-01;
   `rendering.md`).
-- Test speed left as it is (2026-12-06): measured then, a full `scripts/test.sh` run took
-  15–33 s (the tests themselves about 10 s, in parallel) and `scripts/docs-pictures.sh` 50 s;
-  shrinking the GPU tests would cost coverage for a few seconds.
+- Test speed: no GPU test is shrunk or dropped to save time (owner, 2026-12-06, when a full
+  `scripts/test.sh` run took 15–33 s). Reopened for the cold run only (owner, 2026-12-23): a full
+  run after a shader edit had grown to about 5 minutes and now warms its kernels first, 76–93 s
+  measured, 36 s with nothing to compile (`docs/features/rendering.md`, "Warming the tests'
+  kernels"). What could cut it further, including one test's coverage against its compile time,
+  is in `docs/ideas.md` ("Profiling and code cleanup").
 
 ## Owner's direction
 

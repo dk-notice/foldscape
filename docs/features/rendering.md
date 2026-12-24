@@ -115,6 +115,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - Renderer: `Foldscape/Renderer/ViewportRenderer.swift` (preview and refine, the fade, showing the
   kept picture again), `Renderer.swift` (`encodeSample`, `encodePresent`, `renderOffscreen`), `PipelineKey.swift`
   (which compiled kernel draws a shape), `PipelineCache.swift` (disk-backed `MTLBinaryArchive` cache),
+  `KernelList.swift` (the kernels a full test run compiles ahead),
   `Denoiser.swift`, `GuideImages.swift`, `PreviewSize.swift`, `RenderProgress.swift` (the progress
   line's numbers), `OrbitBenchmark.swift` (an automatic orbit for measuring the frame rate, run via `scripts/benchmark.sh`).
 - Shaders: `Foldscape/Shaders/Render.metal` (`renderSample` and `beamPrepass`), `AdaptiveExport.metal`,
@@ -128,6 +129,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
   `SamplingTests` (Owen-scrambled Sobol `(0, 2)`-net stratification, Russian Roulette dark
   multi-bounce boundedness, and 4-light stochastic indirect transport linearity; `SamplingCheck.metal`),
   `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, no compiles while encoding in background jobs, one compile for jobs wanting the same kernel at once, test isolation),
+  `KernelListTests` (the list a full test run warms from),
   `PipelineKeyTests` (every function constant's condition), `ViewportRendererTests` (failed frames, the Motion view),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
   `CameraMoveTests`, `SettingReachesGPUTests` (every setting reaches the GPU),
@@ -504,8 +506,8 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
 ### Compiling kernels in parallel
 
 - **Background compiles run several at once, and one compile serves every caller that wants the
-  same kernel** (2026-12-23). A kernel no build has compiled before takes seconds (the largest,
-  the `Porcelain 4D` preset's, `7.5 s` before step 66a and `12.9 s` after 66b, one after another
+  same kernel** (2026-12-23). A kernel no build has compiled before takes seconds (the largest
+  of the built-in presets', `Porcelain 4D`'s, `7.5 s` before step 66a and `12.9 s` after 66b, one after another
   in a Debug test run on M4 Max), and the Studio Drawer's used to compile one at a time, because
   each thumbnail held the single render slot while its kernel compiled. Now `Renderer`'s background compiles
   go through one queue with a lane per core at user-initiated priority (lower priorities are kept
@@ -526,3 +528,54 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   its end and the kernel is kept. The 20 built-in presets need about 10 kernels between them, and
   Vary's mutations change numbers, rarely the options that pick a kernel, so the wasted work is
   bounded.
+
+### Warming the tests' kernels
+
+- **A full test run compiles the kernels it will ask for side by side, at launch**
+  (2026-12-23). After a shader edit every kernel is new to macOS's shader cache. A test that
+  renders compiles its kernel on the main thread (`renderOffscreen`), and the tests run on the main
+  thread, so each compile held up every other test. Measured before the change (M4 Max, 16 cores,
+  Debug build, one number in `PathTracer.h` changed first): a full `scripts/test.sh` run took
+  `321 s`; the tests asked for 52 different `renderSample` kernels, `381 s` of compiling in all,
+  and 33 of them compiled one after another on the main thread for `273 s`. Two other such runs
+  took `287 s` and `226 s`; a run with nothing to compile, `44 s`.
+- **How:** `KernelList` keeps the kernels a full test run asked for in a file beside the built
+  app (`test-kernels.txt`, in the build folder), with how long each took: every `renderSample`
+  and `beamPrepass` kernel a test compiled, and the ones the test host's own window compiles at
+  launch. The first `Renderer` a full
+  run makes (the test host's own window) puts them on the compile queue, slowest first, at low
+  priority within the queue so a test awaiting `ensurePipeline` gets the next free lane. Nothing is
+  kept from these compiles: they fill macOS's shader cache, which answers each renderer's own
+  compile at once (62 repeat compiles in the measured run took `0.0 s` together). The list is
+  learned, not written by hand: a kernel no full run has asked for in 14 days is dropped, and a
+  line that doesn't decode, or holds a plane count the shader can't take, is skipped. Only under
+  tests, and only on a full run (`scripts/test.sh` sets `TEST_RUNNER_WARM_KERNELS` when no suite
+  is named, which the test host sees as `WARM_KERNELS`): a run of one suite would start dozens of
+  compiles it doesn't need, and the opt-in sheet and picture suites would fill the list with
+  kernels no full run asks for, so such a run neither warms nor adds to the list. The app itself
+  has the binary archive for this.
+- **One compile per kernel at a time, for every caller:** a caller that wants a kernel another
+  thread is compiling waits for that compile, then gets the kernel from macOS's cache, instead of
+  compiling it a second time beside the first. It waits only for a compile that is running, and a
+  running compile waits for nothing, so the wait always ends. This holds in the app too (a frame
+  that needs a kernel a background job is compiling).
+- **A test that needs many slow kernels compiles them without holding the main thread.**
+  `Slice4DTests/unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle` turns the 4D slice on for
+  every built-in preset; with the warm-up alone it still held the main thread for about `50 s`,
+  waiting for one kernel after another. It now awaits `ensurePipeline` for all of them first
+  (`docs/howto.md`, "Writing a test").
+- **Measured after** (same Mac and method, the list already learned): `112 s`, `111 s`, `115 s`
+  and `113 s` with the warm-up alone; `76 s`, `92 s` and `93 s` with the test change too; `36 s`
+  with nothing to compile. Run to run it varies with which test reaches the main thread first.
+- **What sets the rest:** the kernels with the 4D slice. In the measured runs macOS's compiler
+  used about 14 cores for the first 40 s, then one core for 20 s more on the slowest kernel alone
+  (6 planes with the megastructure options, smooth folds, the 4D slice, the Menger fold and a
+  space warp): `48 s` compiled by itself, `68 s` beside the others. About 20 of the tests'
+  `renderSample` kernels have the 4D slice, and they took about two thirds of the compile time.
+- **Tried and not kept** (one run each): compiling the shaders without debug information (the
+  same 40 s and 20 s); compiling the quick kernels before the slow ones (`121 s`: a mid-sized
+  kernel then came last and a test waited `65 s` for it).
+- **Limits:** the first run after the build folder is deleted has no list. Nor has the first
+  after `PipelineKey` gains an option (a new function constant): the stored lines no longer
+  decode, and that run lists the kernels again. The test-only check
+  kernels (`FoldscapeTests/*Check.metal`) are compiled by the tests themselves and are not warmed.

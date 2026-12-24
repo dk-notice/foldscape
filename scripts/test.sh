@@ -40,6 +40,12 @@ for name in "$@"; do
     filters+=("-only-testing:FoldscapeTests/$name")
 done
 
+# A full run compiles the kernels the last runs asked for side by side, before the tests need them
+# (KernelList.forTestRun; docs/features/rendering.md, "Warming the tests' kernels"). Not a run of
+# named suites: it would start dozens of compiles it mostly doesn't need. xcodebuild hands the
+# test host the value without its TEST_RUNNER_ prefix, as WARM_KERNELS.
+[ $# -eq 0 ] && export TEST_RUNNER_WARM_KERNELS=1
+
 start=$SECONDS
 # Marks when this run began: scripts/approve-references.sh only approves pictures newer than it.
 touch build/test-started

@@ -81,6 +81,7 @@ final class Renderer {
         } catch {
             fatalError("Could not build the fixed render pipelines: \(error)")
         }
+        Self.warmListedKernelsOnce(library: library, device: device)
     }
 
     var pipelineCacheHits: Int { pipelineCache?.hits ?? 0 }
@@ -197,7 +198,7 @@ final class Renderer {
     nonisolated private static let beamKernel = "beamPrepass"
 
     /// Where background compiles run. A compile blocks its thread for seconds (13 s measured for
-    /// the largest kernel, step 66b), so they get threads of their own instead of Swift's shared
+    /// the largest of the built-in presets' kernels, step 66b), so they get threads of their own instead of Swift's shared
     /// pool, and run at user-initiated priority: the Studio Drawer's thumbnails wait on them, and
     /// macOS keeps lower-priority work mostly on the efficiency cores. One lane per core: Metal's
     /// compiler speeds up far less than the lane count, but more lanes still measured faster
@@ -225,10 +226,53 @@ final class Renderer {
                                                  device: MTLDevice,
                                                  cache: PipelineCache?) -> MTLComputePipelineState {
         do {
-            let function = try library.makeFunction(name: kernel, constantValues: key.constantValues)
-            return try compileComputePipeline(function: function, device: device, cache: cache)
+            return try compile(key, kernel: kernel, library: library, device: device, cache: cache)
         } catch {
             fatalError("Could not build the \(kernel) pipeline for \(key): \(error)")
+        }
+    }
+
+    /// Kernels being compiled right now, on any thread and for any renderer.
+    nonisolated private static let compilesUnderWay = CompilesUnderWay()
+
+    /// Compiles one kernel, on the calling thread. A caller that wants a kernel another thread is
+    /// compiling waits for that compile and then gets it from macOS's shader cache at once,
+    /// instead of compiling it a second time beside the first. `forWarmUp`: the test runs'
+    /// warm-up is compiling it ahead of need, not a caller that needs it now.
+    nonisolated private static func compile(_ key: PipelineKey, kernel: String, library: MTLLibrary,
+                                            device: MTLDevice, cache: PipelineCache?,
+                                            forWarmUp: Bool = false) throws -> MTLComputePipelineState {
+        let listed = KernelList.Kernel(name: kernel, key: key)
+        compilesUnderWay.begin(listed)
+        defer { compilesUnderWay.end(listed) }
+        let start = CACurrentMediaTime()
+        let function = try library.makeFunction(name: kernel, constantValues: key.constantValues)
+        let built = try compileComputePipeline(function: function, device: device, cache: cache)
+        KernelList.forTestRun?.noteCompile(of: listed, seconds: CACurrentMediaTime() - start,
+                                           askedFor: !forWarmUp)
+        return built
+    }
+
+    private static var listedKernelsWarmed = false
+
+    /// In a full test run only (`KernelList.forTestRun`): compiles the kernels the last full runs
+    /// asked for on the compile queue, started by the first renderer made (the test host's own
+    /// window, before any test). Without it a test run after a shader edit compiles them one at a
+    /// time on the main thread, where every other test waits (`docs/features/rendering.md`,
+    /// "Warming the tests' kernels"). Low priority within the queue, so a test awaiting
+    /// `ensurePipeline` gets the next free lane. Nothing is kept: the compiles fill macOS's shader
+    /// cache, which answers each renderer's own compile at once. A kernel that no longer compiles
+    /// is skipped.
+    private static func warmListedKernelsOnce(library: MTLLibrary, device: MTLDevice) {
+        guard !listedKernelsWarmed, let list = KernelList.forTestRun else { return }
+        listedKernelsWarmed = true
+        for kernel in list.slowestFirst where kernel.name == sampleKernel || kernel.name == beamKernel {
+            let warm = BlockOperation {
+                _ = try? compile(kernel.key, kernel: kernel.name, library: library, device: device,
+                                 cache: nil, forWarmUp: true)
+            }
+            warm.queuePriority = .low
+            compileQueue.addOperation(warm)
         }
     }
 
@@ -627,5 +671,27 @@ final class Renderer {
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         return output
+    }
+}
+
+/// Which kernels are being compiled right now, so a second caller can wait for the first
+/// (`Renderer.compile`).
+nonisolated private final class CompilesUnderWay: @unchecked Sendable {
+    private let condition = NSCondition()
+    private var kernels: Set<KernelList.Kernel> = []
+
+    /// Returns once no other thread is compiling `kernel`, and marks it as being compiled here.
+    func begin(_ kernel: KernelList.Kernel) {
+        condition.withLock {
+            while kernels.contains(kernel) { condition.wait() }
+            kernels.insert(kernel)
+        }
+    }
+
+    func end(_ kernel: KernelList.Kernel) {
+        condition.withLock {
+            kernels.remove(kernel)
+            condition.broadcast()
+        }
     }
 }

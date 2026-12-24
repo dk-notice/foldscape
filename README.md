@@ -25,10 +25,12 @@ renders from older versions keep opening.
   the fractal. Symmetry choices (tetrahedral, octahedral or icosahedral; cube, dodecahedron, football and others)
   set up the mirrors in one click; a base shape (box, bevelled box, cylinder, ring, slab) is what gets copied. Options from a "folded megastructure" shader turn
   the same formula into architecture-like structures. The whole fractal can be moved, turned and sized.
-- **Surface:** colors by fold plane, or a gradient read from the fractal's own structure; matte
-  like chalk, or with a shine, from satin to polished stone and metal, and a clear coat like lacquer or glaze;
-  **Material** quick chips (Chalk, Satin, Stone, Glazed, Gold, Copper) plus **More finishes…** set them in one click;
-  each color can have its own roughness and metal, for gold veins in matte stone.
+- **Surface:** a structural Oklab gradient read from the fractal's own form; matte
+  like chalk, or with a shine, from satin to polished stone and metal, a clear coat like lacquer or glaze,
+  micro-surface bump, velvet/mineral sheen, thin-edge translucency, refractive glass / crystal, and
+  volumetric subsurface scattering; **Material** quick chips (Chalk, Satin, Stone, Glazed, Gold, Copper)
+  plus **More finishes…** (including Glass, Frosted Glass, and Wax) set them in one click;
+  decoupled material drivers and geode Cut Face overrides vary Roughness, Metal, Coat, and Emission across the shape.
 - **Light:** a sun with soft shadows, up to three extra lights (directional, free-standing local
   3D sphere/point bulbs with **Place at Camera** for cavity lighting and close wrap, or a headlight
   at the camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), a sky with a

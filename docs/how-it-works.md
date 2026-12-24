@@ -103,7 +103,7 @@ timeline all work on plain data and can be tested without a GPU.
 | `Placement` | Where the whole fractal stands: position, turn, size. Angles, matrices and quaternions in `Rotation`. |
 | `Lighting` | The sun and up to 3 extra `Light`s (directional, free-standing local sphere/point bulb, or a headlight with its beam and fall-off), the sky, separate backdrop, emissive multiplier, sun's halo, `Fog`, bounces. `LightChoice` names one light; `Light+View` places a light in the camera's terms and names it. |
 | `Ground` | A level ground, endless or a disc, matte or with a shine (its own Roughness and Metal), flat or with ripples, off by default. |
-| `Material` | Plane colors, banding, the gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color; Roughness, Metal, Glitter smoothing, Coat and Coat roughness; decoupled `MaterialDriver` channels (Roughness, Metal, Coat, Emission) and Cutout `CutFace` override. |
+| `Material` | The Oklab gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color; Roughness, Metal, Glitter smoothing, Coat and Coat roughness; Micro-bump, Sheen, Translucency, dielectric Transmission (IOR, absorption depth), and volumetric Subsurface scattering; decoupled `MaterialDriver` channels (Roughness, Metal, Coat, Emission) and Cutout `CutFace` override. |
 | `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
 
 Around the scene: `SceneDocument` (the scene, mixer, timeline and `CameraSlots` as one, with where

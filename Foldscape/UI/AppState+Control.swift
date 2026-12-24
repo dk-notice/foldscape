@@ -453,7 +453,7 @@ extension AppState {
             applyQuickLoop(loop)
             return "ok quick-loop \(loop.rawValue) (keys=\(timeline.moments.count))"
 
-        case .timelineInfo, .keys, .keyShow, .keySelect, .evaluate, .length, .getTime, .play, .pause,
+        case .timelineInfo, .keys, .keyShow, .keySelect, .keyEdit, .evaluate, .length, .getTime, .play, .pause,
              .loop, .cameraPath, .go, .lane, .zoom, .preview:
             return try await performTimelineControl(command)
 

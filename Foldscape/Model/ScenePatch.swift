@@ -17,12 +17,24 @@ nonisolated enum ScenePatch {
     /// gradient's stops) replaces the scene's value whole. The camera is not a patch's to move,
     /// and a key the scene doesn't have is an error instead of being dropped unseen.
     static func apply(_ json: Data, to scene: SceneModel) throws -> SceneModel {
-        guard let patch = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any] else {
-            throw PatchError("patch must be a JSON object, like {\"material\":{\"roughness\":0.2}}")
-        }
+        let patch = try object(from: json)
         guard patch["camera"] == nil else {
             throw PatchError("patch can't change the camera (use the 'camera' command)")
         }
+        return try apply(patch, to: scene)
+    }
+
+    /// The patch as read from its JSON text.
+    static func object(from json: Data) throws -> [String: Any] {
+        guard let patch = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any] else {
+            throw PatchError("patch must be a JSON object, like {\"material\":{\"roughness\":0.2}}")
+        }
+        return patch
+    }
+
+    /// The same for a patch already read, which may name the camera too: a Camera key's edit
+    /// (`KeyEdit`) is one, where the live scene's `patch` is not.
+    static func apply(_ patch: [String: Any], to scene: SceneModel) throws -> SceneModel {
         // A null would read as a missing key, resetting the named field to its default.
         guard !holdsNull(patch) else {
             throw PatchError("patch can't hold null: give each value it names")
@@ -46,6 +58,7 @@ nonisolated enum ScenePatch {
         // The sections the patch doesn't name are handed back as they were, not as they came
         // through the JSON round trip, so a patch can't disturb what it doesn't mention.
         var result = scene
+        if patch["camera"] != nil { result.camera = patched.camera }
         if patch["fractal"] != nil { result.fractal = patched.fractal }
         if patch["placement"] != nil { result.placement = patched.placement }
         if patch["lighting"] != nil { result.lighting = patched.lighting }

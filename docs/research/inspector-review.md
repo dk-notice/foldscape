@@ -37,8 +37,9 @@ above each visible name, in this order. The last column is a proposed division o
 
 **Open.** Try animation dots beside the symbols and Only Animated in a fixed footer when a
 clip has animated settings. With 8 pt margins the six tabs get 44 pt each at 280 pt and 49 pt
-at 310 pt. Check names, targets, dots and keyboard access at 280, 310 and 420 pt. Keep the
-active tab stable when filters change. Try alternating between Surface and Post.
+at 310 pt. Check names, targets, dots and keyboard access at 280, 300, 310 and 420 pt (and
+weigh raising the minimum inspector width from 280 to 300 pt if six tabs feel cramped at
+280 pt). Keep the active tab stable when filters change. Try alternating between Surface and Post.
 
 Try a Match Sky action in World with a link to the single sky lighting editor. Make it clear
 when a mood relinks the backdrop. Ask someone to ripple the water, change just the background,
@@ -96,6 +97,9 @@ and section resets should follow controls that move.
 **Chosen (owner, 2026-12-24).** Follow the menus with two rows of three scrubbable numbers
 as shown below. Keep exact entry. **Drop the Symmetry Triangle.** The revised layout omits
 Reach. The earlier XY pad with a separate Z slider was an exploration.
+**Chosen (recommended, owner OK'd, 2026-12-24).** Give each scrubbable number tile a subtle
+background range-fill bar (so compact 3-across fields still show where a value sits in its
+drag range) and first-class per-field reset (`⌥`-click).
 
 ```text
 Symmetry ▾                  Form ▾
@@ -133,10 +137,12 @@ kept streaks. The original 84 gallery stills included five at zero iterations an
 Of the 79 with folds, 30 used positive softness and the highest was about 0.166. The Drifting
 Ward reached Y = 2. The tests describe one artist's scenes and cameras.
 
-**UI-009 · Open.** In Brain Coral, Fractal Reset after setting Scale to 1.9 restored 2.75
-and changed Center from (1, 1, 1) to the defaults above. The planes stayed put. Compare the
-expectations for section defaults, resetting one field and undoing a preset edit, especially
-after moving Symmetry into Fractal. Preserve protection against resetting hidden filtered rows.
+**UI-009 · Chosen (recommended, owner OK'd, 2026-12-24).** In Brain Coral, Fractal Reset
+after setting Scale to 1.9 restored 2.75 and changed Center from (1, 1, 1) to the dodecahedron
+defaults while leaving planes put. With Symmetry inside Fractal, `Fractal → Reset` resets
+Iterations, Scale and Softness and restores Center to the **active symmetry's default form**
+instead of hardcoding the dodecahedron's center; `⌥`-click on a scrubbable field resets one
+number at a time. Preserve protection against resetting hidden filtered rows.
 
 ### 2. Base Shape · UI-016 and UI-017
 
@@ -178,22 +184,25 @@ within an iteration.
 **Confirmed (owner, 2026-12-24).** Menger reveals Split. The six Between numbers and Split
 After belong to Mid-fold. Keep them in Fold Transforms. Switching Menger off leaves them alone.
 
-**Open.** Try independent Menger, Box and Sphere switches. The combined Box & Sphere switch
-currently re-enables both after switching off a single active fold. Removing that master is
-still a proposal. Apply UI-022 to Split, Limit and Inner / Outer Radius. Explain ineffective
-settings in existing help or status space, including Menger at Scale 1 or Center Z 0 and
-equal Sphere radii. Check main and detail independently.
+**Chosen (recommended, owner OK'd, 2026-12-24).** Use independent Menger, Box and Sphere
+switches in Folds and drop the combined Box & Sphere master switch (which currently re-enables
+both after switching off a single active fold). Apply UI-022 to Split, Limit and Inner / Outer
+Radius. Explain ineffective settings in existing help or status space, including Menger at
+Scale 1 or Center Z 0 and equal Sphere radii. Check main and detail independently.
 
 ### 4. Fold Transforms · UI-020
 
 **Chosen (recommended, owner OK'd, 2026-12-24).** Each item below is one scrubbable X/Y/Z
-row. Keep degrees on angles. There are five vector rows with Mid-fold off and seven with it on.
+row. Keep degrees on angles. Order the high-impact groups first—**After** and **Rotation
+Step**, then **Between** (Mid-fold), then **Before** (which was zero across all 84 gallery
+stills in UI-029). There are five vector rows with Mid-fold off and seven with it on.
 
 | Group | Rows | Visibility |
 | --- | --- | --- |
-| Before | Rotation, Shift, Rotation Step | Always |
-| Between | Rotation, Shift | Keep Mid-fold visible. Reveal both rows for Repeat All or Split Planes. Only Split Planes adds Split After. |
 | After | Rotation, Shift | Always |
+| Rotation Step | Per-iteration Rotation Step | Always |
+| Between | Rotation, Shift | Keep Mid-fold visible. Reveal both rows for Repeat All or Split Planes. Only Split Planes adds Split After. |
+| Before | Rotation, Shift | Always |
 
 Try the Megastructure's Between shift. Turn Mid-fold off and back on. Preserve the rotation
 and shift. Placement stays separate from all transforms applied during an iteration.
@@ -220,8 +229,10 @@ one effect never separates the other switch from its settings.
 
 1. **Twist, Bend, Warp Axis** stay together at the top. They share one axis menu.
 2. **Sphere Inversion** shows Radius on its switch row and Center X/Y/Z directly below.
-3. **Mirror Repeat** shows independent X, Y and Z buttons with aligned spacing fields beneath.
-   Dim an inactive axis's spacing. With none selected, show “Select an axis.”
+3. **Mirror Repeat** shows independent X, Y and Z buttons with aligned spacing fields beneath
+   (no separate `Off / Mirror` row: all three axes off means Repeat is off; toggling any axis
+   enables Mirror Repeat on that axis, **recommended, owner OK'd, 2026-12-24**). Dim an
+   inactive axis's spacing and retain its value across off/on.
 
 **Chosen (owner, 2026-12-24).** Allow any one, two or three repeat axes. Toggling Z must
 leave X and Y alone. Keep their values across off/on.
@@ -262,7 +273,9 @@ mode switches. Test the buttons at 280 pt.
 | Sphere | Center X/Y/Z | Radius, Scoop Front, To Origin |
 
 Both sphere actions should preserve Radius. Try 1.75, then To Origin and switch modes.
-Keep cut face material in Surface. Current Offset and Center travel is ±2 with ±20 typed.
+Keep cut face material in Surface, and include an **Edit Cut Face Material →** jump link in
+active Slice and Sphere modes (**recommended, owner OK'd, 2026-12-24**), mirroring Surface →
+Cut Face's link back to Shape → Cutout. Current Offset and Center travel is ±2 with ±20 typed.
 Radius travels 0–2.5 with 0–30 typed. Azimuth wraps at ±180° and Elevation stops at ±90°.
 
 ### 9. Placement · UI-026

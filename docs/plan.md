@@ -134,8 +134,10 @@ The steps, each building on the one before:
 - **Step 68b: The scrubbable number field and the Reset rule**
   The one control every later step is built from, tried on the Fractal section at the narrowest
   inspector width (280 pt). Settles the review's shared number gesture (drag anywhere relative
-  to the starting value, Option for ten times finer, click to type, whole steps and arrow keys
-  for Iterations) and Reset behavior (UI-009).
+  to the starting value, subtle background range-fill bar inside each tile, Option for ten
+  times finer, Option-click per-field reset, click to type, whole steps and arrow keys for
+  Iterations) and Reset behavior (`Fractal → Reset` restores `Center` to the active symmetry's
+  default form; UI-009, recommended, owner OK'd, 2026-12-24).
   - Open: scroll to nudge while hovering. It must not fight scrolling the inspector (a modifier
     key, or only after resting on the field); SwiftUI's scroll events are limited on the Mac, so
     it may need a small AppKit piece, as the viewport has. Technique: CompactSlider's
@@ -166,7 +168,8 @@ The steps, each building on the one before:
   UI-011), none redesigned yet, so control channel names change once. Settles the review's
   integration check (shortcuts, Mutate, Mixer, Timeline marks, the animated filter and the
   [control channel](features/control-channel.md)) and its open points (animation dots, Only
-  Animated in a footer, widths of 280, 310 and 420 pt).
+  Animated in a footer, widths of 280, 300, 310 and 420 pt, and whether minimum width should
+  move from 280 to 300 pt).
 - **Step 69a: Shape — Fractal and Base Shape** (UI-013 to UI-017, UI-005 to UI-009, UI-015)
   Symmetry and Form menus above two rows of scrubbable numbers; the layout omits Reach. A new
   **Sphere** primitive, with each primitive showing only its own numbers. Rounding scrubs
@@ -174,10 +177,11 @@ The steps, each building on the one before:
   - Open: a Morph slider to fine-tune or remove a morph that Keep Mix left
     ([ideas.md](ideas.md), "Exploring").
 - **Step 69b: Shape — Folds, Fold Transforms and Detail Iterations** (UI-018 to UI-022)
-  Drag reordering of mirror planes, one undo step per move. Menger reveals Split; a value two
-  active features share shows in both places as one stored value (UI-022). X/Y/Z rows for the
-  Before, Between and After transforms. Open in the review: independent Menger, Box and Sphere
-  switches, and the Detail Iterations layout.
+  Drag reordering of mirror planes, one undo step per move. Independent Menger, Box and Sphere
+  switches (dropping the combined Box & Sphere master switch); Menger reveals Split, and a
+  value two active features share shows in both places as one stored value (UI-022). X/Y/Z rows
+  for Fold Transforms ordered After and Rotation Step first, then Between, then Before
+  (recommended, owner OK'd, 2026-12-24). Open in the review: the Detail Iterations layout.
   - **Blend policy for the switches** (Batch B focused review, 2026-12-20; `Blend.swift`):
     decide whether discrete toggles with no neutral value (`boxFold`, `mengerFold`,
     `midFoldSplit > 0`, a one-sided non-`.same` `IterationSchedule`) should switch once at 50 %
@@ -185,9 +189,11 @@ The steps, each building on the one before:
     popping on at 0.1 % and off at 99.9 %; and check `Cutout.blend`'s retraction radius under
     unbounded `SpaceWarp` repetition.
 - **Step 69c: Shape — Space Warp, 4D Slice, Cutout and Placement** (UI-023 to UI-026)
-  Mirror Repeat on any one, two or three axes, each keeping its value across off and on; one
-  shared Max Distance. Two rows of numbers for the 4D Slice. Face Camera and Flip Side kept
-  visible in the Cutout's Slice mode. Three rows for Placement, with Size as a multiplier.
+  Mirror Repeat toggled directly by independent X, Y and Z axis buttons (no separate Off /
+  Mirror row; all three off = Repeat off), each keeping its spacing across off and on; one
+  shared Max Distance. Two rows of numbers for the 4D Slice. Face Camera, Flip Side and an
+  **Edit Cut Face Material →** jump link kept visible in Cutout (recommended, owner OK'd,
+  2026-12-24). Three rows for Placement, with Size as a multiplier.
 - **Step 70: Surface**
   Starts with the walkthrough (UI-027's proposed order, UI-001 and UI-028's color placement),
   which is where the colors are reworked. It may split in two if that turns out large. Ideas to

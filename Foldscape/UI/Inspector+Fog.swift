@@ -27,6 +27,16 @@ extension Inspector {
                           actionName: "Change Fog Hug",
                           help: "0: even haze everywhere. Higher: mist that lies low at the ground's height and thins upward, even with the ground hidden.")
                     .marked("fog.hug")
+                numberRow("Light shafts", \.lighting.fog.scatter, range: Fog.scatterRange, bar: .fogScatter,
+                          actionName: "Change Light Shafts",
+                          help: "Volumetric scattering from the sun and extra lights through the fog, casting 3D god rays and backlit haze planes. 0: off.")
+                    .marked("fog.scatter")
+                if fog.scatter > 0 || state.filtersInspector {
+                    numberRow("Directionality", \.lighting.fog.anisotropy, range: Fog.anisotropyRange, bar: .fogAnisotropy,
+                              actionName: "Change Shaft Directionality",
+                              help: "Higher values concentrate bright forward-scattered sunbeams toward the camera; 0 is even isotropic mist; negative back-scatters.")
+                        .marked("fog.anisotropy")
+                }
             } else {
                 note("Turn on above to add distance fog.")
             }

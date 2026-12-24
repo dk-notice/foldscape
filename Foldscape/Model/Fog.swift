@@ -24,10 +24,18 @@ nonisolated struct Fog: Codable, Equatable {
     /// one end only, where it thins in (as `Ground.amount` dissolves a ground in). Saved, so Keep Mix
     /// keeps a half-thinned fog; Show fog sets it back to 1.
     var amount: Double = 1
+    /// Volumetric single-scattering strength (0…1, step 67a): 0 keeps picture fog bit-identical;
+    /// higher values scatter direct sun and extra lights through the fog to cast 3D light shafts.
+    var scatter: Double = 0
+    /// Henyey–Greenstein phase asymmetry (−0.8…0.95, step 67a): higher values concentrate bright
+    /// forward-scattered god rays when looking toward a light; 0 gives even isotropic mist.
+    var anisotropy: Double = 0.6
 
     static let distanceRange: ClosedRange<Double> = 0.1...1000
     static let hugRange: ClosedRange<Double> = 0...10
     static let amountRange: ClosedRange<Double> = 0...1
+    static let scatterRange: ClosedRange<Double> = 0...1
+    static let anisotropyRange: ClosedRange<Double> = -0.8...0.95
 
     /// Whether the renderer draws it at all.
     var isVisible: Bool { isShown && amount > 0 }
@@ -48,6 +56,8 @@ nonisolated extension Fog {
         distance = try c.decodeIfPresent(Double.self, forKey: .distance) ?? d.distance
         hug = try c.decodeIfPresent(Double.self, forKey: .hug) ?? d.hug
         amount = try c.decodeIfPresent(Double.self, forKey: .amount) ?? d.amount
+        scatter = try c.decodeIfPresent(Double.self, forKey: .scatter) ?? d.scatter
+        anisotropy = try c.decodeIfPresent(Double.self, forKey: .anisotropy) ?? d.anisotropy
     }
 
     func clamped() -> Fog {
@@ -55,6 +65,8 @@ nonisolated extension Fog {
         fog.distance = distance.clamped(to: Self.distanceRange)
         fog.hug = hug.clamped(to: Self.hugRange)
         fog.amount = amount.clamped(to: Self.amountRange)
+        fog.scatter = scatter.clamped(to: Self.scatterRange)
+        fog.anisotropy = anisotropy.clamped(to: Self.anisotropyRange)
         return fog
     }
 }

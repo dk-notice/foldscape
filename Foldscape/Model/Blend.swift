@@ -751,7 +751,8 @@ nonisolated extension Lighting {
 }
 
 nonisolated extension Fog {
-    /// Both shown: distance on a log scale (15 → 60 passes 30 halfway), hug and amount straight.
+    /// Both shown: distance on a log scale (15 → 60 passes 30 halfway), hug, amount and scatter
+    /// straight; anisotropy keeps the active side when only one end has light shafts.
     /// Shown on one end only: that end's fog thinning in (or out) with the blend.
     static func blend(_ a: Fog, _ b: Fog, _ t: Double) -> Fog {
         Blend.fading(a, b, t, isShown: \.isShown, fade: \.amount) {
@@ -759,6 +760,9 @@ nonisolated extension Fog {
             mix.distance = Blend.logScale(a.distance, b.distance, t)
             mix.hug = Blend.value(a.hug, b.hug, t)
             mix.amount = Blend.value(a.amount, b.amount, t)
+            mix.scatter = Blend.value(a.scatter, b.scatter, t)
+            mix.anisotropy = Blend.activeSide(a.anisotropy, b.anisotropy, t,
+                                              aOn: a.scatter > 0, bOn: b.scatter > 0, with: Blend.value)
             return mix
         }
     }

@@ -225,9 +225,11 @@
       "emissiveMultiplier" : 1,
       "fog" : {
         "amount" : 1,
+        "anisotropy" : 0.6,
         "distance" : 9,
         "hug" : 0,
-        "isShown" : true
+        "isShown" : true,
+        "scatter" : 0
       },
       "haloSize" : 13,
       "haloStrength" : 3.5,

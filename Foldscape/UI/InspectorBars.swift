@@ -34,6 +34,8 @@ nonisolated extension SliderTravel {
     static let haloSize = SliderTravel(range: 2...45)
     static let fogDistance = SliderTravel(range: 1...1000, scale: .logarithmic)
     static let fogHug = SliderTravel(range: 0...4)
+    static let fogScatter = SliderTravel(range: Fog.scatterRange)
+    static let fogAnisotropy = SliderTravel(range: Fog.anisotropyRange)
     static let groundHeight = SliderTravel(range: -5...5)
     static let groundRoughness = SliderTravel(range: Ground.shineRange)
     static let groundMetal = SliderTravel(range: Ground.shineRange)

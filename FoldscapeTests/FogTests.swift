@@ -23,13 +23,15 @@ struct FogModelTests {
         let json = #"""
         { "format": "foldscape-scene", "version": 1, "scene": { "lighting": {
             "haloStrength": -3, "haloSize": 400,
-            "fog": { "isShown": true, "distance": 0, "hug": 99, "amount": 3 } } } }
+            "fog": { "isShown": true, "distance": 0, "hug": 99, "amount": 3, "scatter": 5, "anisotropy": 2 } } } }
         """#
         let lighting = try SceneFile.scene(from: Data(json.utf8)).lighting
         #expect(lighting.haloStrength == 0)
         #expect(lighting.haloSize == Lighting.haloSizeRange.upperBound)
         #expect(lighting.fog == Fog(isShown: true, distance: Fog.distanceRange.lowerBound,
-                                    hug: Fog.hugRange.upperBound, amount: 1))
+                                    hug: Fog.hugRange.upperBound, amount: 1,
+                                    scatter: Fog.scatterRange.upperBound,
+                                    anisotropy: Fog.anisotropyRange.upperBound))
     }
 
     /// Half dissolved at the far distance: ln 2 / distance × amount.
@@ -42,12 +44,21 @@ struct FogModelTests {
     }
 
     @Test func twoFogsBlendDistanceOnALogScale() {
-        let a = Fog(isShown: true, distance: 10, hug: 0)
-        let b = Fog(isShown: true, distance: 40, hug: 4)
+        let a = Fog(isShown: true, distance: 10, hug: 0, scatter: 0.2, anisotropy: 0.2)
+        let b = Fog(isShown: true, distance: 40, hug: 4, scatter: 0.8, anisotropy: 0.8)
         let mix = Fog.blend(a, b, 0.5)
         #expect(abs(mix.distance - 20) < 1e-9)
         #expect(mix.hug == 2)
+        #expect(abs(mix.scatter - 0.5) < 1e-9)
+        #expect(abs(mix.anisotropy - 0.5) < 1e-9)
         #expect(Fog.blend(a, a, 0.3) == a)
+
+        // When only one end has light shafts, its anisotropy is kept instead of drifting toward the off end.
+        let plain = Fog(isShown: true, distance: 10, hug: 0, scatter: 0, anisotropy: -0.5)
+        let shafts = Fog(isShown: true, distance: 10, hug: 0, scatter: 1, anisotropy: 0.85)
+        let fadingIn = Fog.blend(plain, shafts, 0.25)
+        #expect(abs(fadingIn.scatter - 0.25) < 1e-9)
+        #expect(abs(fadingIn.anisotropy - 0.85) < 1e-9)
     }
 
     /// Fog on one end only thins in, and the light's halo blends straight.
@@ -65,9 +76,13 @@ struct FogModelTests {
 
     /// The renderer's copy: density from the model, thickest at the ground's height.
     @Test func uniforms() {
-        let fog = FogUniforms(Self.shown, groundHeight: -1.5)
+        var shown = Self.shown
+        shown.scatter = 0.75
+        shown.anisotropy = 0.8
+        let fog = FogUniforms(shown, groundHeight: -1.5)
         #expect(abs(fog.density - Float(log(2.0) / 20)) < 1e-7)
         #expect(fog.falloff == 2 && fog.height == -1.5)
+        #expect(fog.scatter == 0.75 && fog.anisotropy == 0.8)
         #expect(FogUniforms(Fog(), groundHeight: 0).density == 0)
     }
 }
@@ -155,6 +170,68 @@ struct FogRenderTests {
         scene.lighting.haloSize = 30
         #expect(GroundTests.averages(scene, ground: nil, samples: 1)[pixel] > 5 * normal)
     }
+
+    /// Volumetric sun shafts brighten open haze on sky-miss rays and ground hits, cast a darker
+    /// shadow behind a solid box, and peak more strongly in the forward direction at higher anisotropy.
+    @Test func volumetricSunShaftsBrightenHazeAndCastShadows() {
+        var scene = GroundTests.sunLitScene()
+        scene.camera = OrbitCamera(target: [0, 0, 0], distance: 8, yaw: 0, pitch: 8, fieldOfView: 50)
+        scene.lighting.skyBrightness = 0
+        scene.lighting.haloStrength = 0
+        scene.lighting.sunFollowsCamera = true
+        scene.lighting.sunAzimuth = 180  // directly ahead, backlighting the box
+        scene.lighting.sunElevation = 10
+        scene.lighting.sunBrightness = 4
+        scene.lighting.fog = Fog(isShown: true, distance: 12, hug: 0, scatter: 0, anisotropy: 0.6)
+
+        // Open sky pixel well left of the box, and a pixel on the box's dark backlit front face.
+        let openSkyPixel = 10 * GroundTests.width + 6
+        let boxCenterPixel = (GroundTests.height / 2) * GroundTests.width + (GroundTests.width / 2)
+
+        let noShafts = GroundTests.averages(scene, ground: nil, samples: 32)
+        #expect(noShafts[openSkyPixel] == 0, "black sky without halo or shafts should be 0")
+        #expect(noShafts[boxCenterPixel] == 0, "backlit face with black sky and no shafts should be 0")
+
+        scene.lighting.fog.scatter = 0.8
+        scene.lighting.fog.anisotropy = 0.0
+        let isotropic = GroundTests.averages(scene, ground: nil, samples: 64)
+        #expect(isotropic[openSkyPixel] > 0.1, "open sky haze should scatter sunlight: \(isotropic[openSkyPixel])")
+        #expect(isotropic[openSkyPixel] > isotropic[boxCenterPixel] * 1.3,
+                "shadow behind the box should stay dimmer than open shafts: open \(isotropic[openSkyPixel]) vs box \(isotropic[boxCenterPixel])")
+
+        scene.lighting.fog.anisotropy = 0.8
+        let forward = GroundTests.averages(scene, ground: nil, samples: 64)
+        #expect(forward[openSkyPixel] > isotropic[openSkyPixel] * 3.0,
+                "higher anisotropy should concentrate forward shafts: forward \(forward[openSkyPixel]) vs iso \(isotropic[openSkyPixel])")
+    }
+
+    /// Free-standing local lights and headlights scatter visibly in volumetric fog, even on rays
+    /// that miss the shape against a black sky.
+    @Test func volumetricFogScattersExtraLights() {
+        var scene = GroundTests.sunLitScene()
+        scene.camera = OrbitCamera(target: [0, 0, 0], distance: 8, yaw: 0, pitch: 8, fieldOfView: 50)
+        scene.lighting.skyBrightness = 0
+        scene.lighting.sunBrightness = 0
+        scene.lighting.haloStrength = 0
+        scene.lighting.fog = Fog(isShown: true, distance: 10, hug: 0, scatter: 1.0, anisotropy: 0.2)
+
+        // Local bulb floating beside the box in view of an open-sky ray.
+        scene.lighting.lights = [
+            Light(kind: .local, azimuth: -35, elevation: 15, brightness: 6, colour: [1, 0.8, 0.5],
+                  falloff: 1, localDistance: 3.0, localRadius: 0.2),
+        ]
+        let openSkyPixel = 15 * GroundTests.width + 12
+        let withLocal = GroundTests.averages(scene, ground: nil, samples: 64)[openSkyPixel]
+        #expect(withLocal > 0.02, "local bulb should illuminate surrounding volumetric fog: \(withLocal)")
+
+        // Headlight pointing forward from the camera into the mist.
+        scene.lighting.lights = [
+            Light(kind: .headlight, brightness: 4, colour: [0.8, 0.9, 1],
+                  beamWidth: 90, beamEdge: 0.4, falloff: 0.5, distanceAhead: 0.0),
+        ]
+        let withHeadlight = GroundTests.averages(scene, ground: nil, samples: 64)[openSkyPixel]
+        #expect(withHeadlight > 0.02, "headlight should scatter visibly in volumetric fog: \(withHeadlight)")
+    }
 }
 
 /// `fogClearance()` (Fog.h) on its own, against the integral added up in small steps.
@@ -216,6 +293,60 @@ struct FogClearanceTests {
 
         let clearance = Double(output.contents().load(as: Float.self))
         #expect(clearance.isFinite && abs(clearance - expected) < 1e-3, "got \(clearance), the integral gives \(expected)")
+    }
+
+    /// `sampleFogDistance()` inverts `fogOpticalDepth()` accurately at every height, including
+    /// extreme ground-hugging cases where naive `exp(atOrigin)` would overflow or underflow.
+    @Test(arguments: cases)
+    func sampleDistanceInvertsOpticalDepth(_ test: Case) throws {
+        let groundHeight = -1.5
+        let fog = Fog(isShown: true, distance: log(2) / test.density, hug: test.hug, scatter: 0.75)
+        let start = SIMD3(0, groundHeight + test.from, 0)
+        let end = SIMD3(test.sideways, groundHeight + test.to, 0)
+        let tMax = Float(simd_length(end - start))
+
+        let gpu = try BoundingBallTests.GPU()
+        let pipeline = try gpu.device.makeComputePipelineState(
+            function: try #require(gpu.library.makeFunction(name: "fogSampleCheck")))
+        let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<SIMD4<Float>>.stride, options: .storageModeShared))
+
+        for u: Float in [0.15, 0.5, 0.85] {
+            let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
+            let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
+            var uniforms = FogUniforms(fog, groundHeight: groundHeight)
+            let direction = simd_normalize(end - start)
+            var ray = [SIMD4<Float>(SIMD3<Float>(start), 0),
+                       SIMD4<Float>(SIMD3<Float>(direction), tMax)]
+            var uVal = u
+            encoder.setComputePipelineState(pipeline)
+            encoder.setBytes(&uniforms, length: MemoryLayout<FogUniforms>.stride, index: 0)
+            encoder.setBytes(&ray, length: 2 * MemoryLayout<SIMD4<Float>>.stride, index: 1)
+            encoder.setBytes(&uVal, length: MemoryLayout<Float>.stride, index: 2)
+            encoder.setBuffer(output, offset: 0, index: 3)
+            encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
+                                    threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
+            encoder.endEncoding()
+            commandBuffer.commit()
+            commandBuffer.waitUntilCompleted()
+            #expect(commandBuffer.status == .completed)
+
+            let res = output.contents().load(as: SIMD4<Float>.self)
+            let (tScatter, weight, tauAt, tauMax) = (res.x, res.y, res.z, res.w)
+            let oneMinusT = 1.0 - exp(-tauMax)
+            guard oneMinusT > 1e-6 else { continue }
+            #expect(tScatter.isFinite && tScatter >= 0 && tScatter <= tMax + 1e-4,
+                    "tScatter \(tScatter) out of [0, \(tMax)] for u=\(u)")
+            #expect(abs(weight - Float(fog.scatter) * oneMinusT) < 1e-4,
+                    "weight \(weight) vs expected \(Float(fog.scatter) * oneMinusT)")
+            let expectedTau = min(-log(max(1.0 - u * oneMinusT, 1e-20)), tauMax)
+            // When tauMax hit the 60.0 cap, tScatter sits well inside [0, tMax] where tauAt == expectedTau.
+            if tauMax < 59.5 {
+                #expect(abs(tauAt - expectedTau) < max(0.02, 0.02 * expectedTau),
+                        "tauAt \(tauAt) vs expectedTau \(expectedTau) (tauMax \(tauMax), u \(u))")
+            } else {
+                #expect(tauAt.isFinite && tauAt >= 0 && tauAt <= 60.0)
+            }
+        }
     }
 }
 

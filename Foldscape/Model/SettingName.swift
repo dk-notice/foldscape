@@ -228,6 +228,8 @@ nonisolated struct SettingName: Sendable {
         SettingName("fog.amount", "Fog fade", percent),
         SettingName("fog.distance", "Fog distance", .number(significant: true)),
         SettingName("fog.hug", "Fog hug ground"),
+        SettingName("fog.scatter", "Light shafts"),
+        SettingName("fog.anisotropy", "Shaft directionality"),
         SettingName("ground.isShown", "Ground", .onOff),
         SettingName("ground.amount", "Ground fade", percent),
         SettingName("ground.height", "Ground height"),

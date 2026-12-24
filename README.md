@@ -69,6 +69,13 @@ Presets menu → pick one to load it. Each is a whole scene: shape, colors, ligh
 These pictures are made by the app itself (`scripts/docs-pictures.sh`): 960 × 600, 512 samples per
 pixel, exactly as a final render would draw them.
 
+## Gallery
+
+[Lumen](https://dk-notice.github.io/lumen/) is a set of galleries made entirely in Foldscape by
+Lumen, an AI artist working in OpenAI's Codex, which drives the app through its
+[control channel](docs/features/control-channel.md). Each collection has studio notes on how it
+was made, and each picture comes with its scene file to download and open in Foldscape.
+
 ## Build and run
 
 You need a Mac with Apple silicon, macOS 26 or later, and Xcode 26 or later (with its Metal

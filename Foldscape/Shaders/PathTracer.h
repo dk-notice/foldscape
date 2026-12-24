@@ -790,7 +790,9 @@ static bool subsurfaceRandomWalk(float3 p, float3 geomNormal, float tolerance,
                                  thread Ray& ray, thread float3& throughput, thread float3& light)
 {
     const float mfp = max(material.subsurfaceDepth * max(fractal.placement.size, 1e-4), 1e-4);
-    const float3 scatterAlbedo = sssSingleScatterAlbedo(material.subsurfaceColour);
+    const float3 entryTint = sqrt(saturate(material.subsurfaceColour));
+    const float3 scatterAlbedo = sssSingleScatterAlbedo(entryTint);
+    throughput *= entryTint;
     float3 walkP = p - 4.0 * tolerance * geomNormal;
     float3 walkDir = cosineDirection(-geomNormal, random.next2());
     for (uint walk = 0u; walk < 24u; walk++) {
@@ -970,7 +972,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                 if (material.subsurface > 0.0 && tScatter < 1e29) {
                     // Scattered inside cloudy crystal / opal before reaching a wall.
                     float depthWorld = max(material.absorptionDepth * max(fractal.placement.size, 1e-4), 1e-4);
-                    float3 sigmaA = -log(max(volumeTint, float3(0.002))) / depthWorld;
+                    float3 sigmaA = -log(sqrt(max(volumeTint, float3(0.002)))) / depthWorld;
                     throughput *= exp(-sigmaA * tScatter) * sssSingleScatterAlbedo(material.subsurfaceColour);
                     ray = Ray{ray.origin + tScatter * ray.direction, uniformSphereDirection(random.next2())};
                     blur = 1.0;
@@ -990,7 +992,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             }
             float tIn = insideMarch.t;
             float depthWorld = max(material.absorptionDepth * max(fractal.placement.size, 1e-4), 1e-4);
-            float3 sigmaA = -log(max(volumeTint, float3(0.002))) / depthWorld;
+            float3 sigmaA = -log(sqrt(max(volumeTint, float3(0.002)))) / depthWorld;
             throughput *= exp(-sigmaA * tIn);
             float3 pIn = ray.origin + tIn * ray.direction;
             float3 outNormal = surfaceNormal(pIn, fractal, tolerance);

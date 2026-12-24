@@ -20,7 +20,7 @@ nonisolated struct MaterialPreset: Equatable {
     var coatRoughness = Material.defaultCoatRoughness
     var transmission = 0.0
     var ior = 1.5
-    var absorptionDepth = 0.5
+    var absorptionDepth = 1.0
     var subsurface = 0.0
     var subsurfaceDepth = 0.15
     /// A metal's color, linear reflectance seen head on; nil for a finish.
@@ -35,9 +35,9 @@ nonisolated struct MaterialPreset: Equatable {
     static let brushedMetal = MaterialPreset(name: "Brushed Metal", roughness: 0.45, metal: 1)
     static let polishedMetal = MaterialPreset(name: "Polished Metal", roughness: 0.15, metal: 1)
     static let carPaint = MaterialPreset(name: "Car Paint", roughness: 0.5, metal: 1, coat: 1)
-    static let glass = MaterialPreset(name: "Glass", roughness: 0.02, metal: 0, transmission: 1, ior: 1.5, absorptionDepth: 0.6)
-    static let frostedGlass = MaterialPreset(name: "Frosted Glass", roughness: 0.25, metal: 0, transmission: 1, ior: 1.5, absorptionDepth: 0.5)
-    static let jade = MaterialPreset(name: "Jade", roughness: 0.2, metal: 0, subsurface: 0.85, subsurfaceDepth: 0.2)
+    static let glass = MaterialPreset(name: "Glass", roughness: 0.02, metal: 0, transmission: 1, ior: 1.5, absorptionDepth: 1.5)
+    static let frostedGlass = MaterialPreset(name: "Frosted Glass", roughness: 0.25, metal: 0, transmission: 1, ior: 1.5, absorptionDepth: 1.0)
+    static let wax = MaterialPreset(name: "Wax", roughness: 0.25, metal: 0, subsurface: 0.85, subsurfaceDepth: 0.2)
 
     // Metals, colors in linear reflectance (deepened by power curve so bright skies don't wash gold to cream).
     static let gold = MaterialPreset(name: "Gold", roughness: 0.2, metal: 1, colour: [1.000, 0.471, 0.066])
@@ -45,7 +45,7 @@ nonisolated struct MaterialPreset: Equatable {
     static let brushedSteel = MaterialPreset(name: "Brushed Steel", roughness: 0.45, metal: 1, colour: [0.396, 0.407, 0.418])
 
     /// The menu's two groups, in order.
-    static let finishes = [chalk, satin, polishedStone, glazedCeramic, lacquer, brushedMetal, polishedMetal, carPaint, glass, frostedGlass, jade]
+    static let finishes = [chalk, satin, polishedStone, glazedCeramic, lacquer, brushedMetal, polishedMetal, carPaint, glass, frostedGlass, wax]
     static let metals = [gold, copper, brushedSteel]
     static let all = finishes + metals
 

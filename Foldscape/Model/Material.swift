@@ -143,7 +143,7 @@ nonisolated struct Material: Codable, Equatable {
     /// Index of refraction for dielectric glass / crystal (1.0…2.5; 1.5 is glass, 1.33 water, 2.42 diamond).
     var ior = 1.5
     /// Beer–Lambert volumetric absorption distance in fractal units (0.02…5.0; tinted by the surface color).
-    var absorptionDepth = 0.5
+    var absorptionDepth = 1.0
     /// Multi-bounce volumetric subsurface scattering strength (0…1; 0 is off).
     var subsurface = 0.0
     /// Volumetric scatter mean free path in fractal units (0.01…1.0).

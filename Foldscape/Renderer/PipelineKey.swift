@@ -3,8 +3,9 @@ import Metal
 /// Which compiled version of a fractal kernel draws a shape: the settings that are Metal
 /// function constants (`docs/how-it-works.md`). The renderer keeps one pipeline per key, and
 /// the GPU test kernels that include `DistanceEstimate.h` compile theirs from the same key, so
-/// a test checks the version the window would draw.
-nonisolated struct PipelineKey: Hashable {
+/// a test checks the version the window would draw. `Codable` for the test runs' kernel list
+/// (`KernelList`), nothing saved by the app.
+nonisolated struct PipelineKey: Hashable, Codable {
     var planeCount: Int
     /// Fold passes above 1 (a function constant, step 11a).
     var foldsRepeat = false

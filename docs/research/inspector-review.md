@@ -1,0 +1,346 @@
+# Inspector design review
+
+Design notes for [Batch E](../plan.md#batch-e--tactile-instrument-ui--play), 2026-12-23–24.
+The [current inspector](../features/inspector.md) and [control list](../controls.md#inspector)
+describe the shipping UI. This review records the owner's choices and Lumen's trials. The
+walkthrough started at `51ce418`. The handoff was checked against `e99bcd3`.
+
+**Start here.** The navigation and all nine Shape sections have had a first review.
+Use **Chosen** for the design direction and **Open** for questions to settle in the relevant
+step proposal. A check describes how to judge a change. The layout studies have yet to be
+tested with native macOS controls. Keep Step 68a behavior-neutral.
+
+**Next discussion.** Settle the shared number gesture and Reset behavior, then try Fractal
+at the narrowest inspector width. Review the proposed Surface order (UI-027) before starting
+Palette. Light, World, Camera and Post have individual observations only. The rest of the
+window, Studio, Mixer, Timeline, menus, dialogs and export still need a walkthrough.
+
+## How the inspector should feel
+
+**Chosen (owner, 2026-12-23).** Watch the main preview while dragging a control. Every movement
+should update the picture. Keep the existing discovery tools and deep Undo history. Avoid
+repeating mini previews and comparison controls down every section.
+
+### UI-010 and UI-011 · Navigation
+
+**Chosen (recommended, owner OK'd, 2026-12-23).** One fixed row across the top, with a symbol
+above each visible name, in this order. The last column is a proposed division of the controls.
+
+| Tab | Artist's question | Proposed contents |
+| --- | --- | --- |
+| Shape | What am I building? | Fractal, primitive, folds, transforms, warps, cuts and placement |
+| Surface | What is it made of? | Palette, mapping, material, drivers, emission and cut face |
+| Light | How is it lit? | Moods, sun, halo, extra lights, sky illumination, global emission and bounces |
+| World | What surrounds it? | Backdrop, fog, shafts, ground, water and wind |
+| Camera | How do I photograph it? | Framing, lens, focus, aperture and bokeh |
+| Post | How do I finish the picture? | Exposure, tone mapping, curves, grading, bloom and other image effects |
+
+**Open.** Try animation dots beside the symbols and Only Animated in a fixed footer when a
+clip has animated settings. With 8 pt margins the six tabs get 44 pt each at 280 pt and 49 pt
+at 310 pt. Check names, targets, dots and keyboard access at 280, 310 and 420 pt. Keep the
+active tab stable when filters change. Try alternating between Surface and Post.
+
+Try a Match Sky action in World with a link to the single sky lighting editor. Make it clear
+when a mood relinks the backdrop. Ask someone to ripple the water, change just the background,
+dim all glowing surfaces and lift the shadows after rendering.
+
+**Integration check.** Decide how the existing shortcuts, Mutate, Mixer, Timeline marks,
+animated filtering and [control channel](../features/control-channel.md) map to the new tabs.
+Keep existing document keys and animation tracks independent of where controls appear.
+Check scripts that use tab names, section names and controls with the same label.
+
+### UI-022 · Put related controls together
+
+**Chosen for now (recommended, owner OK'd, 2026-12-24).** Keep the switch visible and in place.
+Reveal its settings beside it or directly below it. Hide them when off and retain their values.
+If two active features edit the same value, show synchronized editors labeled **Shared with
+Main** and **Shared with Detail**. Use one stored value, one animation target and one undo step.
+
+Today Detail Menger can reveal Menger Split in a collapsed Fold Planes section. Try this with
+Folds closed. Apply the same rule to Box Limit and the Sphere radii.
+
+| Main fold | Detail fold in an enabled schedule | Where its value appears in the ordinary view |
+| --- | --- | --- |
+| Off | Off | Neither section |
+| On | Off | Folds |
+| Off | On | Detail Iterations |
+| On | On | Both, with the shared labels |
+
+Change Split from either section, undo once and check both fields. Also check the animated-only
+view can still find keyed settings when an effect is off.
+
+## UI-012 · Shape order
+
+**Chosen (recommended, owner OK'd, 2026-12-23).** Keep this order. The right column traces
+the existing controls into the new sections.
+
+| Order | Section | Current source |
+| --- | --- | --- |
+| 1 | Fractal | Fractal plus the Symmetry menu and its form choices from Fold Planes |
+| 2 | Base Shape | Base Shape |
+| 3 | Folds | Planes, passes and Menger from Fold Planes, plus Box & Sphere |
+| 4 | Fold Transforms | Pre-transform, Mid-fold from Fold Planes, Post-transform |
+| 5 | Detail Iterations | Hybrid Schedule |
+| 6 | Space Warp | Space Warp |
+| 7 | 4D Slice | 4D Slice |
+| 8 | Cutout | Cutout, with cut face material staying in Surface |
+| 9 | Placement | Placement of the finished object |
+
+**Open.** Start with Fractal and Base Shape open. Try concise active summaries on the other
+seven headers and keep Mutate Shape as a tab action. Decide how remembered disclosure states
+and section resets should follow controls that move.
+
+### 1. Fractal · UI-013 and UI-014
+
+**Chosen (recommended, owner OK'd, 2026-12-24).** Put the two menus side by side, then two
+rows of three scrubbable numbers with exact entry. **Drop the Symmetry Triangle** (owner,
+2026-12-24). Leave out Reach. The earlier XY pad with a separate Z slider was an exploration.
+
+```text
+Symmetry ▾                  Form ▾
+Iterations        Scale     Softness
+Center X          Center Y  Center Z
+```
+
+**Open.** Offer Vertex, Edge, Face and Truncated with the matching solid names. Show Custom
+when the center no longer matches a form. Keep symmetry selection, its planes, pass count and
+center coherent. Check long names such as Truncated icosahedron at 280 pt. Preserve the
+distinction between editing a center and editing a mirror.
+
+Try dragging anywhere in a field relative to its starting value, with no jump on press.
+Option-drag gives ten times finer control. Click to type. Iterations takes whole steps and
+arrow keys. Sweep Scale back and forth once, release, then edit Center Y and Softness in
+separate drags. Three Undos should restore each choice in reverse. Check cancellation, typed
+entry, reset, keyboard focus and keyframe indicators on each compact field.
+
+#### UI-005 through UI-009 and UI-015 · Ranges and Reset
+
+These are current values and **open** tuning trials. The reference scene is Fractal
+Dodecahedron. Slider travel and typed limits are separate. Preserve exact input and saved
+values while tuning how much movement a drag produces.
+
+| ID | Control and example | Slider travel | Typed limits | Trial |
+| --- | --- | --- | --- | --- |
+| UI-005 | Iterations 12 | 0–20 | 0–20 | Label 0 as Base shape. Compare 1, 3, 8, 12 and 20 in a close-up. At zero, check Radial color before disabling anything. |
+| UI-006 | Scale 2.75 | 1–3 | 1–3 | Try the hint “At 2, each copy is half the size.” At 1, Center dims. Check fine adjustment from 1.75 to 1.85 in Brain Coral. |
+| UI-007, UI-015 | Center (0.618, 0, 1.618) | ±2 per axis | ±2 per axis | Keep signed travel for now. Nudge Y by 0.025 near zero without moving X or Z. Try Y = −0.1, 0 and +0.1. |
+| UI-008 | Smoothness 0, proposed Softness | 0–0.6, curved | 0–2 | Compare midpoint 0.15 with 0.075. Check fine rounding and dramatic melting on both presets. |
+
+**Evidence (Lumen, 2026-12-23).** In 400 × 250 studies at 20 samples, the Dodecahedron opened
+into lace at slightly negative Y. It looked nearly solid by Smoothness 0.6 while Brain Coral
+kept streaks. The original 84 gallery stills included five at zero iterations and two at 20.
+Of the 79 with folds, 30 used positive softness and the highest was about 0.166. The Drifting
+Ward reached Y = 2. The tests describe one artist's scenes and cameras.
+
+**UI-009 · Open.** In Brain Coral, Fractal Reset after setting Scale to 1.9 restored 2.75
+and changed Center from (1, 1, 1) to the defaults above. The planes stayed put. Compare the
+expectations for section defaults, resetting one field and undoing a preset edit, especially
+after moving Symmetry into Fractal. Preserve protection against resetting hidden filtered rows.
+
+### 2. Base Shape · UI-016 and UI-017
+
+**Chosen (recommended, owner OK'd, 2026-12-24).** Keep the five existing primitives, add
+**Sphere**, then show just the selected primitive's numbers in one row below the menu.
+
+| Primitive | Fields |
+| --- | --- |
+| Box | Size, Rounding |
+| Beveled Box | Size, Bevel |
+| Cylinder | Radius, Height, Rounding |
+| Ring | Radius, Tube Radius |
+| Slab | Size, Thickness, Rounding |
+| Sphere | Radius |
+
+Sphere here is a new primitive. Sphere fold, Sphere Inversion and a spherical Cutout each
+have a different job. *Marquee* used a box with Size and Rounding both 0.16. Keep old scenes
+intact. Check the full radius range, cylinder half-height conversion, morph note, Mixer,
+animation and file round trips.
+
+**Chosen (recommended, owner OK'd, 2026-12-24).** Limit Rounding scrubbing to the current
+effective range. The renderer caps it at the smallest half-dimension. Today the bar reaches
+0.5 and typing reaches 1. *Undertow* stores slab Thickness 0.051 and Rounding 0.17.
+Opening it, animating thickness or resizing must preserve the stored rounding until edited.
+Try indicating the excess and starting the first downward drag from the effective limit.
+Check Bevel separately before applying the same rule.
+
+### 3. Folds · UI-018 and UI-019
+
+**Chosen (recommended, owner OK'd, 2026-12-24).** Include drag reordering of mirror planes
+on the redesign list. Order affects the result. Make one move one undo step. Check indexed
+animation curves, custom symmetry, the split between groups and Mixer blends.
+
+**Open.** Try a Mirror Planes disclosure with count and integer Passes (1–5). Keep automatic
+passes on symmetry selection. Keep 2–7 planes with Add and Remove, one Azimuth / Elevation /
+Offset row per plane and read-only XYZ normals in help. Passes repeat the mirror sequence
+within an iteration.
+
+**Confirmed (owner, 2026-12-24).** Menger reveals Split. The six Between numbers and Split
+After belong to Mid-fold. Keep them in Fold Transforms. Switching Menger off leaves them alone.
+
+**Open.** Try independent Menger, Box and Sphere switches. The combined Box & Sphere switch
+currently re-enables both after switching off a single active fold. Removing that master is
+still a proposal. Apply UI-022 to Split, Limit and Inner / Outer Radius. Explain ineffective
+settings in existing help or status space, including Menger at Scale 1 or Center Z 0 and
+equal Sphere radii. Check main and detail independently.
+
+### 4. Fold Transforms · UI-020
+
+**Chosen (recommended, owner OK'd, 2026-12-24).** Each item below is one scrubbable X/Y/Z
+row. Keep degrees on angles. There are five vector rows with Mid-fold off and seven with it on.
+
+| Group | Rows | Visibility |
+| --- | --- | --- |
+| Before | Rotation, Shift, Rotation Step | Always |
+| Between | Rotation, Shift | Keep Mid-fold visible. Reveal both rows for Repeat All or Split Planes. Only Split Planes adds Split After. |
+| After | Rotation, Shift | Always |
+
+Try the Megastructure's Between shift. Turn Mid-fold off and back on. Preserve the rotation
+and shift. Placement stays separate from all transforms applied during an iteration.
+
+### 5. Detail Iterations · UI-021 and UI-022
+
+**Open layout.** Keep the enable switch and Reset. Show a live count in the header. Try
+After (integer), Mirrors and Scale on row one, Center X/Y/Z on row two and independent
+Menger, Box and Sphere switches on row three. Use the agreed local disclosure rule in UI-022.
+
+After counts completed main iterations. With 12 total and After 3, display **3 main · 9 detail**.
+Lower the total to 3 and show **3 main · 0 detail** while preserving After. At zero or one
+iteration, explain that two are needed. The total stays fixed. Try *Ommatidia* (3 + 11)
+and *Ember Pump* (6 + 8).
+
+Proposed **Use Main** reuses planes, passes and Mid-fold. Detail scale, center and fold
+switches remain independent. Other mirror choices have their own planes and omit Between.
+Try shortening Cubic (abs) to Cubic. Check all three fields at 280 pt.
+
+### 6. Space Warp · UI-023
+
+**Chosen (recommended, owner OK'd, 2026-12-24).** Keep these groups in order so revealing
+one effect never separates the other switch from its settings.
+
+1. **Twist, Bend, Warp Axis** stay together at the top. They share one axis menu.
+2. **Sphere Inversion** shows Radius on its switch row and Center X/Y/Z directly below.
+3. **Mirror Repeat** shows independent X, Y and Z buttons with aligned spacing fields beneath.
+   Dim an inactive axis's spacing. With none selected, show “Select an axis.”
+
+**Chosen (owner, 2026-12-24).** Allow any one, two or three repeat axes. Toggling Z must
+leave X and Y alone. Keep their values across off/on. Show **Max Distance** once below the
+groups when inversion or repetition on at least one axis is active. Mark it shared when both
+are active. This limits ray travel and leaves the spacing alone.
+
+Try all eight axis selections and all four inversion/repeat combinations. Check Radius 1.5,
+Center (0, −2, 0), Spacing (10, 7.174, 10) and Max Distance 200 at 280 pt. Turn either effect
+off and check the shared limit remains when the other needs it.
+
+| Existing control | Slider travel | Typed limits |
+| --- | --- | --- |
+| Twist / Bend in degrees per unit | ±90 / ±45 | ±360 / ±180 |
+| Inversion Radius / Center | 0.5–3.5 / ±3 | 0.05–20 / ±20 |
+| Spacing / Max Distance | 1–10 / 10–200 logarithmic | 0.5–40 / 5–1000 |
+
+### 7. 4D Slice · UI-024
+
+**Chosen (recommended, owner OK'd, 2026-12-24).** Two rows of three scrubbable numbers when
+enabled. Suggested order follows the inspector. Row one holds Unfold, Slice W and Center W.
+Row two holds Slice XW, Slice YW and Slice ZW. Keep degrees on the four angles.
+
+### 8. Cutout · UI-025
+
+**Chosen (recommended, owner OK'd, 2026-12-24).** Keep **Face Camera** and **Flip Side**
+visible in Slice mode. Face Camera keeps the offset. Flip Side reverses both the normal and
+the offset sign. Flip twice at a nonzero offset to check the same plane returns.
+
+**Open.** Try a full-width Off / Slice / Sphere selector with no separate Mode label. Off
+shows just the selector. Keep both active modes the same height and preserve edits across
+mode switches. Test the buttons at 280 pt.
+
+| Mode | First row | Second row |
+| --- | --- | --- |
+| Slice | Azimuth, Elevation | Offset, Face Camera, Flip Side |
+| Sphere | Center X/Y/Z | Radius, Scoop Front, To Origin |
+
+Both sphere actions should preserve Radius. Try 1.75, then To Origin and switch modes.
+Keep cut face material in Surface. Current Offset and Center travel is ±2 with ±20 typed.
+Radius travels 0–2.5 with 0–30 typed. Azimuth wraps at ±180° and Elevation stops at ±90°.
+
+### 9. Placement · UI-026
+
+**Chosen (recommended, owner OK'd, 2026-12-24).** Keep all seven values, section Reset and
+viewport manipulation. Use Position X/Y/Z (±5), Rotation X/Y/Z (±180°) and a full-width
+Size multiplier (0.25×–4×) on three rows. Keep the logarithmic response. A drag from 0.5× to
+1× should travel as far as 1× to 2×. Check viewport edits update the fields. Placement Reset
+must leave the camera and folds alone.
+
+### UI-029 · Which controls earn their space?
+
+**Open (Lumen, 2026-12-24).** The first review counted 84 gallery stills and 20 presets.
+Counts miss exploration and animation. No removal was approved.
+
+- *Fingerprints* uses Box alone and *Undertow in Silver* uses Sphere alone. *Fossil Reliquary*
+  uses both. The later nine studies in *The Hollow Measure* and *Borrowed Time* all use both
+  main folds at 12–15 iterations. Keep the question about the master switch separate from
+  the artistic value of the folds.
+- All nine earlier gallery scenes using Mid-fold used Repeat All and a shift. With one pass
+  and zero Between transforms, Split Planes can leave geometry unchanged. Check crease color
+  too. Try a hint pointing to Between.
+- Before rotation and shift were zero in the gallery sample. After rotation appeared in 58
+  folded scenes and Rotation Step in 31. Keep the agreed layout until reviewed.
+- Of ten gallery stills using detail, four used Detail Menger and none used Detail Box or
+  Detail Sphere. Try a close-up before deciding. Only *The Escapement* used 4D Slice in the
+  original sample, yet it has a distinct animation role.
+
+## Surface and other open studies
+
+### UI-027 · Surface order
+
+**Open (Lumen, 2026-12-24).** Try Material Presets and Mutate Surface at the top, with
+Palette and Color Mapping open. Distinguish choosing the pigments from placing them.
+
+| Order | Section | Proposed contents |
+| --- | --- | --- |
+| 1 | Palette | Gradient, swatches, count and order, stop emission, Palettes, Harmonize, From Photo, Reverse and Tune |
+| 2 | Color Mapping | Source, Wrap with Repeat and Offset, Clamp with Min and Max, Top Color with slope amount and angle |
+| 3 | Finish | Roughness, Metal, Coat and its roughness, Sheen and its color and roughness, Glitter Smoothing |
+| 4 | Texture | Micro-bump amount, pattern and size |
+| 5 | Transparency & Scattering | Transmission, IOR, Glass Depth, Translucency, Edge Depth, Backlight, Subsurface, Scatter Depth and Color |
+| 6 | Emission | Independent driver, source, range, intensity, glow color and links to emitting stops and cut face |
+| 7 | Cut Face | Interior color, mix, roughness, metal, coat and emission. Link to Shape → Cutout when inactive. |
+
+Put each driver beside its property. Reveal Min, Max, Low and High there. Indicate when
+Light's master multiplier mutes emission. Warn when a preset replaces colors, disables
+drivers or changes emission. Try a driven finish, then Gold, Copper and Brushed Steel.
+Check Coat Roughness when only the cut face uses coat.
+
+### UI-001 and UI-028 · Color placement
+
+**Open (owner observation, 2026-12-23, studies by Lumen, 2026-12-23–24).** The former
+per-plane coloring was unsatisfying. The goal is fine red bands following individual folds
+over a broad ivory surface. In the *Carmine* pair, changing only Orbit to Cavity replaced
+broad contours with smaller marks. Neither directly counts hits on a chosen plane.
+
+Try narrowing red bands with geometry, source, Repeat and Offset fixed. Then vary just the
+source to see which openings get the bands. *Lace in Color* offers another fixed-geometry
+comparison. Distinguish this mapping problem from the number of stops.
+
+Two ideas would need new functionality. Try draggable positions for the currently evenly
+spaced stops. Separately, try a histogram of visible surface values beside the mapping range.
+It would show frequency, distinct from the exposure histogram in Step 69.
+
+Reading behind the proposals (documentation only, 2026-12-24) includes
+[Mandelbulber's material editor, chapter 8](https://upload.wikimedia.org/wikipedia/commons/2/2d/Mandelbulber_Manual_%28Version_2.24.0.0%29.pdf#page=41),
+[Mandelbulb3D's lighting panel](https://github.com/thargor6/mb3d#lighting) and Ultra Fractal's
+separate [gradient](https://www.ultrafractal.com/help/gradients/editing.html) and
+[layer coloring](https://www.ultrafractal.com/help/coloring/coloringsettings.html) editors.
+
+### UI-002 through UI-004 · Range trials
+
+**Open (2026-12-23).** Compare each pair with the same camera and settled samples.
+
+| ID | Control | Evidence and next check |
+| --- | --- | --- |
+| UI-002 | Light → Sun Size | In 13 of 83 lit gallery examples the size exceeded the slider's 15° end. Compare 15°, 25° and 35° on *Dog Rose* while preserving fine control for small lights. |
+| UI-003 | Camera → Aperture and Bokeh | Five blades are clear on *Marquee* and subtle on *Scarab*. Compare circle and five blades at fixed focus. Test blade visibility separately from widening the 2% slider. *Marquee* uses 3.2%. |
+| UI-004 | Post → Chromatic Aberration | The bar reaches 0.5% and typing reaches 5%. *Afterimage* uses 2.2% radial aberration. Hold depth aberration fixed. Compare *The Night Garden* and *Afterimage* while keeping 0.1–0.2% easy to reach. |
+
+For later findings, continue from UI-030. Keep the ID with the observation, evidence, trial,
+check and dated decision. When a proposal becomes scheduled work, link to its step in the
+[plan](../plan.md) so there is one active implementation scope.

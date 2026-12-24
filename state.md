@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-23 (Step 67a volumetric fog & light shafts done; next: Batch D Step 67b)
+Updated: 2026-12-23 (Step 67b refractive glass / crystal & volumetric SSS done; Batch D complete, batch-end checks next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -40,11 +40,12 @@ Keeping it short without losing anything:
 - **Step 66a (Optical post, lens optics & tone mapping):** done (`docs/features/lens-and-post.md`; curve-graph drag in `docs/hand-checks.md`).
 - **Step 66b (Physical surface realism & water motion):** done (`docs/features/surface.md`, `docs/features/ground.md`).
 - **Step 67a (Volumetric atmosphere: fog scattering & light shafts):** done (`docs/features/sky-and-fog.md`).
+- **Step 67b (Refractive glass / crystal & volumetric SSS):** done (`docs/features/surface.md`).
 - **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points fixed & merged 2026-12-22 (`docs/finished.md`, "Batch-end checks"); two "Not taken" lines in `docs/ideas.md` still need the owner's yes or no.
 - **Test warm-up (2026-12-23):** done, outside the step sequence (`docs/finished.md`, row "Test warm-up").
 - **Whole-project simplify (2026-12-22):** done, behavior unchanged; record in `docs/finished.md`
   ("Batch-end checks"), candidates not applied in `docs/tweaks.md`, faults noticed in `docs/bugs.md`.
-- **Next:** **Batch D Step 67b** (Refractive glass / crystal & volumetric SSS) in `docs/plan.md`.
+- **Next:** Batch D end checks (Metal validation, fresh-eyes review, trimming `state.md`, tests-still-lean), then `/triage` and **Batch E Step 68a** (`docs/plan.md`).
 - **Legacy feature pruning & Preset refresh (2026-12-22):** done (`docs/finished.md`, rows "Pruning" and "Presets").
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 

@@ -126,6 +126,13 @@ struct ControlTimelineTests {
         #expect(state.hasUnkeyedPreview)
         #expect(state.hasUnsavedChanges == false)
 
+        // A number is written as it was set, the shortest way that reads back the same.
+        #expect(await state.respondToControl("eval 2 fractal.scale").contains("\"fractal.scale\": 2.5\n"))
+        state.currentTime = 4
+        setScale(1.716)  // on the key there
+        #expect(await state.respondToControl("key show shape@4 fractal.scale").contains("\"fractal.scale\": 1.716\n"))
+        #expect(await state.respondToControl("eval 0 fractal.scale").contains("\"fractal.scale\": 2\n"))
+
         // With no path, the whole scene; past the end, refused.
         let whole = try #require(try await json("eval 0")["scene"] as? [String: Any])
         #expect(whole["material"] != nil && whole["camera"] != nil)

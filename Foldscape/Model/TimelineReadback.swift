@@ -95,13 +95,45 @@ nonisolated enum TimelineReadback {
     }
 
     /// One JSON document, its names in order so two replies compare line by line.
+    ///
+    /// Written here rather than by `JSONSerialization`, which writes 0.3 as
+    /// 0.29999999999999999: a number is written the shortest way that reads back as the same
+    /// `Double`, so a value set as 1.716 reads 1.716. A list of plain values stays on one line.
     static func text(_ object: [String: Any]) throws -> String {
-        // A number JSON can't write (an infinity) raises an exception no `catch` would see.
-        guard JSONSerialization.isValidJSONObject(object) else {
+        try text(object, indent: "")
+    }
+
+    private static func text(_ value: Any, indent: String) throws -> String {
+        let inner = indent + "  "
+        switch value {
+        case is NSNull:
+            return "null"
+        case let string as String:
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .withoutEscapingSlashes
+            return String(decoding: try encoder.encode(string), as: UTF8.self)
+        case let object as [String: Any]:
+            guard !object.isEmpty else { return "{}" }
+            let lines = try object.keys.sorted().map { name in
+                "\(inner)\(try text(name, indent: inner)): \(try text(object[name]!, indent: inner))"
+            }
+            return "{\n" + lines.joined(separator: ",\n") + "\n\(indent)}"
+        case let list as [Any]:
+            let items = try list.map { try text($0, indent: inner) }
+            guard list.contains(where: { $0 is [String: Any] || $0 is [Any] }) else {
+                return "[" + items.joined(separator: ", ") + "]"
+            }
+            return "[\n" + items.map { inner + $0 }.joined(separator: ",\n") + "\n\(indent)]"
+        case let number as NSNumber:
+            // A Bool arrives as a number too; Core Foundation still knows which it was.
+            if CFGetTypeID(number) == CFBooleanGetTypeID() { return number.boolValue ? "true" : "false" }
+            guard CFNumberIsFloatType(number) else { return number.stringValue }
+            let double = number.doubleValue
+            guard double.isFinite else { throw ReadError(description: "a value can't be written as JSON") }
+            // A whole number without ".0", as a scene file has it.
+            return double == double.rounded() && abs(double) < 1e15 ? String(Int64(double)) : "\(double)"
+        default:
             throw ReadError(description: "a value can't be written as JSON")
         }
-        let data = try JSONSerialization.data(withJSONObject: object,
-                                              options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
-        return String(decoding: data, as: UTF8.self)
     }
 }

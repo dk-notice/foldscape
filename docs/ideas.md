@@ -118,20 +118,16 @@ Use these gallery concepts to judge the ideas above alongside the planned
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if
   exploring feels slow; measure against Bounces 1 first. A plain uniform beside the debug views, not a
   function constant → any step, if needed. Not built in 18; would go with the parked quality modes (Rendering speed).
-- Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) → with
-  the shape editor.
+- Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) →
+  an open question in Step 69a ([plan.md](plan.md)).
 - **A one-line description under each section heading** of the inspector (ray, 2026-11-30). Not
   planned. (The same idea's hover text on every row was built in steps 34c and 34c-2.)
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
-  zero; `docs/features/inspector.md`). Left out, parked:
-  1. **Scroll to nudge** while hovering. Must not fight scrolling the inspector (a modifier key, or only
-     after resting on the bar). SwiftUI's scroll events are limited on the Mac: may need a small AppKit
-     piece, as the viewport already has. Technique: CompactSlider's `+ScrollWheel.swift`
-     (https://github.com/buh/CompactSlider, MIT).
-  2. A dial-style slider (scale moves under a fixed handle) for looping values (angles, sun azimuth,
+  zero; `docs/features/inspector.md`). Left out, parked (scroll to nudge and keyboard focus are
+  open questions in Step 68b, [plan.md](plan.md)):
+  1. A dial-style slider (scale moves under a fixed handle) for looping values (angles, sun azimuth,
      Gradient Offset); two handles for the video dialog's seconds from/to.
-  3. The same bar for the mixer's A–B slider and the color popover's brightness (system sliders today).
-  4. Keyboard focus and arrow keys on the bar.
+  2. The same bar for the mixer's A–B slider and the color popover's brightness (system sliders today).
 
 ## Camera
 
@@ -148,25 +144,6 @@ Use these gallery concepts to judge the ideas above alongside the planned
   perturbation is dropped there.
 
 ## Rendering speed
-
-- **The window while scrubbing or dragging with keys** (20c's efficiency reviews; not measured): measure
-  first (Time Profiler while scrubbing between keys and while dragging an inspector slider on a key), then
-  only if it shows: (1) `AppState.scene` is worked out again by every inspector row's getter, ~50–100
-  times per redraw, and between keys each is a full blend: cache it, cleared when the timeline or cursor
-  changes; (2) the Mixer and Timeline menus read `timeline` and `mixer` in the App body, so every menu
-  rebuilds per mouse event while scrubbing: move them into `Commands` structs reading a few stored
-  facts (has keys, key at cursor, can keep mix …) that change only when a fact flips; (3) the ruler
-  redraws all key marks and ticks on every inspector edit. Step 40c-2's efficiency review (read
-  from the code, not profiled) added: (4) each mark's hover text (`changeSummary`) is rebuilt on
-  every ruler redraw, and the inspector's marks (`animatedPaths`, then `SettingMarks.covers` per
-  row) on every inspector redraw: keep both per timeline; (5) the strip and the inspector each
-  keep a `KeyChangeCache`, and a slider edit on a key misses both, so the JSON comparison runs
-  about 8 times per mouse event: share one cache and keep each key's saved values; (6)
-  `Timeline.moments(in:)` is built ~40 times per scrub event; (7) between keys each track blends
-  the whole scene and copies only its part, and the lights' camera yaws are worked out even when
-  no light follows the camera (an `@autoclosure` in `Blend.swift` would skip them). Step 40c-2
-  took only the identical-result ones that add no state (the camera at the frame's own time
-  worked out once, fewer rebuilds, cached track lookups).
 
 - **Faster Making movie** (20b): decode 2–4 PNG frames ahead in parallel (decoding a 4K PNG probably costs
   more than the hardware encode). Not measured; the movie step is short next to rendering.
@@ -242,8 +219,8 @@ Use these gallery concepts to judge the ideas above alongside the planned
   branch-and-bound pruning (practical depth ~6–8). Unlocks truly asymmetric branching trees, ferns,
   shells, and coiled bone curls (like Tamas Melykuti's `lLbvV` / `NERng`) while keeping every
   existing renderer, material, cutout, DoF, and probe feature intact; expect ~3–8× slower GPU time
-  from thread divergence and a dedicated Inspector UI for per-branch transforms → future batch after
-  Batch E (full unconstrained affine IFS with shear/BVH stays out of scope).
+  from thread divergence and a dedicated Inspector UI for per-branch transforms → a batch after the
+  release (full unconstrained affine IFS with shear/BVH stays out of scope).
 
 
 ## From gpucaster-mac
@@ -300,12 +277,6 @@ Parked beside Step 65c-2 ([plan.md](plan.md)), for when they are missed: pointer
 scrolls in the picture (orbit, a light drag, double-click focus), and a surface probe at any
 pixel, not only the middle (owner OK'd parking, 2026-12-22).
 
-**Only some pictures from `scripts/docs-pictures.sh`** (Gemini, after Step 65b, 2026-12-22): it
-reported about 3.5 minutes to add two feature pictures, because the script renders every preset
-at 512 samples each time. An option naming the pictures to render would suit a step that only
-adds some. A step that changes the path tracer still needs the full run: that run is the check
-that no existing picture changed.
-
 Other parked conveniences include a model-generated setting list with ranges, defaults
 and descriptions, warnings for clamped edits, denoised low-sample drafts and a canonical
 preset writer (see `writePresetsOut`). Keep scene decoding and clamping in `SceneFile`,
@@ -314,26 +285,6 @@ If a client needs MCP, wrap the existing tools externally.
 
 ### Profiling and code cleanup
 
-- **Kernels take long to compile, the 4D slice's above all** (measured 2026-12-24; baseline and
-  what was tried and dropped: `docs/features/rendering.md`, "The window never compiles a kernel
-  itself"): `1.4 s` plain, `3.7`–`7.1 s` for Menger fold with mid-fold split planes, `72.5 s` for
-  the slowest 4D combination timed. The window no longer hangs meanwhile, but the old picture
-  stays that long, and it sets the length of a cold test run. The cause: the distance function
-  and the marcher are copied into every place the path tracer uses them. Tried on scratch copies,
-  compile time only (render speed and bit-identical pictures not checked):
-  - 4D kernels carry the 3D loop too: `evaluateDistance()` and `colourSources()` test
-    `hasSlice4D && fractal.sliceParams4D.w != 0.0`, and both come from the same Boolean. Testing
-    the function constant alone: `72.5 → 40.0 s`.
-  - `noinline` on four functions that run at most once per hit (`subsurfaceRandomWalk`,
-    `volumetricFogLight`, `surfaceCurvature`, `microBumpNormal`): plain `1.4 → 1.0 s`, Menger with
-    split planes `3.7 → 1.9 s`, with fold repeats `7.1 → 2.8 s`.
-  - Both together: the slowest 4D kernel `72.5 → 7.9 s`.
-
-  Not tried: `noinline` on `iterate4D()` alone and on the other once-per-hit code (the glass
-  interior march, the debug views, `translucencyLight`), and not unrolling the fold-pass loop
-  (`MaxFoldPasses`), which may be why fold repeats double the compile. Each needs a timing run
-  (`docs/howto.md`, "Timing a shader change") and the check that no picture changes. Smaller
-  kernels would also shrink the binary archive.
 - **A fallback kernel with every option on, drawn while the exact one compiles** (2026-12-24, not
   taken up): any edit would show at once. It needs the plane count as a uniform (it is only a
   function constant), a run-time off switch for every option, and it is the slowest kernel to
@@ -375,13 +326,10 @@ a new `SceneDocument` part, is built: `EveryDocumentPartTests`):
 - **`SettingReachesGPUTests` copies the renderer's uniform building by hand** (`sent`), held only
   by a rule in `state.md`: one function both `Renderer.encodeSample` and the test call would end
   the copy.
-- **`MetalViewport.updateNSView` keeps a hand-maintained tuple of observed render inputs** (Batch A fresh-eyes review, 2026-12-20): adding a new observed viewing property to `AppState` without adding it to `MetalViewport.updateNSView` would fail to wake a converged, paused `MTKView`. A grouped viewing-options snapshot (keeping `OrbitBenchmark` flat) would eliminate the manual list.
 - **Shader & pipeline cleanups** (Batch B focused + unsteered reviews, 2026-12-20; `Foldscape/Shaders/DistanceEstimate.h`, `Foldscape/Renderer/Renderer.swift`):
   1. **Compile-time unified `iterate<bool is4D, bool trackCrease>`:** merge the ~130-line duplicated 3D/4D KIFS loop via Metal template specialization (zero runtime branch cost; benchmark and verify bit-identity).
   2. **Shader register pressure & `setBytes` headroom:** measure `renderSample` register pressure from `trackCrease` double-inlining, `foldThroughDetailPlanes`'s unconditional `MaxFoldPasses` loop, and `preRotations[i]` indexing, and keep an eye on the 4 KB `setBytes` ceiling as Batch D grows `MaterialUniforms`. (`FunctionConstantIterations` was re-measured and dropped in Step 62, cutting pipeline combinations 21× and capping `PipelineCache` on disk (now 512 MB) and at 512 new entries per launch.)
 - **CPU/GPU bounding-formula duplication & tautological echo tests** (Batch C fresh-eyes review, 2026-12-21; `Foldscape/Model/Fractal.swift:211`, `FoldscapeTests/MengerAndScheduleTests.swift:262`, `FoldscapeTests/SpaceWarpTests.swift:197,227`): `Fractal.unwarpedEstimatedBoundingRadius` mirrors `DistanceEstimate.h` internals (`k/3` fillet, 4D fold-pass counts, 4D box-fold radius) by hand, while three GPU tests only check that `DistanceEstimate.h`'s `boundingRadius()` echoes back `FractalUniforms.boundingRadius` (real geometric conservatism is checked by `BoundingBallTests`); consider replacing the echo tests (with owner OK) with a direct `isUnbounded` ↔ `hasSpaceWarp` function-constant gating test and cross-checking shared formula constants.
-- **Cross-layer types between `Renderer/` and `UI/`** (Batch C fresh-eyes review, 2026-12-21; `Foldscape/Renderer/PreviewSize.swift`, `OrbitBenchmark.swift`, `Renderer+CameraProbes.swift`, `UI/VideoRender.swift`): move plain preference/value types (`PreviewResolution`, `PreviewFrameRateFloor`, thumbnail constants) into `Model/`, keep `OrbitBenchmark` env/file/quit orchestration and `Mutation` retry policy out of `Renderer/`, and route `VideoRender` frame encoding through `FinalRender` or a `MetalViewport` closure (fits alongside Step 68a or the Polish batch).
-- **Standardize discrete-feature blend policy in `Blend.swift`** (Batch B focused review, 2026-12-20; `Foldscape/Model/Blend.swift`): decide whether discrete topology toggles without a neutral parameter (`boxFold`, `mengerFold`, `midFoldSplit > 0`, one-sided non-`.same` `IterationSchedule`) should switch once at 50 % via `Blend.choice` (matching `SpaceWarp` and both-enabled `IterationSchedule`) instead of popping on at 0.1 % / off at 99.9 %, and check `Cutout.blend`'s retraction radius under unbounded `SpaceWarp` repetition.
 
 **From an outside code review** (a fresh Claude session reading the GitHub repository, 2026-12-02;
 checked against the code the same day). Claude's view on each is in brackets.

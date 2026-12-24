@@ -1,6 +1,6 @@
 # Inspector design review
 
-Design notes for [Batch E](../plan.md#batch-e--tactile-instrument-ui--play), 2026-12-23–24.
+Design notes for [Batch E](../plan.md#batch-e--inspector-redesign), 2026-12-23–24.
 The [current inspector](../features/inspector.md) and [control list](../controls.md#inspector)
 describe the shipping UI. This review records the owner's choices and Lumen's trials. The
 walkthrough started at `51ce418`. The handoff was checked against `e99bcd3`.
@@ -328,7 +328,7 @@ comparison. Distinguish this mapping problem from the number of stops.
 
 Two ideas would need new functionality. Try draggable positions for the currently evenly
 spaced stops. Separately, try a histogram of visible surface values beside the mapping range.
-It would show frequency, distinct from the exposure histogram in Step 69.
+It would show how often each value occurs on the visible surface.
 
 Reading behind the proposals (documentation only, 2026-12-24) includes
 [Mandelbulber's material editor, chapter 8](https://upload.wikimedia.org/wikipedia/commons/2/2d/Mandelbulber_Manual_%28Version_2.24.0.0%29.pdf#page=41),

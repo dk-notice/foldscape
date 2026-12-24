@@ -521,7 +521,8 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   hung until it was done: turning on Menger fold with mid-fold split planes, `3.7 s`; a 4D
   combination, a minute. `ViewportRenderer.kernelsAreReady` asks before each frame, and until
   the answer is yes nothing is restarted: the picture on screen stays, Post edits still show on
-  it, and the control channel's `wait-samples` and `capture` wait for the new shape. The compile
+  it, and the control channel's `wait-samples` waits for the new shape while `capture` refuses
+  until it is drawn. The compile
   takes the next free lane ahead of thumbnails' compiles still queued. The key says
   `preparing shader…` once the wait has lasted a quarter of a second, so a kernel answered by
   the binary archive or macOS's shader cache shows no notice.

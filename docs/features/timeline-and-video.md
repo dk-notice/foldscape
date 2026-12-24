@@ -135,7 +135,9 @@ and [Timeline menu](../controls.md#timeline).
 A script can read all of this, direct it and edit keys at an exact time without a click (the
 keys with their ids, a key's settings, the scene at any time, the cursor, playback, lanes and
 zoom; add, set, move, copy and delete a key, its easing, turns and handles): [Control channel,
-The timeline](control-channel.md#the-timeline).
+The timeline](control-channel.md#the-timeline). It can also render the video to a folder or
+movie path, answering the dialog's questions on its command line: [Control channel, Rendering a
+video](control-channel.md#rendering-a-video).
 
 The timeline is saved in the scene file and undoable: a key edit, Add, Delete or Move Key, easing,
 length and the camera path. As everywhere, cameras aren't undone: undo puts the keys back but each
@@ -362,7 +364,9 @@ lighter than the PNGs.
   holds), `Playback.swift`
   (the playing clock),
   `CameraPath.swift` (the smooth path), `Rotation.swift` (angles and rotations; `upTurn`), `Blend.swift`, `VideoRenderSettings.swift` (choices, frames,
-  drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames).
+  drafts, limits), `VideoFolder.swift` (the folder, resume, removing frames), `VideoRenderPlan.swift`
+  (what is already at the destination and the disk space: the questions the dialog asks before
+  it starts).
 - Interface: `Foldscape/UI/TimelineRow.swift` (transport bar, Curves toggle, Quick Loops menu, contextual key controls, and lane labels),
   `TimelineRuler.swift` (the ruler, taller rows of keys, shared `PlaybackCursor`, and debounced hover preview trigger),
   `TimelineCurveEditor.swift` (toggleable graph view, parameter picker, 2D key drag, draggable Bézier handles, `Smooth Tangents`, `Init Keys [0,1]`),
@@ -386,7 +390,8 @@ lighter than the PNGs.
   `RulerZoomTests`, `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
   `InspectorMarkTests` (what the inspector marks), `SectionKeysTests` (◀ ◆ ▶ on a tab),
   `InspectorCheckboxTests` (typing finishes before a cursor move), `TypingHandoffTests` (a key drag started while typing waits for the typed value), `VideoRenderTests` (frames, resume,
-  stop and cancel, the folder), `MovieTests` (every codec, colors, timing), `ExportEstimateTests` (the
+  stop and cancel, the folder), `VideoRenderPlanTests` (when the dialog asks to resume, replace or
+  render on a nearly full disk), `MovieTests` (every codec, colors, timing), `ExportEstimateTests` (the
   time estimate's arithmetic), `GalleryTests` (the fly-around clip), `CameraMoveTests` (a wheel spin
   adds one key).
 
@@ -422,8 +427,9 @@ lighter than the PNGs.
 
 Not verified:
 
-- Low-disk-space warning before video export (hard to set up; remains in [hand-checks.md](../hand-checks.md))
-  and the too-big warning in the video dialog.
+- The low-disk-space alert on a disk that is really full (hard to set up; remains in
+  [hand-checks.md](../hand-checks.md); when it is asked is tested with a pretend amount of free
+  space, `VideoRenderPlanTests`) and the too-big warning in the video dialog.
 - Step 40a's pinch zoom and sideways scrolling can't be sent by background computer use; the
   lanes' open state surviving a relaunch was seen once (Light reopened).
 - Step 38d's right-click Full Turns menu and the hover lines weren't looked at on screen (the

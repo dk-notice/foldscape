@@ -7,7 +7,7 @@ accepts plain-text commands from a terminal, script, or test harness via `script
 Commands drive `AppState` through the same actions as the menus, toolbar, and inspector: switch
 presets, open or save scene files, orbit or frame the camera, measure the distance to the surface at
 the middle of the picture, apply a partial scene edit written as JSON, trigger scoped mutations, open the
-Variations grid, pin snapshots, toggle panels and viewing modes, list the inspector's controls (and its open popovers) and work one by name (press a button, set a number, checkbox or color, choose a menu item), list and invoke menu-bar items, read and answer open alerts and sheet dialogs, read back the last on-screen notice, read the timeline as JSON (its keys, a key's settings, the scene a video shows at any time), direct it (length, cursor, play, loop, lanes, ruler zoom) and edit its keys at an exact time (add, set, move, copy, delete, clear, easing, turns, handles), wait for full-resolution samples to
+Variations grid, pin snapshots, toggle panels and viewing modes, list the inspector's controls (and its open popovers) and work one by name (press a button, set a number, checkbox or color, choose a menu item), list and invoke menu-bar items, read and answer open alerts and sheet dialogs, read back the last on-screen notice, read the timeline as JSON (its keys, a key's settings, the scene a video shows at any time), direct it (length, cursor, play, loop, lanes, ruler zoom) and edit its keys at an exact time (add, set, move, copy, delete, clear, easing, turns, handles), render the timeline as a video to a folder or movie path (check, start, status, wait, stop), wait for full-resolution samples to
 converge, capture the viewport as a PNG, render a final PNG at an exact size independent of the window, read the `NSWindow` number for full-window, sheet, or alert screenshots, and
 quit cleanly.
 
@@ -26,6 +26,8 @@ scripts/control.sh set Lights/Radius = 0.5
 scripts/control.sh key add shape@3 '{"fractal":{"scale":2.4}}'
 scripts/control.sh keys shape
 scripts/control.sh eval 1.5 fractal.scale camera.yaw
+scripts/control.sh video start "out/my loop.mp4" format=h264 size=1280x720 fps=24
+scripts/control.sh video wait
 scripts/control.sh wait-samples 32
 scripts/control.sh capture shot.png
 scripts/control.sh render "House of Windows.png" 1680 2100 512
@@ -112,8 +114,7 @@ themselves, so a script can show that a button, slider or menu does its job.
 ### The timeline
 
 The first table reads the timeline and directs it without changing a key; [Editing
-keys](#editing-keys) changes them. (Rendering a video to a path is the next step in
-`docs/plan.md`.)
+keys](#editing-keys) changes them, and [Rendering a video](#rendering-a-video) renders them.
 
 **Naming a key.** A `<key>` is a row and a time, `shape@3`, or the start of its id,
 `id:7f3a9c1e` (four characters or more, from `keys`; the id is saved in the file and stays when
@@ -251,6 +252,97 @@ scripts/control.sh key ease shape@3 ease
 - **A tweak not keyed** (Auto-Key off) makes every key edit an error until it is kept or
   dropped with `preview commit|discard`: the window's own key edits drop it without a word.
 
+### Rendering a video
+
+`video` renders the timeline to a path given by name: a folder for a PNG sequence, or a `.mp4`
+file (`.mov` for ProRes) for a movie, whose frames go in a folder beside it (`clip.mp4` →
+`clip frames/`). It is the Render Video dialog's render ([Timeline and
+video](timeline-and-video.md)) without the dialog, its file panel or its questions: what the
+dialog would ask is answered on the command line, or the command is refused with an error that
+names the option to add.
+
+| Command | Reply / Effect |
+|---|---|
+| `video check <path> [<option>=<value> …]` | JSON, and nothing is rendered or written: the `path` and `framesFolder`, the `settings` in effect, the `frames` (`count`, `first`, `last`, `seconds`, and `toRender`), what is `existing` there (`frames`: `none`, `same-video` or `other-video`; `framesDone`; `movie`), the `disk` (`neededBytes` at most, `freeBytes`, `low`), and `wouldStart` with the `refusal` when it wouldn't. With `estimate=on` also an `estimate` (`seconds`, and a `note` such as `up to about 2 min`), from the dialog's short trial render, which takes a few seconds |
+| `video start <path> [<option>=<value> …]` | Starts the render and replies as soon as it is under way, with `video check`'s JSON and `"started": true`. What `check` reports as a `refusal` is here an error, and nothing starts |
+| `video status` | JSON: `"state": "idle"` before any video; while one runs `rendering`, `stopping` or `making-movie`, with `frames`, `framesDone`, `runFraction` (of this run's own work) and `secondsLeft`; afterwards the last video's report (below) |
+| `video wait [<timeout-s>]` | Waits for the video under way to end, then replies with its report. A video that failed is an `error:` line (`video status` still has the report). With a timeout (`1..86400` s; none unless given), still rendering then is an error and the render carries on |
+| `video stop [now]` | Stops after the frame under way, or `now` at once, dropping that frame; finished frames stay. While the movie is being made either one stops it, and every frame stays. Replies at once: `video wait` gives the report |
+
+| Option | Values (the Render Video dialog's; left out, the first listed) |
+|---|---|
+| `format=` | `png`, `png16`, `h264`, `hevc10`, `prores` |
+| `size=` | `hd` (1920 × 1080), `720p`, `4k`, `window`, `window2x`, or `<w>x<h>` (each side `16..16384`; an odd side is made even) |
+| `half=` | `off`, `on` (Draft: half size) |
+| `fps=` | `30`, `24`, `25`, `60` |
+| `samples=` | `32`, `8`, `12`, `16`, `64`, `128`, `256`, `512` |
+| `adaptive=` | `on`, `off` (it runs only above 16 samples: `settings.adaptive` says whether it will) |
+| `from=`, `to=` | Seconds; the whole clip. A time past the clip's end is an error |
+| `keep-frames=` | `off`, `on`: keep a movie's frames after it is saved (a movie format only) |
+| `on-existing=` | `resume`, `restart` or `replace`: what to do with frames or a movie already there (below). Left out, anything there is a refusal |
+| `low-disk=` | `allow`: start although the frames could take more than the disk has free |
+
+An option left out takes the value above, not what the Render Video dialog last held, so the
+same line always means the same video; the dialog's own choices are left as they were.
+
+| At the destination | no `on-existing` | `resume` | `restart` | `replace` |
+|---|---|---|---|---|
+| Nothing | starts | starts | starts | starts |
+| Frames of this same video | refused | renders the missing frames (none missing: straight to the movie) | deletes the stretch's frames, renders all | as `restart` |
+| Frames of another video (another timeline, size, frame rate, samples or format) | refused | refused | refused | deletes the stretch's frames, renders anew |
+| A movie at the path and no frames | refused | refused: nothing to resume | renders, then replaces the movie | as `restart` |
+
+Only Foldscape's own files are ever deleted: `frame_00000.png` on, and the folder's
+`video.foldscape` and `video-render.json`. A movie is made only when every frame of the stretch
+is there, checked by reading it back, and only then put at its path (and its frames removed,
+unless `keep-frames=on`).
+
+**The report** of a finished video is read back from the file: a movie's `width`, `height`,
+`frameRate`, `seconds`, `frames` (counted to the end) and `codec` (`avc1` H.264, `hvc1` HEVC,
+`apch` ProRes 422 HQ) are what the movie file holds, not what was asked for. A PNG sequence's
+size is its first frame's and `frames` the files there; a PNG holds no frame rate, so that and
+`seconds` come from the request. A stopped or failed video reports `framesDone` of `frames`, its
+`framesFolder`, and for a failure the `error`.
+
+```json
+{
+  "bytes": 12710744,
+  "codec": "avc1",
+  "format": "h264",
+  "frameRate": 24,
+  "frames": 144,
+  "framesFolder": null,
+  "height": 720,
+  "path": "/Users/me/foldscape/build/acceptance demo/six second loop.mp4",
+  "seconds": 6,
+  "state": "finished",
+  "width": 1280
+}
+```
+
+**A whole animation by commands.** Six seconds that loop: the camera goes once round while the
+shape's scale eases to 2.4 and back. The render is stopped part-way and resumed, and ends as a
+144-frame H.264 movie at a path with spaces:
+
+```bash
+open -n build/Build/Products/Debug/Foldscape.app --args --control
+mkdir -p "build/acceptance demo"
+scripts/control.sh length 6
+scripts/control.sh key add all@0
+scripts/control.sh key copy all@0 6
+scripts/control.sh key turns camera@0 1
+scripts/control.sh key add shape@3 '{"fractal":{"scale":2.4}}'
+scripts/control.sh key ease shape@3 ease
+scripts/control.sh video check "build/acceptance demo/six second loop.mp4" format=h264 size=1280x720 fps=24 samples=32 estimate=on
+scripts/control.sh video start "build/acceptance demo/six second loop.mp4" format=h264 size=1280x720 fps=24 samples=32
+scripts/control.sh video status
+scripts/control.sh video stop
+scripts/control.sh video wait
+scripts/control.sh video start "build/acceptance demo/six second loop.mp4" format=h264 size=1280x720 fps=24 samples=32 on-existing=resume
+scripts/control.sh video wait
+scripts/control.sh quit
+```
+
 ### Menus, alerts, dialogs and notices
 
 | Command | Reply / Effect |
@@ -333,6 +425,7 @@ scripts/control.sh press Fog/Reset
   written straight to the key, as a drag in the Curve Editor writes them: the undo path keeps
   every existing key's camera.
 - **Reading and directing the timeline:** a key is found from its name by `KeyReference` (in the model): a row's moment at a time, or the one key whose id starts as given. `TimelineReadback` writes the JSON: a key's summary straight from `Track.Key`, a scene through `JSONEncoder` as `patch` reads it, and a key's settings as the parts of its scene its track holds (`TrackSetting.all`), put back under `lighting` where a saved Lights or Sky key leaves that level out. `eval` is `SceneDocument.playingScene(at:)`, which playback and the video dialog's trial render read; it wraps `Timeline.scene(at:over:)`, the function `VideoRender` reads. The JSON text is written by `TimelineReadback.text`, since `JSONSerialization` writes 0.3 as `0.29999999999999999`. The directing commands call what the strip's controls call (`setTimelineLength`, `play`, `goToKey(of:forward:)`, `setCameraPath`); `preview commit` is Add Key for just the tracks with a tweak waiting. The ruler's zoom is the strip's own view state (a pinch changes it at gesture rate), so `TimelineRow` hands `AppState` a closure while it shows (`rulerZoom`, not observed), and `zoom` presses through it.
+- **Rendering a video:** `VideoRequest` (in the model) reads the line: the options are taken from the right, a word at a time while each is `name=value`, and what is left is the path, so a path with spaces needs no quoting on the socket. `VideoRenderPlan` then sets the video against its destination: what the frames folder holds (`VideoFolder.contents`: nothing, this same video, or another), how many of the stretch's frames are there, whether a movie is at the path, and the disk space needed and free. The Render Video dialog builds the same plan after its file panel and turns each finding into an alert; `video start` gives the plan the request's `on-existing` and `low-disk` and gets back whether to keep the finished frames, or the refusal. So a command can't start a render the dialog would have asked about, and can't be refused one the dialog would allow. The render is the dialog's own (`AppState.startVideoRender`, with the request's settings in place of the dialog's): `VideoRender`, its frames folder, resume, and `MovieWriter`. `video start` returns once that task exists; `video wait` looks every 50 ms for it to end. The last video and how it ended are kept on `AppState` (not observed), and the report is made when asked for: `MovieWriter.describe` opens the movie with AVFoundation and counts its frames to the end, the same reading that `MovieWriter.check` does before a movie is put in place; a sequence's size is read from its first frame's header by ImageIO.
 - **`probe-center` is one ray:** `Renderer.probeCenter` renders a 1 × 1 picture in the surface probe's debug mode (the mode behind double-click focus, Frame Shape and Get Out) through a pinhole copy of the camera, at the detail of the viewport's height in pixels, so the ray stops where the picture's middle pixel does.
 - **Viewport vs full-window capture:** `capture <path>` verifies `lastInputs == currentInputs(for: view)` so the pixels and embedded scene metadata always match, then runs `Renderer.encodePresent` once on demand from `ViewportRenderer.lastPresented` into a temporary shared 8-bit sRGB texture (`headroom: 1`) and writes a PNG via `FinalImage.encode` off the main thread—needing no Screen Recording permission and excluding overlapping windows (though the viewport must have drawn the current scene first; macOS pauses `MTKView` when minimized or on another Space). Full SwiftUI + Metal window screenshots use
   `window-id` paired with `screencapture -o -x -l` from the caller's shell
@@ -344,6 +437,7 @@ scripts/control.sh press Fog/Reset
 - `Foldscape/UI/ControlChannel.swift` — POSIX `AF_UNIX` listener (`DispatchSourceRead`), safety guards, framing, and `--control` argument parser.
 - `Foldscape/UI/ControlCommand.swift` — command enum, line parser, `ControlError`, and `help` text.
 - `Foldscape/UI/AppState+Control.swift` — `nonisolated` modal-safe command router (`respondToControl`), `@MainActor` command execution, and `state` formatter.
+- `Foldscape/UI/AppState+ControlVideo.swift` — the `video` commands and their replies; `Foldscape/Model/VideoRequest.swift` — a request's path and options; `Foldscape/Model/VideoRenderPlan.swift` — what is at the destination, the answers it needs, and a path that suits its format (the Render Video dialog's checks too).
 - `Foldscape/UI/AppState+ControlTimeline.swift` — the timeline's read, direct and key-edit commands; `Foldscape/Model/KeyReference.swift` — naming and finding a key; `Foldscape/Model/TimelineReadback.swift` — the JSON; `Foldscape/Model/KeyEdit.swift` — the key edits.
 - `Foldscape/UI/ControlRegister.swift` — the register, the registering control types and the `.control(…)` modifier; `Foldscape/UI/AppState+ControlRegister.swift` — `controls`, `press`, `set`, `choose`.
 - `Foldscape/UI/ControlAlert.swift` — tracked `NSAlert` runner (`ControlAlert.run(_:)`), sheet dialog snapshots (`ControlAlert.Dialog`), `alert` / `answer` formatting and execution, and `.commonModes` main-run-loop dispatch.
@@ -352,8 +446,8 @@ scripts/control.sh press Fog/Reset
 - `Foldscape/FoldscapeApp.swift` — `--control` startup (isolated `UserDefaults` suite, no Open Recent recording, skipping `Autosave/`), shutdown, and prompt-free control-channel `quit` (aborting any open modal via `.commonModes`).
 - `Foldscape/UI/AppState.swift`, `Foldscape/UI/AppState+Files.swift`, `Foldscape/UI/AppState+Autosave.swift`, `Foldscape/UI/AppState+FinalRender.swift`, `Foldscape/UI/AppState+Framing.swift`, `Foldscape/UI/FileMenu.swift`, `Foldscape/UI/PresetsMenu.swift`, `Foldscape/UI/FinalRenderDialog.swift`, `Foldscape/UI/VideoRenderDialog.swift`, `Foldscape/UI/Inspector+Colour.swift`, `Foldscape/UI/GradientPopovers.swift`, `Foldscape/UI/ColourSwatch.swift`, `Foldscape/UI/DocumentWindow.swift`, `Foldscape/UI/ContentView.swift`, `Foldscape/UI/MetalViewport.swift`, `Foldscape/Renderer/ViewportRenderer.swift` — `@ObservationIgnored` hooks, notice history, dialog snapshots, popover registration, tracked alerts, non-blocking off-main-thread file helpers, async framing helpers, async text-edit commit (`FileMenu.finishEditing`), weak window reference, on-demand viewport PNG capture, and sample waiter.
 - `scripts/control.sh` — `nc -U` shell client with path resolution and `capture-window`.
-- `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, `ControlDispatchTests`, and `ViewportRendererControlTests`; `ScenePatchTests` and `CameraProbeTests` in their own files; `FoldscapeTests/ControlRegisterTests.swift` — `InspectorControlTests`, `ControlRegisterTests`, `ControlRegisterCommandTests` and `ControlRegisterViewTests`; `FoldscapeTests/ControlMenuAndAlertTests.swift` — `ControlMenuBarTests` and `ControlAlertAndNoticeTests`.
-- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, concurrent-connection cap, post-reply `quit` callback, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, `open` extension/directory guards, playback-safe `mutate`, active text-edit commit, launch isolation, stale-frame capture rejection, and exact-size `render` validation, GPU pixel parity with `FinalRender`, PNG reopen, busy/cancel/save-failure handling), `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior), `ScenePatchTests` (a patch changes only what it names, is clamped, and is refused when it can't apply), `CameraProbeTests.probeCenterFindsTheFaceTheSkyAndTheInside` (the real GPU probe on a box), `InspectorControlTests` (no inspector file, nor `SectionKeys.swift` or `GradientPopovers.swift`, makes a button, picker, menu, toggle or stepper that doesn't register), `ControlRegisterTests` (finding a control by name, section cleanup, and the list's order), `ControlRegisterCommandTests` (what `press`, `set` and `choose` accept and refuse, on a register filled by hand), `ControlRegisterViewTests` (the real inspector, `PaletteBrowserPopover`, `GradientTunePopover`, and `ColourSwatch` in unshown windows: Add Light, Kind, a number set, Palettes, Tune Gradient, and swatch `set`/`press` work as clicks do, and with every setting changed and keys on a track, no two controls on a tab share a full name), `ControlMenuBarTests` (real `NSMenu` listing with checkmarks/disabled state, ellipsis matching, invocation, and refusal of disabled items and submenus), `ControlTimelineTests` (the timeline's commands on an `AppState`: keys at one time on two tracks told apart, a key's own settings under scene-file names, a missing key or path refused with what is there, `eval` matching the played scene while moving nothing and leaving out a tweak not keyed, `preview commit` keying only the tweaked track as one undo step, and the cursor, transport, selection, lanes and length), `ControlKeyEditTests` (the key edits on an `AppState`: a partial edit keeping a key's other values and other tracks' keys; `set`, `add`, `copy` and `delete` undone back to the document before; the refusals it makes leaving the document, the cursor, the undo step on top and playback as they were; a Camera key's values set without an undo step; and the notes for a time kept clear or joined, turns shared inside a spin, cleared handles, a replaced copy and an emptied track), and `ControlAlertAndNoticeTests` (command parsing, source check that every `NSAlert` uses `ControlAlert.run(_:)`, `notice` showing/last/clear, sheet dialog readback/answering, and a live modal `NSAlert` read, text-filled, and answered from a detached task without deadlocking `DispatchQueue.main`).
+- `FoldscapeTests/ControlChannelTests.swift` — `ControlChannelSocketTests`, `ControlCommandTests`, `ControlDispatchTests`, and `ViewportRendererControlTests`; `ScenePatchTests` and `CameraProbeTests` in their own files; `FoldscapeTests/ControlRegisterTests.swift` — `InspectorControlTests`, `ControlRegisterTests`, `ControlRegisterCommandTests` and `ControlRegisterViewTests`; `FoldscapeTests/ControlMenuAndAlertTests.swift` — `ControlMenuBarTests` and `ControlAlertAndNoticeTests`; `FoldscapeTests/ControlVideoTests.swift` — `VideoRequestTests`, `VideoRenderPlanTests` and `ControlVideoTests`.
+- Tests: `ControlChannelSocketTests` (the socket: permissions, cleanup, stale and active sockets, size and time limits, concurrent-connection cap, post-reply `quit` callback, `--control` parsing), `ControlCommandTests` (the command parser), `ControlDispatchTests` (commands run against `AppState` with stubbed viewport hooks, `open` extension/directory guards, playback-safe `mutate`, active text-edit commit, launch isolation, stale-frame capture rejection, and exact-size `render` validation, GPU pixel parity with `FinalRender`, PNG reopen, busy/cancel/save-failure handling), `ViewportRendererControlTests` (real `ViewportRenderer` `waitForSamples` and PNG `captureViewport` behavior), `ScenePatchTests` (a patch changes only what it names, is clamped, and is refused when it can't apply), `CameraProbeTests.probeCenterFindsTheFaceTheSkyAndTheInside` (the real GPU probe on a box), `InspectorControlTests` (no inspector file, nor `SectionKeys.swift` or `GradientPopovers.swift`, makes a button, picker, menu, toggle or stepper that doesn't register), `ControlRegisterTests` (finding a control by name, section cleanup, and the list's order), `ControlRegisterCommandTests` (what `press`, `set` and `choose` accept and refuse, on a register filled by hand), `ControlRegisterViewTests` (the real inspector, `PaletteBrowserPopover`, `GradientTunePopover`, and `ColourSwatch` in unshown windows: Add Light, Kind, a number set, Palettes, Tune Gradient, and swatch `set`/`press` work as clicks do, and with every setting changed and keys on a track, no two controls on a tab share a full name), `ControlMenuBarTests` (real `NSMenu` listing with checkmarks/disabled state, ellipsis matching, invocation, and refusal of disabled items and submenus), `ControlTimelineTests` (the timeline's commands on an `AppState`: keys at one time on two tracks told apart, a key's own settings under scene-file names, a missing key or path refused with what is there, `eval` matching the played scene while moving nothing and leaving out a tweak not keyed, `preview commit` keying only the tweaked track as one undo step, and the cursor, transport, selection, lanes and length), `ControlKeyEditTests` (the key edits on an `AppState`: a partial edit keeping a key's other values and other tracks' keys; `set`, `add`, `copy` and `delete` undone back to the document before; the refusals it makes leaving the document, the cursor, the undo step on top and playback as they were; a Camera key's values set without an undo step; and the notes for a time kept clear or joined, turns shared inside a spin, cleared handles, a replaced copy and an emptied track), `VideoRequestTests` (a video's path with spaces kept apart from its options, the defaults, and a misspelled or out-of-range option refused), `VideoRenderPlanTests` (which answer each thing at the destination needs, too little disk with a pretend amount free, and which paths suit which format), `ControlVideoTests` (the `video` commands on an `AppState` with a real renderer making 48 × 32 frames: a movie stopped by `video stop`, refused until told to resume, resumed for only the missing frames and reported from the file; HEVC, ProRes and both PNG sequences each to their own kind of path; another video's frames refused until `replace`; a frame that can't be written reported as a failure and then resumed; and a video that can't start saying why), and `ControlAlertAndNoticeTests` (command parsing, source check that every `NSAlert` uses `ControlAlert.run(_:)`, `notice` showing/last/clear, sheet dialog readback/answering, and a live modal `NSAlert` read, text-filled, and answered from a detached task without deadlocking `DispatchQueue.main`).
 
 ## Known limits
 
@@ -367,7 +461,12 @@ scripts/control.sh press Fog/Reset
 - `set` on a number goes through the row's own binding, so it takes any value the number box would (often more than the bar's range), and a slider with steps isn't snapped to them.
 - The line is split at its first `=`, so a control whose name held one couldn't be given (none does today; a menu item may).
 - `probe-center` measures one ray: on a lacy shape the middle may look through a gap that the pixels around it don't. It doesn't say whether a wide lens's edge is inside the shape, which Mutate's own check does.
-- The timeline's commands don't yet render a video to a path (`docs/plan.md`).
+- `video`: the path is one argument to `scripts/control.sh`, so one with spaces is quoted there. A path can't end in a word of the form `name=value` (lower-case letters and dashes before the `=`): it would be read as an option, and refused as an unknown one.
+- `video` takes the dialog's frame rates and sample counts, not any number; a `<w>x<h>` size is the dialog's Custom. `size=window` follows the window as it is when the command runs.
+- `video check`'s `neededBytes` is the most the frames could take (a PNG usually takes less) plus a guess at the movie; `estimate` on a resume is for every frame, as in the dialog. Too little disk was tried only with a pretend amount of free space (`VideoRenderPlanTests`), not on a full disk.
+- `video stop` waits like the strip's Stop After Frame; while the render is paused because the window follows the mouse it acts once the pause ends (`docs/bugs.md` has the same for a final render).
+- `video status` reports the last video of this launch, one started from the dialog included; nothing of it is kept after quitting. A video started by `video start` leaves no banner in the window and sends no notification.
+- The demo above was run on the built app (`agent via --control`, 2026-12-24, M4 Max): `video check` estimated 103 s; stopped at 34 of 144 frames after 20 s, the resumed 110 took 64 s; macOS's `avmediainfo` read the 12.7 MB movie as H.264, 1280 × 720, 24 fps, 6.000 s, and frames pulled from 0 s and 3 s showed the turn and the smaller scale.
 - A key edit's `<json>` shares `patch`'s limits: the command line is at most 4096 bytes, a list (the gradient's stops, the extra lights) is replaced whole, and a value left out of a saved scene at its usual value can't be set to that value.
 - `key move` can't take a key past its track's neighbour: `key copy` it there, then `key delete` it (two undo steps, and the copy has a new id). `key copy` carries the settings and easing, not turns or handles.
 - `key handle … in|out` on a row of several tracks is refused unless every key there can take that handle; name the track's own key.
@@ -396,4 +495,5 @@ scripts/control.sh press Fog/Reset
 - **Register the three inspector popovers, not the toolbar or Studio drawer:** `PaletteBrowserPopover`, `GradientTunePopover`, and `ColourSwatch`'s editor are unreachable any other way and only mount while open (so they never clutter `controls`), whereas every toolbar button already has a dedicated command or menu item, and registering the Studio drawer's lazy preset/form/vary grids would flood `controls` with 40+ tiles. (Step 65c-2; recommended, owner OK'd, 2026-12-22.)
 - **Exact-size `render` defaults to adaptive sampling (`[adaptive|uniform]`), accepts `1...2048` samples, validates paths up front, and skips notifications/banners:** defaulting to adaptive matches `FinalRenderDialog` independently of prior dialog edits while letting scripts request `uniform` explicitly; `1...2048` keeps the dialog's 2048 ceiling without forbidding fast low-sample drafts; pre-checking `.png`, non-directory, and parent folder avoids wasting minutes of GPU work on a bad path; and skipping macOS notifications and sticky post-render banners keeps unattended multi-render runs from blocking or cluttering screenshots while still sharing `finalRender` / `isRendering` for busy rejection and Cancel. (Step 65d; recommended, owner OK'd, 2026-12-22.)
 - **The timeline is read back as JSON, named by track and time, under scene-file names** (step 65e). The older replies are `key=value` lines, fine for a few flags; keys with handles and a scene's nested values need a structure a script can parse, so the new read commands reply with JSON and the old ones stay as they were. A key is `shape@3` rather than "the selected key", so a script never depends on which row was clicked, whether a lane is open, or the inspector's tab; the id form exists because a time changes when a key is retimed. Values use the scene's names (`lighting.fog`) even for a Lights or Sky key, saved without `lighting`: one set of names for `patch`, `eval` and `key show`. `eval` reads the exact time with no snapping and no preview, because its purpose is to say what a video frame will hold; what the window adds is listed apart (`notInVideo`). (Recommended, owner OK'd, 2026-12-24.)
+- **A video is started by one line that answers the dialog's questions ahead, and is refused where an answer is missing** (step 65g; recommended, owner OK'd, 2026-12-24). The dialog asks before it deletes frames or fills a disk; a script can't be asked, so `on-existing=` and `low-disk=` are the answers, and without them anything already at the destination is an error that names the option. `resume` and `restart` are refused on another video's frames, so a script that believes it is carrying on the same video learns that the timeline or a setting changed, instead of quietly rendering a second video over the first; `replace` is the one answer that deletes whatever frames are in the stretch. Options left out take fixed defaults rather than the dialog's remembered choices, so a line means the same video on every run. `video start` returns at once and `video wait` is a command of its own, unlike `render`, which holds its reply until the PNG is saved: a video takes minutes to hours, and a script needs `status` and `stop` meanwhile. The report's numbers are read back from the file, because the point of the channel is that an agent checks its own work. The time estimate runs only on request: its trial render takes seconds of GPU time that a script checking a path shouldn't pay.
 - **Key edits name their key, are refused rather than bent, and report what the timeline adjusted** (step 65f; recommended, owner OK'd, 2026-12-24). The strip's edits act on the selected key at the cursor and quietly fit a request to what is possible: a dragged key stops short of its neighbour. A script can't see that, so a time past the clip's end is an error, as for `eval`, and so is a move at or past a neighbour of the same track, which the window would have stopped 0.02 s short. The small adjustments the timeline needs (keys at least 0.02 s apart, turns shared inside a spin, handles cleared by an easing) are still made, and each is a line in the reply. A copy may pass other keys: it makes a new key in time order, and it is how a loop is closed. A Camera key's values follow the app's rule that cameras are never undone, rather than this step changing that rule for one command. `key add` holds what the clip shows at its time rather than the scene at the cursor, as Add Key does: the command has no cursor, and a key that changes nothing until it is edited is the safe start.

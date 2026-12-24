@@ -35,19 +35,17 @@ Keeping it short without losing anything:
 - **Step 65a (Decoupled background & Emissive Multiplier):** done (`docs/features/sky-and-fog.md`; external HDRI parked in `docs/ideas.md`, owner 2026-12-22).
 - **Step 65a-2 (Control channel `probe-center` and `patch`):** done (`docs/features/control-channel.md`).
 - **Step 65b (Free-standing local lights):** done (`docs/features/lights.md`; `LightBall` / pointer drags in `docs/hand-checks.md`; softboxes/studio dome deferred, owner 2026-12-22).
-- **Step 65c-1 & 65c-2 (Control channel inspector, menus, alerts, dialogs, notices, popovers):** done (`docs/features/control-channel.md`).
+- **Step 65c-1 & 65c-2 (Control channel UI, menus, alerts & popovers):** done (`docs/features/control-channel.md`).
 - **Step 65d (Control channel exact-size `render`):** done (`docs/features/control-channel.md`).
 - **Step 66a (Optical post, lens optics & tone mapping):** done (`docs/features/lens-and-post.md`; curve-graph drag in `docs/hand-checks.md`).
 - **Step 66b (Physical surface realism & water motion):** done (`docs/features/surface.md`, `docs/features/ground.md`).
 - **Step 67a (Volumetric atmosphere: fog scattering & light shafts):** done (`docs/features/sky-and-fog.md`).
-- **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
-  2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
-  lines of that date in `docs/ideas.md` still need the owner's yes or no.
+- **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points fixed & merged 2026-12-22 (`docs/finished.md`, "Batch-end checks"); two "Not taken" lines in `docs/ideas.md` still need the owner's yes or no.
 - **Test warm-up (2026-12-23):** done, outside the step sequence (`docs/finished.md`, row "Test warm-up").
 - **Whole-project simplify (2026-12-22):** done, behavior unchanged; record in `docs/finished.md`
   ("Batch-end checks"), candidates not applied in `docs/tweaks.md`, faults noticed in `docs/bugs.md`.
 - **Next:** **Batch D Step 67b** (Refractive glass / crystal & volumetric SSS) in `docs/plan.md`.
-- **Legacy feature pruning** and **Preset & baseline refresh** (both 2026-12-22): done; what was removed, retired and re-approved is in `docs/finished.md` (rows "Pruning" and "Presets", after 65c-1).
+- **Legacy feature pruning & Preset refresh (2026-12-22):** done (`docs/finished.md`, rows "Pruning" and "Presets").
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 
 ## Where things are

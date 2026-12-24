@@ -201,7 +201,23 @@ struct Slice4DTests {
     }
 
     @MainActor
-    @Test(.tags(.gpu)) func unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle() {
+    @Test(.tags(.gpu)) func unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle() async {
+        let scenes: [(String, SceneModel)] = [("Default", SceneModel())]
+            + PresetLibrary.standard.builtInPresets().map { ($0.name, $0.scene) }
+        #expect(scenes.count > 1, "expected built-in presets to load")
+
+        // Each scene with the 4D slice on has a kernel of its own, and they are the slowest there
+        // are to compile (48 s for one, on a build no run has compiled before). Rendering would
+        // compile them one at a time on the main thread, where every other test waits: this test
+        // alone held a full run up for about 50 s. So compile them first, side by side and off the
+        // main thread. The angle doesn't pick the kernel, only whether the slice is on.
+        let compiles = scenes.map { _, scene in
+            var fractal = scene.fractal
+            fractal.slice4D = Slice4D(isEnabled: true)
+            return Task { await ReferenceImageTests.renderer.ensurePipeline(for: fractal) }
+        }
+        for compile in compiles { await compile.value }
+
         func render(angle: Double) -> PixelImage {
             var scene = SceneModel()
             scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: angle)
@@ -225,10 +241,6 @@ struct Slice4DTests {
         // cameras parked inside the bounding ball (like Bioluminescent Cavern) are pulled outside
         // the ball so the solidity check measures the shape rather than a wall sweeping past an
         // interior viewpoint.
-        let scenes: [(String, SceneModel)] = [("Default", SceneModel())]
-            + PresetLibrary.standard.builtInPresets().map { ($0.name, $0.scene) }
-        #expect(scenes.count > 1, "expected built-in presets to load")
-
         let width = 48, height = 36
         let pixelCount = width * height
         let minHitShare = 0.05

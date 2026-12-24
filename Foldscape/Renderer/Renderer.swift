@@ -129,8 +129,8 @@ final class Renderer {
     }
 
     /// Compiles whichever of `key`'s kernels aren't there yet, off the main thread. Callers that
-    /// want the same kernel at the same time share one compile (the Studio Drawer asks for each
-    /// preset's twice, a draft and a refined thumbnail, and several presets share a kernel).
+    /// want the same kernel at the same time share one compile (several presets share a kernel, and
+    /// a probe or final render can want the one a thumbnail is compiling).
     private func buildMissing(_ key: PipelineKey, beam: Bool) async {
         if pipelines[key] == nil {
             let built = await sharedBuild(key, kernel: Self.sampleKernel, building: \.buildingPipelines)

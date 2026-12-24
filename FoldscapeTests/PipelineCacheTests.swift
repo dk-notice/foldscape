@@ -121,8 +121,8 @@ struct PipelineCacheTests {
         #expect(probing.compilesWhileEncoding == 0)
     }
 
-    /// Two background jobs that need the same kernel at once share one compile: the Studio Drawer
-    /// asks for each preset's kernel twice (draft and refined thumbnail), and a compile takes seconds.
+    /// Two background jobs that need the same kernel at once share one compile: several presets
+    /// share a kernel, the Studio Drawer asks for them all together, and a compile takes seconds.
     @Test func jobsWantingTheSameKernelAtOnceCompileItOnce() async throws {
         let dir = makeTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }

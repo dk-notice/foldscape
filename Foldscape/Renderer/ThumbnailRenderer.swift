@@ -17,7 +17,8 @@ import simd
 ///   (viewport orbiting/previewing, timeline playing, or final render running).
 /// - **Background pipeline compile:** compiles uncached pipelines off the main thread
 ///   (`Renderer.ensurePipeline`) before waiting for the render slot, so several compile at once
-///   and the slot is held only for GPU work.
+///   and the slot is held only for GPU work. A compile under way is not cancelled with its
+///   request: it finishes and the pipeline is kept.
 /// - **Bounded resources:** reuses a single pair of small scratch textures (~753 KB at 224 × 168)
 ///   and caps its in-memory `CGImage` LRU cache at `maxCacheEntries`, evicting superseded drafts
 ///   once a refined thumbnail lands.

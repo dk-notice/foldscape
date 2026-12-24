@@ -505,9 +505,9 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
 
 - **Background compiles run several at once, and one compile serves every caller that wants the
   same kernel** (2026-12-23). A kernel no build has compiled before takes seconds (the largest,
-  the `Porcelain 4D` preset's, `7.5 s` before step 66a and `12.9 s` after 66b, compiled alone in
-  a Debug build on M4 Max), and they used to compile one at a time, with each Studio thumbnail
-  holding the single render slot while its kernel compiled. Now `Renderer`'s background compiles
+  the `Porcelain 4D` preset's, `7.5 s` before step 66a and `12.9 s` after 66b, one after another
+  in a Debug test run on M4 Max), and the Studio Drawer's used to compile one at a time, because
+  each thumbnail held the single render slot while its kernel compiled. Now `Renderer`'s background compiles
   go through one queue with a lane per core at user-initiated priority (lower priorities are kept
   mostly on the efficiency cores), and `ThumbnailRenderer` compiles before it queues for the
   slot, so a tile whose kernel is ready never waits behind one still compiling.
@@ -518,3 +518,11 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   half of them were shown, `36.7 s`, `11.1 s`, `8.6 s` and `5.5 s`. One run each. Metal's
   compiler speeds up far less than the lane count, so the slowest kernels still set the total.
   A launch whose kernels are in the binary archive is unaffected.
+- **The window while they compile:** `OrbitBenchmark` (default scene, `2366 × 2280`, full preview,
+  no denoise) launched cold gave `17.9 fps` one at a time and `18.0 fps` with 16 lanes, the same
+  as warm (`17.8` and `18.0`), 95th-percentile frame gap `70.8 ms` in all four. That view is
+  limited by the GPU; a lighter one was not measured.
+- **A compile is not cancelled** when its thumbnail scrolls away or the drawer closes: it runs to
+  its end and the kernel is kept. The 20 built-in presets need about 10 kernels between them, and
+  Vary's mutations change numbers, rarely the options that pick a kernel, so the wasted work is
+  bounded.

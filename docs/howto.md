@@ -179,8 +179,9 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   kernel new to both the binary archive and macOS's own shader cache), build, launch that app with
   `--control`, and time from launch until the Studio Drawer's 20 preset thumbnails are shown (a
   temporary line in `ThumbnailRenderer.storeInCache` that appends the time to a file). Baseline:
-  `docs/features/rendering.md`, "Compiling kernels in parallel". Not under `scripts/test.sh`: the
-  test host is a second app compiling the same kernels at the same time.
+  `docs/features/rendering.md`, "Compiling kernels in parallel". Not under `scripts/test.sh`: a
+  test run showed about twice the compiles the test asked for (probably the test host app's own
+  window and drawer), and its times were worse than the app's.
 - Temporary edits for measuring: copy the file to the scratchpad and restore from there. Never
   `git checkout` a file with uncommitted work.
 

@@ -173,6 +173,12 @@ nonisolated struct SettingName: Sendable {
         SettingName("material.translucency", "Translucency"),
         SettingName("material.translucencyDepth", "Translucency depth", .number(significant: true)),
         SettingName("material.translucencyColour", "Translucency color", .colour),
+        SettingName("material.transmission", "Transmission"),
+        SettingName("material.ior", "IOR"),
+        SettingName("material.absorptionDepth", "Glass depth", .number(significant: true)),
+        SettingName("material.subsurface", "Subsurface"),
+        SettingName("material.subsurfaceDepth", "Scatter depth", .number(significant: true)),
+        SettingName("material.subsurfaceColour", "Scatter color", .colour),
     ] + [("roughnessDriver", "Roughness driver"), ("metalDriver", "Metal driver"),
          ("coatDriver", "Coat driver"), ("emissionDriver", "Emission driver")].flatMap(driver) + [
         SettingName("material.emissionDriverColour", "Emission driver color", .colour),

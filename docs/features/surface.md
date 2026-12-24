@@ -54,10 +54,11 @@ new scene has none (Coat 0):
 gold coloring above.)
 
 The **Material** quick chips (**Chalk**, **Satin**, **Stone**, **Glazed**, **Gold**, **Copper**)
-and **More finishes…** menu set all four in one click, from a list of named materials:
+and **More finishes…** menu set the finish properties in one click, from a list of named materials:
 
 - **Finishes** keep the scene's colors and set only how it reflects: Chalk, Satin, Polished
-  Stone, Glazed Ceramic, Lacquer, Brushed Metal, Polished Metal, Car Paint.
+  Stone, Glazed Ceramic, Lacquer, Brushed Metal, Polished Metal, Car Paint, Glass, Frosted Glass,
+  and Wax.
 - **Metals** (below the line: Gold, Copper, Brushed Steel) also give the whole surface a 2-stop
   metallic gradient in their own color (with Slope amount 0), since a metal's reflection is its color.
 
@@ -67,11 +68,15 @@ window (invertible by setting `Max` below `Min`) and `Low`–`High` output range
 **Glow color** for driven emission — e.g. `Orbit` or `Strata` driving color while `Curvature`
 polishes convex edges, `Creases` adds metallic veins, or `Cavity` adds a wet glaze or crevice glow.
 
-**Micro-bump**, **Sheen**, and **Translucency** add physical surface realism on top of the base
-finish without changing the marched geometry: **Micro-bump** perturbs the shading normal with
-procedural stone grain, coral pores, carved strata, or orbit grooves; **Sheen** adds an
-energy-conserving grazing-angle velvet or powdery mineral bloom; and **Translucency** backlights
-thin edges (coral fins, jade ridges, wax) through two fast distance-estimate thickness probes.
+**Micro-bump**, **Sheen**, **Translucency**, **Transmission**, and **Subsurface** add physical
+surface realism and volumetric light transport on top of the base finish without changing the
+marched geometry: **Micro-bump** perturbs the shading normal with procedural stone grain, coral
+pores, carved strata, or orbit grooves; **Sheen** adds an energy-conserving grazing-angle velvet
+or powdery mineral bloom; **Translucency** backlights thin edges (coral fins, jade ridges, wax)
+through two fast distance-estimate thickness probes; **Transmission** turns the fractal into
+refractive glass or crystal with Snell/Fresnel internal ray marching and Beer–Lambert color
+absorption; and **Subsurface** runs a multi-bounce volumetric random walk inside the solid for
+wax, marble, jade, or milky crystal.
 
 **Cut Face** turns [Shape → Cutout](shape.md) into true geodes and banded agates: whenever a ray
 hits the exposed Slice or Sphere cross-section, it can override the cut face's color (with
@@ -116,9 +121,10 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   above 0, **Top color** and **Slope angle** (the tilt from straight up where it starts) appear underneath.
 - **Material quick chips & More finishes…:** click one of the six everyday chips (**Chalk**,
   **Satin**, **Stone**, **Glazed**, **Gold**, **Copper**; the active chip highlights when your
-  settings match) or open **More finishes…** for all eight finishes and three metals, as one undo
+  settings match) or open **More finishes…** for all eleven finishes and three metals, as one undo
   step. A preset fills in the numbers and the file stores the numbers, so they can be changed
-  afterwards. Finishes set Roughness, Metal, Coat and Coat roughness. A metal also sets a 2-stop
+  afterwards. Finishes set Roughness, Metal, Coat, Coat roughness, Transmission (with IOR and Glass
+  depth when on), and Subsurface (with Scatter depth when on). A metal also sets a 2-stop
   `Orbit` gradient from 0.7 of its color to its color with Slope amount 0.
   Glitter smoothing is never changed.
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
@@ -138,6 +144,16 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
 - **Translucency** (0–1, default 0): thin-edge backlighting from direct lights behind the shape.
   Once above 0, **Edge depth** (logarithmic `0.01–1.0` fractal units: how thick an edge can still
   transmit backlight) and **Backlight** (subsurface tint) appear underneath.
+- **Transmission** (0–1, default 0): dielectric glass / crystal refraction through the solid
+  (scaled down by Metal; Roughness smoothly controls clear crystal → frosted glass). Once above
+  0, **IOR** (`1.0–2.5`, default `1.5`: water `1.33`, glass `1.5`, sapphire `1.77`, diamond
+  `2.42`) and **Glass depth** (logarithmic `0.02–5.0` fractal units, default `1.0`: Beer–Lambert
+  absorption thickness tinted by the surface color) appear underneath.
+- **Subsurface** (0–1, default 0): multi-bounce volumetric subsurface scattering inside the solid
+  for wax, marble, jade, or opal. Once above 0, **Scatter depth** (logarithmic `0.01–1.0` fractal
+  units, default `0.15`: mean free path inside the volume) and **Scatter color** (subsurface
+  scatter tint) appear underneath. Combining Transmission and Subsurface gives cloudy crystal or
+  sea glass.
 - **Material drivers** (under **Finish → Material drivers**, collapsed by default): four menus
   (**Roughness**, **Metal**, **Coat**, **Emission**), each `Off` or one of the eight structural
   drivers. Turning a channel on reveals **Min** / **Max** (`0–1.5` bar / `−2…4` typed; `Max < Min`
@@ -297,7 +313,23 @@ These are particular to Foldscape:
   for each direct light (sun and extra/local lights), probes `placedDistance()` at `0.35×` and
   `1.0×` `translucencyDepth` along the inward-bent light direction. Thick solid cores yield zero
   transmission while thin edges and fins glow with a forward-peaked subsurface phase tinted by
-  `translucencyColour`. At `0`, none of the bump, sheen, or translucency code runs and existing
+  `translucencyColour`.
+- **Refractive glass / crystal marches inside the signed distance field** (`march(..., sign = -1.0)`
+  in `Marcher.h`, `dielectricFresnel()` / `sampleGGXFacet()` / `dielectricReflected()` in
+  `Gloss.h`, and `radiance()` in `PathTracer.h`): entering air → glass splits energy by exact
+  unpolarized dielectric Fresnel at the sampled GGX microfacet (`eta = 1 / ior`), steps slightly
+  inside along `-geomNormal`, marches through the interior (`placedDistance < 0`) to the exit wall, applies
+  Beer–Lambert absorption (`exp(-sigmaA * t)` using `sqrt(albedo)` over `absorptionDepth`), and
+  handles total internal reflection (TIR) or refraction back into air. Internal glass steps get
+  extra bounce headroom up to `2 × MaxBounces` so multi-strut crystals stay luminous at default
+  bounce counts.
+- **Multi-bounce volumetric subsurface scattering runs an interior random walk**
+  (`subsurfaceRandomWalk()` and `sssExitDirectLight()` in `PathTracer.h`, `sssSingleScatterAlbedo()`
+  in `Gloss.h`): replaces the chosen fraction of diffuse bounces with exponential free-flight
+  steps (`-log(u) * mfp`) inside `march(..., sign = -1.0)` using Chiang et al.'s multi-scatter
+  albedo mapping (`sqrt(subsurfaceColour)` entry tint so thin struts never exit untinted white),
+  gathers direct light at the exit surface, and continues into the scene for sky and indirect GI.
+  When both `transmission` and `subsurface` are `0`, none of the volume code runs and existing
   renders stay bit-identical.
 
 **Roughness and Metal per color** (step 33b) are read from the same record as the color, with
@@ -335,6 +367,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - Tests: `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
   `SurfaceRealismTests` (all four micro-bump patterns in Normals view, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency),
+  `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, and backlit volumetric SSS transmission),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
   (same colors at any size), `HSBColourTests`, `FurnaceTests` (energy), `EverySettingTests`,
   `SceneFileTests`, `SceneModelTests`, `UndoTests`, `GlossTests` and `GlossRenderTests` (shine energy,
@@ -498,6 +531,18 @@ Not verified:
   the Roughness or Metal driver fades in by `amount` instead; [Mixer](mixer.md)), and grow
   `MaterialUniforms` from 496 to 672 bytes with no new function constants. A driver that lacks Low
   or High in a file takes its own channel's defaults.
+- **Refractive glass / crystal and volumetric random-walk SSS (step 67b).** Kept Step 66b's fast
+  2-probe `Translucency` untouched alongside the new `Transmission` (IOR + Glass depth) and
+  `Subsurface` (Scatter depth + Scatter color) controls so existing translucent renders stay
+  bit-identical and users can choose between noise-free thin-edge backlighting and full volumetric
+  random-walk scattering. Unified outside and inside SDF marching in `Marcher.h`'s single `march()`
+  loop via a `sign` parameter (`+1` outside, `-1` inside) to avoid duplicating `placedDistance()`
+  and keep shader compile time low. Used `sqrt(albedo)` for Beer–Lambert crystal tint and
+  `sqrt(subsurfaceColour)` entry tint + Chiang et al. single-scatter albedo in
+  `subsurfaceRandomWalk()` so colored crystal stays luminous and thin fractal struts stay warmly
+  tinted while white glass and white SSS remain strictly energy-conserving in `FurnaceTests`.
+  Added **Glass**, **Frosted Glass**, and **Wax** to `MaterialPreset.finishes`; chromatic
+  dispersion stays out for now to keep refraction fast to converge.
 - **Physical surface realism: micro-bump, Charlie sheen, and 2-probe translucency (step 66b).**
   Micro-bump perturbs only the shading normal after `onSurface()` (never `distanceEstimate()`),
   keeping ray lift-off along `geomNormal` and fading by pixel footprint so there is zero marching

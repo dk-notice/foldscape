@@ -36,14 +36,7 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-19)
 
-Two remaining themed batches, in order (Batches A, B, and C are finished; see [finished.md](finished.md)): settle the 3D color/material/lighting/optics engine next, and wrap the stabilized controls in tactile instruments last. A Polish batch follows once building is done.
-
-### Batch D — 3D Color, Materials, Studio Lighting & Optics
-
-- **Step 67b: Refractive glass / crystal & volumetric SSS** *(owner, 2026-12-19; split from Step 67 after 67a, owner OK'd 2026-12-23)*
-  - **Refractive glass / crystal** (internal ray marching with Snell/Fresnel refraction) and
-    **multi-bounce volumetric subsurface scattering** (isolated after core materials so it never
-    disturbs matte/GGX renders when off).
+One remaining themed batch before the Polish batch (Batches A, B, C, and D are finished; see [finished.md](finished.md)): wrap the stabilized controls in tactile instruments next. A Polish batch follows once building is done.
 
 ### Batch E — Tactile Instrument UI & Play
 

@@ -511,6 +511,13 @@ typedef struct {
     float sheenRoughness;     // 0: tight rim … 1: broad mineral bloom
     float translucency;       // 0: off
     float translucencyDepth;  // fractal-space 2-probe thickness reach
+    // Refractive glass / crystal and volumetric subsurface scattering (step 67b).
+    float transmission;       // 0: off; 0…1 dielectric transmission
+    simd_float3 subsurfaceColour;  // linear scatter tint for volumetric SSS
+    float ior;                // index of refraction (1.0…2.5)
+    float absorptionDepth;    // Beer–Lambert absorption depth in fractal units
+    float subsurface;         // 0: off; 0…1 volumetric random-walk SSS
+    float subsurfaceDepth;    // scatter mean free path in fractal units
 } MaterialUniforms;
 
 #endif

@@ -138,6 +138,18 @@ nonisolated struct Material: Codable, Equatable {
     var translucencyDepth = 0.15
     /// Linear subsurface tint for thin-edge backlighting.
     var translucencyColour = ScreenColour.linear([1.0, 0.78, 0.52])
+    /// Dielectric glass / crystal transmission strength (0…1; 0 is off and leaves existing renders bit-identical).
+    var transmission = 0.0
+    /// Index of refraction for dielectric glass / crystal (1.0…2.5; 1.5 is glass, 1.33 water, 2.42 diamond).
+    var ior = 1.5
+    /// Beer–Lambert volumetric absorption distance in fractal units (0.02…5.0; tinted by the surface color).
+    var absorptionDepth = 1.0
+    /// Multi-bounce volumetric subsurface scattering strength (0…1; 0 is off).
+    var subsurface = 0.0
+    /// Volumetric scatter mean free path in fractal units (0.01…1.0).
+    var subsurfaceDepth = 0.15
+    /// Linear subsurface scatter tint for volumetric random-walk SSS.
+    var subsurfaceColour = ScreenColour.linear([0.95, 0.72, 0.55])
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
@@ -145,6 +157,9 @@ nonisolated struct Material: Codable, Equatable {
     static let emissionRange: ClosedRange<Double> = 0...100
     static let bumpSizeRange: ClosedRange<Double> = 0.005...1.0
     static let translucencyDepthRange: ClosedRange<Double> = 0.01...1.0
+    static let iorRange: ClosedRange<Double> = 1.0...2.5
+    static let absorptionDepthRange: ClosedRange<Double> = 0.02...5.0
+    static let subsurfaceDepthRange: ClosedRange<Double> = 0.01...1.0
     static let slopeAngleRange: ClosedRange<Double> = 1...90
     static let gradientCountRange: ClosedRange<Int> = 2...5
     /// Above zero: the inspector's Repeat bar is logarithmic (`SliderTravel`).
@@ -214,6 +229,12 @@ nonisolated extension Material {
         translucency = try c.decodeIfPresent(Double.self, forKey: .translucency) ?? d.translucency
         translucencyDepth = try c.decodeIfPresent(Double.self, forKey: .translucencyDepth) ?? d.translucencyDepth
         translucencyColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .translucencyColour) ?? d.translucencyColour
+        transmission = try c.decodeIfPresent(Double.self, forKey: .transmission) ?? d.transmission
+        ior = try c.decodeIfPresent(Double.self, forKey: .ior) ?? d.ior
+        absorptionDepth = try c.decodeIfPresent(Double.self, forKey: .absorptionDepth) ?? d.absorptionDepth
+        subsurface = try c.decodeIfPresent(Double.self, forKey: .subsurface) ?? d.subsurface
+        subsurfaceDepth = try c.decodeIfPresent(Double.self, forKey: .subsurfaceDepth) ?? d.subsurfaceDepth
+        subsurfaceColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .subsurfaceColour) ?? d.subsurfaceColour
     }
 
     /// Every value inside what the renderer handles. A gradient colour list of the wrong length is
@@ -260,6 +281,12 @@ nonisolated extension Material {
         material.translucency = translucency.clamped(to: Self.amountRange)
         material.translucencyDepth = translucencyDepth.clamped(to: Self.translucencyDepthRange)
         material.translucencyColour = translucencyColour.clampedComponents(to: Self.colourRange)
+        material.transmission = transmission.clamped(to: Self.amountRange)
+        material.ior = ior.clamped(to: Self.iorRange)
+        material.absorptionDepth = absorptionDepth.clamped(to: Self.absorptionDepthRange)
+        material.subsurface = subsurface.clamped(to: Self.amountRange)
+        material.subsurfaceDepth = subsurfaceDepth.clamped(to: Self.subsurfaceDepthRange)
+        material.subsurfaceColour = subsurfaceColour.clampedComponents(to: Self.colourRange)
         return material
     }
 
@@ -293,7 +320,7 @@ nonisolated extension Material {
     /// Whether any part of the surface shines or has a coat (Glitter smoothing does something).
     var hasShine: Bool {
         let material = clamped()
-        if material.roughness < 1 || material.metal > 0 || material.coat > 0 || material.cutFace.hasShine {
+        if material.roughness < 1 || material.metal > 0 || material.coat > 0 || material.transmission > 0 || material.cutFace.hasShine {
             return true
         }
         if material.roughnessDriver.isEnabled && (material.roughnessDriver.low < 1 || material.roughnessDriver.high < 1) { return true }
@@ -363,6 +390,12 @@ nonisolated extension Material {
         translucency = other.translucency
         translucencyDepth = other.translucencyDepth
         translucencyColour = other.translucencyColour
+        transmission = other.transmission
+        ior = other.ior
+        absorptionDepth = other.absorptionDepth
+        subsurface = other.subsurface
+        subsurfaceDepth = other.subsurfaceDepth
+        subsurfaceColour = other.subsurfaceColour
     }
 
     private mutating func takeCutFace(from other: Material) {

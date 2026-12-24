@@ -602,6 +602,20 @@ nonisolated extension Material {
         mix.translucencyColour = Blend.activeSide(a.translucencyColour, b.translucencyColour, t,
                                                   aOn: a.translucency > 0, bOn: b.translucency > 0,
                                                   with: Blend.vector)
+        mix.transmission = Blend.value(a.transmission, b.transmission, t)
+        mix.ior = Blend.activeSide(a.ior, b.ior, t,
+                                   aOn: a.transmission > 0, bOn: b.transmission > 0,
+                                   with: Blend.value)
+        mix.absorptionDepth = Blend.activeSide(a.absorptionDepth, b.absorptionDepth, t,
+                                               aOn: a.transmission > 0, bOn: b.transmission > 0,
+                                               with: Blend.logScale)
+        mix.subsurface = Blend.value(a.subsurface, b.subsurface, t)
+        mix.subsurfaceDepth = Blend.activeSide(a.subsurfaceDepth, b.subsurfaceDepth, t,
+                                               aOn: a.subsurface > 0, bOn: b.subsurface > 0,
+                                               with: Blend.logScale)
+        mix.subsurfaceColour = Blend.activeSide(a.subsurfaceColour, b.subsurfaceColour, t,
+                                                aOn: a.subsurface > 0, bOn: b.subsurface > 0,
+                                                with: Blend.vector)
         return mix
     }
 

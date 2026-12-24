@@ -18,10 +18,15 @@ nonisolated struct MaterialPreset: Equatable {
     var metal: Double
     var coat = 0.0
     var coatRoughness = Material.defaultCoatRoughness
+    var transmission = 0.0
+    var ior = 1.5
+    var absorptionDepth = 1.0
+    var subsurface = 0.0
+    var subsurfaceDepth = 0.15
     /// A metal's color, linear reflectance seen head on; nil for a finish.
     var colour: SIMD3<Double>? = nil
 
-    // Finishes. Values chosen from `MaterialSheets.presets` (step 33a).
+    // Finishes. Values chosen from `MaterialSheets.presets` (step 33a) and step 67b.
     static let chalk = MaterialPreset(name: "Chalk", roughness: 1, metal: 0)
     static let satin = MaterialPreset(name: "Satin", roughness: 0.5, metal: 0)
     static let polishedStone = MaterialPreset(name: "Polished Stone", roughness: 0.2, metal: 0)
@@ -30,6 +35,9 @@ nonisolated struct MaterialPreset: Equatable {
     static let brushedMetal = MaterialPreset(name: "Brushed Metal", roughness: 0.45, metal: 1)
     static let polishedMetal = MaterialPreset(name: "Polished Metal", roughness: 0.15, metal: 1)
     static let carPaint = MaterialPreset(name: "Car Paint", roughness: 0.5, metal: 1, coat: 1)
+    static let glass = MaterialPreset(name: "Glass", roughness: 0.02, metal: 0, transmission: 1, ior: 1.5, absorptionDepth: 1.5)
+    static let frostedGlass = MaterialPreset(name: "Frosted Glass", roughness: 0.25, metal: 0, transmission: 1, ior: 1.5, absorptionDepth: 1.0)
+    static let wax = MaterialPreset(name: "Wax", roughness: 0.25, metal: 0, subsurface: 0.85, subsurfaceDepth: 0.2)
 
     // Metals, colors in linear reflectance (deepened by power curve so bright skies don't wash gold to cream).
     static let gold = MaterialPreset(name: "Gold", roughness: 0.2, metal: 1, colour: [1.000, 0.471, 0.066])
@@ -37,7 +45,7 @@ nonisolated struct MaterialPreset: Equatable {
     static let brushedSteel = MaterialPreset(name: "Brushed Steel", roughness: 0.45, metal: 1, colour: [0.396, 0.407, 0.418])
 
     /// The menu's two groups, in order.
-    static let finishes = [chalk, satin, polishedStone, glazedCeramic, lacquer, brushedMetal, polishedMetal, carPaint]
+    static let finishes = [chalk, satin, polishedStone, glazedCeramic, lacquer, brushedMetal, polishedMetal, carPaint, glass, frostedGlass, wax]
     static let metals = [gold, copper, brushedSteel]
     static let all = finishes + metals
 
@@ -62,6 +70,15 @@ nonisolated extension Material {
         material.metal = preset.metal
         material.coat = preset.coat
         material.coatRoughness = preset.coatRoughness
+        material.transmission = preset.transmission
+        if preset.transmission > 0 {
+            material.ior = preset.ior
+            material.absorptionDepth = preset.absorptionDepth
+        }
+        material.subsurface = preset.subsurface
+        if preset.subsurface > 0 {
+            material.subsurfaceDepth = preset.subsurfaceDepth
+        }
         // A preset is a material for the whole surface: finish drivers go off.
         material.roughnessDriver.source = nil
         material.metalDriver.source = nil
@@ -89,7 +106,11 @@ nonisolated extension Material {
               abs(roughness - preset.roughness) < 1e-4,
               abs(metal - preset.metal) < 1e-4,
               abs(coat - preset.coat) < 1e-4,
-              preset.coat == 0 || abs(coatRoughness - preset.coatRoughness) < 1e-4 else {
+              preset.coat == 0 || abs(coatRoughness - preset.coatRoughness) < 1e-4,
+              abs(transmission - preset.transmission) < 1e-4,
+              preset.transmission == 0 || (abs(ior - preset.ior) < 1e-4 && abs(absorptionDepth - preset.absorptionDepth) < 1e-4),
+              abs(subsurface - preset.subsurface) < 1e-4,
+              preset.subsurface == 0 || abs(subsurfaceDepth - preset.subsurfaceDepth) < 1e-4 else {
             return false
         }
         guard let colour = preset.colour else { return true }

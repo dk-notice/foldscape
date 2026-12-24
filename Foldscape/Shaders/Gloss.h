@@ -354,4 +354,66 @@ static float3 sheenReflected(float3 normal, float3 view, float3 towards, float s
     return colour * (strength * min(dCharlie * vis, 4.0));
 }
 
+// MARK: Dielectric Refraction & Subsurface Helpers (step 67b)
+
+// Exact unpolarized dielectric Fresnel reflectance for incident cosine `cosI >= 0` and relative
+// index of refraction `eta = n_from / n_to` (1 / ior entering, ior exiting). Returns 1 on total
+// internal reflection.
+static float dielectricFresnel(float cosI, float eta)
+{
+    cosI = saturate(cosI);
+    float sin2T = eta * eta * max(1.0 - cosI * cosI, 0.0);
+    if (sin2T >= 1.0) return 1.0;
+    float cosT = sqrt(max(1.0 - sin2T, 0.0));
+    float rPerp = (eta * cosI - cosT) / max(eta * cosI + cosT, 1e-6);
+    float rPar  = (cosI - eta * cosT) / max(cosI + eta * cosT, 1e-6);
+    return saturate(0.5 * (rPerp * rPerp + rPar * rPar));
+}
+
+// Visible GGX microfacet normal sampling (Dupuy & Benyoub, 2023) for dielectric refraction.
+// Kept separate from `pickFacet()` so opaque glossy renders stay bit-identical.
+static float3 sampleGGXFacet(float3 normal, float3 view, float alpha, float2 r)
+{
+    float above = dot(normal, view);
+    if (above < 0.001) view = normalize(view + (0.001 - above) * normal);
+    float3 u, v;
+    perpendiculars(normal, u, v);
+    float3 local = float3(dot(view, u), dot(view, v), dot(view, normal));
+    float3 stretched = normalize(float3(local.xy * alpha, local.z));
+    float angle = 2.0 * M_PI_F * r.x;
+    float z = (1.0 - r.y) * (1.0 + stretched.z) - stretched.z;
+    float s = sqrt(saturate(1.0 - z * z));
+    float3 onCap = float3(s * cos(angle), s * sin(angle), z) + stretched;
+    float3 facet = normalize(float3(onCap.xy * alpha, max(onCap.z, 1e-6)));
+    return facet.x * u + facet.y * v + facet.z * normal;
+}
+
+// Direct-light specular highlight for a dielectric glass interface with index of refraction `ior`.
+static float3 dielectricReflected(float3 normal, float3 view, float3 towards, float lightAlpha, float ior)
+{
+    float a2 = lightAlpha * lightAlpha;
+    float nl = max(dot(normal, towards), 1e-4);
+    float nv = max(dot(normal, view), 1e-4);
+    float3 hSum = view + towards;
+    float hLen2 = dot(hSum, hSum);
+    if (hLen2 < 1e-12) return 0.0;
+    float3 halfway = hSum * rsqrt(hLen2);
+    float3 across = cross(normal, halfway);
+    float nh = dot(normal, halfway);
+    float spread = dot(across, across) + a2 * nh * nh;
+    float facets = a2 / max(spread * spread, 1e-12);
+    float seen = 0.5 / max(nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2), 1e-8);
+    float f = dielectricFresnel(dot(view, halfway), 1.0 / max(ior, 1.0));
+    return float3(facets * seen * f);
+}
+
+// Chiang et al. (2016, Disney Hyperion) mapping from desired multi-scatter diffuse reflectance
+// `colour` in [0, 1] to single-scatter volume albedo in [0, 1], so random-walk SSS matches the
+// requested tint without turning dark or creating energy (white maps to <= 1).
+static float3 sssSingleScatterAlbedo(float3 colour)
+{
+    float3 c = saturate(colour);
+    return 1.0 - exp(-5.09406 * c + 2.61188 * c * c - 4.31805 * c * c * c);
+}
+
 #endif

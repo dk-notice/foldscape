@@ -73,6 +73,12 @@ extension MaterialUniforms {
         sheenRoughness = Float(material.sheenRoughness)
         translucency = Float(material.translucency)
         translucencyDepth = Float(material.translucencyDepth.clamped(to: Material.translucencyDepthRange))
+        transmission = Float(material.transmission)
+        subsurfaceColour = simd_float3(material.subsurfaceColour)
+        ior = Float(material.ior.clamped(to: Material.iorRange))
+        absorptionDepth = Float(material.absorptionDepth.clamped(to: Material.absorptionDepthRange))
+        subsurface = Float(material.subsurface)
+        subsurfaceDepth = Float(material.subsurfaceDepth.clamped(to: Material.subsurfaceDepthRange))
     }
 }
 

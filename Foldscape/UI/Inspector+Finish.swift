@@ -14,6 +14,8 @@ extension Inspector {
                    "material.bump", "material.bumpSize", "material.bumpPattern",
                    "material.sheen", "material.sheenRoughness", "material.sheenColour",
                    "material.translucency", "material.translucencyDepth", "material.translucencyColour",
+                   "material.transmission", "material.ior", "material.absorptionDepth",
+                   "material.subsurface", "material.subsurfaceDepth", "material.subsurfaceColour",
                    "material.roughnessDriver", "material.metalDriver", "material.coatDriver",
                    "material.emissionDriver", "material.emissionDriverColour"]) {
             row("Material", help: "Ready-made finishes, from chalk to car paint: each sets Roughness, Metal and the coat for the whole surface. Metals under the line also paint the shape one color.") {
@@ -97,6 +99,36 @@ extension Inspector {
                                  help: translucencyColourHelp)
                 }
                 .marked("material.translucencyColour")
+            }
+            numberRow("Transmission", \.material.transmission, range: Material.amountRange, bar: .transmission,
+                      actionName: "Change Transmission",
+                      help: "Refractive glass or crystal transmission through the solid (scaled down by Metal). 0: opaque; 1: clear or frosted glass depending on Roughness.")
+                .marked("material.transmission")
+            if material.transmission > 0 || state.filtersInspector {
+                numberRow("IOR", \.material.ior, range: Material.iorRange, bar: .ior,
+                          actionName: "Change IOR",
+                          help: "Index of refraction controlling Snell bending and Fresnel reflections: 1.33 for water, 1.5 for glass, 1.77 for sapphire, 2.42 for diamond.")
+                    .marked("material.ior")
+                numberRow("Glass depth", \.material.absorptionDepth, range: Material.absorptionDepthRange,
+                          bar: .absorptionDepth, actionName: "Change Glass Depth",
+                          help: "Thickness in fractal units at which Beer–Lambert absorption reaches the surface color. Smaller deepens crystal tint; larger keeps glass clear.")
+                    .marked("material.absorptionDepth")
+            }
+            numberRow("Subsurface", \.material.subsurface, range: Material.amountRange, bar: .subsurface,
+                      actionName: "Change Subsurface",
+                      help: "Multi-bounce volumetric subsurface scattering inside the solid for wax, marble, jade, or milky crystal. 0: off.")
+                .marked("material.subsurface")
+            if material.subsurface > 0 || state.filtersInspector {
+                numberRow("Scatter depth", \.material.subsurfaceDepth, range: Material.subsurfaceDepthRange,
+                          bar: .subsurfaceDepth, actionName: "Change Scatter Depth",
+                          help: "Mean free path in fractal units that light travels between scatters inside the volume. Larger values glow deeper through thick ridges.")
+                    .marked("material.subsurfaceDepth")
+                let subsurfaceColourHelp = "Color of light scattered inside the volume during multi-bounce subsurface scattering."
+                row("Scatter color", help: subsurfaceColourHelp) {
+                    colourSwatch("Subsurface Color", \.material.subsurfaceColour, range: Material.colourRange,
+                                 help: subsurfaceColourHelp)
+                }
+                .marked("material.subsurfaceColour")
             }
             InspectorDisclosure(
                 title: "Material drivers",

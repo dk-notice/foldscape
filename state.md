@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-23 (Step 67a volumetric fog & light shafts done; next: Batch D Step 67b)
+Updated: 2026-12-23 (Step 67b refractive glass / crystal & volumetric SSS done; Batch D complete, batch-end checks next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -26,27 +26,9 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch D — 3D Color, Materials, Studio Lighting & Optics** is in progress (`docs/plan.md`; Batch C Steps
-61a–62 and their batch-end checks are in `docs/finished.md`; last public release `v2.2`, tagged after Step 66b).
-
-- **Step 63 (3D-native palettes & gradient tools):** done (`docs/features/surface.md`; Finder photo drop & swatch right-click in `docs/hand-checks.md`).
-- **Step 64a (Expanded 3D coloring drivers & clamped gradient range):** done (`docs/features/surface.md`).
-- **Step 64b (True Geode Cutout & decoupled material drivers):** done (`docs/features/surface.md`).
-- **Step 65a (Decoupled background & Emissive Multiplier):** done (`docs/features/sky-and-fog.md`; external HDRI parked in `docs/ideas.md`, owner 2026-12-22).
-- **Step 65a-2 (Control channel `probe-center` and `patch`):** done (`docs/features/control-channel.md`).
-- **Step 65b (Free-standing local lights):** done (`docs/features/lights.md`; `LightBall` / pointer drags in `docs/hand-checks.md`; softboxes/studio dome deferred, owner 2026-12-22).
-- **Step 65c-1 & 65c-2 (Control channel UI, menus, alerts & popovers):** done (`docs/features/control-channel.md`).
-- **Step 65d (Control channel exact-size `render`):** done (`docs/features/control-channel.md`).
-- **Step 66a (Optical post, lens optics & tone mapping):** done (`docs/features/lens-and-post.md`; curve-graph drag in `docs/hand-checks.md`).
-- **Step 66b (Physical surface realism & water motion):** done (`docs/features/surface.md`, `docs/features/ground.md`).
-- **Step 67a (Volumetric atmosphere: fog scattering & light shafts):** done (`docs/features/sky-and-fog.md`).
-- **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points fixed & merged 2026-12-22 (`docs/finished.md`, "Batch-end checks"); two "Not taken" lines in `docs/ideas.md` still need the owner's yes or no.
-- **Test warm-up (2026-12-23):** done, outside the step sequence (`docs/finished.md`, row "Test warm-up").
-- **Whole-project simplify (2026-12-22):** done, behavior unchanged; record in `docs/finished.md`
-  ("Batch-end checks"), candidates not applied in `docs/tweaks.md`, faults noticed in `docs/bugs.md`.
-- **Next:** **Batch D Step 67b** (Refractive glass / crystal & volumetric SSS) in `docs/plan.md`.
-- **Legacy feature pruning & Preset refresh (2026-12-22):** done (`docs/finished.md`, rows "Pruning" and "Presets").
-- **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
+**Batch D — 3D Color, Materials, Studio Lighting & Optics** is complete (`docs/finished.md`; last public release `v2.2` after Step 66b): Steps 63–67b done (3D palettes & photo drop, expanded drivers & clamped range, Geode Cut Face & material drivers, decoupled backdrop & emissive multiplier, control channel `probe-center`/`patch`/UI/menus/alerts/`render`, free-standing local lights, optical post/lens/curves, micro-bump/sheen/translucency/water motion, volumetric fog & light shafts, refractive glass/crystal & volumetric SSS), plus 2026-12-22 preset refresh, legacy pruning, fresh-eyes review, whole-project simplify, and 2026-12-23 test warm-up.
+- **Next:** Batch D end checks (Metal validation, fresh-eyes review, trimming `state.md`, tests-still-lean), then `/triage` and **Batch E Step 68a** (`docs/plan.md`).
+- **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md` (two "Not taken" lines still need owner yes/no), and `docs/hand-checks.md`.
 
 ## Where things are
 

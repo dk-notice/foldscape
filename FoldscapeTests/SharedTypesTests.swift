@@ -173,7 +173,13 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.sheenRoughness) == 400)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.translucency) == 404)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.translucencyDepth) == 408)
-        #expect(MemoryLayout<MaterialUniforms>.stride == 416)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.transmission) == 412)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.subsurfaceColour) == 416)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.ior) == 432)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.absorptionDepth) == 436)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.subsurface) == 440)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.subsurfaceDepth) == 444)
+        #expect(MemoryLayout<MaterialUniforms>.stride == 448)
     }
 
     /// The model's bump patterns reach the GPU as the matching enum values, in order.

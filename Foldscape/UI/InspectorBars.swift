@@ -82,6 +82,11 @@ nonisolated extension SliderTravel {
     static let sheenRoughness = SliderTravel(range: Material.amountRange)
     static let translucency = SliderTravel(range: Material.amountRange)
     static let translucencyDepth = SliderTravel(range: Material.translucencyDepthRange, scale: .logarithmic)
+    static let transmission = SliderTravel(range: Material.amountRange)
+    static let ior = SliderTravel(range: Material.iorRange)
+    static let absorptionDepth = SliderTravel(range: Material.absorptionDepthRange, scale: .logarithmic)
+    static let subsurface = SliderTravel(range: Material.amountRange)
+    static let subsurfaceDepth = SliderTravel(range: Material.subsurfaceDepthRange, scale: .logarithmic)
     static let cutFaceColourAmount = SliderTravel(range: Material.amountRange)
     /// Curved so 0 is off, subtle embers have room, and strong light-casting cores are reachable.
     static let emission = SliderTravel(range: 0...12, scale: .curved)

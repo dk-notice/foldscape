@@ -93,6 +93,12 @@ struct EverySettingTests {
         scene.material.translucency = 0.8
         scene.material.translucencyDepth = 0.28
         scene.material.translucencyColour = [0.4, 0.9, 0.5]
+        scene.material.transmission = 0.75
+        scene.material.ior = 1.85
+        scene.material.absorptionDepth = 1.2
+        scene.material.subsurface = 0.6
+        scene.material.subsurfaceDepth = 0.35
+        scene.material.subsurfaceColour = [0.3, 0.85, 0.65]
         scene.ground.rippleAngle = 45
         scene.ground.ripplePhase = 2.5
         scene.lens.bokehBlades = 6
@@ -167,6 +173,12 @@ struct EverySettingTests {
         scene.material.translucency = 0.3
         scene.material.translucencyDepth = 0.07
         scene.material.translucencyColour = [0.9, 0.4, 0.3]
+        scene.material.transmission = 0.25
+        scene.material.ior = 1.33
+        scene.material.absorptionDepth = 0.25
+        scene.material.subsurface = 0.2
+        scene.material.subsurfaceDepth = 0.08
+        scene.material.subsurfaceColour = [0.9, 0.5, 0.4]
         return scene
     }()
 

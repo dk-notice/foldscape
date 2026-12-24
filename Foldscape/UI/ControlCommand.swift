@@ -15,6 +15,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     }
 
     // Inspection & capture
+    /// Where `go` moves the cursor.
+    enum GoTarget: String {
+        case start, end, prev, next
+    }
+
     case help
     case state
     case windowID(WindowTarget)
@@ -56,6 +61,21 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case shuffleB
     case addKey
     case duplicateKey
+    case timelineInfo
+    case keys(KeyRow?)
+    case keyShow(KeyReference, paths: [String])
+    case keySelect(KeyReference)
+    case evaluate(time: Double, paths: [String])
+    case length(Double?)
+    case getTime
+    case play
+    case pause
+    case loop(Bool)
+    case cameraPath(Timeline.CameraPath)
+    case go(GoTarget, track: Track.Name?)
+    case lane(open: Bool, Lane)
+    case zoom(RulerZoomStep)
+    case preview(commit: Bool)
     case closeLoop
     case stretchKeys
     case quickLoop(Timeline.QuickLoop)
@@ -141,6 +161,20 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       pins on|off
       mixer on|off [<0..1>]
       timeline on|off
+      timeline info
+      keys [<row>]
+      key show <key> [<path> ...]
+      key select <key>
+      eval <seconds> [<path> ...]
+      length [<seconds>]
+      play
+      pause
+      loop on|off
+      camera-path smooth|straight
+      go start|end|prev|next [<track>]
+      lane open|close shape|light|look
+      zoom in|out|fit
+      preview commit|discard
       mixer-b <preset>
       shuffle-b
       key add
@@ -148,7 +182,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       quick-loop turntable|unfold4d|colorflow|pingpong
       close-loop
       stretch-keys
-      time <seconds>
+      time [<seconds>]
       auto-key on|off
       custom-camera on|off
       empty-lanes on|off
@@ -178,6 +212,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       answer <button> [= <text>]
       notice [clear]
     a <control> is a name from 'controls': "Scale", or "Fog/Reset" where several share one
+    a <row> is a track (camera placement shape surface lights sky lens post), lane:<lane>
+      (camera shape surface light look) or all
+    a <key> is <row>@<seconds> (shape@3, lane:light@0, all@6) or id:<start of its id> (from 'keys')
+    a <path> names a value as a scene file does: fractal.scale, lighting.lights[0].brightness
+    timeline info, keys, key show and eval reply with JSON
     """
 
     /// The verbs that take no argument.
@@ -188,11 +227,12 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         "undo": .undo, "redo": .redo, "controls": .controls, "alert": .alert,
         "shuffle-b": .shuffleB, "close-loop": .closeLoop, "stretch-keys": .stretchKeys,
         "smooth-tangents": .smoothTangents, "init-keys": .initKeys,
+        "play": .play, "pause": .pause,
     ]
 
     /// The verbs that take exactly `on` or `off`.
     private static let onOffVerbs: [String: @Sendable (Bool) -> ControlCommand] = [
-        "inspector": ControlCommand.inspector, "pins": ControlCommand.pins, "timeline": ControlCommand.timeline,
+        "inspector": ControlCommand.inspector, "pins": ControlCommand.pins, "loop": ControlCommand.loop,
         "auto-key": ControlCommand.autoKey, "custom-camera": ControlCommand.customCamera, "empty-lanes": ControlCommand.emptyLanes,
         "lanes": ControlCommand.lanes, "quality": ControlCommand.quality, "shortcuts": ControlCommand.shortcuts,
         "clean-canvas": ControlCommand.cleanCanvas, "history": ControlCommand.history, "denoise": ControlCommand.denoise,
@@ -461,15 +501,96 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             }
             return .success(.mixerB(presetName: name))
 
-        case "key":
+        case "timeline":
             guard words.count == 1 else {
-                return .failure(ControlError("usage: key add|duplicate"))
+                return .failure(ControlError("usage: timeline on|off|info"))
             }
-            switch words[0] {
-            case "add": return .success(.addKey)
-            case "duplicate": return .success(.duplicateKey)
-            default: return .failure(ControlError("usage: key add|duplicate"))
+            if words[0] == "info" { return .success(.timelineInfo) }
+            guard let on = parseOnOff(words[0]) else {
+                return .failure(ControlError("usage: timeline on|off|info"))
             }
+            return .success(.timeline(on))
+
+        case "keys":
+            if words.isEmpty { return .success(.keys(nil)) }
+            guard words.count == 1, let row = KeyRow(referenceName: words[0]) else {
+                return .failure(ControlError("usage: keys [\(KeyRow.referenceNames)]"))
+            }
+            return .success(.keys(row))
+
+        case "key":
+            let usage = ControlError("usage: key add|duplicate, key show <key> [<path> ...], key select <key>")
+            guard let action = words.first else { return .failure(usage) }
+            switch (action, words.count) {
+            case ("add", 1): return .success(.addKey)
+            case ("duplicate", 1): return .success(.duplicateKey)
+            case ("show", 2...), ("select", 2):
+                guard let reference = KeyReference(words[1]) else {
+                    return .failure(ControlError(
+                        "'\(words[1])' doesn't name a key: use <row>@<seconds> (shape@3, lane:light@0, all@6) "
+                            + "or id:<start of its id>; a row is \(KeyRow.referenceNames)"
+                    ))
+                }
+                return .success(action == "show" ? .keyShow(reference, paths: Array(words.dropFirst(2)))
+                                                 : .keySelect(reference))
+            default: return .failure(usage)
+            }
+
+        case "eval":
+            guard let first = words.first, let seconds = parseFiniteDouble(first), seconds >= 0 else {
+                return .failure(ControlError("usage: eval <seconds> [<path> ...]"))
+            }
+            return .success(.evaluate(time: seconds, paths: Array(words.dropFirst())))
+
+        case "length":
+            if words.isEmpty { return .success(.length(nil)) }
+            let range = Timeline.lengthRange
+            guard words.count == 1, let seconds = parseFiniteDouble(words[0]), range.contains(seconds) else {
+                return .failure(ControlError(
+                    "usage: length [<seconds \(Int(range.lowerBound))..\(Int(range.upperBound))>]"
+                ))
+            }
+            return .success(.length(seconds))
+
+        case "camera-path":
+            guard words.count == 1, let path = Timeline.CameraPath(rawValue: words[0]) else {
+                return .failure(ControlError("usage: camera-path smooth|straight"))
+            }
+            return .success(.cameraPath(path))
+
+        case "go":
+            let usage = ControlError(
+                "usage: go start|end|prev|next [\(Track.Name.allCases.map(\.rawValue).joined(separator: "|"))]"
+            )
+            guard (1...2).contains(words.count), let target = GoTarget(rawValue: words[0]) else {
+                return .failure(usage)
+            }
+            guard words.count == 2 else { return .success(.go(target, track: nil)) }
+            // Only a jump from key to key can keep to one track.
+            guard target == .prev || target == .next, let track = Track.Name(rawValue: words[1]) else {
+                return .failure(usage)
+            }
+            return .success(.go(target, track: track))
+
+        case "lane":
+            let opening = Lane.allCases.filter(\.opens).map(\.rawValue).joined(separator: "|")
+            guard words.count == 2, words[0] == "open" || words[0] == "close",
+                  let lane = Lane(rawValue: words[1]), lane.opens else {
+                return .failure(ControlError("usage: lane open|close \(opening)"))
+            }
+            return .success(.lane(open: words[0] == "open", lane))
+
+        case "zoom":
+            guard words.count == 1, let step = RulerZoomStep(rawValue: words[0]) else {
+                return .failure(ControlError("usage: zoom in|out|fit"))
+            }
+            return .success(.zoom(step))
+
+        case "preview":
+            guard words.count == 1, words[0] == "commit" || words[0] == "discard" else {
+                return .failure(ControlError("usage: preview commit|discard"))
+            }
+            return .success(.preview(commit: words[0] == "commit"))
 
         case "quick-loop":
             guard words.count == 1, let loop = parseQuickLoop(words[0]) else {
@@ -478,8 +599,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return .success(.quickLoop(loop))
 
         case "time":
+            if words.isEmpty { return .success(.getTime) }
             guard words.count == 1, let seconds = parseFiniteDouble(words[0]), seconds >= 0 else {
-                return .failure(ControlError("usage: time <seconds>"))
+                return .failure(ControlError("usage: time [<seconds>]"))
             }
             return .success(.time(seconds))
 
@@ -539,7 +661,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
              .probeCenter, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerB, .shuffleB,
              .addKey, .duplicateKey, .closeLoop, .stretchKeys, .quickLoop, .time,
              .smoothTangents, .initKeys, .historyJump, .controls, .press, .setControl, .choose,
-             .menus, .menu:
+             .menus, .menu,
+             // A number being typed belongs to the scene these read, or to the key at the
+             // cursor they move away from.
+             .timelineInfo, .keys, .keyShow, .keySelect, .evaluate, .length, .getTime, .play, .pause,
+             .go, .preview:
             true
         default:
             false

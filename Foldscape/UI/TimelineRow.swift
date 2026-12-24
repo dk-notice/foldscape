@@ -41,6 +41,8 @@ struct TimelineRow: View {
         .controlSize(.small)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
+        .onAppear { offerZoom() }
+        .onDisappear { state.rulerZoom = nil }
     }
 
     // MARK: Top bar — Transport, Modes, Quick Loops, Length & Export
@@ -561,21 +563,39 @@ struct TimelineRow: View {
         let current = TimelineRuler.clamped(zoom, width: rulerWidth, length: length)
         let most = TimelineRuler.clamped(.infinity, width: rulerWidth, length: length)
         return HStack(spacing: 4) {
-            Button { zoom = max(1, current / 2) } label: { Image(systemName: "minus.magnifyingglass") }
+            Button { press(.zoomOut) } label: { Image(systemName: "minus.magnifyingglass") }
                 .disabled(current <= 1)
                 .help("Zoom the ruler out")
                 .accessibilityLabel("Zoom Out")
-            Button { zoom = min(most, current * 2) } label: { Image(systemName: "plus.magnifyingglass") }
+            Button { press(.zoomIn) } label: { Image(systemName: "plus.magnifyingglass") }
                 .disabled(current >= most)
                 .help("Zoom the ruler in, for keys close together; scroll sideways or pinch to move and zoom")
                 .accessibilityLabel("Zoom In")
-            Button { zoom = 1 } label: { Image(systemName: "arrow.left.and.right") }
+            Button { press(.fit) } label: { Image(systemName: "arrow.left.and.right") }
                 .disabled(current <= 1)
                 .help("Fit the whole clip in the ruler")
                 .accessibilityLabel("Zoom to Fit")
         }
         .buttonStyle(.borderless)
         .font(.system(size: 11))
+    }
+
+    private func press(_ step: RulerZoomStep) {
+        zoom = TimelineRuler.zoom(after: step, from: zoom, width: rulerWidth, length: state.timeline.length)
+    }
+
+    /// The zoom is this view's own state (a pinch changes it at gesture rate), so the control
+    /// channel's `zoom` reaches it through a closure, there only while the strip shows.
+    private func offerZoom() {
+        let zoom = $zoom, width = $rulerWidth
+        state.rulerZoom = { [weak state] step in
+            let length = state?.timeline.length ?? 1
+            if let step {
+                zoom.wrappedValue = TimelineRuler.zoom(after: step, from: zoom.wrappedValue,
+                                                       width: width.wrappedValue, length: length)
+            }
+            return Double(TimelineRuler.clamped(zoom.wrappedValue, width: width.wrappedValue, length: length))
+        }
     }
 
     /// A lane's or a track's label: `+` (keys only that row), its name, dimmed while it has no

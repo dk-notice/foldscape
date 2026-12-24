@@ -194,6 +194,15 @@ The steps, each building on the one before:
   weigh there, none agreed ([ideas.md](ideas.md)): draggable gradient stops and a histogram of
   surface values (in the review), soft fold-color edges, color by face, finer gradient bands,
   surface weathering.
+  - Owner asked (2026-12-24), not yet agreed: replace the passive Gradient strip and `Colors`
+    swatch row/stepper with a direct-manipulation ramp (click bar to add, drag pin off to remove,
+    movable stop positions, midpoint diamonds for band width, `Smooth`/`Linear`/`Step` curve,
+    surface-value histogram above the bar, viewport hover/click probe to drop or select a stop at
+    a clicked fractal spot, and stop-hover band highlight in post without restarting accumulation;
+    Photo Palette Drop and swatch color/emission popovers kept). Still to settle: max stop count
+    (e.g. 8), Mixer/Timeline blend rule for stops at different positions, whether viewport probing
+    uses a modifier key or eyedropper toggle, and whether the step splits into 70a (ramp/shader)
+    and 70b (histogram/probe/highlight).
 - **Step 71: Light and World**
   Starts with the walkthrough. The Sun Size range trial (UI-002) and the review's Match Sky
   note. Ideas to weigh there, none agreed: click to light a spot, a headlight off to one side,

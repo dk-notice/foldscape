@@ -239,8 +239,8 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
   or dialog can: press buttons, set values, choose menu items, read and answer alerts and dialogs,
   and read on-screen notices (steps 65c-1, 65c-2; recommended, owner OK'd, 2026-12-22). Through
   it a local program can also render a video to a folder or movie path it names, without a file
-  panel: in the frames folder it writes and deletes only Foldscape's own files (frames, its two
-  record files), and with `on-existing=` the finished movie replaces the file at the movie's
+  panel: in the frames folder it writes and deletes only Foldscape's own files (frames, whole
+  or half-written, and its two record files), and with `on-existing=` the finished movie replaces the file at the movie's
   path (step 65g; recommended, owner OK'd, 2026-12-24).
 - **No network access, no stored secrets, no outside code.** The notarization credential is in the
   macOS keychain (`foldscape-notary`), never in the repository.

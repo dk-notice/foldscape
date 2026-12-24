@@ -90,11 +90,7 @@ struct VideoRenderDialog: View {
         .frame(width: 440)
         // Again when the frames or the shape change; size and samples only scale it.
         .task(id: trial) {
-            let document = state.document
-            let scenes = document.timeline.isEmpty ? [] : trial.frames.map { frame in
-                (document.playingScene(at: trial.time(frame)), randomOffset: VideoRender.randomOffset(frame: frame))
-            }
-            let cost = await state.measureExportCost?(scenes, trial.aspect)
+            let cost = await state.videoTrialCost(frames: trial.frames, frameRate: trial.frameRate, aspect: trial.aspect)
             guard !Task.isCancelled else { return }  // a newer trial took over
             secondsPerPixelSample = cost
             trialFailed = cost == nil
@@ -140,7 +136,6 @@ struct VideoRenderDialog: View {
         let frames: [Int]
         let frameRate: Int
         let aspect: Double
-        func time(_ frame: Int) -> Double { Double(frame) / Double(frameRate) }
     }
 
     private var trial: Trial {
@@ -158,9 +153,7 @@ struct VideoRenderDialog: View {
 
     /// The format's size limit when the frame is bigger than its encoder takes, else nil.
     private var tooBigForMovie: Int? {
-        guard let maxSide = state.videoRenderSettings.format.movieMaxSide else { return nil }
-        let size = state.videoPixelSize
-        return max(size.x, size.y) > maxSide ? maxSide : nil
+        state.videoRenderSettings.movieSideLimit(exceededBy: state.videoPixelSize)
     }
 
     private var start: Binding<Double> {
@@ -218,13 +211,11 @@ struct VideoRenderDialog: View {
     }
 
     private func diskBytes(frames: Int) -> Int64 {
-        let size = state.videoPixelSize
-        return Int64(frames) * Int64(size.x * size.y * state.videoRenderSettings.format.bytesPerPixelOnDisk)
+        state.videoRenderSettings.frameBytesOnDisk(pixelSize: state.videoPixelSize, frames: frames)
     }
 
     private func movieBytes(frames: Int) -> Int64 {
-        let size = state.videoPixelSize
-        return Int64(Double(frames * size.x * size.y) * state.videoRenderSettings.format.movieBytesPerPixel(samples: state.videoRenderSettings.samples))
+        state.videoRenderSettings.movieBytes(pixelSize: state.videoPixelSize, frames: frames)
     }
 
     // MARK: Choosing the folder
@@ -253,25 +244,22 @@ struct VideoRenderDialog: View {
         render(into: VideoFolder.framesFolder(forMovie: movie), movie: movie)
     }
 
-    /// Checks the frames folder (resume, replace, disk space), then starts.
+    /// Checks the frames folder (resume, replace, disk space), then starts. What it finds is
+    /// `VideoRenderPlan`'s, which the control channel's `video start` reads too.
     private func render(into url: URL, movie: URL?) {
-        let folder = VideoFolder(url: url)
-        let frames = state.videoFrames, size = state.videoPixelSize
-        let record = VideoFolder.Record(settings: state.videoRenderSettings, pixelSize: size)
+        let plan = VideoRenderPlan(settings: state.videoRenderSettings, pixelSize: state.videoPixelSize,
+                                   timeline: state.timeline, live: state.liveScene, folder: url, movie: movie)
         var keepFinished = false
-        switch folder.contents(comparedWith: record, timeline: state.timeline, live: state.liveScene) {
+        switch plan.contents {
         case .empty: break
         case .sameVideo:
-            let done = folder.finishedFrames(in: frames.range).count
-            guard let keep = askToResume(done: done, of: frames.count, movie: movie, folder: url) else { return }
+            guard let keep = askToResume(done: plan.framesDone, of: plan.frames.count, movie: movie, folder: url) else { return }
             keepFinished = keep
         case .otherVideo:
-            guard confirmReplacing(frames, in: url) else { return }
+            guard confirmReplacing(plan.frames, in: url) else { return }
         }
-
-        let framesLeft = keepFinished ? frames.count - folder.finishedFrames(in: frames.range).count : frames.count
-        let needed = diskBytes(frames: framesLeft) + (movie == nil ? 0 : movieBytes(frames: frames.count))
-        if let free = folder.availableBytes(), needed > free, !confirmLowDiskSpace(needed: needed, free: free) { return }
+        if plan.isLowOnDisk(keepFinished: keepFinished), let free = plan.freeBytes,
+           !confirmLowDiskSpace(needed: plan.neededBytes(keepFinished: keepFinished), free: free) { return }
         state.startVideoRender(in: url, movie: movie, keepFinished: keepFinished)
     }
 

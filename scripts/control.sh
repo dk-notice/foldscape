@@ -34,6 +34,9 @@
 #   scripts/control.sh key select sky@0 | lane open light | zoom in|out|fit | preview commit|discard
 #   scripts/control.sh key add shape@3 '{"fractal":{"scale":2.4}}'    a key at an exact time (JSON reply)
 #   scripts/control.sh key set|move|copy|delete|ease|turns|handle <key> ... | key clear <row>
+#   scripts/control.sh video check "out/my loop.mp4" format=h264 size=1280x720 fps=24    what would render (JSON)
+#   scripts/control.sh video start "out/my loop.mp4" format=h264 size=1280x720 fps=24    quote a path with spaces
+#   scripts/control.sh video status | video wait [timeout-s] | video stop [now]
 #   scripts/control.sh quit
 #   scripts/control.sh --socket <path> <command>      talk to a window started with --control <path>
 #
@@ -125,6 +128,20 @@ case $1 in
                 send_command "render $file $*"
             else
                 send_command "render $file"
+            fi
+            exit 0
+        fi
+        ;;
+    video)
+        # The path is one argument (quoted if it has spaces); the options follow it.
+        if { [ "$2" = check ] || [ "$2" = start ]; } && [ -n "$3" ]; then
+            action=$2
+            file=$(resolve_path "$3")
+            shift 3
+            if [ $# -gt 0 ]; then
+                send_command "video $action $file $*"
+            else
+                send_command "video $action $file"
             fi
             exit 0
         fi

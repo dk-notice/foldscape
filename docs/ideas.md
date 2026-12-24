@@ -222,12 +222,6 @@ Use these gallery concepts to judge the ideas above alongside the planned
 - **Detail that grows as you zoom** (ray, 2026-11-30): add iterations where pixels can resolve them (up to
   ~24), larger copies unchanged. Iterations are a function constant here, so this needs a uniform loop or a
   per-distance choice: measure first → with deep zoom (Camera, above).
-- **Sphere fold and box fold in the fold stack** (Syntopia part VI; reading list, 2026-11-30): optional steps
-  beside the plane mirrors: box fold `clamp(p, −L, L)·2 − p` and sphere fold (inversion inside a radius). They
-  aren't mirrors, so the DE needs Buddhi's running derivative (`dr = dr·|scale| + 1`). Reaches Mandelbox,
-  Kali-like and pseudo-Kleinian shapes as **options on the one formula** (as 11b did for the megastructure), so
-  the mixer blends into them: a cheaper first step than separate formula families. Likely a function-constant
-  question: measure. (47a done; 47b optional in step 49.)
 - **Twist that grows per iteration** (2026-12-05, for organic shapes): add a small extra turn on each
   iteration (iteration n turns n × angle), or one that depends on the distance from the centre, so
   straight struts curl like vines. A turn per iteration is still a rotation, so the DE stays safe; a
@@ -241,7 +235,7 @@ Use these gallery concepts to judge the ideas above alongside the planned
   with the free centre, its truncations). Pairs with "free centre" and ray's roundness → with the symmetry
   picker.
 - Shape inversions (Gregg Helt, Bridges 2018; reading list): replace the sphere fold's inversion with a cube or
-  blended shape → after the sphere fold.
+  blended shape → any time (the sphere fold is built).
 - **Non-symmetric Branching (Similarity) IFS** (owner asked, 2026-12-22): 2–4 independent child
   similarity transforms (position, rotation, uniform scale—no shear, so distance bounds stay tight)
   evaluated inside `distanceEstimate()` via a small thread-local stack with bounding-sphere
@@ -417,9 +411,9 @@ again without a new reason. One line each.
 - Moving `contentType` and bytes per pixel off the render `Format` types: `UniformTypeIdentifiers` is neither Metal nor SwiftUI, and both other layers use them (steps 20, 26).
 - Replacing the per-frame main-actor hop, `MovieWriter`'s 5 ms polling and its per-frame progress call: a review found all three sound (steps 20, 26).
 - Moving `onSurface()` out of `Marcher.h`: it only calls the distance estimate, so the formula boundary holds (steps 20, 26).
-- Crossfading a material driver's source between two blended ends: two source evaluations a hit; it switches at 50 % (`features/mixer.md`; review 2026-12-21, owner not yet asked).
+- Crossfading a material driver's source between two blended ends: two source evaluations a hit; it switches at 50 % (`features/mixer.md`; review 2026-12-21; owner, 2026-12-24).
 - One shared `warpPoint()` for the Space Warp chain of the distance and the colors: the two differ, and merging could change a float's last bit (`ColourSourcesTests` holds them in step; recommended, owner OK'd, 2026-12-22).
-- Separate sphere-fold radii for main and detail iterations: two more uniforms read every iteration; the shared radii blend (`features/mixer.md`; review 2026-12-21, owner not yet asked).
+- Separate sphere-fold radii for main and detail iterations: two more uniforms read every iteration; the shared radii blend (`features/mixer.md`; review 2026-12-21; owner, 2026-12-24).
 
 ## Not wanted
 

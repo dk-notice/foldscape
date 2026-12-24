@@ -54,7 +54,7 @@ new scene has none (Coat 0):
 gold coloring above.)
 
 The **Material** quick chips (**Chalk**, **Satin**, **Stone**, **Glazed**, **Gold**, **Copper**)
-and **More finishes…** menu set all four in one click, from a list of named materials:
+and **More finishes…** menu set the finish properties in one click, from a list of named materials:
 
 - **Finishes** keep the scene's colors and set only how it reflects: Chalk, Satin, Polished
   Stone, Glazed Ceramic, Lacquer, Brushed Metal, Polished Metal, Car Paint, Glass, Frosted Glass,
@@ -121,9 +121,10 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   above 0, **Top color** and **Slope angle** (the tilt from straight up where it starts) appear underneath.
 - **Material quick chips & More finishes…:** click one of the six everyday chips (**Chalk**,
   **Satin**, **Stone**, **Glazed**, **Gold**, **Copper**; the active chip highlights when your
-  settings match) or open **More finishes…** for all eight finishes and three metals, as one undo
+  settings match) or open **More finishes…** for all eleven finishes and three metals, as one undo
   step. A preset fills in the numbers and the file stores the numbers, so they can be changed
-  afterwards. Finishes set Roughness, Metal, Coat and Coat roughness. A metal also sets a 2-stop
+  afterwards. Finishes set Roughness, Metal, Coat, Coat roughness, Transmission (with IOR and Glass
+  depth when on), and Subsurface (with Scatter depth when on). A metal also sets a 2-stop
   `Orbit` gradient from 0.7 of its color to its color with Slope amount 0.
   Glitter smoothing is never changed.
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
@@ -317,7 +318,7 @@ These are particular to Foldscape:
   in `Marcher.h`, `dielectricFresnel()` / `sampleGGXFacet()` / `dielectricReflected()` in
   `Gloss.h`, and `radiance()` in `PathTracer.h`): entering air → glass splits energy by exact
   unpolarized dielectric Fresnel at the sampled GGX microfacet (`eta = 1 / ior`), steps slightly
-  inside along `-geomNormal`, marches to the exit wall where `placedDistance < 0`, applies
+  inside along `-geomNormal`, marches through the interior (`placedDistance < 0`) to the exit wall, applies
   Beer–Lambert absorption (`exp(-sigmaA * t)` using `sqrt(albedo)` over `absorptionDepth`), and
   handles total internal reflection (TIR) or refraction back into air. Internal glass steps get
   extra bounce headroom up to `2 × MaxBounces` so multi-strut crystals stay luminous at default

@@ -40,9 +40,7 @@ Two remaining themed batches, in order (Batches A, B, and C are finished; see [f
 
 ### Batch D — 3D Color, Materials, Studio Lighting & Optics
 
-- **Step 67: Volumetric atmosphere & refractive glass / SSS** *(owner, 2026-12-19)*
-  - **True volumetric fog & light shafts** (scattering along rays so sunlight and crevices cast
-    real god rays and backlit haze planes).
+- **Step 67b: Refractive glass / crystal & volumetric SSS** *(owner, 2026-12-19; split from Step 67 after 67a, owner OK'd 2026-12-23)*
   - **Refractive glass / crystal** (internal ray marching with Snell/Fresnel refraction) and
     **multi-bounce volumetric subsurface scattering** (isolated after core materials so it never
     disturbs matte/GGX renders when off).

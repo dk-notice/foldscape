@@ -29,9 +29,6 @@ bugs: they are under "Known limits" on the feature's page in
   a file means its old value…") and `docs/features/files-and-presets.md` (a `planeColours`
   example) describe fields that were removed; `docs/howto.md` ("Adding a scene part") also still
   mentions "the three `forOlderFiles`". Check each against `SceneFile` and rewrite.
-- **`VideoRenderTests` leaves its temp folders behind** (simplify review, 2026-12-22):
-  `folder(_:)` makes one per test and none is removed, about 15 folders of pictures and movies
-  per full run. `MovieTests` and `FinalRenderTests` clean up with `defer`.
 - **`scripts/benchmark.sh` carries on after Ctrl-C** (simplify review, 2026-12-22; read, not
   run): its `trap cleanup INT TERM` quits the app but doesn't exit, so the script ends with a
   misleading "No benchmark result appended". `window-picture.sh` adds `trap 'exit 1' INT TERM HUP`.

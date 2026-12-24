@@ -37,6 +37,11 @@ these.
 - Several checkouts testing at once (parallel agents) share the temporary folder: run each through one
   lock, `lockf -t 3000 <lock file> scripts/test.sh` (step 26).
 - Timing tests run in parallel with other tests unless run alone.
+- After a shader edit every kernel has to be compiled again, the slow part of a full run. A full
+  run (no suite named) therefore starts by compiling the kernels the last runs asked for, side by
+  side (`docs/features/rendering.md`, "Warming the tests' kernels"). The list is learned and kept
+  in `build/Build/Products/Debug/test-kernels.txt`: after `build/` is deleted, the first run after
+  a shader edit is slow again and the one after it is not. A run of named suites doesn't warm.
 
 ## Writing a test
 
@@ -60,6 +65,11 @@ Read before adding or changing a test.
 - Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
   and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
   the test host later. An `AppState` for tests: `AppState.forTests()` (isolated preset library and per-test `UserDefaults` suite).
+- A test that renders with several kernels that are slow to compile (the 4D slice's above all)
+  compiles them first without holding the main thread: `await renderer.ensurePipeline(for:)` in a
+  `Task` per scene, then await them all, as
+  `Slice4DTests/unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle` does. `renderOffscreen`
+  compiles a missing kernel on the main thread, where every other test waits for it.
 - Never wait a fixed time for an async result: await the task itself.
   `CameraMoveTests/aMouseWheelSpinIsWrittenOnceItStops` slept fixed times and failed on a busy Mac;
   it now awaits `AppState.stillWheelCommit` (step 26).
@@ -181,7 +191,8 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   temporary line in `ThumbnailRenderer.storeInCache` that appends the time to a file). Baseline:
   `docs/features/rendering.md`, "Compiling kernels in parallel". Not under `scripts/test.sh`: a
   test run showed about twice the compiles the test asked for (probably the test host app's own
-  window and drawer), and its times were worse than the app's.
+  window and drawer), its times were worse than the app's, and a full run now compiles the tests'
+  kernels at the same time.
 - Temporary edits for measuring: copy the file to the scratchpad and restore from there. Never
   `git checkout` a file with uncommitted work.
 

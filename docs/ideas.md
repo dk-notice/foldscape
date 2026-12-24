@@ -368,6 +368,28 @@ If a client needs MCP, wrap the existing tools externally.
 
 ### Profiling and code cleanup
 
+- **The 4D slice's kernels take very long to compile** (measured 2026-12-23, test warm-up; not
+  taken up): `48 s` for the slowest one by itself in a Debug build on M4 Max (6 planes with the
+  megastructure options, smooth folds, the 4D slice, the Menger fold and a space warp), most
+  others with the slice `5`–`18 s`, against about `1`–`3 s` without it. A user meets this as the
+  wait before the first picture when a 4D option is first turned on in a build nobody has run
+  (later launches read the binary archive), and it is what now sets the length of a cold test
+  run. A guess at the cause, not measured: `distanceEstimate()` with `iterate4D()` is inlined at
+  every place the path tracer calls it. To try: keep it out of line under `slice4D` and time
+  both the compile and the frame (`docs/howto.md`, "Timing a shader change"); pictures must stay
+  bit-identical.
+- **More of a cold test run could overlap the kernel compiles** (2026-12-23, test warm-up; not
+  taken up): a test that renders still waits on the main thread for its kernel, so the other
+  tests wait with it until the compiles end. The other GPU tests in `Slice4DTests` and
+  `SafeDistanceTests/random4DSlicesNeverOvershoot` were seen waiting this way; they could compile
+  first without blocking, as the unfold-loop test does (`docs/howto.md`, "Writing a test"). The
+  test-only check kernels are not warmed at all. Guess: `10`–`20 s` of a `90 s` cold run.
+- **`Slice4DTests`' unfold loop over every built-in preset costs about ten of the slowest
+  kernels** (2026-12-23; the owner's call, nothing changed): it checks that each preset stays
+  solid at 12 angles with the 4D slice on, a combination no preset ships with. Checking a few
+  presets chosen for their different options instead would cut the compile work of a cold test
+  run by roughly a third, at the cost of that coverage.
+
 - **Profile the GPU, not only time it** (2026-12-02): so far speed work (18a) timed whole frames.
   Apple's command-line tools, installed with Xcode, show where the time goes: `metalperftrace`
   (performance traces and summaries), `gpucapture` (capture a running app's frame) and `gpudebug`

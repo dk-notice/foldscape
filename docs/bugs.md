@@ -9,6 +9,13 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
+- **Two tests failed once each in a full run while kernels were compiling** (2026-12-23, test
+  warm-up; neither reproduced, each passed in every other run, about ten of them):
+  `ControlRegisterViewTests/inspectorPopoversRegisterUnderOwnSectionsAndRunActions`
+  (`set Color/Gradient Color 1 = …` didn't answer `ok`; that run had no warm-up) and
+  `ViewportRendererControlTests/waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait`
+  (`harness.view.isPaused` still true after one `Task.yield()`). Guess: both count on another
+  task or a view update having run after a single yield, which a busy main thread doesn't promise.
 - **Stop is ignored while a final render is paused** (found reading the code in the whole-project
   simplify, 2026-12-22; not reproduced): `FinalRender`'s wait loop (`waitWhilePaused`) sleeps while
   the window follows the mouse and doesn't look at `isStopping`, so Stop pressed then only acts

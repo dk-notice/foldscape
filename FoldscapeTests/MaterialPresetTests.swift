@@ -28,12 +28,18 @@ struct MaterialPresetTests {
         let after = before.applying(preset)
         #expect(after.roughness == preset.roughness && after.metal == preset.metal)
         #expect(after.coat == preset.coat && after.coatRoughness == preset.coatRoughness)
+        #expect(after.transmission == preset.transmission && after.subsurface == preset.subsurface)
         #expect(!after.roughnessDriver.isEnabled && !after.metalDriver.isEnabled && !after.coatDriver.isEnabled)
         var reflectionPutBack = after
         reflectionPutBack.roughness = before.roughness
         reflectionPutBack.metal = before.metal
         reflectionPutBack.coat = before.coat
         reflectionPutBack.coatRoughness = before.coatRoughness
+        reflectionPutBack.transmission = before.transmission
+        reflectionPutBack.ior = before.ior
+        reflectionPutBack.absorptionDepth = before.absorptionDepth
+        reflectionPutBack.subsurface = before.subsurface
+        reflectionPutBack.subsurfaceDepth = before.subsurfaceDepth
         reflectionPutBack.roughnessDriver.source = before.roughnessDriver.source
         #expect(reflectionPutBack == before)
     }

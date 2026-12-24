@@ -1,0 +1,137 @@
+import Foundation
+import Metal
+import simd
+import Testing
+@testable import Foldscape
+
+/// Step 67b: GPU checks for refractive glass / crystal (internal SDF ray marching, Snell/Fresnel
+/// refraction, Beer–Lambert absorption) and multi-bounce volumetric subsurface scattering
+/// (`Shaders/PathTracer.h`, `Shaders/Marcher.h`, `Shaders/Gloss.h`). Energy conservation lives
+/// in `FurnaceTests`.
+@Suite(.tags(.gpu))
+@MainActor
+struct RefractionAndSSSTests {
+    static let renderer = FurnaceTests.renderer
+    static let width = 120, height = 90
+
+    /// A bare solid box or slab in front of a bright sky with no direct sun, so transmission
+    /// through the solid is cleanly separated from front-face diffuse lighting.
+    static func backlitGlassScene(shape: BaseShape = BaseShape(kind: .slab, size: 1.5, thickness: 0.25, rounding: 0)) -> SceneModel {
+        var fractal = Fractal.reference
+        fractal.iterations = 0
+        fractal.shape = shape
+        var lighting = Lighting()
+        lighting.sunBrightness = 0
+        lighting.skyBrightness = 1.0
+        lighting.skyHorizon = [1, 1, 1]
+        lighting.skyZenith = [1, 1, 1]
+        lighting.bounces = 4
+        var scene = SceneModel(
+            camera: OrbitCamera(target: [0, 0, 0], distance: 3.2, yaw: 0, pitch: 85, fieldOfView: 42),
+            fractal: fractal,
+            lighting: lighting
+        )
+        scene.material.gradientColours = Array(repeating: [0.95, 0.95, 0.95], count: Material.gradientColourCount)
+        scene.material.slopeAmount = 0
+        scene.material.roughness = 0.02
+        return scene
+    }
+
+    /// Refractive glass transmits light cleanly through a solid slab where an opaque dark material
+    /// blocks the sky behind it, and Beer–Lambert absorption darkens thick/short-depth glass more
+    /// than clear long-depth glass.
+    @Test func glassTransmitsAndAbsorbsByDepth() {
+        // Put the bright sky only in the lower hemisphere (behind the horizontal slab viewed from
+        // above) so front-face reflection sees black and only transmitted rays see bright light.
+        var base = Self.backlitGlassScene()
+        base.lighting.skyHorizon = [1.0, 1.0, 1.0]
+        base.lighting.skyZenith = [0.0, 0.0, 0.0]
+        // Colored tint so absorption depth visibly deepens color.
+        base.material.gradientColours = Array(repeating: [0.25, 0.85, 0.45], count: Material.gradientColourCount)
+
+        var opaque = base
+        opaque.material.transmission = 0
+
+        var clearGlass = base
+        clearGlass.material.transmission = 1
+        clearGlass.material.ior = 1.5
+        clearGlass.material.absorptionDepth = 2.0
+
+        var deepGlass = clearGlass
+        deepGlass.material.absorptionDepth = 0.12
+
+        let center = (Self.height / 2) * Self.width + (Self.width / 2)
+        let opaqueVal = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 16,
+                                                         scene: opaque, debugView: .shaded).averageBrightness(samples: 16)[center]
+        let clearVal = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 16,
+                                                        scene: clearGlass, debugView: .shaded).averageBrightness(samples: 16)[center]
+        let deepVal = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 16,
+                                                       scene: deepGlass, debugView: .shaded).averageBrightness(samples: 16)[center]
+
+        #expect(clearVal.isFinite && deepVal.isFinite)
+        #expect(clearVal > opaqueVal + 0.15, "Clear glass (\(clearVal)) should transmit far more light than opaque (\(opaqueVal))")
+        #expect(clearVal > deepVal + 0.05, "Longer absorption depth (\(clearVal)) should transmit more than short depth (\(deepVal))")
+    }
+
+    /// Higher IOR increases head-on dielectric Fresnel reflection off the front face (e.g. diamond
+    /// IOR 2.4 reflects ~17% head-on vs ~2% for water IOR 1.33).
+    @Test func higherIORIncreasesFrontFresnelReflection() {
+        // Bright zenith sky in front of the slab, dark horizon behind it, so head-on brightness
+        // measures front-face dielectric Fresnel reflection.
+        var lowIOR = Self.backlitGlassScene()
+        lowIOR.lighting.skyHorizon = [0.0, 0.0, 0.0]
+        lowIOR.lighting.skyZenith = [2.0, 2.0, 2.0]
+        lowIOR.material.gradientColours = Array(repeating: [0.05, 0.05, 0.05], count: Material.gradientColourCount)
+        lowIOR.material.transmission = 1
+        lowIOR.material.absorptionDepth = 0.05
+        lowIOR.material.ior = 1.15
+
+        var highIOR = lowIOR
+        highIOR.material.ior = 2.4
+
+        let center = (Self.height / 2) * Self.width + (Self.width / 2)
+        let lowVal = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 32,
+                                                      scene: lowIOR, debugView: .shaded).averageBrightness(samples: 32)[center]
+        let highVal = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 32,
+                                                       scene: highIOR, debugView: .shaded).averageBrightness(samples: 32)[center]
+        #expect(highVal > lowVal + 0.1, "Higher IOR (\(highVal)) should reflect more head-on than lower IOR (\(lowVal))")
+    }
+
+    /// Multi-bounce volumetric subsurface scattering carries light through a solid block from a
+    /// backlit sun into the shadowed front face, where an opaque block with no sky stays black.
+    @Test func volumetricSSSTransmitsBacklitSunThroughSolid() {
+        var fractal = Fractal.reference
+        fractal.iterations = 0
+        fractal.shape = BaseShape(kind: .slab, size: 1.5, thickness: 0.22, rounding: 0)
+        var lighting = Lighting()
+        lighting.sunAzimuth = 0
+        lighting.sunElevation = -85  // directly behind the horizontal slab
+        lighting.sunFollowsCamera = false
+        lighting.sunSize = 1
+        lighting.sunBrightness = 4.0
+        lighting.sunColour = [1, 1, 1]
+        lighting.skyBrightness = 0
+        lighting.bounces = 4
+        var base = SceneModel(
+            camera: OrbitCamera(target: [0, 0, 0], distance: 3.4, yaw: 0, pitch: 85, fieldOfView: 42),
+            fractal: fractal,
+            lighting: lighting
+        )
+        base.material.gradientColours = Array(repeating: [0.2, 0.2, 0.2], count: Material.gradientColourCount)
+        base.material.slopeAmount = 0
+        base.material.roughness = 1.0
+
+        var sss = base
+        sss.material.subsurface = 1.0
+        sss.material.subsurfaceDepth = 0.35
+        sss.material.subsurfaceColour = [1.0, 0.75, 0.45]
+
+        let center = (Self.height / 2) * Self.width + (Self.width / 2)
+        let opaqueVal = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 32,
+                                                         scene: base, debugView: .shaded).averageBrightness(samples: 32)[center]
+        let sssVal = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 32,
+                                                      scene: sss, debugView: .shaded).averageBrightness(samples: 32)[center]
+        #expect(opaqueVal < 1e-4, "Opaque backlit slab with black sky should be dark (\(opaqueVal))")
+        #expect(sssVal > 0.15 && sssVal.isFinite, "Volumetric SSS slab should glow from the backlit sun (\(sssVal))")
+    }
+}

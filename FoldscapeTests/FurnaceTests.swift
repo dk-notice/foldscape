@@ -176,4 +176,32 @@ struct FurnaceTests {
         let floor: Float = pattern == .grooves ? 0.97 : 0.99
         #expect(mean >= floor, "light lost with \(pattern): mean \(mean)")
     }
+
+    /// Clear and frosted white dielectric glass creates no light in a white furnace (step 67b).
+    @Test(arguments: [(0.0, 1.5), (0.25, 1.5), (0.05, 2.4)])
+    func aWhiteGlassBoxCreatesNoLight(roughness: Double, ior: Double) throws {
+        var scene = Self.furnace(Self.box)
+        scene.material.roughness = roughness
+        scene.material.transmission = 1
+        scene.material.ior = ior
+        let values = Self.averages(scene)
+        try Self.expectNoLightCreated(values)
+        let mean = values.reduce(0, +) / Float(values.count)
+        #expect(mean >= 0.94, "too much light lost in white glass (r=\(roughness), ior=\(ior)): mean \(mean)")
+    }
+
+    /// Volumetric random-walk subsurface scattering with white scatter color creates no light
+    /// in a white furnace (step 67b).
+    @Test(arguments: [(1.0, 0.2), (0.3, 0.15)])
+    func aWhiteSubsurfaceBoxCreatesNoLight(roughness: Double, depth: Double) throws {
+        var scene = Self.furnace(Self.box)
+        scene.material.roughness = roughness
+        scene.material.subsurface = 1
+        scene.material.subsurfaceDepth = depth
+        scene.material.subsurfaceColour = [1, 1, 1]
+        let values = Self.averages(scene)
+        try Self.expectNoLightCreated(values)
+        let mean = values.reduce(0, +) / Float(values.count)
+        #expect(mean >= 0.90, "too much light lost in white SSS: mean \(mean)")
+    }
 }

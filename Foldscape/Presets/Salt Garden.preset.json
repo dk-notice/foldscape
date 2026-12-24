@@ -297,6 +297,7 @@
       "sunSize" : 12
     },
     "material" : {
+      "absorptionDepth" : 0.5,
       "bump" : 0,
       "bumpPattern" : "grain",
       "bumpSize" : 0.08,
@@ -377,6 +378,7 @@
       "gradientOffset" : 0.51,
       "gradientRepeat" : 1.42,
       "gradientSource" : "radial",
+      "ior" : 1.5,
       "metal" : 0.28,
       "metalDriver" : {
         "high" : 1,
@@ -402,6 +404,13 @@
       "sheenRoughness" : 0.5,
       "slopeAmount" : 0,
       "slopeAngle" : 60,
+      "subsurface" : 0,
+      "subsurfaceColour" : [
+        0.8900054069935289,
+        0.47699978456654196,
+        0.26327340845612224
+      ],
+      "subsurfaceDepth" : 0.15,
       "top" : [
         0.92,
         0.89,
@@ -413,7 +422,8 @@
         0.5704815954749093,
         0.23302199930143813
       ],
-      "translucencyDepth" : 0.15
+      "translucencyDepth" : 0.15,
+      "transmission" : 0
     },
     "placement" : {
       "position" : [

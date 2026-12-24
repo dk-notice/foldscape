@@ -88,8 +88,9 @@ constant uint maxBounceSteps = 160;
 
 // Sphere tracing (John C. Hart, 1996): the distance estimate says no surface is closer
 // than d, so stepping d along the ray can never overshoot. Repeat until close enough.
+// `sign` is +1 outside the solid (default) and -1 inside (for refractive glass and volumetric SSS).
 static inline March march(Ray ray, constant FractalUniforms& fractal, float coneAngle, float minTolerance, uint stepLimit,
-                          float tMax = 1e30, float tMin = 0.0, float maxCone = 1e30)
+                          float tMax = 1e30, float tMin = 0.0, float maxCone = 1e30, float sign = 1.0)
 {
     March result = { 0.0, 0, MarchEnd::leftBounds };
     float tEnter, tExit;
@@ -101,7 +102,7 @@ static inline March march(Ray ray, constant FractalUniforms& fractal, float cone
     float t = tEnter;
     for (uint step = 1; step <= stepLimit; step++) {
         float3 p = ray.origin + t * ray.direction;
-        float d = placedDistance(p, fractal);
+        float d = sign * placedDistance(p, fractal);
         result.steps = step;
         // Inside on the first sample: there is no surface in front to find. (Skipped when a
         // conservative beam prepass already advanced `tMin` past 0, where the camera was verified

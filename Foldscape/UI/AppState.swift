@@ -652,6 +652,9 @@ final class AppState {
     @ObservationIgnored var waitForSamples: ((Int?, Duration) async -> Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure>)?
     @ObservationIgnored var captureViewport: ((URL) async throws -> SIMD2<Int>)?
     @ObservationIgnored var requestControlQuit: (() -> Void)?
+    /// The timeline strip's ruler zoom, there while the strip shows (`TimelineRow`): presses a
+    /// zoom button when given one, and returns the zoom (1 shows the whole clip).
+    @ObservationIgnored var rulerZoom: ((RulerZoomStep?) -> Double)?
     @ObservationIgnored var requestBenchmarkQuit: (() -> Void)?
     @ObservationIgnored weak var mainWindow: NSWindow?
     /// The undoable part as it was when a slider drag began; nil when no drag is under way.
@@ -1133,14 +1136,20 @@ final class AppState {
     /// as it is there (camera included, plus any unkeyed preview tweaks). On a moment those tracks
     /// all key already: nothing (unless unkeyed preview tweaks are waiting for those tracks).
     func addKey(in row: KeyRow = .allKeys) {
+        addKey(inTracks: row.tracks, actionName: row.addKeyName)
+    }
+
+    /// The same for any tracks, a row's or not: the control channel's `preview commit` keys
+    /// just the tracks with a tweak waiting.
+    func addKey(inTracks tracks: [Track.Name], actionName: String) {
         pause()
-        let hasPendingPreview = row.tracks.contains { unkeyedPreview[$0] != nil }
-        guard document.canAddKey(at: currentTime, in: row.tracks) || hasPendingPreview else { return }
+        let hasPendingPreview = tracks.contains { unkeyedPreview[$0] != nil }
+        guard document.canAddKey(at: currentTime, in: tracks) || hasPendingPreview else { return }
         var next = document
         // The picture without the mix: keys hold scenes, the mixer stays a tool (Keep Mix first).
-        let time = next.addKey(scene, at: currentTime, in: row.tracks)
-        for track in row.tracks { unkeyedPreview.removeValue(forKey: track) }
-        set(next, actionName: row.addKeyName)
+        let time = next.addKey(scene, at: currentTime, in: tracks)
+        for track in tracks { unkeyedPreview.removeValue(forKey: track) }
+        set(next, actionName: actionName)
         // Right beside a neighbour the key lands a little further on: keep the cursor on it.
         currentTime = time
     }

@@ -21,6 +21,15 @@ struct RulerZoomTests {
         #expect(TimelineRuler.clamped(4, width: 10016, length: 10) == 1)
     }
 
+    /// The zoom buttons, and the control channel's `zoom`.
+    @Test func aZoomStepDoublesOrHalvesWithinTheLimitsAndFitShowsTheWholeClip() {
+        let most = TimelineRuler.clamped(.infinity, width: 600, length: 10)
+        #expect(TimelineRuler.zoom(after: .zoomIn, from: 1, width: 600, length: 10) == 2)
+        #expect(TimelineRuler.zoom(after: .zoomIn, from: most, width: 600, length: 10) == most)
+        #expect(TimelineRuler.zoom(after: .zoomOut, from: 1.5, width: 600, length: 10) == 1)
+        #expect(TimelineRuler.zoom(after: .fit, from: most, width: 600, length: 10) == 1)
+    }
+
     /// The time at the anchor is at the same place in view before and after.
     @Test func zoomingKeepsTheAnchoredTimeInPlace() {
         let length = 20.0, visible: CGFloat = 400

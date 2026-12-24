@@ -73,6 +73,17 @@ struct TimelineRuler: View {
         return zoom.clamped(to: 1...most)
     }
 
+    /// The zoom after one press of a zoom button (or the control channel's `zoom`): each step
+    /// halves or doubles how many seconds show; Fit shows the whole clip.
+    static func zoom(after step: RulerZoomStep, from zoom: CGFloat, width: CGFloat, length: Double) -> CGFloat {
+        let current = clamped(zoom, width: width, length: length)
+        switch step {
+        case .zoomIn: return clamped(current * 2, width: width, length: length)
+        case .zoomOut: return max(1, current / 2)
+        case .fit: return 1
+        }
+    }
+
     /// The scroll offset that keeps the time at `anchor` (points from the ruler's left edge as
     /// seen) where it is when the clip's drawn width goes from `oldWidth` to `newWidth`.
     static func offset(keeping anchor: CGFloat, at oldOffset: CGFloat, from oldWidth: CGFloat,
@@ -533,4 +544,11 @@ struct PlaybackCursor: NSViewRepresentable {
         view.isRunning = isPlaying
         view.onFrame(view)
     }
+}
+
+/// One press of the ruler's zoom buttons, named as the control channel's `zoom` names it.
+nonisolated enum RulerZoomStep: String, Sendable {
+    case zoomIn = "in"
+    case zoomOut = "out"
+    case fit
 }

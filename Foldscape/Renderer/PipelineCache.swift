@@ -221,15 +221,24 @@ nonisolated final class PipelineCache: @unchecked Sendable {
         }
         guard isDirty else { return }
 
-        let tempURL = directory.appending(path: "\(Self.filePrefix)\(cacheKey).\(UUID().uuidString).tmp")
+        // Written in a folder of this flush's own, never inside `directory`: Metal's
+        // `serialize(to:)` crashes, without throwing, when the folder it writes into is deleted
+        // meanwhile (a cache cleaner, a test's cleanup; reproduced 2026-12-24), and nothing else
+        // knows this one. Deleting only the file under it was tried and is harmless.
+        let fileManager = FileManager.default
+        guard let scratch = try? fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask,
+                                                 appropriateFor: fileManager.temporaryDirectory, create: true)
+        else { return }  // keep `isDirty = true` so a later flush retries
+        defer { try? fileManager.removeItem(at: scratch) }
+        let tempURL = scratch.appending(path: archiveURL.lastPathComponent)
         do {
             try mutableArchive.serialize(to: tempURL)
         } catch {
-            try? FileManager.default.removeItem(at: tempURL)
-            return  // keep `isDirty = true` so a later flush retries
+            return  // as above
         }
 
-        let fileManager = FileManager.default
+        // A cache folder that is gone stays gone (the move throws, and `isDirty` stays set): a
+        // test that removed its folder must not find it back. The next launch makes it again.
         do {
             if fileManager.fileExists(atPath: archiveURL.path) {
                 _ = try fileManager.replaceItemAt(archiveURL, withItemAt: tempURL)
@@ -238,8 +247,6 @@ nonisolated final class PipelineCache: @unchecked Sendable {
             }
             isDirty = false
             currentArchiveBytes = Self.fileSize(archiveURL) ?? currentArchiveBytes
-        } catch {
-            try? fileManager.removeItem(at: tempURL)
-        }
+        } catch {}
     }
 }

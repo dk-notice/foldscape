@@ -198,13 +198,14 @@ final class Renderer {
 
     /// Where background compiles run. A compile blocks its thread for seconds (13 s measured for
     /// the largest kernel, step 66b), so they get threads of their own instead of Swift's shared
-    /// pool, several at a time (half the cores, leaving the rest to the window), and at
-    /// user-initiated priority: the Studio Drawer's thumbnails wait on them, and macOS keeps
-    /// lower-priority work mostly on the efficiency cores.
+    /// pool, and run at user-initiated priority: the Studio Drawer's thumbnails wait on them, and
+    /// macOS keeps lower-priority work mostly on the efficiency cores. One lane per core: Metal's
+    /// compiler speeds up far less than the lane count, but more lanes still measured faster
+    /// (`docs/features/rendering.md`, "Compiling kernels in parallel").
     nonisolated private static let compileQueue: OperationQueue = {
         let queue = OperationQueue()
         queue.name = "io.github.dk-notice.Foldscape.compile"
-        queue.maxConcurrentOperationCount = max(2, ProcessInfo.processInfo.activeProcessorCount / 2)
+        queue.maxConcurrentOperationCount = max(2, ProcessInfo.processInfo.activeProcessorCount)
         queue.qualityOfService = .userInitiated
         return queue
     }()

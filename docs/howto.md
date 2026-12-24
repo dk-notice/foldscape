@@ -173,6 +173,14 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   the denoiser's CPU encode and dropped presents this way. Main-thread work: `xcrun xctrace record
   --template 'Time Profiler' --attach <pid> --time-limit 6s`, then `xctrace export` of the time-profile
   table and count main-thread samples per symbol.
+- **Compile time of the kernels** (the wait before a preset's first picture on a build nobody has
+  run before): it grows with the shader, so measure it in a step that adds shader code. In a
+  detached worktree, change a number in `PathTracer.h` (a new value each run: that makes every
+  kernel new to both the binary archive and macOS's own shader cache), build, launch that app with
+  `--control`, and time from launch until the Studio Drawer's 20 preset thumbnails are shown (a
+  temporary line in `ThumbnailRenderer.storeInCache` that appends the time to a file). Baseline:
+  `docs/features/rendering.md`, "Compiling kernels in parallel". Not under `scripts/test.sh`: the
+  test host is a second app compiling the same kernels at the same time.
 - Temporary edits for measuring: copy the file to the scratchpad and restore from there. Never
   `git checkout` a file with uncommitted work.
 

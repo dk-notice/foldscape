@@ -16,6 +16,11 @@ bugs: they are under "Known limits" on the feature's page in
   `ViewportRendererControlTests/waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait`
   (`harness.view.isPaused` still true after one `Task.yield()`). Guess: both count on another
   task or a view update having run after a single yield, which a busy main thread doesn't promise.
+- **`ViewportRendererTests/aFailedFrameIsNotReportedAsDrawn` failed once in a full run**
+  (2026-12-24, step 65g: "no frame was drawn in 30 s"; passed alone and in the next full run,
+  with no change to the viewport's code in between). Another copy of Foldscape was rendering
+  on the same Mac at the time. Guess: the offscreen view's frames were starved while the GPU
+  and the main thread were busy.
 - **Stop is ignored while a final render is paused** (found reading the code in the whole-project
   simplify, 2026-12-22; not reproduced): `FinalRender`'s wait loop (`waitWhilePaused`) sleeps while
   the window follows the mouse and doesn't look at `isStopping`, so Stop pressed then only acts
@@ -29,9 +34,6 @@ bugs: they are under "Known limits" on the feature's page in
   a file means its old value…") and `docs/features/files-and-presets.md` (a `planeColours`
   example) describe fields that were removed; `docs/howto.md` ("Adding a scene part") also still
   mentions "the three `forOlderFiles`". Check each against `SceneFile` and rewrite.
-- **`VideoRenderTests` leaves its temp folders behind** (simplify review, 2026-12-22):
-  `folder(_:)` makes one per test and none is removed, about 15 folders of pictures and movies
-  per full run. `MovieTests` and `FinalRenderTests` clean up with `defer`.
 - **`scripts/benchmark.sh` carries on after Ctrl-C** (simplify review, 2026-12-22; read, not
   run): its `trap cleanup INT TERM` quits the app but doesn't exit, so the script ends with a
   misleading "No benchmark result appended". `window-picture.sh` adds `trap 'exit 1' INT TERM HUP`.

@@ -67,6 +67,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case keySelect(KeyReference)
     case keyEdit(KeyEdit)
     case evaluate(time: Double, paths: [String])
+    case video(VideoCommand)
     case length(Double?)
     case getTime
     case play
@@ -116,6 +117,19 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
     /// What `set` gives a control: on or off for a checkbox or switch, one number for a slider
     /// row, three (red, green, blue in linear light) for a color.
+    /// Rendering a video to a path (step 65g; `AppState+ControlVideo`).
+    enum VideoCommand: Equatable, Sendable {
+        /// What `start` would do with this request, and why it wouldn't start; renders nothing
+        /// but, when asked for the estimate, the short trial.
+        case check(VideoRequest)
+        case start(VideoRequest)
+        case status
+        /// Until the video under way ends; `timeoutSeconds` nil waits as long as it takes.
+        case wait(timeoutSeconds: Double?)
+        /// After the frame under way, or `now`: at once, dropping that frame.
+        case stop(now: Bool)
+    }
+
     enum ControlValue: Equatable, Sendable {
         case isOn(Bool)
         case number(Double)
@@ -124,6 +138,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
     static let defaultWaitTimeoutSeconds: Double = 60
     static let waitTimeoutRange: ClosedRange<Double> = 1...600
+    /// A video may take hours: `video wait`'s own limit is a day.
+    static let videoWaitTimeoutRange: ClosedRange<Double> = 1...86400
     static let sampleTargetRange: ClosedRange<Int> = 1...16384
     static let windowWidthRange: ClosedRange<Int> = 400...4096
     static let windowHeightRange: ClosedRange<Int> = 300...4096
@@ -186,6 +202,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       lane open|close shape|light|look
       zoom in|out|fit
       preview commit|discard
+      video check <path> [<option>=<value> ...] [estimate=on]
+      video start <path> [<option>=<value> ...]
+      video status
+      video wait [<timeout-s>]
+      video stop [now]
       mixer-b <preset>
       shuffle-b
       key add
@@ -230,6 +251,12 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     a <json> is a partial edit as 'patch' takes it, of the key's own values: {"fractal":{"scale":2.5}}
     timeline info, keys, key show, eval and every key edit above reply with JSON
       (key add and key duplicate alone, at the cursor, reply with one line)
+    a video's <path> is a folder for a PNG sequence, or a .mp4 (.mov for prores) file for a movie;
+      its options, each with the Render Video dialog's default when left out:
+      format=png|png16|h264|hevc10|prores  size=<w>x<h>|window|window2x|720p|hd|4k  half=on|off
+      fps=24|25|30|60  samples=8|12|16|32|64|128|256|512  adaptive=on|off  from=<seconds>  to=<seconds>
+      keep-frames=on|off  on-existing=resume|restart|replace  low-disk=allow
+    video check, start, status and wait reply with JSON
     """
 
     /// The verbs that take no argument.
@@ -534,6 +561,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case "key":
             return parseKey(remainder)
 
+        case "video":
+            return parseVideo(remainder)
+
         case "eval":
             guard let first = words.first, let seconds = parseFiniteDouble(first), seconds >= 0 else {
                 return .failure(ControlError("usage: eval <seconds> [<path> ...]"))
@@ -663,7 +693,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
              // A number being typed belongs to the scene these read, or to the key at the
              // cursor they move away from.
              .timelineInfo, .keys, .keyShow, .keySelect, .keyEdit, .evaluate, .length, .getTime, .play, .pause,
-             .go, .preview:
+             .go, .preview,
+             // A video is rendered from the keys, and a number being typed may be on its way into one.
+             .video:
             true
         default:
             false
@@ -743,6 +775,43 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return .success(.keyEdit(.handle(reference, side, CurveHandle(dx: dx, dy: dy))))
         default:
             return .failure(usage)
+        }
+    }
+
+    /// `video …`: the request's own words are read by `VideoRequest`.
+    private static func parseVideo(_ remainder: String) -> Result<ControlCommand, ControlError> {
+        let (action, rest) = splitLeadingWord(remainder)
+        let words = rest.split(whereSeparator: \.isWhitespace).map(String.init)
+        switch (action, words.count) {
+        case ("check", 1...), ("start", 1...):
+            do {
+                let request = try VideoRequest(parsing: rest)
+                guard action == "check" || !request.wantsEstimate else {
+                    return .failure(ControlError("estimate=on is for 'video check'"))
+                }
+                return .success(.video(action == "check" ? .check(request) : .start(request)))
+            } catch {
+                return .failure(ControlError("video \(action): \(error)"))
+            }
+        case ("check", 0), ("start", 0):
+            return .failure(ControlError("usage: video \(action) \(VideoRequest.usage)"))
+        case ("status", 0):
+            return .success(.video(.status))
+        case ("wait", 0):
+            return .success(.video(.wait(timeoutSeconds: nil)))
+        case ("wait", 1):
+            guard let seconds = parseFiniteDouble(words[0]), videoWaitTimeoutRange.contains(seconds) else {
+                return .failure(ControlError("usage: video wait [<timeout-s 1..86400>]"))
+            }
+            return .success(.video(.wait(timeoutSeconds: seconds)))
+        case ("stop", 0):
+            return .success(.video(.stop(now: false)))
+        case ("stop", 1) where words[0] == "now":
+            return .success(.video(.stop(now: true)))
+        default:
+            return .failure(ControlError(
+                "usage: video check|start <path> [<option>=<value> ...], video status, video wait [<timeout-s>], video stop [now]"
+            ))
         }
     }
 

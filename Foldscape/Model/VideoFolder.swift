@@ -84,6 +84,12 @@ nonisolated struct VideoFolder {
         "frame_" + String(format: "%05d", frame)
     }
 
+    /// How many finished frames the folder holds, of any number.
+    func finishedFrameCount() -> Int {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+        return names.count { $0.hasPrefix("frame_") && $0.hasSuffix(".png") && !$0.contains(".partial.") }
+    }
+
     /// The finished frames among `frames`.
     func finishedFrames(in frames: Range<Int>) -> Set<Int> {
         Set(frames.filter { FileManager.default.fileExists(atPath: frameURL($0).path) })
@@ -129,7 +135,10 @@ nonisolated struct VideoFolder {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(record).write(to: recordURL, options: .atomic)
         try SceneFile.data(for: scene, timeline: timeline).write(to: sceneURL, options: .atomic)
-        for name in (try? fileManager.contentsOfDirectory(atPath: url.path)) ?? [] where name.contains(".partial.") {
+        // Only our own half-written files (`partialURL`, `partialMovieURL`): the folder may be
+        // one a person keeps other things in, and theirs are never touched.
+        for name in (try? fileManager.contentsOfDirectory(atPath: url.path)) ?? []
+        where (name.hasPrefix("frame_") && name.hasSuffix(".partial.png")) || name.hasPrefix("movie.partial.") {
             try? fileManager.removeItem(at: url.appending(path: name))
         }
     }

@@ -11,18 +11,35 @@ extension AppState {
     /// The frames the video settings give for the timeline as it is now.
     var videoFrames: VideoFrames { videoRenderSettings.frames(length: timeline.length) }
 
+    /// The trial render's seconds per pixel per sample for these frames of the timeline as it
+    /// is now (`ExportTrial`), for a time estimate; nil if it gave none.
+    func videoTrialCost(frames: [Int], frameRate: Int, aspect: Double) async -> Double? {
+        let document = document
+        let scenes = document.timeline.isEmpty ? [] : frames.map { frame in
+            (document.playingScene(at: Double(frame) / Double(frameRate)), randomOffset: VideoRender.randomOffset(frame: frame))
+        }
+        return await measureExportCost?(scenes, aspect)
+    }
+
     /// - `movie`: for a movie format, where to save it (the frames go in `folder`).
     /// - `keepFinished`: skip frames already in the folder (resume); false deletes them and renders all again.
-    func startVideoRender(in folder: URL, movie: URL?, keepFinished: Bool) {
+    /// - `settings`: nil for the dialog's. The control channel gives its own and leaves the dialog's alone.
+    /// - `announces`: false for a video started over the control channel, which reads the end
+    ///   with `video status` instead: no notification, and no banner left in later screenshots
+    ///   (as its `render` leaves none).
+    func startVideoRender(in folder: URL, movie: URL?, keepFinished: Bool,
+                          settings: VideoRenderSettings? = nil, announces: Bool = true) {
         pause()  // the render waits while the window previews, and playing previews non-stop
         guard !isRendering, !timeline.isEmpty, let makeFinalRender else { return }
-        let size = videoPixelSize, samples = videoRenderSettings.samples
-        let adaptive = videoRenderSettings.adaptiveSampling
-        let video = VideoRender(timeline: timeline, live: liveScene, settings: videoRenderSettings, pixelSize: size,
+        let settings = settings ?? videoRenderSettings
+        let size = settings.pixelSize(window: renderProgress.pixelSize), samples = settings.samples
+        let adaptive = settings.adaptiveSampling
+        let video = VideoRender(timeline: timeline, live: liveScene, settings: settings, pixelSize: size,
                                 folder: folder, movie: movie, keepFinished: keepFinished)
         videoRender = video
         videoRenderOutcome = nil
-        Self.askToNotify()
+        lastVideoRun = nil
+        if announces { Self.askToNotify() }
         videoRenderTask = Task {
             let activity = ProcessInfo.processInfo.beginActivity(
                 options: [.userInitiated, .idleSystemSleepDisabled], reason: "Rendering a video")
@@ -43,6 +60,8 @@ extension AppState {
                 failure = error
             }
             let outcome = video.outcome(error: failure)
+            lastVideoRun = (video, outcome)
+            guard announces else { return }
             videoRenderOutcome = outcome
             switch outcome {
             case .failed(let message, _, _, _):

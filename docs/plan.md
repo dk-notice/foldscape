@@ -38,29 +38,6 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 One remaining themed batch before the Polish batch (Batches A, B, C, and D are finished; see [finished.md](finished.md)): wrap the stabilized controls in tactile instruments next. A Polish batch follows once building is done.
 
-### Control channel: directing an animation (recommended, owner OK'd, 2026-12-24)
-
-Steps before Batch E, so an agent can direct a whole animation session through
-`scripts/control.sh`, from inspecting a scene to a verified movie, with no clicks, dialogs or
-hand-edited scene files. Steps 65e (reading and directing the timeline) and 65f (editing keys
-at an exact time) are done ([finished.md](finished.md)). Existing commands keep working. New read commands reply with JSON; a
-key is named by track and time (`shape@3`), a lane or every track by `lane:light@3` / `all@3`,
-or by the start of its id (`id:7f3a9c1e`). Batch D's end checks run after these steps.
-
-- **Step 65g: Render a video to a destination, and the acceptance demo.** The dialog's resume,
-  replace and low-disk checks move into code the dialog and the channel share. `video check`
-  (effective settings, frame count, disk, conflicts; the time estimate on request), `video start`
-  (returns once accepted; every format, size, half size, frame rate, samples, adaptive, time
-  range, Keep frames; existing frames need `on-existing=resume|restart|replace`, low disk
-  `low-disk=allow`, else an error that says so), `video status`, `video wait`,
-  `video stop [now]`. The report gives the verified path, format, size, frame rate, duration and
-  frame count. A movie is made only when every frame of the stretch exists, as in the app. Adds
-  a line to `AGENTS.md`'s Exposure (owner's OK needed in that step's proposal). Ends with the
-  owner's demo: a six-second loop keyed through the channel, 1280 × 720 H.264 at 24 fps and 32
-  samples to a path with spaces, stopped and resumed, 144 frames, with the command sequence in
-  the docs; small fixtures for the other formats, collisions, failures and recovery. If the
-  video work fills the session, the demo becomes Step 65h.
-
 ### Batch E — Tactile Instrument UI & Play
 
 One quiet monochrome hero instrument per Inspector tab, with exact numbers tucked into collapsible

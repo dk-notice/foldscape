@@ -201,11 +201,21 @@ nonisolated enum MovieWriter {
         return buffer
     }
 
-    /// Opens a finished movie and checks it holds `frames` video frames lasting `frames ÷
-    /// frameRate` seconds: read back to the end, so a truncated file fails. Frames are deleted
-    /// only after this passes.
+    /// What a movie file itself says it holds.
+    struct Description: Equatable, Sendable {
+        var width: Int
+        var height: Int
+        var frameRate: Double
+        var seconds: Double
+        var frames: Int
+        /// The video's four-character type: `avc1` (H.264), `hvc1` (HEVC), `apch` (ProRes 422 HQ).
+        var codec: String
+    }
+
+    /// Opens a movie and reads what it holds, counting its frames to the end, so a truncated
+    /// file fails.
     @concurrent
-    static func check(_ url: URL, frames: Int, frameRate: Int) async throws {
+    static func describe(_ url: URL) async throws -> Description {
         try Task.checkCancellation()
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
@@ -228,12 +238,25 @@ nonisolated enum MovieWriter {
         }
         try Task.checkCancellation()
         guard reader.status == .completed else { throw Failure.checkFailed(reader.error?.localizedDescription ?? "unreadable") }
-        guard count == frames else { throw Failure.checkFailed("\(count) of \(frames) frames") }
         let duration = try await asset.load(.duration).seconds
+        let (size, rate, formats) = try await track.load(.naturalSize, .nominalFrameRate, .formatDescriptions)
         try Task.checkCancellation()
+        let type = formats.first.map { CMFormatDescriptionGetMediaSubType($0) } ?? 0
+        let codec = String(decoding: [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: type >> $0) }, as: UTF8.self)
+        return Description(width: Int(size.width.rounded()), height: Int(size.height.rounded()),
+                           frameRate: (Double(rate) * 1000).rounded() / 1000, seconds: duration, frames: count, codec: codec)
+    }
+
+    /// Opens a finished movie and checks it holds `frames` video frames lasting `frames ÷
+    /// frameRate` seconds: read back to the end, so a truncated file fails. Frames are deleted
+    /// only after this passes.
+    @concurrent
+    static func check(_ url: URL, frames: Int, frameRate: Int) async throws {
+        let movie = try await describe(url)
+        guard movie.frames == frames else { throw Failure.checkFailed("\(movie.frames) of \(frames) frames") }
         let expected = Double(frames) / Double(frameRate)
-        guard abs(duration - expected) < 0.5 / Double(frameRate) else {
-            throw Failure.checkFailed("\(duration) s instead of \(expected) s")
+        guard abs(movie.seconds - expected) < 0.5 / Double(frameRate) else {
+            throw Failure.checkFailed("\(movie.seconds) s instead of \(expected) s")
         }
     }
 }

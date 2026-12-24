@@ -71,8 +71,10 @@ static bool sampleFogDistance(float3 origin, float3 direction, float tMax,
     float thinning = abs(k);
 
     if (thinning <= 1e-4) {
-        // Uniform fog or nearly horizontal ray: τ(t) is linear in t.
-        tScatter = tMax * (tauTarget / max(tauMax, 1e-20));
+        // Uniform fog or nearly horizontal ray: τ(t) = σ₀ · t (use σ₀ directly so rays whose
+        // uncapped optical depth exceeds 60 still place tScatter at τ(tScatter) == tauTarget).
+        float sigma0 = fog.density * exp(min(-atOrigin, 60.0));
+        tScatter = clamp(tauTarget / max(sigma0, 1e-20), 0.0, tMax);
     } else if (k > 0.0) {
         // Ray going upward: thickest at t = 0, so sigma0 never underflows.
         float a = fog.falloff * direction.y;

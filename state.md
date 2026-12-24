@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-23 (Step 66b and the test warm-up done; next: Batch D Step 67)
+Updated: 2026-12-23 (Step 67a volumetric fog & light shafts done; next: Batch D Step 67b)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -39,13 +39,14 @@ Keeping it short without losing anything:
 - **Step 65d (Control channel exact-size `render`):** done (`docs/features/control-channel.md`).
 - **Step 66a (Optical post, lens optics & tone mapping):** done (`docs/features/lens-and-post.md`; curve-graph drag in `docs/hand-checks.md`).
 - **Step 66b (Physical surface realism & water motion):** done (`docs/features/surface.md`, `docs/features/ground.md`).
+- **Step 67a (Volumetric atmosphere: fog scattering & light shafts):** done (`docs/features/sky-and-fog.md`).
 - **Out-of-cycle fresh-eyes review (2026-12-21):** 36 points, all taken; fixes merged into `main`
   2026-12-22 (owner; record: `docs/finished.md`, "Batch-end checks"). Not looked at on screen: the new alerts and question wording, and the two "Not taken"
   lines of that date in `docs/ideas.md` still need the owner's yes or no.
 - **Test warm-up (2026-12-23):** done, outside the step sequence (`docs/finished.md`, row "Test warm-up").
 - **Whole-project simplify (2026-12-22):** done, behavior unchanged; record in `docs/finished.md`
   ("Batch-end checks"), candidates not applied in `docs/tweaks.md`, faults noticed in `docs/bugs.md`.
-- **Next:** **Batch D Step 67** (Volumetric atmosphere & refractive glass / SSS) in `docs/plan.md`.
+- **Next:** **Batch D Step 67b** (Refractive glass / crystal & volumetric SSS) in `docs/plan.md`.
 - **Legacy feature pruning** and **Preset & baseline refresh** (both 2026-12-22): done; what was removed, retired and re-approved is in `docs/finished.md` (rows "Pruning" and "Presets", after 65c-1).
 - **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
 

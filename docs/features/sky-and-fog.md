@@ -92,11 +92,12 @@ unbiased single-scattering along the camera ray—on both surface hits (`[0, t]`
 into empty sky or a pure-black decoupled backdrop):
 
 - `sampleFogDistance()` (`Fog.h`) importance-samples one stratified scatter point along the ray
-  using dedicated Owen-scrambled Sobol dimensions (`DimFogDistance`, `DimFogLight0` in `Random.h`)
-  by inverting `fogOpticalDepth()` in closed form for both uniform and height fog. Because the PDF
-  is proportional to `σ(t) · exp(−τ(t))`, density and transmittance cancel analytically to the
+  using a dedicated Owen-scrambled Sobol dimension (`DimFogDistance` in `Random.h`) by inverting
+  `fogOpticalDepth()` in closed form for both uniform and height fog. Because the PDF is
+  proportional to `σ(t) · exp(−τ(t))`, density and transmittance cancel analytically to the
   bounded weight `scatter · (1 − T(tMax))`.
-- From that scatter point, a shadow ray (`reachesSky()` / `shadowUnoccluded()`) tests the sun and
+- From that scatter point, `volumetricFogLight()` draws per-light samples (`DimFogLight0` in
+  `Random.h`) and traces a shadow ray (`reachesSky()` / `shadowUnoccluded()`) to the sun and
   every active extra light (directional, local sphere/point bulb, and headlight, with local and
   headlight power attenuated by `fogClearance()` along the shadow segment), weighted by the
   Henyey–Greenstein phase function (`henyeyGreenstein()`).
@@ -129,8 +130,9 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 
 ## Known limits
 
-- Volumetric fog is single-scattering on camera rays only: bounce rays and shadow rays to the sun
-  are not attenuated by the fog, and there is no multi-bounce volume scattering.
+- Volumetric fog is single-scattering on camera rays only: bounce rays, surface shadow rays, and
+  fog shadow rays to distant directional lights (the sun and directional extra lights) are not
+  attenuated by the fog, and there is no multi-bounce volume scattering.
 - Extra lights have no sky halo and don't show as discs in the sky, though they do scatter in
   volumetric fog when Light shafts is above 0.
 

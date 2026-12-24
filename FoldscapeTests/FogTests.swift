@@ -259,6 +259,7 @@ struct FogClearanceTests {
         Case(name: "level, in the fog", hug: 4, density: 0.05, from: 0.2, to: 0.2, sideways: 20),
         Case(name: "almost level", hug: 1, density: 0.05, from: 0.2, to: 0.1999, sideways: 20),
         Case(name: "even fog", hug: 0, density: 0.05, from: 18, to: 0, sideways: 24),
+        Case(name: "dense uniform fog past cap", hug: 0, density: 6.9, from: 0, to: 0, sideways: 100),
     ]
 
     /// Fog hugging the ground must not vanish for a camera high above it, nor overflow for one far below.
@@ -339,10 +340,11 @@ struct FogClearanceTests {
             #expect(abs(weight - Float(fog.scatter) * oneMinusT) < 1e-4,
                     "weight \(weight) vs expected \(Float(fog.scatter) * oneMinusT)")
             let expectedTau = min(-log(max(1.0 - u * oneMinusT, 1e-20)), tauMax)
-            // When tauMax hit the 60.0 cap, tScatter sits well inside [0, tMax] where tauAt == expectedTau.
-            if tauMax < 59.5 {
+            // Even when tauMax hits the 60.0 cap, u in [0.15, 0.85] samples expectedTau < 2.0,
+            // so tScatter must sit where fogOpticalDepth(tScatter) == expectedTau.
+            if tauMax < 59.5 || tScatter > 1e-4 {
                 #expect(abs(tauAt - expectedTau) < max(0.02, 0.02 * expectedTau),
-                        "tauAt \(tauAt) vs expectedTau \(expectedTau) (tauMax \(tauMax), u \(u))")
+                        "tauAt \(tauAt) vs expectedTau \(expectedTau) (tauMax \(tauMax), tScatter \(tScatter), u \(u))")
             } else {
                 #expect(tauAt.isFinite && tauAt >= 0 && tauAt <= 60.0)
             }

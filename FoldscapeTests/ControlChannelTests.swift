@@ -1358,6 +1358,9 @@ struct ViewportRendererControlTests {
     @Test func waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait() async throws {
         let harness = Self.makeHarness(width: 64, height: 48)
         defer { harness.close() }
+        // The single `draw` below must put a frame on the GPU: without the kernel it would only
+        // start the compile (`ViewportRenderer.kernelsAreReady`).
+        await ReferenceImageTests.renderer.ensurePipeline(for: SceneModel().fractal)
 
         var finished = false
         let waitTask = Task {

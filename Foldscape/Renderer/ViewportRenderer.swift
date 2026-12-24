@@ -229,6 +229,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         let inputs = Inputs(scene: scene, debugView: debugView, denoise: denoise,
                             width: width, height: height)
         guard inputs.width > 0, inputs.height > 0 else { return }
+        guard kernelsAreReady(for: inputs, look: look, in: view, at: now) else { return }
         if inputs != lastInputs {
             if let lastInputs, inputs.changedMoreThanCamera(since: lastInputs) { previewHistoryIsValid = false }
             lastInputs = inputs
@@ -518,6 +519,41 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     /// The GPU didn't finish a frame that `draw` had already counted: whatever the samples hold now
     /// is not a sum of `sampleCount` samples, so start the picture again (or give it up).
+    /// The kernels the window is waiting for a background compile of, and since when.
+    private var preparing: (key: PipelineKey, beam: Bool, since: CFTimeInterval)?
+    /// How long a compile may take before the key says so: one answered by the binary archive
+    /// or macOS's shader cache is over in a few frames, and a notice would only flash.
+    private static let preparingNoticeDelay: CFTimeInterval = 0.25
+
+    /// Whether the kernels that draw `inputs` are compiled. If not, they are compiled off the main
+    /// thread (seconds for a combination of options no build has made before: a compile here used
+    /// to hang the app that long) and the last picture stays up meanwhile: nothing is restarted
+    /// until the frame that can draw the new shape.
+    private func kernelsAreReady(for inputs: Inputs, look: Look, in view: MTKView, at now: CFTimeInterval) -> Bool {
+        let fractal = inputs.scene.fractal
+        // The beam prepass only runs in the shaded view (`Renderer.canUseBeamPrepass`).
+        let beam = inputs.debugView == .shaded
+        if renderer.hasCachedPipeline(for: fractal), !beam || renderer.hasCachedBeamPipeline(for: fractal) {
+            preparing = nil
+            progress.reportPreparingShader(false)
+            return true
+        }
+        let key = PipelineKey(for: fractal)
+        if preparing?.key != key || preparing?.beam != beam {
+            preparing = (key, beam, now)
+            Task { [weak self, renderer] in
+                await renderer.ensurePipeline(for: fractal, beam: beam, urgent: true)
+                self?.view?.isPaused = false  // draw it, if nothing else has woken the view since
+            }
+        }
+        if let preparing, now - preparing.since >= Self.preparingNoticeDelay {
+            progress.reportPreparingShader(true)
+        }
+        // Post settings still follow on the picture that stays up.
+        if !frameInFlight, let presented = lastPresented, presented.look != look { presentAgain(look, in: view) }
+        return false
+    }
+
     private func frameFailed(_ reason: String) {
         failedFrames += 1
         Self.log.error("The GPU failed to draw a frame (\(self.failedFrames) for this picture): \(reason, privacy: .public)")

@@ -15,8 +15,8 @@ struct ViewportRendererTests {
         private(set) var renderer: ViewportRenderer!
         var scene = SceneModel()
 
-        init(debugView: DebugView) {
-            let metal = ReferenceImageTests.renderer
+        /// `metal`: a renderer of its own for a test that needs kernels nothing has compiled yet.
+        init(debugView: DebugView, metal: Renderer = ReferenceImageTests.renderer) {
             let frame = NSRect(x: -2000, y: -2000, width: 64, height: 48)
             view = MTKView(frame: NSRect(origin: .zero, size: frame.size), device: metal.device)
             view.isPaused = true
@@ -127,6 +127,32 @@ struct ViewportRendererTests {
         viewport.renderer.simulatedFailure = nil
         viewport.scene.fractal.scale = 2.1
         #expect(try await viewport.drawUntilSettled().get().samples == 1)
+    }
+
+    /// Bug fix (2026-12-24): turning on an option the window had no kernel for (Menger fold, say)
+    /// compiled it on the main thread, and the app hung for seconds. The window now leaves the
+    /// compile to the background, keeps the last picture until the kernel is there, then draws
+    /// the new shape.
+    @Test func aShapeThatNeedsANewKernelNeverCompilesOnTheMainThread() async throws {
+        let metal = Renderer()  // its own: no kernel is compiled in it yet
+        let viewport = Viewport(debugView: .normals, metal: metal)
+        defer { viewport.close() }
+        #expect(try await viewport.drawUntilSettled().get().samples == 1)
+        let before = try await viewport.picture().bytes
+
+        viewport.scene.fractal.mengerFold = true
+        #expect(!metal.hasCachedPipeline(for: viewport.scene.fractal))
+        viewport.renderer.draw(in: viewport.view)
+        #expect(metal.compilesWhileEncoding == 0, "the frame that first needs the kernel must not compile it")
+        #expect(!viewport.renderer.frameInFlight, "nothing is drawn over the last picture meanwhile")
+        // The control channel isn't handed the old picture as the new scene's.
+        await #expect(throws: ViewportRenderer.ControlFailure.self) { try await viewport.picture() }
+
+        #expect(try await viewport.drawUntilSettled().get().samples == 1)
+        #expect(metal.hasCachedPipeline(for: viewport.scene.fractal))
+        #expect(metal.compilesWhileEncoding == 0)
+        let changed = try await viewport.picture().bytes != before
+        #expect(changed, "the Menger fold shows once its kernel is ready")
     }
 
     /// The Motion view shows movement while the camera moves and goes back to gray when it stops.

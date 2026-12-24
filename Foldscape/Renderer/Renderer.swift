@@ -109,8 +109,8 @@ final class Renderer {
     }
 
     /// How many shape kernels were compiled while encoding, holding up the main thread. Background
-    /// work (final renders, probes, thumbnails) must never add to it: it awaits `ensurePipeline`
-    /// first (for tests).
+    /// work (final renders, probes, thumbnails) and the window's frames must never add to it: they
+    /// await `ensurePipeline` first (for tests).
     private(set) var compilesWhileEncoding = 0
 
     /// The kernel compiled for these constants, from the cache or built now.
@@ -125,20 +125,22 @@ final class Renderer {
     /// Ensures the pipeline for `fractal` is compiled off the main thread before encoding,
     /// so background jobs (thumbnails, final renders, probes) never stall the window with a
     /// synchronous compile. `beam`: the coarse beam prepass's kernel too, for a job that runs it.
-    func ensurePipeline(for fractal: Fractal, beam: Bool = false) async {
-        await buildMissing(PipelineKey(for: fractal), beam: beam)
+    /// `urgent`: the window is waiting for it, so it takes the next free lane ahead of thumbnails'
+    /// compiles still queued.
+    func ensurePipeline(for fractal: Fractal, beam: Bool = false, urgent: Bool = false) async {
+        await buildMissing(PipelineKey(for: fractal), beam: beam, urgent: urgent)
     }
 
     /// Compiles whichever of `key`'s kernels aren't there yet, off the main thread. Callers that
     /// want the same kernel at the same time share one compile (several presets share a kernel, and
     /// a probe or final render can want the one a thumbnail is compiling).
-    private func buildMissing(_ key: PipelineKey, beam: Bool) async {
+    private func buildMissing(_ key: PipelineKey, beam: Bool, urgent: Bool = false) async {
         if pipelines[key] == nil {
-            let built = await sharedBuild(key, kernel: Self.sampleKernel, building: \.buildingPipelines)
+            let built = await sharedBuild(key, kernel: Self.sampleKernel, urgent: urgent, building: \.buildingPipelines)
             if pipelines[key] == nil { pipelines[key] = built }
         }
         if beam, beamPipelines[key] == nil {
-            let built = await sharedBuild(key, kernel: Self.beamKernel, building: \.buildingBeamPipelines)
+            let built = await sharedBuild(key, kernel: Self.beamKernel, urgent: urgent, building: \.buildingBeamPipelines)
             if beamPipelines[key] == nil { beamPipelines[key] = built }
         }
     }
@@ -148,13 +150,13 @@ final class Renderer {
     private var buildingBeamPipelines: [PipelineKey: Task<MTLComputePipelineState, Never>] = [:]
 
     private func sharedBuild(
-        _ key: PipelineKey, kernel: String,
+        _ key: PipelineKey, kernel: String, urgent: Bool,
         building: ReferenceWritableKeyPath<Renderer, [PipelineKey: Task<MTLComputePipelineState, Never>]>
     ) async -> MTLComputePipelineState {
         if let underWay = self[keyPath: building][key] { return await underWay.value }
         let task = Task { [library, device, pipelineCache] in
             await Self.makePipelineInBackground(key, kernel: kernel, library: library, device: device,
-                                                cache: pipelineCache)
+                                                cache: pipelineCache, urgent: urgent)
         }
         self[keyPath: building][key] = task
         let built = await task.value
@@ -162,12 +164,13 @@ final class Renderer {
         return built
     }
 
-    /// True when the exact compiled kernel for `fractal` is already in cache (for tests).
+    /// True when the exact compiled kernel for `fractal` is already in cache: the window asks
+    /// before each frame, and compiles in the background when it isn't.
     func hasCachedPipeline(for fractal: Fractal) -> Bool {
         pipelines[PipelineKey(for: fractal)] != nil
     }
 
-    /// The same for the coarse beam prepass's kernel (for tests).
+    /// The same for the coarse beam prepass's kernel.
     func hasCachedBeamPipeline(for fractal: Fractal) -> Bool {
         beamPipelines[PipelineKey(for: fractal)] != nil
     }
@@ -212,13 +215,15 @@ final class Renderer {
     }()
 
     nonisolated private static func makePipelineInBackground(_ key: PipelineKey, kernel: String, library: MTLLibrary,
-                                                             device: MTLDevice,
-                                                             cache: PipelineCache?) async -> MTLComputePipelineState {
+                                                             device: MTLDevice, cache: PipelineCache?,
+                                                             urgent: Bool) async -> MTLComputePipelineState {
         await withCheckedContinuation { continuation in
-            compileQueue.addOperation {
+            let compile = BlockOperation {
                 continuation.resume(returning: makePipeline(key, kernel: kernel, library: library,
                                                             device: device, cache: cache))
             }
+            if urgent { compile.queuePriority = .veryHigh }
+            compileQueue.addOperation(compile)
         }
     }
 

@@ -134,9 +134,15 @@ case $1 in
         ;;
     video)
         # The path is one argument (quoted if it has spaces); the options follow it.
+        # An option where the path belongs (the path was forgotten) is sent as it is, for
+        # the window's own "no path given": resolved, it would become a folder's name.
         if { [ "$2" = check ] || [ "$2" = start ]; } && [ -n "$3" ]; then
             action=$2
-            file=$(resolve_path "$3")
+            case $3 in
+                /*|*/*) file=$(resolve_path "$3") ;;
+                *=*) file=$3 ;;
+                *) file=$(resolve_path "$3") ;;
+            esac
             shift 3
             if [ $# -gt 0 ]; then
                 send_command "video $action $file $*"

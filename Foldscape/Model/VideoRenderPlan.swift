@@ -18,6 +18,8 @@ nonisolated struct VideoRenderPlan {
     let contents: VideoFolder.Contents
     /// The stretch's frames already in the folder, whichever video they belong to.
     let framesDone: Int
+    /// Finished frames in the folder that are not of the stretch.
+    let framesOutsideStretch: Int
     let movieExists: Bool
     /// Free space on the folder's disk; nil if unknown, which never counts as too little.
     var freeBytes: Int64?
@@ -32,6 +34,7 @@ nonisolated struct VideoRenderPlan {
         contents = self.folder.contents(comparedWith: VideoFolder.Record(settings: settings, pixelSize: pixelSize),
                                         timeline: timeline, live: live)
         framesDone = self.folder.finishedFrames(in: frames.range).count
+        framesOutsideStretch = self.folder.finishedFrameCount() - framesDone
         movieExists = movie.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
         freeBytes = self.folder.availableBytes()
     }
@@ -50,6 +53,17 @@ nonisolated struct VideoRenderPlan {
     func isLowOnDisk(keepFinished: Bool) -> Bool {
         guard let freeBytes else { return false }
         return neededBytes(keepFinished: keepFinished) > freeBytes
+    }
+
+    /// What a script should know that the dialog's Replace question tells a person: replacing
+    /// part of another video leaves the rest of it in the folder, and under the new record
+    /// those frames pass for this video's, so a later resume of a longer stretch would keep
+    /// them.
+    var notes: [String] {
+        guard contents == .otherVideo, framesOutsideStretch > 0 else { return [] }
+        return ["\(framesOutsideStretch) frames of another video outside frames \(frames.range.lowerBound)–"
+                    + "\(frames.range.upperBound - 1) stay in “\(folder.url.lastPathComponent)” and count as this "
+                    + "video's once it starts: a later resume keeps them. Use an empty folder for a whole new video"]
     }
 
     // MARK: Answers given ahead (the control channel)

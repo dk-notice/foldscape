@@ -13,7 +13,11 @@ extension AppState {
             let check = try videoCheck(request)
             var reply = check.reply
             if request.wantsEstimate {
-                reply["estimate"] = await videoEstimate(check.plan)
+                // The trial is a render of its own: never beside another, as the dialog, which
+                // can't be opened during a render, never times one then.
+                reply["estimate"] = isRendering
+                    ? ["seconds": NSNull(), "note": "not measured while a render is running"] as [String: Any]
+                    : await videoEstimate(check.plan)
             }
             return try TimelineReadback.text(reply)
 
@@ -36,7 +40,15 @@ extension AppState {
 
         case .wait(let timeoutSeconds):
             let deadline = timeoutSeconds.map { ContinuousClock.now + .seconds($0) }
+            // A wait can't see its client hang up (a script's own timeout), and would hold one
+            // of the channel's few connections until the video ends: a newer wait takes over,
+            // so a script that asks again and again never holds more than one.
+            videoWaitTurn += 1
+            let turn = videoWaitTurn
             while let video = videoRender {
+                guard turn == videoWaitTurn else {
+                    throw ControlError("a newer 'video wait' took over: only one waits at a time")
+                }
                 if let deadline, let timeoutSeconds, ContinuousClock.now >= deadline {
                     throw ControlError("still rendering after \(KeyReference.seconds(timeoutSeconds)) s "
                                        + "(\(video.framesFinished) of \(video.frames.count) frames): 'video wait' again")
@@ -145,6 +157,7 @@ extension AppState {
                 "freeBytes": plan.freeBytes.map { $0 as Any } ?? NSNull(),
                 "low": plan.isLowOnDisk(keepFinished: keeps),
             ] as [String: Any],
+            "notes": plan.notes,
             "wouldStart": keepFinished != nil,
             "refusal": refusal.map { $0 as Any } ?? NSNull(),
         ]

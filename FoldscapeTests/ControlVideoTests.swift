@@ -140,6 +140,12 @@ struct VideoRenderPlanTests {
             #expect(Self.refusal(plan.decision(onExisting: answer, allowsLowDisk: false))?.contains("on-existing=replace") == true)
         }
         #expect(try plan.decision(onExisting: .replace, allowsLowDisk: false).get() == false)
+        // Replacing its first half-second leaves the other video's second frame, which the reply notes.
+        #expect(plan.notes.isEmpty)
+        other.end = 0.25
+        plan = Self.plan(other, in: folder.url)
+        #expect(plan.frames.range == 0..<1 && plan.framesOutsideStretch == 1)
+        #expect(plan.notes.count == 1 && plan.notes[0].contains("empty folder"))
 
         // A saved movie whose frames were removed: there is nothing to resume, only to render again.
         let movie = url.appending(path: "clip.mp4")
@@ -343,6 +349,25 @@ struct ControlVideoTests {
         _ = try await json(line + " on-existing=resume")
         #expect(try await json("video wait")["state"] as? String == "finished")
         #expect(VideoFolder(url: frames).finishedFrames(in: 0..<3).count == 3)
+    }
+
+    /// A wait whose client gave up can't tell: a newer one takes over from it, so waits never
+    /// pile up on the channel's few connections. The newest waits out its own timeout.
+    @Test(.tags(.model)) func onlyTheNewestWaitGoesOnWaiting() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // A video that never ends: made, not run.
+        state.videoRender = VideoRender(timeline: VideoRenderTests.timeline, settings: VideoRenderTests.settings,
+                                        pixelSize: SIMD2(48, 32), folder: folder.appending(path: "frames"), keepFinished: true)
+        let state = state
+        let older = Task { await state.respondToControl("video wait") }
+        while state.videoWaitTurn == 0 { await Task.yield() }
+        let newer = await state.respondToControl("video wait 1")
+        #expect(await older.value == "error: a newer 'video wait' took over: only one waits at a time")
+        #expect(newer.hasPrefix("error: still rendering after 1 s (0 of 4 frames)"))
+        // Nor is a time estimate's trial render run beside another render.
+        let check = try await json("video check \(folder.path)/other estimate=on")
+        #expect((check["estimate"] as? [String: Any])?["note"] as? String == "not measured while a render is running")
+        state.videoRender = nil
     }
 
     /// What can't start says why, and renders nothing.

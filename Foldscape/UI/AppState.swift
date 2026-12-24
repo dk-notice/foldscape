@@ -623,6 +623,8 @@ final class AppState {
     /// The last video that ended and how, for the control channel's `video status` and `video
     /// wait`: it outlives the strip's banner, which the user may close.
     @ObservationIgnored var lastVideoRun: (video: VideoRender, outcome: VideoRenderOutcome)?
+    /// Counts the control channel's `video wait` commands: only the newest goes on waiting.
+    @ObservationIgnored var videoWaitTurn = 0
 
     /// A final render, a retry save, or a video is running: one at a time, playback off, the
     /// window refines only to 128 samples so the render gets the GPU.

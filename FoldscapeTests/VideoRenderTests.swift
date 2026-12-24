@@ -221,6 +221,8 @@ struct VideoRenderTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let folder = VideoFolder(url: url)
         try Data().write(to: folder.partialURL(3))
+        // Someone else's file is not ours to clear, whatever its name.
+        try Data().write(to: url.appending(path: "notes.partial.txt"))
         let video = Self.video(in: url)
         var made = 0
         let task = Task {
@@ -233,7 +235,7 @@ struct VideoRenderTests {
         await #expect(throws: CancellationError.self) { try await task.value }
         #expect(folder.finishedFrames(in: 0..<4) == [0, 1, 2])
         let names = try FileManager.default.contentsOfDirectory(atPath: url.path)
-        #expect(names.contains { $0.contains("partial") } == false)
+        #expect(names.filter { $0.contains("partial") } == ["notes.partial.txt"])
     }
 
     /// A frame that can't be written ends the video at the next frame, not three frames

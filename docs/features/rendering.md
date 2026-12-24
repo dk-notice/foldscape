@@ -130,7 +130,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
   multi-bounce boundedness, and 4-light stochastic indirect transport linearity; `SamplingCheck.metal`),
   `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, no compiles while encoding in background jobs, one compile for jobs wanting the same kernel at once, test isolation),
   `KernelListTests` (the list a full test run warms from),
-  `PipelineKeyTests` (every function constant's condition), `ViewportRendererTests` (failed frames, the Motion view),
+  `PipelineKeyTests` (every function constant's condition), `ViewportRendererTests` (failed frames, the Motion view, a new kernel compiled off the main thread),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
   `CameraMoveTests`, `SettingReachesGPUTests` (every setting reaches the GPU),
   `ExtendedStackTests` and `GradientAgreementTests`, `SampleSheets` (opt-in).
@@ -146,8 +146,9 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - In a window behind others, macOS shows frames irregularly, so frame rates measured there are low.
 - During a final render or a video render the window stops refining at 128 samples, leaving the GPU to the render.
 - Turning Denoise on or off restarts the picture even past 128 samples, where it changes nothing.
-- The window's own frames still compile on the main thread when an edit first needs a new kernel, a
-  short pause.
+- A combination of shape options no build has compiled yet takes time to compile: `1`–`7 s` for
+  most, over a minute for the largest with the 4D slice. The window keeps the last picture until
+  then, and its key says `preparing shader…` ("The window never compiles a kernel itself").
 
 Not verified:
 
@@ -496,12 +497,49 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   `ProcessInfo.operatingSystemVersionString`. Lookups try `MTLPipelineOption.failOnBinaryArchiveMiss`
   lock-free against the immutable launch-loaded archive so warm hits avoid redundant writes and
   never wait on background work; cold misses compile normally, append serially into a separate
-  mutable archive on a background queue (nothing more is recorded past `64 MB` on disk, or `512` new
-  entries per launch; a launch that finds the file at or over 64 MB deletes it and starts afresh), and flush atomically after a 1 s debounce and on
+  mutable archive on a background queue (nothing more is recorded past `512 MB` on disk, or `512` new
+  entries per launch; a launch that finds the file at or over 512 MB deletes it and starts afresh), and flush atomically after a 1 s debounce and on
   `NSApplicationWillTerminateNotification`. Stale keys are deleted automatically, corrupt archives
   rebuild cleanly, and `defaultDirectory` returns `nil` under `xcodebuild test`. Measured across 20
   pipelines (4 fixed + 7 launch + 4 Batch B feature options + 5 beam prepasses): `2,860 ms` cold →
   `81 ms` warm (`35.3×` faster, `7.9 MB` on disk). (step 62)
+
+- **The archive's ceiling is `512 MB`, a backstop and not a budget** (2026-12-24; it was `64 MB`).
+  A day of use on one build made a `72.8 MB` file, so nothing more was recorded and the next
+  launch deleted it. Measured sizes of one `renderSample` kernel in an archive (6 planes): plain
+  `0.63 MB`; one option on `0.63`–`0.97 MB`; Menger fold with mid-fold split planes `1.07 MB`;
+  every option but the 4D slice `5.07 MB`; every option `10.93 MB`; a `beamPrepass` kernel
+  `0.05`–`0.23 MB`. The 20 built-in presets use 14 combinations. An archive is thrown away only
+  by a new build, a macOS update or another GPU, so someone who stays on one release keeps
+  adding to it. Writing it takes about `4 ms` per MB (`0.12 s` at 30 MB; larger files not
+  measured), on a background queue.
+
+### The window never compiles a kernel itself
+
+- **A frame that needs a kernel the renderer doesn't have starts a background compile and keeps
+  the last picture** (2026-12-24). Before, the frame compiled it on the main thread and the app
+  hung until it was done: turning on Menger fold with mid-fold split planes, `3.7 s`; a 4D
+  combination, a minute. `ViewportRenderer.kernelsAreReady` asks before each frame, and until
+  the answer is yes nothing is restarted: the picture on screen stays, Post edits still show on
+  it, and the control channel's `wait-samples` waits for the new shape while `capture` refuses
+  until it is drawn. The compile
+  takes the next free lane ahead of thumbnails' compiles still queued. The key says
+  `preparing shader…` once the wait has lasted a quarter of a second, so a kernel answered by
+  the binary archive or macOS's shader cache shows no notice.
+- **Checked in the app** (M4 Max, Debug build, `--control`): with a 4D, Menger, split-plane and
+  smooth-fold combination no build had compiled, the new shape came `56.6 s` after the edit, and
+  `state` was answered in `0.025 s` throughout.
+- **Cold compile times of one `renderSample` kernel, alone** (M4 Max, 6 planes, a stand-alone
+  timer on a metallib built from the shaders): plain `1.4 s`; Menger fold `1.3 s`; Menger fold,
+  megastructure options and mid-fold split `3.7 s`; the same with fold passes above 1 `7.1 s`;
+  megastructure options, smooth folds, 4D slice, Menger fold and space warp `72.5 s`.
+- **Keeping the distance function out of line was tried and dropped** (2026-12-24): the compile
+  is slow because `distanceEstimate()` is copied into every place the path tracer calls it.
+  `noinline` on it cut the compiles above to `1.1`–`1.5 s`, but rendering was `20`–`80 %` slower
+  on 19 of the 20 built-in presets (1600 × 1000, 16 samples, best of 5, one run; `Porcelain 4D`,
+  the 4D one, `1.6 %`) and some pictures changed. `noinline` on `march()` and
+  `surfaceGradient()` instead: compiles `2.4`–`29 s`, rendering `19`–`122 %` slower. What is
+  left to try is in `docs/ideas.md` ("Profiling and code cleanup").
 
 ### Compiling kernels in parallel
 

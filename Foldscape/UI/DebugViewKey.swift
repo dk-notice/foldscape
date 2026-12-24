@@ -27,6 +27,9 @@ struct DebugViewKey: View {
                     if let footnote = view.footnote {
                         Text(footnote).foregroundStyle(.secondary)
                     }
+                    if progress.isPreparingShader {
+                        Text(Self.preparingShader).foregroundStyle(.secondary)
+                    }
                 }
                 .font(.system(size: 11, design: .monospaced))
                 .padding(8)
@@ -37,11 +40,15 @@ struct DebugViewKey: View {
         .allowsHitTesting(false)  // drags over the key still reach the viewport
     }
 
+    /// Shown while a new combination of shape options is compiled and the last picture stays up.
+    static let preparingShader = "preparing shader…"
+
     /// "312 / 1024 samples · 18.4 ms per sample", "1024 samples · done", or
     /// "preview (50 % size) · 9.8 ms per frame · 60 fps" while something is changing (the size
     /// along each side; smaller on heavy scenes, `PreviewSize`). Compact mode drops filler words
     /// so the bottom HUD row never collides at 900×650.
     private var progressLine: String {
+        if progress.isPreparingShader { return Self.preparingShader }
         let timeUnit = compact ? " ms" : (progress.isPreview ? " ms per frame" : " ms per sample")
         let time = progress.millisecondsPerSample.map {
             " · \($0.formatted(.number.precision(.fractionLength(1))))" + timeUnit

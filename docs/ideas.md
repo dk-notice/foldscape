@@ -368,16 +368,33 @@ If a client needs MCP, wrap the existing tools externally.
 
 ### Profiling and code cleanup
 
-- **The 4D slice's kernels take very long to compile** (measured 2026-12-23, test warm-up; not
-  taken up): `48 s` for the slowest one by itself in a Debug build on M4 Max (6 planes with the
-  megastructure options, smooth folds, the 4D slice, the Menger fold and a space warp), most
-  others with the slice `5`–`18 s`, against about `1`–`3 s` without it. A user meets this as the
-  wait before the first picture when a 4D option is first turned on in a build nobody has run
-  (later launches read the binary archive), and it is what now sets the length of a cold test
-  run. A guess at the cause, not measured: `distanceEstimate()` with `iterate4D()` is inlined at
-  every place the path tracer calls it. To try: keep it out of line under `slice4D` and time
-  both the compile and the frame (`docs/howto.md`, "Timing a shader change"); pictures must stay
-  bit-identical.
+- **Kernels take long to compile, the 4D slice's above all** (measured 2026-12-24; baseline and
+  what was tried and dropped: `docs/features/rendering.md`, "The window never compiles a kernel
+  itself"): `1.4 s` plain, `3.7`–`7.1 s` for Menger fold with mid-fold split planes, `72.5 s` for
+  the slowest 4D combination timed. The window no longer hangs meanwhile, but the old picture
+  stays that long, and it sets the length of a cold test run. The cause: the distance function
+  and the marcher are copied into every place the path tracer uses them. Tried on scratch copies,
+  compile time only (render speed and bit-identical pictures not checked):
+  - 4D kernels carry the 3D loop too: `evaluateDistance()` and `colourSources()` test
+    `hasSlice4D && fractal.sliceParams4D.w != 0.0`, and both come from the same Boolean. Testing
+    the function constant alone: `72.5 → 40.0 s`.
+  - `noinline` on four functions that run at most once per hit (`subsurfaceRandomWalk`,
+    `volumetricFogLight`, `surfaceCurvature`, `microBumpNormal`): plain `1.4 → 1.0 s`, Menger with
+    split planes `3.7 → 1.9 s`, with fold repeats `7.1 → 2.8 s`.
+  - Both together: the slowest 4D kernel `72.5 → 7.9 s`.
+
+  Not tried: `noinline` on `iterate4D()` alone and on the other once-per-hit code (the glass
+  interior march, the debug views, `translucencyLight`), and not unrolling the fold-pass loop
+  (`MaxFoldPasses`), which may be why fold repeats double the compile. Each needs a timing run
+  (`docs/howto.md`, "Timing a shader change") and the check that no picture changes. Smaller
+  kernels would also shrink the binary archive.
+- **A fallback kernel with every option on, drawn while the exact one compiles** (2026-12-24, not
+  taken up): any edit would show at once. It needs the plane count as a uniform (it is only a
+  function constant), a run-time off switch for every option, and it is the slowest kernel to
+  compile, once per build. Worth a look only if waits stay long after the kernels are slimmed.
+- **Two generations of the binary archive** (2026-12-24, not taken up): a full archive is deleted
+  whole at the next launch. Reading from a current and a previous file and rotating them would
+  keep the kernels in use. Unneeded while the `512 MB` ceiling is out of reach.
 - **More of a cold test run could overlap the kernel compiles** (2026-12-23, test warm-up; not
   taken up): a test that renders still waits on the main thread for its kernel, so the other
   tests wait with it until the compiles end. The other GPU tests in `Slice4DTests` and
@@ -415,7 +432,7 @@ a new `SceneDocument` part, is built: `EveryDocumentPartTests`):
 - **`MetalViewport.updateNSView` keeps a hand-maintained tuple of observed render inputs** (Batch A fresh-eyes review, 2026-12-20): adding a new observed viewing property to `AppState` without adding it to `MetalViewport.updateNSView` would fail to wake a converged, paused `MTKView`. A grouped viewing-options snapshot (keeping `OrbitBenchmark` flat) would eliminate the manual list.
 - **Shader & pipeline cleanups** (Batch B focused + unsteered reviews, 2026-12-20; `Foldscape/Shaders/DistanceEstimate.h`, `Foldscape/Renderer/Renderer.swift`):
   1. **Compile-time unified `iterate<bool is4D, bool trackCrease>`:** merge the ~130-line duplicated 3D/4D KIFS loop via Metal template specialization (zero runtime branch cost; benchmark and verify bit-identity).
-  2. **Shader register pressure & `setBytes` headroom:** measure `renderSample` register pressure from `trackCrease` double-inlining, `foldThroughDetailPlanes`'s unconditional `MaxFoldPasses` loop, and `preRotations[i]` indexing, and keep an eye on the 4 KB `setBytes` ceiling as Batch D grows `MaterialUniforms`. (`FunctionConstantIterations` was re-measured and dropped in Step 62, cutting pipeline combinations 21× and capping `PipelineCache` at 64 MB on disk / 512 new entries per launch.)
+  2. **Shader register pressure & `setBytes` headroom:** measure `renderSample` register pressure from `trackCrease` double-inlining, `foldThroughDetailPlanes`'s unconditional `MaxFoldPasses` loop, and `preRotations[i]` indexing, and keep an eye on the 4 KB `setBytes` ceiling as Batch D grows `MaterialUniforms`. (`FunctionConstantIterations` was re-measured and dropped in Step 62, cutting pipeline combinations 21× and capping `PipelineCache` on disk (now 512 MB) and at 512 new entries per launch.)
 - **CPU/GPU bounding-formula duplication & tautological echo tests** (Batch C fresh-eyes review, 2026-12-21; `Foldscape/Model/Fractal.swift:211`, `FoldscapeTests/MengerAndScheduleTests.swift:262`, `FoldscapeTests/SpaceWarpTests.swift:197,227`): `Fractal.unwarpedEstimatedBoundingRadius` mirrors `DistanceEstimate.h` internals (`k/3` fillet, 4D fold-pass counts, 4D box-fold radius) by hand, while three GPU tests only check that `DistanceEstimate.h`'s `boundingRadius()` echoes back `FractalUniforms.boundingRadius` (real geometric conservatism is checked by `BoundingBallTests`); consider replacing the echo tests (with owner OK) with a direct `isUnbounded` ↔ `hasSpaceWarp` function-constant gating test and cross-checking shared formula constants.
 - **Cross-layer types between `Renderer/` and `UI/`** (Batch C fresh-eyes review, 2026-12-21; `Foldscape/Renderer/PreviewSize.swift`, `OrbitBenchmark.swift`, `Renderer+CameraProbes.swift`, `UI/VideoRender.swift`): move plain preference/value types (`PreviewResolution`, `PreviewFrameRateFloor`, thumbnail constants) into `Model/`, keep `OrbitBenchmark` env/file/quit orchestration and `Mutation` retry policy out of `Renderer/`, and route `VideoRender` frame encoding through `FinalRender` or a `MetalViewport` closure (fits alongside Step 68a or the Polish batch).
 - **Standardize discrete-feature blend policy in `Blend.swift`** (Batch B focused review, 2026-12-20; `Foldscape/Model/Blend.swift`): decide whether discrete topology toggles without a neutral parameter (`boxFold`, `mengerFold`, `midFoldSplit > 0`, one-sided non-`.same` `IterationSchedule`) should switch once at 50 % via `Blend.choice` (matching `SpaceWarp` and both-enabled `IterationSchedule`) instead of popping on at 0.1 % / off at 99.9 %, and check `Cutout.blend`'s retraction radius under unbounded `SpaceWarp` repetition.

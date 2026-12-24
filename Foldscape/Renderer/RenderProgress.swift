@@ -31,6 +31,10 @@ final class RenderProgress {
     /// Active moving-preview resolution mode (Auto, Full, or fixed 720p–180p).
     private(set) var previewResolution = PreviewResolution.auto
 
+    /// True while the window is waiting for a kernel to compile and still shows the last picture
+    /// (`ViewportRenderer.kernelsAreReady`).
+    private(set) var isPreparingShader = false
+
     @ObservationIgnored private var lastPublished: CFTimeInterval = 0
     /// When the window last drew (reported), unthrottled.
     @ObservationIgnored private var lastReport: CFTimeInterval = 0
@@ -63,6 +67,11 @@ final class RenderProgress {
         let rate = smoothedPresentInterval.map { 1 / $0 }
         if framesPerSecond != rate { framesPerSecond = rate }
         lastPublished = now
+    }
+
+    /// Asked every frame; published only when it changes.
+    func reportPreparingShader(_ preparing: Bool) {
+        if isPreparingShader != preparing { isPreparingShader = preparing }
     }
 
     /// One frame's GPU time. Smoothed over roughly the last ten frames, so the readout

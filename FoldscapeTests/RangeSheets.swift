@@ -113,6 +113,21 @@ struct RangeSheets {
         Row(name: "Fog hug ground", bar: .fogHug,
             prepare: { $0.lighting.fog.isShown = true; $0.lighting.fog.distance = 5; $0.ground.isShown = true },
             set: { $0.lighting.fog.hug = $1 }),
+        Row(name: "Light shafts", bar: .fogScatter,
+            prepare: {
+                facingTheSun(&$0)
+                $0.lighting.fog.isShown = true
+                $0.lighting.fog.distance = 12
+            },
+            set: { $0.lighting.fog.scatter = $1 }),
+        Row(name: "Shaft directionality", bar: .fogAnisotropy,
+            prepare: {
+                facingTheSun(&$0)
+                $0.lighting.fog.isShown = true
+                $0.lighting.fog.distance = 12
+                $0.lighting.fog.scatter = 0.8
+            },
+            set: { $0.lighting.fog.anisotropy = $1 }),
         Row(name: "Ground height", bar: .groundHeight,
             prepare: { $0.ground.isShown = true }, set: { $0.ground.height = $1 }),
         Row(name: "Ground roughness", bar: .groundRoughness,

@@ -33,7 +33,7 @@ renders from older versions keep opening.
   3D sphere/point bulbs with **Place at Camera** for cavity lighting and close wrap, or a headlight
   at the camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), a sky with a
   separate backdrop option, emissive multiplier, and halo around the sun, up to 8 bounces of light,
-  an optional ground (matte, or shiny up to a mirror, flat or rippled like water), and height fog.
+  an optional ground (matte, or shiny up to a mirror, flat or rippled like water), and height fog with volumetric light shafts.
 - **Camera:** orbit, zoom towards whatever is under the pointer, frame the shape in one keystroke; a
   thin lens for depth of field; a post stack (exposure, tone curve, color grade, vignette, grain) and
   HDR highlights on screens that can show them.

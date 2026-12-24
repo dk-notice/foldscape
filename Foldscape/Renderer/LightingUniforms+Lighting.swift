@@ -38,7 +38,8 @@ extension LightingUniforms {
 extension FogUniforms {
     /// The fog thickest at the ground's height, which it keeps while the ground is hidden.
     nonisolated init(_ fog: Fog, groundHeight: Double) {
-        self.init(density: Float(fog.density), falloff: Float(fog.hug), height: Float(groundHeight))
+        self.init(density: Float(fog.density), falloff: Float(fog.hug), height: Float(groundHeight),
+                  scatter: Float(fog.scatter), anisotropy: Float(fog.anisotropy))
     }
 }
 

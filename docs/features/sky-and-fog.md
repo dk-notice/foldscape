@@ -8,7 +8,9 @@ background of the picture. With **Separate backdrop** on, camera rays and fog se
 backdrop color and brightness while bounced light and reflections still use the sky above — so a
 pure-black or tinted studio backdrop can sit behind a brightly sky-lit specimen. Around the sun the
 sky has a **halo**, a glow you see when looking towards the sun. **Fog** makes far things fade into
-the visible background's color, so an endless ground melts into the horizon. **Emissive multiplier**
+the visible background's color, so an endless ground melts into the horizon, and optional
+volumetric **Light shafts** scatter direct sunlight and extra lights through the mist so crevices,
+arches, and backlit silhouettes cast real 3D god rays. **Emissive multiplier**
 scales all glowing surfaces together from one master control.
 
 | Cool (the default) | Warm |
@@ -48,11 +50,12 @@ Inspector → Light tab. Every row: [controls.md, Light tab](../controls.md#ligh
   Neutral / Cool too) is the Lights section's Reset.
 - **Fog** section: inline header switch to show or hide fog, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40, a
   log slider 1–1000, typed down to 0.1), **Hug ground** (0: even everywhere; higher: thick at the ground's height,
-  thinning above it and thicker still below, a low mist). Hug ground measures from the ground's height even while the
-  ground is hidden. Its Reset keeps whether fog shows, and makes a fog left half-thinned by a blend whole.
+  thinning above it and thicker still below, a low mist), **Light shafts** (0–1, default 0: volumetric single-scattering strength from the sun and extra lights through the fog), and, once Light shafts is above 0, **Directionality** (`−0.8…0.95`, default 0.6: Henyey–Greenstein phase asymmetry; higher values concentrate forward-scattered god rays toward the camera, 0 gives even isotropic mist, negative back-scatters). Hug ground measures from the ground's height even while the
+  ground is hidden. Its Reset keeps whether fog shows, resets Distance, Hug ground, Light shafts and Directionality, and makes a fog left half-thinned by a blend whole.
 
 Sky, halo and fog are part of the light, so they are saved, undone, carried by the mixer's B and
-blended by the timeline: fog distance on a log scale, Hug ground and the halo straight, a fog on one
+blended by the timeline: fog distance on a log scale, Hug ground, Light shafts and the halo straight
+(Directionality keeps the active side when only one end has Light shafts), and a fog on one
 end only thins in.
 
 ## How it works
@@ -77,34 +80,49 @@ it: the sun's light already arrives through its shadow rays ([Lights](lights.md)
 in the sky would count it twice. The default (strength 1, size about 13.7°) is exactly the cos²⁴ glow
 of the reference shader, so older scenes kept their look.
 
-**Fog** is a picture fog, not a lit medium. Only the camera ray is fogged: where it first meets a
-surface `t` away, the share of that surface still showing (the clearance) is worked out exactly from
-the fog's thickness along the ray. The rest is replaced by the visible background's color in the
-ray's direction, halo included. Everything bouncing off that surface is dimmed by the same share.
-Bounce and shadow rays pass clear, so sunlight is not dimmed and there are no light shafts.
+**Fog** starts as picture fog: where the camera ray first meets a surface `t` away, the share of
+that surface still showing (the clearance) is worked out exactly from the fog's optical depth along
+the ray, and the rest is replaced by the visible background's color in the ray's direction, halo
+included. Everything bouncing off that surface is dimmed by the same share. When **Light shafts**
+is 0 (the default), bounce and shadow rays pass clear and existing fog renders keep every bit.
 
+When **Light shafts** (`fog.scatter`) is above 0, `volumetricFogLight()` in `PathTracer.h` adds
+unbiased single-scattering along the camera ray—on both surface hits (`[0, t]`) and sky misses
+(capped at `min(max(8 / density, 100), 2000)` world units so shafts stream past fractal silhouettes
+into empty sky or a pure-black decoupled backdrop):
+
+- `sampleFogDistance()` (`Fog.h`) importance-samples one stratified scatter point along the ray
+  using a dedicated Owen-scrambled Sobol dimension (`DimFogDistance` in `Random.h`) by inverting
+  `fogOpticalDepth()` in closed form for both uniform and height fog. Because the PDF is
+  proportional to `σ(t) · exp(−τ(t))`, density and transmittance cancel analytically to the
+  bounded weight `scatter · (1 − T(tMax))`.
+- From that scatter point, `volumetricFogLight()` draws per-light samples (`DimFogLight0` in
+  `Random.h`) and traces a shadow ray (`reachesSky()` / `shadowUnoccluded()`) to the sun and
+  every active extra light (directional, local sphere/point bulb, and headlight, with local and
+  headlight power attenuated by `fogClearance()` along the shadow segment), weighted by the
+  Henyey–Greenstein phase function (`henyeyGreenstein()`).
 - Density is ln 2 / Distance, so a surface at that distance is half hidden.
 - With Hug ground, the fog is thickest at the ground's height and thins exponentially above it. The
   thickness along a ray then has a closed form (Inigo Quilez, "Better fog"), so it costs one formula
   per pixel, no marching. It is worked out from the ray's lower end, so it holds at any camera height
   (`FogClearanceTests`).
-- Because the fog takes the visible background's own color in each direction, the far ground melts
-  into the horizon (or decoupled backdrop) without a separate horizon setting. Looking towards the
-  sun, the haze glows. And a white world stays white (the furnace test below).
-- The sky itself is never fogged: mixing it with its own color would change nothing.
+- Because the picture fog takes the visible background's own color in each direction, the far ground
+  melts into the horizon (or decoupled backdrop) without a separate horizon setting. Looking towards
+  the sun, the haze glows. And a white world stays white (the furnace test below).
+- The sky itself is never dimmed by picture fog: mixing it with its own color would change nothing.
 
 Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefly"](../math.md#path-tracing-briefly).
 
 ## Files
 
 - Model: `Foldscape/Model/Lighting.swift` (sky colors, brightness, halo, bounces, the Warm / Neutral /
-  Cool sets), `Fog.swift` (distance, hug, density); blending in `Blend.swift`.
+  Cool sets), `Fog.swift` (distance, hug, density, scatter, anisotropy); blending in `Blend.swift`.
 - Renderer: `LightingUniforms+Lighting.swift` (the fog's height is the ground's).
-- Shaders: `sky()` and the fog step in `radiance()` in `Foldscape/Shaders/PathTracer.h`;
-  `fogClearance()` in `Fog.h`.
+- Shaders: `sky()`, `volumetricFogLight()` and the fog step in `radiance()` in `Foldscape/Shaders/PathTracer.h`;
+  `fogOpticalDepth()`, `fogClearance()`, `henyeyGreenstein()`, and `sampleFogDistance()` in `Fog.h`.
 - Interface: `Foldscape/UI/Inspector+Sky.swift`, `Inspector+Fog.swift`, `AppState+Fog.swift`.
-- Tests: `FogModelTests` (defaults, clamping, blends), `FogClearanceTests` (thickness along a ray against the integral), `FogRenderTests` (fog against a numeric
-  reference, horizon, furnace, halo), `FogUndoTests`, `DecoupledBackdropTests` (one-sided backdrop
+- Tests: `FogModelTests` (defaults, clamping, blends), `FogClearanceTests` (thickness along a ray against the integral and `sampleFogDistance()` optical-depth inversion), `FogRenderTests` (fog against a numeric
+  reference, horizon, furnace, halo, volumetric sun shafts/shadows/anisotropy, and local/headlight scattering), `FogUndoTests`, `DecoupledBackdropTests` (one-sided backdrop
   blending, Mood/Solo interaction, GPU sky vs. backdrop decoupling, fog into backdrop, linear
   emissive scaling and mute at 0), `LightHandlingTests` (Solo turns fog off),
   `FurnaceTests` (white world stays white), `LightColoursTests` (Warm / Neutral / Cool); the gallery
@@ -112,10 +130,11 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 
 ## Known limits
 
-- No light shafts: bounce and shadow rays ignore the fog. True fog would be volume path tracing,
-  slow and noisy (parked in [ideas.md](../ideas.md)).
-- Extra lights have no halo and don't show in the sky.
-- The glow (Camera tab, Glow section; [controls.md](../controls.md#camera-tab)) is not fogged.
+- Volumetric fog is single-scattering on camera rays only: bounce rays, surface shadow rays, and
+  fog shadow rays to distant directional lights (the sun and directional extra lights) are not
+  attenuated by the fog, and there is no multi-bounce volume scattering.
+- Extra lights have no sky halo and don't show as discs in the sky, though they do scatter in
+  volumetric fog when Light shafts is above 0.
 
 Not verified:
 
@@ -159,3 +178,9 @@ Not verified:
   balances self-emission alongside sun, extra lights, and sky fill in one place, scales every
   emissive source uniformly (per-color, Emission driver, and Cut Face), and lets Solo mute surface
   emission cleanly.
+- **Volumetric light shafts are gated by `Fog.scatter` (default 0) and use single-sample closed-form
+  optical-depth importance sampling** (step 67a). Gating behind `scatter > 0` keeps all existing
+  picture-fog renders bit-identical with no new function constant and blends smoothly on the
+  Mixer/Timeline (`anisotropy` uses `Blend.activeSide` so an off end doesn't drift directionality).
+  Sampling one scatter point per camera ray from dedicated Sobol dimensions after the bounce slots
+  avoids raymarch banding and keeps 1-light scenes to one extra shadow ray per sample.

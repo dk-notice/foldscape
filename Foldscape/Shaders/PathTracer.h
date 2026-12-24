@@ -682,6 +682,99 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
     return total + albedo * arriving;
 }
 
+// Volumetric single-scattering along a camera ray segment [0, tMax] (step 67a).
+// Samples one stratified scatter point `p` via exact optical-depth inversion (`Fog.h`) and
+// evaluates direct light from the sun and active extra lights with Henyey–Greenstein phase
+// and fractal/ground shadowing (`shadowUnoccluded`). Skipped when `fog.scatter <= 0`.
+static float3 volumetricFogLight(Ray ray, float tMax, constant FractalUniforms& fractal,
+                                 constant LightingUniforms& lighting, float pixelAngle,
+                                 thread RandomStream& random)
+{
+    float tScatter, weight;
+    if (!sampleFogDistance(ray.origin, ray.direction, tMax, lighting.fog,
+                           random.sample1D(DimFogDistance), tScatter, weight)) {
+        return 0.0;
+    }
+    float3 p = ray.origin + tScatter * ray.direction;
+    float tolerance = normalOffset(tScatter, p, pixelAngle);
+    float g = lighting.fog.anisotropy;
+    float3 scattered = 0.0;
+    uint lightSlot = 0u;
+
+    if (any(lighting.sunLight > 0.0)) {
+        float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius,
+                                      random.sample2D(DimFogLight0 + lightSlot));
+        lightSlot += 1u;
+        if (reachesSky(Ray{p, sunward}, fractal, lighting.ground, tolerance, random)) {
+            float phase = henyeyGreenstein(dot(ray.direction, sunward), g);
+            scattered += lighting.sunLight * phase;
+        }
+    }
+
+    uint lightCount = min(lighting.lightCount, uint(MaxExtraLights));
+    for (uint i = 0u; i < lightCount; i++) {
+        constant ExtraLightUniforms& extra = lighting.lights[i];
+        if (all(extra.light <= 0.0)) continue;
+        float2 lightSample = random.sample2D(DimFogLight0 + lightSlot);
+        lightSlot += 1u;
+
+        float3 towards;
+        float3 lightPower;
+        float shadowDistance = noGround;
+        if (extra.kind == LightKindDirectional) {
+            towards = towardsLight(extra.direction, extra.cosRadius, lightSample);
+            lightPower = extra.light;
+        } else if (extra.kind == LightKindLocal) {
+            float3 center = extra.direction;
+            float3 position = center;
+            if (extra.bulbRadius > 0.0) {
+                float3 toCenter = center - p;
+                float centerDist = length(toCenter);
+                if (centerDist > 1e-6) {
+                    float3 u, v;
+                    perpendiculars(toCenter / centerDist, u, v);
+                    float2 disc = concentricDisc(lightSample);
+                    float effectiveRadius = min(extra.bulbRadius, 0.9 * centerDist);
+                    position = center + effectiveRadius * (disc.x * u + disc.y * v);
+                }
+            }
+            float3 offset = position - p;
+            float distance = length(offset);
+            towards = offset / max(distance, 1e-20);
+            float reference2 = extra.referenceDistance * extra.referenceDistance;
+            float nearness = reference2 / max(distance * distance, 0.01 * reference2);
+            if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+            shadowDistance = distance;
+            lightPower = extra.light * (nearness * fogClearance(p, towards, distance, lighting.fog));
+        } else {
+            float3 position = extra.direction;
+            if (extra.bulbRadius > 0.0) {
+                float z = 1.0 - 2.0 * lightSample.x, s = sqrt(max(1.0 - z * z, 0.0)), angle = 2.0 * M_PI_F * lightSample.y;
+                position += extra.bulbRadius * float3(s * cos(angle), s * sin(angle), z);
+            }
+            float3 offset = position - p;
+            float distance = length(offset);
+            towards = offset / max(distance, 1e-20);
+            float beam = saturate((dot(-offset, extra.axis) / max(distance, 1e-20) - extra.beamCosOuter)
+                                  / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
+            beam = beam * beam * (3.0 - 2.0 * beam);
+            if (beam <= 0.0) continue;
+            float reference2 = extra.referenceDistance * extra.referenceDistance;
+            float nearness = reference2 / max(distance * distance, 0.01 * reference2);
+            if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+            shadowDistance = distance;
+            lightPower = extra.light * (beam * nearness * fogClearance(p, towards, distance, lighting.fog));
+        }
+
+        if (shadowUnoccluded(p, towards, shadowDistance, fractal, lighting.ground, tolerance, random)) {
+            float phase = henyeyGreenstein(dot(ray.direction, towards), g);
+            scattered += lightPower * phase;
+        }
+    }
+
+    return weight * scattered;
+}
+
 // The light arriving at the camera along `ray`, whose first march (`marched`) the kernel has
 // already done. At each surface the path meets:
 //   1. Next event estimation: aim a shadow ray at a random point on the sun and, if nothing
@@ -735,7 +828,13 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         bool onGround = tGround < tShape;
         if (!onGround && marched.end == MarchEnd::leftBounds) {
             float3 skyLight = sky(ray.direction, lighting, bounce == 0);
-            if (bounce == 0) firstHit.albedo = skyLight;
+            if (bounce == 0) {
+                firstHit.albedo = skyLight;
+                if (!firstHitOnly && lighting.fog.density > 0.0 && lighting.fog.scatter > 0.0) {
+                    float fogSkyMax = min(max(8.0 / max(lighting.fog.density, 1e-4), 100.0), 2000.0);
+                    light += volumetricFogLight(ray, fogSkyMax, fractal, lighting, pixelAngle, random);
+                }
+            }
             light += throughput * skyLight;
             break;
         }
@@ -818,6 +917,11 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         // DebugViewAlbedo and DebugViewMotion only read `firstHit`: skip emission, shadow rays,
         // glossy shading, and further bounces without duplicating the bounce-0 hit logic.
         if (firstHitOnly) return 0.0;
+        // Volumetric light shafts on the camera ray (step 67a): skipped when scatter == 0 so
+        // existing picture-fog renders stay bit-identical.
+        if (bounce == 0 && lighting.fog.density > 0.0 && lighting.fog.scatter > 0.0) {
+            light += volumetricFogLight(ray, t, fractal, lighting, pixelAngle, random);
+        }
         // Emissive surfaces (step 50): added after camera-ray fog (so mist hides distant glow)
         // and on every bounce, so glowing crevices cast real bounce light and reflections onto
         // surrounding surfaces. Skipped completely when hasEmission == 0.

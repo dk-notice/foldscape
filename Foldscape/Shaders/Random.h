@@ -68,6 +68,10 @@ constant uint DimDiffuseDir = DimLightSample0 + 1u + uint(MaxExtraLights);  // 2
 constant uint DimLobeChoice = DimDiffuseDir + 1u;  // 1D: coat / gloss mirror-vs-matte branch
 constant uint DimRoulette = DimLobeChoice + 1u;    // 1D: Russian Roulette survival
 constant uint DimPerBounce = DimRoulette + 1u;
+// Volumetric fog scattering dimensions (step 67a): placed after the worst-case bounce slots
+// (including mirror-ground bounces up to 2 * MaxBounces) so existing bounce dimensions never shift.
+constant uint DimFogDistance = DimBounceBase + 2u * uint(MaxBounces) * DimPerBounce;  // 1D: scatter distance
+constant uint DimFogLight0 = DimFogDistance + 1u;  // 2D: slots for sun + MaxExtraLights in volumetric fog
 
 // Concentric mapping from [0, 1)^2 to the unit disc (Shirley & Chiu, 1997; PBRT).
 // Area-preserving like polar mapping, but keeps 2D Sobol strata contiguous without pinching at r = 0.

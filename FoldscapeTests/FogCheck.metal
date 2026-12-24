@@ -15,3 +15,18 @@ kernel void fogClearanceCheck(constant FogUniforms& fog [[buffer(0)]],
 {
     clearance[index] = fogClearance(ray.origin.xyz, ray.direction.xyz, ray.direction.w, fog);
 }
+
+// Evaluates sampleFogDistance() and its resulting optical depth for a given u in [0, 1).
+// Writes float4(tScatter, weight, opticalDepth(tScatter), opticalDepth(tMax)).
+kernel void fogSampleCheck(constant FogUniforms& fog [[buffer(0)]],
+                           constant FogCheckRay& ray [[buffer(1)]],
+                           constant float& u [[buffer(2)]],
+                           device float4* out [[buffer(3)]],
+                           uint index [[thread_position_in_grid]])
+{
+    float tScatter = -1.0, weight = 0.0;
+    bool ok = sampleFogDistance(ray.origin.xyz, ray.direction.xyz, ray.direction.w, fog, u, tScatter, weight);
+    float tauAt = ok ? fogOpticalDepth(ray.origin.xyz, ray.direction.xyz, tScatter, fog) : -1.0;
+    float tauMax = fogOpticalDepth(ray.origin.xyz, ray.direction.xyz, ray.direction.w, fog);
+    out[index] = float4(tScatter, weight, tauAt, tauMax);
+}

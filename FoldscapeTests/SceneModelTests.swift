@@ -24,7 +24,7 @@ struct SceneModelTests {
         lighting: Lighting(sunAzimuth: -40, sunElevation: 55, sunSize: 0.5, sunBrightness: 4,
                            sunColour: [1, 0.9, 0.8], skyBrightness: 1.2, skyHorizon: [0.9, 0.8, 0.7],
                            skyZenith: [0.2, 0.3, 0.6], haloStrength: 2.5, haloSize: 20, bounces: 5,
-                           fog: Fog(isShown: true, distance: 8, hug: 1.5, amount: 0.7)),
+                           fog: Fog(isShown: true, distance: 8, hug: 1.5, amount: 0.7, scatter: 0.8, anisotropy: 0.75)),
         ground: Ground(isShown: true, height: -1.75, colour: [0.3, 0.35, 0.4], roughness: 0.4, metal: 0.6, shape: .disc, radius: 5, amount: 0.8,
                        ripples: 0.2, rippleSize: 0.8, ripplePattern: .rings),
         material: Material(top: [1, 1, 1],

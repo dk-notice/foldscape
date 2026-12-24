@@ -393,9 +393,11 @@ typedef struct {
 // Distance fog (Model/Fog, step 25a, Fog.h): thickest at `height`, thinning above it.
 // Density 0 (the default) is off and changes no float.
 typedef struct {
-    float density;  // per world unit at `height`: light crossing s units keeps exp(−density · s)
-    float falloff;  // how fast it thins with height: density · exp(−falloff · (y − height)); 0 is even
-    float height;   // world y where it is `density` thick: the ground's height
+    float density;     // per world unit at `height`: light crossing s units keeps exp(−density · s)
+    float falloff;     // how fast it thins with height: density · exp(−falloff · (y − height)); 0 is even
+    float height;      // world y where it is `density` thick: the ground's height
+    float scatter;     // 0: picture fog only; 0…1: volumetric single-scattering strength (step 67a)
+    float anisotropy;  // Henyey–Greenstein g in −0.8…0.95: forward vs. back scattering
 } FogUniforms;
 
 // The light (Model/Lighting), with brightness folded into the colours.

@@ -19,8 +19,8 @@
 #include "SharedTypes.h"
 using namespace metal;
 
-// The share of the light from `t` along the ray that reaches its origin, 0…1.
-static float fogClearance(float3 origin, float3 direction, float t, constant FogUniforms& fog)
+// Optical depth ∫₀ᵗ density(p(s)) ds along the ray, capped at 60 to stay finite under fast math.
+static float fogOpticalDepth(float3 origin, float3 direction, float t, constant FogUniforms& fog)
 {
     float atOrigin = fog.falloff * (origin.y - fog.height);
     float k = fog.falloff * direction.y * t;
@@ -31,7 +31,68 @@ static float fogClearance(float3 origin, float3 direction, float t, constant Fog
     float atThickest = fog.density * exp(min(-min(atOrigin, atOrigin + k), 60.0));
     float thinning = abs(k);
     float stretch = thinning > 1e-4 ? (1.0 - exp(-min(thinning, 60.0))) / thinning : 1.0;
-    return exp(-min(atThickest * stretch * t, 60.0));
+    return min(atThickest * stretch * t, 60.0);
+}
+
+// The share of the light from `t` along the ray that reaches its origin, 0…1.
+static float fogClearance(float3 origin, float3 direction, float t, constant FogUniforms& fog)
+{
+    return exp(-fogOpticalDepth(origin, direction, t, fog));
+}
+
+// Henyey–Greenstein phase function, multiplied by π to match Foldscape's irradiance/π light
+// convention (where a matte surface facing a light of `sunLight` reflects `albedo * sunLight`).
+// Isotropic (g = 0) returns 0.25; higher g concentrates forward-scattered god rays.
+static float henyeyGreenstein(float cosTheta, float g)
+{
+    float g2 = g * g;
+    float denom = max(1.0 + g2 - 2.0 * g * cosTheta, 1e-4);
+    return (1.0 - g2) / (4.0 * denom * sqrt(denom));
+}
+
+// Importance-samples one scatter distance `tScatter` in [0, tMax] proportional to
+// σ(t) · exp(−τ(t)), returning false when the segment has negligible optical depth (step 67a).
+// Because the PDF is σ(t) · exp(−τ(t)) / (1 − T(tMax)), the Monte Carlo weight
+// σ_s(t) · T(t) / pdf(t) cancels identically to `fog.scatter * (1 − T(tMax))`.
+static bool sampleFogDistance(float3 origin, float3 direction, float tMax,
+                              constant FogUniforms& fog, float u,
+                              thread float& tScatter, thread float& weight)
+{
+    if (tMax <= 0.0 || fog.density <= 0.0 || fog.scatter <= 0.0) return false;
+    float tauMax = fogOpticalDepth(origin, direction, tMax, fog);
+    float oneMinusT = 1.0 - exp(-tauMax);
+    if (oneMinusT <= 1e-6) return false;
+
+    float uClamped = clamp(u, 0.0, 0.99999994f);
+    float tauTarget = min(-log(max(1.0 - uClamped * oneMinusT, 1e-20)), tauMax);
+
+    float atOrigin = fog.falloff * (origin.y - fog.height);
+    float k = fog.falloff * direction.y * tMax;
+    float thinning = abs(k);
+
+    if (thinning <= 1e-4) {
+        // Uniform fog or nearly horizontal ray: τ(t) = σ₀ · t (use σ₀ directly so rays whose
+        // uncapped optical depth exceeds 60 still place tScatter at τ(tScatter) == tauTarget).
+        float sigma0 = fog.density * exp(min(-atOrigin, 60.0));
+        tScatter = clamp(tauTarget / max(sigma0, 1e-20), 0.0, tMax);
+    } else if (k > 0.0) {
+        // Ray going upward: thickest at t = 0, so sigma0 never underflows.
+        float a = fog.falloff * direction.y;
+        float sigma0 = fog.density * exp(min(-atOrigin, 60.0));
+        float arg = max(1.0 - (a * tauTarget) / max(sigma0, 1e-20), 1e-20);
+        tScatter = clamp(-log(arg) / a, 0.0, tMax);
+    } else {
+        // Ray going downward: τ(t) = (σ₀ / b)(e^(b·t) − 1). Split at atOrigin = 20 so exp(atOrigin)
+        // never overflows even from far above thick ground-hugging fog.
+        float b = -fog.falloff * direction.y;
+        float ratio = (b * tauTarget) / max(fog.density, 1e-20);
+        float bt = atOrigin > 20.0
+            ? atOrigin + log(max(ratio + exp(-min(atOrigin, 60.0)), 1e-20))
+            : log(1.0 + ratio * exp(atOrigin));
+        tScatter = clamp(bt / b, 0.0, tMax);
+    }
+    weight = fog.scatter * oneMinusT;
+    return true;
 }
 
 #endif

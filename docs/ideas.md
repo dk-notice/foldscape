@@ -82,6 +82,18 @@ Use these gallery concepts to judge the ideas above alongside the planned
     Spin adds on top of full turns without clashing.
   - Modulation on top of keyed values: a relative wobble (Live's clip modulation; Massive and FM8 show
     it as a ring round the knob).
+  - Oscillators on one parameter (asked for by a control-channel user, 2026-12-24; a concrete
+    form of the two above): a wave shape, frequency, amplitude and phase, added to the keyed value
+    after the tracks blend, written through `CurveParameter`'s per-setting get and set. A pure
+    function of time, so renders repeat, and whole cycles per clip loop seamlessly. Guess: one step
+    for the model, playback and control channel, a second for bars on the lanes.
+  - Independent curves per parameter (same request, 2026-12-24): today a key holds its whole
+    track, so keying the sun's height also pins its turn and color; the curve editor plots one
+    parameter but edits the track's keys. Cheap way: a parameter split off from its track with a
+    key list of its own that overrides the track's value, on the same after-blend layer as the
+    oscillators (so build those first; guess: two to three steps with the curve editor and control
+    channel). Full way, keys per parameter everywhere, rewrites the timeline model, the file
+    format, Auto-Key, the lanes and the control channel's key commands: not worth it.
   - A track that repeats its own keys on its own cycle (Blender's Cycles modifier).
   - Record a camera flight: fly the camera during playback and keep it as keys, thinned with
     Ramer–Douglas–Peucker plus a minimum gap, one undo step, Touch mode easing back over 1 s
@@ -103,6 +115,11 @@ Use these gallery concepts to judge the ideas above alongside the planned
     interpolation, not the camera's per-value curve).
   - A lane per light: give each light an id (a missing id comes from the light's place in the
     list, so old files need no conversion), then split the Lights track on load.
+- Optional video denoising that keeps fine detail (asked for by a control-channel user,
+  2026-12-24; reopens "Denoised video drafts" below, dropped as 14d because the MetalFX denoiser
+  smeared and flickered). A better denoiser means a third-party library (not taken) or a
+  frame-to-frame one of our own (research, result uncertain). The cheap trial: an optional
+  part-denoised, part-raw blend on video frames, judged by eye on a real clip.
 - Iterations step one level of detail at a time in an animation (12a's blend rules: whole numbers
   are rounded); fading between levels needs a shader change → only if it shows in a clip.
 - **Mixes between unrelated symmetries vanish** (seen in 27c-3, rendering the Mixer page's pictures): the

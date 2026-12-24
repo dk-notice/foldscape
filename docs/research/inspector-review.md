@@ -92,9 +92,10 @@ and section resets should follow controls that move.
 
 ### 1. Fractal · UI-013 and UI-014
 
-**Chosen (recommended, owner OK'd, 2026-12-24).** Put the two menus side by side, then two
-rows of three scrubbable numbers with exact entry. **Drop the Symmetry Triangle** (owner,
-2026-12-24). Leave out Reach. The earlier XY pad with a separate Z slider was an exploration.
+**Chosen (recommended, owner OK'd, 2026-12-24).** Put Symmetry and Form side by side.
+**Chosen (owner, 2026-12-24).** Follow the menus with two rows of three scrubbable numbers
+as shown below. Keep exact entry. **Drop the Symmetry Triangle.** The revised layout omits
+Reach. The earlier XY pad with a separate Z slider was an exploration.
 
 ```text
 Symmetry ▾                  Form ▾
@@ -104,7 +105,7 @@ Center X          Center Y  Center Z
 
 **Open.** Offer Vertex, Edge, Face and Truncated with the matching solid names. Show Custom
 when the center no longer matches a form. Keep symmetry selection, its planes, pass count and
-center coherent. Check long names such as Truncated icosahedron at 280 pt. Preserve the
+center coherent. Check “Truncated icosahedron (football)” at 280 pt. Preserve the
 distinction between editing a center and editing a mirror.
 
 Try dragging anywhere in a field relative to its starting value, with no jump on press.
@@ -223,9 +224,11 @@ one effect never separates the other switch from its settings.
    Dim an inactive axis's spacing. With none selected, show “Select an axis.”
 
 **Chosen (owner, 2026-12-24).** Allow any one, two or three repeat axes. Toggling Z must
-leave X and Y alone. Keep their values across off/on. Show **Max Distance** once below the
-groups when inversion or repetition on at least one axis is active. Mark it shared when both
-are active. This limits ray travel and leaves the spacing alone.
+leave X and Y alone. Keep their values across off/on.
+
+**Chosen (recommended, owner OK'd, 2026-12-24).** Show **Max Distance** once below the groups
+when inversion is enabled or at least one axis repeats. Mark it shared when both are active.
+It limits ray travel in repeated scenes and some inversions. It leaves the spacing alone.
 
 Try all eight axis selections and all four inversion/repeat combinations. Check Radius 1.5,
 Center (0, −2, 0), Spacing (10, 7.174, 10) and Max Distance 200 at 280 pt. Turn either effect
@@ -265,14 +268,16 @@ Radius travels 0–2.5 with 0–30 typed. Azimuth wraps at ±180° and Elevation
 ### 9. Placement · UI-026
 
 **Chosen (recommended, owner OK'd, 2026-12-24).** Keep all seven values, section Reset and
-viewport manipulation. Use Position X/Y/Z (±5), Rotation X/Y/Z (±180°) and a full-width
-Size multiplier (0.25×–4×) on three rows. Keep the logarithmic response. A drag from 0.5× to
+viewport manipulation. Use three rows of scrubbable numbers. Position X/Y/Z (±5) comes first,
+then Rotation X/Y/Z (±180°), replacing “Turn about.” Give Size a full-width multiplier
+(0.25×–4×) on the third row. Keep the logarithmic response. A drag from 0.5× to
 1× should travel as far as 1× to 2×. Check viewport edits update the fields. Placement Reset
 must leave the camera and folds alone.
 
 ### UI-029 · Which controls earn their space?
 
-**Open (Lumen, 2026-12-24).** The first review counted 84 gallery stills and 20 presets.
+**Open (Lumen, 2026-12-24).** The first review counted 84 main stills from the first twelve
+[Lumen galleries](https://dk-notice.github.io/lumen/#collections) and 20 built-in presets.
 Counts miss exploration and animation. No removal was approved.
 
 - *Fingerprints* uses Box alone and *Undertow in Silver* uses Sphere alone. *Fossil Reliquary*
@@ -318,7 +323,7 @@ over a broad ivory surface. In the *Carmine* pair, changing only Orbit to Cavity
 broad contours with smaller marks. Neither directly counts hits on a chosen plane.
 
 Try narrowing red bands with geometry, source, Repeat and Offset fixed. Then vary just the
-source to see which openings get the bands. *Lace in Color* offers another fixed-geometry
+source to see which openings get the bands. [Lace in Color](https://dk-notice.github.io/lumen/galleries/lace-in-color/) offers another fixed-geometry
 comparison. Distinguish this mapping problem from the number of stops.
 
 Two ideas would need new functionality. Try draggable positions for the currently evenly

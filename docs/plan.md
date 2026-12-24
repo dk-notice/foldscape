@@ -43,7 +43,8 @@ One remaining themed batch before the Polish batch (Batches A, B, C, and D are f
 Read the [inspector review](research/inspector-review.md) before proposing Batch E work.
 The owner chose one row of six named tabs and the nine Shape sections in UI-012
 (recommended, owner OK'd, 2026-12-23). Keep precise entry, live preview, Undo and Timeline
-marks. The original one-instrument-per-tab idea needs review against the compact layouts below.
+marks. Review the original idea of one quiet monochrome instrument per tab with collapsible
+exact values against the compact layouts below.
 
 - **Step 68a: UI structure cleanup for the instruments** *(recommended, owner OK'd, 2026-12-20)*
   Behavior-neutral: the app looks and works exactly the same, and the full test suite and docs
@@ -62,7 +63,7 @@ marks. The original one-instrument-per-tab idea needs review against the compact
   - Split only the Inspector views the instruments replace.
 - **Step 68b: Shape & Cutout tactile instruments**
   - **Fractal** uses Symmetry and Form menus above two rows of scrubbable numbers.
-    Drop the Symmetry Triangle and Reach (owner, 2026-12-24, UI-013).
+    The owner dropped the Symmetry Triangle (2026-12-24). The revised layout omits Reach (UI-013).
   - Owner asked (2026-12-24), not yet agreed: settle the scope and sequence for the [Shape changes](research/inspector-review.md#ui-012--shape-order), including where to schedule Sphere and mirror reordering, and which of the earlier instruments below still fit the chosen 4D rows and Cutout actions.
   - **4D Unfold continuous `0°–360°` rotary dial + `XW × YW` Tilt Pad**, **Cutout Orientation
     Sphere** (reusing `LightBall`'s interaction), and optional on-canvas ghost Cutout plane +

@@ -506,8 +506,8 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
 ### Compiling kernels in parallel
 
 - **Background compiles run several at once, and one compile serves every caller that wants the
-  same kernel** (2026-12-23). A kernel no build has compiled before takes seconds (the largest,
-  the `Porcelain 4D` preset's, `7.5 s` before step 66a and `12.9 s` after 66b, one after another
+  same kernel** (2026-12-23). A kernel no build has compiled before takes seconds (the largest
+  of the built-in presets', `Porcelain 4D`'s, `7.5 s` before step 66a and `12.9 s` after 66b, one after another
   in a Debug test run on M4 Max), and the Studio Drawer's used to compile one at a time, because
   each thumbnail held the single render slot while its kernel compiled. Now `Renderer`'s background compiles
   go through one queue with a lane per core at user-initiated priority (lower priorities are kept
@@ -531,7 +531,7 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
 
 ### Warming the tests' kernels
 
-- **A full test run compiles the kernels its tests will ask for side by side, at launch**
+- **A full test run compiles the kernels it will ask for side by side, at launch**
   (2026-12-23). After a shader edit every kernel is new to macOS's shader cache. A test that
   renders compiles its kernel on the main thread (`renderOffscreen`), and the tests run on the main
   thread, so each compile held up every other test. Measured before the change (M4 Max, 16 cores,
@@ -539,16 +539,21 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   `321 s`; the tests asked for 52 different `renderSample` kernels, `381 s` of compiling in all,
   and 33 of them compiled one after another on the main thread for `273 s`. Two other such runs
   took `287 s` and `226 s`; a run with nothing to compile, `44 s`.
-- **How:** `KernelList` keeps the kernels a test run asked for in a file beside the built app
-  (`test-kernels.txt`, in the build folder), with how long each took. The first `Renderer` a full
+- **How:** `KernelList` keeps the kernels a full test run asked for in a file beside the built
+  app (`test-kernels.txt`, in the build folder), with how long each took: every `renderSample`
+  and `beamPrepass` kernel a test compiled, and the ones the test host's own window compiles at
+  launch. The first `Renderer` a full
   run makes (the test host's own window) puts them on the compile queue, slowest first, at low
   priority within the queue so a test awaiting `ensurePipeline` gets the next free lane. Nothing is
   kept from these compiles: they fill macOS's shader cache, which answers each renderer's own
   compile at once (62 repeat compiles in the measured run took `0.0 s` together). The list is
-  learned, not written by hand: a kernel no test has asked for in 14 days is dropped, and a line
-  that doesn't decode is skipped. Only under tests, and only on a full run (`scripts/test.sh` sets
-  `WARM_KERNELS` when no suite is named): a run of one suite would start dozens of compiles it
-  doesn't need. The app itself has the binary archive for this.
+  learned, not written by hand: a kernel no full run has asked for in 14 days is dropped, and a
+  line that doesn't decode, or holds a plane count the shader can't take, is skipped. Only under
+  tests, and only on a full run (`scripts/test.sh` sets `TEST_RUNNER_WARM_KERNELS` when no suite
+  is named, which the test host sees as `WARM_KERNELS`): a run of one suite would start dozens of
+  compiles it doesn't need, and the opt-in sheet and picture suites would fill the list with
+  kernels no full run asks for, so such a run neither warms nor adds to the list. The app itself
+  has the binary archive for this.
 - **One compile per kernel at a time, for every caller:** a caller that wants a kernel another
   thread is compiling waits for that compile, then gets the kernel from macOS's cache, instead of
   compiling it a second time beside the first. It waits only for a compile that is running, and a
@@ -570,5 +575,7 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
 - **Tried and not kept** (one run each): compiling the shaders without debug information (the
   same 40 s and 20 s); compiling the quick kernels before the slow ones (`121 s`: a mid-sized
   kernel then came last and a test waited `65 s` for it).
-- **Limits:** the first run after the build folder is deleted has no list. The test-only check
+- **Limits:** the first run after the build folder is deleted has no list. Nor has the first
+  after `PipelineKey` gains an option (a new function constant): the stored lines no longer
+  decode, and that run lists the kernels again. The test-only check
   kernels (`FoldscapeTests/*Check.metal`) are compiled by the tests themselves and are not warmed.

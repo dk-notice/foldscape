@@ -206,7 +206,7 @@ struct Slice4DTests {
             + PresetLibrary.standard.builtInPresets().map { ($0.name, $0.scene) }
         #expect(scenes.count > 1, "expected built-in presets to load")
 
-        // Each scene with the 4D slice on has a kernel of its own, and they are the slowest there
+        // With the 4D slice on these scenes need about ten kernels between them, the slowest there
         // are to compile (48 s for one, on a build no run has compiled before). Rendering would
         // compile them one at a time on the main thread, where every other test waits: this test
         // alone held a full run up for about 50 s. So compile them first, side by side and off the

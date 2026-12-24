@@ -25,9 +25,12 @@ struct KernelListTests {
         // Asked for again and answered by macOS's shader cache: the real compile time stays.
         written.noteCompile(of: slow, seconds: 0.01, askedFor: true, today: 100)
 
-        // A line cut short, and one written before `PipelineKey` gained an option.
+        // A line cut short, one written before `PipelineKey` gained an option, and one with a
+        // plane count that would crash the compile (it becomes an unsigned function constant).
+        let good = try #require(try String(contentsOf: file, encoding: .utf8).split(separator: "\n").first)
         let damaged = #"{"kernel":{"key":{"planeCount":4"#
-            + "\n" + #"{"kernel":{"key":{"planeCount":4},"name":"renderSample"},"lastAsked":100,"seconds":9}"# + "\n"
+            + "\n" + #"{"kernel":{"key":{"planeCount":4},"name":"renderSample"},"lastAsked":100,"seconds":9}"#
+            + "\n" + good.replacing(/"planeCount":\d+/, with: #""planeCount":-1"#) + "\n"
         let handle = try FileHandle(forWritingTo: file)
         try handle.seekToEnd()
         try handle.write(contentsOf: Data(damaged.utf8))

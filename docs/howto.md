@@ -41,7 +41,9 @@ these.
   run (no suite named) therefore starts by compiling the kernels the last runs asked for, side by
   side (`docs/features/rendering.md`, "Warming the tests' kernels"). The list is learned and kept
   in `build/Build/Products/Debug/test-kernels.txt`: after `build/` is deleted, the first run after
-  a shader edit is slow again and the one after it is not. A run of named suites doesn't warm.
+  a shader edit is slow again and the one after it is not (the same after a new function
+  constant: the old list no longer reads). A run of named suites neither warms nor adds to the
+  list.
 
 ## Writing a test
 

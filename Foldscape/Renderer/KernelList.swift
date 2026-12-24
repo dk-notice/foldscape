@@ -1,6 +1,6 @@
 import Foundation
 
-/// The kernels a test run asked for, kept in a file between runs so the next run can compile them
+/// The kernels a full test run asked for, kept in a file between runs so the next run can compile them
 /// side by side before the tests need them (`Renderer.warmListedKernelsOnce`).
 ///
 /// Why: after a shader edit every kernel is new to macOS's shader cache, and a test that renders
@@ -9,9 +9,10 @@ import Foundation
 /// (`docs/features/rendering.md`, "Warming the tests' kernels").
 ///
 /// The list is learned, not written by hand: each compile is noted here, with how long it took, so
-/// the longest start first. A kernel no test has asked for in `keepDays` is dropped when the list
+/// the slowest start first. A kernel no test has asked for in `keepDays` is dropped when the list
 /// is read. One JSON object per line; a line that doesn't decode (damaged, or written before
-/// `PipelineKey` gained an option) is skipped, and the run that needs that kernel lists it again.
+/// `PipelineKey` gained an option, or with a plane count Metal can't take) is skipped, and the run
+/// that needs that kernel lists it again.
 nonisolated final class KernelList: @unchecked Sendable {
     /// One compiled kernel: the shader function and the function constants it was compiled with.
     struct Kernel: Hashable, Codable {
@@ -36,11 +37,18 @@ nonisolated final class KernelList: @unchecked Sendable {
     /// Whole days since the reference date.
     static var today: Int { Int(Date().timeIntervalSinceReferenceDate / 86_400) }
 
-    /// The list of the test run this process is hosting: a file beside the built app, so inside
-    /// the build folder and never in the source folder. Nil in a normal run of the app, where the
-    /// binary archive (`PipelineCache`) does this job.
+    /// The list of the full test run this process is hosting: a file beside the built app, so
+    /// inside the build folder and never in the source folder. Nil in a normal run of the app,
+    /// where the binary archive (`PipelineCache`) does this job, and in a run of named suites
+    /// (`scripts/test.sh` sets `TEST_RUNNER_WARM_KERNELS`, which reaches the test host as
+    /// `WARM_KERNELS`, only when no suite is named): such a run would start dozens of compiles it
+    /// doesn't need, and the opt-in sheet and picture suites would fill the list with kernels no
+    /// full run asks for.
     static let forTestRun: KernelList? = {
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil else { return nil }
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["XCTestConfigurationFilePath"] != nil, environment["WARM_KERNELS"] != nil else {
+            return nil
+        }
         return KernelList(file: Bundle.main.bundleURL.deletingLastPathComponent()
             .appending(path: "test-kernels.txt"))
     }()
@@ -54,7 +62,10 @@ nonisolated final class KernelList: @unchecked Sendable {
         guard let text = try? String(contentsOf: file, encoding: .utf8) else { return }
         let decoder = JSONDecoder()
         for line in text.split(separator: "\n") {
+            // The plane count becomes an unsigned function constant: a number outside the
+            // shader's range would crash the compile, or build a kernel nothing draws with.
             guard let entry = try? decoder.decode(Entry.self, from: Data(line.utf8)),
+                  (0...Int(MaxFoldPlanes)).contains(entry.kernel.key.planeCount),
                   today - entry.lastAsked <= Self.keepDays else { continue }
             entries[entry.kernel] = entry
         }

@@ -198,7 +198,7 @@ final class Renderer {
     nonisolated private static let beamKernel = "beamPrepass"
 
     /// Where background compiles run. A compile blocks its thread for seconds (13 s measured for
-    /// the largest kernel, step 66b), so they get threads of their own instead of Swift's shared
+    /// the largest of the built-in presets' kernels, step 66b), so they get threads of their own instead of Swift's shared
     /// pool, and run at user-initiated priority: the Studio Drawer's thumbnails wait on them, and
     /// macOS keeps lower-priority work mostly on the efficiency cores. One lane per core: Metal's
     /// compiler speeds up far less than the lane count, but more lanes still measured faster
@@ -255,18 +255,17 @@ final class Renderer {
 
     private static var listedKernelsWarmed = false
 
-    /// In a full test run only (`scripts/test.sh` with no suite named sets `WARM_KERNELS`; a run
-    /// of one suite would start dozens of compiles it doesn't need): compiles the kernels the last
-    /// runs asked for (`KernelList`) on the compile queue, started by the first renderer made (the
-    /// test host's own window, before any test). Without it a test run after a shader edit compiles them one at a time on the main
-    /// thread, where every other test waits (`docs/features/rendering.md`, "Warming the tests'
-    /// kernels"). Low priority within the queue, so a test awaiting `ensurePipeline` gets the next
-    /// free lane. Nothing is kept: the compiles fill macOS's shader cache, which answers each
-    /// renderer's own compile at once. A kernel that no longer compiles is skipped.
+    /// In a full test run only (`KernelList.forTestRun`): compiles the kernels the last full runs
+    /// asked for on the compile queue, started by the first renderer made (the test host's own
+    /// window, before any test). Without it a test run after a shader edit compiles them one at a
+    /// time on the main thread, where every other test waits (`docs/features/rendering.md`,
+    /// "Warming the tests' kernels"). Low priority within the queue, so a test awaiting
+    /// `ensurePipeline` gets the next free lane. Nothing is kept: the compiles fill macOS's shader
+    /// cache, which answers each renderer's own compile at once. A kernel that no longer compiles
+    /// is skipped.
     private static func warmListedKernelsOnce(library: MTLLibrary, device: MTLDevice) {
         guard !listedKernelsWarmed, let list = KernelList.forTestRun else { return }
         listedKernelsWarmed = true
-        guard ProcessInfo.processInfo.environment["WARM_KERNELS"] != nil else { return }
         for kernel in list.slowestFirst where kernel.name == sampleKernel || kernel.name == beamKernel {
             let warm = BlockOperation {
                 _ = try? compile(kernel.key, kernel: kernel.name, library: library, device: device,

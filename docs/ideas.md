@@ -368,16 +368,33 @@ If a client needs MCP, wrap the existing tools externally.
 
 ### Profiling and code cleanup
 
-- **The 4D slice's kernels take very long to compile** (measured 2026-12-23, test warm-up; not
-  taken up): `48 s` for the slowest one by itself in a Debug build on M4 Max (6 planes with the
-  megastructure options, smooth folds, the 4D slice, the Menger fold and a space warp), most
-  others with the slice `5`–`18 s`, against about `1`–`3 s` without it. A user meets this as the
-  wait before the first picture when a 4D option is first turned on in a build nobody has run
-  (later launches read the binary archive), and it is what now sets the length of a cold test
-  run. A guess at the cause, not measured: `distanceEstimate()` with `iterate4D()` is inlined at
-  every place the path tracer calls it. To try: keep it out of line under `slice4D` and time
-  both the compile and the frame (`docs/howto.md`, "Timing a shader change"); pictures must stay
-  bit-identical.
+- **Kernels take long to compile, the 4D slice's above all** (measured 2026-12-24; baseline and
+  what was tried and dropped: `docs/features/rendering.md`, "The window never compiles a kernel
+  itself"): `1.4 s` plain, `3.7`–`7.1 s` for Menger fold with mid-fold split planes, `72.5 s` for
+  the slowest 4D combination timed. The window no longer hangs meanwhile, but the old picture
+  stays that long, and it sets the length of a cold test run. The cause: the distance function
+  and the marcher are copied into every place the path tracer uses them. Tried on scratch copies,
+  compile time only (render speed and bit-identical pictures not checked):
+  - 4D kernels carry the 3D loop too: `evaluateDistance()` and `colourSources()` test
+    `hasSlice4D && fractal.sliceParams4D.w != 0.0`, and both come from the same Boolean. Testing
+    the function constant alone: `72.5 → 40.0 s`.
+  - `noinline` on four functions that run at most once per hit (`subsurfaceRandomWalk`,
+    `volumetricFogLight`, `surfaceCurvature`, `microBumpNormal`): plain `1.4 → 1.0 s`, Menger with
+    split planes `3.7 → 1.9 s`, with fold repeats `7.1 → 2.8 s`.
+  - Both together: the slowest 4D kernel `72.5 → 7.9 s`.
+
+  Not tried: `noinline` on `iterate4D()` alone and on the other once-per-hit code (the glass
+  interior march, the debug views, `translucencyLight`), and not unrolling the fold-pass loop
+  (`MaxFoldPasses`), which may be why fold repeats double the compile. Each needs a timing run
+  (`docs/howto.md`, "Timing a shader change") and the check that no picture changes. Smaller
+  kernels would also shrink the binary archive.
+- **A fallback kernel with every option on, drawn while the exact one compiles** (2026-12-24, not
+  taken up): any edit would show at once. It needs the plane count as a uniform (it is only a
+  function constant), a run-time off switch for every option, and it is the slowest kernel to
+  compile, once per build. Worth a look only if waits stay long after the kernels are slimmed.
+- **Two generations of the binary archive** (2026-12-24, not taken up): a full archive is deleted
+  whole at the next launch. Reading from a current and a previous file and rotating them would
+  keep the kernels in use. Unneeded while the `512 MB` ceiling is out of reach.
 - **More of a cold test run could overlap the kernel compiles** (2026-12-23, test warm-up; not
   taken up): a test that renders still waits on the main thread for its kernel, so the other
   tests wait with it until the compiles end. The other GPU tests in `Slice4DTests` and

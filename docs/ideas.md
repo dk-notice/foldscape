@@ -55,7 +55,7 @@ explore and compare hundreds of studies.
   the camera's direct view. Test with a softbox reflected in polished gold. Both effects
   come from blocking light, so the renderer needs no negative light intensity.
 - **Multiple independent fractals.** Suspend a small gold sphere inside a dark lattice,
-  each with its own fold stack, placement and material. The parked shape editor combines
+  each with its own fold stack, placement and material. A shape editor (not wanted, below) would combine
   parts *before* folding. Here two complete specimens share one camera and lighting rig,
   cast shadows on each other and appear in each other's reflections. Prototype two bounded
   objects first. Check nearest-hit material selection, picking and render cost before
@@ -111,9 +111,8 @@ Use these gallery concepts to judge the ideas above alongside the planned
   Icosahedron the halfway shape shows. Averaging fold-plane normals in list order doesn't give a
   symmetry, and the fold set loses its shape. Things to try: pair each plane with its nearest one on the
   other end instead of by list position; or blend the two fractals' distances, as the base-shape morph
-  does (two fold stacks per sample, slower). Recorded as a known limit in `docs/features/mixer.md` →
-  with Batch 5 (shape review): it is about how shapes blend, not about weights (moved from step 39,
-  owner agreed 2026-12-05).
+  does (two fold stacks per sample, slower). Recorded as a known limit in `docs/features/mixer.md`.
+  Parked (owner, 2026-12-24): it is about how shapes blend, not about weights.
 - **Quick look lighting mode** (owner asked, 2026-11-29): a non-path-traced shaded view for fast exploring,
   like the reference shader's preview lighting (soft shadows + ambient occlusion, or the cheaper step-count
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if
@@ -136,33 +135,17 @@ Use these gallery concepts to judge the ideas above alongside the planned
 
 ## Camera
 
-- Fly camera mode (WASD + mouse-look), speed scaled by the distance estimate so it slows near surfaces
-  → any time. ray does this (slows to at most 3× the distance ahead per
-  second, stops short) and it's its main way into crevices. **Batch 9 candidate** (Architecture).
+- Fly camera mode (WASD + mouse-look), speed scaled by the distance estimate so it slows near surfaces.
+  ray does this (slows to at most 3× the distance ahead per second, stops short) and it's its main
+  way into crevices → only if missed ([plan.md](plan.md), backlog).
 - Fly-through path with a tunnel carved along it so the camera never hits geometry (the megastructure's
   fly-through) → with the fly camera.
-- Deep-zoom precision: past about 14 iterations at scale 2.75 (more at lower scales) `float` runs out:
-  the formula magnifies a point's rounding by the scale every iteration, and from 10⁻⁵ away the
-  close-up turns flat and blocky (measured, `docs/features/shape.md`). Camera-relative
-  positions alone don't help, since the folds need the absolute point.
-  **Planned: Batches 7 and 8** (owner, 2026-12-01: zoom forever). Full research, sources and a check against
-  the code: `docs/research/deep-zoom-precision.md`. In short, in order:
-  - *Ray-march basics first (Batch 7):* iteration count that follows the zoom (today a function constant, max
-    20; joins "Detail that grows as you zoom" below), analytic normals, safe bounce offsets. The hit
-    test is already pixel-sized with a float floor (22d).
-  - *Double-float (df64) hybrid (Batch 7):* each number as two floats, about 14 digits; only
-    the first k ≈ log_scale(1/distance) iterations in df64, the rest in float. Reaches about 10⁻¹².
-    Metal's fast maths silently undoes the tricks: compile those functions strict and test on the GPU
-    against Swift `Double`. Cost unmeasured on Apple GPUs: guess 2–5× near 10⁻⁵, up to ~10× near 10⁻¹⁰.
-    Camera, rotations, surface probe become float pairs; lighting, materials, lens, post, denoiser,
-    timeline and files untouched.
-  - *Perturbation (Batch 8, for zooms past 10⁻¹²):* a reference point in high precision on the CPU, each
-    pixel iterates its small offset in float. Every Foldscape step is a similarity, so the offset follows
-    exactly, and a fold where pixel and reference disagree has an exact four-case rule. The old open
-    question, rebasing, has an answer: once the offset grows to about 1, add it to the reference and
-    carry on in plain float. No 3D version is published anywhere: research-grade, use the df64 hybrid
-    as its ground truth.
-  - *Either way:* a 10⁻⁵⁰ zoom at scale 2.75 needs about 115 iterations.
+- **Deep-zoom precision** (parked, owner, 2026-12-24): past about 14 iterations at scale 2.75 (more at
+  lower scales) `float` runs out, and from 10⁻⁵ away the close-up turns flat and blocky (measured,
+  `docs/features/shape.md`). The routes past it (ray-march basics, a double-float hybrid to about
+  10⁻¹², perturbation beyond), their sources and a check against the code are in
+  `docs/research/deep-zoom-precision.md`. The double-float route is in the plan's backlog;
+  perturbation is dropped there.
 
 ## Rendering speed
 
@@ -185,10 +168,6 @@ Use these gallery concepts to judge the ideas above alongside the planned
   took only the identical-result ones that add no state (the camera at the frame's own time
   worked out once, fewer rebuilds, cached track lookups).
 
-- **Frames on a network share** (20b): `VideoFolder.finishedFrames` checks each frame's file one by one,
-  2–3 times per start, on the main thread. Microseconds on the Mac's own disk; on a NAS share about a
-  millisecond each, so a few seconds' freeze with thousands of frames. Fix: one folder listing, as
-  `contents(comparedWith:)` already does → if videos ever go to the NAS.
 - **Faster Making movie** (20b): decode 2–4 PNG frames ahead in parallel (decoding a 4K PNG probably costs
   more than the hardware encode). Not measured; the movie step is short next to rendering.
 - **Final render tiles side by side** (20b, speculative): one job's tiles go in separate GPU passes, so each
@@ -240,36 +219,9 @@ Use these gallery concepts to judge the ideas above alongside the planned
 
 ## Shapes and formulas
 
-- **Shape editor** (owner asked, 2026-11-29): build the base shape from several parts instead of picking one.
-  A list of parts (box, bevelled box, sphere, cylinder, capsule, ring, cone, octahedron, prisms, slab), each
-  with size, position and rotation, combined by join, cut, intersect or smooth blend; shell (hollow with a
-  wall thickness) and rounding on any part; a material per part. Saved in the scene, undoable. Shader side: a
-  fixed maximum part count read from uniforms (a loop, not a function constant, unless measured otherwise);
-  the bounding radius from the parts' extents. Gives the megastructure's two-part tiles (slab + ring).
-  Reference: Inigo Quilez's 3D distance functions and operators. **Batch 9 candidate** (Architecture).
-- **KIFS buildings** (owner asked, 2026-11-30; McGraw 2015, `docs/references.md`): wrap a slice of the fold
-  stack onto a building outline. Before the folds, map building coordinates into fractal coordinates:
-  floors = a horizontal slab repeated upward (`mod`, sawtooth); façade bays = mirrored repeats sideways
-  (triangle wave), each bay numbered (corner / middle / edge) and given its own scale and offset so it
-  shows a different part of the fractal; optional polar wrap for round towers and curved fronts. After
-  the folds: `min(inner, max(outer, dKIFS))`, i.e. clip to an outer outline (T, H, boxes) and fill behind
-  with an inner box so the hollow inside never shows. The outline bounds the shape (bounding ball fixed).
-  Bay numbers can drive colour. Repeats and mirrors keep the distance estimate safe; the polar wrap
-  stretches space, so it needs a step factor (measure for holes). Paper's own limits: no roofs, no distinct
-  ground floor or entrances, floating blocks possible. ~13 settings (+4 curved), its own inspector section.
-  Pairs with the shape editor (outlines are joined/cut boxes); a fractal-city fly-through suits step 14.
-  **Batch 9 candidate** (Architecture).
-- Formula families: Mandelbox, pseudo-Kleinian (porous, sponge-like) and Mandelbulb (power q, default 8;
-  optional Julia mode). Own settings panel; only `distanceEstimate()` changes. The first real test of the
-  formula boundary → after the planned steps.
-- Hybrid formulas: alternate KIFS and Mandelbulb (or Mandelbox) iterations, as Mandelbulber does → after a second formula family exists.
 - **Detail that grows as you zoom** (ray, 2026-11-30): add iterations where pixels can resolve them (up to
   ~24), larger copies unchanged. Iterations are a function constant here, so this needs a uniform loop or a
-  per-distance choice: measure first. **Planned: Batch 7.**
-- **Architectural formulas** (ray's "originals", 2026-11-30): Octet Truss of Trusses (a space frame whose
-  struts are finer space frames), Quasicrystal Rooms (icosahedral rooms, five-fold rose-window walls),
-  Möbius Cathedral, Labyrinth Sponge, Screw Sponge, Nil Staircase. Each is its own formula with a derived
-  distance estimate on its ray page → after the second formula family; meanwhile inspiration for presets.
+  per-distance choice: measure first → with deep zoom (Camera, above).
 - **Sphere fold and box fold in the fold stack** (Syntopia part VI; reading list, 2026-11-30): optional steps
   beside the plane mirrors: box fold `clamp(p, −L, L)·2 − p` and sphere fold (inversion inside a radius). They
   aren't mirrors, so the DE needs Buddhi's running derivative (`dr = dr·|scale| + 1`). Reaches Mandelbox,
@@ -287,7 +239,7 @@ Use these gallery concepts to judge the ideas above alongside the planned
 - **Fold-and-cut base shapes** (Knighty, Fragmentarium "Knighty Collection"; reading list): cut the base shape
   with the same mirror planes the stack folds by, giving a polyhedron that matches the chosen symmetry (and,
   with the free centre, its truncations). Pairs with "free centre" and ray's roundness → with the symmetry
-  picker or the shape editor. **Candidate for step 44b.**
+  picker.
 - Shape inversions (Gregg Helt, Bridges 2018; reading list): replace the sphere fold's inversion with a cube or
   blended shape → after the sphere fold.
 - **Non-symmetric Branching (Similarity) IFS** (owner asked, 2026-12-22): 2–4 independent child
@@ -411,7 +363,7 @@ If a client needs MCP, wrap the existing tools externally.
   Apple's command-line tools, installed with Xcode, show where the time goes: `metalperftrace`
   (performance traces and summaries), `gpucapture` (capture a running app's frame) and `gpudebug`
   (inspect a capture: resources, shader cost). Unlike the Xcode window, Claude can run these
-  itself → use them in any speed step (Batch 3's noise and speed checks, Batch 7's double-float
+  itself → use them in any speed step (noise and speed checks, a double-float
   cost), then write how in `docs/howto.md`, "Timing a shader change", from real use.
 
 **Checks between the model and the GPU** (the fresh-eyes review at the end of Batch 3, step 34d).
@@ -485,6 +437,13 @@ Kept so they aren't suggested again; the owner decided against them.
   silent sample cap would look like a bug (owner, 2026-12-01; `features/rendering.md`, Decisions).
 - A mixer with more than two channels: averaging several fractals tends to mush; step 39 added a
   weight per track (owner, 2026-12-06).
+- A shape editor (a base shape built from several joined or cut parts), KIFS buildings and
+  architecture-only formulas: the plan moved away from architecture ([plan.md](plan.md), "Dropped
+  from the plan"; owner, 2026-12-24).
+- More formula families (Mandelbox, pseudo-Kleinian, Mandelbulb) and hybrids that alternate them
+  with KIFS: a narrow fit for the visual target, and the fold stack's box and sphere folds already
+  reach nearby shapes (owner, 2026-12-24).
+- One folder listing for video frames kept on a network share (owner, 2026-12-24).
 - Floating tool windows: left out of 12c's one-window layout (owner, 2026-12-06).
 - A patterned headlight beam (a stencil or "gobo" in front of the light, as stage lights have)
   (owner, 2026-12-06).

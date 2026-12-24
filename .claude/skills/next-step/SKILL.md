@@ -85,7 +85,7 @@ Kind of session, from the arguments or the plan:
   for a later step) is parked, not built: `AGENTS.md`, "Nothing outside the step gets built".
 - While building, run the tests of what changed (`scripts/test.sh <group>`) after each
   meaningful change; a slow group only when its own code changed. The full `scripts/test.sh` runs
-  once before the review (step 5). Work that changes only files no test reads (docs, by default:
+  once, after the review's fixes (step 5). Work that changes only files no test reads (docs, by default:
   `NOT_READ_BY_TESTS`, `docs/howto.md`, "Guards") needs only `scripts/check-docs.py`.
 - A big or reading-heavy step hands self-contained pieces to helpers and keeps only their reports
   here: `docs/howto.md`, "Helpers".
@@ -99,16 +99,22 @@ Kind of session, from the arguments or the plan:
 
 ## 5. Review and merge
 
-- Run the full `scripts/test.sh` on the branch; all must pass. Then update the docs: every item
-  of `docs/howto.md`, "Docs for a step", up to the fact-check. Commit.
+- Update the docs: every item of `docs/howto.md`, "Docs for a step", up to the fact-check.
+  Commit.
 - **Review and fact-check at the same time:** start the fact-check agent (that list, item 7) in
   the background, then run `/code-review` (bugs) or `/simplify` (messy code) on the branch's
   changes, asking it also to flag new tests that duplicate another or are slow. Fix what's real
-  in both. If a code fix changes what a doc says, fix that doc line too. Run the full tests again
-  only if a fix touched anything but docs (`NOT_READ_BY_TESTS`, `docs/howto.md`, "Guards").
+  in both. If a code fix changes what a doc says, fix that doc line too.
   Give `/code-review` its level: `high` for a feature step or a bug fix (`/light-step` uses
   `medium`). `max` and `ultra` only when the owner asks: they cost much more. A step that
   touches a place listed under `AGENTS.md`'s "Exposure" also gets `/security-review`.
+- **Then the full `scripts/test.sh`, once,** when the review and the fact-check are both done
+  and their fixes committed; all must pass (not for a step that changed only files no test
+  reads: step 3). It comes after the review, not before: the merge needs a full pass on the
+  last commit that changed anything but docs (`NOT_READ_BY_TESTS`, `docs/howto.md`, "Guards"),
+  so a pass before the review is thrown away by its first fix to anything but docs. If it fails, fix and run it again; a fix
+  of more than a line or two gets a second look (a fresh helper reads that fix's diff for
+  bugs) before landing.
 - Rewrite `state.md` (that list, its last items). Tell the owner in one line that `state.md` was
   updated. Commit.
 - **Land it:** `python3 scripts/land.py <branch> "Step NN: …"`, as a command of its own, on the branch

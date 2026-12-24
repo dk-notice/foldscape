@@ -128,19 +128,37 @@ final class Renderer {
         await buildMissing(PipelineKey(for: fractal), beam: beam)
     }
 
-    /// Compiles whichever of `key`'s kernels aren't there yet, off the main thread. Something else
-    /// may have built the same one during the wait: the first one in stays.
+    /// Compiles whichever of `key`'s kernels aren't there yet, off the main thread. Callers that
+    /// want the same kernel at the same time share one compile (the Studio Drawer asks for each
+    /// preset's twice, a draft and a refined thumbnail, and several presets share a kernel).
     private func buildMissing(_ key: PipelineKey, beam: Bool) async {
         if pipelines[key] == nil {
-            let built = await Self.makePipelineInBackground(key, kernel: Self.sampleKernel, library: library,
-                                                            device: device, cache: pipelineCache)
+            let built = await sharedBuild(key, kernel: Self.sampleKernel, building: \.buildingPipelines)
             if pipelines[key] == nil { pipelines[key] = built }
         }
         if beam, beamPipelines[key] == nil {
-            let built = await Self.makePipelineInBackground(key, kernel: Self.beamKernel, library: library,
-                                                            device: device, cache: pipelineCache)
+            let built = await sharedBuild(key, kernel: Self.beamKernel, building: \.buildingBeamPipelines)
             if beamPipelines[key] == nil { beamPipelines[key] = built }
         }
+    }
+
+    /// Background compiles under way, by key, so a second caller waits for the first's result.
+    private var buildingPipelines: [PipelineKey: Task<MTLComputePipelineState, Never>] = [:]
+    private var buildingBeamPipelines: [PipelineKey: Task<MTLComputePipelineState, Never>] = [:]
+
+    private func sharedBuild(
+        _ key: PipelineKey, kernel: String,
+        building: ReferenceWritableKeyPath<Renderer, [PipelineKey: Task<MTLComputePipelineState, Never>]>
+    ) async -> MTLComputePipelineState {
+        if let underWay = self[keyPath: building][key] { return await underWay.value }
+        let task = Task { [library, device, pipelineCache] in
+            await Self.makePipelineInBackground(key, kernel: kernel, library: library, device: device,
+                                                cache: pipelineCache)
+        }
+        self[keyPath: building][key] = task
+        let built = await task.value
+        self[keyPath: building][key] = nil
+        return built
     }
 
     /// True when the exact compiled kernel for `fractal` is already in cache (for tests).
@@ -178,11 +196,28 @@ final class Renderer {
     nonisolated private static let sampleKernel = "renderSample"
     nonisolated private static let beamKernel = "beamPrepass"
 
-    @concurrent
+    /// Where background compiles run. A compile blocks its thread for seconds (13 s measured for
+    /// the largest kernel, step 66b), so they get threads of their own instead of Swift's shared
+    /// pool, several at a time (half the cores, leaving the rest to the window), and at
+    /// user-initiated priority: the Studio Drawer's thumbnails wait on them, and macOS keeps
+    /// lower-priority work mostly on the efficiency cores.
+    nonisolated private static let compileQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.name = "io.github.dk-notice.Foldscape.compile"
+        queue.maxConcurrentOperationCount = max(2, ProcessInfo.processInfo.activeProcessorCount / 2)
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
     nonisolated private static func makePipelineInBackground(_ key: PipelineKey, kernel: String, library: MTLLibrary,
                                                              device: MTLDevice,
                                                              cache: PipelineCache?) async -> MTLComputePipelineState {
-        makePipeline(key, kernel: kernel, library: library, device: device, cache: cache)
+        await withCheckedContinuation { continuation in
+            compileQueue.addOperation {
+                continuation.resume(returning: makePipeline(key, kernel: kernel, library: library,
+                                                            device: device, cache: cache))
+            }
+        }
     }
 
     nonisolated private static func makePipeline(_ key: PipelineKey, kernel: String, library: MTLLibrary,

@@ -15,8 +15,9 @@ import simd
 ///   background refinement to 16 samples, and cancelled SwiftUI tasks drop out immediately.
 /// - **Yields to interaction:** pauses before each GPU chunk while `shouldYield()` is true
 ///   (viewport orbiting/previewing, timeline playing, or final render running).
-/// - **Background pipeline compile:** compiles uncached pipelines off the main thread before
-///   encoding (`Renderer.ensurePipeline`).
+/// - **Background pipeline compile:** compiles uncached pipelines off the main thread
+///   (`Renderer.ensurePipeline`) before waiting for the render slot, so several compile at once
+///   and the slot is held only for GPU work.
 /// - **Bounded resources:** reuses a single pair of small scratch textures (~753 KB at 224 × 168)
 ///   and caps its in-memory `CGImage` LRU cache at `maxCacheEntries`, evicting superseded drafts
 ///   once a refined thumbnail lands.
@@ -96,15 +97,17 @@ final class ThumbnailRenderer {
         if let cached = cachedImage(for: key) { return cached }
         guard !Task.isCancelled else { return nil }
 
+        // Compile the pipeline off the main thread if this preset uses an uncached option set,
+        // before queueing for the render slot: compiles take seconds and run several at a time,
+        // so a thumbnail whose kernel is ready is never held up behind one still compiling.
+        await renderer.ensurePipeline(for: scene.fractal)
+        guard !Task.isCancelled else { return nil }
+
         guard await acquireSlot(priority: priority) else { return nil }
         defer { releaseSlot() }
 
         // Check cache again in case an identical request finished while we waited.
         if let cached = cachedImage(for: key) { return cached }
-        guard !Task.isCancelled else { return nil }
-
-        // Compile the pipeline off the main thread if this preset uses an uncached option set.
-        await renderer.ensurePipeline(for: scene.fractal)
         guard !Task.isCancelled else { return nil }
 
         // Wait until the viewport isn't actively orbiting/playing before submitting GPU work.

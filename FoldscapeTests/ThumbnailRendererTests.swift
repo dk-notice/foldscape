@@ -202,6 +202,9 @@ struct ThumbnailRendererTests {
     }
 
     @Test func draftRequestsPreemptQueuedRefinements() async throws {
+        // A request compiles its kernel before it queues for the render slot, so have the kernel
+        // ready: the three requests below then reach the queue in the order they are made.
+        await ReferenceImageTests.renderer.ensurePipeline(for: SceneModel().fractal)
         var busy = true
         let thumbs = ThumbnailRenderer(renderer: ReferenceImageTests.renderer, shouldYield: { busy })
 

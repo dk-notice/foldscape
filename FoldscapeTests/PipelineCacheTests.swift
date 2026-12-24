@@ -121,6 +121,22 @@ struct PipelineCacheTests {
         #expect(probing.compilesWhileEncoding == 0)
     }
 
+    /// Two background jobs that need the same kernel at once share one compile: the Studio Drawer
+    /// asks for each preset's kernel twice (draft and refined thumbnail), and a compile takes seconds.
+    @Test func jobsWantingTheSameKernelAtOnceCompileItOnce() async throws {
+        let dir = makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var smooth = SceneModel()
+        smooth.fractal.foldSmoothness = 0.08
+        let renderer = Renderer(cacheDirectory: dir, cacheKey: "build-a")
+        let before = renderer.pipelineCacheMisses
+        async let first: Void = renderer.ensurePipeline(for: smooth.fractal)
+        async let second: Void = renderer.ensurePipeline(for: smooth.fractal)
+        _ = await (first, second)
+        #expect(renderer.hasCachedPipeline(for: smooth.fractal))
+        #expect(renderer.pipelineCacheMisses - before == 1)
+    }
+
     /// An archive at its size ceiling records nothing more, so the next launch starts a fresh one:
     /// what that launch compiles is stored again instead of compiling at every launch for ever.
     @Test func aFullArchiveIsStartedAfresh() throws {

@@ -106,6 +106,9 @@ extension AppState {
             return "ok lane \(open ? "open" : "close") \(lane.rawValue) rows=\(keyRows.map(\.referenceName).joined(separator: ","))"
 
         case .zoom(let step):
+            // Straight after `timeline on` the strip isn't built or measured yet: its closure
+            // isn't there, or reads a ruler 0 points wide, which can't zoom.
+            if showsTimeline { await Self.viewsUpdated() }
             guard let rulerZoom else {
                 throw ControlError("the timeline strip isn't showing: 'timeline on' first")
             }
@@ -143,14 +146,17 @@ extension AppState {
             let keys = timeline.track(name).keys
             tracks[name.rawValue] = ["keys": keys.count, "times": keys.map(\.time)] as [String: Any]
         }
-        let selection: Any = keyAtCursor.map {
+        // While playing the cursor is still where Play began: the time is the clock's, and no
+        // key is selected (the strip hides its key controls then).
+        let now = time(at: .now)
+        let selection: Any = (isPlaying ? nil : keyAtCursor).map {
             ["row": selectedKeyRow.referenceName, "time": $0.time, "id": $0.id.uuidString.lowercased()] as [String: Any]
         } ?? NSNull()
         return [
             "length": timeline.length,
             "cameraPath": timeline.cameraPath.rawValue,
-            "cursor": time(at: .now),
-            "onKey": timeline.moment(at: currentTime) != nil,
+            "cursor": now,
+            "onKey": timeline.moment(at: now) != nil,
             "playing": isPlaying,
             "loop": loops,
             "autoKey": autoKey,

@@ -147,12 +147,8 @@ struct ControlTimelineTests {
 
         setScale(2.9)
         let cameraKeys = state.timeline.track(.camera).keys
-        var reply = ""
-        let commit = Task { await state.respondToControl("preview commit") }
-        undoManager.beginUndoGrouping()
-        reply = await commit.value
-        undoManager.endUndoGrouping()
-        #expect(reply == "ok preview commit shape at 2 s")
+        // No undo group opened here: `AppState` opens one per step, so one undo is one step.
+        #expect(await state.respondToControl("preview commit") == "ok preview commit shape at 2 s")
         #expect(state.timeline.track(.shape).keys.map(\.time) == [0, 2, 4])
         #expect(state.timeline.track(.shape).keys[1].scene.fractal.scale == 2.9)
         #expect(state.timeline.track(.camera).keys == cameraKeys)
@@ -212,8 +208,18 @@ struct ControlTimelineTests {
 
         _ = await state.respondToControl("time 3")
         #expect(await state.respondToControl("play") == "ok play from 3 s")
-        #expect(try await json("timeline info")["playing"] as? Bool == true)
-        #expect(await state.respondToControl("pause").hasPrefix("ok pause at 3"))
+        // A second into playing from the Shape key at 4 s (the clock set back, not waited for):
+        // the cursor reads the clock and no key counts as selected or as under it, though the
+        // cursor itself is still on that key.
+        _ = await state.respondToControl("pause")
+        _ = await state.respondToControl("time 4")
+        state.playback = Playback(startTime: 4, startInstant: .now - .seconds(1))
+        let playing = try await json("timeline info")
+        #expect(playing["playing"] as? Bool == true)
+        #expect(playing["selection"] is NSNull)
+        #expect(try #require(playing["cursor"] as? Double) > 4)
+        #expect(playing["onKey"] as? Bool == false)
+        #expect(await state.respondToControl("pause").hasPrefix("ok pause at "))
         #expect(state.isPlaying == false)
 
         // The ruler's zoom lives in the strip: without the strip there is nothing to zoom.

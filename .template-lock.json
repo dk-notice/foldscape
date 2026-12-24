@@ -1,8 +1,8 @@
 {
-  "template_commit": "5a0eff9",
+  "template_commit": "3be4125",
   "files": {
-    ".claude/skills/light-step/SKILL.md": "bf757d4ffd6ae816",
-    ".claude/skills/next-step/SKILL.md": "c7cc28a65eb0be00",
+    ".claude/skills/light-step/SKILL.md": "92f2526030cf137e",
+    ".claude/skills/next-step/SKILL.md": "e23350075cc1bb55",
     ".claude/skills/start-project/SKILL.md": "08c14bba83c6e515",
     ".claude/skills/update-from-template/SKILL.md": "808df130d8268db3",
     ".githooks/pre-commit": "e21e21a99a3ffa8d",

@@ -69,9 +69,12 @@ works"), ask for it in the same message, and request it as soon as the owner app
 
 - **Check it works** only for changes a user would see, by `docs/howto.md`, "Checking it works".
   List anything the owner should try by hand.
-- **Review:** the full `scripts/test.sh` first (skipped as above), then `/code-review`
-  at `medium` on the branch's changes, flagging also new tests that duplicate another or are
-  slow; fix what's real, and re-run the tests if a fix touched something they read.
+- **Review:** `/code-review` at `medium` on the branch's changes, flagging also new tests that
+  duplicate another or are slow; fix what's real. Then the full `scripts/test.sh`, once, after the
+  fixes are committed, not before (a fix would need it run again). Not needed when the session
+  changed nothing the tests read (step 4): then `scripts/check-docs.py` is enough. If it fails,
+  fix and run it again; a fix of more than a line or two gets a second look, as in
+  `/next-step`, step 5.
 - **Docs:**
   - Delete each finished item from `docs/tweaks.md` or `docs/bugs.md` in the commit that does it.
   - Update any doc the change makes wrong (`docs/howto.md`, "Docs for a step", says which).

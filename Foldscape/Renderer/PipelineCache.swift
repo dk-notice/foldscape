@@ -39,9 +39,12 @@ nonisolated final class PipelineCache: @unchecked Sendable {
     private var terminateObserver: NSObjectProtocol?
 
     static let defaultMaxEntriesPerLaunch = 512
-    /// On-disk size ceiling (~160 compiled pipelines at ~400 KB each): past it nothing more is
-    /// recorded, and the next launch starts a fresh archive.
-    static let defaultMaxArchiveBytes = 64 * 1024 * 1024
+    /// On-disk size ceiling: past it nothing more is recorded, and the next launch starts a fresh
+    /// archive. A backstop against a file that grows for ever, set well above what one build's
+    /// use reaches: a `renderSample` kernel takes 0.6 MB plain, about 1 MB with two or three
+    /// options and 11 MB with all of them (measured 2026-12-24), and a day of use made 73 MB, past
+    /// the 64 MB this was first set to. Every flush writes the whole file, about 4 ms per MB.
+    static let defaultMaxArchiveBytes = 512 * 1024 * 1024
     private static let flushDebounceSeconds = 1.0
     private static let filePrefix = "pipelines-"
     private static let fileExtension = "binarchive"

@@ -127,7 +127,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
   `BeamPrepassTests` (coarse beam prepass conservatism and exclusions),
   `SamplingTests` (Owen-scrambled Sobol `(0, 2)`-net stratification, Russian Roulette dark
   multi-bounce boundedness, and 4-light stochastic indirect transport linearity; `SamplingCheck.metal`),
-  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, no compiles while encoding in background jobs, test isolation),
+  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, no compiles while encoding in background jobs, one compile for jobs wanting the same kernel at once, test isolation),
   `PipelineKeyTests` (every function constant's condition), `ViewportRendererTests` (failed frames, the Motion view),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
   `CameraMoveTests`, `SettingReachesGPUTests` (every setting reaches the GPU),
@@ -500,3 +500,29 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   rebuild cleanly, and `defaultDirectory` returns `nil` under `xcodebuild test`. Measured across 20
   pipelines (4 fixed + 7 launch + 4 Batch B feature options + 5 beam prepasses): `2,860 ms` cold →
   `81 ms` warm (`35.3×` faster, `7.9 MB` on disk). (step 62)
+
+### Compiling kernels in parallel
+
+- **Background compiles run several at once, and one compile serves every caller that wants the
+  same kernel** (2026-12-23). A kernel no build has compiled before takes seconds (the largest,
+  the `Porcelain 4D` preset's, `7.5 s` before step 66a and `12.9 s` after 66b, one after another
+  in a Debug test run on M4 Max), and the Studio Drawer's used to compile one at a time, because
+  each thumbnail held the single render slot while its kernel compiled. Now `Renderer`'s background compiles
+  go through one queue with a lane per core at user-initiated priority (lower priorities are kept
+  mostly on the efficiency cores), and `ThumbnailRenderer` compiles before it queues for the
+  slot, so a tile whose kernel is ready never waits behind one still compiling.
+- **Measured** (M4 Max, 16 cores, Debug build, launched with `--control`, the Studio Drawer open
+  on `Presets`, a shader edited first so neither the binary archive nor macOS's own shader cache
+  had the kernels): time from launch until the draft thumbnail of all 20 built-in presets was
+  shown, `58.6 s` one at a time, `23.0 s` with 4 lanes, `21.8 s` with 8, `18.0 s` with 16; until
+  half of them were shown, `36.7 s`, `11.1 s`, `8.6 s` and `5.5 s`. One run each. Metal's
+  compiler speeds up far less than the lane count, so the slowest kernels still set the total.
+  A launch whose kernels are in the binary archive is unaffected.
+- **The window while they compile:** `OrbitBenchmark` (default scene, `2366 × 2280`, full preview,
+  no denoise) launched cold gave `17.9 fps` one at a time and `18.0 fps` with 16 lanes, the same
+  as warm (`17.8` and `18.0`), 95th-percentile frame gap `70.8 ms` in all four. That view is
+  limited by the GPU; a lighter one was not measured.
+- **A compile is not cancelled** when its thumbnail scrolls away or the drawer closes: it runs to
+  its end and the kernel is kept. The 20 built-in presets need about 10 kernels between them, and
+  Vary's mutations change numbers, rarely the options that pick a kernel, so the wasted work is
+  bounded.

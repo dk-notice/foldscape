@@ -104,22 +104,33 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
   owner, recorded in the review, just before the step, so it is judged on the real number field
   and tabs and not on sketches (recommended, owner OK'd, 2026-12-24).
 
+- **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24): a
+  tab step rearranges what exists. The Sphere primitive (69d), the gradient ramp editor (70b)
+  and the lights rework (71b) each follow the step that lays out their tab. An idea picked at a
+  walkthrough becomes a step the same way; the rest stay in [ideas.md](ideas.md).
+
 The steps, each building on the one before:
 
-- **Step 68a: UI structure cleanup** *(recommended, owner OK'd, 2026-12-20)*
+- **Step 68a: UI structure cleanup, in two steps** *(recommended, owner OK'd, 2026-12-20; split
+  in two, recommended, owner OK'd, 2026-12-24)*
   Behavior-neutral: the app looks and works exactly the same, and the full test suite and docs
-  pictures don't change. A separate step so a problem in Step 68b can't come from the
-  reorganizing. Starting point (exact scope is the proposal's call): the `AppState` split
-  sketch in [finished.md](finished.md), Batch B end checks.
+  pictures don't change. Separate steps so a problem in Step 68b can't come from the
+  reorganizing, and two of them so a regression is easier to trace. Starting point (exact scope
+  is each proposal's call): the `AppState` split sketch in [finished.md](finished.md), Batch B
+  end checks.
+- **Step 68a-1: Split `AppState`**
   - Split `AppState` by area (`WorkspaceState`, `TimelineViewState`, `ViewportState`,
     `StudioState`), with `AppState` kept as the document, undo, file and export coordinator and
     one `cancelTransientWork()` in place of the cleanup now repeated in `load`, `loadSnapshot` and
     `sendSnapshotsToMixer`.
+  - Rider from [tweaks.md](tweaks.md), "Simplify candidates left over": the `AppState.swift`
+    file split.
+- **Step 68a-2: Inspector files, layer boundaries and the viewport's wake-up list**
   - Extract a small drag-and-undo modifier (`@GestureState` cancel, `FileMenu.endTyping`,
     `beginEditDrag`/`endEditDrag`) for Step 68b's number field to build on.
   - Split the Inspector view files along the lines the later steps replace them.
   - Riders from [tweaks.md](tweaks.md), "Simplify candidates left over": the file splits
-    (`AppState.swift`, `FoldscapeApp.swift`, `ControlRegister.swift`) and the repeated pill
+    (`FoldscapeApp.swift`, `ControlRegister.swift`) and the repeated pill
     label, panel resize handle and `SliderBar` blocks.
   - **Cross-layer types between `Renderer/` and `UI/`** (Batch C fresh-eyes review, 2026-12-21;
     `PreviewSize.swift`, `OrbitBenchmark.swift`, `Renderer+CameraProbes.swift`,
@@ -143,26 +154,29 @@ The steps, each building on the one before:
     it may need a small AppKit piece, as the viewport has. Technique: CompactSlider's
     `+ScrollWheel.swift` (https://github.com/buh/CompactSlider, MIT).
   - Open: keyboard focus and arrow keys on every field.
-  - **Measure dragging and scrubbing on a keyed scene** (Time Profiler while scrubbing between
-    keys and while dragging a field on a key), since scrubbable fields make it matter more, and
-    fix only what shows. Read from the code in steps 20c and 40c-2, not profiled:
-    1. `AppState.scene` is worked out again by every inspector row's getter, about 50–100 times
-       per redraw, and between keys each is a full blend: cache it, cleared when the timeline or
-       cursor changes.
-    2. The Mixer and Timeline menus read `timeline` and `mixer` in the App body, so every menu
-       rebuilds per mouse event while scrubbing: move them into `Commands` structs reading a few
-       stored facts (has keys, key at cursor, can keep mix …) that change only when a fact flips.
-    3. The ruler redraws all key marks and ticks on every inspector edit.
-    4. Each mark's hover text (`changeSummary`) is rebuilt on every ruler redraw, and the
-       inspector's marks (`animatedPaths`, then `SettingMarks.covers` per row) on every inspector
-       redraw: keep both per timeline.
-    5. The strip and the inspector each keep a `KeyChangeCache`, and an edit on a key misses
-       both, so the JSON comparison runs about 8 times per mouse event: share one cache and keep
-       each key's saved values.
-    6. `Timeline.moments(in:)` is built about 40 times per scrub event.
-    7. Between keys each track blends the whole scene and copies only its part, and the lights'
-       camera yaws are worked out even when no light follows the camera (an `@autoclosure` in
-       `Blend.swift` would skip them).
+- **Step 68b-2: Dragging and scrubbing speed on a keyed scene** *(a step of its own,
+  recommended, owner OK'd, 2026-12-24)*
+  Measure with Time Profiler while scrubbing between keys and while dragging a field on a key,
+  since scrubbable fields make it matter more, and fix only what shows. Done when the measured
+  times are reported and nothing on screen changes. Read from the code in steps 20c and 40c-2,
+  not profiled:
+  1. `AppState.scene` is worked out again by every inspector row's getter, about 50–100 times
+     per redraw, and between keys each is a full blend: cache it, cleared when the timeline or
+     cursor changes.
+  2. The Mixer and Timeline menus read `timeline` and `mixer` in the App body, so every menu
+     rebuilds per mouse event while scrubbing: move them into `Commands` structs reading a few
+     stored facts (has keys, key at cursor, can keep mix …) that change only when a fact flips.
+  3. The ruler redraws all key marks and ticks on every inspector edit.
+  4. Each mark's hover text (`changeSummary`) is rebuilt on every ruler redraw, and the
+     inspector's marks (`animatedPaths`, then `SettingMarks.covers` per row) on every inspector
+     redraw: keep both per timeline.
+  5. The strip and the inspector each keep a `KeyChangeCache`, and an edit on a key misses
+     both, so the JSON comparison runs about 8 times per mouse event: share one cache and keep
+     each key's saved values.
+  6. `Timeline.moments(in:)` is built about 40 times per scrub event.
+  7. Between keys each track blends the whole scene and copies only its part, and the lights'
+     camera yaws are worked out even when no light follows the camera (an `@autoclosure` in
+     `Blend.swift` would skip them).
 - **Step 68c: The six tabs**
   The existing sections moved under Shape, Surface, Light, World, Camera and Post (UI-010,
   UI-011), none redesigned yet, so control channel names change once. Settles the review's
@@ -171,9 +185,9 @@ The steps, each building on the one before:
   Animated in a footer, widths of 280, 300, 310 and 420 pt, and whether minimum width should
   move from 280 to 300 pt).
 - **Step 69a: Shape — Fractal and Base Shape** (UI-013 to UI-017, UI-005 to UI-009, UI-015)
-  Symmetry and Form menus above two rows of scrubbable numbers; the layout omits Reach. A new
-  **Sphere** primitive, with each primitive showing only its own numbers. Rounding scrubs
-  within its effective range. The range trials in the review.
+  Symmetry and Form menus above two rows of scrubbable numbers; the layout omits Reach. Each
+  primitive shows only its own numbers. Rounding scrubs within its effective range. The range
+  trials in the review. The new Sphere primitive is Step 69d.
   - Open: a Morph slider to fine-tune or remove a morph that Keep Mix left
     ([ideas.md](ideas.md), "Exploring").
 - **Step 69b: Shape — Folds, Fold Transforms and Detail Iterations** (UI-018 to UI-022)
@@ -194,32 +208,41 @@ The steps, each building on the one before:
   shared Max Distance. Two rows of numbers for the 4D Slice. Face Camera, Flip Side and an
   **Edit Cut Face Material →** jump link kept visible in Cutout (recommended, owner OK'd,
   2026-12-24). Three rows for Placement, with Size as a multiplier.
+- **Step 69d: The Sphere primitive** (UI-015; a step of its own, owner, 2026-12-24)
+  A new Base Shape primitive with one number, Radius, in the layout Step 69a made. A shader
+  change inside `distanceEstimate()`'s base shape, so it needs the timing run and the check
+  that no existing picture changes.
 - **Step 70: Surface**
   Starts with the walkthrough (UI-027's proposed order, UI-001 and UI-028's color placement),
   which is where the colors are reworked. It may split in two if that turns out large. Ideas to
-  weigh there, none agreed ([ideas.md](ideas.md)): draggable gradient stops and a histogram of
-  surface values (in the review), soft fold-color edges, color by face, finer gradient bands,
+  weigh there, none agreed ([ideas.md](ideas.md)): soft fold-color edges, color by face, finer gradient bands,
   surface weathering.
-  - Owner asked (2026-12-24), not yet agreed: replace the passive Gradient strip and `Colors`
-    swatch row/stepper with a direct-manipulation ramp (click bar to add, drag pin off to remove,
-    movable stop positions, midpoint diamonds for band width, `Smooth`/`Linear`/`Step` curve,
-    surface-value histogram above the bar, viewport hover/click probe to drop or select a stop at
-    a clicked fractal spot, and stop-hover band highlight in post without restarting accumulation;
-    Photo Palette Drop and swatch color/emission popovers kept). Still to settle: max stop count
-    (e.g. 8), Mixer/Timeline blend rule for stops at different positions, whether viewport probing
-    uses a modifier key or eyedropper toggle, and whether the step splits into 70a (ramp/shader)
-    and 70b (histogram/probe/highlight).
+- **Step 70b: The gradient ramp editor** (owner asked 2026-12-24; a step of its own, owner,
+  2026-12-24; the points under "Still to settle" are its proposal's open questions)
+  Replace the passive Gradient strip and `Colors` swatch row/stepper with a direct-manipulation
+  ramp: click the bar to add a stop, drag a pin off to remove it, movable stop positions,
+  midpoint diamonds for band width, a `Smooth`/`Linear`/`Step` curve, a surface-value histogram
+  above the bar, a viewport hover/click probe to drop or select a stop at a clicked fractal
+  spot, and a stop-hover band highlight in post without restarting accumulation. Photo Palette
+  Drop and the swatch color/emission popovers are kept.
+  - Still to settle: the maximum stop count (e.g. 8), the Mixer/Timeline blend rule for stops at
+    different positions, whether viewport probing uses a modifier key or an eyedropper toggle,
+    and whether it splits into the ramp and shader first, then the histogram, probe and
+    highlight.
 - **Step 71: Light and World**
   Starts with the walkthrough. The Sun Size range trial (UI-002) and the review's Match Sky
   note. Ideas to weigh there, none agreed: click to light a spot, a headlight off to one side,
   a procedural studio dome, studio flags and black cards.
-  - Owner asked (2026-12-24), not yet agreed: give the Sun an explicit On/Off toggle (preserving
-    its brightness/angles and muting the sun disc/halo when off), treat the Headlight/Lantern as
-    its own dedicated toggleable light, and make **Local** the default when adding extra lights
-    while keeping Directional available as a secondary option (plus per-light mute toggles). Still
-    to settle in the Step 71 walkthrough: whether the Headlight stays one of the 3 extra-light
-    slots or gets its own dedicated slot, how old files/moods map, and whether Directional is a
-    compact `Parallel` toggle or a `Local | Directional` choice.
+- **Step 71b: Sun toggle, a dedicated headlight and Local by default** (owner asked
+  2026-12-24; a step of its own, owner, 2026-12-24; the points under "Still to settle" are its
+  proposal's open questions)
+  Give the Sun an explicit On/Off toggle (keeping its brightness and angles, and muting the sun
+  disc and halo when off), treat the Headlight/Lantern as its own toggleable light, and make
+  **Local** the default when adding extra lights, with Directional still available, plus
+  per-light mute toggles.
+  - Still to settle, first raised in the Step 71 walkthrough: whether the Headlight stays one
+    of the 3 extra-light slots or gets a slot of its own, how old files and moods map, and
+    whether Directional is a compact `Parallel` toggle or a `Local | Directional` choice.
 - **Step 72: Camera and Post**
   Starts with the walkthrough. The Aperture, Bokeh and Chromatic Aberration range trials
   (UI-003, UI-004). Ideas to weigh there, none agreed: an aspect ratio lock, roll, lens shift,
@@ -249,7 +272,9 @@ Starts when the owner says building is done. Steps are written then, from the au
 - **Re-score** with a fresh reviewer that isn't shown earlier scores, then a public release.
 
 Factors, with scores from a Claude review on 2026-12-20 and the targets (done when every factor
-meets its target):
+meets its target). The scores are taken again at the start of the batch, before the audit, since
+Batch E will have changed the code they describe; the ten factors stay as the areas the batch
+works on (owner, 2026-12-24):
 
 | # | Factor | 2026-12-20 | Target |
 |---|---|---|---|

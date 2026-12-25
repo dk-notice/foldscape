@@ -110,4 +110,27 @@ struct SurfaceRealismTests {
         #expect(thinVal > 0.2, "Thin backlit slab should glow brightly (\(thinVal))")
         #expect(thinVal > thickVal * 5, "Thin slab (\(thinVal)) should transmit far more than thick box (\(thickVal))")
     }
+    /// Bug fix (2026-12-24): a light the ground hides gives no backlight. The sun is under an
+    /// opaque ground here, and the thin slab above it used to glow as if the ground weren't there.
+    @Test func translucencyTakesNoLightFromUnderTheGround() {
+        var open = Self.litScene(shape: BaseShape(kind: .slab, size: 1.0, thickness: 0.06, rounding: 0))
+        open.camera = OrbitCamera(target: [0, 0, 0], distance: 4.0, yaw: 0, pitch: 80, fieldOfView: 42)
+        open.lighting.sunElevation = -80
+        open.lighting.skyBrightness = 0
+        open.lighting.bounces = 1
+        open.material.translucency = 1.0
+        open.material.translucencyDepth = 0.25
+        var hidden = open
+        hidden.ground.isShown = true
+        hidden.ground.height = -1
+
+        let center = (Self.height / 2) * Self.width + (Self.width / 2)
+        func middle(_ scene: SceneModel) -> Float {
+            Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 4,
+                                             scene: scene, debugView: .shaded).averageBrightness(samples: 4)[center]
+        }
+        let openVal = middle(open), hiddenVal = middle(hidden)
+        #expect(openVal > 0.2, "with no ground the slab glows (\(openVal))")
+        #expect(hiddenVal < 0.01 * openVal, "the ground hides the sun, so no backlight (\(hiddenVal) against \(openVal))")
+    }
 }

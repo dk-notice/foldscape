@@ -663,7 +663,12 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
     }
     float3 total = 0.0;
     if (hasTranslucency) {
-        total += translucencyLight(p, geomNormal, towards, viewDir, fractal, material, through, lightPower);
+        // Not from a light the ground hides (a sun below it lit thin edges until 2026-12-24).
+        // The shape's own thick parts are not asked: translucencyLight() probes only the wall.
+        float passed = groundLetsBy(origin, towards, shadowDistance, lighting.ground);
+        if (passed > 0.0) {
+            total += passed * translucencyLight(p, geomNormal, towards, viewDir, fractal, material, through, lightPower);
+        }
     }
     float facing = dot(normal, towards);
     if (facing <= 0.0) return total;
@@ -956,6 +961,10 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
     const bool hasVolume = material.transmission > 0.0 || material.subsurface > 0.0;
     bool insideVolume = false;
     float3 volumeTint = 1.0;
+    // The glass's roughness where the path went in (the driver's or Cut Face's value there),
+    // carried like the tint: the way out used the Roughness slider instead until 2026-12-24,
+    // so glass polished by its driver had frosted exits.
+    float volumeAlpha = smallestAlpha;
     for (uint bounce = 0; bounce < bounces; bounce++) {
         if (hasVolume && insideVolume) {
             float tScatter = 1e30;
@@ -1003,7 +1012,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             float3 viewIn = -ray.direction;
             float aboveIn = dot(inNormal, viewIn);
             if (aboveIn < 0.001) viewIn = normalize(viewIn + (0.001 - aboveIn) * inNormal);
-            float glassAlpha = max(material.roughness * material.roughness, smallestAlpha);
+            float glassAlpha = volumeAlpha;
             uint dimIn = DimBounceBase + bounce * DimPerBounce;
             float3 facetH = sampleGGXFacet(inNormal, viewIn, glassAlpha, random.sample2D(dimIn + DimGlossFacet));
             float etaExit = max(material.ior, 1.0);
@@ -1227,8 +1236,11 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                 float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius,
                                               random.sample2D(dimBase + DimLightSample0));
                 if (!onGround && material.translucency > 0.0) {
-                    light += throughput * translucencyLight(p, geomNormal, sunward, viewDir,
-                                                            fractal, material, through, lighting.sunLight);
+                    float passed = groundLetsBy(origin, sunward, noGround, lighting.ground);  // as in evaluateLight()
+                    if (passed > 0.0) {
+                        light += throughput * passed * translucencyLight(p, geomNormal, sunward, viewDir,
+                                                                         fractal, material, through, lighting.sunLight);
+                    }
                 }
                 float facing = dot(normal, sunward);
                 if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance, random)) {
@@ -1390,6 +1402,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                     }
                     ray = Ray{p - 4.0 * tolerance * geomNormal, refrDir};
                     volumeTint = albedo;
+                    volumeAlpha = glassAlpha;
                     insideVolume = true;
                     blur = max(blur, glassSpread);
                     if (bounces < 2u * uint(MaxBounces)) {

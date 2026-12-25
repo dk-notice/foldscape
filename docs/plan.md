@@ -59,7 +59,7 @@ pass and the open questions.
 A change to the shaders here is kept only if it compiles measurably faster, no built-in preset
 renders slower beyond run-to-run noise, and its pictures are byte-identical against a fresh
 render of `main` (the gallery sheet and the docs pictures), or differ by the compiler's rounding
-alone (`docs/howto.md`, "Checking a cleanup"). A compile gain for a render slowdown is the
+alone (`docs/howto.md`, "Project additions", "Checking a cleanup"). A compile gain for a render slowdown is the
 owner's call.
 
 - **Only some pictures from `scripts/docs-pictures.sh`:** an option naming the pictures to
@@ -78,8 +78,8 @@ owner's call.
   constant alone took the slowest 4D kernel from `109` to `42 s` on its own, and the 4D kernels
   are most of a cold test run's compiling. But
   `PipelineKeyTests/thePickedKernelAgreesWithEveryOptionForcedOn` forces each option on for
-  shapes that don't use it and expects the same distances, which that run-time test is what
-  provides for the 4D slice. Taking it means leaving the 4D slice out of that test, the owner's
+  shapes that don't use it and expects the same distances; for the 4D slice it is the run-time
+  test (`sliceParams4D.w != 0.0`) that makes them the same. Taking it means leaving the 4D slice out of that test, the owner's
   call; it also moved 9 pixels by one level of 255 in `Porcelain 4D`'s gallery picture.
 - **Open, now that the slimming is measured:** whether `Slice4DTests`' unfold loop over every
   built-in preset is still worth its compile time ([ideas.md](ideas.md), "Profiling and code

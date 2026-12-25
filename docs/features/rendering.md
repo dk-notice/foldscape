@@ -573,8 +573,8 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   byte-identical pictures (the gallery's scenes and 24 pictures with the Grooves bump and the
   Curvature driver; the new side included the loops dropped below), so the difference is how the compiler rounds, not what the code
   computes: with fast math it may reorder arithmetic, and it does so differently when the code
-  around it changes. A change that passes that check is accepted (`docs/howto.md`, "Checking a
-  cleanup").
+  around it changes. A change that passes that check is accepted (`docs/howto.md`, "Project
+  additions", "Checking a cleanup").
 - **Tried and dropped:**
   - `noinline` on `microBumpNormal`, `surfaceCurvature`, `subsurfaceRandomWalk` and
     `volumetricFogLight` (the slowest kernels compiled in `9` and `31 s`): rendering `6`–`34 %`
@@ -591,8 +591,8 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
     without it, all but the two named above were faster.
   - Not unrolling the fold-pass loops (`#pragma clang loop unroll(disable)`): no change in
     compile time.
-  - The 4D function constant alone in `evaluateDistance()` and `colourSources()`: open, in
-    `docs/plan.md` (Step 67c).
+- **Open:** the 4D function constant alone in `evaluateDistance()` and `colourSources()`
+  (`docs/plan.md`, Step 67c).
 
 ### Compiling kernels in parallel
 

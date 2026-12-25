@@ -558,6 +558,18 @@ static float directionalLightWeight(float3 lightColour, float3 dir, float cosRad
     return power * cosEst;
 }
 
+// How much of a local light or headlight's brightness reaches a point whose squared distance
+// from it is `distance2`: 1 at the light's reference distance, inverse square from there (no
+// brighter than at a tenth of that distance, so a surface touching the light doesn't blow up),
+// raised to Falloff: 1 keeps inverse square, 0 doesn't fade with distance.
+static inline float lightNearness(constant ExtraLightUniforms& extra, float distance2)
+{
+    float reference2 = extra.referenceDistance * extra.referenceDistance;
+    float nearness = reference2 / max(distance2, 0.01 * reference2);
+    if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+    return nearness;
+}
+
 // Conservative unshadowed local weight for an extra light (directional, local, or headlight) at
 // surface point `p` / shadow-ray start `origin`. Returns 0 only when no point on the light can contribute.
 static float extraLightWeight(constant ExtraLightUniforms& extra, float3 p, float3 origin, float3 normal)
@@ -583,9 +595,7 @@ static float extraLightWeight(constant ExtraLightUniforms& extra, float3 p, floa
         beam = beam * beam * (3.0 - 2.0 * beam);
         if (extra.bulbRadius <= 0.0 && beam <= 0.0) return 0.0;
     }
-    float reference2 = extra.referenceDistance * extra.referenceDistance;
-    float nearness = reference2 / max(distSurface2, 0.01 * reference2);
-    if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+    float nearness = lightNearness(extra, distSurface2);
     if (extra.bulbRadius <= 0.0) {
         float facing = ndo / max(length(offset), 1e-20);
         return power * facing * beam * nearness;
@@ -639,9 +649,7 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
             float distance = length(offset);
             towards = offset / max(distance, 1e-20);
             float3 fromSurface = position - p;
-            float reference2 = extra.referenceDistance * extra.referenceDistance;
-            float nearness = reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
-            if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+            float nearness = lightNearness(extra, dot(fromSurface, fromSurface));
             shadowDistance = distance;
             lightPower = extra.light * (nearness * invPdf);
         } else {
@@ -658,9 +666,7 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
                                   / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
             beam = beam * beam * (3.0 - 2.0 * beam);
             if (beam <= 0.0) return 0.0;
-            float reference2 = extra.referenceDistance * extra.referenceDistance;
-            float nearness = reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
-            if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+            float nearness = lightNearness(extra, dot(fromSurface, fromSurface));
             shadowDistance = distance;
             lightPower = extra.light * (beam * nearness * invPdf);
         }
@@ -757,9 +763,7 @@ static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
             float distance = length(offset);
             towards = offset / max(distance, 1e-20);
             float3 fromSurface = position - p;
-            float reference2 = extra.referenceDistance * extra.referenceDistance;
-            float nearness = reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
-            if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+            float nearness = lightNearness(extra, dot(fromSurface, fromSurface));
             shadowDistance = distance;
             lightPower = extra.light * nearness;
         } else {
@@ -776,9 +780,7 @@ static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
                                   / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
             beam = beam * beam * (3.0 - 2.0 * beam);
             if (beam <= 0.0) continue;
-            float reference2 = extra.referenceDistance * extra.referenceDistance;
-            float nearness = reference2 / max(dot(fromSurface, fromSurface), 0.01 * reference2);
-            if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+            float nearness = lightNearness(extra, dot(fromSurface, fromSurface));
             shadowDistance = distance;
             lightPower = extra.light * (beam * nearness);
         }
@@ -893,9 +895,7 @@ static float3 volumetricFogLight(Ray ray, float tMax, constant FractalUniforms& 
             float3 offset = position - p;
             float distance = length(offset);
             towards = offset / max(distance, 1e-20);
-            float reference2 = extra.referenceDistance * extra.referenceDistance;
-            float nearness = reference2 / max(distance * distance, 0.01 * reference2);
-            if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+            float nearness = lightNearness(extra, distance * distance);
             shadowDistance = distance;
             lightPower = extra.light * (nearness * fogClearance(p, towards, distance, lighting.fog));
         } else {
@@ -911,9 +911,7 @@ static float3 volumetricFogLight(Ray ray, float tMax, constant FractalUniforms& 
                                   / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
             beam = beam * beam * (3.0 - 2.0 * beam);
             if (beam <= 0.0) continue;
-            float reference2 = extra.referenceDistance * extra.referenceDistance;
-            float nearness = reference2 / max(distance * distance, 0.01 * reference2);
-            if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
+            float nearness = lightNearness(extra, distance * distance);
             shadowDistance = distance;
             lightPower = extra.light * (beam * nearness * fogClearance(p, towards, distance, lighting.fog));
         }

@@ -205,7 +205,7 @@ extension Inspector {
 
     private func extractAndApplyPhotoPalette(from url: URL) {
         guard url.isFileURL else {
-            state.showViewportNotice("Could not read image for palette", duration: .seconds(2.2))
+            state.viewport.showNotice("Could not read image for palette", duration: .seconds(2.2))
             return
         }
         Task.detached(priority: .userInitiated) {
@@ -219,7 +219,7 @@ extension Inspector {
     @MainActor
     private func applyPhotoColours(_ colours: [SIMD3<Double>]?) {
         guard let colours else {
-            state.showViewportNotice("Could not read image for palette", duration: .seconds(2.2))
+            state.viewport.showNotice("Could not read image for palette", duration: .seconds(2.2))
             return
         }
         FileMenu.afterEditing { applyPlainGradient(colours, actionName: "Palette from Photo") }

@@ -333,7 +333,7 @@ struct TimelineRuler: View {
                 changeCache.changes(track, before: before, key: k, deferUpdates: false)
             }
             let lines = key.changes ? summary : ["Changes nothing from the key before."] + summary
-            state.hoveredTimelineKey = AppState.HoveredKeyPreview(
+            state.timelineView.hoveredKey = TimelineViewState.HoveredKeyPreview(
                 id: key.id,
                 row: row,
                 time: key.time,
@@ -350,7 +350,7 @@ struct TimelineRuler: View {
         hoverPreviewTask?.cancel()
         hoverPreviewTask = nil
         hoveredMark = nil
-        if state.hoveredTimelineKey != nil { state.hoveredTimelineKey = nil }
+        if state.timelineView.hoveredKey != nil { state.timelineView.hoveredKey = nil }
     }
 
     /// Filled, or hollow for a key that changes nothing.

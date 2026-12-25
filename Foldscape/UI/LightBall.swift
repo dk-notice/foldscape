@@ -9,7 +9,7 @@ import SwiftUI
 /// camera. A headlight is a small diamond in the middle: it travels with the camera and can't be dragged.
 /// The light the Light tab shows has a white ring around its dot.
 ///
-/// - Press a dot: its light is picked (`AppState.selectedLight`); drag it and the light follows,
+/// - Press a dot: its light is picked (`ViewportState.selectedLight`); drag it and the light follows,
 ///   staying on its side (front or behind) for the whole drag.
 /// - Press anywhere else on the ball: the picked light jumps there, on its side, and can be dragged on.
 /// - Double-click a dot: its light flips between the front and behind (`AppState.flipLight`).
@@ -227,7 +227,7 @@ struct LightBall: View {
         let lighting = state.scene.lighting
         let camera = state.activeViewportCamera
         let shown = state.shownLight
-        let soloing = state.solosLight
+        let soloing = state.viewport.solosLight
         let inputs: [Shading.LightInput] = lighting.choices.compactMap { choice in
             if soloing && choice != shown { return nil }
             guard let light = lighting.light(choice) else { return nil }
@@ -415,7 +415,7 @@ struct LightBall: View {
             let lighting = state.scene.lighting
             if let hit = dot(at: drag.startLocation) {
                 // After the typed number has gone to the light it was typed for.
-                FileMenu.afterEditing { state.selectedLight = hit.light }
+                FileMenu.afterEditing { state.viewport.selectedLight = hit.light }
                 if let last = lastDotClick, last.light == hit.light,
                    Date.now.timeIntervalSince(last.time) <= NSEvent.doubleClickInterval,
                    hypot(drag.startLocation.x - last.at.x, drag.startLocation.y - last.at.y) <= 4 {

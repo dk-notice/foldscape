@@ -52,11 +52,11 @@ extension AppState {
         workspace.showsPinsStrip = false
         selectedRow = .allKeys
         workspace.showsOnlyAnimated = false
-        moveTarget = .camera
-        selectedLight = .sun
-        solosLight = false
-        debugView = .shaded
-        clearViewportNotice()
+        viewport.moveTarget = .camera
+        viewport.selectedLight = .sun
+        viewport.solosLight = false
+        viewport.debugView = .shaded
+        viewport.clearNotice()
         closeVariations()
     }
 

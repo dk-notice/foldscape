@@ -47,13 +47,13 @@ extension AppState {
         case .notice(let clear):
             return try await ControlAlert.performOnMainRunLoop {
                 if clear {
-                    self.clearNoticeHistory()
+                    self.viewport.clearNoticeHistory()
                     return "ok notice clear"
                 }
-                if let showing = self.viewportNotice {
+                if let showing = self.viewport.notice {
                     return "showing: \(showing)"
                 }
-                if let last = self.lastViewportNotice {
+                if let last = self.viewport.lastNotice {
                     return "last: \(last)"
                 }
                 return "none"
@@ -266,7 +266,7 @@ extension AppState {
             // its first frame the viewport's size is still `RenderProgress`'s 1 × 1: a full-HD
             // picture's detail stands in, since a 1-pixel picture's would stop the ray far short
             // of the surface.
-            let viewportHeight = renderProgress.pixelSize.y
+            let viewportHeight = viewport.renderProgress.pixelSize.y
             guard let probe = await measureCenter(shownScene, viewportHeight > 1 ? viewportHeight : 1080) else {
                 throw ControlError("the GPU couldn't run the center probe")
             }
@@ -369,11 +369,11 @@ extension AppState {
 
         case .notice(let clear):
             if clear {
-                clearNoticeHistory()
+                viewport.clearNoticeHistory()
                 return "ok notice clear"
             }
-            if let showing = viewportNotice { return "showing: \(showing)" }
-            if let last = lastViewportNotice { return "last: \(last)" }
+            if let showing = viewport.notice { return "showing: \(showing)" }
+            if let last = viewport.lastNotice { return "last: \(last)" }
             return "none"
 
         case .tab(let tab):
@@ -474,11 +474,11 @@ extension AppState {
             return "ok custom-camera \(onOff(on))"
 
         case .emptyLanes(let on):
-            showsEmptyLanes = on
+            timelineView.showsEmptyLanes = on
             return "ok empty-lanes \(onOff(on))"
 
         case .lanes(let on):
-            showsLanes = on
+            timelineView.showsLanes = on
             return "ok lanes \(onOff(on))"
 
         case .curves(let on, let parameterID):
@@ -486,9 +486,9 @@ extension AppState {
                 guard CurveParameter.parameter(id: parameterID) != nil else {
                     throw ControlError("unknown curve parameter '\(parameterID)'")
                 }
-                selectedCurveParameterID = parameterID
+                timelineView.selectedCurveParameterID = parameterID
             }
-            showsCurveEditor = on
+            timelineView.showsCurveEditor = on
             return "ok curves \(onOff(on)) param=\(activeCurveParameter.id)"
 
         case .smoothTangents:
@@ -506,7 +506,7 @@ extension AppState {
             return "ok init-keys \(activeCurveParameter.track.rawValue) (keys=\(timeline.track(activeCurveParameter.track).keys.count))"
 
         case .move(let mode):
-            moveTarget = mode
+            viewport.moveTarget = mode
             return "ok move \(mode.rawValue)"
 
         case .quality(let on):
@@ -533,27 +533,27 @@ extension AppState {
             return "ok history-jump \(undoHistory.currentIndex) \(undoHistory.entries[undoHistory.currentIndex].actionName)"
 
         case .previewResolution(let preset):
-            previewResolution = preset
+            viewport.previewResolution = preset
             return "ok preview-res \(preset.rawValue)"
 
         case .fpsFloor(let floor):
-            previewFrameRateFloor = floor
+            viewport.previewFrameRateFloor = floor
             return "ok fps-floor \(floor.rawValue)"
 
         case .view(let debugView):
-            self.debugView = debugView
+            viewport.debugView = debugView
             return "ok view \(ControlCommand.debugViewName(debugView))"
 
         case .samples(let count):
-            sampleTarget = count
+            viewport.sampleTarget = count
             return "ok samples \(count)"
 
         case .denoise(let on):
-            denoise = on
+            viewport.denoise = on
             return "ok denoise \(onOff(on))"
 
         case .hdr(let on):
-            hdr = on
+            viewport.hdr = on
             return "ok hdr \(onOff(on))"
         }
     }
@@ -570,12 +570,12 @@ extension AppState {
 
     private var controlStateSummary: String {
         let cam = shownScene.camera
-        let gpuMs = renderProgress.millisecondsPerSample.map { format($0, digits: 1) } ?? "none"
+        let gpuMs = viewport.renderProgress.millisecondsPerSample.map { format($0, digits: 1) } ?? "none"
         let keyCount = timeline.moments(in: Track.Name.allCases).count
-        let size = renderProgress.pixelSize
-        let effectiveTarget = renderProgress.target > 0
-            ? renderProgress.target
-            : (debugView == .shaded ? sampleTarget : 1)
+        let size = viewport.renderProgress.pixelSize
+        let effectiveTarget = viewport.renderProgress.target > 0
+            ? viewport.renderProgress.target
+            : (viewport.debugView == .shaded ? viewport.sampleTarget : 1)
         let parts = [
             "file=\(quoteIfNeeded(displayName))",
             "unsaved=\(hasUnsavedChanges)",
@@ -589,9 +589,9 @@ extension AppState {
             "mix=\(format(mixer.amount, digits: 2))",
             "mixer-b=\(quoteIfNeeded(mixer.b?.name ?? "none"))",
             "timeline=\(onOff(workspace.showsTimeline))",
-            "lanes=\(onOff(showsLanes))",
-            "empty-lanes=\(onOff(showsEmptyLanes))",
-            "curves=\(onOff(showsCurveEditor))",
+            "lanes=\(onOff(timelineView.showsLanes))",
+            "empty-lanes=\(onOff(timelineView.showsEmptyLanes))",
+            "curves=\(onOff(timelineView.showsCurveEditor))",
             "curve-param=\(activeCurveParameter.id)",
             "auto-key=\(onOff(autoKey))",
             "custom-camera=\(onOff(usesCustomCamera))",
@@ -601,22 +601,22 @@ extension AppState {
             "variations-scope=\(studio.variationsScope.rawValue)",
             "pins=\(studio.snapshots.count)",
             "pins-strip=\(onOff(workspace.showsPinsStrip))",
-            "move=\(moveTarget.rawValue)",
+            "move=\(viewport.moveTarget.rawValue)",
             "quality=\(onOff(workspace.showsViewportQuality))",
             "shortcuts=\(onOff(workspace.showsShortcuts))",
             "clean-canvas=\(onOff(workspace.isCleanCanvas))",
             "history=\(onOff(workspace.showsUndoHistory))",
             "history-index=\(undoHistory.currentIndex)/\(undoHistory.entries.count - 1)",
-            "preview-res=\(previewResolution.rawValue)",
-            "fps-floor=\(previewFrameRateFloor.rawValue)",
-            "view=\(ControlCommand.debugViewName(debugView))",
-            "samples=\(renderProgress.samples)/\(effectiveTarget)",
-            "sample-target=\(sampleTarget)",
-            "preview=\(renderProgress.isPreview)",
+            "preview-res=\(viewport.previewResolution.rawValue)",
+            "fps-floor=\(viewport.previewFrameRateFloor.rawValue)",
+            "view=\(ControlCommand.debugViewName(viewport.debugView))",
+            "samples=\(viewport.renderProgress.samples)/\(effectiveTarget)",
+            "sample-target=\(viewport.sampleTarget)",
+            "preview=\(viewport.renderProgress.isPreview)",
             "gpu-ms=\(gpuMs)",
             "size=\(size.x)x\(size.y)",
-            "denoise=\(onOff(denoise))",
-            "hdr=\(onOff(hdr))",
+            "denoise=\(onOff(viewport.denoise))",
+            "hdr=\(onOff(viewport.hdr))",
             formatCamera(cam),
         ]
         return parts.joined(separator: " ")

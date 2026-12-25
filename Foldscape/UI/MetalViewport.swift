@@ -31,16 +31,16 @@ struct MetalViewport: NSViewRepresentable {
         let viewportRenderer = ViewportRenderer(
             view: view,
             renderer: renderer,
-            progress: state.renderProgress,
+            progress: state.viewport.renderProgress,
             sceneSnapshot: { [state] in state.pictureScene },
-            debugViewSnapshot: { [state] in state.debugView },
-            sampleTargetSnapshot: { [state] in state.sampleTarget },
-            denoiseSnapshot: { [state] in state.denoise },
-            hdrSnapshot: { [state] in state.hdr },
+            debugViewSnapshot: { [state] in state.viewport.debugView },
+            sampleTargetSnapshot: { [state] in state.viewport.sampleTarget },
+            denoiseSnapshot: { [state] in state.viewport.denoise },
+            hdrSnapshot: { [state] in state.viewport.hdr },
             finalRenderRunningSnapshot: { [state] in state.isRendering },
             isPlayingSnapshot: { [state] in state.isPlaying },
-            previewResolutionSnapshot: { [state] in state.previewResolution },
-            previewFrameRateFloorSnapshot: { [state] in state.previewFrameRateFloor },
+            previewResolutionSnapshot: { [state] in state.viewport.previewResolution },
+            previewFrameRateFloorSnapshot: { [state] in state.viewport.previewFrameRateFloor },
             onBenchmarkFinished: { [state] in state.requestBenchmarkQuit?() }
         )
         context.coordinator.viewportRenderer = viewportRenderer
@@ -79,7 +79,7 @@ struct MetalViewport: NSViewRepresentable {
                                           count: count, aspect: aspect, shownScene: shownScene)
         }
         let thumbnails = ThumbnailRenderer(renderer: renderer) { [state] in
-            state.renderProgress.isFollowingTheMouse || state.isPlaying || state.isRendering
+            state.viewport.renderProgress.isFollowingTheMouse || state.isPlaying || state.isRendering
         }
         context.coordinator.thumbnailRenderer = thumbnails
         state.renderThumbnail = { [weak thumbnails] scene, size, samples, priority in
@@ -97,9 +97,9 @@ struct MetalViewport: NSViewRepresentable {
         // paused MTKView whenever any of them changes (unobserved drags wake via `onViewportNeedsRedraw`).
         _ = (state.liveScene, state.mixer, state.timeline, state.currentTime, state.playback,
              state.usesCustomCamera, state.customCamera, state.unkeyedPreview,
-             state.debugView, state.sampleTarget, state.denoise, state.hdr,
-             state.previewResolution, state.previewFrameRateFloor, state.isRendering,
-             state.solosLight, state.selectedLight)
+             state.viewport.debugView, state.viewport.sampleTarget, state.viewport.denoise, state.viewport.hdr,
+             state.viewport.previewResolution, state.viewport.previewFrameRateFloor, state.isRendering,
+             state.viewport.solosLight, state.viewport.selectedLight)
         view.isPaused = false
     }
 }

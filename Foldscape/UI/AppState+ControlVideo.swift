@@ -92,7 +92,7 @@ extension AppState {
         if let end = settings.end, end > length {
             throw ControlError("to=\(KeyReference.seconds(end)) is past the clip's end (length \(KeyReference.seconds(length)) s)")
         }
-        let size = settings.pixelSize(window: renderProgress.pixelSize)
+        let size = settings.pixelSize(window: viewport.renderProgress.pixelSize)
         if let maxSide = settings.movieSideLimit(exceededBy: size) {
             throw ControlError("\(settings.format.name)s can be at most \(maxSide) pixels a side, and this is "
                                + "\(size.x) × \(size.y): choose a smaller size or another format")

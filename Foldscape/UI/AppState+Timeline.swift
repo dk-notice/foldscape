@@ -2,8 +2,7 @@ import AppKit
 
 /// The timeline's cursor and its whole-timeline actions. Moving the cursor is a viewing choice,
 /// neither saved nor undone; Quick Loops, Close Loop, Duplicate, Stretch and the Curve Editor's
-/// edits are each one undo step. Adding, moving and deleting single keys is in `AppState`
-/// beside the other edits.
+/// edits are each one undo step. Adding, moving and deleting single keys is in `AppState+Keys`.
 extension AppState {
     /// The key before the cursor, or the start.
     func goToPreviousKey() { currentTime = timeline.previousKeyTime(before: currentTime) }
@@ -113,7 +112,7 @@ extension AppState {
     /// With the lanes folded away the All keys row is all there is.
     private func select(_ track: Track.Name) {
         let lane = Lane.showing(track)
-        if showsLanes, lane.opens { openLanes.insert(lane) }
+        if timelineView.showsLanes, lane.opens { timelineView.openLanes.insert(lane) }
         selectedRow = KeyRow.showing(track, in: keyRows)
     }
 
@@ -132,7 +131,7 @@ extension AppState {
     /// hidden row's key selected.
     var selectedKeyRow: KeyRow {
         guard selectedRow != .allKeys else { return .allKeys }
-        let rowVisible = showsCurveEditor || keyRows.contains(selectedRow)
+        let rowVisible = timelineView.showsCurveEditor || keyRows.contains(selectedRow)
         guard rowVisible, timeline.momentIndex(at: currentTime, in: selectedRow.tracks) != nil else { return .allKeys }
         return selectedRow
     }
@@ -142,7 +141,7 @@ extension AppState {
     /// Currently plotted parameter in the Spline Curve Editor: the user's explicit selection if
     /// still valid, else the first animated numeric parameter, else `Scale`.
     var activeCurveParameter: CurveParameter {
-        if let id = selectedCurveParameterID, let picked = CurveParameter.parameter(id: id) {
+        if let id = timelineView.selectedCurveParameterID, let picked = CurveParameter.parameter(id: id) {
             return picked
         }
         if let firstAnimated = CurveParameter.animated(in: timeline).first {
@@ -292,7 +291,7 @@ extension AppState {
         guard canPlay, !isPlaying else { return }
         FileMenu.endTyping()  // a box being typed in sends its value first
         clearUnkeyedPreview()
-        hoveredTimelineKey = nil
+        timelineView.hoveredKey = nil
         if currentTime >= timeline.length - Timeline.minimumGap { currentTime = 0 }
         let run = Playback(startTime: currentTime, startInstant: .now)
         playback = run

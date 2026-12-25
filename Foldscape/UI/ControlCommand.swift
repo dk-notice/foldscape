@@ -671,7 +671,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return .success(.view(debugView))
 
         case "samples":
-            guard words.count == 1, let count = Int(words[0]), AppState.sampleTargetChoices.contains(count) else {
+            guard words.count == 1, let count = Int(words[0]), ViewportState.sampleTargetChoices.contains(count) else {
                 return .failure(ControlError("usage: samples 16|32|64|128|256|512|1024"))
             }
             return .success(.samples(count))

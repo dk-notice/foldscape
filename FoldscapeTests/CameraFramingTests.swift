@@ -94,13 +94,13 @@ struct CameraFramingTests {
 
         state.frameShape()
         while state.isMeasuringCamera { await Task.yield() }
-        #expect(state.viewportNotice == "No shape in view to frame")
+        #expect(state.viewport.notice == "No shape in view to frame")
         #expect(beeps == 1)
 
-        state.viewportNotice = nil
+        state.viewport.notice = nil
         state.getOut()
         while state.isMeasuringCamera { await Task.yield() }
-        #expect(state.viewportNotice == "Already outside the shape")
+        #expect(state.viewport.notice == "Already outside the shape")
         #expect(beeps == 2)
     }
 }

@@ -18,7 +18,7 @@ enum FinalRenderOutcome: Equatable {
 ///   when Foldscape isn't the front app).
 extension AppState {
     /// The size `settings` gives for the window as it is now.
-    var finalRenderPixelSize: SIMD2<Int> { finalRenderSettings.pixelSize(window: renderProgress.pixelSize) }
+    var finalRenderPixelSize: SIMD2<Int> { finalRenderSettings.pixelSize(window: viewport.renderProgress.pixelSize) }
 
     /// - `discardingUnsaved`: the user agreed to lose the last render, whose file couldn't be
     ///   written (`confirmLosingUnsavedFinalRender`). Without that, nothing starts while one is kept.
@@ -43,7 +43,7 @@ extension AppState {
                 finalRenderTask = nil
             }
             do {
-                try await render.run(shouldPause: { [renderProgress] in renderProgress.isFollowingTheMouse })
+                try await render.run(shouldPause: { [renderProgress = viewport.renderProgress] in renderProgress.isFollowingTheMouse })
             } catch is CancellationError {
                 return  // cancelled by the user: nothing to report
             } catch {
@@ -182,7 +182,7 @@ extension AppState {
                 finalRenderTask = nil
             }
             do {
-                try await render.run(shouldPause: { [renderProgress] in renderProgress.isFollowingTheMouse })
+                try await render.run(shouldPause: { [renderProgress = viewport.renderProgress] in renderProgress.isFollowingTheMouse })
                 try Task.checkCancellation()
                 isSavingFinalRender = true
                 try await render.save(as: .png, to: url)

@@ -73,7 +73,8 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 The steps, each building on the one before:
 
 - **Step 68a: UI structure cleanup, in two steps** *(recommended, owner OK'd, 2026-12-20; split
-  in two, recommended, owner OK'd, 2026-12-24)*
+  in two, recommended, owner OK'd, 2026-12-24; the first, the `AppState` split, is done: Steps
+  68a-1a and 68a-1b)*
   Behavior-neutral: the app looks and works exactly the same, and the full test suite and docs
   pictures don't change. Separate steps so a problem in Step 68b can't come from the
   reorganizing, and two of them so a regression is easier to trace. Starting point (exact scope
@@ -81,17 +82,6 @@ The steps, each building on the one before:
   end checks. How a split is checked: a throwaway test runs a fixed list of actions on the old
   code and the new and writes the state and saved preferences after each; the two files must
   be byte-identical ([howto.md](howto.md), "Checking a cleanup").
-- **Step 68a-1b: The rest of the `AppState` split** *(the second half; split in two sessions,
-  recommended, owner OK'd, 2026-12-25; `WorkspaceState`, `StudioState` and
-  `cancelTransientWork()` are done, Step 68a-1a)*
-  - `ViewportState` and `TimelineViewState`, as the sketch in [finished.md](finished.md) lists
-    them, each an object `AppState` holds that doesn't point back at it, with `AppState` kept as
-    the document, undo, file and export coordinator.
-  - Open, for its proposal: whether the timeline's cursor and the unkeyed preview move at all.
-    The edit and undo rules in `AppState` read and write both, and the cursor is clamped to the
-    timeline's length, so they may be better left where they are.
-  - Rider from [tweaks.md](tweaks.md), "Simplify candidates left over": the `AppState.swift`
-    file split.
 - **Step 68a-2: Inspector files, layer boundaries and the viewport's wake-up list**
   - Extract a small drag-and-undo modifier (`@GestureState` cancel, `FileMenu.endTyping`,
     `beginEditDrag`/`endEditDrag`) for Step 68b's number field to build on.
@@ -108,7 +98,8 @@ The steps, each building on the one before:
   - **`MetalViewport.updateNSView` keeps a hand-maintained tuple of observed render inputs**
     (Batch A fresh-eyes review, 2026-12-20): a new observed viewing property on `AppState` that
     isn't added to it fails to wake a converged, paused `MTKView`. A grouped viewing-options
-    snapshot (keeping `OrbitBenchmark` flat) would end the manual list.
+    snapshot (keeping `OrbitBenchmark` flat) would end the manual list; the viewing options it
+    reads now sit together in `ViewportState` (Step 68a-1b), the rest is still on `AppState`.
 - **Step 68b: The scrubbable number field and the Reset rule**
   The one control every later step is built from, tried on the Fractal section at the narrowest
   inspector width (280 pt). Settles the review's shared number gesture (drag anywhere relative

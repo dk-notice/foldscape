@@ -113,7 +113,7 @@ struct TimelineCurveEditor: View {
                     Section("Animated (\(animated.count))") {
                         ForEach(animated) { item in
                             Button {
-                                state.selectedCurveParameterID = item.id
+                                state.timelineView.selectedCurveParameterID = item.id
                             } label: {
                                 if item.id == parameter.id {
                                     Label("\(item.track.title): \(item.label)", systemImage: "checkmark")
@@ -131,7 +131,7 @@ struct TimelineCurveEditor: View {
                             Menu(trackName.title) {
                                 ForEach(items) { item in
                                     Button {
-                                        state.selectedCurveParameterID = item.id
+                                        state.timelineView.selectedCurveParameterID = item.id
                                     } label: {
                                         if item.id == parameter.id {
                                             Label(item.label, systemImage: "checkmark")

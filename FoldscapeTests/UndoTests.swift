@@ -461,7 +461,7 @@ struct UndoTests {
             state.set(\.lighting.sunBrightness, to: 1.75, actionName: "Change Brightness")
             state.set(\.placement.size, to: 1.5, actionName: "Change Size")
         }
-        state.moveTarget = target
+        state.viewport.moveTarget = target
         view.mouseDown(with: try mouse(.leftMouseDown, x: 100))
         view.mouseDragged(with: try mouse(.leftMouseDragged, x: 130))
         #expect(state.movingLighting != nil || state.movingPlacement != nil, "the drag moves something")

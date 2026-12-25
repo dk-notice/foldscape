@@ -180,13 +180,13 @@ struct CameraMoveTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let first = AppState.forTests(userDefaults: defaults)
-        #expect(first.trackpadScrollZooms == false)
-        #expect(first.invertMouseScrollZoom == false)
-        first.trackpadScrollZooms = true
-        first.invertMouseScrollZoom = true
+        #expect(first.viewport.trackpadScrollZooms == false)
+        #expect(first.viewport.invertMouseScrollZoom == false)
+        first.viewport.trackpadScrollZooms = true
+        first.viewport.invertMouseScrollZoom = true
         let second = AppState.forTests(userDefaults: defaults)
-        #expect(second.trackpadScrollZooms == true)
-        #expect(second.invertMouseScrollZoom == true)
+        #expect(second.viewport.trackpadScrollZooms == true)
+        #expect(second.viewport.invertMouseScrollZoom == true)
     }
 
     /// The orbit pivot reticle callback fires whenever `target` moves (pan, lookAt, resetCamera)
@@ -216,7 +216,7 @@ struct CameraMoveTests {
 
         // Recalling an empty slot leaves the camera untouched and posts a notice.
         state.recallCameraSlot(0)
-        #expect(state.viewportNotice?.contains("Slot 1") == true)
+        #expect(state.viewport.notice?.contains("Slot 1") == true)
 
         // Save slot 1, change fractal + camera, save slot 2, then recall slot 1: only camera changes.
         state.scene.camera = angleA

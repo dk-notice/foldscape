@@ -89,11 +89,11 @@ struct LightHandlingTests {
     @Test func soloOnlyChangesThePicture() {
         undoManager.asOneEvent { state.addLight() }
         let scene = state.scene
-        state.solosLight = true
+        state.viewport.solosLight = true
         #expect(state.scene == scene && state.shownScene == scene)
         #expect(state.pictureScene.lighting == scene.lighting.soloed(.extra(0)))
         #expect(undoManager.undoActionName == "Add Light")
-        state.solosLight = false
+        state.viewport.solosLight = false
         #expect(state.pictureScene == scene)
     }
 
@@ -125,7 +125,7 @@ struct LightHandlingTests {
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(state.shownLight == .extra(0))
         #expect(state.draggableLight == nil)
-        state.selectedLight = .sun
+        state.viewport.selectedLight = .sun
         #expect(state.draggableLight == .sun)
     }
 

@@ -560,19 +560,19 @@ struct ControlDispatchTests {
         #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .forms)
 
         #expect(await state.respondToControl("view depth") == "ok view depth")
-        #expect(state.debugView == .depth)
+        #expect(state.viewport.debugView == .depth)
 
         #expect(await state.respondToControl("samples 64") == "ok samples 64")
-        #expect(state.sampleTarget == 64)
+        #expect(state.viewport.sampleTarget == 64)
 
         #expect(await state.respondToControl("denoise off") == "ok denoise off")
-        #expect(state.denoise == false)
+        #expect(state.viewport.denoise == false)
 
         #expect(await state.respondToControl("hdr off") == "ok hdr off")
-        #expect(state.hdr == false)
+        #expect(state.viewport.hdr == false)
 
         #expect(await state.respondToControl("move light") == "ok move light")
-        #expect(state.moveTarget == .light)
+        #expect(state.viewport.moveTarget == .light)
 
         #expect(await state.respondToControl("shortcuts on") == "ok shortcuts on")
         #expect(state.workspace.showsShortcuts)
@@ -586,18 +586,18 @@ struct ControlDispatchTests {
         #expect(state.workspace.showsUndoHistory)
 
         #expect(await state.respondToControl("preview-res full") == "ok preview-res full")
-        #expect(state.previewResolution == .full)
+        #expect(state.viewport.previewResolution == .full)
         #expect(await state.respondToControl("preview-res 360p") == "ok preview-res 360p")
-        #expect(state.previewResolution == .p360)
+        #expect(state.viewport.previewResolution == .p360)
 
         #expect(await state.respondToControl("fps-floor 30") == "ok fps-floor 30")
-        #expect(state.previewFrameRateFloor == .fps30)
+        #expect(state.viewport.previewFrameRateFloor == .fps30)
 
         #expect(await state.respondToControl("lanes off") == "ok lanes off")
-        #expect(state.showsLanes == false)
+        #expect(state.timelineView.showsLanes == false)
 
         #expect(await state.respondToControl("empty-lanes on") == "ok empty-lanes on")
-        #expect(state.showsEmptyLanes)
+        #expect(state.timelineView.showsEmptyLanes)
 
         #expect(await state.respondToControl("auto-key off") == "ok auto-key off")
         #expect(state.autoKey == false)
@@ -1009,8 +1009,8 @@ struct ControlDispatchTests {
         var interactiveNoted: [URL] = []
         interactiveState.onNoteRecentFile = { interactiveNoted.append($0) }
         #expect(interactiveState.recordsRecentFiles == true)
-        #expect(interactiveState.sampleTarget == 64)
-        interactiveState.sampleTarget = 128
+        #expect(interactiveState.viewport.sampleTarget == 64)
+        interactiveState.viewport.sampleTarget = 128
         #expect(standardDefaults.integer(forKey: "sampleTarget") == 128)
         try interactiveState.writeFile(to: file)
         #expect(interactiveNoted == [file])
@@ -1141,7 +1141,7 @@ struct ControlDispatchTests {
         var mixed = state.mixer
         mixed.amount = 0.4
         state.setMixer(mixed, actionName: "Mix")
-        state.solosLight = true
+        state.viewport.solosLight = true
         let expectedScene = state.shownScene
         #expect(expectedScene != state.liveScene)
 
@@ -1186,7 +1186,7 @@ struct ControlDispatchTests {
         // 0.5 s freshness window cannot expire under parallel test load before cancellation runs.
         let cancelledURL = dir.appendingPathComponent("cancelled.png")
         let keepPreviewAlive = {
-            state.renderProgress.report(samples: 1, target: 32, isPreview: true,
+            state.viewport.renderProgress.report(samples: 1, target: 32, isPreview: true,
                                         pixelSize: SIMD2(64, 64), previewScale: 2)
         }
         keepPreviewAlive()
@@ -1224,7 +1224,7 @@ struct ControlDispatchTests {
         try FileManager.default.createDirectory(at: readOnlyDir, withIntermediateDirectories: true)
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: readOnlyDir.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: readOnlyDir.path) }
-        state.renderProgress.report(samples: 1, target: 32, isPreview: false,
+        state.viewport.renderProgress.report(samples: 1, target: 32, isPreview: false,
                                     pixelSize: SIMD2(64, 64), previewScale: 1)
         let failSaveReply = await state.respondToControl("render \(readOnlyDir.appendingPathComponent("fail.png").path) 32 32 1")
         #expect(failSaveReply.hasPrefix("error:"))

@@ -404,7 +404,7 @@ struct CurveEditorTests {
         let distanceParam = try #require(CurveParameter.parameter(id: "camera.distance"))
 
         // Init Keys [0,1] on Shape is one undo step.
-        state.selectedCurveParameterID = scaleParam.id
+        state.timelineView.selectedCurveParameterID = scaleParam.id
         undo.asOneEvent { state.initCurveKeys() }
         #expect(state.timeline.track(.shape).keys.count == 2)
 
@@ -449,7 +449,7 @@ struct CurveEditorTests {
 
         // Vertical drag on a Camera parameter persists on the Camera key despite camera-undo rules,
         // and a vertical-only Camera drag does NOT push a phantom no-op undo step.
-        state.selectedCurveParameterID = distanceParam.id
+        state.timelineView.selectedCurveParameterID = distanceParam.id
         undo.asOneEvent { state.initCurveKeys(for: distanceParam) }
         let camKeyID = state.timeline.track(.camera).keys[1].id
         undo.removeAllActions()
@@ -476,13 +476,13 @@ struct CurveEditorTests {
         // Control channel curve commands (`curves`, `init-keys`, `smooth-tangents`) work end-to-end.
         let onReply = await state.respondToControl("curves on post.exposure")
         #expect(onReply == "ok curves on param=post.exposure")
-        #expect(state.showsCurveEditor)
+        #expect(state.timelineView.showsCurveEditor)
         let initReply = await state.respondToControl("init-keys")
         #expect(initReply == "ok init-keys post (keys=2)")
         let smoothReply = await state.respondToControl("smooth-tangents")
         #expect(smoothReply == "ok smooth-tangents post.exposure")
         let offReply = await state.respondToControl("curves off")
         #expect(offReply == "ok curves off param=post.exposure")
-        #expect(state.showsCurveEditor == false)
+        #expect(state.timelineView.showsCurveEditor == false)
     }
 }

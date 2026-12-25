@@ -103,13 +103,13 @@ struct UnsavedChangesTests {
         state.currentTime = 2
         state.selectedRow = .lane(.shape)
         state.addLight()
-        #expect(state.selectedLight != .sun)
+        #expect(state.viewport.selectedLight != .sun)
         let keptPin = state.pinSnapshot()
         state.openVariations()
         #expect(state.workspace.showsVariations)
-        state.moveTarget = .light
-        state.debugView = .normals
-        state.solosLight = true
+        state.viewport.moveTarget = .light
+        state.viewport.debugView = .normals
+        state.viewport.solosLight = true
         state.workspace.showsOnlyAnimated = true
 
         state.resetToNewScene()
@@ -124,11 +124,11 @@ struct UnsavedChangesTests {
         #expect(state.studio.snapshots == [keptPin])
         #expect(state.workspace.showsPinsStrip == false)
         #expect(state.workspace.showsVariations == false)
-        #expect(state.moveTarget == .camera)
-        #expect(state.debugView == .shaded)
-        #expect(state.solosLight == false)
+        #expect(state.viewport.moveTarget == .camera)
+        #expect(state.viewport.debugView == .shaded)
+        #expect(state.viewport.solosLight == false)
         #expect(state.workspace.showsOnlyAnimated == false)
-        #expect(state.selectedLight == .sun)
+        #expect(state.viewport.selectedLight == .sun)
         #expect(state.selectedRow == .allKeys)
         #expect(undoManager.undoActionName == "New Scene")
         // Pin numbering continues across New Scene rather than resetting to "Pin 1".

@@ -25,7 +25,7 @@ struct ContentView: View {
                     .overlay(alignment: .bottom) {
                         if !state.workspace.isCleanCanvas {
                             HStack(alignment: .bottom, spacing: 8) {
-                                DebugViewKey(view: state.debugView, progress: state.renderProgress,
+                                DebugViewKey(view: state.viewport.debugView, progress: state.viewport.renderProgress,
                                              compact: state.workspace.isCompactWindow)
                                 Spacer(minLength: 4)
                                 MixLabel(state: state, compact: state.workspace.isCompactWindow)
@@ -37,13 +37,13 @@ struct ContentView: View {
                     }
                     // Floating thumbnail preview card above the timeline strip when hovering a key.
                     .overlay {
-                        if let preview = state.hoveredTimelineKey {
+                        if let preview = state.timelineView.hoveredKey {
                             KeyThumbnailPreviewCard(state: state, preview: preview)
                         }
                     }
                     // Subtle colored hairline border when Move is Light or Fractal.
                     .overlay {
-                        ViewportModeBorder(moveTarget: state.moveTarget)
+                        ViewportModeBorder(moveTarget: state.viewport.moveTarget)
                     }
                     // Render strips stack above the Move + Camera Slots pills so they never collide.
                     .overlay(alignment: .top) {
@@ -58,11 +58,11 @@ struct ContentView: View {
                                     }
                                 }
                                 CustomCameraBanner(state: state)
-                                ViewportNoticeBanner(message: state.viewportNotice)
+                                ViewportNoticeBanner(message: state.viewport.notice)
                             }
                             .padding(.top, hasTopRenderStrip ? 0 : 10)
                         }
-                        .animation(.easeOut(duration: 0.18), value: state.viewportNotice)
+                        .animation(.easeOut(duration: 0.18), value: state.viewport.notice)
                         .animation(.easeOut(duration: 0.18), value: state.usesCustomCamera)
                     }
                 // Collapsible bottom strips: Pins (auto-opens on Pin), Mixer, and Timeline.
@@ -131,9 +131,9 @@ struct ContentView: View {
 
         ToolbarItem(placement: .primaryAction) {
             let qualityLabel = ViewportQualityPopover.summary(
-                view: state.debugView,
-                samples: state.sampleTarget,
-                denoise: state.denoise
+                view: state.viewport.debugView,
+                samples: state.viewport.sampleTarget,
+                denoise: state.viewport.denoise
             )
             Button {
                 state.workspace.showsViewportQuality.toggle()
@@ -218,7 +218,7 @@ struct ContentView: View {
     /// Every possible width extreme for the Viewport Quality pill (all debug view names plus the
     /// widest shaded summary), so `NSToolbar` allocates steady width from launch.
     private static let qualityPillTemplates: [String] =
-        DebugView.allCases.map(\.name) + ["\(AppState.sampleTargetChoices.max() ?? 1024) · Denoise"]
+        DebugView.allCases.map(\.name) + ["\(ViewportState.sampleTargetChoices.max() ?? 1024) · Denoise"]
 }
 
 /// The window's unsaved dot, file icon, explicit Darkroom/System appearance, and outer-window

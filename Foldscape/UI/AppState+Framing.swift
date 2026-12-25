@@ -7,7 +7,7 @@ import AppKit
 extension AppState {
     func frameShape() {
         guard let measureFraming else { return }
-        let aspect = viewportAspect
+        let aspect = viewport.aspect
         measureCamera(nothingToDo: "No shape in view to frame") { scene in await measureFraming(scene, aspect) }
     }
 
@@ -19,7 +19,7 @@ extension AppState {
     /// Awaits Frame Shape for the control channel (no alert beep; returns the moved camera or an error).
     func frameShapeFromControl() async throws -> OrbitCamera {
         guard let measureFraming else { throw ControlError("renderer framing probe is not ready") }
-        let aspect = viewportAspect
+        let aspect = viewport.aspect
         return try await measureCameraAsync(nothingToDo: "no shape in view to frame") { scene in
             await measureFraming(scene, aspect)
         }
@@ -49,7 +49,7 @@ extension AppState {
                   shownScene.placement == scene.placement else { return }
             guard let camera else {
                 onBeep()
-                showViewportNotice(nothingToDo)
+                viewport.showNotice(nothingToDo)
                 return
             }
             moveCamera { $0 = camera }

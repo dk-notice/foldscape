@@ -76,6 +76,13 @@ final class StudioState {
         return (builtInPresets + userPresets).first { $0.name.lowercased() == needle }
     }
 
+    /// Saves `scene` as a user preset and, once the save worked, refreshes `userPresets`. Throws
+    /// `PresetLibrary.LibraryError.alreadyExists` unless `replace` is set, leaving the list as it was.
+    func saveUserPreset(_ scene: SceneModel, named name: String, replace: Bool = false) throws {
+        try presetLibrary.saveUserPreset(scene, named: name, replace: replace)
+        reloadUserPresets()
+    }
+
     /// Renames a saved user preset and refreshes `userPresets` (even on error, so externally
     /// deleted presets disappear instead of lingering as ghosts).
     @discardableResult

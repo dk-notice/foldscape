@@ -147,10 +147,10 @@ struct ControlAlertAndNoticeTests {
         let state = AppState.forTests()
         #expect(await state.respondToControl("notice") == "none")
 
-        state.showViewportNotice("Camera Slot 1 is empty", duration: .seconds(10))
+        state.viewport.showNotice("Camera Slot 1 is empty", duration: .seconds(10))
         #expect(await state.respondToControl("notice") == "showing: Camera Slot 1 is empty")
 
-        state.clearViewportNotice()
+        state.viewport.clearNotice()
         #expect(await state.respondToControl("notice") == "last: Camera Slot 1 is empty")
 
         #expect(await state.respondToControl("notice clear") == "ok notice clear")

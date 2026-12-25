@@ -16,6 +16,12 @@ import simd
 /// With a timeline (step 12d) the scene the inspector edits depends on the cursor (`scene`): the
 /// keys under it, or between keys their blend; an edit keys only the tracks it changes. Keys hold cameras
 /// too; those still aren't undone, except that a key's camera comes and goes with the key.
+///
+/// Four areas of viewing choices are objects it holds, none pointing back at it: `workspace`,
+/// `studio`, `viewport` and `timelineView`. What decides which scene is edited and shown stays
+/// here, beside the edit and undo rules that read and write it: the cursor, the selected row,
+/// playback, Auto-Key, the unkeyed preview, the Custom Camera, and a camera, light or placement
+/// while a drag moves it (step 68a-1b).
 @Observable
 final class AppState {
     /// The scene while the timeline is empty. With keys, they hold the scenes and this waits.
@@ -88,20 +94,6 @@ final class AppState {
     private(set) var usesCustomCamera = false
     /// The free-roaming preview camera used while `usesCustomCamera` is on.
     private(set) var customCamera: OrbitCamera?
-    /// Floating hover preview for a timeline key mark (step 57a), set after a short hover dwell
-    /// and rendered over the viewport bottom edge so it is never clipped or focus-stealing.
-    struct HoveredKeyPreview: Equatable {
-        let id: Timeline.Moment.ID
-        let row: KeyRow
-        let time: Double
-        let easing: Timeline.Easing
-        let changes: Bool
-        let scene: SceneModel
-        let summaryLines: [String]
-        /// Horizontal position across the ruler's visible width (`0...1`).
-        let anchorXFraction: CGFloat
-    }
-    var hoveredTimelineKey: HoveredKeyPreview?
     /// The camera while the mouse or trackpad moves it, before it's written into the scene
     /// (`AppState+CameraMove`). Not observed, on purpose: writing the scene at every mouse
     /// event made SwiftUI lay out the whole window each time, which left the renderer too
@@ -136,12 +128,6 @@ final class AppState {
     @ObservationIgnored var resolveMutation: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, _ aspect: Double, _ shownScene: (@Sendable (SceneModel) -> SceneModel)?) async -> SceneModel?)?
     @ObservationIgnored var resolveVariations: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, Int, _ aspect: Double, _ shownScene: (@Sendable (SceneModel) -> SceneModel)?) async -> [SceneModel?]?)?
 
-    /// Current viewport aspect ratio (`width / height`), falling back to `4:3` before the first frame draws.
-    var viewportAspect: Double {
-        let size = renderProgress.pixelSize
-        guard size.x > 0, size.y > 0, (size.x > 1 || size.y > 1) else { return 4.0 / 3.0 }
-        return Double(size.x) / Double(size.y)
-    }
     /// Tracks an in-flight async `mutate(...)` probe so rapid clicks cancel stale work.
     @ObservationIgnored var shapeMutationTask: Task<Void, Never>?
     /// Plays the system alert beep when an interactive action finds nothing to do (override in tests).
@@ -167,19 +153,6 @@ final class AppState {
     /// at the press and ignore the rest of a drag once it differs: moving on would start a new move
     /// from the undone scene, and letting go would record that and clear Redo. Unobserved like them.
     @ObservationIgnored private(set) var pictureDragDiscards = 0
-    /// What a drag in the picture moves (step 21a). A viewing choice: not saved, not undone.
-    var moveTarget = MoveTarget.camera
-    /// The light the Light tab shows, the light ball rings and a Light drag moves (steps 23a,
-    /// 23b); read it through `shownLight`, which falls back when an extra light goes. A viewing choice.
-    var selectedLight = LightChoice.sun
-    /// The headlight as it was when last switched off or removed, so switching it on again
-    /// brings back its beam, brightness and colour. For this run of the app only: not saved,
-    /// not undone (undoing the switch brings the light back by itself).
-    var lastHeadlight: Light?
-    /// While the Solo button is held: the window shows only the shown light (`pictureScene`).
-    /// A viewing choice; the scene, final renders and presets never see it.
-    var solosLight = false
-
     /// The document's rules about keys, asked without reading the live scene: menus and the strips
     /// ask them in their views, and through `document` each would redraw at every slider step.
     private var keysOnly: SceneDocument {
@@ -301,88 +274,13 @@ final class AppState {
     /// What the window draws: `shownScene`, with only the shown light on while Solo is held.
     var pictureScene: SceneModel {
         var scene = shownScene
-        if solosLight {
+        if viewport.solosLight {
             // While playing, the picture may lack an extra light the cursor's scene has.
             let light = scene.lighting.light(shownLight) == nil ? LightChoice.sun : shownLight
             scene.lighting = scene.lighting.soloed(light)
         }
         return scene
     }
-    /// Which picture the viewport shows. A viewing choice, not part of the scene: it won't
-    /// be saved with a scene or undone.
-    var debugView = DebugView.shaded
-    /// How many samples per pixel the shaded view refines to before the GPU rests. A viewing
-    /// choice remembered across launches (not saved in scene files, not undone).
-    /// 32 with MetalFX Denoise keeps direct-lit scenes clean and lets the GPU rest ~8× sooner
-    /// than 256; users who prefer another count pick it once and it persists.
-    static let defaultSampleTarget = 32
-    nonisolated static let sampleTargetChoices = [16, 32, 64, 128, 256, 512, 1024]
-    var sampleTarget: Int {
-        didSet {
-            if Self.sampleTargetChoices.contains(sampleTarget) {
-                userDefaults.set(sampleTarget, forKey: "sampleTarget")
-            }
-        }
-    }
-    /// Whether the window's picture goes through the MetalFX denoiser. A viewing choice like
-    /// the debug view: not saved, not undone. Tests and saved renders always use the raw image.
-    var denoise = true
-    /// Whether highlights may be brighter than white on a screen that can show it (HDR, or
-    /// "EDR" in Apple's terms). A viewing choice like Denoise: not saved, not undone. Saved
-    /// images and tests are always standard range.
-    var hdr = true
-    /// Moving-preview resolution preset (Auto, Full, or fixed 720p–180p). Remembered across launches;
-    /// not saved in scene files and not undone.
-    var previewResolution: PreviewResolution {
-        didSet { userDefaults.set(previewResolution.rawValue, forKey: "previewResolution") }
-    }
-    /// Target frame-rate floor for adaptive Auto preview resolution (30 / 60 / 120 fps).
-    /// Remembered across launches; not saved in scene files and not undone.
-    var previewFrameRateFloor: PreviewFrameRateFloor {
-        didSet { userDefaults.set(previewFrameRateFloor.rawValue, forKey: "previewFrameRateFloor") }
-    }
-    /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
-    /// Remembered across launches (viewing preference; not saved in scene files).
-    var trackpadScrollZooms: Bool {
-        didSet { userDefaults.set(trackpadScrollZooms, forKey: "trackpadScrollZooms") }
-    }
-    /// Whether mouse scroll-wheel zoom direction is inverted. Remembered across launches.
-    var invertMouseScrollZoom: Bool {
-        didSet { userDefaults.set(invertMouseScrollZoom, forKey: "invertMouseScrollZoom") }
-    }
-    /// Brief HUD notice shown below the top Move pill (e.g. when attempting to drag a Headlight
-    /// in Move: Light or recalling an empty camera slot). Viewing state: not saved, not undone.
-    var viewportNotice: String?
-    /// Most recent HUD notice message shown, kept after the pill auto-clears so the control
-    /// channel's `notice` command can read it back reliably.
-    @ObservationIgnored private(set) var lastViewportNotice: String?
-    @ObservationIgnored private var viewportNoticeTask: Task<Void, Never>?
-
-    /// Displays a transient notice pill in the viewport HUD, auto-clearing after `duration`.
-    func showViewportNotice(_ message: String, duration: Duration = .seconds(2.8)) {
-        viewportNotice = message
-        lastViewportNotice = message
-        viewportNoticeTask?.cancel()
-        viewportNoticeTask = Task { [weak self] in
-            try? await Task.sleep(for: duration)
-            guard !Task.isCancelled else { return }
-            self?.viewportNotice = nil
-        }
-    }
-
-    /// Cancels any pending notice timer and clears the HUD notice immediately.
-    func clearViewportNotice() {
-        viewportNoticeTask?.cancel()
-        viewportNoticeTask = nil
-        viewportNotice = nil
-    }
-
-    /// Clears both the visible HUD notice and the remembered last notice (`notice clear`).
-    func clearNoticeHistory() {
-        clearViewportNotice()
-        lastViewportNotice = nil
-    }
-
     /// The inspector controls now on screen, for the control channel (`ControlRegister`). Nil
     /// unless launched with `--control`, so a normal launch registers nothing.
     @ObservationIgnored var controlRegister: ControlRegister?
@@ -397,52 +295,18 @@ final class AppState {
     /// Linear undo/redo history synchronized with `undoManager` so the History popover can list
     /// recorded steps and jump to any state in one click. Viewing state only.
     private(set) var undoHistory = UndoHistory()
-    /// Whether the timeline shows its five lanes under the All keys row (step 38a), remembered
-    /// like `workspace.showsMixer`.
-    var showsLanes: Bool {
-        didSet {
-            userDefaults.set(showsLanes, forKey: "showsTimelineLanes")
-            if !showsLanes { selectedRow = .allKeys }  // a hidden row's key is never the one deleted
-        }
-    }
-    /// Whether the timeline shows empty lanes alongside active ones (step 57a; false by default
-    /// so active lanes are taller and uncluttered). Remembered like `showsLanes`.
-    var showsEmptyLanes: Bool {
-        didSet {
-            userDefaults.set(showsEmptyLanes, forKey: "showsEmptyTimelineLanes")
-            deselectHiddenRow()
-        }
-    }
-    /// The lanes opened into one row per track (step 40a), remembered like `showsLanes`.
-    var openLanes: Set<Lane> {
-        didSet {
-            userDefaults.set(openLanes.map(\.rawValue).sorted(), forKey: "openTimelineLanes")
-            deselectHiddenRow()
-        }
-    }
-    /// Whether the Timeline strip shows the Spline Curve Editor instead of key lanes (step 57b).
-    /// Remembered across launches; off by default. Viewing choice only.
-    var showsCurveEditor: Bool {
-        didSet {
-            userDefaults.set(showsCurveEditor, forKey: "showsTimelineCurveEditor")
-            deselectHiddenRow()
-        }
-    }
     /// A hidden row's key is never the selected one.
     private func deselectHiddenRow() {
-        if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+        if !timelineView.showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
     }
 
-    /// The parameter id currently plotted in the Spline Curve Editor (nil auto-picks the first
-    /// animated numeric parameter). Viewing choice only; not saved.
-    var selectedCurveParameterID: String?
     /// The strip's rows of keys as shown now.
     var keyRows: [KeyRow] {
-        KeyRow.shown(lanes: showsLanes, open: openLanes, timeline: timeline, showEmptyLanes: showsEmptyLanes)
+        KeyRow.shown(lanes: timelineView.showsLanes, open: timelineView.openLanes, timeline: timeline, showEmptyLanes: timelineView.showsEmptyLanes)
     }
-    /// Lanes currently hidden because they have no keys and `showsEmptyLanes` is off.
+    /// Lanes currently hidden because they have no keys and `timelineView.showsEmptyLanes` is off.
     var hiddenLanes: [Lane] {
-        guard showsLanes, !showsEmptyLanes else { return [] }
+        guard timelineView.showsLanes, !timelineView.showsEmptyLanes else { return [] }
         return Lane.allCases.filter { lane in
             lane.tracks.allSatisfy { timeline.track($0).keys.isEmpty }
         }
@@ -451,9 +315,11 @@ final class AppState {
     let workspace: WorkspaceState
     /// The preset lists, this session's pins and the Variations grid's choices (`StudioState`).
     let studio: StudioState
+    /// How the picture is shown and what a drag in it acts on (`ViewportState`).
+    let viewport: ViewportState
+    /// How the timeline strip is laid out: lanes, the Curve Editor, the hover preview (`TimelineViewState`).
+    let timelineView: TimelineViewState
     private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
-    /// What the viewport's renderer reports back: samples so far, GPU time.
-    let renderProgress = RenderProgress()
 
     // MARK: Final render (AppState+FinalRender)
 
@@ -564,90 +430,22 @@ final class AppState {
         self.recordsRecentFiles = recordsRecentFiles
         self.ephemeralDefaultsSuiteName = ephemeralDefaultsSuiteName
         workspace = WorkspaceState(userDefaults: userDefaults)
-        let savedSamples = userDefaults.object(forKey: "sampleTarget") as? Int
-        sampleTarget = savedSamples.flatMap { Self.sampleTargetChoices.contains($0) ? $0 : nil }
-            ?? Self.defaultSampleTarget
-        previewResolution = PreviewResolution(remembered: userDefaults.string(forKey: "previewResolution"))
-        previewFrameRateFloor = PreviewFrameRateFloor(remembered: userDefaults.object(forKey: "previewFrameRateFloor") as? Int)
-        trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
-        invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
-        showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
-        showsEmptyLanes = userDefaults.object(forKey: "showsEmptyTimelineLanes") as? Bool ?? false
-        showsCurveEditor = userDefaults.object(forKey: "showsTimelineCurveEditor") as? Bool ?? false
+        viewport = ViewportState(userDefaults: userDefaults)
+        timelineView = TimelineViewState(userDefaults: userDefaults)
         autoKey = userDefaults.object(forKey: "timelineAutoKey") as? Bool ?? true
-        openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         workspace.onCleanCanvasNotice = { [weak self] shows in
             guard let self else { return }
             if shows {
-                showViewportNotice(Self.cleanCanvasNotice, duration: .seconds(2.2))
-            } else if viewportNotice == Self.cleanCanvasNotice {
-                clearViewportNotice()
+                viewport.showNotice(Self.cleanCanvasNotice, duration: .seconds(2.2))
+            } else if viewport.notice == Self.cleanCanvasNotice {
+                viewport.clearNotice()
             }
         }
         workspace.hasPins = { [studio] in !studio.snapshots.isEmpty }
+        timelineView.onLanesFolded = { [weak self] in self?.selectedRow = .allKeys }
+        timelineView.onRowsChanged = { [weak self] in self?.deselectHiddenRow() }
         if recordsRecentFiles {
             reloadRecentFiles()
-        }
-    }
-
-    /// Builds the launch `AppState` (normal launches use `standardDefaults` and Open Recent;
-    /// `--control` and `FOLDSCAPE_ORBIT_BENCHMARK` launches isolate preferences in an ephemeral
-    /// suite and skip Open Recent).
-    static func forLaunch(controlSocketPath: String? = ControlChannel.launchSocketPath(),
-                          presetLibrary: PresetLibrary = .standard,
-                          standardDefaults: UserDefaults = .standard,
-                          environment: [String: String] = ProcessInfo.processInfo.environment) -> AppState {
-        let benchmarkRequested = OrbitBenchmark.isRequested(in: environment)
-        let state: AppState
-        if controlSocketPath != nil || benchmarkRequested {
-            let prefix = controlSocketPath != nil ? "control" : "benchmark"
-            let suiteName = "io.github.dk-notice.Foldscape.\(prefix).\(UUID().uuidString)"
-            let defaults = UserDefaults(suiteName: suiteName) ?? UserDefaults()
-            defaults.removePersistentDomain(forName: suiteName)
-            state = AppState(
-                presetLibrary: presetLibrary,
-                userDefaults: defaults,
-                recordsRecentFiles: false,
-                ephemeralDefaultsSuiteName: suiteName
-            )
-            if controlSocketPath != nil {
-                state.controlRegister = ControlRegister()
-                state.tracksModalAlerts = true
-            }
-        } else {
-            state = AppState(presetLibrary: presetLibrary, userDefaults: standardDefaults)
-        }
-        if benchmarkRequested {
-            state.applyBenchmarkOverrides(OrbitBenchmark.Overrides.fromEnvironment(environment),
-                                          environment: environment)
-        }
-        return state
-    }
-
-    /// Applies launch-time `FOLDSCAPE_BENCHMARK_*` overrides (preset, preview mode, denoise).
-    /// Only used when `FOLDSCAPE_ORBIT_BENCHMARK` is set, on an isolated `UserDefaults` suite.
-    func applyBenchmarkOverrides(_ overrides: OrbitBenchmark.Overrides,
-                                 environment: [String: String] = [:]) {
-        if let rawPreview = environment["FOLDSCAPE_BENCHMARK_PREVIEW"]?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !rawPreview.isEmpty, overrides.previewResolution == nil {
-            FileHandle.standardError.write(Data("OrbitBenchmark: invalid preview mode '\(rawPreview)'\n".utf8))
-        }
-        if let rawDenoise = environment["FOLDSCAPE_BENCHMARK_DENOISE"]?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !rawDenoise.isEmpty, overrides.denoise == nil {
-            FileHandle.standardError.write(Data("OrbitBenchmark: invalid denoise value '\(rawDenoise)'\n".utf8))
-        }
-        if let previewResolution = overrides.previewResolution {
-            self.previewResolution = previewResolution
-        }
-        if let denoise = overrides.denoise {
-            self.denoise = denoise
-        }
-        if let presetName = overrides.preset, presetName.lowercased() != "default" {
-            if let match = studio.preset(named: presetName) {
-                load(match.scene, from: nil, actionName: "Load \(match.name)", countsAsSaved: true)
-            } else {
-                FileHandle.standardError.write(Data("OrbitBenchmark: unknown preset '\(presetName)' (falling back to Default)\n".utf8))
-            }
         }
     }
 
@@ -679,9 +477,9 @@ final class AppState {
               cameraSlots: CameraSlots? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
         cancelTransientWork()
-        hoveredTimelineKey = nil
-        selectedCurveParameterID = nil
-        lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
+        timelineView.hoveredKey = nil
+        timelineView.selectedCurveParameterID = nil
+        viewport.lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
         // One group, so the scene and the file are undone together even when no event's
@@ -780,7 +578,7 @@ final class AppState {
 
     /// Changes the mixer, the timeline or the scene together, as one undo step (one drag
     /// outside `beginEditDrag` / `endEditDrag`). Like every edit it stops playback first.
-    private func editUndoable(_ actionName: String, _ change: (inout SceneDocument) -> Void) {
+    func editUndoable(_ actionName: String, _ change: (inout SceneDocument) -> Void) {
         pause()
         var next = document
         change(&next)
@@ -826,43 +624,6 @@ final class AppState {
         set(next, actionName: "Swap A and B")
     }
 
-    // MARK: Timeline edits, with undo (step 12d)
-
-    /// A key in every track (All keys) or in `row`'s tracks at the cursor, holding the scene
-    /// as it is there (camera included, plus any unkeyed preview tweaks). On a moment those tracks
-    /// all key already: nothing (unless unkeyed preview tweaks are waiting for those tracks).
-    func addKey(in row: KeyRow = .allKeys) {
-        addKey(inTracks: row.tracks, actionName: row.addKeyName)
-    }
-
-    /// The same for any tracks, a row's or not: the control channel's `preview commit` keys
-    /// just the tracks with a tweak waiting.
-    func addKey(inTracks tracks: [Track.Name], actionName: String) {
-        pause()
-        let hasPendingPreview = tracks.contains { unkeyedPreview[$0] != nil }
-        guard document.canAddKey(at: currentTime, in: tracks) || hasPendingPreview else { return }
-        var next = document
-        // The picture without the mix: keys hold scenes, the mixer stays a tool (Keep Mix first).
-        let time = next.addKey(scene, at: currentTime, in: tracks)
-        for track in tracks { unkeyedPreview.removeValue(forKey: track) }
-        set(next, actionName: actionName)
-        // Right beside a neighbour the key lands a little further on: keep the cursor on it.
-        currentTime = time
-    }
-
-    /// Deletes the keys of that moment, in every track (All keys) or in `row`'s. A track left
-    /// without keys leaves its settings in the live scene, so the picture stays.
-    func deleteKey(id: Timeline.Moment.ID, in row: KeyRow = .allKeys) {
-        pause()
-        guard let i = timeline.index(of: id, in: row.tracks) else { return }
-        var next = document
-        next.deleteKey(at: i, in: row.tracks)
-        clearUnkeyedPreview()
-        set(next, actionName: "Delete Key")
-        handBackLiveCamera(from: next)
-        dropSelectionWithoutKey()
-    }
-
     /// After deleting or clearing keys: cameras aren't undone, so `set` kept the old live view;
     /// once the Camera track has no keys, the view at the cursor (in `next`) becomes the live
     /// camera, as the rest of the scene does (not undone either: undoing brings the keys back,
@@ -872,114 +633,6 @@ final class AppState {
         if timeline.track(.camera).keys.isEmpty, liveScene.camera != next.liveScene.camera {
             liveScene.camera = next.liveScene.camera
         }
-    }
-
-    /// A selected row whose key at the cursor is gone is no longer selected, so it doesn't come
-    /// back unclicked when a key of that row appears there again.
-    func dropSelectionWithoutKey() {
-        if selectedKeyRow == .allKeys { selectedRow = .allKeys }
-    }
-
-    /// Delete Key in the menu: the selected key (`keyAtCursor`).
-    func deleteSelectedKey() {
-        guard let key = keyAtCursor else { return }
-        deleteKey(id: key.id, in: selectedKeyRow)
-    }
-
-    /// Removes every key of a lane's or track's row, leaving its settings as they are at the
-    /// cursor (the picture doesn't jump).
-    func clear(_ row: KeyRow) {
-        pause()
-        var next = document
-        next.clearTracks(row.tracks, at: currentTime)
-        clearUnkeyedPreview()
-        set(next, actionName: row.clearName)
-        handBackLiveCamera(from: next)
-        dropSelectionWithoutKey()
-    }
-
-    /// Moves a key along the ruler (it stops short of its neighbours in the same tracks): every
-    /// track's key at that moment (All keys) or `row`'s. The cursor goes with it when it was
-    /// on that key, so the inspector keeps editing it. Use during a drag like a slider
-    /// (`beginEditDrag` / `endEditDrag`): one drag is one undo step. A drag passes `cursorFollows`
-    /// as it was when the drag began: decided afresh, a key dragged through the cursor would pick
-    /// it up and carry it off.
-    func retimeKey(id: Timeline.Moment.ID, in row: KeyRow = .allKeys, to time: Double, cursorFollows: Bool? = nil) {
-        pause()
-        guard let i = timeline.index(of: id, in: row.tracks) else { return }
-        let old = timeline.moments(in: row.tracks)[i].time
-        let followsCursor = cursorFollows ?? Timeline.isSameMoment(currentTime, old)
-        var new = old
-        clearUnkeyedPreview()
-        editUndoable("Move Key") { new = $0.timeline.retimeMoment(at: i, in: row.tracks, to: time) }
-        if followsCursor {
-            let selected = selectedRow
-            currentTime = new
-            selectedRow = selected
-        }
-    }
-
-    /// Clears custom cubic Bézier timing handles on key `id` in `row` without changing its easing.
-    func resetCurveHandles(ofKey id: Timeline.Moment.ID, in row: KeyRow = .allKeys) {
-        pause()
-        guard let i = timeline.index(of: id, in: row.tracks) else { return }
-        let time = timeline.moments(in: row.tracks)[i].time
-        var next = document
-        var changed = false
-        for name in row.tracks {
-            if let k = next.timeline.track(name).keyIndex(at: time) {
-                let keyID = next.timeline.track(name).keys[k].id
-                if next.timeline.setHandles(ofKeyID: keyID, in: name, inHandle: .some(nil), outHandle: .some(nil)) {
-                    changed = true
-                }
-            }
-        }
-        guard changed else { return }
-        clearUnkeyedPreview()
-        set(next, actionName: "Reset Curve Handles")
-    }
-
-    func setEasing(_ easing: Timeline.Easing, ofKey id: Timeline.Moment.ID, in row: KeyRow = .allKeys) {
-        pause()
-        guard let i = timeline.index(of: id, in: row.tracks) else { return }
-        editUndoable("Change Easing") { $0.timeline.setEasing(easing, ofMomentAt: i, in: row.tracks) }
-    }
-
-    /// Whole turns on the way to the next key, for a Camera or Shape lane's key or a
-    /// Placement track's: the camera's orbit, or the shape about the up axis.
-    func setTurns(_ turns: Int, ofKey id: Timeline.Moment.ID, in row: KeyRow) {
-        pause()
-        guard let i = turningMoment(of: id, in: row) else { return }
-        editUndoable("Change Turns") { $0.timeline.setTurns(turns, ofMomentAt: i, in: row.tracks) }
-    }
-
-    /// The index of key `id` in `row` (the key at the cursor when nil) if it can take turns: a
-    /// row that takes turns (`KeyRow.takesTurns`), a track that turns, a key after it.
-    func turningMoment(of id: Timeline.Moment.ID?, in row: KeyRow) -> Int? {
-        guard row.takesTurns,
-              let i = id.map({ timeline.index(of: $0, in: row.tracks) }) ?? timeline.momentIndex(at: currentTime, in: row.tracks),
-              timeline.canTurn(momentAt: i, in: row.tracks) else { return nil }
-        return i
-    }
-
-    /// Whether the selected key can take turns.
-    var canSetTurns: Bool { !isPlaying && turningMoment(of: nil, in: selectedKeyRow) != nil }
-
-    /// The selected key's turns, 0 when it can't turn.
-    var turnsAtCursor: Int {
-        let row = selectedKeyRow
-        guard row.takesTurns, let i = timeline.momentIndex(at: currentTime, in: row.tracks) else { return 0 }
-        return timeline.turns(ofMomentAt: i, in: row.tracks)
-    }
-
-    /// Straight or smooth camera travel through the keys.
-    func setCameraPath(_ path: Timeline.CameraPath) {
-        editUndoable("Change Camera Path") { $0.timeline.cameraPath = path }
-    }
-
-    /// The animation's length in seconds (never shorter than its last key).
-    func setTimelineLength(_ length: Double) {
-        editUndoable("Change Length") { $0.timeline.length = length }
     }
 
     /// Makes `changed` the document, as one undo step unless a drag is under way. Cameras stay
@@ -1030,6 +683,11 @@ final class AppState {
     /// Clears transient unkeyed preview tweaks (used on playback start, undo, or discard).
     func clearUnkeyedPreview() {
         if !unkeyedPreview.isEmpty { unkeyedPreview.removeAll() }
+    }
+
+    /// Drops the tweaks waiting for `tracks`, which a new key there now holds.
+    func clearUnkeyedPreview(of tracks: [Track.Name]) {
+        for track in tracks { unkeyedPreview.removeValue(forKey: track) }
     }
 
     /// Toggles the free-camera preview override (`Custom Camera`, step 57a) without pausing

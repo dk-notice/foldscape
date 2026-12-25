@@ -350,8 +350,8 @@ struct TimelineUndoTests {
     /// Shows the lanes with `open` opened for the test; `state` uses an isolated preferences suite
     /// so real app preferences are never touched.
     private func withLanes(open: Set<Lane>, _ body: () throws -> Void) rethrows {
-        state.showsLanes = true
-        state.openLanes = open
+        state.timelineView.showsLanes = true
+        state.timelineView.openLanes = open
         try body()
     }
 
@@ -377,11 +377,11 @@ struct TimelineUndoTests {
             twoKeys()
             state.selectedRow = .track(.shape)
             #expect(state.selectedKeyRow == .track(.shape))
-            state.openLanes = []
+            state.timelineView.openLanes = []
             #expect(state.selectedRow == .allKeys && state.selectedKeyRow == .allKeys)
-            state.openLanes = [.shape]
+            state.timelineView.openLanes = [.shape]
             state.selectedRow = .track(.shape)
-            state.showsLanes = false
+            state.timelineView.showsLanes = false
             #expect(state.selectedKeyRow == .allKeys)
         }
     }
@@ -394,7 +394,7 @@ struct TimelineUndoTests {
         let injected = UserDefaults.ephemeral()
         let isolated = AppState.forTests(userDefaults: injected)
         isolated.workspace.inspectorTab = .camera
-        isolated.showsLanes = false
+        isolated.timelineView.showsLanes = false
         #expect(injected.string(forKey: "inspectorTab") == InspectorTab.camera.rawValue)
         #expect(injected.object(forKey: "showsTimelineLanes") as? Bool == false)
         #expect((UserDefaults.standard.object(forKey: "inspectorTab") as? String) == beforeTab)

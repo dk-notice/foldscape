@@ -19,7 +19,7 @@ struct FinalRenderDialog: View {
             Form {
                 Picker("Size", selection: $state.finalRenderSettings.size) {
                     ForEach(FinalRenderSettings.sizeChoices, id: \.self) { size in
-                        Text(size.name(window: state.renderProgress.pixelSize)).tag(size)
+                        Text(size.name(window: state.viewport.renderProgress.pixelSize)).tag(size)
                     }
                 }
                 if state.finalRenderSettings.size == .custom {
@@ -137,7 +137,7 @@ struct FinalRenderDialog: View {
     private var estimate: String {
         let settings = state.finalRenderSettings
         let size = state.finalRenderPixelSize
-        let window = state.renderProgress.pixelSize
+        let window = state.viewport.renderProgress.pixelSize
         var parts = ["\(size.x) × \(size.y)"]
         if let secondsPerPixelSample {
             let prefix = settings.usesAdaptiveSampling ? "up to about " : "about "

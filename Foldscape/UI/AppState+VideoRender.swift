@@ -6,7 +6,7 @@ import Foundation
 /// progress on the Dock icon and notifies when done.
 extension AppState {
     /// The frame size the video settings give for the window as it is now.
-    var videoPixelSize: SIMD2<Int> { videoRenderSettings.pixelSize(window: renderProgress.pixelSize) }
+    var videoPixelSize: SIMD2<Int> { videoRenderSettings.pixelSize(window: viewport.renderProgress.pixelSize) }
 
     /// The frames the video settings give for the timeline as it is now.
     var videoFrames: VideoFrames { videoRenderSettings.frames(length: timeline.length) }
@@ -32,7 +32,7 @@ extension AppState {
         pause()  // the render waits while the window previews, and playing previews non-stop
         guard !isRendering, !timeline.isEmpty, let makeFinalRender else { return }
         let settings = settings ?? videoRenderSettings
-        let size = settings.pixelSize(window: renderProgress.pixelSize), samples = settings.samples
+        let size = settings.pixelSize(window: viewport.renderProgress.pixelSize), samples = settings.samples
         let adaptive = settings.adaptiveSampling
         let video = VideoRender(timeline: timeline, live: liveScene, settings: settings, pixelSize: size,
                                 folder: folder, movie: movie, keepFinished: keepFinished)
@@ -53,7 +53,7 @@ extension AppState {
             do {
                 try await video.run(makeFrame: { scene, randomOffset in
                     makeFinalRender(scene, size, samples, randomOffset, adaptive)
-                }, shouldPause: { [renderProgress] in renderProgress.isFollowingTheMouse })
+                }, shouldPause: { [renderProgress = viewport.renderProgress] in renderProgress.isFollowingTheMouse })
             } catch is CancellationError {
                 // Stop Now (or Stop while making the movie): finished frames stay; reported like a stop.
             } catch {

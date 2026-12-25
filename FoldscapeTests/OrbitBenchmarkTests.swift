@@ -217,8 +217,8 @@ struct OrbitBenchmarkTests {
         )
         defer { state.cleanupEphemeralDefaults() }
 
-        #expect(state.previewResolution == .full)
-        #expect(state.denoise == false)
+        #expect(state.viewport.previewResolution == .full)
+        #expect(state.viewport.denoise == false)
         #expect(state.recordsRecentFiles == false)
         #expect(standardDefaults.string(forKey: "previewResolution") == PreviewResolution.p360.rawValue)
         let gossamer = try #require(state.studio.builtInPresets.first { $0.name == "Gossamer Cage" })

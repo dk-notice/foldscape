@@ -137,6 +137,33 @@ struct PipelineCacheTests {
         #expect(renderer.pipelineCacheMisses - before == 1)
     }
 
+    /// Metal's `serialize(to:)` crashes (a bad access, no error thrown) when the folder it is
+    /// writing into is deleted meanwhile: seen 2026-12-24 as a full test run that lost 111 tests,
+    /// when a test's cleanup removed its folder under a delayed flush, and reproduced in a
+    /// program of its own on the first try. So a flush never writes inside the cache folder,
+    /// which a test, a cache cleaner or the user may remove at any moment.
+    @Test func aCacheFolderDeletedDuringAFlushDoesNotCrash() throws {
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let library = try #require(device.makeDefaultLibrary())
+        let names = ["presentImage", "bloomPrefilter", "bloomDownsample", "bloomUpsample",
+                     "clearAdaptiveBlocks", "evaluateAdaptiveBlocks", "normalizeAdaptiveAccumulation"]
+        let functions = try names.map { try #require(library.makeFunction(name: $0)) }
+        for round in 0..<12 {
+            let dir = makeTempDir()
+            let cache = try #require(PipelineCache(device: device, directory: dir, cacheKey: "vanishing"))
+            for function in functions { _ = try cache.makeComputePipelineState(function: function) }
+            // The delete lands before, during or after the write, a different moment each round.
+            let deleting = Thread {
+                usleep(UInt32(round) * 150)
+                try? FileManager.default.removeItem(at: dir)
+            }
+            deleting.start()
+            cache.flushNow()
+            while !deleting.isFinished { usleep(200) }
+            try? FileManager.default.removeItem(at: dir)
+        }
+    }
+
     /// An archive at its size ceiling records nothing more, so the next launch starts a fresh one:
     /// what that launch compiles is stored again instead of compiling at every launch for ever.
     @Test func aFullArchiveIsStartedAfresh() throws {

@@ -119,6 +119,23 @@ struct VideoRenderTests {
         #expect(VideoFolder(url: url).contents(comparedWith: record, timeline: Self.timeline) == .otherVideo)
     }
 
+    /// A scene someone saved as "video.foldscape" in a folder with no frames: a render there would
+    /// overwrite it, so the folder isn't empty and nothing starts without the answer Replace.
+    @Test(.tags(.model)) func aSceneFileWithoutARecordIsAnotherVideo() throws {
+        let url = try Self.folder("own-scene")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let theirs = try SceneFile.data(for: SceneModel(), timeline: Timeline())
+        // Spelled their way: the usual Mac disk ignores case, so this is the file a render writes.
+        let theirURL = url.appending(path: "Video.foldscape")
+        try theirs.write(to: theirURL)
+        let plan = VideoRenderPlan(settings: Self.settings, pixelSize: SIMD2(48, 32), timeline: Self.timeline,
+                                   live: SceneModel(), folder: url, movie: nil)
+        #expect(plan.contents == .otherVideo)
+        #expect(throws: VideoRenderPlan.Refusal.self) { try plan.decision(onExisting: nil, allowsLowDisk: true).get() }
+        #expect(throws: VideoRenderPlan.Refusal.self) { try plan.decision(onExisting: .resume, allowsLowDisk: true).get() }
+        #expect(try Data(contentsOf: theirURL) == theirs)
+    }
+
     // MARK: Rendering
 
     @Test(.tags(.gpu)) func rendersEveryFrameAsAPNGWithItsScene() async throws {

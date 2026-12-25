@@ -294,7 +294,9 @@ same line always means the same video; the dialog's own choices are left as they
 
 Only Foldscape's own files in the frames folder are ever deleted: `frame_00000.png` on, a
 half-written `frame_….partial.png` or `movie.partial.…` left by an earlier run, and the folder's
-`video.foldscape` and `video-render.json`, which every start writes anew. A movie is made only
+`video.foldscape` and `video-render.json`, which every start writes anew. A `video.foldscape`
+with no `video-render.json` beside it isn't a render's own, so that folder counts as holding
+another video (`other-video`) and only `on-existing=replace` writes over it. A movie is made only
 when every frame of the stretch is there, checked by reading it back, and only then put at its
 path, in place of whatever file was there (and its frames removed, unless `keep-frames=on`).
 

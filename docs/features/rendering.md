@@ -128,7 +128,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
   `BeamPrepassTests` (coarse beam prepass conservatism and exclusions),
   `SamplingTests` (Owen-scrambled Sobol `(0, 2)`-net stratification, Russian Roulette dark
   multi-bounce boundedness, and 4-light stochastic indirect transport linearity; `SamplingCheck.metal`),
-  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, no compiles while encoding in background jobs, one compile for jobs wanting the same kernel at once, test isolation),
+  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, a cache folder deleted during a flush, no compiles while encoding in background jobs, one compile for jobs wanting the same kernel at once, test isolation),
   `KernelListTests` (the list a full test run warms from),
   `PipelineKeyTests` (every function constant's condition), `ViewportRendererTests` (failed frames, the Motion view, a new kernel compiled off the main thread),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
@@ -499,7 +499,10 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   never wait on background work; cold misses compile normally, append serially into a separate
   mutable archive on a background queue (nothing more is recorded past `512 MB` on disk, or `512` new
   entries per launch; a launch that finds the file at or over 512 MB deletes it and starts afresh), and flush atomically after a 1 s debounce and on
-  `NSApplicationWillTerminateNotification`. Stale keys are deleted automatically, corrupt archives
+  `NSApplicationWillTerminateNotification`. A flush writes into a temporary folder of its own and
+  moves the file into place: Metal's `serialize(to:)` crashes, without an error, when the folder
+  it writes into is deleted meanwhile (reproduced 2026-12-24 in a program of its own; deleting
+  only the file is harmless), and a test's cleanup or a cache cleaner can delete the cache folder. Stale keys are deleted automatically, corrupt archives
   rebuild cleanly, and `defaultDirectory` returns `nil` under `xcodebuild test`. Measured across 20
   pipelines (4 fixed + 7 launch + 4 Batch B feature options + 5 beam prepasses): `2,860 ms` cold →
   `81 ms` warm (`35.3×` faster, `7.9 MB` on disk). (step 62)

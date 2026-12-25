@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-24 (plan reorganized with the owner: Batch E is now the inspector redesign; Batch D's end checks next)
+Updated: 2026-12-24 (Batch D end checks done; housekeeping next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -26,10 +26,13 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch D — 3D Color, Materials, Studio Lighting & Optics** is complete (`docs/finished.md`; last public release `v2.2` after Step 66b): Steps 63–67b done (3D palettes & photo drop, expanded drivers & clamped range, Geode Cut Face & material drivers, decoupled backdrop & emissive multiplier, control channel `probe-center`/`patch`/UI/menus/alerts/`render`, free-standing local lights, optical post/lens/curves, micro-bump/sheen/translucency/water motion, volumetric fog & light shafts, refractive glass/crystal & volumetric SSS), plus 2026-12-22 preset refresh, legacy pruning, fresh-eyes review, whole-project simplify, and 2026-12-23 test warm-up.
-- **Control channel, directing an animation** (recommended, owner OK'd, 2026-12-24): Steps 65e (reading and directing the timeline), 65f (editing keys at an exact time) and 65g (`video check|start|status|wait|stop`: a video to a folder or movie path) are done, so an agent can take an animation from inspecting a scene to a verified movie through `scripts/control.sh` alone (`docs/features/control-channel.md`, "Rendering a video", has the command sequence).
-- **Next:** Batch D end checks (Metal validation, fresh-eyes review, trimming `state.md`, tests-still-lean; `docs/howto.md`, "Batch-end checks"), then a housekeeping `/light-step` (every bug in `docs/bugs.md`, two tweaks), **Step 67c** (faster shader compiles and test runs) and **Batch E — Inspector redesign** from Step 68a-1 (`docs/plan.md`, reorganized 2026-12-24; in Batch E a new feature is a step of its own: 69d Sphere primitive, 70b gradient ramp editor, 71b lights rework; owner, 2026-12-24; the ideas, bugs and tweaks were triaged in that session).
-- **Open items:** see `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`, and `docs/hand-checks.md`.
+**Batch D — 3D Color, Materials, Studio Lighting & Optics** (Steps 63–67b) is finished and its end
+checks are done (`docs/finished.md`; no release: last public release `v2.2`, after Step 66b).
+- **Next:** a housekeeping `/light-step` (every bug in `docs/bugs.md`, which now includes six
+  faults the Batch D end review found and left: four are shader or renderer faults that need a
+  render test and the docs-pictures check), then **Step 67c** (faster shader compiles and test
+  runs, with the test-pruning pass the end checks left for it) and **Batch E — Inspector
+  redesign** from Step 68a-1 (`docs/plan.md`).
 
 ## Where things are
 
@@ -98,7 +101,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   - Every row takes a required `help:` tooltip (`row` for anything that isn't a slider;
     `InspectorHelpTests`), in the tone set in the Decisions.
   - Every number with a bar goes through `SliderRow`; its range and curve are chosen on a sheet
-    (`RangeSheets`) and its bar defined once in `InspectorBars.swift`.
+    (`RangeSheets`), and a bar the sheets render is defined once in `InspectorBars.swift` (the
+    Camera, Fractal and Cutout rows define theirs in place).
   - Sections live in `Inspector+…` files: `InspectorHelpTests` and `InspectorMarkTests` read
     `Inspector+…`, `InspectorCheckboxTests` reads `Inspector*`. Which tab a
     new control goes on: the Decisions.
@@ -172,7 +176,7 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   run after a shader edit had grown to about 5 minutes and now warms its kernels first, 76–93 s
   measured, 36 s with nothing to compile (`docs/features/rendering.md`, "Warming the tests'
   kernels"). What could cut it further, including one test's coverage against its compile time,
-  is in `docs/ideas.md` ("Profiling and code cleanup").
+  is in `docs/plan.md` (Step 67c) and `docs/ideas.md` ("Profiling and code cleanup").
 
 ## Owner's direction
 
@@ -189,9 +193,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 ## Known limits
 
 Each feature page lists its own. Cross-cutting:
-- Float precision: past about 14 iterations at scale 2.75 nothing more appears, and closer than
-  about 10⁻⁵ to the surface the picture turns blocky (`docs/features/shape.md`; double-float deep
-  zoom is in `docs/plan.md`'s Optional backlog).
+- Float precision limits deep zoom and high iteration counts (`docs/features/shape.md`, Known
+  limits; double-float deep zoom is in `docs/plan.md`'s Optional backlog).
 
 ## Workflow changes to upstream
 

@@ -520,5 +520,8 @@ One line per check: when, what it covered, how many points came back and where e
   test files): 1,027 tests (1,002 active, 25 opt-in skipped) in `42 s` before the step's tidy-up
   and `37 s` after, with nothing to compile; `96`–`105 s` after a shader edit (one run `164 s`). Each of
   the 140 suites was timed alone: the slowest single test `3.4 s`. 39 findings, none applied:
-  they wait in `docs/tweaks.md` for the owner's choice (Step 67c-4). One test failed in 11 of
-  24 full runs (`docs/bugs.md`).
+  they waited in `docs/tweaks.md` for the owner's choice (Step 67c-4). One test failed in 11 of
+  24 full runs.
+- 2026-12-25, after the lean pass's agreed changes (step 67c-4a): the same 1,027 tests (1,002
+  active, 25 opt-in skipped) in `34`–`35 s` with nothing to compile, against `37 s` before;
+  five full runs in a row passed, the test that had failed in 11 of 24 among them.

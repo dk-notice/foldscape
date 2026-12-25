@@ -12,7 +12,8 @@ import Foundation
 ///     case .wait: return
 ///     }
 ///
-/// `SliderBar` has its own fuller version (it also finishes a drag that ended while waiting).
+/// `EditDrag` is the fuller version, for a drag that keeps no other state (`SliderBar`): it also
+/// opens and closes the undo step once, and finishes a drag that ended while waiting.
 /// `LightBall` waits for a second reason: its moving light is a copy of the whole lighting, and a
 /// copy taken before the typed value lands would put the old value back when the drag ends.
 nonisolated struct TypingHandoff: Equatable {

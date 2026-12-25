@@ -22,10 +22,10 @@ struct StudioTests {
         state.setMixer(mixed, actionName: "Mix 50")
 
         let expectedShown = state.shownScene.clamped()
-        #expect(state.showsPinsStrip == false)
+        #expect(state.workspace.showsPinsStrip == false)
         let pin = state.pinSnapshot()
-        #expect(state.snapshots.count == 1)
-        #expect(state.showsPinsStrip)
+        #expect(state.studio.snapshots.count == 1)
+        #expect(state.workspace.showsPinsStrip)
         #expect(pin.name == "Pin 1")
         #expect(pin.scene == expectedShown)
 
@@ -71,7 +71,7 @@ struct StudioTests {
         #expect(state.mixer.amount == 0)
 
         undo.asOneEvent { state.addSnapshotToTimeline(pin1) }
-        #expect(state.showsTimeline)
+        #expect(state.workspace.showsTimeline)
         undo.asOneEvent { state.addSnapshotToTimeline(pin2) }
         let moments = state.timeline.moments(in: Track.Name.allCases)
         #expect(moments.count == 2)
@@ -156,7 +156,7 @@ struct StudioTests {
         #expect(state.isPlaying)
         state.openVariations(scope: .shape)
         #expect(state.isPlaying == false)
-        #expect(state.showsVariations)
+        #expect(state.workspace.showsVariations)
 
         state.play()
         #expect(state.isPlaying)
@@ -172,63 +172,63 @@ struct StudioTests {
 
     @Test func openAndCloseVariationsDriveDockedVaryTabAndRestorePriorDrawerState() {
         let state = AppState.forTests()
-        state.setCompactWindow(false)
+        state.workspace.setCompactWindow(false)
 
         // When the drawer is closed (Edit mode), openVariations opens it to Vary and closeVariations closes it again.
-        state.applyWorkspaceMode(.edit)
-        #expect(state.showsStudioBrowser == false)
-        #expect(state.showsVariations == false)
+        state.workspace.applyWorkspaceMode(.edit)
+        #expect(state.workspace.showsStudioBrowser == false)
+        #expect(state.workspace.showsVariations == false)
 
         state.openVariations(scope: .surface)
-        #expect(state.showsStudioBrowser)
-        #expect(state.studioBrowserTab == .vary)
-        #expect(state.showsVariations)
-        #expect(state.variationsScope == .surface)
+        #expect(state.workspace.showsStudioBrowser)
+        #expect(state.workspace.studioBrowserTab == .vary)
+        #expect(state.workspace.showsVariations)
+        #expect(state.studio.variationsScope == .surface)
 
         state.closeVariations()
-        #expect(state.showsVariations == false)
-        #expect(state.showsStudioBrowser == false)
+        #expect(state.workspace.showsVariations == false)
+        #expect(state.workspace.showsStudioBrowser == false)
 
         // When the drawer is already open on Forms, closeVariations returns to Forms while staying open.
-        state.showsStudioBrowser = true
-        state.studioBrowserTab = .forms
+        state.workspace.showsStudioBrowser = true
+        state.workspace.studioBrowserTab = .forms
         state.openVariations(scope: .light)
-        #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary)
+        #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .vary)
         state.closeVariations()
-        #expect(state.showsStudioBrowser && state.studioBrowserTab == .forms && !state.showsVariations)
+        #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .forms && !state.workspace.showsVariations)
 
         // On compact windows (< 1050 pt), opening Variations closes Inspector so the canvas keeps room,
         // and closing Variations restores the Inspector again.
-        state.setCompactWindow(true)
-        state.showsInspector = true
-        #expect(state.showsStudioBrowser == false)
+        state.workspace.setCompactWindow(true)
+        state.workspace.showsInspector = true
+        #expect(state.workspace.showsStudioBrowser == false)
         state.openVariations(scope: .shape)
-        #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary)
-        #expect(state.showsInspector == false)
+        #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .vary)
+        #expect(state.workspace.showsInspector == false)
         state.closeVariations()
-        #expect(state.showsStudioBrowser == false && state.showsVariations == false)
-        #expect(state.showsInspector)
+        #expect(state.workspace.showsStudioBrowser == false && state.workspace.showsVariations == false)
+        #expect(state.workspace.showsInspector)
 
         // On wide windows, opening Variations doesn't hide the Inspector; if the user hides it
         // manually while Variations is open, closing Variations must not unexpectedly reopen it.
-        state.setCompactWindow(false)
-        state.applyWorkspaceMode(.edit)
-        #expect(state.showsInspector && !state.showsStudioBrowser)
+        state.workspace.setCompactWindow(false)
+        state.workspace.applyWorkspaceMode(.edit)
+        #expect(state.workspace.showsInspector && !state.workspace.showsStudioBrowser)
         state.openVariations(scope: .shape)
-        #expect(state.showsInspector && state.showsVariations)
-        state.showsInspector = false
+        #expect(state.workspace.showsInspector && state.workspace.showsVariations)
+        state.workspace.showsInspector = false
         state.closeVariations()
-        #expect(state.showsInspector == false && state.showsStudioBrowser == false)
+        #expect(state.workspace.showsInspector == false && state.workspace.showsStudioBrowser == false)
 
         // Switching workspace mode or tabs manually clears stale pre-Variations drawer state so
         // a later closeVariations() returns to Presets instead of unexpectedly closing the drawer.
-        state.setCompactWindow(false)
-        state.applyWorkspaceMode(.edit)
+        state.workspace.setCompactWindow(false)
+        state.workspace.applyWorkspaceMode(.edit)
         state.openVariations(scope: .shape)
-        state.applyWorkspaceMode(.explore)
-        state.studioBrowserTab = .vary
+        state.workspace.applyWorkspaceMode(.explore)
+        state.workspace.studioBrowserTab = .vary
         state.closeVariations()
-        #expect(state.showsStudioBrowser && state.studioBrowserTab == .presets)
+        #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .presets)
     }
 
     @Test func addAllSnapshotsToTimelineAppendsAllPinsInOneUndoStep() throws {
@@ -242,7 +242,7 @@ struct StudioTests {
         state.pinSnapshot(s3)
 
         undo.asOneEvent { state.addAllSnapshotsToTimeline() }
-        #expect(state.showsTimeline)
+        #expect(state.workspace.showsTimeline)
         let moments = state.timeline.moments(in: Track.Name.allCases)
         #expect(moments.count == 3)
         #expect(moments.map(\.time) == [0, 2, 4])
@@ -254,30 +254,30 @@ struct StudioTests {
 
     @Test func pinsStripAutoOpensOnPinAndAutoHidesWhenEmpty() {
         let state = AppState.forTests()
-        #expect(state.showsPinsStrip == false)
+        #expect(state.workspace.showsPinsStrip == false)
 
         let p1 = state.pinSnapshot(SceneModel(), name: "Pin 1")
-        #expect(state.showsPinsStrip)
+        #expect(state.workspace.showsPinsStrip)
 
         // Hiding the strip keeps the pins; pinning another snapshot re-opens it automatically.
-        state.showsPinsStrip = false
-        #expect(state.snapshots.count == 1)
+        state.workspace.showsPinsStrip = false
+        #expect(state.studio.snapshots.count == 1)
         let p2 = state.pinSnapshot(SceneModel(), name: "Pin 2")
-        #expect(state.showsPinsStrip)
-        #expect(state.snapshots.count == 2)
+        #expect(state.workspace.showsPinsStrip)
+        #expect(state.studio.snapshots.count == 2)
 
         // Removing one pin keeps the strip open; removing the last pin auto-hides it.
         state.removeSnapshot(id: p1.id)
-        #expect(state.showsPinsStrip)
+        #expect(state.workspace.showsPinsStrip)
         state.removeSnapshot(id: p2.id)
-        #expect(state.snapshots.isEmpty)
-        #expect(state.showsPinsStrip == false)
+        #expect(state.studio.snapshots.isEmpty)
+        #expect(state.workspace.showsPinsStrip == false)
 
         // Clearing snapshots also auto-hides the strip.
         state.pinSnapshot(SceneModel())
-        #expect(state.showsPinsStrip)
+        #expect(state.workspace.showsPinsStrip)
         state.clearSnapshots()
-        #expect(state.showsPinsStrip == false)
+        #expect(state.workspace.showsPinsStrip == false)
     }
 
     /// Review item 9: `beginEditDrag()` synchronously captures `dragStartScene` before the first

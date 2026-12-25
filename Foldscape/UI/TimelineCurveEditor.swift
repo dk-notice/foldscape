@@ -761,7 +761,7 @@ struct TimelineCurveEditor: View {
             state.currentTime = key.time
             state.selectedRow = .track(track)
             if let tab = KeyRow.track(track).inspectorTab {
-                state.inspectorTab = tab
+                state.workspace.inspectorTab = tab
             }
         }
     }

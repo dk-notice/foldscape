@@ -31,8 +31,8 @@ extension AppState {
                 beepOnFailure: Bool = true) {
         // Pause first so `scene` reads the frame currently shown on screen rather than the old cursor.
         pause()
-        let strength = strength ?? mutationStrength
-        let nextSeed = seed ?? nextStudioSeed()
+        let strength = strength ?? studio.mutationStrength
+        let nextSeed = seed ?? studio.nextStudioSeed()
         let activeCamera = activeViewportCamera
         let activeMixer = activeViewportMixer
         var base = scene
@@ -155,51 +155,24 @@ extension AppState {
     func openVariations(scope: Mutation.Scope? = nil) {
         pause()
         if let scope {
-            variationsScope = scope
+            studio.variationsScope = scope
         } else {
-            switch inspectorTab {
-            case .shape: variationsScope = .shape
-            case .surface: variationsScope = .surface
-            case .light: variationsScope = .light
+            switch workspace.inspectorTab {
+            case .shape: studio.variationsScope = .shape
+            case .surface: studio.variationsScope = .surface
+            case .light: studio.variationsScope = .light
             case .camera: break
             }
         }
-        let prior: (wasOpen: Bool, tab: StudioBrowserTab, inspectorWasOpen: Bool)? = showsVariations
-            ? nil
-            : (showsStudioBrowser, studioBrowserTab == .vary ? .presets : studioBrowserTab, showsInspector)
-        rerollVariations()
-        studioBrowserTab = .vary
-        showsStudioBrowser = true
-        if let prior {
-            preVariationsDrawerState = (wasOpen: prior.wasOpen, tab: prior.tab,
-                                        hidInspector: prior.inspectorWasOpen && !showsInspector)
-        }
+        studio.rerollVariations()
+        workspace.openVariationsTab()
     }
 
     /// Leaves the docked `Vary` tab, restoring the Studio Drawer's prior open state and tab (and
     /// reopening the Inspector if opening Variations hid it in a compact window), or switching
     /// back to `Presets` otherwise.
     func closeVariations() {
-        guard showsVariations else { return }
-        if let previous = preVariationsDrawerState {
-            preVariationsDrawerState = nil
-            studioBrowserTab = previous.tab
-            showsStudioBrowser = previous.wasOpen
-            if previous.hidInspector && (!previous.wasOpen || !isCompactWindow) {
-                showsInspector = true
-            }
-        } else {
-            studioBrowserTab = .presets
-        }
-    }
-
-    func rerollVariations() {
-        variationsSeed = nextStudioSeed()
-    }
-
-    func nextStudioSeed() -> UInt64 {
-        studioSeedCounter &+= 1
-        return studioSeedCounter &* 0x9E37_79B9_7F4A_7C15 ^ 0xD1B5_4A32_D192_ED03
+        workspace.closeVariationsTab()
     }
 
     // MARK: Pin Snapshots (⌘B)
@@ -208,28 +181,28 @@ extension AppState {
     /// opens the bottom Pins strip so the new thumbnail appears immediately.
     @discardableResult
     func pinSnapshot(_ customScene: SceneModel? = nil, name: String? = nil) -> Snapshot {
-        let label = name ?? "Pin \(nextSnapshotNumber)"
-        nextSnapshotNumber += 1
+        let label = name ?? "Pin \(studio.nextSnapshotNumber)"
+        studio.nextSnapshotNumber += 1
         let snapshot = Snapshot(name: label, scene: (customScene ?? shownScene).clamped())
-        snapshots.append(snapshot)
-        showsPinsStrip = true
+        studio.snapshots.append(snapshot)
+        workspace.showsPinsStrip = true
         return snapshot
     }
 
     func removeSnapshot(id: Snapshot.ID) {
-        snapshots.removeAll { $0.id == id }
-        if snapshots.isEmpty { showsPinsStrip = false }
+        studio.snapshots.removeAll { $0.id == id }
+        if studio.snapshots.isEmpty { workspace.showsPinsStrip = false }
     }
 
     func clearSnapshots() {
-        snapshots.removeAll()
-        showsPinsStrip = false
+        studio.snapshots.removeAll()
+        workspace.showsPinsStrip = false
     }
 
     /// Jumps back to a pinned snapshot (scene + camera) as one undo step, keeping `fileURL` intact
     /// and returning the mixer slider to A so the exact snapshot shows.
     func loadSnapshot(_ snapshot: Snapshot) {
-        dropMovesAndPreviews()
+        cancelTransientWork()
         let clamped = snapshot.scene.clamped()
         var next = document.editing(clamped, at: currentTime, autoKey: true)
         next.mixer.amount = 0
@@ -241,32 +214,17 @@ extension AppState {
 
     /// Sends two pinned snapshots straight to Mixer A and B at 50 % as one undo step.
     func sendSnapshotsToMixer(a: Snapshot, b: Snapshot) {
-        dropMovesAndPreviews()
+        cancelTransientWork()
         let sceneA = a.scene.clamped()
         let sceneB = b.scene.clamped()
         var next = document.editing(sceneA, at: currentTime, autoKey: true)
         next.mixer.b = Mixer.Channel(name: b.name, from: sceneB)
         next.mixer.amount = 0.5
-        showsMixer = true
+        workspace.showsMixer = true
         inUndoGroup {
             applyDocument(next, actionName: "Mix Snapshots")
             self.scene.camera = sceneA.camera
         }
-    }
-
-    /// Stops playback and drops everything in flight (probes, a move under way, the Custom
-    /// Camera, an unkeyed preview) before a snapshot replaces the scene.
-    private func dropMovesAndPreviews() {
-        pause()
-        cancelGroundProbe()
-        cancelShapeMutation()
-        stillWheelCommit?.cancel()
-        stillWheelCommit = nil
-        movingCamera = nil
-        movingLighting = nil
-        movingPlacement = nil
-        setCustomCamera(false)
-        clearUnkeyedPreview()
     }
 
     /// Appends a pinned snapshot as a Timeline key (at 0 s if empty, otherwise 2 s after the last
@@ -278,8 +236,8 @@ extension AppState {
     /// Appends every pinned snapshot sequentially to the Timeline (2 s apart, starting at 0 s if
     /// empty or 2 s after the last existing key) as one undo step.
     func addAllSnapshotsToTimeline() {
-        guard !snapshots.isEmpty else { return }
-        appendToTimeline(snapshots)
+        guard !studio.snapshots.isEmpty else { return }
+        appendToTimeline(studio.snapshots)
     }
 
     private func appendToTimeline(_ pinned: [Snapshot]) {
@@ -300,7 +258,7 @@ extension AppState {
             landed = next.addKey(snapshot.scene.clamped(), at: nextTime, in: Track.Name.allCases)
             nextTime = landed + 2
         }
-        showsTimeline = true
+        workspace.showsTimeline = true
         let actionName = pinned.count == 1 ? "Add Snapshot to Timeline" : "Add Snapshots to Timeline"
         applyDocument(next, actionName: actionName)
         currentTime = landed
@@ -314,9 +272,9 @@ extension AppState {
     }
 
     private var shuffleCandidates: [(name: String, scene: SceneModel)] {
-        builtInPresets.map { ($0.name, $0.scene) }
-            + userPresets.map { ($0.name, $0.scene) }
-            + snapshots.map { ($0.name, $0.scene) }
+        studio.builtInPresets.map { ($0.name, $0.scene) }
+            + studio.userPresets.map { ($0.name, $0.scene) }
+            + studio.snapshots.map { ($0.name, $0.scene) }
     }
 
     /// Loads a different preset or pinned snapshot into Mixer B as one undo step.
@@ -330,7 +288,7 @@ extension AppState {
         let currentBName = mixer.b?.name
         let filtered = all.filter { $0.name != currentBName }
         let pool = filtered.isEmpty ? all : filtered
-        let raw = seed ?? nextStudioSeed()
+        let raw = seed ?? studio.nextStudioSeed()
         let index = Int(raw % UInt64(pool.count))
         let pick = pool[index]
         var nextMixer = mixer
@@ -338,7 +296,7 @@ extension AppState {
         if nextMixer.amount == 0 {
             nextMixer.amount = 0.5
         }
-        showsMixer = true
+        workspace.showsMixer = true
         setMixer(nextMixer, actionName: "Shuffle B")
         return pick.name
     }

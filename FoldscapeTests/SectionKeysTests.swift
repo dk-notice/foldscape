@@ -126,7 +126,7 @@ struct SectionKeysTests {
         #expect(LaneTests.twoSchedules().timeline.animatesAnything)
 
         let state = AppState.forTests()
-        state.showsOnlyAnimated = true
+        state.workspace.showsOnlyAnimated = true
         #expect(state.filtersInspector == false)  // nothing changes: every row stays
         state.document = LaneTests.twoSchedules()
         #expect(state.filtersInspector)

@@ -78,12 +78,18 @@ The steps, each building on the one before:
   pictures don't change. Separate steps so a problem in Step 68b can't come from the
   reorganizing, and two of them so a regression is easier to trace. Starting point (exact scope
   is each proposal's call): the `AppState` split sketch in [finished.md](finished.md), Batch B
-  end checks.
-- **Step 68a-1: Split `AppState`**
-  - Split `AppState` by area (`WorkspaceState`, `TimelineViewState`, `ViewportState`,
-    `StudioState`), with `AppState` kept as the document, undo, file and export coordinator and
-    one `cancelTransientWork()` in place of the cleanup now repeated in `load`, `loadSnapshot` and
-    `sendSnapshotsToMixer`.
+  end checks. How a split is checked: a throwaway test runs a fixed list of actions on the old
+  code and the new and writes the state and saved preferences after each; the two files must
+  be byte-identical ([howto.md](howto.md), "Checking a cleanup").
+- **Step 68a-1b: The rest of the `AppState` split** *(the second half; split in two sessions,
+  recommended, owner OK'd, 2026-12-25; `WorkspaceState`, `StudioState` and
+  `cancelTransientWork()` are done, Step 68a-1a)*
+  - `ViewportState` and `TimelineViewState`, as the sketch in [finished.md](finished.md) lists
+    them, each an object `AppState` holds that doesn't point back at it, with `AppState` kept as
+    the document, undo, file and export coordinator.
+  - Open, for its proposal: whether the timeline's cursor and the unkeyed preview move at all.
+    The edit and undo rules in `AppState` read and write both, and the cursor is clamped to the
+    timeline's length, so they may be better left where they are.
   - Rider from [tweaks.md](tweaks.md), "Simplify candidates left over": the `AppState.swift`
     file split.
 - **Step 68a-2: Inspector files, layer boundaries and the viewport's wake-up list**

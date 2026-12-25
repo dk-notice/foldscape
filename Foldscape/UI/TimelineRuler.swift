@@ -382,7 +382,7 @@ struct TimelineRuler: View {
         FileMenu.afterEditing {
             state.currentTime = key.time
             state.selectedRow = row
-            if let tab = row.inspectorTab { state.inspectorTab = tab }
+            if let tab = row.inspectorTab { state.workspace.inspectorTab = tab }
         }
     }
 

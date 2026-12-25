@@ -46,14 +46,12 @@ extension AppState {
     /// clean default `Untitled` workspace without closing the window. Pinned snapshots stay saved
     /// for the session (the strip simply collapses out of the way).
     func resetToNewScene() {
-        setCleanCanvas(false, showNotice: false)
+        workspace.setCleanCanvas(false, showNotice: false)
         load(SceneModel(), mixer: Mixer(), timeline: Timeline(), cameraSlots: CameraSlots(), from: nil,
              actionName: "New Scene", countsAsSaved: true)
-        showsPinsStrip = false
+        workspace.showsPinsStrip = false
         selectedRow = .allKeys
-        showsOnlyAnimated = false
-        setCustomCamera(false)
-        clearUnkeyedPreview()
+        workspace.showsOnlyAnimated = false
         moveTarget = .camera
         selectedLight = .sun
         solosLight = false

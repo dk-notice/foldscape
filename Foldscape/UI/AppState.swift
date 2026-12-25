@@ -341,113 +341,6 @@ final class AppState {
     var previewFrameRateFloor: PreviewFrameRateFloor {
         didSet { userDefaults.set(previewFrameRateFloor.rawValue, forKey: "previewFrameRateFloor") }
     }
-    /// High-level workspace mode (Explore / Edit / Animate), remembered across launches.
-    var workspaceMode: WorkspaceMode {
-        didSet { persistWorkspaceLayout() }
-    }
-    /// Window chrome appearance: Darkroom by default, or Follow System Appearance (View menu).
-    var windowAppearance: WindowAppearance {
-        didSet { userDefaults.set(windowAppearance.rawValue, forKey: "windowAppearance") }
-    }
-    /// True when the outer window width is below `WorkspaceMode.compactSidePanelThreshold`. Flips
-    /// only across that threshold, never per pixel during a resize drag.
-    private(set) var isCompactWindow = false
-    /// Remembers which side panel (Inspector vs. Studio Drawer) was opened or chosen most recently,
-    /// so shrinking into compact width keeps the active panel instead of always closing Inspector.
-    @ObservationIgnored private var prefersInspectorWhenCompact = false
-    /// True when Clean Canvas (`Tab`) is hiding all panels and floating viewport HUD pills.
-    /// Viewing choice only: not persisted to preferences so relaunching never strands the user
-    /// with hidden panels, and not saved in scene files.
-    private(set) var isCleanCanvas = false
-    private struct PanelVisibilitySnapshot {
-        var showsStudioBrowser: Bool
-        var showsInspector: Bool
-        var showsMixer: Bool
-        var showsTimeline: Bool
-        var showsPinsStrip: Bool
-    }
-    @ObservationIgnored private var cleanCanvasRestore: PanelVisibilitySnapshot?
-    @ObservationIgnored private var isUpdatingCleanCanvas = false
-    /// Window layout viewing choices, remembered across launches (not saved in scene files).
-    var showsInspector: Bool {
-        didSet {
-            if showsInspector && !isUpdatingCleanCanvas {
-                prefersInspectorWhenCompact = true
-            }
-            if showsInspector && isCompactWindow && showsStudioBrowser {
-                showsStudioBrowser = false
-            }
-            exitCleanCanvasIfPanelOpened(showsInspector)
-            persistWorkspaceLayout()
-        }
-    }
-    /// Left-hand unified Studio Drawer; remembered across launches.
-    var showsStudioBrowser: Bool {
-        didSet {
-            if showsStudioBrowser && !isUpdatingCleanCanvas {
-                prefersInspectorWhenCompact = false
-            }
-            if showsStudioBrowser && isCompactWindow && showsInspector {
-                showsInspector = false
-            }
-            if !showsStudioBrowser && !isUpdatingCleanCanvas {
-                preVariationsDrawerState = nil
-            }
-            exitCleanCanvasIfPanelOpened(showsStudioBrowser)
-            persistWorkspaceLayout()
-        }
-    }
-    var studioBrowserTab = StudioBrowserTab.presets {
-        didSet {
-            if studioBrowserTab != .vary {
-                preVariationsDrawerState = nil
-            }
-        }
-    }
-    /// Remembered left Studio Drawer width for non-Vary tabs (`220...480 pt`, default `256 pt`).
-    /// Computed over a private stored value so clamping never recurses inside `@Observable`.
-    private var storedStudioDrawerWidth: CGFloat
-    var studioDrawerWidth: CGFloat {
-        get { storedStudioDrawerWidth }
-        set {
-            let clamped = newValue.clamped(to: StudioBrowser.widthRange)
-            guard clamped != storedStudioDrawerWidth else { return }
-            storedStudioDrawerWidth = clamped
-            userDefaults.set(Double(clamped), forKey: "studioDrawerWidth")
-        }
-    }
-    /// Remembered right Inspector width (`280...420 pt`, default `310 pt`).
-    /// Computed over a private stored value so clamping never recurses inside `@Observable`.
-    private var storedInspectorWidth: CGFloat
-    var inspectorWidth: CGFloat {
-        get { storedInspectorWidth }
-        set {
-            let clamped = newValue.clamped(to: Inspector.widthRange)
-            guard clamped != storedInspectorWidth else { return }
-            storedInspectorWidth = clamped
-            userDefaults.set(Double(clamped), forKey: "inspectorWidth")
-        }
-    }
-    /// True while the docked Studio Drawer is open on the 3×3 `Vary` tab.
-    var showsVariations: Bool {
-        showsStudioBrowser && studioBrowserTab == .vary
-    }
-    /// Remembers the drawer's prior open/tab state (and whether opening Variations auto-hid the
-    /// Inspector in a compact window) before `openVariations` switched it to `.vary`.
-    @ObservationIgnored var preVariationsDrawerState: (wasOpen: Bool, tab: StudioBrowserTab, hidInspector: Bool)?
-    /// 3×3 Variations & Scoped Mutate viewing choices (not saved in scene files).
-    var variationsScope = Mutation.Scope.shape
-    var mutationStrength = Mutation.Strength.gentle
-    var variationsSeed: UInt64 = 1
-    /// Ephemeral pinned visual snapshots (`⌘B`) for this session (step 51a; not saved in files).
-    var snapshots: [Snapshot] = []
-    /// Whether the collapsible bottom Pins filmstrip is shown. Opens automatically on the first
-    /// pin so pinned snapshots are immediately visible, and hides automatically when cleared.
-    var showsPinsStrip = false {
-        didSet {
-            exitCleanCanvasIfPanelOpened(showsPinsStrip)
-        }
-    }
     /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
     /// Remembered across launches (viewing preference; not saved in scene files).
     var trackpadScrollZooms: Bool {
@@ -501,38 +394,11 @@ final class AppState {
     /// parallel tests never interfere via a shared modal alert.
     @ObservationIgnored var tracksModalAlerts = false
 
-    /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
-    var showsShortcuts = false
-    /// Toolbar Viewport Quality popover (View, Samples, Preview, Denoise, HDR; viewing choice, not saved).
-    var showsViewportQuality = false
-    /// Toolbar Undo History popover (`⌥⌘Z`; viewing choice, not saved).
-    var showsUndoHistory = false
     /// Linear undo/redo history synchronized with `undoManager` so the History popover can list
     /// recorded steps and jump to any state in one click. Viewing state only.
     private(set) var undoHistory = UndoHistory()
-    @ObservationIgnored var nextSnapshotNumber = 1
-    @ObservationIgnored var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
-    var inspectorTab: InspectorTab {
-        didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
-    }
-    var showsMixer: Bool {
-        didSet {
-            exitCleanCanvasIfPanelOpened(showsMixer)
-            persistWorkspaceLayout()
-        }
-    }
-    var showsTimeline: Bool {
-        didSet {
-            exitCleanCanvasIfPanelOpened(showsTimeline)
-            persistWorkspaceLayout()
-        }
-    }
-    /// Whether the mixer shows its weight per track (step 39), remembered like `showsMixer`.
-    var showsMixerWeights: Bool {
-        didSet { userDefaults.set(showsMixerWeights, forKey: "showsMixerWeights") }
-    }
     /// Whether the timeline shows its five lanes under the All keys row (step 38a), remembered
-    /// like `showsMixer`.
+    /// like `workspace.showsMixer`.
     var showsLanes: Bool {
         didSet {
             userDefaults.set(showsLanes, forKey: "showsTimelineLanes")
@@ -570,9 +436,6 @@ final class AppState {
     /// The parameter id currently plotted in the Spline Curve Editor (nil auto-picks the first
     /// animated numeric parameter). Viewing choice only; not saved.
     var selectedCurveParameterID: String?
-    /// The inspector's "only animated" switch (step 40b): only the rows that change in the clip.
-    /// A viewing choice, off at each launch, so the inspector never opens looking half empty.
-    var showsOnlyAnimated = false
     /// The strip's rows of keys as shown now.
     var keyRows: [KeyRow] {
         KeyRow.shown(lanes: showsLanes, open: openLanes, timeline: timeline, showEmptyLanes: showsEmptyLanes)
@@ -584,6 +447,11 @@ final class AppState {
             lane.tracks.allSatisfy { timeline.track($0).keys.isEmpty }
         }
     }
+    /// How the window is laid out: mode, panels, widths, tabs, Clean Canvas (`WorkspaceState`).
+    let workspace: WorkspaceState
+    /// The preset lists, this session's pins and the Variations grid's choices (`StudioState`).
+    let studio: StudioState
+    private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
 
@@ -687,49 +555,20 @@ final class AppState {
     @ObservationIgnored var autosaveTask: Task<Void, Never>?
     /// File → Open Recent, newest first (kept by macOS, see `AppState+Files`).
     var recentFiles: [URL] = []
-    var builtInPresets: [Preset] = []
-    var userPresets: [Preset] = []
-    @ObservationIgnored let presetLibrary: PresetLibrary
-    @ObservationIgnored private var presetFolderWatcher: PresetFolderWatcher?
-    @ObservationIgnored private var presetRetryTask: Task<Void, Never>?
-    /// Delay before a single follow-up retry when a folder-watcher reload encounters an unreadable
-    /// `.json` file (e.g. still being written by Finder). Overridable in tests.
-    @ObservationIgnored var presetRetryDelay: Duration = .milliseconds(500)
-    /// Test hook invoked right after `presetFolderWatcher` reloads user presets (and after a retry).
-    @ObservationIgnored var onPresetFolderChange: (() -> Void)?
     @ObservationIgnored private let userDefaults: UserDefaults
 
     init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard,
          recordsRecentFiles: Bool = true, ephemeralDefaultsSuiteName: String? = nil) {
-        self.presetLibrary = presetLibrary
+        studio = StudioState(presetLibrary: presetLibrary)
         self.userDefaults = userDefaults
         self.recordsRecentFiles = recordsRecentFiles
         self.ephemeralDefaultsSuiteName = ephemeralDefaultsSuiteName
+        workspace = WorkspaceState(userDefaults: userDefaults)
         let savedSamples = userDefaults.object(forKey: "sampleTarget") as? Int
         sampleTarget = savedSamples.flatMap { Self.sampleTargetChoices.contains($0) ? $0 : nil }
             ?? Self.defaultSampleTarget
         previewResolution = PreviewResolution(remembered: userDefaults.string(forKey: "previewResolution"))
         previewFrameRateFloor = PreviewFrameRateFloor(remembered: userDefaults.object(forKey: "previewFrameRateFloor") as? Int)
-        let hasSavedWorkspace = userDefaults.object(forKey: "workspaceMode") != nil
-        let mode = WorkspaceMode(remembered: userDefaults.string(forKey: "workspaceMode"))
-        workspaceMode = mode
-        windowAppearance = WindowAppearance(remembered: userDefaults.string(forKey: "windowAppearance"))
-        inspectorTab = InspectorTab(remembered: userDefaults.string(forKey: "inspectorTab"))
-        // A panel is as it was left; in a mode never used before, as that mode starts.
-        let remembered = { (key: String, fallback: Bool) in
-            hasSavedWorkspace ? (userDefaults.object(forKey: key) as? Bool ?? fallback) : fallback
-        }
-        showsStudioBrowser = remembered("showsStudioBrowser", mode.defaultShowsStudioBrowser)
-        let savedDrawerWidth = userDefaults.object(forKey: "studioDrawerWidth") as? Double
-        storedStudioDrawerWidth = savedDrawerWidth.map { CGFloat($0).clamped(to: StudioBrowser.widthRange) }
-            ?? StudioBrowser.defaultWidth
-        let savedInspectorWidth = userDefaults.object(forKey: "inspectorWidth") as? Double
-        storedInspectorWidth = savedInspectorWidth.map { CGFloat($0).clamped(to: Inspector.widthRange) }
-            ?? Inspector.defaultWidth
-        showsInspector = remembered("showsInspector", mode.defaultShowsInspector)
-        showsMixer = remembered("showsMixer", mode.defaultShowsMixer)
-        showsTimeline = remembered("showsTimeline", mode.defaultShowsTimeline)
-        showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
         trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
         invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
@@ -737,13 +576,15 @@ final class AppState {
         showsCurveEditor = userDefaults.object(forKey: "showsTimelineCurveEditor") as? Bool ?? false
         autoKey = userDefaults.object(forKey: "timelineAutoKey") as? Bool ?? true
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
-        prefersInspectorWhenCompact = (mode != .explore) || (!showsStudioBrowser && showsInspector)
-        reloadPresets()
-        presetFolderWatcher = PresetFolderWatcher(folder: presetLibrary.userFolder) { [weak self] in
-            self?.reloadUserPresets(retryUnreadable: true)
-            self?.onPresetFolderChange?()
+        workspace.onCleanCanvasNotice = { [weak self] shows in
+            guard let self else { return }
+            if shows {
+                showViewportNotice(Self.cleanCanvasNotice, duration: .seconds(2.2))
+            } else if viewportNotice == Self.cleanCanvasNotice {
+                clearViewportNotice()
+            }
         }
-        presetFolderWatcher?.start()
+        workspace.hasPins = { [studio] in !studio.snapshots.isEmpty }
         if recordsRecentFiles {
             reloadRecentFiles()
         }
@@ -802,7 +643,7 @@ final class AppState {
             self.denoise = denoise
         }
         if let presetName = overrides.preset, presetName.lowercased() != "default" {
-            if let match = preset(named: presetName) {
+            if let match = studio.preset(named: presetName) {
                 load(match.scene, from: nil, actionName: "Load \(match.name)", countsAsSaved: true)
             } else {
                 FileHandle.standardError.write(Data("OrbitBenchmark: unknown preset '\(presetName)' (falling back to Default)\n".utf8))
@@ -815,115 +656,6 @@ final class AppState {
     func cleanupEphemeralDefaults() {
         if let suiteName = ephemeralDefaultsSuiteName {
             userDefaults.removePersistentDomain(forName: suiteName)
-        }
-    }
-
-    /// Writes all five workspace-layout keys together so toggling one panel after upgrading from
-    /// older preferences (without `workspaceMode`) never leaves stale panel flags behind on relaunch.
-    /// Skipped while Clean Canvas is hiding/restoring panels so quitting in Clean Canvas preserves
-    /// the user's real remembered workspace layout.
-    private func persistWorkspaceLayout() {
-        guard !isUpdatingCleanCanvas else { return }
-        userDefaults.set(workspaceMode.rawValue, forKey: "workspaceMode")
-        userDefaults.set(showsStudioBrowser, forKey: "showsStudioBrowser")
-        userDefaults.set(showsInspector, forKey: "showsInspector")
-        userDefaults.set(showsMixer, forKey: "showsMixer")
-        userDefaults.set(showsTimeline, forKey: "showsTimeline")
-    }
-
-    private func exitCleanCanvasIfPanelOpened(_ opened: Bool) {
-        guard opened, isCleanCanvas, !isUpdatingCleanCanvas else { return }
-        isCleanCanvas = false
-        cleanCanvasRestore = nil
-        clearCleanCanvasNotice()
-    }
-
-    private func clearCleanCanvasNotice() {
-        guard viewportNotice == Self.cleanCanvasNotice else { return }
-        clearViewportNotice()
-    }
-
-    private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
-
-    /// Toggles Clean Canvas (`Tab`), hiding all panels and floating viewport HUD pills or restoring
-    /// the exact layout captured before entering Clean Canvas.
-    func toggleCleanCanvas(showNotice: Bool = true) {
-        setCleanCanvas(!isCleanCanvas, showNotice: showNotice)
-    }
-
-    /// Enters or exits Clean Canvas (`Tab`). Entering remembers open panels without overwriting
-    /// persisted `UserDefaults` panel preferences; exiting restores them (respecting compact-window
-    /// side-panel mutual exclusion and empty pins).
-    func setCleanCanvas(_ on: Bool, showNotice: Bool = true) {
-        guard isCleanCanvas != on else { return }
-        if on {
-            cleanCanvasRestore = PanelVisibilitySnapshot(
-                showsStudioBrowser: showsStudioBrowser,
-                showsInspector: showsInspector,
-                showsMixer: showsMixer,
-                showsTimeline: showsTimeline,
-                showsPinsStrip: showsPinsStrip
-            )
-            isUpdatingCleanCanvas = true
-            defer { isUpdatingCleanCanvas = false }
-            isCleanCanvas = true
-            showsStudioBrowser = false
-            showsInspector = false
-            showsMixer = false
-            showsTimeline = false
-            showsPinsStrip = false
-            if showNotice {
-                showViewportNotice(Self.cleanCanvasNotice, duration: .seconds(2.2))
-            }
-        } else {
-            let restore = cleanCanvasRestore
-            cleanCanvasRestore = nil
-            isUpdatingCleanCanvas = true
-            defer { isUpdatingCleanCanvas = false }
-            isCleanCanvas = false
-            if let restore {
-                if isCompactWindow && restore.showsStudioBrowser && restore.showsInspector {
-                    showsStudioBrowser = !prefersInspectorWhenCompact
-                    showsInspector = prefersInspectorWhenCompact
-                } else {
-                    showsStudioBrowser = restore.showsStudioBrowser
-                    showsInspector = restore.showsInspector
-                }
-                showsMixer = restore.showsMixer
-                showsTimeline = restore.showsTimeline
-                showsPinsStrip = restore.showsPinsStrip && !snapshots.isEmpty
-            }
-            clearCleanCanvasNotice()
-        }
-    }
-
-    /// Switches to `mode` and applies its panel preset (individual panels can still be toggled
-    /// manually afterward).
-    func applyWorkspaceMode(_ mode: WorkspaceMode) {
-        preVariationsDrawerState = nil
-        isCleanCanvas = false
-        cleanCanvasRestore = nil
-        clearCleanCanvasNotice()
-        workspaceMode = mode
-        showsStudioBrowser = mode.defaultShowsStudioBrowser
-        showsInspector = mode.defaultShowsInspector
-        prefersInspectorWhenCompact = mode != .explore
-        showsMixer = mode.defaultShowsMixer
-        showsTimeline = mode.defaultShowsTimeline
-    }
-
-    /// Updates compact-width state when crossing `WorkspaceMode.compactSidePanelThreshold`.
-    /// When shrinking into compact width with both side panels open, keeps whichever side panel
-    /// was opened or chosen more recently and hides the opposite one so the viewport stays clear.
-    func setCompactWindow(_ compact: Bool) {
-        guard isCompactWindow != compact else { return }
-        isCompactWindow = compact
-        if compact && showsStudioBrowser && showsInspector {
-            if prefersInspectorWhenCompact {
-                showsStudioBrowser = false
-            } else {
-                showsInspector = false
-            }
         }
     }
 
@@ -946,15 +678,7 @@ final class AppState {
     func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil,
               cameraSlots: CameraSlots? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
-        pause()
-        cancelGroundProbe()
-        cancelShapeMutation()
-        movingCamera = nil  // the loaded scene brings its own camera
-        movingLighting = nil
-        movingPlacement = nil
-        usesCustomCamera = false
-        customCamera = nil
-        unkeyedPreview.removeAll()
+        cancelTransientWork()
         hoveredTimelineKey = nil
         selectedCurveParameterID = nil
         lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
@@ -985,6 +709,22 @@ final class AppState {
         }
     }
 
+    /// Stops playback and drops everything in flight (probes, a camera, light or placement move
+    /// under way, the Custom Camera, an unkeyed preview) before another scene replaces this one:
+    /// a file, a preset or a pinned snapshot. None of it belongs to the scene that arrives.
+    func cancelTransientWork() {
+        pause()
+        cancelGroundProbe()
+        cancelShapeMutation()
+        stillWheelCommit?.cancel()
+        stillWheelCommit = nil
+        movingCamera = nil  // the scene that arrives brings its own camera
+        movingLighting = nil
+        movingPlacement = nil
+        setCustomCamera(false)
+        clearUnkeyedPreview()
+    }
+
     /// Undoing a load also puts back which file is current. Otherwise, after opening file B
     /// by mistake and undoing, Save would write the old shape over B.
     private func setFileURL(_ url: URL?, actionName: String) {
@@ -995,55 +735,6 @@ final class AppState {
         registerUndoStep(actionName: actionName, setActionNameIfUnrecorded: true) {
             $0.setFileURL(before, actionName: actionName)
         }
-    }
-
-    func reloadPresets() {
-        let nextBuiltIn = presetLibrary.builtInPresets()
-        if builtInPresets != nextBuiltIn { builtInPresets = nextBuiltIn }
-        reloadUserPresets()
-    }
-
-    /// Refreshes only the user presets folder (without re-parsing built-in presets). When
-    /// `retryUnreadable` is true and a `.json` file fails to decode (for example, mid-write in
-    /// Finder), schedules one follow-up reload after `presetRetryDelay`.
-    func reloadUserPresets(retryUnreadable: Bool = false) {
-        presetRetryTask?.cancel()
-        presetRetryTask = nil
-        let loaded = presetLibrary.loadUserPresets()
-        if userPresets != loaded.presets { userPresets = loaded.presets }
-        presetFolderWatcher?.start()
-        if retryUnreadable && loaded.unreadableCount > 0 {
-            let delay = presetRetryDelay
-            presetRetryTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: delay)
-                guard !Task.isCancelled, let self else { return }
-                self.reloadUserPresets(retryUnreadable: false)
-                self.onPresetFolderChange?()
-            }
-        }
-    }
-
-    /// The built-in or user preset called `name`, whatever its capitals.
-    func preset(named name: String) -> Preset? {
-        let needle = name.lowercased()
-        return (builtInPresets + userPresets).first { $0.name.lowercased() == needle }
-    }
-
-    /// Renames a saved user preset and refreshes `userPresets` (even on error, so externally
-    /// deleted presets disappear instead of lingering as ghosts).
-    @discardableResult
-    func renameUserPreset(named currentName: String, to proposedName: String) throws -> String {
-        defer { reloadUserPresets() }
-        return try presetLibrary.renameUserPreset(named: currentName, to: proposedName)
-    }
-
-    /// Moves a saved user preset to the Trash and refreshes `userPresets`. If the file was already
-    /// removed externally (e.g. in Finder), refreshes cleanly without reporting an error.
-    func deleteUserPreset(named name: String) throws {
-        defer { reloadUserPresets() }
-        do {
-            try presetLibrary.deleteUserPreset(named: name)
-        } catch PresetLibrary.LibraryError.notFound {}
     }
 
     /// Applies a named material finish or metal preset as one undo step, pausing playback first.
@@ -1495,8 +1186,6 @@ final class AppState {
     }
 
     isolated deinit {
-        presetRetryTask?.cancel()
-        presetFolderWatcher?.stop()
         removeUndoObservers()
     }
 

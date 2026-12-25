@@ -1,6 +1,6 @@
 /// The inspector's four tabs, rendered as Darkroom pills at the top of the panel (step 12c; four
 /// since step 22c, ordered from the object out to the viewer; text pills since step 52c). Which
-/// one is showing is a viewing choice, remembered across launches (`AppState.inspectorTab`).
+/// one is showing is a viewing choice, remembered across launches (`WorkspaceState.inspectorTab`).
 nonisolated enum InspectorTab: String, CaseIterable, Sendable {
     case shape, surface, light, camera
 

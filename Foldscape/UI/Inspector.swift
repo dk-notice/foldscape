@@ -35,10 +35,10 @@ struct Inspector: View {
     }
 
     private var shownWidth: CGFloat {
-        let settled = Self.effectiveWidth(userWidth: state.inspectorWidth, isCompactWindow: state.isCompactWindow)
+        let settled = Self.effectiveWidth(userWidth: state.workspace.inspectorWidth, isCompactWindow: state.workspace.isCompactWindow)
         guard let delta = dragTranslationWidth else { return settled }
         return Self.draggedWidth(from: dragStartWidth ?? settled, translation: delta,
-                                 isCompactWindow: state.isCompactWindow)
+                                 isCompactWindow: state.workspace.isCompactWindow)
     }
 
     // Which sections are open: a viewing choice, remembered across launches, not in scene files.
@@ -97,13 +97,13 @@ struct Inspector: View {
                 ScrollView {
                     // Xcode's inspector look: labels right-aligned in a left column, controls on the right.
                     VStack(alignment: .leading, spacing: 8) {
-                        if filters, animatedTracks.isDisjoint(with: state.inspectorTab.tracks) {
+                        if filters, animatedTracks.isDisjoint(with: state.workspace.inspectorTab.tracks) {
                             Text("Nothing on this tab changes in the clip.")
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .padding(.top, 8)
                         }
-                        switch state.inspectorTab {
+                        switch state.workspace.inspectorTab {
                         case .shape:
                             if !filters { mutateBar(for: .shape) }
                             fractalSection
@@ -196,28 +196,28 @@ struct Inspector: View {
                             .onChanged { _ in
                                 if dragStartWidth == nil {
                                     dragStartWidth = Self.effectiveWidth(
-                                        userWidth: state.inspectorWidth,
-                                        isCompactWindow: state.isCompactWindow
+                                        userWidth: state.workspace.inspectorWidth,
+                                        isCompactWindow: state.workspace.isCompactWindow
                                     )
                                 }
                                 syncResizeCursor()
                             }
                             .onEnded { value in
                                 let start = dragStartWidth ?? Self.effectiveWidth(
-                                    userWidth: state.inspectorWidth,
-                                    isCompactWindow: state.isCompactWindow
+                                    userWidth: state.workspace.inspectorWidth,
+                                    isCompactWindow: state.workspace.isCompactWindow
                                 )
-                                state.inspectorWidth = Self.draggedWidth(
+                                state.workspace.inspectorWidth = Self.draggedWidth(
                                     from: start,
                                     translation: value.translation.width,
-                                    isCompactWindow: state.isCompactWindow
+                                    isCompactWindow: state.workspace.isCompactWindow
                                 )
                                 dragStartWidth = nil
                                 syncResizeCursor()
                             }
                     )
                     .onTapGesture(count: 2) {
-                        state.inspectorWidth = Self.defaultWidth
+                        state.workspace.inspectorWidth = Self.defaultWidth
                     }
                     .help("Drag to resize the Inspector. Double-click to reset width.")
             }
@@ -230,10 +230,10 @@ struct Inspector: View {
         HStack(spacing: 6) {
             HStack(spacing: 2) {
                 ForEach(InspectorTab.allCases, id: \.self) { tab in
-                    let isSelected = state.inspectorTab == tab
+                    let isSelected = state.workspace.inspectorTab == tab
                     let animated = !animatedTracks.isDisjoint(with: tab.tracks)
                     ControlButton("\(tab.name) tab", value: isSelected ? "selected" : nil,
-                                  action: { state.inspectorTab = tab }) {
+                                  action: { state.workspace.inspectorTab = tab }) {
                         Text(tab.name)
                             .lineLimit(1)
                             .font(.caption.weight(isSelected ? .semibold : .medium))
@@ -279,7 +279,7 @@ struct Inspector: View {
         let on = state.filtersInspector
         // After a half-typed number is sent: the filter may hide the box it is in.
         return ControlButton("Only Animated Settings", value: on ? "on" : "off",
-                             action: { FileMenu.afterEditing { state.showsOnlyAnimated = !on } }) {
+                             action: { FileMenu.afterEditing { state.workspace.showsOnlyAnimated = !on } }) {
             Image(systemName: "line.3.horizontal.decrease.circle")
                 .symbolVariant(on ? .fill : .none)
                 .font(.system(size: 14))
@@ -446,7 +446,7 @@ struct Inspector: View {
         HStack(spacing: 6) {
             ControlButton("Mutate \(scope.name)", systemImage: "dice") { FileMenu.afterEditing { state.mutate(scope) } }
                 .help("Vary \(scope.name.lowercased()) settings at the chosen strength while keeping the rest of the scene intact (one undo step).")
-            ControlPicker("Strength", selection: Bindable(state).mutationStrength,
+            ControlPicker("Strength", selection: Bindable(state.studio).mutationStrength,
                           Mutation.Strength.allCases, title: \.name)
             .pickerStyle(.menu)
             .labelsHidden()

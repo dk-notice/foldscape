@@ -531,33 +531,33 @@ struct ControlDispatchTests {
     @Test(.tags(.model)) func uiAndViewingCommandsUpdateAppStateAndStateSummary() async {
         let state = AppState.forTests()
         #expect(await state.respondToControl("mode animate") == "ok mode animate")
-        #expect(state.workspaceMode == .animate && state.showsInspector && state.showsTimeline && state.showsMixer == false && state.showsStudioBrowser == false)
+        #expect(state.workspace.workspaceMode == .animate && state.workspace.showsInspector && state.workspace.showsTimeline && state.workspace.showsMixer == false && state.workspace.showsStudioBrowser == false)
 
         #expect(await state.respondToControl("appearance system") == "ok appearance system")
-        #expect(state.windowAppearance == .system)
+        #expect(state.workspace.windowAppearance == .system)
 
         #expect(await state.respondToControl("timeline off") == "ok timeline off")
-        #expect(state.showsTimeline == false)
+        #expect(state.workspace.showsTimeline == false)
 
         #expect(await state.respondToControl("quality on") == "ok quality on")
-        #expect(state.showsViewportQuality)
+        #expect(state.workspace.showsViewportQuality)
 
         #expect(await state.respondToControl("inspector off") == "ok inspector off")
-        #expect(state.showsInspector == false)
+        #expect(state.workspace.showsInspector == false)
 
         #expect(await state.respondToControl("tab light") == "ok tab light")
-        #expect(state.inspectorTab == .light && state.showsInspector)
+        #expect(state.workspace.inspectorTab == .light && state.workspace.showsInspector)
 
         #expect(await state.respondToControl("browser on symmetries") == "ok browser on forms")
-        #expect(state.showsStudioBrowser && state.studioBrowserTab == .forms)
+        #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .forms)
 
         #expect(await state.respondToControl("pins on") == "ok pins on")
-        #expect(state.showsPinsStrip)
+        #expect(state.workspace.showsPinsStrip)
         #expect(await state.respondToControl("pins off") == "ok pins off")
-        #expect(state.showsPinsStrip == false)
+        #expect(state.workspace.showsPinsStrip == false)
 
         #expect(await state.respondToControl("browser on forms") == "ok browser on forms")
-        #expect(state.showsStudioBrowser && state.studioBrowserTab == .forms)
+        #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .forms)
 
         #expect(await state.respondToControl("view depth") == "ok view depth")
         #expect(state.debugView == .depth)
@@ -575,15 +575,15 @@ struct ControlDispatchTests {
         #expect(state.moveTarget == .light)
 
         #expect(await state.respondToControl("shortcuts on") == "ok shortcuts on")
-        #expect(state.showsShortcuts)
+        #expect(state.workspace.showsShortcuts)
 
         #expect(await state.respondToControl("clean-canvas on") == "ok clean-canvas on")
-        #expect(state.isCleanCanvas)
+        #expect(state.workspace.isCleanCanvas)
         #expect(await state.respondToControl("clean-canvas off") == "ok clean-canvas off")
-        #expect(state.isCleanCanvas == false)
+        #expect(state.workspace.isCleanCanvas == false)
 
         #expect(await state.respondToControl("history on") == "ok history on")
-        #expect(state.showsUndoHistory)
+        #expect(state.workspace.showsUndoHistory)
 
         #expect(await state.respondToControl("preview-res full") == "ok preview-res full")
         #expect(state.previewResolution == .full)
@@ -691,20 +691,20 @@ struct ControlDispatchTests {
         #expect(state.mixer.b?.name == "Sample Specimen")
 
         #expect(await state.respondToControl("mixer on 0.4") == "ok mixer on mix=0.40")
-        #expect(state.showsMixer && abs(state.mixer.amount - 0.4) < 1e-6)
+        #expect(state.workspace.showsMixer && abs(state.mixer.amount - 0.4) < 1e-6)
 
         let pinReply = await state.respondToControl("pin")
         #expect(pinReply.contains("pins=1"))
-        #expect(state.snapshots.count == 1)
+        #expect(state.studio.snapshots.count == 1)
 
         let keyReply = await state.respondToControl("key add")
         #expect(keyReply.contains("keys=1"))
         #expect(state.timeline.isEmpty == false)
 
         #expect(await state.respondToControl("variations open light") == "ok variations open light")
-        #expect(state.showsStudioBrowser && state.studioBrowserTab == .vary && state.showsVariations && state.variationsScope == .light)
+        #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .vary && state.workspace.showsVariations && state.studio.variationsScope == .light)
         #expect(await state.respondToControl("variations close") == "ok variations close")
-        #expect(state.showsVariations == false)
+        #expect(state.workspace.showsVariations == false)
     }
 
     @Test(.tags(.model)) func cameraSetResetAndFramingProbesWork() async {
@@ -825,11 +825,11 @@ struct ControlDispatchTests {
         let setReply = await state.respondToControl("window-size 1024 768")
         #expect(setReply == "ok 1024x768")
         #expect(await state.respondToControl("window-size") == "1024x768")
-        #expect(state.isCompactWindow)
+        #expect(state.workspace.isCompactWindow)
 
         let wideReply = await state.respondToControl("window-size 1440 930")
         #expect(wideReply == "ok 1440x930")
-        #expect(state.isCompactWindow == false)
+        #expect(state.workspace.isCompactWindow == false)
     }
 
     @Test(.tags(.model)) func mutateShapeAwaitsAsyncProbeAndErrorsWhenProbeReturnsNil() async {
@@ -1072,7 +1072,7 @@ struct ControlDispatchTests {
         let reply = await state.respondToControl("pin")
         #expect(reply.hasPrefix("ok "))
         #expect(FileMenu.isTyping == false)
-        #expect(state.snapshots.count == 1)
+        #expect(state.studio.snapshots.count == 1)
     }
 
     @Test(.tags(.model)) func renderRejectsInvalidPathsAndBusyStateWithoutStarting() async throws {

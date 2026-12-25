@@ -66,7 +66,7 @@ struct ViewportQualityPopover: View {
         }
         .padding(14)
         .frame(width: 264)
-        .preferredColorScheme(state.windowAppearance.colorScheme)
+        .preferredColorScheme(state.workspace.windowAppearance.colorScheme)
     }
 
     /// One labelled pop-up menu of the popover, all the same width.

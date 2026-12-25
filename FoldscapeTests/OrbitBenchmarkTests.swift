@@ -221,7 +221,7 @@ struct OrbitBenchmarkTests {
         #expect(state.denoise == false)
         #expect(state.recordsRecentFiles == false)
         #expect(standardDefaults.string(forKey: "previewResolution") == PreviewResolution.p360.rawValue)
-        let gossamer = try #require(state.builtInPresets.first { $0.name == "Gossamer Cage" })
+        let gossamer = try #require(state.studio.builtInPresets.first { $0.name == "Gossamer Cage" })
         #expect(state.scene == gossamer.scene)
     }
 }

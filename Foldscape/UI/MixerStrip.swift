@@ -12,7 +12,7 @@ struct MixerStrip: View {
         VStack(spacing: 0) {
             Group {
                 mixerRow
-                if state.showsMixerWeights {
+                if state.workspace.showsMixerWeights {
                     MixerWeightsRow(state: state).disabled(state.mixer.b == nil)
                 }
             }
@@ -107,7 +107,7 @@ struct MixerStrip: View {
     }
 
     private var tracksToggle: some View {
-        Toggle(isOn: Bindable(state).showsMixerWeights) {
+        Toggle(isOn: Bindable(state.workspace).showsMixerWeights) {
             Label("Tracks", systemImage: "slider.horizontal.3")
         }
         .toggleStyle(.button)
@@ -134,14 +134,14 @@ struct MixerStrip: View {
             }
         }
         Divider()
-        presetButtons(state.builtInPresets)
-        if !state.userPresets.isEmpty {
+        presetButtons(state.studio.builtInPresets)
+        if !state.studio.userPresets.isEmpty {
             Divider()
-            presetButtons(state.userPresets)
+            presetButtons(state.studio.userPresets)
         }
-        if !state.snapshots.isEmpty {
+        if !state.studio.snapshots.isEmpty {
             Divider()
-            ForEach(state.snapshots) { snapshot in
+            ForEach(state.studio.snapshots) { snapshot in
                 Button(snapshot.name) {
                     FileMenu.afterEditing {
                         state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")

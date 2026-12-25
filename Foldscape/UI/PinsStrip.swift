@@ -12,7 +12,7 @@ struct PinsStrip: View {
             Divider()
                 .frame(height: 62)
 
-            if state.snapshots.isEmpty {
+            if state.studio.snapshots.isEmpty {
                 Text("No pins yet. Click Pin on the canvas or press ⌘B to bookmark the current picture.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -21,14 +21,14 @@ struct PinsStrip: View {
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: 8) {
-                            ForEach(state.snapshots) { snapshot in
+                            ForEach(state.studio.snapshots) { snapshot in
                                 snapshotCard(snapshot)
                                     .id(snapshot.id)
                             }
                         }
                         .padding(.vertical, 2)
                     }
-                    .onChange(of: state.snapshots.last?.id) { _, newest in
+                    .onChange(of: state.studio.snapshots.last?.id) { _, newest in
                         guard let newest else { return }
                         withAnimation(.easeOut(duration: 0.2)) {
                             proxy.scrollTo(newest, anchor: .trailing)
@@ -46,12 +46,12 @@ struct PinsStrip: View {
     private var controlsColumn: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text(state.snapshots.isEmpty ? "Pins" : "Pins (\(state.snapshots.count))")
+                Text(state.studio.snapshots.isEmpty ? "Pins" : "Pins (\(state.studio.snapshots.count))")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 4)
                 Button("Hide Pins", systemImage: "xmark") {
-                    state.showsPinsStrip = false
+                    state.workspace.showsPinsStrip = false
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
@@ -63,12 +63,12 @@ struct PinsStrip: View {
             HStack(spacing: 5) {
                 Button("Mix Last 2") {
                     FileMenu.afterEditing {
-                        let pair = state.snapshots.suffix(2)
+                        let pair = state.studio.snapshots.suffix(2)
                         guard pair.count == 2, let first = pair.first, let last = pair.last else { return }
                         state.sendSnapshotsToMixer(a: first, b: last)
                     }
                 }
-                .disabled(state.snapshots.count < 2)
+                .disabled(state.studio.snapshots.count < 2)
                 .help("Send your last two pinned snapshots to Mixer A and B at 50 %.")
 
                 Button("To Timeline") {
@@ -76,14 +76,14 @@ struct PinsStrip: View {
                         state.addAllSnapshotsToTimeline()
                     }
                 }
-                .disabled(state.snapshots.isEmpty)
+                .disabled(state.studio.snapshots.isEmpty)
                 .help("Append every pinned snapshot as sequential Timeline keys (one undo step).")
 
                 Button("Clear", systemImage: "trash") {
                     state.clearSnapshots()
                 }
                 .labelStyle(.iconOnly)
-                .disabled(state.snapshots.isEmpty)
+                .disabled(state.studio.snapshots.isEmpty)
                 .help("Clear all pinned snapshots from this session.")
             }
             .buttonStyle(.bordered)
@@ -136,7 +136,7 @@ struct PinsStrip: View {
                     Button("→ B") {
                         FileMenu.afterEditing {
                             state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
-                            state.showsMixer = true
+                            state.workspace.showsMixer = true
                         }
                     }
                     .help("Put \(snapshot.name) into Mixer B.")
@@ -175,10 +175,10 @@ struct PinsStrip: View {
             Button("Put in Mixer B") {
                 FileMenu.afterEditing {
                     state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
-                    state.showsMixer = true
+                    state.workspace.showsMixer = true
                 }
             }
-            let others = state.snapshots.filter { $0.id != snapshot.id }
+            let others = state.studio.snapshots.filter { $0.id != snapshot.id }
             if !others.isEmpty {
                 Menu("Mix A/B With") {
                     ForEach(others) { other in

@@ -147,7 +147,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - During a final render or a video render the window stops refining at 128 samples, leaving the GPU to the render.
 - Turning Denoise on or off restarts the picture even past 128 samples, where it changes nothing.
 - A combination of shape options no build has compiled yet takes time to compile: `1`–`7 s` for
-  most, over a minute for the largest with the 4D slice. The window keeps the last picture until
+  most, about a minute for the largest with the 4D slice (`58 s` with every option, step
+  67c-4b). The window keeps the last picture until
   then, and its key says `preparing shader…` ("The window never compiles a kernel itself").
 
 Not verified:
@@ -689,7 +690,9 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
 - **Measured after** (same Mac and method, the list already learned): `112 s`, `111 s`, `115 s`
   and `113 s` with the warm-up alone; `76 s`, `92 s` and `93 s` with the test change too; `36 s`
   with nothing to compile. Run to run it varies with which test reaches the main thread first.
-- **What sets the rest:** the kernels with the 4D slice. In the measured runs macOS's compiler
+- **What sets the rest:** the kernels with the 4D slice (measured 2026-12-23; steps 67c-1 and
+  67c-4b have since cut their compile times, "Fewer copies of the distance function" and "4D
+  kernels without the 3D loop"). In the measured runs macOS's compiler
   used about 14 cores for the first 40 s, then one core for 20 s more on the slowest kernel alone
   (6 planes with the megastructure options, smooth folds, the 4D slice, the Menger fold and a
   space warp): `48 s` compiled by itself, `68 s` beside the others. About 20 of the tests'

@@ -870,6 +870,12 @@ where the code repeats itself: `generateRay()` works out the aspect itself inste
 `CameraUniforms.aspect`. Moving per-frame values out of shader loops (the bounding radius per march,
 the sun's basis per bounce) was tried and was below measurement noise (steps 20, 26).
 
+**A shader change made for compile time** (step 67c's rule; recommended, owner OK'd,
+2026-12-24) is kept only if it compiles measurably faster, no built-in preset renders slower
+beyond run-to-run noise, and its pictures pass the check above. A compile gain for a render
+slowdown is the owner's call. A tidy-up that only removes repeated code is kept on a looser
+rule: not slower to compile, not slower to render, and the same pictures.
+
 **When a shader change moves a few pixels and should not have** (owner, 2026-12-24, step
 67c-1): the shaders are compiled with fast math, which lets the compiler reorder arithmetic, and
 it reorders differently when the code around a calculation changes; a fractal's fine detail turns

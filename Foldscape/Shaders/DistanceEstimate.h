@@ -693,8 +693,8 @@ static inline float twistBendStretch(float r, constant FractalUniforms& fractal)
 // The fractal's distance at p before any warp or Cutout: the 3D loop, or the 4D one in a kernel
 // compiled for a 4D slice. The constant alone decides: the renderer picks such a kernel only for
 // a shape whose slice is on (`Fractal.usesSlice4D`), and a test of the uniform as well kept the
-// 3D loop in every 4D kernel, which more than doubled the slowest ones' compile time (step
-// 67c-4b). The fold history isn't wanted here, and the compiler drops its arithmetic.
+// 3D loop in every 4D kernel, which made the two timed 1.7 and 2.3 times slower to compile
+// (step 67c-4b). The fold history isn't wanted here, and the compiler drops its arithmetic.
 static inline float evaluateDistance(float3 p, constant FractalUniforms& fractal)
 {
     FoldHistory unused;

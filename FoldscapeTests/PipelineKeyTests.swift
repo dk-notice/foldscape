@@ -20,7 +20,7 @@ struct PipelineKeyTests {
 
     /// Options this suite doesn't force on. The 4D slice: its kernel runs the 4D loop whatever
     /// the shape says (step 67c-4b: reading the model's switch as well kept the 3D loop in every
-    /// 4D kernel, which more than doubled the slowest ones' compile time), so forced on for a
+    /// 4D kernel, which made the two timed 1.7 and 2.3 times slower to compile), so forced on for a
     /// shape whose slice is off it measures another shape. Nothing is lost by it: a 4D setting
     /// does nothing while the slice is off, so `Fractal.usesSlice4D` has no setting to forget.
     static let notForced: Set<String> = ["slice4D"]

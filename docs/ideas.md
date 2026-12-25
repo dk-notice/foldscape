@@ -315,6 +315,13 @@ If a client needs MCP, wrap the existing tools externally.
   test compares them. Parked with the light fall-off entry in [tweaks.md](tweaks.md) (Step 67c's
   riders): it needs a timing run and the check that no picture changes.
 
+- **One call site each for the path tracer's big once-per-hit pieces** (2026-12-24, step 67c-1,
+  suggested by a second reader, not tried): `subsurfaceRandomWalk()` is called from two places in
+  `radiance()`, `volumetricFogLight()` from two and `evaluateLight()` from four, and each call is
+  a copy of its marches in the kernel. Setting a flag in each branch and calling once after
+  them would cut the copies with no real function call. Each needs the timing run, the speed
+  run and the picture check of `docs/features/rendering.md`, "Fewer copies of the distance
+  function"; the two changes kept there left the slowest kernels at `17.5` and `30 s`.
 - **A fallback kernel with every option on, drawn while the exact one compiles** (2026-12-24, not
   taken up): any edit would show at once. It needs the plane count as a uniform (it is only a
   function constant), a run-time off switch for every option, and it is the slowest kernel to

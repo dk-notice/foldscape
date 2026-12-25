@@ -195,6 +195,24 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   test run showed about twice the compiles the test asked for (probably the test host app's own
   window and drawer), its times were worse than the app's, and a full run now compiles the tests'
   kernels at the same time.
+- **Compile time of one kernel, alone** (step 67c-1's numbers): copy `Foldscape/Shaders/` to a
+  temporary folder, change one number the kernel always uses (the `1e-6` beside
+  `camera.targetDistance` in `renderSample`; a new value each run, so macOS's shader cache has
+  never seen the kernel), compile each `.metal` file with
+  `xcrun -sdk macosx metal -c -gline-tables-only -frecord-sources -I <folder>` and join them with
+  `xcrun -sdk macosx metallib`. A throwaway Swift program then loads that library, sets the
+  function constants of the combinations to time (`PipelineKey.constantValues` lists them) and
+  times `makeComputePipelineState` for `renderSample`, one after another. Time the old shaders
+  the same way in the same sitting: the numbers move with the machine and with debug
+  information. The combinations timed in 67c-1 are in `docs/features/rendering.md`, "Fewer
+  copies of the distance function".
+- **Render speed of every preset:** a throwaway test that renders the default scene and each
+  built-in preset with `renderAccumulation` at 1600 × 1000, two samples first to compile and warm
+  up, then 16 samples, best of 5, run alone, and nothing else on the GPU (another copy of
+  Foldscape rendering moved single presets by up to 10 %). Run the unchanged code twice first to
+  see the noise (`1.1 %` at most in 67c-1).
+- A cold full `scripts/test.sh` run varies widely (`88` to `191 s` for the same shaders in
+  67c-1): change a number as above before each run, and compare two runs of each version.
 - Temporary edits for measuring: copy the file to the scratchpad and restore from there. Never
   `git checkout` a file with uncommitted work.
 
@@ -810,7 +828,8 @@ Foldscape's own steps for the shared procedures above.
 
 ### Checking a cleanup
 
-A cleanup must not change a single pixel, which is stricter than the reference tests' tolerance.
+A cleanup must not change a single pixel, which is stricter than the reference tests' tolerance
+(one exception, further down: a difference that is the compiler's rounding alone).
 Before starting, run `scripts/test.sh GalleryTests` on the old commit and copy
 `gallery-contact-sheet.png` out of `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeReferenceImages`; do the
 same on the new commit and `cmp` the two files: they must be byte-identical. Then run
@@ -833,6 +852,22 @@ For that reason a cleanup leaves alone any tidy-up that could change the last bi
 where the code repeats itself: `generateRay()` works out the aspect itself instead of reading
 `CameraUniforms.aspect`. Moving per-frame values out of shader loops (the bounding radius per march,
 the sun's basis per bounce) was tried and was below measurement noise (steps 20, 26).
+
+**When a shader change moves a few pixels and should not have** (owner, 2026-12-24, step
+67c-1): the shaders are compiled with fast math, which lets the compiler reorder arithmetic, and
+it reorders differently when the code around a calculation changes; a fractal's fine detail turns
+a last-bit difference into a visibly different pixel here and there. To tell that from a real
+change, compile both versions without fast math and compare again: add `MTL_FAST_MATH = NO;` to
+the Debug build settings in `Foldscape.xcodeproj/project.pbxproj` for the two runs (never
+committed; the pictures then differ from the stored references, so `GalleryTests` fails while its
+sheet is still written). Byte-identical there means the code computes the same thing, and the
+change may be kept: say in the commit which pictures differ with fast math and by how much, and
+show the owner any stored reference before re-approving it. Not byte-identical there proves
+nothing yet: that mode still lets the compiler fuse a multiply and an add
+(`docs/research/deep-zoom-precision.md`), so look closer (the same comparison in a debug view, one
+sample) before keeping the change, and treat it as a behavior change until shown otherwise. Scenes worth adding to that comparison: the Grooves bump, which no preset or
+gallery scene has, and the Curvature driver on a full-size preset with a space warp (East Gate;
+the gallery has it in one small scene only).
 
 The areas can be tidied at the same time, each on its own branch and checkout, if each owns one set
 of files (`Foldscape/Model/`; `Shaders/` and `Renderer/`; `Foldscape/UI/`; `FoldscapeTests/`) and

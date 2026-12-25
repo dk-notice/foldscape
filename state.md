@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-24 (Batch D housekeeping done; two bugs wait for a decision; Step 67c next)
+Updated: 2026-12-24 (Step 67c-1 done: kernels compile faster; Step 67c-2 next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -31,9 +31,13 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Housekeeping is done** but for two entries in `docs/bugs.md`, each a `/next-step` bug session
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
   the system can't compile quitting the app).
-- **Next:** **Step 67c** (faster shader compiles and test
-  runs, with the test-pruning pass the end checks left for it) and **Batch E — Inspector
-  redesign** from Step 68a-1 (`docs/plan.md`).
+- **Step 67c** (faster shader compiles and test runs) is in three sub-steps. **67c-1** is done:
+  the kernels hold fewer copies of the distance function (`docs/features/rendering.md`, "Fewer
+  copies of the distance function"). One question it left is the owner's: whether 4D kernels may
+  drop the 3D loop, which means leaving the 4D slice out of one test (`docs/plan.md`, Step 67c).
+- **Next:** **Step 67c-2** (an option to render only some docs pictures, and the Shaders
+  rider), then **67c-3** (the Tests rider and the tests-still-lean pass), then **Batch E —
+  Inspector redesign** from Step 68a-1 (`docs/plan.md`).
 
 ## Where things are
 
@@ -120,8 +124,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.
 - **Matte keeps its own statements in `radiance()`** (`if (glossy) … else …`), so matte pictures
   keep every bit; a matte ground likewise (`GroundModeMatte`), a flat one (`hasRipples`), and a surface without a coat (`coated`). A change to the path tracer is checked with the gallery sheet *and*
-  `scripts/docs-pictures.sh` (no picture may change): the gallery alone missed a few changed pixels
-  in step 30a (`docs/howto.md`, "Checking a cleanup").
+  `scripts/docs-pictures.sh` (no picture may change, but for a difference that is only the
+  compiler's rounding: owner, 2026-12-24, and how to tell): the gallery alone missed a few changed
+  pixels in step 30a (`docs/howto.md`, "Checking a cleanup").
 - **A light's highlight goes through `Gloss.lightAlpha`,** which `radiance()` widens by the
   path's `blur` (step 31b): a new shiny layer must use it for its own
   highlight and set `blur` after its bounce, as the clear coat does (step 32), or the speckles come back
@@ -175,8 +180,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - Test speed: no GPU test is shrunk or dropped to save time (owner, 2026-12-06, when a full
   `scripts/test.sh` run took 15–33 s). Reopened for the cold run only (owner, 2026-12-23): a full
   run after a shader edit had grown to about 5 minutes and now warms its kernels first, 76–93 s
-  measured, 36 s with nothing to compile (`docs/features/rendering.md`, "Warming the tests'
-  kernels"). What could cut it further, including one test's coverage against its compile time,
+  measured then, 36 s with nothing to compile (`docs/features/rendering.md`, "Warming the tests'
+  kernels"); after step 67c-1, 88 and 93 s against 155 and 182 s with the shaders before it. What
+  could cut it further, including one test's coverage against its compile time,
   is in `docs/plan.md` (Step 67c) and `docs/ideas.md` ("Profiling and code cleanup").
 
 ## Owner's direction

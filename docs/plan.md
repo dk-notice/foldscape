@@ -49,30 +49,19 @@ rendering or shape feature is scheduled before the release; the parked candidate
 
 ### Step 67c: Faster shader compiles and test runs
 
-Nothing changes on screen. Done when the measured compile times are lower and no picture
-changes (the reference images and the docs pictures). It comes first because every later step
-runs the tests many times.
+Nothing changes on screen. It comes first because every later step runs the tests many times.
+Three sub-steps, one session each (recommended, owner OK'd, 2026-12-24). **67c-1**, slimming the
+kernels, is done ([finished.md](finished.md); what was kept, tried and dropped:
+`docs/features/rendering.md`, "Fewer copies of the distance function"). Left: **67c-2**, the
+docs-pictures option and the Shaders rider; **67c-3**, the Tests rider, the tests-still-lean
+pass and the open questions.
 
-- **Slim the kernels.** Measured 2026-12-24 (baseline and what was tried and dropped:
-  `docs/features/rendering.md`, "The window never compiles a kernel itself"): `1.4 s` plain,
-  `3.7`–`7.1 s` for Menger fold with mid-fold split planes, `72.5 s` for the slowest 4D
-  combination timed. The window no longer hangs meanwhile, but the old picture stays that long,
-  and it sets the length of a cold test run. The cause: the distance function and the marcher
-  are copied into every place the path tracer uses them. Tried on scratch copies, compile time
-  only (render speed and bit-identical pictures not checked):
-  - 4D kernels carry the 3D loop too: `evaluateDistance()` and `colourSources()` test
-    `hasSlice4D && fractal.sliceParams4D.w != 0.0`, and both come from the same Boolean. Testing
-    the function constant alone: `72.5 → 40.0 s`.
-  - `noinline` on four functions that run at most once per hit (`subsurfaceRandomWalk`,
-    `volumetricFogLight`, `surfaceCurvature`, `microBumpNormal`): plain `1.4 → 1.0 s`, Menger
-    with split planes `3.7 → 1.9 s`, with fold repeats `7.1 → 2.8 s`.
-  - Both together: the slowest 4D kernel `72.5 → 7.9 s`.
+A change to the shaders here is kept only if it compiles measurably faster, no built-in preset
+renders slower beyond run-to-run noise, and its pictures are byte-identical against a fresh
+render of `main` (the gallery sheet and the docs pictures), or differ by the compiler's rounding
+alone (`docs/howto.md`, "Project additions", "Checking a cleanup"). A compile gain for a render slowdown is the
+owner's call.
 
-  Not tried: `noinline` on `iterate4D()` alone and on the other once-per-hit code (the glass
-  interior march, the debug views, `translucencyLight`), and not unrolling the fold-pass loop
-  (`MaxFoldPasses`), which may be why fold repeats double the compile. Each needs a timing run
-  (`docs/howto.md`, "Timing a shader change") and the check that no picture changes. Smaller
-  kernels would also shrink the binary archive.
 - **Only some pictures from `scripts/docs-pictures.sh`:** an option naming the pictures to
   render, for a step that only adds some (the script renders every preset at 512 samples each
   time; about 3.5 minutes reported after Step 65b). A step that changes the path tracer still
@@ -84,7 +73,15 @@ runs the tests many times.
   measured the test time (recommended, owner OK'd, 2026-12-24), because this step changes what
   makes a run slow. Run the helpers' pass here, after the slimming; nothing is removed without
   the owner's OK.
-- **Open, after the slimming is measured:** whether `Slice4DTests`' unfold loop over every
+- **Open: 4D kernels still carry the 3D loop** (found in 67c-1, not built): `evaluateDistance()`
+  and `colourSources()` test `hasSlice4D && fractal.sliceParams4D.w != 0.0`. Testing the function
+  constant alone took the slowest 4D kernel from `109` to `42 s` on its own, and the 4D kernels
+  are most of a cold test run's compiling. But
+  `PipelineKeyTests/thePickedKernelAgreesWithEveryOptionForcedOn` forces each option on for
+  shapes that don't use it and expects the same distances; for the 4D slice it is the run-time
+  test (`sliceParams4D.w != 0.0`) that makes them the same. Taking it means leaving the 4D slice out of that test, the owner's
+  call; it also moved 9 pixels by one level of 255 in `Porcelain 4D`'s gallery picture.
+- **Open, now that the slimming is measured:** whether `Slice4DTests`' unfold loop over every
   built-in preset is still worth its compile time ([ideas.md](ideas.md), "Profiling and code
   cleanup"). Re-measure, then ask the owner; cutting its coverage is the owner's call.
 

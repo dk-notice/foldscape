@@ -32,4 +32,9 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **The docs pictures are out of date** (seen 2026-12-24, checking the housekeeping's shader
   fixes): `scripts/docs-pictures.sh` on `main` writes 72 of the 91 pictures differently from the
   committed ones, last rendered 2026-12-21, before steps 66b to 67b. How big the differences
-  are wasn't looked at. Run the script, look at what changed with the owner, and commit.
+  are wasn't looked at. Run the script, look at what changed with the owner, and commit. Step 67c-1
+  moved a few of East Gate's pixels as well (the compiler's rounding;
+  `docs/features/rendering.md`, "Fewer copies of the distance function").
+- **`normalAtEnd()` in `DebugViews.h` is never called** (seen 2026-12-24: the Metal compiler
+  warns "unused function" when the shaders are compiled by hand). Delete it, or find what
+  stopped calling it.

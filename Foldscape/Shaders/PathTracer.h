@@ -357,12 +357,16 @@ static float surfaceCurvature(float3 pSurf, constant FractalUniforms& fractal)
     const float3 q = toFractalSpace(pSurf, fractal);
     const float h = clamp(unwarpedBoundingRadius(fractal) * 0.015, 0.005, 0.045);
     const float s = h * 0.57735027;
-    const float d0 = distanceEstimate(q, fractal);
-    const float sum = distanceEstimate(q + float3( s, -s, -s), fractal)
-                    + distanceEstimate(q + float3(-s, -s,  s), fractal)
-                    + distanceEstimate(q + float3(-s,  s, -s), fractal)
-                    + distanceEstimate(q + float3( s,  s,  s), fractal)
-                    - 4.0 * d0;
+    // A loop, so the kernel holds one copy of the distance function here instead of five
+    // (compile time, step 67c-1). The sum below is written out as before.
+    const float3 taps[5] = { float3(0.0), float3( s, -s, -s), float3(-s, -s,  s),
+                             float3(-s,  s, -s), float3( s,  s,  s) };
+    float d[5];
+    for (uint i = 0; i < 5; i++) {
+        d[i] = distanceEstimate(q + taps[i], fractal);
+    }
+    const float d0 = d[0];
+    const float sum = d[1] + d[2] + d[3] + d[4] - 4.0 * d0;
     const float c = sum / h;
     return saturate(0.5 + 0.5 * (c / (abs(c) + 0.55)));
 }

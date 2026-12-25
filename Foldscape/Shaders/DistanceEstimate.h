@@ -737,22 +737,32 @@ static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fra
         const float rPreWarp = length(q);
         const bool hasTwistOrBend = fractal.warpParams.x != 0.0 || fractal.warpParams.y != 0.0;
         if (hasTwistOrBend) q = applyTwistBend(q, fractal);
-        if (fractal.warpInversionEnabled != 0) {
+        // One call to evaluateDistance() for both branches (with and without the inversion): written
+        // out in each, the kernel held two copies of the formula for every use of this function
+        // (compile time, step 67c-1). The arithmetic around the call is as it was.
+        const bool inverts = fractal.warpInversionEnabled != 0;
+        float3 pEval = q;
+        bool inHole = false;
+        float invR2 = 0.0, r2 = 0.0, r = 0.0, rMin = 0.0;
+        if (inverts) {
             const float3 invCenter = fractal.warpInversionSphere.xyz;
             const float invR = max(fractal.warpInversionSphere.w, 1e-4);
-            const float invR2 = invR * invR;
+            invR2 = invR * invR;
             const float3 delta = q - invCenter;
-            const float r2 = dot(delta, delta);
-            const float r = sqrt(r2);
+            r2 = dot(delta, delta);
+            r = sqrt(r2);
             const float b = unwarpedBoundingRadius(fractal);
             // Every unwarped fractal point satisfies |x' - c| <= b + |c|, so every inverted point
             // lies outside the empty hole ball |x - c| < R² / (b + |c|).
-            const float rMin = invR2 / (b + length(invCenter));
-            if (r < 0.25 * rMin || r2 < 1e-10) {
-                d = max(rMin - r, 0.0);
-            } else {
-                const float3 pInv = invCenter + delta * (invR2 / r2);
-                const float dRaw = evaluateDistance(pInv, fractal);
+            rMin = invR2 / (b + length(invCenter));
+            inHole = r < 0.25 * rMin || r2 < 1e-10;
+            if (!inHole) pEval = invCenter + delta * (invR2 / r2);
+        }
+        if (inHole) {
+            d = max(rMin - r, 0.0);
+        } else {
+            const float dRaw = evaluateDistance(pEval, fractal);
+            if (inverts) {
                 if (dRaw > 0.0) {
                     // Exact conformal lower bound for sphere inversion: r²·d' / (R² + r·d').
                     d = (r2 * dRaw) / (invR2 + r * dRaw);
@@ -760,9 +770,9 @@ static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fra
                 } else {
                     d = (r2 / invR2) * dRaw;
                 }
+            } else {
+                d = dRaw;
             }
-        } else {
-            d = evaluateDistance(q, fractal);
         }
         if (hasTwistOrBend) {
             float rEff = rPreWarp;

@@ -541,8 +541,58 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   `noinline` on it cut the compiles above to `1.1`–`1.5 s`, but rendering was `20`–`80 %` slower
   on 19 of the 20 built-in presets (1600 × 1000, 16 samples, best of 5, one run; `Porcelain 4D`,
   the 4D one, `1.6 %`) and some pictures changed. `noinline` on `march()` and
-  `surfaceGradient()` instead: compiles `2.4`–`29 s`, rendering `19`–`122 %` slower. What is
-  left to try is in `docs/ideas.md` ("Profiling and code cleanup").
+  `surfaceGradient()` instead: compiles `2.4`–`29 s`, rendering `19`–`122 %` slower. What
+  did cut the compiles is below ("Fewer copies of the distance function").
+
+### Fewer copies of the distance function (step 67c-1)
+
+- **Why a kernel is slow to compile:** Metal's compiler copies `distanceEstimate()` into every
+  place that calls it, some dozens in `renderSample`, and each copy grows with the shape's
+  options. Two changes cut the copies without a real function call:
+  - `surfaceCurvature()` takes its five samples in a loop: one copy instead of five in each of
+    the six places a gradient source or material driver can ask for curvature.
+  - `distanceEstimateCore()` calls `evaluateDistance()` once under space warp, where the branch
+    with the sphere inversion and the one without each had a call: half the copies in every
+    kernel with a space warp.
+- **Measured** (2026-12-24, M4 Max, 6 planes, a stand-alone timer on a metallib built from the
+  shaders with debug information, one cold compile at a time; these baselines are about 1.5 times
+  the ones under "The window never compiles a kernel itself", measured before the day's shader
+  fixes and without debug information): plain `2.2 → 2.0 s`; Menger fold, megastructure options
+  and mid-fold split `5.8 → 4.5 s`; the same with fold passes above 1 `10.8 → 6.3 s`;
+  megastructure options, smooth folds, 4D slice, Menger fold and space warp `109 → 17.5 s`; every
+  option but the 4D slice `189 → 30 s`. A full `scripts/test.sh` run after a shader edit: `88 s`
+  and `93 s`, against `182 s` and `155 s` with the old shaders the same evening.
+- **Render speed:** every built-in preset and the default scene rendered `2`–`9 %` faster
+  (1600 × 1000, 16 samples, best of 5, one run; two runs of unchanged code differed by up to
+  `1.1 %`).
+- **Pictures, and the rule this step set** (owner, 2026-12-24): with the loop the
+  gallery sheet and the docs pictures stayed byte-identical, as did scenes with the Curvature
+  driver (measured together with a loop in the Grooves bump that was dropped later). With the single `evaluateDistance()` call the gallery sheet
+  and all docs pictures but East Gate's are too; East Gate's differs in `1,587` of its `576,000`
+  pixels by at most `6` of 255. Compiled without fast math, the old and new shaders give
+  byte-identical pictures (the gallery's scenes and 24 pictures with the Grooves bump and the
+  Curvature driver; the new side included the loops dropped below), so the difference is how the compiler rounds, not what the code
+  computes: with fast math it may reorder arithmetic, and it does so differently when the code
+  around it changes. A change that passes that check is accepted (`docs/howto.md`, "Project
+  additions", "Checking a cleanup").
+- **Tried and dropped:**
+  - `noinline` on `microBumpNormal`, `surfaceCurvature`, `subsurfaceRandomWalk` and
+    `volumetricFogLight` (the slowest kernels compiled in `9` and `31 s`): rendering `6`–`34 %`
+    slower on most presets, also with only one of the first two marked, and also in presets
+    that never run them. With the earlier result for `distanceEstimate()` and `march()`, a real
+    call anywhere in the bounce loop costs render speed.
+  - The same loop in `surfaceGradient()` (four samples): with the two kept changes the slowest
+    kernels compiled in `12` and `20.5 s`, but The Stepwell rendered `7 %` slower, and one
+    gallery reference (East Gate) left its tolerance. With a loop in the Grooves bump as well,
+    East Gate rendered `6 %` and The Stepwell `3.5 %` slower, and Grooves pictures changed.
+  - `surfaceCurvature()` worked out once per hit and handed to the drivers: `44 → 42 s` and
+    `92 → 82 s` on top of the loop. With it and every change above but `noinline` (`10` and
+    `16 s`), the default scene and seven presets rendered `3`–`9 %` slower than before the step;
+    without it, all but the two named above were faster.
+  - Not unrolling the fold-pass loops (`#pragma clang loop unroll(disable)`): no change in
+    compile time.
+- **Open:** the 4D function constant alone in `evaluateDistance()` and `colourSources()`
+  (`docs/plan.md`, Step 67c).
 
 ### Compiling kernels in parallel
 

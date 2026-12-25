@@ -7,7 +7,7 @@ import Observation
 /// in a scene file or undone; the ones remembered across launches are written to the preferences
 /// here. `AppState` holds one as `timelineView` (step 68a-1b).
 ///
-/// It knows nothing of the timeline itself. The cursor, the selected row, playback, Auto-Key and
+/// It holds no reference to the timeline or to `AppState`. The cursor, the selected row, playback, Auto-Key and
 /// the unkeyed preview stay in `AppState`: they decide which scene is edited and shown, and the
 /// edit and undo rules there read and write them. A change here that can hide the selected row
 /// tells `AppState` through the two closures it sets.

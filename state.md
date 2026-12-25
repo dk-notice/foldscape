@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 68a-1a done: the workspace and studio halves of the `AppState` split; Step 68a-1b, its other half, next)
+Updated: 2026-12-25 (Step 68a-1b done: the `AppState` split is finished; Step 68a-2, the inspector files and layer boundaries, next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -34,10 +34,10 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Step 67c** (faster shader compiles and test runs) is done, 67c-1 to 67c-4b
   (`docs/finished.md`; the rule its shader changes were kept by: `docs/howto.md`, "Project
   additions", "Checking a cleanup").
-- **Batch E — Inspector redesign** (`docs/plan.md`) has begun. Step 68a-1a is done: the workspace
-  and studio halves of the `AppState` split, nothing changed on screen.
-- **Next:** Step 68a-1b, the viewport and timeline-view halves and the `AppState.swift` file
-  split; its proposal first settles whether the cursor and the unkeyed preview move at all.
+- **Batch E — Inspector redesign** (`docs/plan.md`) has begun. Steps 68a-1a and 68a-1b are done:
+  the `AppState` split, nothing changed on screen.
+- **Next:** Step 68a-2, the inspector files, the layer boundaries and the viewport's wake-up
+  list (`docs/plan.md`).
 
 ## Where things are
 
@@ -94,8 +94,12 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   navigation preferences, HUD notices, pins, Undo History) live
   in `AppState` and the area objects it holds: not saved in files, not undone (ruler zoom and live
   panel-resize drags are each view's own state). The window's layout is `AppState.workspace`
-  (`WorkspaceState`), presets, pins and Variations choices `AppState.studio` (`StudioState`); the
-  rest is listed in `AppState.swift` until Step 68a-1b. An area object never points back at
+  (`WorkspaceState`), presets, pins and Variations choices `AppState.studio` (`StudioState`), how
+  the picture is shown `AppState.viewport` (`ViewportState`), the timeline strip's layout
+  `AppState.timelineView` (`TimelineViewState`). What decides which scene is edited and shown
+  stays in `AppState` beside the edit and undo rules: the cursor, the selected row, playback,
+  Loop, Auto-Key, the unkeyed preview, the Custom Camera, and a camera, light or placement while
+  a drag moves it (recommended, owner OK'd, 2026-12-25). An area object never points back at
   `AppState` (what it needs from outside comes in as a closure `AppState` sets), and a view binds
   through it: `Bindable(state.workspace).showsMixer`, since `$state.workspace.…` doesn't compile. Tests build `AppState.forTests()`, so preferences
   never touch real macOS defaults. Undo covers `SceneDocument` (scene except the live camera,

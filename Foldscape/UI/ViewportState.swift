@@ -7,7 +7,7 @@ import Observation
 /// saved in a scene file or undone; the ones remembered across launches are written to the
 /// preferences here. `AppState` holds one as `viewport` (step 68a-1b).
 ///
-/// It knows nothing of the scene or the other areas. What the scene itself needs while it is
+/// It holds no reference to the document, to `AppState` or to the other areas. What the scene itself needs while it is
 /// edited (a camera, light or placement being dragged, the Custom Camera) stays in `AppState`,
 /// beside the edit rules that read it.
 @Observable

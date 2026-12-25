@@ -98,8 +98,8 @@ The steps, each building on the one before:
   - **`MetalViewport.updateNSView` keeps a hand-maintained tuple of observed render inputs**
     (Batch A fresh-eyes review, 2026-12-20): a new observed viewing property on `AppState` that
     isn't added to it fails to wake a converged, paused `MTKView`. A grouped viewing-options
-    snapshot (keeping `OrbitBenchmark` flat) would end the manual list; most of what the list
-    reads now sits together in `ViewportState` (Step 68a-1b).
+    snapshot (keeping `OrbitBenchmark` flat) would end the manual list; the viewing options it
+    reads now sit together in `ViewportState` (Step 68a-1b), the rest is still on `AppState`.
 - **Step 68b: The scrubbable number field and the Reset rule**
   The one control every later step is built from, tried on the Fractal section at the narrowest
   inspector width (280 pt). Settles the review's shared number gesture (drag anywhere relative

@@ -2,7 +2,7 @@ import Foundation
 
 /// Edits to single keys of the timeline (step 12d), each one undo step: adding, deleting, clearing
 /// a row, moving a key, its easing, turns and handles, the camera path and the length.
-/// Whole-timeline actions and the cursor are in `AppState+Timeline`; the rule for where a scene
+/// Whole-timeline actions, moving the cursor and playback are in `AppState+Timeline`; the rule for where a scene
 /// edit goes (a key, a new key, the unkeyed preview) is in `AppState` itself.
 extension AppState {
     /// A key in every track (All keys) or in `row`'s tracks at the cursor, holding the scene

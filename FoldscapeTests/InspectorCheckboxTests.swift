@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 /// Every inspector checkbox and button must send a half-typed number before it acts
@@ -20,11 +21,22 @@ struct InspectorCheckboxTests {
             .filter { $0.lastPathComponent.hasPrefix("Inspector") && $0.pathExtension == "swift" }
     }
 
+    /// A source file's text, read once for all the tests here (each reads most of `Foldscape/UI`).
+    static func text(of file: URL) throws -> String {
+        try texts.withLock { texts in
+            if let known = texts[file] { return known }
+            let text = try String(contentsOf: file, encoding: .utf8)
+            texts[file] = text
+            return text
+        }
+    }
+    private static let texts = Mutex<[URL: String]>([:])
+
     @Test func everyInspectorCheckboxUsesToggleRow() throws {
         let files = try Self.inspectorFiles()
         #expect(files.count > 5, "found the inspector's files")
         for file in files {
-            let toggles = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "Toggle(").count - 1
+            let toggles = try Self.text(of: file).components(separatedBy: "Toggle(").count - 1
             // toggleRow itself, in Inspector.swift, is the only one allowed (its `ControlToggle`).
             let allowed = file.lastPathComponent == "Inspector.swift" ? 1 : 0
             #expect(toggles == allowed, "\(file.lastPathComponent) makes its own Toggle: use toggleRow")
@@ -46,7 +58,7 @@ struct InspectorCheckboxTests {
         let buttonAction = try Regex(#"\bControl(?:Button|Option)\([^{]*\{\s*([^\n]*)"#)
         var buttonsSeen = 0
         for file in try Self.inspectorFiles() {
-            let source = try String(contentsOf: file, encoding: .utf8)
+            let source = try Self.text(of: file)
             let name = file.lastPathComponent
             let actions = source.matches(of: buttonAction).compactMap { $0.output[1].substring.map(String.init) }
             // A button this reading can't follow must not slip through unchecked.
@@ -76,8 +88,9 @@ struct InspectorCheckboxTests {
             .filter { $0.pathExtension == "swift" && !$0.lastPathComponent.hasPrefix("AppState") } + [Self.appFile]
         var movesSeen = 0
         for file in files {
-            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
-            for (i, line) in lines.enumerated() where line.contains(move) {
+            let lines = try Self.text(of: file).components(separatedBy: "\n")
+            // (The plain search first: the pattern is slow, and nearly every line fails it here.)
+            for (i, line) in lines.enumerated() where line.contains("state.") && line.contains(move) {
                 if line.contains("state.setTurns(whole,") { continue }
                 movesSeen += 1
                 let waits = line.contains("FileMenu.afterEditing") || (i > 0 && lines[i - 1].contains("FileMenu.afterEditing"))
@@ -103,9 +116,9 @@ struct InspectorCheckboxTests {
         var changesSeen = 0
         var filesWithChanges = Set<String>()
         for file in files {
-            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            let lines = try Self.text(of: file).components(separatedBy: "\n")
             for (i, line) in lines.enumerated() {
-                guard let call = line.firstMatch(of: change) else { continue }
+                guard line.contains("state."), let call = line.firstMatch(of: change) else { continue }
                 // PresetsMenu's `choose(_:)` holds the load; both of its callers wait.
                 if line.contains("state.load(") && i > 0 && lines[i - 1].contains("isn't the user's to overwrite") { continue }
                 changesSeen += 1
@@ -123,7 +136,7 @@ struct InspectorCheckboxTests {
         for name in ["MixerStrip.swift", "ContentView.swift", "PinsStrip.swift", "StudioBrowser.swift"] {
             #expect(filesWithChanges.contains(name), "\(name) has scene changes this test reads")
         }
-        let presets = try String(contentsOf: Self.uiFolder.appending(path: "PresetsMenu.swift"), encoding: .utf8)
+        let presets = try Self.text(of: Self.uiFolder.appending(path: "PresetsMenu.swift"))
         #expect(presets.components(separatedBy: "FileMenu.afterEditing { choose(preset) }").count == 3,
                 "both preset menu buttons wait before choose(_:)")
     }
@@ -143,9 +156,10 @@ struct InspectorCheckboxTests {
         let exempt = ["@State var gradeChannel = ", "state.selectedLight = .sun", "state.selectedLight = light"]
         var seen = 0
         for file in try Self.viewFiles() + [Self.appFile] {
-            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            let lines = try Self.text(of: file).components(separatedBy: "\n")
             for (i, line) in lines.enumerated() {
-                guard let match = line.firstMatch(of: selection) else { continue }
+                guard line.contains("state.") || line.contains("gradeChannel"),
+                      let match = line.firstMatch(of: selection) else { continue }
                 if exempt.contains(where: { line.trimmingCharacters(in: .whitespaces).hasPrefix($0) }) { continue }
                 seen += 1
                 #expect(line[..<match.range.lowerBound].contains("FileMenu.afterEditing {"),
@@ -163,7 +177,7 @@ struct InspectorCheckboxTests {
     @Test func noViewSetsAPartItReadBeforePausing() throws {
         var setsSeen = 0
         for file in try Self.viewFiles() {
-            let source = try String(contentsOf: file, encoding: .utf8)
+            let source = try Self.text(of: file)
             setsSeen += source.components(separatedBy: "state.set(").count - 1
             for line in try Self.staleSets(in: source) {
                 Issue.record("\(file.lastPathComponent):\(line) sets a value read from state.scene before pausing: use state.change")

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-24 (Step 67c-1 done: kernels compile faster; Step 67c-2 next)
+Updated: 2026-12-24 (Step 67c-2 done: docs pictures by name, shader tidy-ups; Step 67c-3 next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -30,14 +30,17 @@ Keeping it short without losing anything:
 checks are done (`docs/finished.md`; no release: last public release `v2.2`, after Step 66b).
 - **Housekeeping is done** but for two entries in `docs/bugs.md`, each a `/next-step` bug session
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
-  the system can't compile quitting the app).
+  the system can't compile quitting the app). A third entry there is a test that has twice
+  timed out in the first full run after a shader edit and passes otherwise.
 - **Step 67c** (faster shader compiles and test runs) is in three sub-steps. **67c-1** is done:
   the kernels hold fewer copies of the distance function (`docs/features/rendering.md`, "Fewer
   copies of the distance function"). One question it left is the owner's: whether 4D kernels may
   drop the 3D loop, which means leaving the 4D slice out of one test (`docs/plan.md`, Step 67c).
-- **Next:** **Step 67c-2** (an option to render only some docs pictures, and the Shaders
-  rider), then **67c-3** (the Tests rider and the tests-still-lean pass), then **Batch E —
-  Inspector redesign** from Step 68a-1 (`docs/plan.md`).
+  **67c-2** is done: `scripts/docs-pictures.sh` takes picture names (`docs/howto.md`, "Project
+  additions", "Docs for a step"), the docs pictures are a fresh set, and three repeated pieces
+  of shader code are each written once (`docs/finished.md`).
+- **Next:** **Step 67c-3** (the Tests rider, the tests-still-lean pass and the two open
+  questions), then **Batch E — Inspector redesign** from Step 68a-1 (`docs/plan.md`).
 
 ## Where things are
 

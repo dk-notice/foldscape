@@ -50,6 +50,16 @@ struct ReferenceImageTests {
 
     static let renderer = Renderer()
 
+    /// Compiles the kernels these shapes render with, side by side and off the main thread. A
+    /// render compiles a missing kernel on the main thread, where every other test waits for it,
+    /// so a test that renders with several kernels, or with one that is slow to compile (the 4D
+    /// slice's above all), calls this first (`docs/howto.md`, "Writing a test"). Not for a
+    /// shaded render of 64 × 64 or more: that one also needs the beam prepass's kernel.
+    static func compileKernels(for fractals: [Fractal]) async {
+        let compiles = fractals.map { fractal in Task { await renderer.ensurePipeline(for: fractal) } }
+        for compile in compiles { await compile.value }
+    }
+
     /// Debug views are finished after one sample. The path-traced view gets a fixed 256:
     /// the random numbers depend only on pixel and sample number, so the noise left in the
     /// image is the same on every run and the comparison stays tight.

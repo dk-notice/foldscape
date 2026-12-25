@@ -59,18 +59,12 @@ struct PipelineKeyTests {
     }()
 
     /// Takes seconds: about a thousand shapes, and some hundred compiled kernels.
-    @Test func thePickedKernelAgreesWithEveryOptionForcedOn() throws {
+    @Test func thePickedKernelAgreesWithEveryOptionForcedOn() async throws {
         let gpu = try TestGPU()
-        var kernels: [PipelineKey: MTLComputePipelineState] = [:]
-        func kernel(_ key: PipelineKey) throws -> MTLComputePipelineState {
-            if let known = kernels[key] { return known }
-            let function = try gpu.library.makeFunction(name: "extendedStackCheck", constantValues: key.constantValues)
-            let built = try gpu.device.makeComputePipelineState(function: function)
-            kernels[key] = built
-            return built
-        }
         let paths = try EverySettingTests.settings(of: Self.source).keys.sorted()
-        var differing: [String] = [], checked = 0
+        // Every shape first, with the kernels it is measured on, so that the kernels can all be
+        // compiled before the first is run.
+        var cases: [(base: String, path: String, fractal: Fractal, forced: [(name: String, path: WritableKeyPath<PipelineKey, Bool>)], keys: [PipelineKey])] = []
         for base in Self.bases {
             // The base itself, then each setting changed alone.
             var shapes = [("nothing changed", base.fractal)]
@@ -87,15 +81,20 @@ struct PipelineKeyTests {
                     key[keyPath: option.path] = true
                     return key
                 }
-                let results = try Self.estimates(for: fractal, kernels: try keys.map(kernel), gpu)
-                checked += forced.count
-                for (option, values) in zip(forced, results.dropFirst()) {
-                    // As in `ExtendedStackTests`: a forgotten setting changes many distances by far
-                    // more than the kernels' rounding. Not finite counts as differing.
-                    let mismatches = zip(results[0], values).count { $0 != $1 && !(abs($0 - $1) <= 1e-4 * max(1, abs($1))) }
-                    if mismatches > 0 {
-                        differing.append("\(base.name), \(path): \(option.name) (\(mismatches) of \(values.count) points)")
-                    }
+                cases.append((base.name, path, fractal, forced, keys))
+            }
+        }
+        let kernels = try await gpu.kernels("extendedStackCheck", for: Set(cases.flatMap(\.keys)))
+        var differing: [String] = [], checked = 0
+        for (base, path, fractal, forced, keys) in cases {
+            let results = try Self.estimates(for: fractal, kernels: try keys.map { try #require(kernels[$0]) }, gpu)
+            checked += forced.count
+            for (option, values) in zip(forced, results.dropFirst()) {
+                // As in `ExtendedStackTests`: a forgotten setting changes many distances by far
+                // more than the kernels' rounding. Not finite counts as differing.
+                let mismatches = zip(results[0], values).count { $0 != $1 && !(abs($0 - $1) <= 1e-4 * max(1, abs($1))) }
+                if mismatches > 0 {
+                    differing.append("\(base), \(path): \(option.name) (\(mismatches) of \(values.count) points)")
                 }
             }
         }

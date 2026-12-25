@@ -32,8 +32,7 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
   the system can't compile quitting the app). A third entry there is a test,
   `FinalRenderTests/stopWhilePausedEndsTheRender`, that failed in 9 of 21 full runs on
-  2026-12-25 and passes alone: until it is made steadier (`docs/tweaks.md`), a full run that
-  fails only there is run again.
+  2026-12-25 and passes alone; a steadier version is written out in `docs/tweaks.md`.
 - **Step 67c** (faster shader compiles and test runs): **67c-1** (fewer copies of the distance
   function in the kernels), **67c-2** (docs pictures by name, shader tidy-ups) and **67c-3** (the
   tests' tidy-up: `TestGPU` runs every test kernel, one offscreen `Viewport`, a shared renderer;

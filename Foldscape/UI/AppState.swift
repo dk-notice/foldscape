@@ -341,12 +341,6 @@ final class AppState {
     var previewFrameRateFloor: PreviewFrameRateFloor {
         didSet { userDefaults.set(previewFrameRateFloor.rawValue, forKey: "previewFrameRateFloor") }
     }
-    /// 3×3 Variations & Scoped Mutate viewing choices (not saved in scene files).
-    var variationsScope = Mutation.Scope.shape
-    var mutationStrength = Mutation.Strength.gentle
-    var variationsSeed: UInt64 = 1
-    /// Ephemeral pinned visual snapshots (`⌘B`) for this session (step 51a; not saved in files).
-    var snapshots: [Snapshot] = []
     /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
     /// Remembered across launches (viewing preference; not saved in scene files).
     var trackpadScrollZooms: Bool {
@@ -403,8 +397,6 @@ final class AppState {
     /// Linear undo/redo history synchronized with `undoManager` so the History popover can list
     /// recorded steps and jump to any state in one click. Viewing state only.
     private(set) var undoHistory = UndoHistory()
-    @ObservationIgnored var nextSnapshotNumber = 1
-    @ObservationIgnored var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
     /// Whether the timeline shows its five lanes under the All keys row (step 38a), remembered
     /// like `workspace.showsMixer`.
     var showsLanes: Bool {
@@ -457,6 +449,8 @@ final class AppState {
     }
     /// How the window is laid out: mode, panels, widths, tabs, Clean Canvas (`WorkspaceState`).
     let workspace: WorkspaceState
+    /// The preset lists, this session's pins and the Variations grid's choices (`StudioState`).
+    let studio: StudioState
     private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
@@ -561,21 +555,11 @@ final class AppState {
     @ObservationIgnored var autosaveTask: Task<Void, Never>?
     /// File → Open Recent, newest first (kept by macOS, see `AppState+Files`).
     var recentFiles: [URL] = []
-    var builtInPresets: [Preset] = []
-    var userPresets: [Preset] = []
-    @ObservationIgnored let presetLibrary: PresetLibrary
-    @ObservationIgnored private var presetFolderWatcher: PresetFolderWatcher?
-    @ObservationIgnored private var presetRetryTask: Task<Void, Never>?
-    /// Delay before a single follow-up retry when a folder-watcher reload encounters an unreadable
-    /// `.json` file (e.g. still being written by Finder). Overridable in tests.
-    @ObservationIgnored var presetRetryDelay: Duration = .milliseconds(500)
-    /// Test hook invoked right after `presetFolderWatcher` reloads user presets (and after a retry).
-    @ObservationIgnored var onPresetFolderChange: (() -> Void)?
     @ObservationIgnored private let userDefaults: UserDefaults
 
     init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard,
          recordsRecentFiles: Bool = true, ephemeralDefaultsSuiteName: String? = nil) {
-        self.presetLibrary = presetLibrary
+        studio = StudioState(presetLibrary: presetLibrary)
         self.userDefaults = userDefaults
         self.recordsRecentFiles = recordsRecentFiles
         self.ephemeralDefaultsSuiteName = ephemeralDefaultsSuiteName
@@ -600,13 +584,7 @@ final class AppState {
                 clearViewportNotice()
             }
         }
-        workspace.hasPins = { [weak self] in self?.snapshots.isEmpty == false }
-        reloadPresets()
-        presetFolderWatcher = PresetFolderWatcher(folder: presetLibrary.userFolder) { [weak self] in
-            self?.reloadUserPresets(retryUnreadable: true)
-            self?.onPresetFolderChange?()
-        }
-        presetFolderWatcher?.start()
+        workspace.hasPins = { [studio] in !studio.snapshots.isEmpty }
         if recordsRecentFiles {
             reloadRecentFiles()
         }
@@ -665,7 +643,7 @@ final class AppState {
             self.denoise = denoise
         }
         if let presetName = overrides.preset, presetName.lowercased() != "default" {
-            if let match = preset(named: presetName) {
+            if let match = studio.preset(named: presetName) {
                 load(match.scene, from: nil, actionName: "Load \(match.name)", countsAsSaved: true)
             } else {
                 FileHandle.standardError.write(Data("OrbitBenchmark: unknown preset '\(presetName)' (falling back to Default)\n".utf8))
@@ -749,55 +727,6 @@ final class AppState {
         registerUndoStep(actionName: actionName, setActionNameIfUnrecorded: true) {
             $0.setFileURL(before, actionName: actionName)
         }
-    }
-
-    func reloadPresets() {
-        let nextBuiltIn = presetLibrary.builtInPresets()
-        if builtInPresets != nextBuiltIn { builtInPresets = nextBuiltIn }
-        reloadUserPresets()
-    }
-
-    /// Refreshes only the user presets folder (without re-parsing built-in presets). When
-    /// `retryUnreadable` is true and a `.json` file fails to decode (for example, mid-write in
-    /// Finder), schedules one follow-up reload after `presetRetryDelay`.
-    func reloadUserPresets(retryUnreadable: Bool = false) {
-        presetRetryTask?.cancel()
-        presetRetryTask = nil
-        let loaded = presetLibrary.loadUserPresets()
-        if userPresets != loaded.presets { userPresets = loaded.presets }
-        presetFolderWatcher?.start()
-        if retryUnreadable && loaded.unreadableCount > 0 {
-            let delay = presetRetryDelay
-            presetRetryTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: delay)
-                guard !Task.isCancelled, let self else { return }
-                self.reloadUserPresets(retryUnreadable: false)
-                self.onPresetFolderChange?()
-            }
-        }
-    }
-
-    /// The built-in or user preset called `name`, whatever its capitals.
-    func preset(named name: String) -> Preset? {
-        let needle = name.lowercased()
-        return (builtInPresets + userPresets).first { $0.name.lowercased() == needle }
-    }
-
-    /// Renames a saved user preset and refreshes `userPresets` (even on error, so externally
-    /// deleted presets disappear instead of lingering as ghosts).
-    @discardableResult
-    func renameUserPreset(named currentName: String, to proposedName: String) throws -> String {
-        defer { reloadUserPresets() }
-        return try presetLibrary.renameUserPreset(named: currentName, to: proposedName)
-    }
-
-    /// Moves a saved user preset to the Trash and refreshes `userPresets`. If the file was already
-    /// removed externally (e.g. in Finder), refreshes cleanly without reporting an error.
-    func deleteUserPreset(named name: String) throws {
-        defer { reloadUserPresets() }
-        do {
-            try presetLibrary.deleteUserPreset(named: name)
-        } catch PresetLibrary.LibraryError.notFound {}
     }
 
     /// Applies a named material finish or metal preset as one undo step, pausing playback first.
@@ -1249,8 +1178,6 @@ final class AppState {
     }
 
     isolated deinit {
-        presetRetryTask?.cancel()
-        presetFolderWatcher?.stop()
         removeUndoObservers()
     }
 

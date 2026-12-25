@@ -24,7 +24,7 @@ struct StudioTests {
         let expectedShown = state.shownScene.clamped()
         #expect(state.workspace.showsPinsStrip == false)
         let pin = state.pinSnapshot()
-        #expect(state.snapshots.count == 1)
+        #expect(state.studio.snapshots.count == 1)
         #expect(state.workspace.showsPinsStrip)
         #expect(pin.name == "Pin 1")
         #expect(pin.scene == expectedShown)
@@ -183,7 +183,7 @@ struct StudioTests {
         #expect(state.workspace.showsStudioBrowser)
         #expect(state.workspace.studioBrowserTab == .vary)
         #expect(state.workspace.showsVariations)
-        #expect(state.variationsScope == .surface)
+        #expect(state.studio.variationsScope == .surface)
 
         state.closeVariations()
         #expect(state.workspace.showsVariations == false)
@@ -261,16 +261,16 @@ struct StudioTests {
 
         // Hiding the strip keeps the pins; pinning another snapshot re-opens it automatically.
         state.workspace.showsPinsStrip = false
-        #expect(state.snapshots.count == 1)
+        #expect(state.studio.snapshots.count == 1)
         let p2 = state.pinSnapshot(SceneModel(), name: "Pin 2")
         #expect(state.workspace.showsPinsStrip)
-        #expect(state.snapshots.count == 2)
+        #expect(state.studio.snapshots.count == 2)
 
         // Removing one pin keeps the strip open; removing the last pin auto-hides it.
         state.removeSnapshot(id: p1.id)
         #expect(state.workspace.showsPinsStrip)
         state.removeSnapshot(id: p2.id)
-        #expect(state.snapshots.isEmpty)
+        #expect(state.studio.snapshots.isEmpty)
         #expect(state.workspace.showsPinsStrip == false)
 
         // Clearing snapshots also auto-hides the strip.

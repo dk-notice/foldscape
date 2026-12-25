@@ -121,7 +121,7 @@ struct UnsavedChangesTests {
         #expect(state.fileURL == nil)
         #expect(state.displayName == "Untitled")
         #expect(state.hasUnsavedChanges == false)
-        #expect(state.snapshots == [keptPin])
+        #expect(state.studio.snapshots == [keptPin])
         #expect(state.workspace.showsPinsStrip == false)
         #expect(state.workspace.showsVariations == false)
         #expect(state.moveTarget == .camera)

@@ -31,8 +31,8 @@ extension AppState {
                 beepOnFailure: Bool = true) {
         // Pause first so `scene` reads the frame currently shown on screen rather than the old cursor.
         pause()
-        let strength = strength ?? mutationStrength
-        let nextSeed = seed ?? nextStudioSeed()
+        let strength = strength ?? studio.mutationStrength
+        let nextSeed = seed ?? studio.nextStudioSeed()
         let activeCamera = activeViewportCamera
         let activeMixer = activeViewportMixer
         var base = scene
@@ -155,19 +155,19 @@ extension AppState {
     func openVariations(scope: Mutation.Scope? = nil) {
         pause()
         if let scope {
-            variationsScope = scope
+            studio.variationsScope = scope
         } else {
             switch workspace.inspectorTab {
-            case .shape: variationsScope = .shape
-            case .surface: variationsScope = .surface
-            case .light: variationsScope = .light
+            case .shape: studio.variationsScope = .shape
+            case .surface: studio.variationsScope = .surface
+            case .light: studio.variationsScope = .light
             case .camera: break
             }
         }
         let prior: (wasOpen: Bool, tab: StudioBrowserTab, inspectorWasOpen: Bool)? = workspace.showsVariations
             ? nil
             : (workspace.showsStudioBrowser, workspace.studioBrowserTab == .vary ? .presets : workspace.studioBrowserTab, workspace.showsInspector)
-        rerollVariations()
+        studio.rerollVariations()
         workspace.studioBrowserTab = .vary
         workspace.showsStudioBrowser = true
         if let prior {
@@ -193,36 +193,27 @@ extension AppState {
         }
     }
 
-    func rerollVariations() {
-        variationsSeed = nextStudioSeed()
-    }
-
-    func nextStudioSeed() -> UInt64 {
-        studioSeedCounter &+= 1
-        return studioSeedCounter &* 0x9E37_79B9_7F4A_7C15 ^ 0xD1B5_4A32_D192_ED03
-    }
-
     // MARK: Pin Snapshots (⌘B)
 
     /// Captures the current on-screen scene (mix included) as an ephemeral visual breadcrumb and
     /// opens the bottom Pins strip so the new thumbnail appears immediately.
     @discardableResult
     func pinSnapshot(_ customScene: SceneModel? = nil, name: String? = nil) -> Snapshot {
-        let label = name ?? "Pin \(nextSnapshotNumber)"
-        nextSnapshotNumber += 1
+        let label = name ?? "Pin \(studio.nextSnapshotNumber)"
+        studio.nextSnapshotNumber += 1
         let snapshot = Snapshot(name: label, scene: (customScene ?? shownScene).clamped())
-        snapshots.append(snapshot)
+        studio.snapshots.append(snapshot)
         workspace.showsPinsStrip = true
         return snapshot
     }
 
     func removeSnapshot(id: Snapshot.ID) {
-        snapshots.removeAll { $0.id == id }
-        if snapshots.isEmpty { workspace.showsPinsStrip = false }
+        studio.snapshots.removeAll { $0.id == id }
+        if studio.snapshots.isEmpty { workspace.showsPinsStrip = false }
     }
 
     func clearSnapshots() {
-        snapshots.removeAll()
+        studio.snapshots.removeAll()
         workspace.showsPinsStrip = false
     }
 
@@ -278,8 +269,8 @@ extension AppState {
     /// Appends every pinned snapshot sequentially to the Timeline (2 s apart, starting at 0 s if
     /// empty or 2 s after the last existing key) as one undo step.
     func addAllSnapshotsToTimeline() {
-        guard !snapshots.isEmpty else { return }
-        appendToTimeline(snapshots)
+        guard !studio.snapshots.isEmpty else { return }
+        appendToTimeline(studio.snapshots)
     }
 
     private func appendToTimeline(_ pinned: [Snapshot]) {
@@ -314,9 +305,9 @@ extension AppState {
     }
 
     private var shuffleCandidates: [(name: String, scene: SceneModel)] {
-        builtInPresets.map { ($0.name, $0.scene) }
-            + userPresets.map { ($0.name, $0.scene) }
-            + snapshots.map { ($0.name, $0.scene) }
+        studio.builtInPresets.map { ($0.name, $0.scene) }
+            + studio.userPresets.map { ($0.name, $0.scene) }
+            + studio.snapshots.map { ($0.name, $0.scene) }
     }
 
     /// Loads a different preset or pinned snapshot into Mixer B as one undo step.
@@ -330,7 +321,7 @@ extension AppState {
         let currentBName = mixer.b?.name
         let filtered = all.filter { $0.name != currentBName }
         let pool = filtered.isEmpty ? all : filtered
-        let raw = seed ?? nextStudioSeed()
+        let raw = seed ?? studio.nextStudioSeed()
         let index = Int(raw % UInt64(pool.count))
         let pick = pool[index]
         var nextMixer = mixer

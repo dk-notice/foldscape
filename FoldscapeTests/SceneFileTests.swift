@@ -475,22 +475,22 @@ struct PresetLibraryTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         try library.saveUserPreset(SceneModelTests.edited, named: "Ghost")
         let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
-        #expect(state.userPresets.map(\.name) == ["Ghost"])
+        #expect(state.studio.userPresets.map(\.name) == ["Ghost"])
 
         // Simulate Finder removing the file while the stale preset is still displayed.
         try FileManager.default.removeItem(at: library.userFolder.appending(component: "Ghost.json"))
-        try state.deleteUserPreset(named: "Ghost")
-        #expect(state.userPresets.isEmpty)
+        try state.studio.deleteUserPreset(named: "Ghost")
+        #expect(state.studio.userPresets.isEmpty)
 
         // Same scenario for Rename: throws notFound, and clears the stale entry so no ghost remains.
         try library.saveUserPreset(SceneModel(), named: "Ghost Rename")
-        state.reloadPresets()
-        #expect(state.userPresets.map(\.name) == ["Ghost Rename"])
+        state.studio.reloadPresets()
+        #expect(state.studio.userPresets.map(\.name) == ["Ghost Rename"])
         try FileManager.default.removeItem(at: library.userFolder.appending(component: "Ghost Rename.json"))
         #expect(throws: PresetLibrary.LibraryError.notFound("Ghost Rename")) {
-            try state.renameUserPreset(named: "Ghost Rename", to: "Renamed")
+            try state.studio.renameUserPreset(named: "Ghost Rename", to: "Renamed")
         }
-        #expect(state.userPresets.isEmpty)
+        #expect(state.studio.userPresets.isEmpty)
     }
 
     /// External Finder edits in the user presets folder update `AppState.userPresets` live via
@@ -499,23 +499,23 @@ struct PresetLibraryTests {
     @Test func folderWatcherSyncsExternalAdditionsAndDeletionsLive() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
-        #expect(state.userPresets.isEmpty)
+        #expect(state.studio.userPresets.isEmpty)
 
         func waitForFolderEvent(matching predicate: @escaping @MainActor ([Preset]) -> Bool) async -> Bool {
-            if predicate(state.userPresets) { return true }
+            if predicate(state.studio.userPresets) { return true }
             return await withCheckedContinuation { continuation in
                 var resumed = false
                 let timeout = DispatchWorkItem {
                     guard !resumed else { return }
                     resumed = true
-                    state.onPresetFolderChange = nil
+                    state.studio.onPresetFolderChange = nil
                     continuation.resume(returning: false)
                 }
-                state.onPresetFolderChange = {
-                    guard !resumed, predicate(state.userPresets) else { return }
+                state.studio.onPresetFolderChange = {
+                    guard !resumed, predicate(state.studio.userPresets) else { return }
                     resumed = true
                     timeout.cancel()
-                    state.onPresetFolderChange = nil
+                    state.studio.onPresetFolderChange = nil
                     continuation.resume(returning: true)
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(120), execute: timeout)
@@ -524,19 +524,19 @@ struct PresetLibraryTests {
 
         // Saving the first preset creates the folder and `reloadPresets()` attaches the watcher.
         try library.saveUserPreset(SceneModelTests.edited, named: "Live Look")
-        state.reloadPresets()
-        #expect(state.userPresets.map(\.name) == ["Live Look"])
+        state.studio.reloadPresets()
+        #expect(state.studio.userPresets.map(\.name) == ["Live Look"])
 
         // External deletion in Finder should clear `userPresets` automatically.
         try FileManager.default.removeItem(at: library.userFolder.appending(component: "Live Look.json"))
         #expect(await waitForFolderEvent { $0.isEmpty })
-        #expect(state.userPresets.isEmpty)
+        #expect(state.studio.userPresets.isEmpty)
 
         // External addition in Finder should appear automatically.
         let addedURL = library.userFolder.appending(component: "Finder Added.json")
         try SceneFile.data(for: SceneModel()).write(to: addedURL, options: .atomic)
         #expect(await waitForFolderEvent { $0.map(\.name) == ["Finder Added"] })
-        #expect(state.userPresets.map(\.name) == ["Finder Added"])
+        #expect(state.studio.userPresets.map(\.name) == ["Finder Added"])
     }
 
     /// Watcher events debounce bursts into one reload, only re-read the user folder (leaving
@@ -553,8 +553,8 @@ struct PresetLibraryTests {
         )
 
         let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
-        state.presetRetryDelay = .milliseconds(250)
-        #expect(state.builtInPresets.map(\.name) == ["Initial BuiltIn"])
+        state.studio.presetRetryDelay = .milliseconds(250)
+        #expect(state.studio.builtInPresets.map(\.name) == ["Initial BuiltIn"])
 
         // Adding a built-in file after init must not be picked up by a user-folder event.
         try SceneFile.data(for: SceneModel()).write(
@@ -569,15 +569,15 @@ struct PresetLibraryTests {
             let timeout = DispatchWorkItem {
                 guard !resumed else { return }
                 resumed = true
-                state.onPresetFolderChange = nil
+                state.studio.onPresetFolderChange = nil
                 continuation.resume()
             }
-            state.onPresetFolderChange = {
+            state.studio.onPresetFolderChange = {
                 callbacks += 1
-                if state.userPresets.count == 3, !resumed {
+                if state.studio.userPresets.count == 3, !resumed {
                     resumed = true
                     timeout.cancel()
-                    state.onPresetFolderChange = nil
+                    state.studio.onPresetFolderChange = nil
                     continuation.resume()
                 }
             }
@@ -594,15 +594,15 @@ struct PresetLibraryTests {
                 timeout.cancel()
                 if !resumed {
                     resumed = true
-                    state.onPresetFolderChange = nil
+                    state.studio.onPresetFolderChange = nil
                     continuation.resume()
                 }
             }
         }
         if let writeError { throw writeError }
-        #expect(state.userPresets.map(\.name) == ["Burst 1", "Burst 2", "Burst 3"])
+        #expect(state.studio.userPresets.map(\.name) == ["Burst 1", "Burst 2", "Burst 3"])
         #expect(callbacks == 1)
-        #expect(state.builtInPresets.map(\.name) == ["Initial BuiltIn"])
+        #expect(state.studio.builtInPresets.map(\.name) == ["Initial BuiltIn"])
 
         // Write a half-written (invalid) JSON file; the watcher skips it on the first pass and
         // schedules one retry. Overwriting the file in-place synchronously inside that first
@@ -617,14 +617,14 @@ struct PresetLibraryTests {
             let timeout = DispatchWorkItem {
                 guard !resumed else { return }
                 resumed = true
-                state.onPresetFolderChange = nil
+                state.studio.onPresetFolderChange = nil
                 continuation.resume(returning: false)
             }
-            state.onPresetFolderChange = {
+            state.studio.onPresetFolderChange = {
                 guard !resumed else { return }
                 if !sawInitialDecodeFailure {
                     sawInitialDecodeFailure = true
-                    sawMissingBeforeOverwrite = !state.userPresets.contains(where: { $0.name == "Half Written" })
+                    sawMissingBeforeOverwrite = !state.studio.userPresets.contains(where: { $0.name == "Half Written" })
                     do {
                         let handle = try FileHandle(forWritingTo: partialURL)
                         try handle.truncate(atOffset: 0)
@@ -634,15 +634,15 @@ struct PresetLibraryTests {
                         writeError = error
                         resumed = true
                         timeout.cancel()
-                        state.onPresetFolderChange = nil
+                        state.studio.onPresetFolderChange = nil
                         continuation.resume(returning: false)
                     }
                     return
                 }
-                if state.userPresets.contains(where: { $0.name == "Half Written" }) {
+                if state.studio.userPresets.contains(where: { $0.name == "Half Written" }) {
                     resumed = true
                     timeout.cancel()
-                    state.onPresetFolderChange = nil
+                    state.studio.onPresetFolderChange = nil
                     continuation.resume(returning: true)
                 }
             }
@@ -654,7 +654,7 @@ struct PresetLibraryTests {
                 timeout.cancel()
                 if !resumed {
                     resumed = true
-                    state.onPresetFolderChange = nil
+                    state.studio.onPresetFolderChange = nil
                     continuation.resume(returning: false)
                 }
             }
@@ -663,7 +663,7 @@ struct PresetLibraryTests {
         #expect(sawInitialDecodeFailure)
         #expect(sawMissingBeforeOverwrite)
         #expect(recoveredOnRetry)
-        #expect(state.userPresets.first(where: { $0.name == "Half Written" })?.scene == SceneModelTests.edited)
+        #expect(state.studio.userPresets.first(where: { $0.name == "Half Written" })?.scene == SceneModelTests.edited)
     }
 
     /// Regression test (2026-12-18): `URL.deletingLastPathComponent()` appends a trailing slash,

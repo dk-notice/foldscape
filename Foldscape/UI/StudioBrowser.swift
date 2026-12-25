@@ -249,13 +249,13 @@ struct StudioBrowser: View {
     @ViewBuilder private var presetsContent: some View {
         let currentScene = Self.formsBaseScene(live: state.scene, frozen: state.dragStartScene,
                                                isEditingDrag: state.isEditingDrag)
-        let specimens = state.builtInPresets.filter { PresetLibrary.museumSpecimenNames.contains($0.name) }
-        let environments = state.builtInPresets.filter { !PresetLibrary.museumSpecimenNames.contains($0.name) }
+        let specimens = state.studio.builtInPresets.filter { PresetLibrary.museumSpecimenNames.contains($0.name) }
+        let environments = state.studio.builtInPresets.filter { !PresetLibrary.museumSpecimenNames.contains($0.name) }
 
         presetShelf("Museum Specimens", specimens, isUserPreset: false, showsSave: true, currentScene: currentScene)
         presetShelf("Macros & Environments", environments, isUserPreset: false,
                     showsSave: specimens.isEmpty, currentScene: currentScene)
-        presetShelf("Your Presets", state.userPresets, isUserPreset: true,
+        presetShelf("Your Presets", state.studio.userPresets, isUserPreset: true,
                     showsSave: specimens.isEmpty && environments.isEmpty, currentScene: currentScene)
     }
 

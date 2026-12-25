@@ -46,9 +46,9 @@ struct StudioVaryView: View {
         let display: (SceneModel) -> SceneModel = { candidate in
             activeMixer?.applied(to: candidate) ?? candidate
         }
-        let scope = state.variationsScope
-        let strength = state.mutationStrength
-        let seed = state.variationsSeed
+        let scope = state.studio.variationsScope
+        let strength = state.studio.mutationStrength
+        let seed = state.studio.variationsSeed
         // Read unconditionally so SwiftUI registers an observation dependency before `MetalViewport`
         // wires the `@ObservationIgnored` resolver closures.
         let isReady = state.isThumbnailRendererReady
@@ -148,7 +148,7 @@ struct StudioVaryView: View {
                 .help("Undo the last variation or scene change (⌘Z).")
 
                 Button("Roll Again", systemImage: "dice") {
-                    state.rerollVariations()
+                    state.studio.rerollVariations()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -157,17 +157,17 @@ struct StudioVaryView: View {
 
             segmentedRow(
                 options: Mutation.Scope.allCases,
-                selection: state.variationsScope,
+                selection: state.studio.variationsScope,
                 label: \.name,
                 help: "Which part of the scene to vary. Camera framing and untouched parts stay fixed."
-            ) { state.variationsScope = $0 }
+            ) { state.studio.variationsScope = $0 }
 
             segmentedRow(
                 options: Mutation.Strength.allCases,
-                selection: state.mutationStrength,
+                selection: state.studio.mutationStrength,
                 label: \.name,
                 help: "How far each variation moves from the center scene."
-            ) { state.mutationStrength = $0 }
+            ) { state.studio.mutationStrength = $0 }
         }
     }
 
@@ -277,8 +277,8 @@ private struct VaryTile: View {
     var body: some View {
         Button {
             FileMenu.afterEditing {
-                state.applyVariation(variant, scope: state.variationsScope, baseCamera: baseCamera)
-                state.rerollVariations()
+                state.applyVariation(variant, scope: state.studio.variationsScope, baseCamera: baseCamera)
+                state.studio.rerollVariations()
             }
         } label: {
             SceneThumbnail(state: state, scene: preview, size: tileSize)
@@ -305,7 +305,7 @@ private struct VaryTile: View {
 
                 Button("B") {
                     FileMenu.afterEditing {
-                        state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: preview,
+                        state.fillMixerB(named: "\(state.studio.variationsScope.name) Variant \(number)", from: preview,
                                          actionName: "Put Variation in B")
                         state.workspace.showsMixer = true
                     }
@@ -328,8 +328,8 @@ private struct VaryTile: View {
         .contextMenu {
             Button("Apply Variation") {
                 FileMenu.afterEditing {
-                    state.applyVariation(variant, scope: state.variationsScope, baseCamera: baseCamera)
-                    state.rerollVariations()
+                    state.applyVariation(variant, scope: state.studio.variationsScope, baseCamera: baseCamera)
+                    state.studio.rerollVariations()
                 }
             }
             Button("Pin Snapshot") {
@@ -337,13 +337,13 @@ private struct VaryTile: View {
             }
             Button("Put in Mixer B") {
                 FileMenu.afterEditing {
-                    state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: preview,
+                    state.fillMixerB(named: "\(state.studio.variationsScope.name) Variant \(number)", from: preview,
                                      actionName: "Put Variation in B")
                     state.workspace.showsMixer = true
                 }
             }
         }
-        .help("Click to apply this \(state.variationsScope.name.lowercased()) variation (one undo step) and explore around it.")
-        .accessibilityLabel("\(state.variationsScope.name) variation \(number)")
+        .help("Click to apply this \(state.studio.variationsScope.name.lowercased()) variation (one undo step) and explore around it.")
+        .accessibilityLabel("\(state.studio.variationsScope.name) variation \(number)")
     }
 }

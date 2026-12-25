@@ -695,14 +695,14 @@ struct ControlDispatchTests {
 
         let pinReply = await state.respondToControl("pin")
         #expect(pinReply.contains("pins=1"))
-        #expect(state.snapshots.count == 1)
+        #expect(state.studio.snapshots.count == 1)
 
         let keyReply = await state.respondToControl("key add")
         #expect(keyReply.contains("keys=1"))
         #expect(state.timeline.isEmpty == false)
 
         #expect(await state.respondToControl("variations open light") == "ok variations open light")
-        #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .vary && state.workspace.showsVariations && state.variationsScope == .light)
+        #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .vary && state.workspace.showsVariations && state.studio.variationsScope == .light)
         #expect(await state.respondToControl("variations close") == "ok variations close")
         #expect(state.workspace.showsVariations == false)
     }
@@ -1072,7 +1072,7 @@ struct ControlDispatchTests {
         let reply = await state.respondToControl("pin")
         #expect(reply.hasPrefix("ok "))
         #expect(FileMenu.isTyping == false)
-        #expect(state.snapshots.count == 1)
+        #expect(state.studio.snapshots.count == 1)
     }
 
     @Test(.tags(.model)) func renderRejectsInvalidPathsAndBusyStateWithoutStarting() async throws {

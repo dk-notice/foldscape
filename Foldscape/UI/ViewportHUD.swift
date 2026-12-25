@@ -312,14 +312,14 @@ struct PinSnapshotPill: View {
             .help("Pin the current picture as a visual snapshot bookmark (⌘B).")
             .accessibilityLabel("Pin Snapshot")
 
-            if !state.snapshots.isEmpty {
+            if !state.studio.snapshots.isEmpty {
                 Divider()
                     .frame(height: 14)
                 Button {
                     state.workspace.showsPinsStrip.toggle()
                 } label: {
                     HStack(spacing: 4) {
-                        Text("\(state.snapshots.count)")
+                        Text("\(state.studio.snapshots.count)")
                             .font(.caption.weight(.semibold).monospacedDigit())
                         Image(systemName: state.workspace.showsPinsStrip ? "chevron.down" : "chevron.up")
                             .font(.system(size: 8.5, weight: .semibold))
@@ -337,8 +337,8 @@ struct PinSnapshotPill: View {
                 .buttonStyle(.plain)
                 .help(state.workspace.showsPinsStrip
                       ? "Hide the bottom Pins strip (⌥⌘P)."
-                      : "Show \(state.snapshots.count) pinned snapshot\(state.snapshots.count == 1 ? "" : "s") along the bottom (⌥⌘P).")
-                .accessibilityLabel(state.workspace.showsPinsStrip ? "Hide Pins Strip" : "Show Pins Strip (\(state.snapshots.count))")
+                      : "Show \(state.studio.snapshots.count) pinned snapshot\(state.studio.snapshots.count == 1 ? "" : "s") along the bottom (⌥⌘P).")
+                .accessibilityLabel(state.workspace.showsPinsStrip ? "Hide Pins Strip" : "Show Pins Strip (\(state.studio.snapshots.count))")
             }
         }
         .background(.regularMaterial, in: .capsule)

@@ -200,8 +200,8 @@ extension AppState {
             return "ok"
 
         case .presets:
-            reloadPresets()
-            let names = (builtInPresets + userPresets).map(\.name)
+            studio.reloadPresets()
+            let names = (studio.builtInPresets + studio.userPresets).map(\.name)
             return names.isEmpty ? "(no presets)" : names.joined(separator: "\n")
 
         case .preset(let name):
@@ -302,12 +302,12 @@ extension AppState {
             if scene == beforeScene {
                 throw ControlError("\(scope.rawValue) mutation was cancelled or could not find a visible result")
             }
-            let effectiveStrength = strength ?? mutationStrength
+            let effectiveStrength = strength ?? studio.mutationStrength
             return "ok mutate \(scope.rawValue) \(effectiveStrength.rawValue)"
 
         case .openVariations(let scope):
             openVariations(scope: scope)
-            return "ok variations open \(variationsScope.rawValue)"
+            return "ok variations open \(studio.variationsScope.rawValue)"
 
         case .closeVariations:
             closeVariations()
@@ -315,7 +315,7 @@ extension AppState {
 
         case .pin:
             let snapshot = pinSnapshot()
-            return "ok \(snapshot.name) (pins=\(snapshots.count))"
+            return "ok \(snapshot.name) (pins=\(studio.snapshots.count))"
 
         case .undo:
             guard let undoManager, undoManager.canUndo else {
@@ -562,9 +562,9 @@ extension AppState {
 
     private func findPreset(named name: String) throws -> Preset {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let match = preset(named: trimmed) { return match }
-        reloadPresets()
-        if let match = preset(named: trimmed) { return match }
+        if let match = studio.preset(named: trimmed) { return match }
+        studio.reloadPresets()
+        if let match = studio.preset(named: trimmed) { return match }
         throw ControlError("unknown preset '\(name)' (run 'presets' to list)")
     }
 
@@ -598,8 +598,8 @@ extension AppState {
             "time=\(format(currentTime, digits: 2))",
             "keys=\(keyCount)",
             "variations=\(onOff(workspace.showsVariations))",
-            "variations-scope=\(variationsScope.rawValue)",
-            "pins=\(snapshots.count)",
+            "variations-scope=\(studio.variationsScope.rawValue)",
+            "pins=\(studio.snapshots.count)",
             "pins-strip=\(onOff(workspace.showsPinsStrip))",
             "move=\(moveTarget.rawValue)",
             "quality=\(onOff(workspace.showsViewportQuality))",

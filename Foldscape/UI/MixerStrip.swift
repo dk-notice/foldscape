@@ -134,14 +134,14 @@ struct MixerStrip: View {
             }
         }
         Divider()
-        presetButtons(state.builtInPresets)
-        if !state.userPresets.isEmpty {
+        presetButtons(state.studio.builtInPresets)
+        if !state.studio.userPresets.isEmpty {
             Divider()
-            presetButtons(state.userPresets)
+            presetButtons(state.studio.userPresets)
         }
-        if !state.snapshots.isEmpty {
+        if !state.studio.snapshots.isEmpty {
             Divider()
-            ForEach(state.snapshots) { snapshot in
+            ForEach(state.studio.snapshots) { snapshot in
                 Button(snapshot.name) {
                     FileMenu.afterEditing {
                         state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")

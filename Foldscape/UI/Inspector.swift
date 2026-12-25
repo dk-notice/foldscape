@@ -446,7 +446,7 @@ struct Inspector: View {
         HStack(spacing: 6) {
             ControlButton("Mutate \(scope.name)", systemImage: "dice") { FileMenu.afterEditing { state.mutate(scope) } }
                 .help("Vary \(scope.name.lowercased()) settings at the chosen strength while keeping the rest of the scene intact (one undo step).")
-            ControlPicker("Strength", selection: Bindable(state).mutationStrength,
+            ControlPicker("Strength", selection: Bindable(state.studio).mutationStrength,
                           Mutation.Strength.allCases, title: \.name)
             .pickerStyle(.menu)
             .labelsHidden()

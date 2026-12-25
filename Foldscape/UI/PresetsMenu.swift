@@ -12,7 +12,7 @@ struct PresetsMenu: Commands {
     var body: some Commands {
         CommandMenu("Presets") {
             // Read here, in the body, so the menu rebuilds when the lists change.
-            let builtIn = state.builtInPresets, user = state.userPresets
+            let builtIn = state.studio.builtInPresets, user = state.studio.userPresets
             ForEach(builtIn, id: \.name) { preset in
                 Button(preset.name) { FileMenu.afterEditing { choose(preset) } }
             }
@@ -48,8 +48,8 @@ struct PresetsMenu: Commands {
         guard ControlAlert.run(alert) == .alertFirstButtonReturn else { return }
         let clamped = scene.clamped()
         do {
-            try state.presetLibrary.saveUserPreset(clamped, named: field.stringValue)
-            state.reloadUserPresets()
+            try state.studio.presetLibrary.saveUserPreset(clamped, named: field.stringValue)
+            state.studio.reloadUserPresets()
         } catch PresetLibrary.LibraryError.alreadyExists(let existingName) {
             let confirm = NSAlert()
             confirm.alertStyle = .warning
@@ -60,8 +60,8 @@ struct PresetsMenu: Commands {
             confirm.buttons[1].hasDestructiveAction = true
             guard ControlAlert.run(confirm) == .alertSecondButtonReturn else { return }
             do {
-                try state.presetLibrary.saveUserPreset(clamped, named: field.stringValue, replace: true)
-                state.reloadUserPresets()
+                try state.studio.presetLibrary.saveUserPreset(clamped, named: field.stringValue, replace: true)
+                state.studio.reloadUserPresets()
             } catch {
                 FileMenu.showError("Couldn't save the preset.", error)
             }
@@ -85,7 +85,7 @@ struct PresetsMenu: Commands {
         alert.window.initialFirstResponder = field
         guard ControlAlert.run(alert) == .alertFirstButtonReturn else { return }
         do {
-            try state.renameUserPreset(named: currentName, to: field.stringValue)
+            try state.studio.renameUserPreset(named: currentName, to: field.stringValue)
         } catch {
             FileMenu.showError("Couldn't rename the preset.", error)
         }
@@ -102,17 +102,17 @@ struct PresetsMenu: Commands {
         alert.buttons[0].hasDestructiveAction = true
         guard ControlAlert.run(alert) == .alertFirstButtonReturn else { return }
         do {
-            try state.deleteUserPreset(named: name)
+            try state.studio.deleteUserPreset(named: name)
         } catch {
             FileMenu.showError("Couldn't delete the preset.", error)
         }
     }
 
     private func showFolder() {
-        let folder = state.presetLibrary.userFolder
+        let folder = state.studio.presetLibrary.userFolder
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            state.reloadUserPresets()
+            state.studio.reloadUserPresets()
         } catch {
             FileMenu.showError("Couldn't create the presets folder.", error)
             return

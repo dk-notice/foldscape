@@ -204,8 +204,8 @@ nonisolated extension Timeline {
         }
         guard lines.count > limit else { return lines }
         // A track's heading is never the last line kept, with none of its changes under it.
-        var kept = limit - 1
-        if headed, lines[kept - 1].hasSuffix(":"), !lines[kept - 1].hasPrefix(" ") { kept -= 1 }
+        var kept = max(limit - 1, 0)
+        if headed, kept > 0, lines[kept - 1].hasSuffix(":"), !lines[kept - 1].hasPrefix(" ") { kept -= 1 }
         return Array(lines.prefix(kept)) + ["and \(lines.count - kept) more"]
     }
 }

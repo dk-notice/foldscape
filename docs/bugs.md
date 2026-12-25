@@ -21,10 +21,6 @@ bugs: they are under "Known limits" on the feature's page in
   with no change to the viewport's code in between). Another copy of Foldscape was rendering
   on the same Mac at the time. Guess: the offscreen view's frames were starved while the GPU
   and the main thread were busy.
-- **Stop is ignored while a final render is paused** (found reading the code in the whole-project
-  simplify, 2026-12-22; not reproduced): `FinalRender`'s wait loop (`waitWhilePaused`) sleeps while
-  the window follows the mouse and doesn't look at `isStopping`, so Stop pressed then only acts
-  once the pause ends.
 - **`docs/how-it-works.md` names shader things that no longer exist** (simplify review,
   2026-12-22): `placedStepLength()`, `placedClipToCopies()`, a Space Warp "Tile" mode, a `Glow`
   in Post and a glow "in the sum's alpha" are in its shader sections but not in
@@ -34,11 +30,6 @@ bugs: they are under "Known limits" on the feature's page in
   a file means its old value…") and `docs/features/files-and-presets.md` (a `planeColours`
   example) describe fields that were removed; `docs/howto.md` ("Adding a scene part") also still
   mentions "the three `forOlderFiles`". Check each against `SceneFile` and rewrite.
-- **`scripts/benchmark.sh` carries on after Ctrl-C** (simplify review, 2026-12-22; read, not
-  run): its `trap cleanup INT TERM` quits the app but doesn't exit, so the script ends with a
-  misleading "No benchmark result appended". `window-picture.sh` adds `trap 'exit 1' INT TERM HUP`.
-- **`KeyChanges.changeSummary(limit: 1)` would read `lines[-1]`** on a row with several tracks
-  (simplify review, 2026-12-22; latent: no caller passes a limit below the default 8).
 - **Translucency's backlight disappears when the scene has an extra light** (Batch D end review,
   2026-12-24; read in the code, not rendered): with one or more extra lights, `radiance()` drops
   every light behind the surface before `evaluateLight()` runs (`directionalLightWeight()` and

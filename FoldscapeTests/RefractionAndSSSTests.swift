@@ -37,6 +37,32 @@ struct RefractionAndSSSTests {
         return scene
     }
 
+    /// Bug fix (2026-12-24): where light leaves the glass, the roughness is the one found where
+    /// it went in (the Roughness driver's or Cut Face's), not the slider's. Glass polished by
+    /// its driver, with the slider at 1, must look like glass polished by the slider; its exits
+    /// used to be fully frosted.
+    @Test func glassLeavesWithTheRoughnessItEnteredWith() {
+        var bySlider = Self.backlitGlassScene()
+        bySlider.camera.pitch = 50
+        bySlider.lighting.skyHorizon = [1, 1, 1]
+        bySlider.lighting.skyZenith = [0, 0, 0]
+        bySlider.material.transmission = 1
+        bySlider.material.roughness = 0.02
+        var byDriver = bySlider
+        byDriver.material.roughness = 1
+        byDriver.material.roughnessDriver = MaterialDriver(source: .orbit, low: 0.02, high: 0.02)
+
+        func picture(_ scene: SceneModel) -> [Float] {
+            Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 32,
+                                             scene: scene, debugView: .shaded).averageBrightness(samples: 32)
+        }
+        let a = picture(bySlider), b = picture(byDriver)
+        let difference = zip(a, b).map { abs($0 - $1) }.reduce(0, +) / Float(a.count)
+        let level = a.reduce(0, +) / Float(a.count)
+        #expect(level > 0.05)
+        #expect(difference < 0.05 * level, "driver-polished glass differs from slider-polished: \(difference) of \(level)")
+    }
+
     /// Refractive glass transmits light cleanly through a solid slab where an opaque dark material
     /// blocks the sky behind it, and Beer–Lambert absorption darkens thick/short-depth glass more
     /// than clear long-depth glass.

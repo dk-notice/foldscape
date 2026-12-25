@@ -29,3 +29,7 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
     make their own `Renderer()` where `ReferenceImageTests.renderer` could be shared (faster
     runs); `megastructureFixture` reads the source folder where the bundle has the file.
 
+- **The docs pictures are out of date** (seen 2026-12-24, checking the housekeeping's shader
+  fixes): `scripts/docs-pictures.sh` on `main` writes 72 of the 91 pictures differently from the
+  committed ones, last rendered 2026-12-21, before steps 66b to 67b. How big the differences
+  are wasn't looked at. Run the script, look at what changed with the owner, and commit.

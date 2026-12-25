@@ -43,11 +43,9 @@ rendering or shape feature is scheduled before the release; the parked candidate
 
 ### Closing Batch D
 
-- **Housekeeping:** what is left in [bugs.md](bugs.md). The three shader faults (translucency
-  twice, glass roughness) each need a render test and the `scripts/docs-pictures.sh` check. The
-  other two are `/next-step` bug sessions, each with a choice for the owner first: a short
-  re-render that replaces the whole movie, and a kernel the system can't compile quitting the
-  app.
+- **Housekeeping:** the two entries left in [bugs.md](bugs.md) are `/next-step` bug sessions,
+  each with a choice for the owner first: a short re-render that replaces the whole movie, and
+  a kernel the system can't compile quitting the app.
 
 ### Step 67c: Faster shader compiles and test runs
 

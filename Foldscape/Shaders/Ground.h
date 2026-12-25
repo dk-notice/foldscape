@@ -46,6 +46,15 @@ static float groundDistance(float3 origin, float3 direction, constant GroundUnif
     return t;
 }
 
+// The share of a light the ground lets by on the way from `origin`: all of it, or what a ground
+// still dissolving in lets through. For light that takes no shadow march (translucency's
+// backlight). The share, not a random yes or no as in groundDistance(): it draws no random
+// number, so pictures without this case keep theirs.
+static inline float groundLetsBy(float3 origin, float3 direction, float distance, constant GroundUniforms& ground)
+{
+    return groundHit(origin, direction, ground) < distance ? 1.0 - saturate(ground.amount) : 1.0;
+}
+
 // Shadow rays: does the ground block the way within `distance` (noGround for a far light)?
 static bool groundBlocks(float3 origin, float3 direction, float distance, constant GroundUniforms& ground,
                          thread RandomStream& random)

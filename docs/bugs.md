@@ -9,26 +9,6 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **Translucency's backlight disappears when the scene has an extra light** (Batch D end review,
-  2026-12-24; read in the code, not rendered): with one or more extra lights, `radiance()` drops
-  every light behind the surface before `evaluateLight()` runs (`directionalLightWeight()` and
-  `extraLightWeight()` return 0), and translucency is light from exactly those. With the sun
-  alone the backlight is added. So adding even a very dim light can darken a translucent shape.
-  The only translucency render test uses the sun alone. Fix: a non-zero weight for a light behind
-  a translucent surface, and a test that a sun-only scene matches the same scene with a
-  near-black extra light.
-- **Glass uses the Roughness slider inside, not the roughness at the hit** (Batch D end review,
-  2026-12-24; read, not rendered): the exit surface in the glass interior march reads
-  `material.roughness` (`PathTracer.h`, `glassAlpha`), while the entry uses the value
-  `surfaceColour()` resolved from the Roughness driver or Cut Face. With the driver on and the
-  slider at 1 (which the inspector then disables), a polished front has fully frosted exits.
-  Breaks the rule in `state.md` ("Roughness, Metal and Coat at a hit…"). Fix: carry the entry's
-  alpha with the path, as `volumeTint` is.
-- **Translucency glows from a light the ground or thick solid hides** (Batch D end review,
-  2026-12-24; read, not rendered): `evaluateLight()` adds `translucencyLight()` before the
-  shadow test, and only the wall's own thickness is probed. A sun below an opaque ground still
-  lights thin edges. At least `groundBlocks()` could be asked first; the rest may be a known
-  limit for `docs/features/surface.md`.
 - **A short re-render to the same movie replaces the whole movie and removes kept frames**
   (Batch D end review, 2026-12-24; read, not run): the video record doesn't hold the stretch, so
   `video start out.mp4 from=2 to=4 on-existing=resume` after a full render with `keep-frames=on`

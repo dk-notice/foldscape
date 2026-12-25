@@ -312,7 +312,9 @@ These are particular to Foldscape:
   for each direct light (sun and extra/local lights), probes `placedDistance()` at `0.35×` and
   `1.0×` `translucencyDepth` along the inward-bent light direction. Thick solid cores yield zero
   transmission while thin edges and fins glow with a forward-peaked subsurface phase tinted by
-  `translucencyColour`. A light the ground hides gives none (`groundLetsBy()` in `Ground.h`).
+  `translucencyColour`. A light the ground hides gives none (`groundLetsBy()` in `Ground.h`). Where
+  deep bounces pick one light and leave out those behind the surface, a translucent surface keeps
+  them in the pick at a small weight, so its backlight is the same with or without extra lights.
 - **Refractive glass / crystal marches inside the signed distance field** (`march(..., sign = -1.0)`
   in `Marcher.h`, `dielectricFresnel()` / `sampleGGXFacet()` / `dielectricReflected()` in
   `Gloss.h`, and `radiance()` in `PathTracer.h`): entering air → glass splits energy by exact
@@ -320,7 +322,7 @@ These are particular to Foldscape:
   inside along `-geomNormal`, marches through the interior (`placedDistance < 0`) to the exit wall, applies
   Beer–Lambert absorption (`exp(-sigmaA * t)` using `sqrt(albedo)` over `absorptionDepth`), and
   handles total internal reflection (TIR) or refraction back into air, with the roughness found
-  where the path entered (the Roughness driver's or Cut Face's value there, not the slider's). Internal glass steps get
+  where the path entered (the Roughness driver's or Cut Face's value there when one is on, not the slider's). Internal glass steps get
   extra bounce headroom up to `2 × MaxBounces` so multi-strut crystals stay luminous at default
   bounce counts.
 - **Multi-bounce volumetric subsurface scattering runs an interior random walk**
@@ -367,7 +369,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `ColourWheel.swift`, `HSBColour.swift`.
 - Tests: `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
-  `SurfaceRealismTests` (all four micro-bump patterns in Normals view, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground),
+  `SurfaceRealismTests` (all four micro-bump patterns in Normals view, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
   `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, and backlit volumetric SSS transmission),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
   (same colors at any size), `HSBColourTests`, `FurnaceTests` (energy), `EverySettingTests`,
@@ -391,9 +393,6 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - One Coat roughness for the whole surface, and one Glitter smoothing.
 - Translucency's backlight is shadowed only by the ground. Another part of the shape between
   the light and a thin edge doesn't block it: only the edge's own thickness is probed.
-- With an extra light in the scene, a path's third hit and later ones take no backlight from
-  a light behind the surface (lights behind it are left out of the pick there). The first two
-  hits take it, which is nearly all of it.
 - A polished surface doesn't show the sun as a sharp disc: its highlight is no sharper than
   α = 0.03 (above), and reflections of the sky show no halo.
 - Light caught between the facets of a rough surface leaves evenly in all directions. A real rough

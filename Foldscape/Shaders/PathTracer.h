@@ -1303,7 +1303,14 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             float weights[1 + MaxExtraLights];
             uint eligible = 0u;
             float totalWeight = 0.0;
+            // A translucent surface also takes light from behind (translucencyLight()), so there a
+            // light behind it stays in the pick, at a small weight. Dropped, everything seen
+            // through translucent glass lost its backlight once the scene had an extra light
+            // (a pass through glass is two bounces; fixed 2026-12-24). Any weight above 0 is
+            // unbiased; without translucency this is 0 and nothing changes.
+            float backlight = onGround ? 0.0 : 0.1 * material.translucency;
             float sunW = directionalLightWeight(lighting.sunLight, lighting.sunDirection, lighting.sunCosRadius, normal);
+            if (backlight > 0.0) sunW = max(sunW, backlight * max3(lighting.sunLight.x, lighting.sunLight.y, lighting.sunLight.z));
             if (sunW > 0.0) {
                 slots[eligible] = 0u;
                 weights[eligible] = sunW;
@@ -1312,6 +1319,10 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             }
             for (uint i = 0u; i < lightCount; i++) {
                 float w = extraLightWeight(lighting.lights[i], p, origin, normal);
+                if (backlight > 0.0) {
+                    float3 power = lighting.lights[i].light;
+                    w = max(w, backlight * max3(power.x, power.y, power.z));
+                }
                 if (w > 0.0) {
                     slots[eligible] = i + 1u;
                     weights[eligible] = w;

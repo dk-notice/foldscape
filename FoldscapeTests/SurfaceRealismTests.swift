@@ -133,4 +133,40 @@ struct SurfaceRealismTests {
         #expect(openVal > 0.2, "with no ground the slab glows (\(openVal))")
         #expect(hiddenVal < 0.01 * openVal, "the ground hides the sun, so no backlight (\(hiddenVal) against \(openVal))")
     }
+    /// Bug fix (2026-12-24): with an extra light in the scene, lights behind a surface were left
+    /// out from a path's third hit on, and translucency's backlight with them. A pass through
+    /// glass uses up two hits, so everything seen through translucent glass lost its backlight.
+    /// A near-black extra light must not darken the picture.
+    @Test func aDimExtraLightDoesNotDarkenTranslucencySeenThroughGlass() {
+        var sunOnly = Self.litScene()
+        sunOnly.fractal = Fractal.reference
+        sunOnly.fractal.iterations = 6
+        sunOnly.camera = OrbitCamera(target: [0, 0, 0], distance: 2.6, yaw: 0, pitch: 15, fieldOfView: 42)
+        sunOnly.lighting.sunAzimuth = 180
+        sunOnly.lighting.sunElevation = 5
+        sunOnly.lighting.skyBrightness = 0
+        sunOnly.lighting.bounces = 6
+        let white = SIMD3<Double>(repeating: 0.95)
+        sunOnly.material.gradientColours = Array(repeating: white, count: Material.gradientColourCount)
+        sunOnly.material.roughness = 0.05
+        sunOnly.material.transmission = 0.9
+        sunOnly.material.translucency = 1.0
+        sunOnly.material.translucencyDepth = 0.5
+        sunOnly.material.translucencyColour = [1, 1, 1]
+        var withDim = sunOnly
+        var dim = Light()
+        dim.brightness = 1e-4
+        dim.azimuth = 20
+        dim.elevation = 40
+        withDim.lighting.lights = [dim]
+
+        func mean(_ scene: SceneModel) -> Float {
+            let values = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 64,
+                                                          scene: scene, debugView: .shaded).averageBrightness(samples: 64)
+            return values.reduce(0, +) / Float(values.count)
+        }
+        let a = mean(sunOnly), b = mean(withDim)
+        #expect(a > 0.01, "the backlit shape glows (\(a))")
+        #expect(abs(b - a) < 0.03 * a, "a near-black extra light changed the picture: \(b) against \(a)")
+    }
 }

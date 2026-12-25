@@ -8,9 +8,9 @@ import Testing
 @MainActor
 struct SampleSettingsTests {
     @Test func defaultsAreChoices() {
-        #expect(AppState.sampleTargetChoices.contains(AppState.forTests().sampleTarget))
-        #expect(AppState.forTests().sampleTarget == 32)
-        #expect(AppState.sampleTargetChoices == [16, 32, 64, 128, 256, 512, 1024])
+        #expect(ViewportState.sampleTargetChoices.contains(AppState.forTests().viewport.sampleTarget))
+        #expect(AppState.forTests().viewport.sampleTarget == 32)
+        #expect(ViewportState.sampleTargetChoices == [16, 32, 64, 128, 256, 512, 1024])
         #expect(FinalRenderSettings.sampleChoices.contains(FinalRenderSettings().samples))
         #expect(FinalRenderSettings().samples == 128)
         #expect(FinalRenderSettings.sampleChoices == [32, 64, 128, 256, 512, 1024, 2048])
@@ -24,20 +24,20 @@ struct SampleSettingsTests {
     @Test func viewportSampleTargetPersistsAcrossLaunchesAndIgnoresInvalidValues() {
         let defaults = UserDefaults.ephemeral()
         let first = AppState.forTests(userDefaults: defaults)
-        #expect(first.sampleTarget == 32)
+        #expect(first.viewport.sampleTarget == 32)
 
-        first.sampleTarget = 128
+        first.viewport.sampleTarget = 128
         let relaunched = AppState.forTests(userDefaults: defaults)
-        #expect(relaunched.sampleTarget == 128)
+        #expect(relaunched.viewport.sampleTarget == 128)
 
         // Setting an off-menu count (e.g. via `--control`) applies in-memory without overwriting the saved choice.
-        relaunched.sampleTarget = 42
-        #expect(relaunched.sampleTarget == 42)
-        #expect(AppState.forTests(userDefaults: defaults).sampleTarget == 128)
+        relaunched.viewport.sampleTarget = 42
+        #expect(relaunched.viewport.sampleTarget == 42)
+        #expect(AppState.forTests(userDefaults: defaults).viewport.sampleTarget == 128)
 
         // A stale preference outside the current menu (e.g. 16384 from an older build) falls back.
         defaults.set(16384, forKey: "sampleTarget")
-        #expect(AppState.forTests(userDefaults: defaults).sampleTarget == 32)
+        #expect(AppState.forTests(userDefaults: defaults).viewport.sampleTarget == 32)
     }
 
     /// Final renders below 128 differ from the window, which is still partly denoised there.

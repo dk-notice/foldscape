@@ -150,10 +150,10 @@ struct InspectorCheckboxTests {
     /// keeps its text while what it is bound to changes, so the number typed for the sun would be
     /// set on light 1. (A picker that sets a scene value changes no other box's target.)
     @Test func everyChangeOfWhatTheBoxesShowWaitsForTyping() throws {
-        let selection = try Regex(#"(state\.selectedLight|\bgradeChannel)\s*=[^=]|\$gradeChannel|state\.setCustomCamera\("#)
+        let selection = try Regex(#"(state\.viewport\.selectedLight|\bgradeChannel)\s*=[^=]|\$gradeChannel|state\.setCustomCamera\("#)
         // The declaration, and two that nothing typed can be waiting for: Reset (its button waits)
         // and Only Animated picking a light that changes in the clip.
-        let exempt = ["@State var gradeChannel = ", "state.selectedLight = .sun", "state.selectedLight = light"]
+        let exempt = ["@State var gradeChannel = ", "state.viewport.selectedLight = .sun", "state.viewport.selectedLight = light"]
         var seen = 0
         for file in try Self.viewFiles() + [Self.appFile] {
             let lines = try Self.text(of: file).components(separatedBy: "\n")

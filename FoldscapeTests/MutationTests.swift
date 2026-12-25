@@ -712,7 +712,7 @@ struct MutationTests {
 
         let state = AppState.forTests()
         state.load(offCenter, from: nil, actionName: "Load Wide", countsAsSaved: true)
-        state.renderProgress.report(
+        state.viewport.renderProgress.report(
             samples: 1, target: 32, isPreview: false, pixelSize: SIMD2(900, 300), previewScale: 1
         )
         var receivedAspect: Double?

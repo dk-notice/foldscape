@@ -231,23 +231,23 @@ struct WorkspaceModeTests {
     @Test func previewResolutionAndFrameRateFloorPersistAcrossLaunches() {
         let defaults = UserDefaults.ephemeral()
         let state = AppState.forTests(userDefaults: defaults)
-        #expect(state.previewResolution == .auto)
-        #expect(state.previewFrameRateFloor == .fps60)
+        #expect(state.viewport.previewResolution == .auto)
+        #expect(state.viewport.previewFrameRateFloor == .fps60)
 
-        state.previewResolution = .full
-        #expect(AppState.forTests(userDefaults: defaults).previewResolution == .full)
+        state.viewport.previewResolution = .full
+        #expect(AppState.forTests(userDefaults: defaults).viewport.previewResolution == .full)
 
-        state.previewResolution = .p360
-        state.previewFrameRateFloor = .fps120
+        state.viewport.previewResolution = .p360
+        state.viewport.previewFrameRateFloor = .fps120
 
         let relaunched = AppState.forTests(userDefaults: defaults)
-        #expect(relaunched.previewResolution == .p360)
-        #expect(relaunched.previewFrameRateFloor == .fps120)
+        #expect(relaunched.viewport.previewResolution == .p360)
+        #expect(relaunched.viewport.previewFrameRateFloor == .fps120)
 
         defaults.set("bogus", forKey: "previewResolution")
         defaults.set(77, forKey: "previewFrameRateFloor")
         let fallback = AppState.forTests(userDefaults: defaults)
-        #expect(fallback.previewResolution == .auto)
-        #expect(fallback.previewFrameRateFloor == .fps60)
+        #expect(fallback.viewport.previewResolution == .auto)
+        #expect(fallback.viewport.previewFrameRateFloor == .fps60)
     }
 }

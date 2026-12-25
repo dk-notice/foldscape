@@ -227,7 +227,7 @@ struct LightBall: View {
         let lighting = state.scene.lighting
         let camera = state.activeViewportCamera
         let shown = state.shownLight
-        let soloing = state.solosLight
+        let soloing = state.viewport.solosLight
         let inputs: [Shading.LightInput] = lighting.choices.compactMap { choice in
             if soloing && choice != shown { return nil }
             guard let light = lighting.light(choice) else { return nil }
@@ -415,7 +415,7 @@ struct LightBall: View {
             let lighting = state.scene.lighting
             if let hit = dot(at: drag.startLocation) {
                 // After the typed number has gone to the light it was typed for.
-                FileMenu.afterEditing { state.selectedLight = hit.light }
+                FileMenu.afterEditing { state.viewport.selectedLight = hit.light }
                 if let last = lastDotClick, last.light == hit.light,
                    Date.now.timeIntervalSince(last.time) <= NSEvent.doubleClickInterval,
                    hypot(drag.startLocation.x - last.at.x, drag.startLocation.y - last.at.y) <= 4 {

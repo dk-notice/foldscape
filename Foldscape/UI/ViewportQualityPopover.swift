@@ -35,30 +35,30 @@ struct ViewportQualityPopover: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 10) {
-                menuRow("View", selection: $state.debugView, DebugView.allCases, name: \.name)
+                menuRow("View", selection: Bindable(state.viewport).debugView, DebugView.allCases, name: \.name)
                 .help("What the picture shows: the shaded render or a debug view (⌘1–⌘7).")
 
-                menuRow("Samples", selection: $state.sampleTarget, AppState.sampleTargetChoices) { "\($0.formatted()) samples" }
+                menuRow("Samples", selection: Bindable(state.viewport).sampleTarget, ViewportState.sampleTargetChoices) { "\($0.formatted()) samples" }
                 .help("How many samples per pixel the viewport refines to before resting. Remembered across launches.")
 
                 Divider()
 
-                menuRow("Preview", selection: $state.previewResolution, PreviewResolution.allCases, name: \.name)
+                menuRow("Preview", selection: Bindable(state.viewport).previewResolution, PreviewResolution.allCases, name: \.name)
                 .help("Moving-preview resolution while orbiting or dragging. Auto adapts between 50% and 33%; Full keeps 100% native resolution; 720p–180p lock a lighter preview height for heavy scenes.")
 
-                menuRow("Target fps", selection: $state.previewFrameRateFloor, PreviewFrameRateFloor.allCases,
+                menuRow("Target fps", selection: Bindable(state.viewport).previewFrameRateFloor, PreviewFrameRateFloor.allCases,
                         name: \.name)
-                .disabled(state.previewResolution != .auto)
-                .help(state.previewResolution == .auto
+                .disabled(state.viewport.previewResolution != .auto)
+                .help(state.viewport.previewResolution == .auto
                       ? "Adaptive preview frame-rate floor in Auto mode. Lower keeps a sharper preview longer; 120 fps shrinks earlier for ProMotion smoothness."
                       : "Target fps applies when Preview is set to Auto.")
 
                 Divider()
 
-                Toggle("MetalFX Denoise", isOn: $state.denoise)
+                Toggle("MetalFX Denoise", isOn: Bindable(state.viewport).denoise)
                     .help("Denoise the picture while it refines (⌘D). Final renders are never denoised.")
 
-                Toggle("HDR Highlights", isOn: $state.hdr)
+                Toggle("HDR Highlights", isOn: Bindable(state.viewport).hdr)
                     .disabled(!screenCanShowHDR)
                     .help("On a display that can show light brighter than white, let the brightest highlights use it.")
             }

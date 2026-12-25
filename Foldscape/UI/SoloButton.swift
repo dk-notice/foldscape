@@ -8,7 +8,7 @@ struct SoloButton: View {
 
     var body: some View {
         Button("Solo") {}
-            .buttonStyle(HoldStyle { state.solosLight = $0 })
+            .buttonStyle(HoldStyle { state.viewport.solosLight = $0 })
             .help("Hold down to see this light alone: the other lights and the sky go dark until you let go")
     }
 

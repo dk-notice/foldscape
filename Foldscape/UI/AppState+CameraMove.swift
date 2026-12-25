@@ -77,7 +77,7 @@ extension AppState {
     func recallCameraSlot(_ index: Int) {
         guard (0..<CameraSlots.count).contains(index) else { return }
         guard let saved = cameraSlots[index] else {
-            showViewportNotice("Camera Slot \(index + 1) is empty — click slot or press ⌃⌘\(index + 1) to save")
+            viewport.showNotice("Camera Slot \(index + 1) is empty — click slot or press ⌃⌘\(index + 1) to save")
             return
         }
         moveCamera { $0 = saved }

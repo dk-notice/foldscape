@@ -42,7 +42,7 @@ extension AppState {
             let baseTime = currentTime
             let baseFile = fileURL
             let baseUsesCustomCamera = usesCustomCamera
-            let aspect = viewportAspect
+            let aspect = viewport.aspect
             let display: (@Sendable (SceneModel) -> SceneModel)? = activeMixer.map { active in
                 { @Sendable candidate in active.applied(to: candidate) }
             }

@@ -144,8 +144,8 @@ struct FoldscapeApp: App {
                     .keyboardShortcut("9", modifiers: .command)
                 Button("Get Out") { FileMenu.afterEditing { state.getOut() } }
                     .keyboardShortcut("0", modifiers: [.command, .shift])
-                let trackpadScrollZooms = state.trackpadScrollZooms
-                let invertMouseScrollZoom = state.invertMouseScrollZoom
+                let trackpadScrollZooms = state.viewport.trackpadScrollZooms
+                let invertMouseScrollZoom = state.viewport.invertMouseScrollZoom
                 let cameraSlots = state.cameraSlots
                 Menu("Camera Slots") {
                     ForEach(0..<CameraSlots.count, id: \.self) { index in
@@ -170,29 +170,29 @@ struct FoldscapeApp: App {
                 Menu("Navigation") {
                     Toggle("Trackpad Scroll Zooms", isOn: Binding(
                         get: { trackpadScrollZooms },
-                        set: { state.trackpadScrollZooms = $0 }
+                        set: { state.viewport.trackpadScrollZooms = $0 }
                     ))
                     Toggle("Invert Mouse Scroll Zoom", isOn: Binding(
                         get: { invertMouseScrollZoom },
-                        set: { state.invertMouseScrollZoom = $0 }
+                        set: { state.viewport.invertMouseScrollZoom = $0 }
                     ))
                 }
                 Divider()
                 // ⌘1 onwards, in menu order. Toggles show a checkmark on the current view.
                 // Reading debugView here, in the body, makes the menu rebuild when it changes;
                 // a read inside the Binding's closure alone isn't tracked.
-                let current = state.debugView
+                let current = state.viewport.debugView
                 ForEach(Array(DebugView.allCases.enumerated()), id: \.offset) { index, view in
                     Toggle(view.name, isOn: Binding(
                         get: { current == view },
-                        set: { if $0 { state.debugView = view } }
+                        set: { if $0 { state.viewport.debugView = view } }
                     ))
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
                 }
                 Divider()
                 // Read here for the same reason as debugView above.
-                let denoise = state.denoise
-                Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.denoise = $0 }))
+                let denoise = state.viewport.denoise
+                Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.viewport.denoise = $0 }))
                     .keyboardShortcut("d", modifiers: .command)
                 Divider()
                 // Independent panel toggles matching the toolbar's Studio, Mix, Edit, and Animate pills.

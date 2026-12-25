@@ -124,7 +124,7 @@ struct StudioVaryView: View {
                 { @Sendable candidate in active.applied(to: candidate) }
             }
             let resolved = await resolveVariations(key.scope, key.scene, key.strength, key.seed, 8,
-                                                   state.viewportAspect, shownTransform)
+                                                   state.viewport.aspect, shownTransform)
             guard !Task.isCancelled, let resolved else { return }
             resolvedVariants = resolved
             resolvedKey = key

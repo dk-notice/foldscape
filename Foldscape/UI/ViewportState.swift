@@ -1,0 +1,128 @@
+import Foundation
+import Observation
+
+/// How the picture in the window is shown and what a drag in it acts on: the debug view, samples,
+/// Denoise, HDR, the moving preview's size, the scroll preferences, the Move picker, the light
+/// that is picked, the HUD's notice, and what the renderer reports back. Viewing choices, none
+/// saved in a scene file or undone; the ones remembered across launches are written to the
+/// preferences here. `AppState` holds one as `viewport` (step 68a-1b).
+///
+/// It knows nothing of the scene or the other areas. What the scene itself needs while it is
+/// edited (a camera, light or placement being dragged, the Custom Camera) stays in `AppState`,
+/// beside the edit rules that read it.
+@Observable
+final class ViewportState {
+    /// Which picture the viewport shows. A viewing choice, not part of the scene: it won't
+    /// be saved with a scene or undone.
+    var debugView = DebugView.shaded
+    /// How many samples per pixel the shaded view refines to before the GPU rests. A viewing
+    /// choice remembered across launches (not saved in scene files, not undone).
+    /// 32 with MetalFX Denoise keeps direct-lit scenes clean and lets the GPU rest ~8× sooner
+    /// than 256; users who prefer another count pick it once and it persists.
+    static let defaultSampleTarget = 32
+    nonisolated static let sampleTargetChoices = [16, 32, 64, 128, 256, 512, 1024]
+    var sampleTarget: Int {
+        didSet {
+            if Self.sampleTargetChoices.contains(sampleTarget) {
+                userDefaults.set(sampleTarget, forKey: "sampleTarget")
+            }
+        }
+    }
+    /// Whether the window's picture goes through the MetalFX denoiser. A viewing choice like
+    /// the debug view: not saved, not undone. Tests and saved renders always use the raw image.
+    var denoise = true
+    /// Whether highlights may be brighter than white on a screen that can show it (HDR, or
+    /// "EDR" in Apple's terms). A viewing choice like Denoise: not saved, not undone. Saved
+    /// images and tests are always standard range.
+    var hdr = true
+    /// Moving-preview resolution preset (Auto, Full, or fixed 720p–180p). Remembered across launches;
+    /// not saved in scene files and not undone.
+    var previewResolution: PreviewResolution {
+        didSet { userDefaults.set(previewResolution.rawValue, forKey: "previewResolution") }
+    }
+    /// Target frame-rate floor for adaptive Auto preview resolution (30 / 60 / 120 fps).
+    /// Remembered across launches; not saved in scene files and not undone.
+    var previewFrameRateFloor: PreviewFrameRateFloor {
+        didSet { userDefaults.set(previewFrameRateFloor.rawValue, forKey: "previewFrameRateFloor") }
+    }
+    /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
+    /// Remembered across launches (viewing preference; not saved in scene files).
+    var trackpadScrollZooms: Bool {
+        didSet { userDefaults.set(trackpadScrollZooms, forKey: "trackpadScrollZooms") }
+    }
+    /// Whether mouse scroll-wheel zoom direction is inverted. Remembered across launches.
+    var invertMouseScrollZoom: Bool {
+        didSet { userDefaults.set(invertMouseScrollZoom, forKey: "invertMouseScrollZoom") }
+    }
+
+    /// What a drag in the picture moves (step 21a). A viewing choice: not saved, not undone.
+    var moveTarget = MoveTarget.camera
+    /// The light the Light tab shows, the light ball rings and a Light drag moves (steps 23a,
+    /// 23b); read it through `AppState.shownLight`, which falls back when an extra light goes.
+    /// A viewing choice.
+    var selectedLight = LightChoice.sun
+    /// The headlight as it was when last switched off or removed, so switching it on again
+    /// brings back its beam, brightness and colour. For this run of the app only: not saved,
+    /// not undone (undoing the switch brings the light back by itself).
+    var lastHeadlight: Light?
+    /// While the Solo button is held: the window shows only the shown light
+    /// (`AppState.pictureScene`). A viewing choice; the scene, final renders and presets never
+    /// see it.
+    var solosLight = false
+
+    /// Brief HUD notice shown below the top Move pill (e.g. when attempting to drag a Headlight
+    /// in Move: Light or recalling an empty camera slot). Viewing state: not saved, not undone.
+    var notice: String?
+    /// Most recent HUD notice message shown, kept after the pill auto-clears so the control
+    /// channel's `notice` command can read it back reliably.
+    @ObservationIgnored private(set) var lastNotice: String?
+    @ObservationIgnored private var noticeTask: Task<Void, Never>?
+
+    /// What the viewport's renderer reports back: samples so far, GPU time.
+    let renderProgress = RenderProgress()
+
+    @ObservationIgnored private let userDefaults: UserDefaults
+
+    init(userDefaults: UserDefaults) {
+        self.userDefaults = userDefaults
+        let savedSamples = userDefaults.object(forKey: "sampleTarget") as? Int
+        sampleTarget = savedSamples.flatMap { Self.sampleTargetChoices.contains($0) ? $0 : nil }
+            ?? Self.defaultSampleTarget
+        previewResolution = PreviewResolution(remembered: userDefaults.string(forKey: "previewResolution"))
+        previewFrameRateFloor = PreviewFrameRateFloor(remembered: userDefaults.object(forKey: "previewFrameRateFloor") as? Int)
+        trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
+        invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
+    }
+
+    /// The picture's aspect ratio (`width / height`), falling back to `4:3` before the first frame draws.
+    var aspect: Double {
+        let size = renderProgress.pixelSize
+        guard size.x > 0, size.y > 0, (size.x > 1 || size.y > 1) else { return 4.0 / 3.0 }
+        return Double(size.x) / Double(size.y)
+    }
+
+    /// Displays a transient notice pill in the viewport HUD, auto-clearing after `duration`.
+    func showNotice(_ message: String, duration: Duration = .seconds(2.8)) {
+        notice = message
+        lastNotice = message
+        noticeTask?.cancel()
+        noticeTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.notice = nil
+        }
+    }
+
+    /// Cancels any pending notice timer and clears the HUD notice immediately.
+    func clearNotice() {
+        noticeTask?.cancel()
+        noticeTask = nil
+        notice = nil
+    }
+
+    /// Clears both the visible HUD notice and the remembered last notice (`notice clear`).
+    func clearNoticeHistory() {
+        clearNotice()
+        lastNotice = nil
+    }
+}

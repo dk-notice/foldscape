@@ -405,19 +405,19 @@ struct ExtraLightTests {
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .directional, .headlight])
         #expect(state.canSwitchHeadlight && !state.canAddLight)
-        state.selectedLight = .extra(0)
+        state.viewport.selectedLight = .extra(0)
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .directional])
         #expect(state.shownLight == .extra(0), "the shown light stays shown when the headlight goes")
         undoManager.undo()
-        state.selectedLight = .sun
+        state.viewport.selectedLight = .sun
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
         #expect(state.shownLight == .sun, "so does the sun")
 
         // A headlight before the shown light: the shown light moves up a place with it.
         undoManager.asOneEvent { state.set(\.lighting.lights, to: [.headlight, Light(azimuth: 10), Light(azimuth: 20)],
                                            actionName: "Open") }
-        state.selectedLight = .extra(2)
+        state.viewport.selectedLight = .extra(2)
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
         #expect(state.shownLight == .extra(1) && state.scene.lighting.light(state.shownLight)?.azimuth == 20)
 
@@ -426,7 +426,7 @@ struct ExtraLightTests {
         first.brightness = 1
         second.brightness = 2
         undoManager.asOneEvent { state.set(\.lighting.lights, to: [first, second], actionName: "Open") }
-        state.selectedLight = .extra(0)
+        state.viewport.selectedLight = .extra(0)
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
         #expect(state.scene.lighting.lights == [second])
     }
@@ -547,7 +547,7 @@ struct ExtraLightTests {
         state.scene.camera = camera
         state.scene.placement = placement
         state.scene.lighting.lights = [light]
-        state.selectedLight = .extra(0)
+        state.viewport.selectedLight = .extra(0)
         #expect(state.draggableLight == .extra(0), "local lights orbit via Move: Light and LightBall")
 
         let before = state.scene.lighting

@@ -259,7 +259,7 @@ final class ViewportView: MTKView {
             warnedBlockedLightDrag = false
             lastDragPoint = point(of: event)
             let flags = event.modifierFlags
-            let swingsLight = flags.contains(.option) || (state.moveTarget == .light && !flags.contains(.shift))
+            let swingsLight = flags.contains(.option) || (state.viewport.moveTarget == .light && !flags.contains(.shift))
             if swingsLight {
                 if let light = state.draggableLight {
                     lightDrag = (light, state.isBehindScene(light))
@@ -270,7 +270,7 @@ final class ViewportView: MTKView {
             } else {
                 lightDrag = nil
             }
-            movesFractal = state.moveTarget == .fractal && !flags.contains(.option)
+            movesFractal = state.viewport.moveTarget == .fractal && !flags.contains(.option)
             discardsAtPress = state.pictureDragDiscards
         }
     }
@@ -294,7 +294,7 @@ final class ViewportView: MTKView {
         if blockedLightDrag {
             if !warnedBlockedLightDrag {
                 warnedBlockedLightDrag = true
-                state.showViewportNotice("Headlight moves with the camera — switch to Camera or pick another light")
+                state.viewport.showNotice("Headlight moves with the camera — switch to Camera or pick another light")
             }
             return
         }
@@ -387,7 +387,7 @@ final class ViewportView: MTKView {
                   state.shownScene.fractal == scene.fractal,
                   state.shownScene.placement == scene.placement else { return }
             guard let surface else {
-                state.showViewportNotice("No surface under pointer to focus")
+                state.viewport.showNotice("No surface under pointer to focus")
                 return
             }
             let ahead = dot(surface - scene.camera.position, scene.camera.forward)
@@ -405,7 +405,7 @@ final class ViewportView: MTKView {
                   state.shownScene.fractal == scene.fractal,
                   state.shownScene.placement == scene.placement else { return }
             guard let surface else {
-                state.showViewportNotice("No surface under pointer to orbit around")
+                state.viewport.showNotice("No surface under pointer to orbit around")
                 return
             }
             state.moveCamera { $0.look(at: surface) }
@@ -546,8 +546,8 @@ final class ViewportView: MTKView {
             hasPreciseDeltas: event.hasPreciseScrollingDeltas,
             modifiers: event.modifierFlags,
             momentumPhase: event.momentumPhase,
-            trackpadScrollZooms: state.trackpadScrollZooms,
-            invertMouseScrollZoom: state.invertMouseScrollZoom
+            trackpadScrollZooms: state.viewport.trackpadScrollZooms,
+            invertMouseScrollZoom: state.viewport.invertMouseScrollZoom
         )
         switch action {
         case .ignore:

@@ -21,7 +21,7 @@ struct VideoRenderDialog: View {
             Form {
                 Picker("Size", selection: $state.videoRenderSettings.size) {
                     ForEach(VideoRenderSettings.sizeChoices, id: \.self) { size in
-                        Text(size.name(window: state.renderProgress.pixelSize)).tag(size)
+                        Text(size.name(window: state.viewport.renderProgress.pixelSize)).tag(size)
                     }
                 }
                 if state.videoRenderSettings.size == .custom {

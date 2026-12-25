@@ -136,12 +136,6 @@ final class AppState {
     @ObservationIgnored var resolveMutation: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, _ aspect: Double, _ shownScene: (@Sendable (SceneModel) -> SceneModel)?) async -> SceneModel?)?
     @ObservationIgnored var resolveVariations: ((Mutation.Scope, SceneModel, Mutation.Strength, UInt64, Int, _ aspect: Double, _ shownScene: (@Sendable (SceneModel) -> SceneModel)?) async -> [SceneModel?]?)?
 
-    /// Current viewport aspect ratio (`width / height`), falling back to `4:3` before the first frame draws.
-    var viewportAspect: Double {
-        let size = renderProgress.pixelSize
-        guard size.x > 0, size.y > 0, (size.x > 1 || size.y > 1) else { return 4.0 / 3.0 }
-        return Double(size.x) / Double(size.y)
-    }
     /// Tracks an in-flight async `mutate(...)` probe so rapid clicks cancel stale work.
     @ObservationIgnored var shapeMutationTask: Task<Void, Never>?
     /// Plays the system alert beep when an interactive action finds nothing to do (override in tests).
@@ -167,19 +161,6 @@ final class AppState {
     /// at the press and ignore the rest of a drag once it differs: moving on would start a new move
     /// from the undone scene, and letting go would record that and clear Redo. Unobserved like them.
     @ObservationIgnored private(set) var pictureDragDiscards = 0
-    /// What a drag in the picture moves (step 21a). A viewing choice: not saved, not undone.
-    var moveTarget = MoveTarget.camera
-    /// The light the Light tab shows, the light ball rings and a Light drag moves (steps 23a,
-    /// 23b); read it through `shownLight`, which falls back when an extra light goes. A viewing choice.
-    var selectedLight = LightChoice.sun
-    /// The headlight as it was when last switched off or removed, so switching it on again
-    /// brings back its beam, brightness and colour. For this run of the app only: not saved,
-    /// not undone (undoing the switch brings the light back by itself).
-    var lastHeadlight: Light?
-    /// While the Solo button is held: the window shows only the shown light (`pictureScene`).
-    /// A viewing choice; the scene, final renders and presets never see it.
-    var solosLight = false
-
     /// The document's rules about keys, asked without reading the live scene: menus and the strips
     /// ask them in their views, and through `document` each would redraw at every slider step.
     private var keysOnly: SceneDocument {
@@ -301,88 +282,13 @@ final class AppState {
     /// What the window draws: `shownScene`, with only the shown light on while Solo is held.
     var pictureScene: SceneModel {
         var scene = shownScene
-        if solosLight {
+        if viewport.solosLight {
             // While playing, the picture may lack an extra light the cursor's scene has.
             let light = scene.lighting.light(shownLight) == nil ? LightChoice.sun : shownLight
             scene.lighting = scene.lighting.soloed(light)
         }
         return scene
     }
-    /// Which picture the viewport shows. A viewing choice, not part of the scene: it won't
-    /// be saved with a scene or undone.
-    var debugView = DebugView.shaded
-    /// How many samples per pixel the shaded view refines to before the GPU rests. A viewing
-    /// choice remembered across launches (not saved in scene files, not undone).
-    /// 32 with MetalFX Denoise keeps direct-lit scenes clean and lets the GPU rest ~8× sooner
-    /// than 256; users who prefer another count pick it once and it persists.
-    static let defaultSampleTarget = 32
-    nonisolated static let sampleTargetChoices = [16, 32, 64, 128, 256, 512, 1024]
-    var sampleTarget: Int {
-        didSet {
-            if Self.sampleTargetChoices.contains(sampleTarget) {
-                userDefaults.set(sampleTarget, forKey: "sampleTarget")
-            }
-        }
-    }
-    /// Whether the window's picture goes through the MetalFX denoiser. A viewing choice like
-    /// the debug view: not saved, not undone. Tests and saved renders always use the raw image.
-    var denoise = true
-    /// Whether highlights may be brighter than white on a screen that can show it (HDR, or
-    /// "EDR" in Apple's terms). A viewing choice like Denoise: not saved, not undone. Saved
-    /// images and tests are always standard range.
-    var hdr = true
-    /// Moving-preview resolution preset (Auto, Full, or fixed 720p–180p). Remembered across launches;
-    /// not saved in scene files and not undone.
-    var previewResolution: PreviewResolution {
-        didSet { userDefaults.set(previewResolution.rawValue, forKey: "previewResolution") }
-    }
-    /// Target frame-rate floor for adaptive Auto preview resolution (30 / 60 / 120 fps).
-    /// Remembered across launches; not saved in scene files and not undone.
-    var previewFrameRateFloor: PreviewFrameRateFloor {
-        didSet { userDefaults.set(previewFrameRateFloor.rawValue, forKey: "previewFrameRateFloor") }
-    }
-    /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
-    /// Remembered across launches (viewing preference; not saved in scene files).
-    var trackpadScrollZooms: Bool {
-        didSet { userDefaults.set(trackpadScrollZooms, forKey: "trackpadScrollZooms") }
-    }
-    /// Whether mouse scroll-wheel zoom direction is inverted. Remembered across launches.
-    var invertMouseScrollZoom: Bool {
-        didSet { userDefaults.set(invertMouseScrollZoom, forKey: "invertMouseScrollZoom") }
-    }
-    /// Brief HUD notice shown below the top Move pill (e.g. when attempting to drag a Headlight
-    /// in Move: Light or recalling an empty camera slot). Viewing state: not saved, not undone.
-    var viewportNotice: String?
-    /// Most recent HUD notice message shown, kept after the pill auto-clears so the control
-    /// channel's `notice` command can read it back reliably.
-    @ObservationIgnored private(set) var lastViewportNotice: String?
-    @ObservationIgnored private var viewportNoticeTask: Task<Void, Never>?
-
-    /// Displays a transient notice pill in the viewport HUD, auto-clearing after `duration`.
-    func showViewportNotice(_ message: String, duration: Duration = .seconds(2.8)) {
-        viewportNotice = message
-        lastViewportNotice = message
-        viewportNoticeTask?.cancel()
-        viewportNoticeTask = Task { [weak self] in
-            try? await Task.sleep(for: duration)
-            guard !Task.isCancelled else { return }
-            self?.viewportNotice = nil
-        }
-    }
-
-    /// Cancels any pending notice timer and clears the HUD notice immediately.
-    func clearViewportNotice() {
-        viewportNoticeTask?.cancel()
-        viewportNoticeTask = nil
-        viewportNotice = nil
-    }
-
-    /// Clears both the visible HUD notice and the remembered last notice (`notice clear`).
-    func clearNoticeHistory() {
-        clearViewportNotice()
-        lastViewportNotice = nil
-    }
-
     /// The inspector controls now on screen, for the control channel (`ControlRegister`). Nil
     /// unless launched with `--control`, so a normal launch registers nothing.
     @ObservationIgnored var controlRegister: ControlRegister?
@@ -451,9 +357,9 @@ final class AppState {
     let workspace: WorkspaceState
     /// The preset lists, this session's pins and the Variations grid's choices (`StudioState`).
     let studio: StudioState
+    /// How the picture is shown and what a drag in it acts on (`ViewportState`).
+    let viewport: ViewportState
     private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
-    /// What the viewport's renderer reports back: samples so far, GPU time.
-    let renderProgress = RenderProgress()
 
     // MARK: Final render (AppState+FinalRender)
 
@@ -564,13 +470,7 @@ final class AppState {
         self.recordsRecentFiles = recordsRecentFiles
         self.ephemeralDefaultsSuiteName = ephemeralDefaultsSuiteName
         workspace = WorkspaceState(userDefaults: userDefaults)
-        let savedSamples = userDefaults.object(forKey: "sampleTarget") as? Int
-        sampleTarget = savedSamples.flatMap { Self.sampleTargetChoices.contains($0) ? $0 : nil }
-            ?? Self.defaultSampleTarget
-        previewResolution = PreviewResolution(remembered: userDefaults.string(forKey: "previewResolution"))
-        previewFrameRateFloor = PreviewFrameRateFloor(remembered: userDefaults.object(forKey: "previewFrameRateFloor") as? Int)
-        trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
-        invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
+        viewport = ViewportState(userDefaults: userDefaults)
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
         showsEmptyLanes = userDefaults.object(forKey: "showsEmptyTimelineLanes") as? Bool ?? false
         showsCurveEditor = userDefaults.object(forKey: "showsTimelineCurveEditor") as? Bool ?? false
@@ -579,9 +479,9 @@ final class AppState {
         workspace.onCleanCanvasNotice = { [weak self] shows in
             guard let self else { return }
             if shows {
-                showViewportNotice(Self.cleanCanvasNotice, duration: .seconds(2.2))
-            } else if viewportNotice == Self.cleanCanvasNotice {
-                clearViewportNotice()
+                viewport.showNotice(Self.cleanCanvasNotice, duration: .seconds(2.2))
+            } else if viewport.notice == Self.cleanCanvasNotice {
+                viewport.clearNotice()
             }
         }
         workspace.hasPins = { [studio] in !studio.snapshots.isEmpty }
@@ -637,10 +537,10 @@ final class AppState {
             FileHandle.standardError.write(Data("OrbitBenchmark: invalid denoise value '\(rawDenoise)'\n".utf8))
         }
         if let previewResolution = overrides.previewResolution {
-            self.previewResolution = previewResolution
+            viewport.previewResolution = previewResolution
         }
         if let denoise = overrides.denoise {
-            self.denoise = denoise
+            viewport.denoise = denoise
         }
         if let presetName = overrides.preset, presetName.lowercased() != "default" {
             if let match = studio.preset(named: presetName) {
@@ -681,7 +581,7 @@ final class AppState {
         cancelTransientWork()
         hoveredTimelineKey = nil
         selectedCurveParameterID = nil
-        lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
+        viewport.lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
         // One group, so the scene and the file are undone together even when no event's

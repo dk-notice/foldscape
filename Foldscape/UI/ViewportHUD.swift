@@ -32,10 +32,10 @@ struct MoveTargetPill: View {
     var body: some View {
         HStack(spacing: 2) {
             ForEach(MoveTarget.allCases, id: \.self) { target in
-                let isSelected = state.moveTarget == target
+                let isSelected = state.viewport.moveTarget == target
                 let accent = activeAccent(for: target)
                 Button {
-                    state.moveTarget = target
+                    state.viewport.moveTarget = target
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: target.systemImage)
@@ -66,7 +66,7 @@ struct MoveTargetPill: View {
         .padding(3)
         .background(.regularMaterial, in: .capsule)
         .overlay(Capsule().strokeBorder(
-            activeAccent(for: state.moveTarget)?.opacity(0.35) ?? .primary.opacity(0.14),
+            activeAccent(for: state.viewport.moveTarget)?.opacity(0.35) ?? .primary.opacity(0.14),
             lineWidth: 1
         ))
         .shadow(color: .black.opacity(0.28), radius: 8, y: 2)

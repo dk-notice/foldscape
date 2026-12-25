@@ -48,7 +48,7 @@ extension Inspector {
         HStack(spacing: 6) {
             // The boxes below are the picked light's: a half-typed number goes to its own light first.
             ControlPicker("Light", selection: Binding(get: { state.shownLight },
-                                                      set: { choice in FileMenu.afterEditing { state.selectedLight = choice } }),
+                                                      set: { choice in FileMenu.afterEditing { state.viewport.selectedLight = choice } }),
                           items: state.scene.lighting.choices.map { choice in
                 .init(title: choice.shortName, value: choice,
                       help: state.scene.lighting.describe(choice, seenFrom: state.activeViewportCamera))
@@ -137,8 +137,8 @@ extension Inspector {
     /// The sun back to its default; the extra lights go. The sky stays (its own section).
     private func resetLights() {
         state.change(\.lighting, actionName: "Reset Lights") { $0 = $0.withDefaults(.lights) }
-        state.selectedLight = .sun
-        state.lastHeadlight = nil
+        state.viewport.selectedLight = .sun
+        state.viewport.lastHeadlight = nil
     }
 
     @ViewBuilder private func lightRows(_ choice: LightChoice) -> some View {
@@ -352,7 +352,7 @@ private struct ShowsAnimatedLight: ViewModifier {
         content.onChange(of: filters ? marks.animated : nil, initial: true) { _, animated in
             guard let animated,
                   let light = state.scene.lighting.animatedLight(insteadOf: state.shownLight, animated: animated) else { return }
-            state.selectedLight = light
+            state.viewport.selectedLight = light
         }
     }
 }

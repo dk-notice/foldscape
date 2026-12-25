@@ -188,7 +188,7 @@ struct ControlRegisterViewTests {
 
         #expect(await state.respondToControl("press Add Light") == "ok press Lights/Add Light")
         #expect(state.scene.lighting.lights.count == 1)
-        #expect(state.selectedLight == .extra(0), "the new light is picked, as after a click")
+        #expect(state.viewport.selectedLight == .extra(0), "the new light is picked, as after a click")
         #expect(await state.respondToControl("choose Kind = Local") == "ok choose Lights/Kind = Local")
         #expect(state.scene.lighting.lights.first?.kind == .local)
 
@@ -201,7 +201,7 @@ struct ControlRegisterViewTests {
         #expect(state.scene.lighting.lights.first?.brightness == before)
 
         #expect(await state.respondToControl("choose Light = Sun") == "ok choose Lights/Light = Sun")
-        #expect(state.selectedLight == .sun)
+        #expect(state.viewport.selectedLight == .sun)
     }
 
     /// With every setting changed (so every optional row shows: all four material drivers, a

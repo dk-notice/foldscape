@@ -81,7 +81,7 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
 
 - Model: `Foldscape/Model/Mutation.swift`, `Foldscape/Model/MutationSearch.swift`, `Foldscape/Model/Thumbnail.swift`, `Foldscape/Model/Snapshot.swift`, `Foldscape/Model/PresetLibrary.swift` (`museumSpecimenNames`, `renameUserPreset`, `deleteUserPreset`).
 - Renderer & shaders: `Foldscape/Renderer/ThumbnailRenderer.swift`, `Renderer.swift` (`ensurePipeline(for:)`, `encodeSample(..., detailHeight:)`), `Renderer+CameraProbes.swift` (`isCameraInside(scene:)`), `Renderer+SafeMutation.swift` (`probeShadedBrightness`, `safeMutation`, `safeVariations`, `safeShapeMutation`, `safeShapeVariations`), `Foldscape/Shaders/SharedTypes.h` (`FrameUniforms.detailHeight`), `Foldscape/Shaders/Render.metal`.
-- Interface: `Foldscape/UI/SceneThumbnail.swift`, `StudioBrowser.swift`, `StudioVaryView.swift`, `PinsStrip.swift`, `PresetsMenu.swift`, `PresetFolderWatcher.swift`, `ShortcutsPopover.swift`, `AppState+Studio.swift`, `StudioState.swift`, `MetalViewport.swift`, `ContentView.swift`, `Inspector.swift`, `StudioMenu.swift`.
+- Interface: `Foldscape/UI/SceneThumbnail.swift`, `StudioBrowser.swift`, `StudioVaryView.swift`, `PinsStrip.swift`, `PresetsMenu.swift`, `PresetFolderWatcher.swift`, `ShortcutsPopover.swift`, `AppState+Studio.swift`, `StudioState.swift`, `MetalViewport.swift`, `ContentView.swift`, `Inspector.swift`, `StudioMenu.swift`, `PillSegment.swift`, `PanelResizeHandle.swift`.
 - Tests: `ThumbnailRendererTests` (thumbnail render, cache, queue, match to a high-resolution
   reference), `SharedTypesTests` (`FrameUniforms.detailHeight` layout), `MutationTests` (Mutate,
   Variations, safe probes), `StudioTests` (Pins, Mixer/Timeline sends, Vary tab),

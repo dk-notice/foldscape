@@ -123,7 +123,7 @@ both are seen at the same size.
 - Model: `Foldscape/Model/FinalRenderSettings.swift` (sizes, samples, formats, the draft rule),
   `ExportEstimate.swift` (the time estimate's arithmetic and measured save costs),
   `RenderFileName.swift` (the dated name), `SceneFile+Image.swift` (the scene inside a picture).
-- Renderer: `Foldscape/Renderer/FinalRender.swift` (tiles, adaptive convergence loop, jobs, stop; `present` hands a video frame's picture to be written while the next renders), `FinalImage.swift` (the
+- Renderer: `Foldscape/Renderer/FinalRender.swift` (tiles, adaptive convergence loop, jobs, stop; `presentedFrame(as:)` hands a video frame to be written while the next renders), `FinalImage.swift` (the
   formats), `ExportTrial.swift` (the estimate's trial render); the kernel itself is the window's ([Rendering](rendering.md)). Adaptive helpers: `Foldscape/Shaders/AdaptiveExport.metal`. Grain:
   `Foldscape/Shaders/Present.metal`.
 - Interface: `Foldscape/UI/FinalRenderDialog.swift`, `AppState+FinalRender.swift` (start, stop,

@@ -159,7 +159,7 @@ refuses the file; in a timeline key or the mixer, that key or the mixer is left 
 jobs: a final render (to `AppState`), background thumbnails (to `AppState`), the Frame Shape, Get Out, lowest-point, and camera-safe shape mutation probes (to
 `AppState`), on-demand viewport capture and sample-wait hooks (to `AppState`), and the surface probe (to `ViewportView`). Nothing else touches the renderer. A paused, converged view is
 woken by the same closures the renderer pulls each frame: `updateNSView` calls them, so SwiftUI watches
-exactly what the renderer reads.
+exactly what the renderer reads (a drag SwiftUI doesn't observe wakes it through `onViewportNeedsRedraw`).
 
 ## Shaders
 

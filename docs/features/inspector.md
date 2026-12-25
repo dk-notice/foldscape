@@ -274,8 +274,7 @@ Not verified:
 - **Value drags are built on `EditDrag`** (step 68a-2). It holds the open-once, close-once and
   wait-for-typing rules that each fixed a real bug, as a value with tests. A new draggable number
   uses it rather than its own flags.
-- **The inspector's frame is three files** (step 68a-2): `InspectorTabBar.swift` is what step 68c's
+- **The tab bar and the row functions have files of their own** (step 68a-2): `InspectorTabBar.swift` is what step 68c's
   tabs replace and `InspectorRows.swift` holds the number rows step 68b replaces, so each change
   stays out of `Inspector.swift`.
-- **The pill segment label and the panel resize handle are written once** (step 68a-2; before, five
-  and two copies): change `pillSegment` or `PanelResizeHandle`, not one user of it.
+- **The pill segment label and the panel resize handle are written once** (step 68a-2): change `pillSegment` or `PanelResizeHandle`, not one user of it.

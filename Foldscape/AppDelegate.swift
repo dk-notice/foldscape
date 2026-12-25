@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ) -> Bool {
         controlSocketPath == nil
             && environment["XCTestConfigurationFilePath"] == nil
-            && !OrbitBenchmark.isRequested(in: environment)
+            && !OrbitBenchmarkRequest.isRequested(in: environment)
     }
     private var isReady = false
     private var pendingFile: URL?

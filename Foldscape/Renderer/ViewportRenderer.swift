@@ -53,8 +53,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private var previewSize = PreviewSize()
     private var lastPreviewResolution = PreviewResolution.auto
     private var lastPreviewFrameRateFloor = PreviewFrameRateFloor.fps60
-    /// Step 18a's automatic orbit, when asked for (`OrbitBenchmark.fromEnvironment`).
-    private let benchmark = OrbitBenchmark.fromEnvironment()
+    /// Step 18a's automatic orbit, when the launch asked for one (`OrbitBenchmarkRequest`).
+    private let benchmark: OrbitBenchmark?
     /// How long nothing must change before refining at full resolution. Short enough to feel
     /// immediate; long enough that a drag paused for a moment doesn't pay for a full-resolution
     /// frame before it moves on.
@@ -151,7 +151,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
          isPlayingSnapshot: @escaping () -> Bool = { false },
          previewResolutionSnapshot: @escaping () -> PreviewResolution = { .auto },
          previewFrameRateFloorSnapshot: @escaping () -> PreviewFrameRateFloor = { .fps60 },
-         onBenchmarkFinished: (() -> Void)? = nil) {
+         benchmark: OrbitBenchmark? = nil) {
         self.renderer = renderer
         self.view = view
         self.progress = progress
@@ -164,7 +164,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         self.isPlayingSnapshot = isPlayingSnapshot
         self.previewResolutionSnapshot = previewResolutionSnapshot
         self.previewFrameRateFloorSnapshot = previewFrameRateFloorSnapshot
-        self.benchmark?.onFinish = onBenchmarkFinished
+        self.benchmark = benchmark
 
         view.device = renderer.device
         view.colorPixelFormat = Renderer.windowPixelFormat

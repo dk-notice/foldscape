@@ -9,8 +9,8 @@ import SwiftUI
 struct SceneThumbnail: View {
     let state: AppState
     let scene: SceneModel
-    var size: SIMD2<Int> = ThumbnailRenderer.defaultSize
-    var samples: Int = ThumbnailRenderer.defaultSamples
+    var size: SIMD2<Int> = Thumbnail.defaultSize
+    var samples: Int = Thumbnail.defaultSamples
     var debounce: Duration = .zero
 
     @State private var image: CGImage?
@@ -49,7 +49,7 @@ struct SceneThumbnail: View {
         samples: Int,
         debounce: Duration,
         cachedThumbnail: ((SceneModel, SIMD2<Int>, Int) -> CGImage?)?,
-        renderThumbnail: ((SceneModel, SIMD2<Int>, Int, ThumbnailRenderer.Priority) async -> CGImage?)?,
+        renderThumbnail: ((SceneModel, SIMD2<Int>, Int, Thumbnail.Priority) async -> CGImage?)?,
         setImage: (CGImage?) -> Void
     ) async {
         // Fast path: refined thumbnail is already cached.
@@ -58,7 +58,7 @@ struct SceneThumbnail: View {
             return
         }
 
-        let draftSamples = ThumbnailRenderer.draftSamples
+        let draftSamples = Thumbnail.draftSamples
         let needsTwoPasses = samples > draftSamples
 
         // If a 4-sample draft is already cached, show it immediately without flashing a spinner

@@ -6,13 +6,13 @@ import Testing
 @Suite(.tags(.model))
 struct OrbitBenchmarkTests {
     @Test func parsesEnvironmentOverridesAndDefaults() {
-        #expect(OrbitBenchmark.isRequested(in: [:]) == false)
-        #expect(OrbitBenchmark.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "0"]) == false)
-        #expect(OrbitBenchmark.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "-5"]) == false)
-        #expect(OrbitBenchmark.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "inf"]) == false)
-        #expect(OrbitBenchmark.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "8"]))
+        #expect(OrbitBenchmarkRequest.isRequested(in: [:]) == false)
+        #expect(OrbitBenchmarkRequest.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "0"]) == false)
+        #expect(OrbitBenchmarkRequest.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "-5"]) == false)
+        #expect(OrbitBenchmarkRequest.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "inf"]) == false)
+        #expect(OrbitBenchmarkRequest.isRequested(in: ["FOLDSCAPE_ORBIT_BENCHMARK": "8"]))
 
-        let overrides = OrbitBenchmark.Overrides.fromEnvironment([
+        let overrides = OrbitBenchmarkRequest.Overrides.fromEnvironment([
             "FOLDSCAPE_BENCHMARK_PRESET": "  Gossamer Cage  ",
             "FOLDSCAPE_BENCHMARK_PREVIEW": "FULL",
             "FOLDSCAPE_BENCHMARK_DENOISE": "off",
@@ -23,7 +23,7 @@ struct OrbitBenchmarkTests {
         #expect(overrides.denoise == false)
         #expect(overrides.autoQuit)
 
-        let invalid = OrbitBenchmark.Overrides.fromEnvironment([
+        let invalid = OrbitBenchmarkRequest.Overrides.fromEnvironment([
             "FOLDSCAPE_BENCHMARK_PRESET": "   ",
             "FOLDSCAPE_BENCHMARK_PREVIEW": "8k",
             "FOLDSCAPE_BENCHMARK_DENOISE": "maybe",
@@ -33,22 +33,18 @@ struct OrbitBenchmarkTests {
         #expect(invalid.denoise == nil)
         #expect(invalid.autoQuit == false)
 
-        let benchmark = OrbitBenchmark.fromEnvironment([
+        let request = OrbitBenchmarkRequest(environment: [
             "FOLDSCAPE_ORBIT_BENCHMARK": "6",
             "FOLDSCAPE_BENCHMARK_LABEL": "test-run",
             "FOLDSCAPE_BENCHMARK_QUIT": "true",
         ])
-        #expect(benchmark?.seconds == 6)
-        #expect(benchmark?.label == "test-run")
-        #expect(benchmark?.autoQuit == true)
+        #expect(request?.seconds == 6)
+        #expect(request?.label == "test-run")
+        #expect(request?.overrides.autoQuit == true)
     }
 
     @Test func warmUpWaitsForTwoSecondsAndSettlesAfterAdaptiveScaleChanges() {
-        let dir = FileManager.default.temporaryDirectory
-        let url = dir.appending(path: "foldscape-bench-settle-\(UUID().uuidString).txt")
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let bench = OrbitBenchmark(seconds: 2, label: "auto-settle", resultsURL: url)
+        let bench = OrbitBenchmark(seconds: 2, label: "auto-settle")
         let camera = OrbitCamera()
 
         // First frame at t = 0 starts warm-up; scale shifts at t = 1.75 s so measurement waits until 2.25 s.
@@ -96,11 +92,7 @@ struct OrbitBenchmarkTests {
     /// macOS gives no shown-time for most frames of a very slow picture, though they reach the
     /// screen (Fossil Reliquary at full size, 320 ms a frame, logged "0 frames").
     @Test func slowFramesWithoutAShownTimeAreCountedAndFastOnesAreDropped() {
-        let url = FileManager.default.temporaryDirectory
-            .appending(path: "foldscape-bench-untimed-\(UUID().uuidString).txt")
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let bench = OrbitBenchmark(seconds: 2, label: "slow", resultsURL: url)
+        let bench = OrbitBenchmark(seconds: 2, label: "slow")
         let camera = OrbitCamera()
         _ = bench.camera(camera, at: 0)
         _ = bench.camera(camera, at: OrbitBenchmark.warmUp)  // measuring from here
@@ -123,11 +115,7 @@ struct OrbitBenchmarkTests {
     }
 
     @Test func oscillatingWarmUpCapsAtMaxWarmUp() {
-        let url = FileManager.default.temporaryDirectory
-            .appending(path: "foldscape-bench-cap-\(UUID().uuidString).txt")
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let bench = OrbitBenchmark(seconds: 1, label: "oscillating", resultsURL: url)
+        let bench = OrbitBenchmark(seconds: 1, label: "oscillating")
         let camera = OrbitCamera()
         // Flip scale every 0.3 s (shorter than scaleSettleWait = 0.5 s) through maxWarmUp = 6.0 s.
         var step = 0
@@ -160,9 +148,14 @@ struct OrbitBenchmarkTests {
             .appending(path: "foldscape-bench-out-\(UUID().uuidString).txt")
         defer { try? FileManager.default.removeItem(at: url) }
 
-        let noQuit = OrbitBenchmark(seconds: 1, label: "Default (Full/Raw)", autoQuit: false, resultsURL: url)
+        // The renderer's benchmark hands its line to the app, which writes it down and quits
+        // only when the launch asked for that (`AppState.benchmarkFinished`).
+        let state = AppState.forTests()
+        state.benchmarkRequest = OrbitBenchmarkRequest(seconds: 1, label: "Default (Full/Raw)", resultsURL: url)
         var noQuitCalled = false
-        noQuit.onFinish = { noQuitCalled = true }
+        state.requestBenchmarkQuit = { noQuitCalled = true }
+        let noQuit = OrbitBenchmark(seconds: 1, label: "Default (Full/Raw)")
+        noQuit.onFinish = { state.benchmarkFinished($0) }
         let camera = OrbitCamera()
         _ = noQuit.camera(camera, at: 0)
         noQuit.recordFrameMetadata(OrbitBenchmark.Metadata(drawableSize: SIMD2(2880, 1860),
@@ -184,9 +177,12 @@ struct OrbitBenchmarkTests {
         #expect(written.contains("GPU 24.5 ms (sample 23.8 ms, denoise+present 0.7 ms) | 3 frames"))
         #expect(noQuitCalled == false)
 
-        let autoQuitBench = OrbitBenchmark(seconds: 1, label: "quit-check", autoQuit: true, resultsURL: url)
+        state.benchmarkRequest = OrbitBenchmarkRequest(seconds: 1, label: "quit-check",
+                                                       overrides: .init(autoQuit: true), resultsURL: url)
+        let autoQuitBench = OrbitBenchmark(seconds: 1, label: "quit-check")
+        autoQuitBench.onFinish = { state.benchmarkFinished($0) }
         await withCheckedContinuation { continuation in
-            autoQuitBench.onFinish = { continuation.resume() }
+            state.requestBenchmarkQuit = { continuation.resume() }
             _ = autoQuitBench.camera(camera, at: 0)
             _ = autoQuitBench.camera(camera, at: OrbitBenchmark.warmUp)
             _ = autoQuitBench.camera(camera, at: OrbitBenchmark.warmUp + 1.0)

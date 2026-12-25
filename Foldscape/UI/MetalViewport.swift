@@ -41,7 +41,11 @@ struct MetalViewport: NSViewRepresentable {
             isPlayingSnapshot: { [state] in state.isPlaying },
             previewResolutionSnapshot: { [state] in state.viewport.previewResolution },
             previewFrameRateFloorSnapshot: { [state] in state.viewport.previewFrameRateFloor },
-            onBenchmarkFinished: { [state] in state.requestBenchmarkQuit?() }
+            benchmark: state.benchmarkRequest.map { request in
+                let benchmark = OrbitBenchmark(seconds: request.seconds, label: request.label)
+                benchmark.onFinish = { [state] line in state.benchmarkFinished(line) }
+                return benchmark
+            }
         )
         context.coordinator.viewportRenderer = viewportRenderer
         state.waitForSamples = { [weak viewportRenderer] requested, timeout in

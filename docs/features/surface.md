@@ -479,7 +479,7 @@ Not verified:
   holds palettes grouped by five moods (*Mineral & Stone*, *Ceramic & Patina*, *Organic & Reef*,
   *Luminous / Emissive*, *Vivid*) with restrained 3D reflectance, keeping `Deep Pastels` exact for
   `Material.defaultGradientColours`. Applying any palette writes its emissions (clearing stray glow
-  on plain palettes); palettes with metallic veins (Basalt & Gold, Kintsugi) also set the gradient
+  on plain palettes); palettes with metallic veins or a patina (Basalt & Gold, Kintsugi, Verdigris) also set the gradient
   Source and the Roughness and Metal drivers, while plain palettes put those two drivers back to
   their defaults (off) so veins never leak across palettes.
 - **Stay-open `Palettes…` popover with Harmonize, `Tune…` in Oklab LCH, and ImageIO Photo Palette

@@ -97,8 +97,8 @@ second on the default scene and Megastructure (30 before step 18b). What got it 
 - the GPU works on pixels in blocks of 8 × 4 (7–17 % faster samples, identical pictures);
 - a conservative 8 × 8 coarse **beam prepass** (`beamPrepass` in `Render.metal`) advances pinhole
   primary rays across empty space and culls sky-only blocks (encoded once per preview frame, and
-  cached once per still refine or final render; skipped for debug views, small renders, Glow, depth
-  of field, sphere folds, and Space Warp `Tile`), paired with capped diffuse-bounce cone-widening
+  cached once per still refine or final render; skipped for debug views, small renders, depth
+  of field, and sphere folds), paired with capped diffuse-bounce cone-widening
   (`0.012 × blur`, capped at `4 × minTolerance`, leaving shiny-ground mirror reflections uncapped)
   in `PathTracer.h` / `Marcher.h`;
 - the adaptive preview size above;
@@ -407,9 +407,8 @@ gap `25.0 ms`, `471 frames`) → Step 61a `59.4 fps` (`16.7 ms`, `476 frames`).
   (up to 64 steps), writing `1e30` for guaranteed cone-sphere sky misses or rays exiting past
   `tExit`. Full-res rays start at
   `max(tEnter, tMin)` with zero overshoots (`BeamPrepassTests`). Skipped (`canUseBeamPrepass`) for
-  debug views, renders under `64 × 64`, Glow (which integrates empty-space steps), depth of field
-  (`lensRadius > 0`), sphere folds (approximate running derivative), and Space Warp `Tile` (jump
-  discontinuities across cell seams). Starting at `tBeam` shifts where rays stop inside the
+  debug views, renders under `64 × 64`, depth of field
+  (`lensRadius > 0`), and sphere folds (approximate running derivative). Starting at `tBeam` shifts where rays stop inside the
   sub-pixel hit shell, so stored reference PNGs were re-approved with the owner after confirming
   `< 0.65 / 255` converged signed bias at 256 samples.
 - **Capped diffuse-bounce cone-widening** (`bounceCone = fromShinyGround ? pixelAngle : max(pixelAngle, 0.012 * blur)`,

@@ -160,7 +160,7 @@ Every struct shared by Swift and Metal is defined once, in `SharedTypes.h`; Swif
 bridging header.
 
 **The fractal formula's maths is only in `DistanceEstimate.h`.** It gives `distanceEstimate()`, the color
-sources (`colourSources()`: trap value, plane weights, the gradient's orbit value), the base shape's
+sources (`colourSources()`: the orbit, cavity and crease values), the base shape's
 distance and the bounding radius, all in the fractal's own space. `Placement.h` converts between world
 space and that space, including the bounding radius (`placedBoundingRadius()`) and the Space
 Warp's max march distance (`placedMaxMarchDistance()`). The rest (marching, lighting, lens, post) goes
@@ -235,7 +235,7 @@ picture explains the colors. Here is the default scene in each (made by `scripts
 
 | | | |
 |---|---|---|
-| ![](images/default.jpg) **Shaded** (⌘1): the path-traced picture | ![](images/debug-normals.jpg) **Normals** (⌘2): which way the surface faces, red = +x, green = +y, blue = +z | ![](images/debug-steps.jpg) **Steps** (⌘3): march effort, purple 1 step → yellow 256, bright green where it ran out (a Tile ray that runs out in open air counts as a miss instead); the disc is the bounding ball |
+| ![](images/default.jpg) **Shaded** (⌘1): the path-traced picture | ![](images/debug-normals.jpg) **Normals** (⌘2): which way the surface faces, red = +x, green = +y, blue = +z | ![](images/debug-steps.jpg) **Steps** (⌘3): march effort, purple 1 step → yellow 256, bright green where it ran out; the disc is the bounding ball |
 | ![](images/debug-depth.jpg) **Depth** (⌘4): white near (0.7 × the target distance) → black far (1.4 ×) | ![](images/debug-distance-estimate.jpg) **Distance Estimate** (⌘5): a slice through the target, orange outside, blue inside, white at the surface; the rings are equal distances | ![](images/debug-albedo.jpg) **Albedo** (⌘6): the surface color without light (the albedo guide, before a metal's color is moved to the specular guide) |
 
 **Motion** (⌘7) shows how far each pixel moved since the last frame (red right, green down); it is
@@ -278,7 +278,7 @@ timeline, so it keeps the animated camera).
 
 The rules for blending each setting are in `Model/Blend.swift`: most numbers straight, angles the short way round (the placement's turn by
 quaternion; the 4D Slice angles, the rotation step, which is a rate, and Space Warp Twist and Bend
-blend straight), sizes and distances on a log scale (placement size, camera distance, Space Warp max march distance, fog distance, the ground's ripple size: ½ to 2 passes 1 halfway), and fog or ground
+blend straight), sizes and distances on a log scale (among them placement size, camera distance, Space Warp max march distance, fog distance, the ground's ripple size: ½ to 2 passes 1 halfway), and fog or ground
 shown at one end only fades in or out with the blend. Two different base
 shapes become a `Fractal` carrying a `ShapeMorph`; the shader blends the two shapes' distances.
 

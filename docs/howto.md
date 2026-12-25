@@ -381,7 +381,7 @@ computed property over a private stored one (`currentTime`).
    `decodeIfPresent` (missing fields keep defaults, so no file version bump) and `clamped()`.
    Model extensions need `nonisolated extension` too.
 2. `SceneModel`: the field, its `decodeIfPresent` line (today's default for a missing part), and its line in `clamped()`. A value only a blend
-   sets (a fade, a plane's color slot) is listed in `InspectorMarkTests.withoutARow` and in
+   sets (a fade) is listed in `InspectorMarkTests.withoutARow` and in
    `CurveEditorTests`' internal list.
 3. Undo needs nothing for a part inside `SceneModel`: undo records the whole `SceneDocument` with
    the live camera put aside. Such a part is edited through

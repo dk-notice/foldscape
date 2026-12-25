@@ -58,12 +58,19 @@ Read before adding or changing a test.
   and the run looks hung for minutes. Count mismatches, expect once.
 - Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored
   denoised image (MetalFX may change with macOS).
-- GPU test kernels (`FoldscapeTests/*Check.metal`) include the shader header they check. A kernel
+- GPU test kernels (`FoldscapeTests/*Check.metal`) include the shader header they check. A test
+  runs one through `TestGPU` (`FoldscapeTests/TestKernel.swift`): `kernel(_:constants:)` compiles
+  it, and `run` hands it the arguments as buffers in the order given, with the output buffer
+  after them, and returns what it wrote. A kernel
   that calls `distanceEstimate()` compiles with `PipelineKey(for: fractal).constantValues`, the
   renderer's own choice, so a new constant reaches the tests by itself (`ExtendedStackTests` also
   compiles a copy with `extendedStack` on, to compare, and `PipelineKeyTests` one with each option
   forced on). A bool function constant left unset counts
   as off (`GradientCheck`, `CameraRayCheck` set none).
+- A test that drives the window's drawing (`ViewportRenderer`) frame by frame uses
+  the `Viewport` in `FoldscapeTests/ViewportRendererTests.swift`, an offscreen view that draws only when asked (`Viewport.compiled` has its kernel first: a frame without one only starts the compile). A suite that
+  renders uses `ReferenceImageTests.renderer`, so a kernel is compiled once for all of them; a
+  test builds its own `Renderer()` only when it needs one that has compiled nothing yet.
 - Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
   and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
   the test host later. An `AppState` for tests: `AppState.forTests()` (isolated preset library and per-test `UserDefaults` suite).

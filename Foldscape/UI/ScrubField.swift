@@ -8,6 +8,7 @@ import SwiftUI
 ///
 /// - Drag sideways anywhere on the tile: the value moves from where it is, with no jump at the
 ///   press, the whole range in `SliderTravel.scrubDistance` points. Option: ten times finer.
+///   The pointer is hidden and held where it was pressed meanwhile, so no screen edge stops it.
 /// - Click without moving: the number opens for typing, with the value selected. Tab reaches
 ///   it too. While typing, Up and Down nudge (Shift ×10, Option ÷10) and Escape cancels.
 /// - Option-click: back to `defaultValue`.
@@ -52,6 +53,32 @@ struct ScrubField: View {
         var fraction = 0.0
         var startFraction = 0.0
         var lastX = 0.0
+        /// Watches the mouse while a scrub is on (`watchMouse`).
+        var monitor: Any?
+        /// True while the pointer is held still and hidden.
+        private var holdsPointer = false
+
+        /// Holds the pointer where it was pressed, hidden, so a scrub isn't stopped by the edge
+        /// of the screen: a tile in the right-hand column has less room beside it than the 200
+        /// points a whole range takes. The mouse's movements still arrive (`NSEvent.deltaX`).
+        /// Blender's and Figma's number fields do the same. Not while the app is in the
+        /// background (a scripted drag): the pointer is then someone else's.
+        func holdPointer() {
+            guard !holdsPointer, NSApp.isActive else { return }
+            holdsPointer = true
+            CGAssociateMouseAndMouseCursorPosition(0)
+            NSCursor.hide()
+        }
+
+        /// Gives the pointer back and stops watching. Safe to call at every way a press ends.
+        func letGo() {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard holdsPointer else { return }
+            holdsPointer = false
+            CGAssociateMouseAndMouseCursorPosition(1)
+            NSCursor.unhide()
+        }
     }
 
     var body: some View {
@@ -105,6 +132,10 @@ struct ScrubField: View {
             press.phase = .idle
             endScrub()
         }
+        // Another app came forward mid-scrub: its pointer must be free at once.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            press.letGo()
+        }
         .help(help)
         // The control channel sets the number as a scrub does: one undo step.
         .control(label, .number(value: value, set: { [onDrag, $value] number in
@@ -138,40 +169,66 @@ struct ScrubField: View {
                     press.phase = .down
                     press.serial += 1
                 }
-                if press.phase == .down {
-                    guard abs(gesture.translation.width) >= Self.clickSlop else { return }
-                    press.phase = .scrubbing
-                }
-                let movement = press.edit.moved(isTyping: FileMenu.isTyping)
-                if movement != .underway {
-                    // From here, not from the press: the slop isn't jumped.
-                    press.lastX = gesture.location.x
-                    press.fraction = travel.fraction(of: value)
-                    press.startFraction = press.fraction
-                }
-                switch movement {
-                case .waitForTyping:
-                    // Another box's typed number lands first, as its own undo step.
-                    FileMenu.afterEditing {
-                        let after = press.edit.typingLanded()
-                        guard after != .calledOff else { return }
-                        beginScrub()
-                        if after == .openThenEnd { endScrub() }
-                    }
-                    return
-                case .open:
-                    beginScrub()
-                case .underway:
-                    break
-                }
-                let moved = SliderTravel.fraction(press.fraction, scrubbedBy: gesture.location.x - press.lastX,
-                                                  fineKey: NSEvent.modifierFlags.contains(.option))
-                press.lastX = gesture.location.x
-                guard moved != press.fraction else { return }
-                press.fraction = moved
-                if press.edit.isOpen { value = travel.value(at: moved) }
+                // The gesture only starts the scrub: once the pointer is held still its
+                // location stops changing, so the movements come from `watchMouse`.
+                guard press.phase == .down, abs(gesture.translation.width) >= Self.clickSlop else { return }
+                press.phase = .scrubbing
+                press.lastX = Double(NSApp.currentEvent?.locationInWindow.x ?? 0)
+                press.holdPointer()
+                watchMouse()
+                scrubMoved(by: 0)
             }
             .onEnded { _ in pressEnded(clicked: true) }
+    }
+
+    /// Feeds the scrub from the mouse's own events until the button comes up. A held pointer
+    /// reports movement only as `deltaX`; any other drag as a changing location.
+    private func watchMouse() {
+        press.monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { [press] event in
+            if event.type == .leftMouseUp {
+                // Before SwiftUI's `onEnded`, and even if that never comes: the pointer is
+                // never left held.
+                press.letGo()
+                return event
+            }
+            guard press.phase == .scrubbing else { return event }
+            // The location when it moves; `deltaX` when the pointer is held, where the
+            // location stands still. (Not `deltaX` first: a scripted drag's can lack its sign.)
+            let x = Double(event.locationInWindow.x)
+            let moved = x != press.lastX ? x - press.lastX : Double(event.deltaX)
+            press.lastX = x
+            scrubMoved(by: moved)
+            return event
+        }
+    }
+
+    /// The pointer moved `points` sideways during a scrub (0 at its start).
+    private func scrubMoved(by points: Double) {
+        let movement = press.edit.moved(isTyping: FileMenu.isTyping)
+        if movement != .underway {
+            press.fraction = travel.fraction(of: value)
+            press.startFraction = press.fraction
+        }
+        switch movement {
+        case .waitForTyping:
+            // Another box's typed number lands first, as its own undo step.
+            FileMenu.afterEditing {
+                let after = press.edit.typingLanded()
+                guard after != .calledOff else { return }
+                beginScrub()
+                if after == .openThenEnd { endScrub() }
+            }
+            return
+        case .open:
+            beginScrub()
+        case .underway:
+            break
+        }
+        let moved = SliderTravel.fraction(press.fraction, scrubbedBy: points,
+                                          fineKey: NSEvent.modifierFlags.contains(.option))
+        guard moved != press.fraction else { return }
+        press.fraction = moved
+        if press.edit.isOpen { value = travel.value(at: moved) }
     }
 
     /// The undo step has just opened. What the pointer moved while a typed number was landing
@@ -184,6 +241,7 @@ struct ScrubField: View {
 
     /// The button came up (`clicked`), or SwiftUI cancelled the gesture.
     private func pressEnded(clicked: Bool) {
+        press.letGo()
         let phase = press.phase
         press.phase = .idle
         switch phase {
@@ -206,6 +264,7 @@ struct ScrubField: View {
 
     /// Ends the scrub whatever state it is in.
     private func endScrub() {
+        press.letGo()
         isScrubbing = false
         if press.edit.viewWentAway() { onDrag(false) }
     }

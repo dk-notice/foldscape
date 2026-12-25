@@ -85,7 +85,12 @@ same `SliderTravel` a row would have. A transparent layer over the tile takes th
 the number is being typed in. A press that moves less than 3 points sideways is a click and
 gives the box the keyboard; a longer one is a scrub, which moves the value's place in the range
 by the distance moved ÷ 200 points (`SliderTravel.scrubDistance`), whatever the tile's width, and
-a tenth of that with Option. The undo step of a scrub is opened and closed by `EditDrag`, as a
+a tenth of that with Option. While a scrub is on, the pointer is hidden and held where it was
+pressed (`CGAssociateMouseAndMouseCursorPosition`), and the movements come from the mouse's own
+events through a local event monitor: a tile in the right-hand column has about 125 points
+between it and the edge of a full-width window, less than the 200 a whole range takes. The
+pointer is given back at mouse-up, when the gesture is cancelled, when the tile goes away and
+when another app comes forward. The undo step of a scrub is opened and closed by `EditDrag`, as a
 bar's is. Up and Down in the box go through `SliderTravel.nudged`: a stepped value moves whole
 steps, any other a hundredth of the bar (so a curved bar is nudged finely among its small
 values) and never less than 0.001, the box's last decimal. The nudge runs a turn of the run loop
@@ -165,7 +170,6 @@ All in `Foldscape/UI/`:
   fog's Distance depend on how big the scene is, so on a much bigger or smaller one part of
   their bars does nothing.
 - Number rows don't line up with the label column of the menus and checkboxes.
-- A scrub on a tile stops at the edge of the screen: the pointer isn't hidden or wrapped round.
 - A tile whose value is past its bar's range (typed, or from an older scene) comes back inside
   the range at the first scrub or nudge inward, as a bar's does; one further out leaves it.
 - Under mirrors edited by hand a Center tile has no default: no modified dot, and Option-click
@@ -183,7 +187,8 @@ Not verified:
 - No test covers a number tile's view either: telling a click from a scrub, opening the box,
   the arrow keys and Escape, Option, and the pointer's shape over it. Tried on the built app
   (step 68b, by computer use and the control channel): a scrub, a click to type, Up, Up,
-  Shift-Down and Escape, each change one undo step; a number typed and then nudged; a dimmed
+  Shift-Down and Escape, each change one undo step; a scrub with the app in front, the pointer
+  free again afterwards; a number typed and then nudged; a dimmed
   tile taking no drag or click. Option-drag, Option-click and typing after a nudge wait in
   [hand-checks.md](../hand-checks.md).
 - No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
@@ -328,6 +333,11 @@ Not verified:
   (`SliderTravel.scrubDistance`). A tile is about 83 points wide at 280, so its own width as the
   ruler would make every value three times as touchy as on a bar. The bar's slow-down by moving
   the pointer away isn't on a tile: Option does that, and a tile has no "away" in a row of three.
+- **The pointer is held still during a scrub** (owner, 2026-12-25, after Smoothness took three
+  strokes to cross its range beside the window's edge), as Blender's and Figma's number fields
+  do. Not while Foldscape is in the background, where a scripted drag would freeze the pointer of
+  whoever is working. A drag's movement is read from the pointer's location when that changes and
+  from `NSEvent.deltaX` when it stands still: a scripted drag's `deltaX` came without its sign.
 - **A click types, so Option-click resets** (recommended, owner OK'd, 2026-12-24): a double-click,
   the bar's reset, would open the box twice.
 - **Arrow keys work while the box has the keyboard, not on a focus of the tile's own** (recommended,

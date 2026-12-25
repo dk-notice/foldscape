@@ -208,6 +208,8 @@ The rows work the same everywhere:
   across the narrowest inspector.
   - **Drag sideways** anywhere on the tile: the value moves from where it is, with no jump at the
     press. 200 points of movement cross the whole range. Hold **Option** for ten times finer.
+    The pointer hides and stays where you pressed while you drag, so the edge of the screen
+    never stops it, and comes back when you let go.
   - **Click** without moving to type an exact value, with the old one selected; Tab reaches the
     tile too. While typing, **Up** and **Down** nudge the value: a hundredth of the bar, and never
     less than 0.001 (**Shift** ten times more, **Option** ten times less); Iterations moves one

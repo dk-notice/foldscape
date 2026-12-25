@@ -690,12 +690,15 @@ static inline float twistBendStretch(float r, constant FractalUniforms& fractal)
     return stretch;
 }
 
-// The fractal's distance at p before any warp or Cutout: the 3D loop, or the 4D one while a 4D
-// slice is on. The fold history isn't wanted here, and the compiler drops its arithmetic.
+// The fractal's distance at p before any warp or Cutout: the 3D loop, or the 4D one in a kernel
+// compiled for a 4D slice. The constant alone decides: the renderer picks such a kernel only for
+// a shape whose slice is on (`Fractal.usesSlice4D`), and a test of the uniform as well kept the
+// 3D loop in every 4D kernel, which made the two timed 1.7 and 2.3 times slower to compile
+// (step 67c-4b). The fold history isn't wanted here, and the compiler drops its arithmetic.
 static inline float evaluateDistance(float3 p, constant FractalUniforms& fractal)
 {
     FoldHistory unused;
-    return (hasSlice4D && fractal.sliceParams4D.w != 0.0)
+    return hasSlice4D
         ? iterate4D<false>(p, fractal, unused)
         : iterate<false>(p, fractal, unused);
 }
@@ -814,7 +817,7 @@ static inline ColourSources colourSources(float3 p, constant FractalUniforms& fr
         }
     }
     FoldHistory history;
-    if (hasSlice4D && fractal.sliceParams4D.w != 0.0) {
+    if (hasSlice4D) {  // the constant alone, as in evaluateDistance()
         if (trackCrease) iterate4D<true>(q, fractal, history);
         else iterate4D<false>(q, fractal, history);
     } else {

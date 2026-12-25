@@ -65,7 +65,7 @@ Read before adding or changing a test.
   that calls `distanceEstimate()` compiles with `PipelineKey(for: fractal).constantValues`, the
   renderer's own choice, so a new constant reaches the tests by itself (`ExtendedStackTests` also
   compiles a copy with `extendedStack` on, to compare, and `PipelineKeyTests` one with each option
-  forced on). A bool function constant left unset counts
+  forced on, but for the 4D slice: `PipelineKeyTests.notForced`). A bool function constant left unset counts
   as off (`GradientCheck`, `CameraRayCheck` set none).
 - A test that drives the window's drawing (`ViewportRenderer`) frame by frame uses
   the `Viewport` in `FoldscapeTests/ViewportRendererTests.swift`, an offscreen view that draws only when asked (`Viewport.compiled` has its kernel first: a frame without one only starts the compile). A suite that
@@ -475,7 +475,9 @@ Only with a measured speed reason (`AGENTS.md`). Today there are ten (`docs/how-
 3. A `PipelineKey` field (`Renderer/PipelineKey.swift`): in its `init(planeCount:…)`, `hasOptions`,
    and `constantValues`, picked from the model in `init(for:)` (e.g. `Fractal.usesExtendedStack`;
    `ExtendedStackTests` checks that `extendedStack`'s list misses no setting it guards). Add the flag
-   to `PipelineKeyTests.options` too: `PipelineKeyTests` checks every option's condition.
+   to `PipelineKeyTests.options` too: `PipelineKeyTests` checks every option's condition (an
+   option whose kernel draws another shape when forced on for a shape that doesn't use it, as
+   the 4D slice's does, goes in its `notForced` with the reason).
 4. Each bool doubles the possible pipelines (3,072 today; 6 plain plane-count kernels plus the launch scene's key when it uses options, built at launch and persisted in `PipelineCache`).
 
 ## The window picture
@@ -867,6 +869,12 @@ For that reason a cleanup leaves alone any tidy-up that could change the last bi
 where the code repeats itself: `generateRay()` works out the aspect itself instead of reading
 `CameraUniforms.aspect`. Moving per-frame values out of shader loops (the bounding radius per march,
 the sun's basis per bounce) was tried and was below measurement noise (steps 20, 26).
+
+**A shader change made for compile time** (step 67c's rule; recommended, owner OK'd,
+2026-12-24) is kept only if it compiles measurably faster, no built-in preset renders slower
+beyond run-to-run noise, and its pictures pass the check above. A compile gain for a render
+slowdown is the owner's call. A tidy-up that only removes repeated code is kept on a looser
+rule: not slower to compile, not slower to render, and the same pictures.
 
 **When a shader change moves a few pixels and should not have** (owner, 2026-12-24, step
 67c-1): the shaders are compiled with fast math, which lets the compiler reorder arithmetic, and

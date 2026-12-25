@@ -295,7 +295,8 @@ typedef struct {
     simd_float4 cutoutPlane;   // xyz: unit normal (kept: dot(p, n) <= w), w: offset
     simd_float4 cutoutSphere;  // xyz: centre, w: radius (kept: |p - c| >= w)
     // Optional 4D KIFS extension and 3D slice (Model/Slice4D, step 55). Always populated so every
-    // Slice4D setting reaches the GPU; sliceParams4D.w == 0 keeps 3D scenes untouched.
+    // Slice4D setting reaches the GPU. Only a kernel compiled for a 4D slice reads them
+    // (FunctionConstantSlice4D); sliceParams4D.w is the model's switch, which no shader reads.
     simd_float4x4 sliceRotation4D;  // orthogonal 4x4 matrix R_zw * R_yw * R_xw
     simd_float4 foldAxis4D;         // xyz: unit axis normalize(centre), w: centreW
     simd_float4 sliceParams4D;      // x: sliceW, y: cos(foldAngle), z: sin(foldAngle), w: enabled (0 or 1)

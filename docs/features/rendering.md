@@ -147,7 +147,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - During a final render or a video render the window stops refining at 128 samples, leaving the GPU to the render.
 - Turning Denoise on or off restarts the picture even past 128 samples, where it changes nothing.
 - A combination of shape options no build has compiled yet takes time to compile: `1`–`7 s` for
-  most, over a minute for the largest with the 4D slice. The window keeps the last picture until
+  most, about a minute for the largest with the 4D slice (`58 s` with every option, step
+  67c-4b). The window keeps the last picture until
   then, and its key says `preparing shader…` ("The window never compiles a kernel itself").
 
 Not verified:
@@ -591,8 +592,38 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
     without it, all but the two named above were faster.
   - Not unrolling the fold-pass loops (`#pragma clang loop unroll(disable)`): no change in
     compile time.
-- **Open:** the 4D function constant alone in `evaluateDistance()` and `colourSources()`
-  (`docs/plan.md`, Step 67c).
+
+### 4D kernels without the 3D loop (step 67c-4b)
+
+- **A kernel compiled for a 4D slice runs the 4D loop and holds no 3D one.**
+  `evaluateDistance()` and `colourSources()` choose between `iterate()` and `iterate4D()` on
+  the function constant alone. Before, they also read the model's switch from the uniforms, so
+  every 4D kernel carried both loops in each copy of the distance function. The renderer picks
+  a 4D kernel only for a shape whose slice is on (`PipelineKey(for:)`, from
+  `Fractal.usesSlice4D`), and the window keeps the last picture while a new kernel compiles, so
+  no 4D kernel ever draws a shape whose slice is off. A kernel compiled with the option forced
+  on for such a shape would now draw another shape: `PipelineKeyTests` doesn't force this one
+  (`notForced`).
+- **Measured** (2026-12-25, M4 Max). Cold compile of one kernel, alone: megastructure options,
+  smooth folds, 4D slice, Menger fold and space warp `16.3 → 9.4 s`; every option `136 → 58 s`;
+  every option but the 4D slice unchanged at `29 s`. In the app (Debug build, `--control`,
+  shaders no build had compiled, the drawer's thumbnails done first): from turning on the 4D
+  slice, smooth folds and the Menger fold in `East Gate` to the new shape's first full-size
+  sample, `18.0` and `17.5 s` before, `10.0` and `10.0 s` after. A full `scripts/test.sh` run
+  after a shader edit: `97` and `99 s` before, `92` and `94 s` after.
+- **Render speed:** the default scene and every built-in preset within `2 %` of the old
+  shaders, as two runs of the old shaders were of each other (1600 × 1000, 16 samples, best of
+  5, two runs each). The one built-in preset with a 4D slice, `Porcelain 4D`, `60.0 → 59.2 ms`
+  a sample. Three more 4D scenes made for the timing: the default scene with a slice
+  `28.5 → 28.4 ms`, `East Gate` with one `62.6 → 61.4 ms`, `Fossil Reliquary` with one
+  `155.8 → 158.5 ms` (`1.7 %` slower in both runs).
+- **Pictures:** the gallery sheet differs in 9 pixels of `Porcelain 4D`'s tile by 1 of 255;
+  the docs pictures in three, all with a 4D slice: the two 4D Unfold pictures in 8 and 12
+  pixels by 1 of 255, `Porcelain 4D` in `3,044` of its `576,000` pixels by at most 11. Compiled
+  without fast math, old and new shaders give byte-identical pictures (the gallery sheet and
+  those three), so it is the compiler's rounding ("Fewer copies of the distance function"). The
+  three docs pictures were rendered anew. `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene`,
+  which compares a 4D kernel's picture with the 3D kernel's exactly, still passes.
 
 ### Compiling kernels in parallel
 
@@ -659,7 +690,9 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
 - **Measured after** (same Mac and method, the list already learned): `112 s`, `111 s`, `115 s`
   and `113 s` with the warm-up alone; `76 s`, `92 s` and `93 s` with the test change too; `36 s`
   with nothing to compile. Run to run it varies with which test reaches the main thread first.
-- **What sets the rest:** the kernels with the 4D slice. In the measured runs macOS's compiler
+- **What sets the rest:** the kernels with the 4D slice (measured 2026-12-23; steps 67c-1 and
+  67c-4b have since cut their compile times, "Fewer copies of the distance function" and "4D
+  kernels without the 3D loop"). In the measured runs macOS's compiler
   used about 14 cores for the first 40 s, then one core for 20 s more on the slowest kernel alone
   (6 planes with the megastructure options, smooth folds, the 4D slice, the Menger fold and a
   space warp): `48 s` compiled by itself, `68 s` beside the others. About 20 of the tests'

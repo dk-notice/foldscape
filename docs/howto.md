@@ -834,6 +834,20 @@ where the code repeats itself: `generateRay()` works out the aspect itself inste
 `CameraUniforms.aspect`. Moving per-frame values out of shader loops (the bounding radius per march,
 the sun's basis per bounce) was tried and was below measurement noise (steps 20, 26).
 
+**When a shader change moves a few pixels and should not have** (owner, 2026-12-24, step
+67c-1): the shaders are compiled with fast math, which lets the compiler reorder arithmetic, and
+it reorders differently when the code around a calculation changes; a fractal's fine detail turns
+a last-bit difference into a visibly different pixel here and there. To tell that from a real
+change, compile both versions without fast math and compare again: add `MTL_FAST_MATH = NO;` to
+the Debug build settings in `Foldscape.xcodeproj/project.pbxproj` for the two runs (never
+committed; the pictures then differ from the stored references, so `GalleryTests` fails while its
+sheet is still written). Byte-identical there means the code computes the same thing, and the
+change may be kept: say in the commit which pictures differ with fast math and by how much, and
+show the owner any stored reference before re-approving it. Not byte-identical there is a
+behavior change, and not a cleanup. Scenes worth adding to that comparison, because no preset or
+gallery scene has them: the Grooves bump, and the Curvature driver on a preset with a space warp
+(East Gate).
+
 The areas can be tidied at the same time, each on its own branch and checkout, if each owns one set
 of files (`Foldscape/Model/`; `Shaders/` and `Renderer/`; `Foldscape/UI/`; `FoldscapeTests/`) and
 touches no other: a change that needs another area's files is written down and made after the

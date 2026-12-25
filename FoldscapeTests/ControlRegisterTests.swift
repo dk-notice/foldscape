@@ -10,7 +10,7 @@ import simd
 /// this reads the source, as `InspectorCheckboxTests` does: no `Inspector*.swift` file makes a
 /// SwiftUI button, picker, menu, toggle or stepper of its own, nor does `SectionKeys.swift` (the
 /// ◀ ◆ ▶ on a section's heading). Each has a registering twin in
-/// `ControlRegister.swift`; the slider rows and color swatches register inside `SliderRow` and
+/// `RegisteredControls.swift`; the slider rows and color swatches register inside `SliderRow` and
 /// `ColourSwatch` (`ControlRegisterViewTests` checks those on the real inspector).
 @Suite(.tags(.model))
 struct InspectorControlTests {

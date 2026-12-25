@@ -1,0 +1,111 @@
+import SwiftUI
+
+/// Foldscape's part of the View menu: the camera commands (⌘0 is the usual "back to the default
+/// view" shortcut), camera slots, navigation preferences, the debug views, Denoise, the panels and
+/// the inspector's tabs.
+///
+/// A value a menu item shows (a title, a checkmark, greyed out) is read in the body, so the menu
+/// rebuilds when it changes; a read inside a `Binding`'s closure alone isn't tracked.
+struct ViewMenu: Commands {
+    let state: AppState
+
+    var body: some Commands {
+        CommandGroup(before: .toolbar) {
+            Button("Reset Camera") { FileMenu.afterEditing { state.resetCamera() } }
+                .keyboardShortcut("0", modifiers: .command)
+            // Step 22b. ⌘9 beside ⌘0 (the debug views take ⌘1 onwards, and stop well short of 9).
+            Button("Frame Shape") { FileMenu.afterEditing { state.frameShape() } }
+                .keyboardShortcut("9", modifiers: .command)
+            Button("Get Out") { FileMenu.afterEditing { state.getOut() } }
+                .keyboardShortcut("0", modifiers: [.command, .shift])
+            let trackpadScrollZooms = state.viewport.trackpadScrollZooms
+            let invertMouseScrollZoom = state.viewport.invertMouseScrollZoom
+            let cameraSlots = state.cameraSlots
+            Menu("Camera Slots") {
+                ForEach(0..<CameraSlots.count, id: \.self) { index in
+                    Button("Recall Slot \(index + 1)") {
+                        FileMenu.afterEditing { state.recallCameraSlot(index) }
+                    }
+                    .disabled(cameraSlots[index] == nil)
+                }
+                Divider()
+                ForEach(0..<CameraSlots.count, id: \.self) { index in
+                    Button("Save Slot \(index + 1)") {
+                        FileMenu.afterEditing { state.saveCameraSlot(index) }
+                    }
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .control])
+                }
+                Divider()
+                Button("Clear All Slots") {
+                    FileMenu.afterEditing { state.clearAllCameraSlots() }
+                }
+                .disabled(cameraSlots.isEmpty)
+            }
+            Menu("Navigation") {
+                Toggle("Trackpad Scroll Zooms", isOn: Binding(
+                    get: { trackpadScrollZooms },
+                    set: { state.viewport.trackpadScrollZooms = $0 }
+                ))
+                Toggle("Invert Mouse Scroll Zoom", isOn: Binding(
+                    get: { invertMouseScrollZoom },
+                    set: { state.viewport.invertMouseScrollZoom = $0 }
+                ))
+            }
+            Divider()
+            // ⌘1 onwards, in menu order. Toggles show a checkmark on the current view.
+            // Reading debugView here, in the body, makes the menu rebuild when it changes;
+            // a read inside the Binding's closure alone isn't tracked.
+            let current = state.viewport.debugView
+            ForEach(Array(DebugView.allCases.enumerated()), id: \.offset) { index, view in
+                Toggle(view.name, isOn: Binding(
+                    get: { current == view },
+                    set: { if $0 { state.viewport.debugView = view } }
+                ))
+                .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+            }
+            Divider()
+            // Read here for the same reason as debugView above.
+            let denoise = state.viewport.denoise
+            Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.viewport.denoise = $0 }))
+                .keyboardShortcut("d", modifiers: .command)
+            Divider()
+            // Independent panel toggles matching the toolbar's Studio, Mix, Edit, and Animate pills.
+            let showsInspector = state.workspace.showsInspector
+            Button(showsInspector ? "Hide Inspector" : "Show Inspector") { state.workspace.showsInspector.toggle() }
+                .keyboardShortcut("i", modifiers: [.command, .control])
+            Button(state.workspace.showsMixer ? "Hide Mixer" : "Show Mixer") { state.workspace.showsMixer.toggle() }
+                .keyboardShortcut("m", modifiers: [.command, .option])
+            Button(state.workspace.showsTimeline ? "Hide Timeline" : "Show Timeline") { state.workspace.showsTimeline.toggle() }
+                .keyboardShortcut("t", modifiers: [.command, .control])
+            let isCleanCanvas = state.workspace.isCleanCanvas
+            Button(isCleanCanvas ? "Exit Clean Canvas" : "Clean Canvas") {
+                FileMenu.afterEditing { state.workspace.toggleCleanCanvas() }
+            }
+            Divider()
+            // ⌥⌘1–4 like Xcode's inspector tabs; they open the inspector if it's hidden.
+            let tab = state.workspace.inspectorTab
+            ForEach(Array(InspectorTab.allCases.enumerated()), id: \.offset) { index, choice in
+                Toggle(choice.name, isOn: Binding(
+                    get: { tab == choice },
+                    set: { _ in
+                        state.workspace.inspectorTab = choice
+                        state.workspace.showsInspector = true
+                    }
+                ))
+                .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
+            }
+            // Step 40b: also the switch at the right of the inspector's tabs.
+            let onlyAnimated = state.filtersInspector
+            Toggle("Show Only Animated Settings", isOn: Binding(get: { onlyAnimated },
+                                                                set: { on in FileMenu.afterEditing { state.workspace.showsOnlyAnimated = on } }))
+                .disabled(!state.timeline.animatesAnything)
+            Divider()
+            let followSystem = state.workspace.windowAppearance == .system
+            Toggle("Follow System Appearance", isOn: Binding(
+                get: { followSystem },
+                set: { state.workspace.windowAppearance = $0 ? .system : .darkroom }
+            ))
+            Divider()
+        }
+    }
+}

@@ -32,8 +32,6 @@ struct StudioBrowser: View {
     /// invalidations per pixel. Using `@GestureState` guarantees cancelled drags reset cleanly.
     @GestureState private var dragTranslationWidth: CGFloat?
     @State private var dragStartWidth: CGFloat?
-    @State private var isHoveringResizeHandle = false
-    @State private var isShowingResizeCursor = false
 
     /// Scene used as the Studio Drawer's base while an Inspector slider drag is active.
     /// `live` is an autoclosure so reading `state.scene` is skipped completely while dragging,
@@ -83,11 +81,7 @@ struct StudioBrowser: View {
     }
 
     private var shownWidth: CGFloat {
-        let settled = Self.effectiveWidth(
-            userWidth: state.workspace.studioDrawerWidth,
-            tab: state.workspace.studioBrowserTab,
-            isCompactWindow: state.workspace.isCompactWindow
-        )
+        let settled = settledWidth
         guard let delta = dragTranslationWidth else { return settled }
         let start = dragStartWidth ?? settled
         let allowed = Self.dragWidthRange(tab: state.workspace.studioBrowserTab, isCompactWindow: state.workspace.isCompactWindow)
@@ -128,27 +122,8 @@ struct StudioBrowser: View {
         }
         .onChange(of: dragTranslationWidth == nil) { _, ended in
             if ended { dragStartWidth = nil }
-            syncResizeCursor()
         }
-        .onDisappear {
-            isHoveringResizeHandle = false
-            dragStartWidth = nil
-            if isShowingResizeCursor {
-                isShowingResizeCursor = false
-                NSCursor.pop()
-            }
-        }
-    }
-
-    private func syncResizeCursor() {
-        let wantsCursor = isHoveringResizeHandle || dragTranslationWidth != nil
-        guard wantsCursor != isShowingResizeCursor else { return }
-        isShowingResizeCursor = wantsCursor
-        if wantsCursor {
-            NSCursor.resizeLeftRight.push()
-        } else {
-            NSCursor.pop()
-        }
+        .onDisappear { dragStartWidth = nil }
     }
 
     // MARK: Tab bar
@@ -162,17 +137,7 @@ struct StudioBrowser: View {
                 } label: {
                     Text(tab.name)
                         .lineLimit(1)
-                        .font(.caption.weight(isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? .primary : .secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
-                        .background {
-                            if isSelected {
-                                RoundedRectangle(cornerRadius: 6)
-                                    .fill(.primary.opacity(0.16))
-                            }
-                        }
-                        .contentShape(.rect(cornerRadius: 6))
+                        .pillSegment(isSelected: isSelected)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tab.name)
@@ -196,52 +161,31 @@ struct StudioBrowser: View {
 
     // MARK: Resize handle
 
+    private var settledWidth: CGFloat {
+        Self.effectiveWidth(
+            userWidth: state.workspace.studioDrawerWidth,
+            tab: state.workspace.studioBrowserTab,
+            isCompactWindow: state.workspace.isCompactWindow
+        )
+    }
+
     private var resizeHandle: some View {
-        Divider()
-            .overlay {
-                Color.clear
-                    .frame(width: 7)
-                    .contentShape(.rect)
-                    .onHover { hovering in
-                        isHoveringResizeHandle = hovering
-                        syncResizeCursor()
-                    }
-                    .gesture(
-                        DragGesture(minimumDistance: 1, coordinateSpace: .global)
-                            .updating($dragTranslationWidth) { value, state, _ in
-                                state = value.translation.width
-                            }
-                            .onChanged { _ in
-                                if dragStartWidth == nil {
-                                    dragStartWidth = Self.effectiveWidth(
-                                        userWidth: state.workspace.studioDrawerWidth,
-                                        tab: state.workspace.studioBrowserTab,
-                                        isCompactWindow: state.workspace.isCompactWindow
-                                    )
-                                }
-                                syncResizeCursor()
-                            }
-                            .onEnded { value in
-                                let start = dragStartWidth ?? Self.effectiveWidth(
-                                    userWidth: state.workspace.studioDrawerWidth,
-                                    tab: state.workspace.studioBrowserTab,
-                                    isCompactWindow: state.workspace.isCompactWindow
-                                )
-                                state.workspace.studioDrawerWidth = Self.updatedUserWidth(
-                                    afterDragTo: start + value.translation.width,
-                                    currentUserWidth: state.workspace.studioDrawerWidth,
-                                    tab: state.workspace.studioBrowserTab,
-                                    isCompactWindow: state.workspace.isCompactWindow
-                                )
-                                dragStartWidth = nil
-                                syncResizeCursor()
-                            }
-                    )
-                    .onTapGesture(count: 2) {
-                        state.workspace.studioDrawerWidth = Self.defaultWidth
-                    }
-                    .help("Drag to resize the Studio Drawer. Double-click to reset width.")
-            }
+        PanelResizeHandle(
+            translation: $dragTranslationWidth,
+            help: "Drag to resize the Studio Drawer. Double-click to reset width.",
+            onBegan: { if dragStartWidth == nil { dragStartWidth = settledWidth } },
+            onEnded: { translation in
+                let start = dragStartWidth ?? settledWidth
+                state.workspace.studioDrawerWidth = Self.updatedUserWidth(
+                    afterDragTo: start + translation,
+                    currentUserWidth: state.workspace.studioDrawerWidth,
+                    tab: state.workspace.studioBrowserTab,
+                    isCompactWindow: state.workspace.isCompactWindow
+                )
+                dragStartWidth = nil
+            },
+            onReset: { state.workspace.studioDrawerWidth = Self.defaultWidth }
+        )
     }
 
     // MARK: Presets

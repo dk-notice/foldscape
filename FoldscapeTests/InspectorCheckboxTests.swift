@@ -37,15 +37,15 @@ struct InspectorCheckboxTests {
         #expect(files.count > 5, "found the inspector's files")
         for file in files {
             let toggles = try Self.text(of: file).components(separatedBy: "Toggle(").count - 1
-            // toggleRow itself, in Inspector.swift, is the only one allowed (its `ControlToggle`).
-            let allowed = file.lastPathComponent == "Inspector.swift" ? 1 : 0
+            // toggleRow itself, in InspectorRows.swift, is the only one allowed (its `ControlToggle`).
+            let allowed = file.lastPathComponent == "InspectorRows.swift" ? 1 : 0
             #expect(toggles == allowed, "\(file.lastPathComponent) makes its own Toggle: use toggleRow")
         }
     }
 
     /// Buttons that change only what is shown, not the scene, so they have nothing to wait for.
     static let viewingButtonActions = [
-        "state.workspace.inspectorTab = tab",   // Inspector.swift: the tab buttons
+        "state.workspace.inspectorTab = tab",   // InspectorTabBar.swift: the tab buttons
         "isExpanded.toggle()",        // InspectorSection.swift: a section's fold arrow
     ]
 
@@ -74,7 +74,10 @@ struct InspectorCheckboxTests {
         #expect(buttonsSeen > 10, "found the inspector's buttons")
     }
 
-    static let appFile = uiFolder.deletingLastPathComponent().appending(path: "FoldscapeApp.swift")
+    /// The app's files outside `UI/`: the app itself and its delegate (the menus are in `UI/`).
+    static let appFiles = ["FoldscapeApp.swift", "AppDelegate.swift"].map {
+        uiFolder.deletingLastPathComponent().appending(path: $0)
+    }
 
     /// Moving the cursor from the window (a key command, a click or drag on the ruler, a key's
     /// right-click menu) must also wait: the half-typed number belongs to the key at the old
@@ -85,7 +88,7 @@ struct InspectorCheckboxTests {
     @Test func everyCursorMoveAndRulerKeyEditWaitsForTyping() throws {
         let move = try Regex(#"state\.(currentTime\s*[-+]?=[^=]|goTo|togglePlayback\(|deleteKey\(|setEasing\(|setTurns\(|setCameraPath\(|resetCamera\(|frameShape\(|getOut\()"#)
         let files = try FileManager.default.contentsOfDirectory(at: Self.uiFolder, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "swift" && !$0.lastPathComponent.hasPrefix("AppState") } + [Self.appFile]
+            .filter { $0.pathExtension == "swift" && !$0.lastPathComponent.hasPrefix("AppState") } + Self.appFiles
         var movesSeen = 0
         for file in files {
             let lines = try Self.text(of: file).components(separatedBy: "\n")
@@ -112,7 +115,7 @@ struct InspectorCheckboxTests {
     @Test func everySceneChangeFromAButtonOrMenuWaitsForTyping() throws {
         let change = try Regex(#"state\.(load|loadSnapshot|fillMixerB|keepMix|swapMixerEnds|shuffleMixerB|sendSnapshotsToMixer|addSnapshotToTimeline|addAllSnapshotsToTimeline|mutate|openVariations|applyVariation|applySymmetry|applyMaterialPreset|applyLightingMood|applyQuickLoop|closeLoop|stretchKeysToLength|smoothTangents|initCurveKeys|resetCurveHandles|addKey|addCurveKey|duplicateKey|duplicateSelectedKey|deleteSelectedKey|addLight|removeLight|flipLight|switchHeadlight|setLightSide|placeLightAtCamera|recallCameraSlot|saveCameraSlot|clearCameraSlot|clearAllCameraSlots|clickCameraSlot|jumpToUndoHistory|saveUnsavedFinalRenderAsPNG)\(|state\.shows(FinalRender|VideoRender)Dialog = true"#)
         let files = try FileManager.default.contentsOfDirectory(at: Self.uiFolder, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "swift" && !$0.lastPathComponent.hasPrefix("AppState") } + [Self.appFile]
+            .filter { $0.pathExtension == "swift" && !$0.lastPathComponent.hasPrefix("AppState") } + Self.appFiles
         var changesSeen = 0
         var filesWithChanges = Set<String>()
         for file in files {
@@ -155,7 +158,7 @@ struct InspectorCheckboxTests {
         // and Only Animated picking a light that changes in the clip.
         let exempt = ["@State var gradeChannel = ", "state.viewport.selectedLight = .sun", "state.viewport.selectedLight = light"]
         var seen = 0
-        for file in try Self.viewFiles() + [Self.appFile] {
+        for file in try Self.viewFiles() + Self.appFiles {
             let lines = try Self.text(of: file).components(separatedBy: "\n")
             for (i, line) in lines.enumerated() {
                 guard line.contains("state.") || line.contains("gradeChannel"),

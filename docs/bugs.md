@@ -9,18 +9,6 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **Two tests failed once each in a full run while kernels were compiling** (2026-12-23, test
-  warm-up; neither reproduced, each passed in every other run, about ten of them):
-  `ControlRegisterViewTests/inspectorPopoversRegisterUnderOwnSectionsAndRunActions`
-  (`set Color/Gradient Color 1 = …` didn't answer `ok`; that run had no warm-up) and
-  `ViewportRendererControlTests/waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait`
-  (`harness.view.isPaused` still true after one `Task.yield()`). Guess: both count on another
-  task or a view update having run after a single yield, which a busy main thread doesn't promise.
-- **`ViewportRendererTests/aFailedFrameIsNotReportedAsDrawn` failed once in a full run**
-  (2026-12-24, step 65g: "no frame was drawn in 30 s"; passed alone and in the next full run,
-  with no change to the viewport's code in between). Another copy of Foldscape was rendering
-  on the same Mac at the time. Guess: the offscreen view's frames were starved while the GPU
-  and the main thread were busy.
 - **`docs/how-it-works.md` names shader things that no longer exist** (simplify review,
   2026-12-22): `placedStepLength()`, `placedClipToCopies()`, a Space Warp "Tile" mode, a `Glow`
   in Post and a glow "in the sum's alpha" are in its shader sections but not in

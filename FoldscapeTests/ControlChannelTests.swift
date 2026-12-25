@@ -1370,7 +1370,10 @@ struct ViewportRendererControlTests {
             finished = true
             return res
         }
-        await Task.yield()
+        // The waiter wakes the view once its task runs; one yield doesn't promise that on a busy
+        // main thread (this failed once in a full run, 2026-12-23), so wait for the waking itself.
+        let woken = ContinuousClock.now + .seconds(10)
+        while harness.view.isPaused, ContinuousClock.now < woken { await Task.yield() }
 
         // Submit a frame for the initial scene, then mutate the scene synchronously on @MainActor
         // before the GPU completion handler can run: completing the stale scene's frame must NOT

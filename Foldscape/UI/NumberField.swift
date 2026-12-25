@@ -12,23 +12,49 @@ struct NumberField: View {
     let label: String
     @Binding var value: Double
     var format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
-    /// False inside a `SliderRow`, which registers the number itself (`ControlRegister`).
+    /// False inside a `SliderRow` or a `ScrubField`, which register the number themselves
+    /// (`ControlRegister`).
     var registers = true
+    var alignment = TextAlignment.trailing
+    /// The owner's own focus, when it has to start the typing itself or know that it is on (a
+    /// `ScrubField`, where a click on the tile opens the box). Nil: the box keeps its own.
+    var focus: FocusState<Bool>.Binding? = nil
+    /// With it, the box takes the keys of a number tile (`ScrubField`): Up and Down send any
+    /// typed number, then call this with the presses to move by (10 with Shift, 0.1 with
+    /// Option, negative for Down); Escape drops what was typed and ends the typing.
+    var onNudge: ((Double) -> Void)? = nil
 
     @State private var text = ""
     /// What the box showed when the user last had it untouched; any difference is their typing.
     @State private var untouchedText = ""
-    @FocusState private var isFocused: Bool
+    @FocusState private var ownFocus: Bool
 
     var body: some View {
+        let focus = focus ?? $ownFocus
+        let isFocused = focus.wrappedValue
         TextField(label, text: $text)
             .labelsHidden()
-            .multilineTextAlignment(.trailing)
-            .focused($isFocused)
+            .multilineTextAlignment(alignment)
+            .focused(focus)
             // Return also ends editing. While a box is being edited, Edit → Undo steps back
             // through its typing rather than the scene's changes.
-            .onSubmit { isFocused = false }
+            .onSubmit { focus.wrappedValue = false }
             .onChange(of: isFocused) { if isFocused { selectAllAfterClick() } else { commit() } }
+            .onKeyPress(keys: [.upArrow, .downArrow, .escape]) { press in
+                guard let onNudge else { return .ignored }
+                if press.key == .escape {
+                    show(value)
+                    focus.wrappedValue = false
+                    return .handled
+                }
+                commit()
+                let presses = press.modifiers.contains(.shift) ? 10 : press.modifiers.contains(.option) ? 0.1 : 1
+                onNudge(press.key == .upArrow ? presses : -presses)
+                // Once SwiftUI has put the new number in the box: selected again, so the next
+                // digit typed still replaces it.
+                DispatchQueue.main.async { Self.selectAll() }
+                return .handled
+            }
             .onAppear { show(value) }
             .onChange(of: value) { if text == untouchedText { show(value) } }
             .modifier(Registered(label: registers ? label : nil, value: $value))
@@ -40,8 +66,12 @@ struct NumberField: View {
     /// so the selection stays. A second click in a box that has focus places the cursor as usual.
     private func selectAllAfterClick() {
         RunLoop.main.perform(inModes: [.default]) {
-            MainActor.assumeIsolated { (NSApp.keyWindow?.firstResponder as? NSText)?.selectAll(nil) }
+            MainActor.assumeIsolated { Self.selectAll() }
         }
+    }
+
+    private static func selectAll() {
+        (NSApp.keyWindow?.firstResponder as? NSText)?.selectAll(nil)
     }
 
     /// A box on its own (a light's angles, the camera's target) is a number to the control

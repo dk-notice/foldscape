@@ -13,6 +13,8 @@ struct SettingMark: ViewModifier {
     @Environment(\.settingMarks) private var marks
 
     @Environment(\.filtersInspector) private var filters
+    /// In a row of number tiles (`ScrubFieldRow`) the marks keep inside the tile.
+    @Environment(\.marksInsideTile) private var insideTile
 
     func body(content: Content) -> some View {
         let changed = SettingMarks.covers(marks.changed, any: paths)
@@ -31,17 +33,18 @@ struct SettingMark: ViewModifier {
                 if changed {
                     RoundedRectangle(cornerRadius: 4)
                         .fill(Color.accentColor.opacity(0.18))
-                        .padding(.horizontal, -4)
+                        .padding(.horizontal, insideTile ? -2 : -4)
                         .padding(.vertical, -2)
                 }
             }
-            .overlay(alignment: .leading) {
+            .overlay(alignment: insideTile ? .topTrailing : .leading) {
                 if animated {
-                    // In the panel's left margin, clear of the row's own label or bar.
+                    // In the panel's left margin, clear of the row's own label or bar; on a
+                    // tile, in its top right corner, clear of its name and number.
                     Circle()
                         .fill(.red)
                         .frame(width: 6, height: 6)
-                        .offset(x: -10)
+                        .offset(x: insideTile ? -5 : -10, y: insideTile ? 5 : 0)
                         .help("Changes during the clip.")
                         .accessibilityLabel("Animated")
                 }

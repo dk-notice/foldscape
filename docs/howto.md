@@ -380,8 +380,7 @@ computed property over a private stored one (`currentTime`).
 1. `Model/X.swift`: `nonisolated struct X: Codable, Equatable` with defaults, an `init(from:)` using
    `decodeIfPresent` (missing fields keep defaults, so no file version bump) and `clamped()`.
    Model extensions need `nonisolated extension` too.
-2. `SceneModel`: the field, its `decodeIfPresent` line (today's default for a missing part; the
-   three `forOlderFiles` are not to be added to), and its line in `clamped()`. A value only a blend
+2. `SceneModel`: the field, its `decodeIfPresent` line (today's default for a missing part), and its line in `clamped()`. A value only a blend
    sets (a fade, a plane's color slot) is listed in `InspectorMarkTests.withoutARow` and in
    `CurveEditorTests`' internal list.
 3. Undo needs nothing for a part inside `SceneModel`: undo records the whole `SceneDocument` with

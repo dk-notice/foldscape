@@ -206,7 +206,7 @@ Not verified:
   safely.** That happened once: version 2 for the timeline's tracks (step 37a), written only by
   files with keys.
   Every saved scene and preset holds today's key names, so they stay as they are even where the
-  screen text changed: labels say "color", the keys stay `planeColours`, `sunColour`. A new setting
+  screen text changed: labels say "color", the keys stay `gradientColours`, `sunColour`. A new setting
   is a new optional key whose absence means its default (or "off"), not a version bump. That is how
   the mixer, the timeline, the kept morph and every later scene part were added (steps 12a to 12d).
 - **`mixer`, `timeline` and `cameraSlots` sit beside `scene`, not inside it, and an empty one isn't

@@ -8,7 +8,7 @@ import Testing
 @Suite(.tags(.gpu))
 @MainActor
 struct LensTests {
-    static let renderer = Renderer()
+    static let renderer = ReferenceImageTests.renderer
 
     /// A double-click focuses at the surface's distance ahead, as a multiple of the camera's
     /// distance, within `focusRange` (step 35).

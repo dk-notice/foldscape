@@ -181,7 +181,7 @@ struct FoldPassesRenderTests {
         twice.fractal.foldPasses = 1
         scene.fractal.foldPasses = 2
 
-        let renderer = Renderer()
+        let renderer = ReferenceImageTests.renderer
         let repeated = PixelImage(texture: renderer.renderOffscreen(width: 160, height: 120, scene: scene, debugView: .normals))
         let listed = PixelImage(texture: renderer.renderOffscreen(width: 160, height: 120, scene: twice, debugView: .normals))
         var onePass = scene

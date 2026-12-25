@@ -235,8 +235,6 @@ Not verified:
   - Slope angle (1–90°), with a red top color at Slope amount 1: nothing changes below about 30°
     on either shape, then it changes evenly to 90°. That comes from the shapes having few
     near-flat tops, not from the bar: a shape with flat tops uses the low end.
-  - Fold detail (0–1), with Planes coloring: on Megastructure every step changes the colors; on the
-    default shape the right half looks alike, which is that shape's fold colors.
 - **Why a bar is shorter than its typing limit, where a reason was recorded.** Found in the
   code comments and the commit history (looked up 2026-12-02):
   - Chosen on the ripple sheets (step 30c): the ground's Ripples (0–0.3 of 1) and Ripple size

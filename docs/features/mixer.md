@@ -162,7 +162,7 @@ in the setting's range. The rules:
   pops in. Different **Gradient sources** (Orbit, Cavity, Creases) crossfade smoothly by blending
   their `(orbit, cavity, crease)` weights and keeping the two heaviest in canonical order (so Swap
   A and B keeps the exact mix and morphs never pop at 50 %; a part-way Keep Mix shows "Mixed").
-  Plane blend and Offset blend straight (Offset is not wrapped: 0 to 1 runs the colors one whole
+  Offset blends straight (it is not wrapped: 0 to 1 runs the colors one whole
   loop).
 - **Roughness and Metal per color** (step 33b) is on part-way if either end has it; an end
   without it counts each of its colors as its surface's Roughness and Metal, so it keeps its

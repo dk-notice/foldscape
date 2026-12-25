@@ -147,9 +147,6 @@ Not verified:
   sky colors (`Lighting.Colours`), so there is nothing extra to save or blend. Warm is the
   reference shader's light; Neutral keeps the hue of blues and greens; Cool was chosen with the
   default gradient from a sheet of six whole looks (steps 13a, 17b).
-- **A light field missing from a file means the Warm colors** (`Lighting.forOlderFiles`), not
-  today's default: those files were saved under the reference's warm light and must open as they
-  looked (step 13a).
 - **Brightness comes from exposure, not a brighter sun.** The default view is mostly in shade, lit
   by the sky and by bounces, so raising the sun barely lit it; exposure did
   ([Lens and post](lens-and-post.md)) (step 13a).

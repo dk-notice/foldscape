@@ -6,7 +6,6 @@ import Testing
 /// 1. `gradient-sources.png` — Orbit vs Cavity vs Creases across 4 distinct shapes.
 /// 2. `showcase-looks.png` — Obsidian Geode (cavity + ember glow), Kintsugi Basalt (creases + gold),
 ///    Bioluminescent Cavern (creases + cyan glow), and a smooth 0–100% morph strip between them.
-/// 3. `plane-blend.png` — Soft fold-plane blending (0 → 1) in Planes mode across 4 presets.
 ///
 /// Opt-in, not a pass/fail test:
 ///     TEST_RUNNER_STRUCTURAL_SHEETS=1 scripts/test.sh StructuralColorSheets

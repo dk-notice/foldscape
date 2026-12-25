@@ -9,15 +9,6 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **`docs/how-it-works.md` names shader things that no longer exist** (simplify review,
-  2026-12-22): `placedStepLength()`, `placedClipToCopies()`, a Space Warp "Tile" mode, a `Glow`
-  in Post and a glow "in the sum's alpha" are in its shader sections but not in
-  `Foldscape/Shaders` or the model. `scripts/check-docs.py` doesn't catch them.
-- **`docs/features/surface.md` still describes plane colors and `Material.forOlderFiles`**
-  (simplify, 2026-12-22): its decisions list ("Always seven plane colors…", "A field missing from
-  a file means its old value…") and `docs/features/files-and-presets.md` (a `planeColours`
-  example) describe fields that were removed; `docs/howto.md` ("Adding a scene part") also still
-  mentions "the three `forOlderFiles`". Check each against `SceneFile` and rewrite.
 - **Translucency's backlight disappears when the scene has an extra light** (Batch D end review,
   2026-12-24; read in the code, not rendered): with one or more extra lights, `radiance()` drops
   every light behind the surface before `evaluateLight()` runs (`directionalLightWeight()` and

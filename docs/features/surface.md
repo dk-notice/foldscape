@@ -33,8 +33,8 @@ Metal 0):
   at first, small and sharp towards 0, where the surface also mirrors the sky and the shape itself.
 - **Metal** at 0 is stone, plastic or paint: the shine is colorless and the color lies under it.
   At 1 the surface is a metal: it has no color underneath, and its reflections take the surface
-  color. (The third picture changes the coloring too: Planes, with Banding light a gold and
-  Banding dark the same gold at 0.7 of its brightness, Fold color 0 and Slope amount 0.)
+  color. (The third picture changes the coloring too: a 2-color gradient from a gold at 0.7 of
+  its brightness to the same gold, and Slope amount 0.)
 
 **Coat** lays a clear glossy layer over the surface, like lacquer, glaze or a film of water. A
 new scene has none (Coat 0):
@@ -85,7 +85,7 @@ painting a solid geode core), **Roughness**, **Metal**, **Coat**, and **Emission
 
 ## How to use it
 
-Inspector → Surface tab (⌥⌘2): the **Color** section (Coloring down to Slope), the
+Inspector → Surface tab (⌥⌘2): the **Color** section (Gradient down to Slope), the
 **Finish** section (the Material quick chips and More finishes… menu down to the collapsible
 **Material drivers** and **Advanced** disclosures), and the collapsible **Cut Face** section
 (inline header switch, off by default). Each section's **Reset** puts back
@@ -224,16 +224,15 @@ The ray marcher stops up to a pixel's width short of the surface, and every iter
 gap by the scale. So before reading the gradient driver (Orbit, Cavity, or Creases), the hit point is first stepped onto the surface
 (up to three distance estimates along the normal, exiting early once `|d|` is already inside the
 float32 precision floor `10⁻⁷ × (1 + |p|)`); without that the gradient's colors changed with the
-render size. This costs about 1 ms per sample with Gradient on; Planes doesn't need it.
+render size. This costs about 1 ms per sample.
 
 Colors are stored as linear reflectance (0–1: the share of light reflected) but edited as screen
 colors, so equal slider steps look equal. Most defaults reflect 0.2–0.6 of the light, like real
 materials: light that bounces n times is scaled by the reflectance n times, and at 0.86 crevices
 filled with light.
 
-The path tracer only sees `ColourSources` (a trap value, orbit/cavity/crease drivers, and one
-weight per palette color): it never learns what a fold plane is, so another formula could fill the
-same slots.
+The path tracer only sees `ColourSources` (the orbit, cavity and crease values): it never learns
+what a fold plane is, so another formula could fill the same slots.
 
 **The shine** is the usual "metal and roughness" model of film and game renderers (GGX
 microfacets). The surface is treated as made of mirror facets too small to see, tilted at random;
@@ -332,12 +331,13 @@ These are particular to Foldscape:
   When both `transmission` and `subsurface` are `0`, none of the volume code runs and existing
   renders stay bit-identical.
 
-**Roughness and Metal per color** (step 33b) are read from the same record as the color, with
-the same weights: the strongest plane's own finish laid over the banding's by Fold color, two
-gradient colors' eased into each other along the bands, the top color's blended in by slope,
-and Planes and Gradient crossfaded in a blend. Each point then reflects with its own Roughness
-and Metal, and a point that comes out matte takes the matte code. Switched off, the shader
-reads the surface's two numbers as before and every picture keeps every bit.
+**Material drivers** are read at the same surface point as the color (`surfaceColour()`): each
+channel that is on maps its driver through its Min–Max window onto Low–High
+(`sampleMaterialDriver()`), reusing the gradient's driver value when both read the same source.
+On the cut face, the Cut Face's own values are laid over the result. Each point then reflects
+with its own Roughness, Metal and Coat, and a point that comes out matte takes the matte code.
+With every driver and the Cut Face off, the shader reads the surface's own numbers and every
+picture keeps every bit.
 
 The denoiser is told about the shine: its guide images carry each pixel's mirror color and
 roughness ([Rendering](rendering.md)). Under a full coat a matte surface is written with the
@@ -387,7 +387,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   [Shape](shape.md)); not investigated.
 - Flat faces under a plain sky look much the same matte or polished, having little to
   mirror: a metal color shows most where it reflects the shape itself.
-- One coat for the whole surface, and one Glitter smoothing.
+- One Coat roughness for the whole surface, and one Glitter smoothing.
 - A polished surface doesn't show the sun as a sharp disc: its highlight is no sharper than
   α = 0.03 (above), and reflections of the sky show no halo.
 - Light caught between the facets of a rough surface leaves evenly in all directions. A real rough
@@ -423,12 +423,10 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   matte bounce is widened, above), and a little is lost: measured in linear light, the lower
   part of a picture of the shape on a mirror or brushed metal ground came out 3 % darker
   (2 % on rippled water).
-- Gradient coloring costs about 1 ms more per sample than Planes (`onSurface()` at every hit); before it was added, Planes, Gradient and a crossfade measured within 0.1 ms of each other.
+- Stepping each hit onto the surface before reading its color (`onSurface()`) costs about 1 ms per sample.
 
 Not verified:
 
-- No test checks that the Fold detail slider's looks (patches → veins) stay as described; only the
-  gallery pictures would catch a change.
 - The shine is not compared with another renderer's pictures. The tests hold its energy, where a
   highlight falls and that lights and bounces agree; that a given Roughness looks like the same
   number elsewhere (Blender, say) is not checked.
@@ -449,9 +447,6 @@ Not verified:
   same `reflected()` as the sun's.
 - The presets were judged by eye at 256 samples under the default light and sky only; no
   other preset scene or lighting was looked at.
-- Per-color finishes were looked at on one sheet at 512 samples: the default scene under its
-  own light, three presets under theirs, without fog or extra lights, and a coat on one tile; how many samples a mix of metal and
-  matte needs was not measured (a guess: as many as its metal parts alone).
 - The coat is not compared with another renderer's pictures, and how many samples a coated
   surface needs was not measured on `SampleSheets` (a non-metal's shine, which a coat is, cost
   almost nothing there). The darkening's two numbers (0.6 and 0.09) are worked out for a coat
@@ -460,56 +455,45 @@ Not verified:
 
 ## Decisions
 
-- **Strongest plane wins, plus the Fold detail slider.** Chosen from comparison renders of three
-  rules. Averaging gave one muddy tint (most planes mirror most points). "The last plane to mirror
-  the point" gave one color with veins, nearly what strongest gives at Fold detail 1, so one rule
-  and the slider cover both looks (step 7).
-- **Fold detail maps to falloff = 2^(2·detail − 1); the default is 0.1.** 0 gives big wedges with
-  straight edges, about 0.35 a blotchy camouflage (the least liked), 0.65–1 one main color with fine
-  veins (step 7).
-- **Always seven plane colors and five gradient colors stored,** whatever the number in use, so
-  removing a plane and adding it back keeps its color. Only those in use show a swatch; a list of
-  the wrong length in a file is cut or topped up from the defaults (steps 7, 13b).
+- **Always five gradient colors stored,** whatever the number in use, so lowering the count and
+  raising it again keeps the colors. Only those in use show a swatch; a list of the wrong length
+  in a file is cut or topped up from the defaults (step 13b).
 - **Our own color popover, not the system color picker.** The system picker sends a stream of
   changes with no start or end, so a drag could not be one undo step. The popover keeps its own hue
   while open: worked out again from the color each time, the hue is lost whenever saturation or
   brightness touches 0 (step 7).
 - **Defaults are written as screen colors and converted** (`ScreenColour.linear`). Before, screen
   numbers sat in the linear fields and came out pale: terracotta (0.70, 0.25, 0.14) showed as
-  salmon. Fold color is 1 by default because below it the banding's beige greys every plane color
-  (step 13a).
-- **A field missing from a file means its old value, not today's default**
-  (`Material.forOlderFiles`: the pre-13a colors, Fold color 0.8, the gradient off and written out
-  in full), so changing a default never changes a saved scene (steps 13a, 13b).
+  salmon (step 13a).
+- **A field missing from a file takes today's default** (`Material.init(from:)`); anything the
+  app saved has every field
+  ([Files and presets](files-and-presets.md), Decisions).
 - **The gradient reads the orbit average, not the trap.** The trap is a minimum and sits on one
   value over whole surfaces. The weight is ½ per iteration (`orbitFalloff`): versions weighting
   later iterations more came out noisy, then flat (step 13b).
-- **The gradient has its own colors, not the plane swatches.** The number of plane swatches follows
-  the plane count (3 on Coral), and one swatch editing two colorings would surprise. From planes
-  copies them over (step 13b).
 - **Sets fill in colors; files store the colors, not the set's name.** So a set can be changed
   afterwards, and two scenes blend color by color (step 13b).
-- **Planes ↔ Gradient crossfades: the shader mixes the two finished colors** by `gradientAmount`.
-  When two ramps of different lengths blend, the shorter is resampled at the longer one's steps;
-  rounding the count instead made colors pop in twice (step 13b).
+- **When two ramps of different lengths blend, the shorter is resampled at the longer one's
+  steps;** rounding the count instead made colors pop in twice (step 13b).
 - **Curated 3D-native Oklab palettes replace the 2D FractalSet ramps (step 63).** `GradientSet`
   holds palettes grouped by five moods (*Mineral & Stone*, *Ceramic & Patina*, *Organic & Reef*,
   *Luminous / Emissive*, *Vivid*) with restrained 3D reflectance, keeping `Deep Pastels` exact for
   `Material.defaultGradientColours`. Applying any palette writes its emissions (clearing stray glow
-  on plain palettes); palettes with metallic-vein stops enable `finishPerColour` and write per-stop
-  finishes, while plain palettes reset `gradientFinishes` to the surface's finish so veins never
-  leak across palettes (keeping `finishPerColour` intact).
+  on plain palettes); palettes with metallic veins (Basalt & Gold, Kintsugi) also set the gradient
+  Source and the Roughness and Metal drivers, while plain palettes put those two drivers back to
+  their defaults (off) so veins never leak across palettes.
 - **Stay-open `Palettes…` popover with Harmonize, `Tune…` in Oklab LCH, and ImageIO Photo Palette
   Drop (step 63).** A popover shows live Oklab mini ramps and stays open on click so palettes can be
   auditioned on the live fractal; `Tune…` shifts Hue, Saturation, and Lightness across all active
   stops in Oklab LCH; Photo Palette Drop downsamples images to a 64 px thumbnail via Apple's ImageIO
   and clusters deterministically in Oklab, clamping reflectance to `0.01…0.82`.
 - **Individual stop Move Left / Move Right and Remove in the swatch popover and context menu (step
-  63).** Moving, removing, or reversing gradient stops keeps each stop's paired `Finish` and
+  63).** Moving, removing, or reversing gradient stops keeps each stop's paired
   `Emission` attached as one undo step; removing tucks the removed stop at the end of the
   fixed-length array and stops at the 2-color minimum.
-- **Expanded 3D coloring drivers and Clamp range windowing (step 64a).** Expanded `GradientSource`
-  to 10 drivers in a menu picker and replaced `gradientSourceWeights` (`simd_float3`) with
+- **Expanded 3D coloring drivers and Clamp range windowing (step 64a).** Added the five
+  spatial and surface drivers (Curvature, Rim, Strata, Radial, Veining) to `GradientSource` in a
+  menu picker and replaced `gradientSourceWeights` (`simd_float3`) with
   `(gradientSourceA, gradientSourceB, gradientSourceMix)` plus `(gradientClamp, gradientMin,
   gradientMax)` in the exact same 496-byte `MaterialUniforms` footprint, keeping existing
   Wrap-mode Orbit/Cavity/Creases renders bit-identical and skipping `placedColourSources()` when a
@@ -527,8 +511,7 @@ Not verified:
   (`1`), while `amount` fades On↔Off blends smoothly without popping. The four decoupled
   `MaterialDriver` channels (`Roughness`, `Metal`, `Coat`, `Emission` + `Glow color`) share one
   `onSurface()` and `placedColourSources()` pass across Gradient color and all four drivers, blend
-  On↔Off smoothly from the off end's single value (over an end with Roughness and Metal per color,
-  the Roughness or Metal driver fades in by `amount` instead; [Mixer](mixer.md)), and grow
+  On↔Off smoothly from the off end's single value ([Mixer](mixer.md)), and grew
   `MaterialUniforms` from 496 to 672 bytes with no new function constants. A driver that lacks Low
   or High in a file takes its own channel's defaults.
 - **Refractive glass / crystal and volumetric random-walk SSS (step 67b).** Kept Step 66b's fast
@@ -666,15 +649,15 @@ Not verified:
   preset replaces the coloring (one undo brings it back); a finish keeps it. Like the gradient
   sets, files store the numbers, so older files and blends need nothing new. Glitter smoothing
   is left alone: it is about the picture's size, not the material.
-- **Two sections, Color and Finish, each resetting its own half** (step 34a). Every material
-  setting is listed in exactly one half (`Material.takeColours`, `takeFinish`), so a new
-  setting left out of both fails `EverySettingTests`. The per-color Roughness and Metal are the
-  Finish half's, though they are edited in the color swatches. A metal preset, chosen in Finish,
-  also changes Color settings; Finish's Reset leaves those, Color's puts them back.
+- **Three sections, Color, Finish and Cut Face, each resetting its own part** (steps 34a, 64b).
+  Every material setting is listed in exactly one part (`Material.takeColours`, `takeFinish`,
+  `takeCutFace`), so a new setting left out of all of them fails `EverySettingTests`. A metal
+  preset, chosen in Finish, also changes Color settings; Finish's Reset leaves those, Color's
+  puts them back.
 - **Pruning Planes coloring, `finishPerColour`, `Plane Trap`, and `Iteration` (2026-12-22).**
   Gradient coloring with the 8 structural/spatial drivers (`Orbit`, `Cavity`, `Creases`,
   `Curvature`, `Rim`, `Strata`, `Radial`, `Veining`) and decoupled `MaterialDriver` channels
-  superseded Planes mode and per-swatch finishes, shrinking `MaterialUniforms` from 672 to 320 bytes
+  superseded Planes mode and per-swatch finishes, shrinking `MaterialUniforms` from 672 to 352 bytes
   and removing fold-reflection tracking from `DistanceEstimate.h`. `Fossil Reliquary` and `Kintsugi
   Basalt` converted to `metalDriver`/`roughnessDriver` on `Creases`.
 - **The presets are judged on a sphere first** (step 33a). On the fractal, its fine detail,
@@ -685,14 +668,9 @@ Not verified:
   starts from iron's; not checked against a primary source) a polished metal under the default sky
   read as cream once the tone map had squeezed it. Gold and copper are the measured values to
   the power 2.2, steel to 1.6 (`MaterialPreset.swift`).
-- **Coloring is a uniform, not a function constant.** Measured on the then default scene at
-  1600 × 1000, 2026-11-30: 15.3 ms per sample with Planes, Gradient or a crossfade, 15.4 before the
-  gradient existed. Fold colors cost 2 % or less over plain banding at 2304 × 1800 on an M4 Max
-  (steps 7, 13b).
-- **Emission lives in each plane and gradient swatch, always on (not behind per-color finish)**
-  (step 50). A matte stone or glazed geode shouldn't need per-color Roughness/Metal turned on just
-  to make a core glow, and choosing a Finish preset keeps the colors and glow intact while Color's
-  Reset clears both. Curved bar `0…12` (typed up to `100`) chosen on `RangeSheets` (owner,
+- **Emission lives in each gradient swatch** (step 50), so any finish can have a glowing core;
+  choosing a finish preset keeps the colors and glow intact while Color's Reset clears both.
+  Curved bar `0…12` (typed up to `100`) chosen on `RangeSheets` (owner,
   2026-12-16). Non-emissive scenes skip the emission path via `hasEmission == 0` so matte and
   non-emissive renders stay byte-identical and `FurnaceTests` energy conservation holds.
 - **Structural gradient sources (Orbit, Cavity, Creases) with smooth crossfade** (step 50).
@@ -701,13 +679,9 @@ Not verified:
   1.5^i taper were chosen on `StructuralColorSheets` (owner, 2026-12-16) so Cavity spans core to
   outer tips and Creases draws crisp symmetry veins on matte stone without flooding open facets.
   Pure Orbit runs the original single-sample path untouched. Crossfading between different sources
-  blends `(orbit, cavity, crease)` weights linearly and stores the two heaviest canonically
+  blends the sources' weights linearly and stores the two heaviest canonically
   (`gradientSource` + optional `gradientSourceMorph`), keeping Swap A and B exact and preventing
   50 % pops during Mixer/Timeline morphs (owner, 2026-12-16).
-- **Optional `Plane blend` (`0…1`, linear) in Planes mode** (step 50). At 0, exact winner-take-all
-  runs untouched; above 0, `exp((reflections[j] / most − 1) / (0.35 · foldBlend))` feathers
-  competing-plane seams without weak distant planes muddying the tint (chosen to keep from
-  `StructuralColorSheets` and `RangeSheets`, owner, 2026-12-16).
 - **The default is Deep Pastels at Repeat 1.** Pastels as written came out nearly white under the
   exposure of the time, so Deep Pastels is Pastels with Oklab lightness × 0.72 and chroma × 2.2.
   Repeat was picked again after the size fix, because the small render sheets had not matched the

@@ -116,8 +116,7 @@ curve), `Playback` (the playing clock), `Blend` (how every setting blends betwee
 scoped Shape / Surface / Light mutations for visual exploration), `Snapshot` (ephemeral session
 bookmarks), `Direction` (degrees and the azimuth/elevation convention).
 
-Every part has `clamped()` and decodes missing fields as their defaults (material, lighting and
-post as the look older files had, `forOlderFiles`; a material driver as its own channel's), so older
+Every part has `clamped()` and decodes missing fields as their defaults (a material driver as its own channel's), so older
 files open. The exception is a fold plane with no `normal`: it doesn't decode. In the scene that
 refuses the file; in a timeline key or the mixer, that key or the mixer is left out.
 

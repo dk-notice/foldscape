@@ -88,20 +88,6 @@ final class AppState {
     private(set) var usesCustomCamera = false
     /// The free-roaming preview camera used while `usesCustomCamera` is on.
     private(set) var customCamera: OrbitCamera?
-    /// Floating hover preview for a timeline key mark (step 57a), set after a short hover dwell
-    /// and rendered over the viewport bottom edge so it is never clipped or focus-stealing.
-    struct HoveredKeyPreview: Equatable {
-        let id: Timeline.Moment.ID
-        let row: KeyRow
-        let time: Double
-        let easing: Timeline.Easing
-        let changes: Bool
-        let scene: SceneModel
-        let summaryLines: [String]
-        /// Horizontal position across the ruler's visible width (`0...1`).
-        let anchorXFraction: CGFloat
-    }
-    var hoveredTimelineKey: HoveredKeyPreview?
     /// The camera while the mouse or trackpad moves it, before it's written into the scene
     /// (`AppState+CameraMove`). Not observed, on purpose: writing the scene at every mouse
     /// event made SwiftUI lay out the whole window each time, which left the renderer too
@@ -303,52 +289,18 @@ final class AppState {
     /// Linear undo/redo history synchronized with `undoManager` so the History popover can list
     /// recorded steps and jump to any state in one click. Viewing state only.
     private(set) var undoHistory = UndoHistory()
-    /// Whether the timeline shows its five lanes under the All keys row (step 38a), remembered
-    /// like `workspace.showsMixer`.
-    var showsLanes: Bool {
-        didSet {
-            userDefaults.set(showsLanes, forKey: "showsTimelineLanes")
-            if !showsLanes { selectedRow = .allKeys }  // a hidden row's key is never the one deleted
-        }
-    }
-    /// Whether the timeline shows empty lanes alongside active ones (step 57a; false by default
-    /// so active lanes are taller and uncluttered). Remembered like `showsLanes`.
-    var showsEmptyLanes: Bool {
-        didSet {
-            userDefaults.set(showsEmptyLanes, forKey: "showsEmptyTimelineLanes")
-            deselectHiddenRow()
-        }
-    }
-    /// The lanes opened into one row per track (step 40a), remembered like `showsLanes`.
-    var openLanes: Set<Lane> {
-        didSet {
-            userDefaults.set(openLanes.map(\.rawValue).sorted(), forKey: "openTimelineLanes")
-            deselectHiddenRow()
-        }
-    }
-    /// Whether the Timeline strip shows the Spline Curve Editor instead of key lanes (step 57b).
-    /// Remembered across launches; off by default. Viewing choice only.
-    var showsCurveEditor: Bool {
-        didSet {
-            userDefaults.set(showsCurveEditor, forKey: "showsTimelineCurveEditor")
-            deselectHiddenRow()
-        }
-    }
     /// A hidden row's key is never the selected one.
     private func deselectHiddenRow() {
-        if !showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
+        if !timelineView.showsCurveEditor, !keyRows.contains(selectedRow) { selectedRow = .allKeys }
     }
 
-    /// The parameter id currently plotted in the Spline Curve Editor (nil auto-picks the first
-    /// animated numeric parameter). Viewing choice only; not saved.
-    var selectedCurveParameterID: String?
     /// The strip's rows of keys as shown now.
     var keyRows: [KeyRow] {
-        KeyRow.shown(lanes: showsLanes, open: openLanes, timeline: timeline, showEmptyLanes: showsEmptyLanes)
+        KeyRow.shown(lanes: timelineView.showsLanes, open: timelineView.openLanes, timeline: timeline, showEmptyLanes: timelineView.showsEmptyLanes)
     }
     /// Lanes currently hidden because they have no keys and `showsEmptyLanes` is off.
     var hiddenLanes: [Lane] {
-        guard showsLanes, !showsEmptyLanes else { return [] }
+        guard timelineView.showsLanes, !timelineView.showsEmptyLanes else { return [] }
         return Lane.allCases.filter { lane in
             lane.tracks.allSatisfy { timeline.track($0).keys.isEmpty }
         }
@@ -359,6 +311,8 @@ final class AppState {
     let studio: StudioState
     /// How the picture is shown and what a drag in it acts on (`ViewportState`).
     let viewport: ViewportState
+    /// How the timeline strip is laid out: lanes, the Curve Editor, the hover preview (`TimelineViewState`).
+    let timelineView: TimelineViewState
     private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
 
     // MARK: Final render (AppState+FinalRender)
@@ -471,11 +425,8 @@ final class AppState {
         self.ephemeralDefaultsSuiteName = ephemeralDefaultsSuiteName
         workspace = WorkspaceState(userDefaults: userDefaults)
         viewport = ViewportState(userDefaults: userDefaults)
-        showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
-        showsEmptyLanes = userDefaults.object(forKey: "showsEmptyTimelineLanes") as? Bool ?? false
-        showsCurveEditor = userDefaults.object(forKey: "showsTimelineCurveEditor") as? Bool ?? false
+        timelineView = TimelineViewState(userDefaults: userDefaults)
         autoKey = userDefaults.object(forKey: "timelineAutoKey") as? Bool ?? true
-        openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
         workspace.onCleanCanvasNotice = { [weak self] shows in
             guard let self else { return }
             if shows {
@@ -485,6 +436,8 @@ final class AppState {
             }
         }
         workspace.hasPins = { [studio] in !studio.snapshots.isEmpty }
+        timelineView.onLanesFolded = { [weak self] in self?.selectedRow = .allKeys }
+        timelineView.onRowsChanged = { [weak self] in self?.deselectHiddenRow() }
         if recordsRecentFiles {
             reloadRecentFiles()
         }
@@ -579,8 +532,8 @@ final class AppState {
               cameraSlots: CameraSlots? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
         cancelTransientWork()
-        hoveredTimelineKey = nil
-        selectedCurveParameterID = nil
+        timelineView.hoveredKey = nil
+        timelineView.selectedCurveParameterID = nil
         viewport.lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }

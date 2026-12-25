@@ -157,7 +157,7 @@ struct CustomCameraBanner: View {
 /// when hovering a key mark (`AppState.hoveredTimelineKey`, step 57a).
 struct KeyThumbnailPreviewCard: View {
     let state: AppState
-    let preview: AppState.HoveredKeyPreview
+    let preview: TimelineViewState.HoveredKeyPreview
 
     private static let cardWidth: CGFloat = 176
     private static let thumbnailSize = SIMD2<Int>(160, 100)

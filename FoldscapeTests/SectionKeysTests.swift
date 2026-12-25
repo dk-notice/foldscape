@@ -84,16 +84,16 @@ struct SectionKeysTests {
     @Test func aJumpIntoATwoTrackLaneOpensItAndKeepsToTheTrack() {
         let state = AppState.forTests()
         // The test host shares the app's preferences: put the lanes back as they were.
-        let (lanes, open) = (state.showsLanes, state.openLanes)
-        defer { state.showsLanes = lanes; state.openLanes = open }
-        state.showsLanes = true
-        state.openLanes = []
+        let (lanes, open) = (state.timelineView.showsLanes, state.timelineView.openLanes)
+        defer { state.timelineView.showsLanes = lanes; state.timelineView.openLanes = open }
+        state.timelineView.showsLanes = true
+        state.timelineView.openLanes = []
         var document = SceneDocument()
         document.addKey(LaneTests.a, at: 0, in: [.placement, .shape])
         document.addKey(LaneTests.b, at: 2, in: [.placement, .shape])
         state.document = document
         state.goToKey(of: .placement, forward: true)
-        #expect(state.currentTime == 2 && state.openLanes == [.shape])
+        #expect(state.currentTime == 2 && state.timelineView.openLanes == [.shape])
         #expect(state.selectedKeyRow == .track(.placement))
         state.deleteSelectedKey()
         #expect(state.timeline.track(.placement).keys.map(\.time) == [0])

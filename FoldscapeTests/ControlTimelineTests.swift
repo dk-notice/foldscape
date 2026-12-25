@@ -180,7 +180,7 @@ struct ControlTimelineTests {
         #expect(await state.respondToControl("go start sky").hasPrefix("error: usage: go"))
 
         // Selecting names a row the strip may not be showing: it is shown first.
-        state.showsLanes = false
+        state.timelineView.showsLanes = false
         #expect(await state.respondToControl("key select placement@0").hasPrefix("error: no placement key"))
         #expect(await state.respondToControl("key select shape@4") == "ok key select shape@4")
         #expect(state.currentTime == 4)

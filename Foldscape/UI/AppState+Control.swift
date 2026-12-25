@@ -474,11 +474,11 @@ extension AppState {
             return "ok custom-camera \(onOff(on))"
 
         case .emptyLanes(let on):
-            showsEmptyLanes = on
+            timelineView.showsEmptyLanes = on
             return "ok empty-lanes \(onOff(on))"
 
         case .lanes(let on):
-            showsLanes = on
+            timelineView.showsLanes = on
             return "ok lanes \(onOff(on))"
 
         case .curves(let on, let parameterID):
@@ -486,9 +486,9 @@ extension AppState {
                 guard CurveParameter.parameter(id: parameterID) != nil else {
                     throw ControlError("unknown curve parameter '\(parameterID)'")
                 }
-                selectedCurveParameterID = parameterID
+                timelineView.selectedCurveParameterID = parameterID
             }
-            showsCurveEditor = on
+            timelineView.showsCurveEditor = on
             return "ok curves \(onOff(on)) param=\(activeCurveParameter.id)"
 
         case .smoothTangents:
@@ -589,9 +589,9 @@ extension AppState {
             "mix=\(format(mixer.amount, digits: 2))",
             "mixer-b=\(quoteIfNeeded(mixer.b?.name ?? "none"))",
             "timeline=\(onOff(workspace.showsTimeline))",
-            "lanes=\(onOff(showsLanes))",
-            "empty-lanes=\(onOff(showsEmptyLanes))",
-            "curves=\(onOff(showsCurveEditor))",
+            "lanes=\(onOff(timelineView.showsLanes))",
+            "empty-lanes=\(onOff(timelineView.showsEmptyLanes))",
+            "curves=\(onOff(timelineView.showsCurveEditor))",
             "curve-param=\(activeCurveParameter.id)",
             "auto-key=\(onOff(autoKey))",
             "custom-camera=\(onOff(usesCustomCamera))",

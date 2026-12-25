@@ -105,7 +105,7 @@ extension AppState {
             return "ok go \(target.rawValue) time=\(KeyReference.seconds(currentTime)) on-key=\(onKey)"
 
         case .lane(let open, let lane):
-            if open { openLanes.insert(lane) } else { openLanes.remove(lane) }
+            if open { timelineView.openLanes.insert(lane) } else { timelineView.openLanes.remove(lane) }
             return "ok lane \(open ? "open" : "close") \(lane.rawValue) rows=\(keyRows.map(\.referenceName).joined(separator: ","))"
 
         case .zoom(let step):
@@ -249,11 +249,11 @@ extension AppState {
             ] as [String: Any],
             "strip": [
                 "showing": workspace.showsTimeline,
-                "lanes": showsLanes,
-                "emptyLanes": showsEmptyLanes,
-                "openLanes": openLanes.map(\.rawValue).sorted(),
+                "lanes": timelineView.showsLanes,
+                "emptyLanes": timelineView.showsEmptyLanes,
+                "openLanes": timelineView.openLanes.map(\.rawValue).sorted(),
                 "rows": keyRows.map(\.referenceName),
-                "curves": showsCurveEditor,
+                "curves": timelineView.showsCurveEditor,
                 "curveParameter": activeCurveParameter.id,
                 "zoom": rulerZoom.map { $0(nil) as Any } ?? NSNull(),
             ] as [String: Any],
@@ -302,9 +302,9 @@ extension AppState {
         var shown = row
         if case .track(let name) = row {
             let lane = Lane.showing(name)
-            if lane.opens { openLanes.insert(lane) } else { shown = .lane(lane) }
+            if lane.opens { timelineView.openLanes.insert(lane) } else { shown = .lane(lane) }
         }
-        if shown != .allKeys { showsLanes = true }
+        if shown != .allKeys { timelineView.showsLanes = true }
         guard keyRows.contains(shown) else {
             throw ControlError("the strip has no \(row.referenceName) row to select")
         }

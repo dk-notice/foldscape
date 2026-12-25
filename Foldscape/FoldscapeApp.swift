@@ -90,10 +90,10 @@ struct FoldscapeApp: App {
                 let customCamera = state.usesCustomCamera
                 Toggle("Custom Camera Preview", isOn: Binding(get: { customCamera },
                                                               set: { on in FileMenu.afterEditing { state.setCustomCamera(on) } }))
-                let showEmpty = state.showsEmptyLanes
-                Toggle("Show Empty Lanes", isOn: Binding(get: { showEmpty }, set: { state.showsEmptyLanes = $0 }))
-                let showCurves = state.showsCurveEditor
-                Toggle("Show Curve Editor", isOn: Binding(get: { showCurves }, set: { state.showsCurveEditor = $0 }))
+                let showEmpty = state.timelineView.showsEmptyLanes
+                Toggle("Show Empty Lanes", isOn: Binding(get: { showEmpty }, set: { state.timelineView.showsEmptyLanes = $0 }))
+                let showCurves = state.timelineView.showsCurveEditor
+                Toggle("Show Curve Editor", isOn: Binding(get: { showCurves }, set: { state.timelineView.showsCurveEditor = $0 }))
                 Divider()
                 Menu("Quick Loops") {
                     ForEach(Timeline.QuickLoop.allCases) { loop in

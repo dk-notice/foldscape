@@ -37,7 +37,7 @@ struct ContentView: View {
                     }
                     // Floating thumbnail preview card above the timeline strip when hovering a key.
                     .overlay {
-                        if let preview = state.hoveredTimelineKey {
+                        if let preview = state.timelineView.hoveredKey {
                             KeyThumbnailPreviewCard(state: state, preview: preview)
                         }
                     }

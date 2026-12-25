@@ -27,7 +27,7 @@ struct TimelineRow: View {
                 .frame(height: Self.topBarHeight)
             contextualBar
                 .frame(height: Self.contextBarHeight)
-            if state.showsCurveEditor {
+            if state.timelineView.showsCurveEditor {
                 TimelineCurveEditor(state: state, zoom: $zoom, rulerWidth: $rulerWidth)
             } else {
                 HStack(alignment: .top, spacing: 0) {
@@ -172,12 +172,12 @@ struct TimelineRow: View {
             barTogglePill(
                 icon: "waveform.path",
                 title: curvesTitle,
-                isOn: state.showsCurveEditor,
+                isOn: state.timelineView.showsCurveEditor,
                 accent: .accentColor,
                 label: "Curves",
                 help: "Spline Curve Editor: plot any animated numeric parameter over time, drag keys in 2D, and shape cubic Bézier timing handles."
             ) {
-                state.showsCurveEditor.toggle()
+                state.timelineView.showsCurveEditor.toggle()
             }
         }
     }
@@ -505,17 +505,17 @@ struct TimelineRow: View {
         VStack(alignment: .leading, spacing: 0) {
             zoomButtons.frame(height: TimelineRuler.rulerHeight)
             HStack(spacing: 2) {
-                Button { state.showsLanes.toggle() } label: {
-                    Image(systemName: state.showsLanes ? "chevron.down" : "chevron.right")
+                Button { state.timelineView.showsLanes.toggle() } label: {
+                    Image(systemName: state.timelineView.showsLanes ? "chevron.down" : "chevron.right")
                         .frame(width: 12)
                 }
                 .buttonStyle(.borderless)
-                .help(state.showsLanes ? "Hide the lanes" : "Show the lanes: the camera, shape, surface, light and look keys apart")
-                .accessibilityLabel(state.showsLanes ? "Hide Lanes" : "Show Lanes")
+                .help(state.timelineView.showsLanes ? "Hide the lanes" : "Show the lanes: the camera, shape, surface, light and look keys apart")
+                .accessibilityLabel(state.timelineView.showsLanes ? "Hide Lanes" : "Show Lanes")
                 Text("All keys")
                     .lineLimit(1)
                 Spacer(minLength: 2)
-                if state.showsLanes {
+                if state.timelineView.showsLanes {
                     lanesMenu
                 }
             }
@@ -541,11 +541,11 @@ struct TimelineRow: View {
                 Divider()
             }
             Toggle("Show Empty Lanes", isOn: Binding(
-                get: { state.showsEmptyLanes },
-                set: { state.showsEmptyLanes = $0 }
+                get: { state.timelineView.showsEmptyLanes },
+                set: { state.timelineView.showsEmptyLanes = $0 }
             ))
         } label: {
-            Image(systemName: state.showsEmptyLanes ? "line.3.horizontal.decrease.circle.fill" : "plus.circle")
+            Image(systemName: state.timelineView.showsEmptyLanes ? "line.3.horizontal.decrease.circle.fill" : "plus.circle")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
         }
@@ -630,10 +630,10 @@ struct TimelineRow: View {
 
     /// Opens a lane of two tracks into a row per track, or closes it.
     private func openArrow(_ lane: Lane) -> some View {
-        let isOpen = state.openLanes.contains(lane)
+        let isOpen = state.timelineView.openLanes.contains(lane)
         let names = lane.tracks.map(\.title).joined(separator: " and ")
         return Button {
-            if isOpen { state.openLanes.remove(lane) } else { state.openLanes.insert(lane) }
+            if isOpen { state.timelineView.openLanes.remove(lane) } else { state.timelineView.openLanes.insert(lane) }
         } label: {
             Image(systemName: isOpen ? "chevron.down" : "chevron.right").frame(width: 12)
         }

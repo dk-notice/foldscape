@@ -594,10 +594,10 @@ struct ControlDispatchTests {
         #expect(state.viewport.previewFrameRateFloor == .fps30)
 
         #expect(await state.respondToControl("lanes off") == "ok lanes off")
-        #expect(state.showsLanes == false)
+        #expect(state.timelineView.showsLanes == false)
 
         #expect(await state.respondToControl("empty-lanes on") == "ok empty-lanes on")
-        #expect(state.showsEmptyLanes)
+        #expect(state.timelineView.showsEmptyLanes)
 
         #expect(await state.respondToControl("auto-key off") == "ok auto-key off")
         #expect(state.autoKey == false)

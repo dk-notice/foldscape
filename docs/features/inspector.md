@@ -36,6 +36,10 @@ how the number rows, color swatches and checkboxes behave. In short:
 - At the top of the **Shape**, **Surface** and **Light** tabs sits a **Mutate** bar (Gentle / Medium /
   Wild strength, plus a 3×3 Variations button) for exploring that tab's settings visually in one
   undo step ([Visual hunting studio](studio.md)).
+- The Shape tab's **Fractal** section shows its six numbers as tiles, two rows of three: drag
+  sideways on a tile to change the value from where it is (Option: ten times finer), click it to
+  type, press Up or Down while typing to nudge, Option-click to reset that one number. The other
+  sections still have number rows; each tab's step of the inspector redesign moves it to tiles.
 - A number row is one strip: drag the bar, or click the number to type. Resting bars stay in neutral
   graphite and light up with the accent tint only on hover or drag; non-default values carry a subtle
   neutral dot beside the label (kept apart from the red timeline dot in the left margin), and
@@ -76,8 +80,24 @@ doesn't jump; double-clicking resets that parameter to its default without jumpi
 undo step (the Camera section's rows don't: the camera isn't undone, except where an edit adds a Camera
 key; [Files and presets](files-and-presets.md)). A press on a bar first sends a number half-typed in any box.
 
+A number tile is a `ScrubField`: the name, a `NumberField` and behind them a fill drawn from the
+same `SliderTravel` a row would have. A transparent layer over the tile takes the mouse until
+the number is being typed in. A press that moves less than 3 points sideways is a click and
+gives the box the keyboard; a longer one is a scrub, which moves the value's place in the range
+by the distance moved ÷ 200 points (`SliderTravel.scrubDistance`), whatever the tile's width, and
+a tenth of that with Option. The undo step of a scrub is opened and closed by `EditDrag`, as a
+bar's is. Up and Down in the box go through `SliderTravel.nudged`: a stepped value moves whole
+steps, any other a hundredth of the bar (so a curved bar is nudged finely among its small
+values). Tiles sit in a `ScrubFieldRow`, which shares the width evenly and tells `SettingMark`
+to draw a tile's timeline marks inside it: the red dot in the tile's top right corner, since the
+panel's left margin belongs to the first tile only.
+
+The Fractal section's Reset, and Option-click on a Center tile, put the center on
+`Fractal.defaultCentre`: the Vertex form of the symmetry the planes have, at the default center's
+distance from the origin (√3). Planes that match no symmetry keep the center they have.
+
 **Tooltips.** Every row function takes its tooltip as a required, non-optional `help:` argument: `SliderRow`,
-`numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow` and `row`, which wraps
+`ScrubField` and `scrubField`, `numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow` and `row`, which wraps
 `LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
 row, label and control; a control in it with its own `.help` (a plane's swatch, a fold plane's −
 button) shows that one instead. Every color swatch has its own, so `colourSwatch` requires
@@ -117,10 +137,12 @@ All in `Foldscape/UI/`:
   with its inline `SectionSwitch`, collapsed status pill, Reset, and shared `InspectorDisclosure`
   sub-group), `InspectorStatus.swift` (pure-Swift collapsed status summaries), `InspectorRow.swift` (the label column).
 - `WorkspaceMode.swift`, `ViewportQualityPopover.swift`, `UndoHistory.swift`, `UndoHistoryPopover.swift`, `ViewportHUD.swift`, `ContentView.swift`: four distinct independent toolbar panel toggles (`Studio`, `Mix`, `Edit`, `Animate`), Clean Canvas (`Tab`), Darkroom/System appearance, the collapsed Viewport Quality popover (with Preview resolution presets and adaptive Target fps floor), the collapsible Undo History popover (`⌥⌘Z`), floating Move and Pin HUD pills, and compact-window (`< 1050 pt`) side-panel mutual exclusion (keeping whichever side panel was opened or chosen more recently).
+- `ScrubField.swift`: the number tile and its row (`ScrubFieldRow`); `Fractal.defaultCentre`
+  (`Fractal+Sections.swift`): the center a Reset puts back.
 - `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar (neutral graphite resting fill, hover/drag accent tint, modified dot, double-click reset), its
   arithmetic (`isModified`). `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
   curve of each bar the range sheets render.
-- Tests: `SliderTravelTests` (the bar's arithmetic and modified-dot threshold), `EditDragTests` (when a drag
+- Tests: `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `EditDragTests` (when a drag
   opens and closes its undo step), `UndoTests` (a drag is one step),
   `InspectorTabTests`, `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
@@ -142,9 +164,23 @@ All in `Foldscape/UI/`:
   fog's Distance depend on how big the scene is, so on a much bigger or smaller one part of
   their bars does nothing.
 - Number rows don't line up with the label column of the menus and checkboxes.
+- A scrub on a tile stops at the edge of the screen: the pointer isn't hidden or wrapped round.
+- A tile whose value is past its bar's range (typed, or from an older scene) comes back inside
+  the range at the first scrub or nudge inward, as a bar's does.
+- Holding Up or Down on a tile makes one undo step per repeat.
+- A tile shows no unit after its number yet (none of the Fractal section's has one).
+- With Show Only Animated Settings on, the tiles that aren't animated go and the rest of their
+  row widen.
+- After all the Shape tab's Resets, Center is the default scene's only if Fractal's Reset comes
+  after Fold Planes': it follows the planes it finds.
 
 Not verified:
 
+- No test covers a number tile's view either: telling a click from a scrub, opening the box,
+  the arrow keys and Escape, Option, and the pointer's shape over it. Tried on the built app
+  (step 68b, by computer use and the control channel): a scrub, a click to type, Up, Up,
+  Shift-Down and Escape, each change one undo step. Option-drag and Option-click wait in
+  [hand-checks.md](../hand-checks.md).
 - No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
   sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
 - `InspectorCheckboxTests` reads only the `Inspector*` files for its checkbox and button checks: a
@@ -278,3 +314,25 @@ Not verified:
   tabs replace and `InspectorRows.swift` holds the number rows step 68b replaces, so each change
   stays out of `Inspector.swift`.
 - **The pill segment label and the panel resize handle are written once** (step 68a-2): change `pillSegment` or `PanelResizeHandle`, not one user of it.
+- **Number tiles replace number rows, a section at a time** (step 68b; owner, 2026-12-24: scrubbable
+  number fields in place of the tactile instruments first planned). Three numbers fit across the
+  280-point inspector where a row holds one. Fractal is first; a section keeps its rows until its
+  tab's step.
+- **A scrub is measured in points, not tile widths:** 200 points for the whole range
+  (`SliderTravel.scrubDistance`). A tile is about 85 points wide at 280, so its own width as the
+  ruler would make every value three times as touchy as on a bar. The bar's slow-down by moving
+  the pointer away isn't on a tile: Option does that, and a tile has no "away" in a row of three.
+- **A click types, so Option-click resets** (recommended, owner OK'd, 2026-12-24): a double-click,
+  the bar's reset, would open the box twice.
+- **Arrow keys work while the box has the keyboard, not on a focus of the tile's own** (recommended,
+  owner OK'd, 2026-12-25): Tab already walks the boxes, so no second focus ring to learn. Escape
+  cancels typing on a tile only; the other number boxes are left as they were.
+- **No scroll to nudge on a tile either** (recommended, owner OK'd, 2026-12-25): it needs an AppKit
+  piece and fights scrolling the panel, and the tile has drag, Option, typing and arrow keys
+  ([ideas.md](../ideas.md)).
+- **Fractal's Reset puts Center on the active symmetry's Vertex form** (UI-009; recommended, owner
+  OK'd, 2026-12-24), where it had always put the dodecahedron's center, lopsided on any other
+  mirrors. The default scene's own symmetry takes the default center itself, so resetting the
+  default scene changes nothing. **With mirrors edited by hand it leaves Center alone** (owner,
+  2026-12-25): no form is theirs, Brain Coral's three planes among them, and (1, 1, 1) or the
+  dodecahedron's center would be as arbitrary as each other.

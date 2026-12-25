@@ -2,7 +2,8 @@ import Foundation
 import Testing
 
 /// Every inspector row has a tooltip (steps 34c and 34c-2). The row functions (`Inspector.row`,
-/// `numberRow`, `xyzRows`, `toggleRow`, `angleRow`, `postRow`) and `SliderRow` take the tooltip
+/// `numberRow`, `scrubField`, `xyzRows`, `toggleRow`, `angleRow`, `postRow`), `SliderRow` and
+/// `ScrubField` take the tooltip
 /// as a required, non-optional argument, so the compiler holds most of it. What it can't hold,
 /// this reads from the source, as `InspectorCheckboxTests` does: no `Inspector+…` section file
 /// may build a bare `LabeledContent`, which would skip the tooltip.

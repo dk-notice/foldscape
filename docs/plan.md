@@ -54,8 +54,9 @@ Read the [inspector review](research/inspector-review.md) before proposing Batch
 holds the owner's choices (**Chosen**) and what each step's proposal still has to settle
 (**Open**).
 
-- **Scrubbable number fields** (drag to change, click to type) wherever a single number is
-  edited, in place of the tactile instruments first planned (owner, 2026-12-24; the list is
+- **Scrubbable number fields** (drag to change, click to type; built in Step 68b as the number
+  tile, `ScrubField`, on the Fractal section: [inspector.md](features/inspector.md)) wherever a
+  single number is edited, in place of the tactile instruments first planned (owner, 2026-12-24; the list is
   under "Dropped from the plan"). The light balls, color swatches and gradient ramp stay.
 - One row of six named tabs (Shape, Surface, Light, World, Camera, Post) and the nine Shape
   sections in UI-012 (recommended, owner OK'd, 2026-12-23).
@@ -72,18 +73,6 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 
 The steps, each building on the one before:
 
-- **Step 68b: The scrubbable number field and the Reset rule**
-  The one control every later step is built from, tried on the Fractal section at the narrowest
-  inspector width (280 pt). Its drag builds on `EditDrag`. Settles the review's shared number
-  gesture (drag anywhere relative to the starting value, subtle background range-fill bar inside
-  each tile, Option for ten times finer, Option-click per-field reset, click to type, whole steps
-  and arrow keys for Iterations) and Reset behavior (`Fractal → Reset` restores `Center` to the
-  active symmetry's default form; UI-009, recommended, owner OK'd, 2026-12-24).
-  - Open: scroll to nudge while hovering. It must not fight scrolling the inspector (a modifier
-    key, or only after resting on the field); SwiftUI's scroll events are limited on the Mac, so
-    it may need a small AppKit piece, as the viewport has. Technique: CompactSlider's
-    `+ScrollWheel.swift` (https://github.com/buh/CompactSlider, MIT).
-  - Open: keyboard focus and arrow keys on every field.
 - **Step 68b-2: Dragging and scrubbing speed on a keyed scene** *(a step of its own,
   recommended, owner OK'd, 2026-12-24)*
   Measure with Time Profiler while scrubbing between keys and while dragging a field on a key,

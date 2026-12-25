@@ -130,12 +130,14 @@ struct SymmetryTests {
         var standard = Fractal()
         standard.centre = [1, 1, 1]
         #expect(standard.withDefaults(.fractal) == Fractal())
-        // Planes edited by hand have no form: the default centre, as before.
+        // Planes edited by hand have no form: the centre stays, the section's other values go back.
         var custom = Fractal()
         custom.planes[0].offset = 0.2
         custom.centre = [1, 1, 1]
+        custom.scale = 1.9
         #expect(Symmetry.matching(custom) == nil)
-        #expect(custom.withDefaults(.fractal).centre == Fractal().centre)
+        #expect(custom.withDefaults(.fractal).centre == [1, 1, 1])
+        #expect(custom.withDefaults(.fractal).scale == Fractal().scale)
     }
 
     @Test func pickingKeepsEverythingButPlanesPassesAndCentreDirection() {

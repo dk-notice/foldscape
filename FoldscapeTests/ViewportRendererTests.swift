@@ -13,11 +13,15 @@ struct ViewportRendererTests {
         let view: MTKView
         let window: NSWindow
         private(set) var renderer: ViewportRenderer!
-        var scene = SceneModel()
+        var scene: SceneModel
 
         /// `metal`: a renderer of its own for a test that needs kernels nothing has compiled yet.
-        init(debugView: DebugView, metal: Renderer = ReferenceImageTests.renderer) {
-            let frame = NSRect(x: -2000, y: -2000, width: 64, height: 48)
+        /// A test that draws single frames by hand compiles the scene's kernel first
+        /// (`ensurePipeline`): without it a frame only starts the compile.
+        init(debugView: DebugView, metal: Renderer = ReferenceImageTests.renderer, width: Int = 64, height: Int = 48,
+             sampleTarget: Int = 1, scene initialScene: SceneModel = SceneModel()) {
+            scene = initialScene
+            let frame = NSRect(x: -2000, y: -2000, width: width, height: height)
             view = MTKView(frame: NSRect(origin: .zero, size: frame.size), device: metal.device)
             view.isPaused = true
             view.enableSetNeedsDisplay = true  // no display-link frames between the test's own
@@ -28,8 +32,8 @@ struct ViewportRendererTests {
             window.contentView = view
             renderer = ViewportRenderer(
                 view: view, renderer: metal, progress: RenderProgress(),
-                sceneSnapshot: { [unowned self] in scene }, debugViewSnapshot: { debugView },
-                sampleTargetSnapshot: { 1 }, denoiseSnapshot: { false }, hdrSnapshot: { false },
+                sceneSnapshot: { [unowned self] in self.scene }, debugViewSnapshot: { debugView },
+                sampleTargetSnapshot: { sampleTarget }, denoiseSnapshot: { false }, hdrSnapshot: { false },
                 finalRenderRunningSnapshot: { false })
         }
 

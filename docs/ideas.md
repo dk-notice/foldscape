@@ -331,15 +331,18 @@ If a client needs MCP, wrap the existing tools externally.
   keep the kernels in use. Unneeded while the `512 MB` ceiling is out of reach.
 - **More of a cold test run could overlap the kernel compiles** (2026-12-23, test warm-up; not
   taken up): a test that renders still waits on the main thread for its kernel, so the other
-  tests wait with it until the compiles end. The other GPU tests in `Slice4DTests` and
-  `SafeDistanceTests/random4DSlicesNeverOvershoot` were seen waiting this way; they could compile
-  first without blocking, as the unfold-loop test does (`docs/howto.md`, "Writing a test"). The
-  test-only check kernels are not warmed at all. Guess: `10`–`20 s` of a `90 s` cold run.
-- **`Slice4DTests`' unfold loop over every built-in preset costs about ten of the slowest
-  kernels** (2026-12-23; the owner's call, nothing changed): it checks that each preset stays
-  solid at 12 angles with the 4D slice on, a combination no preset ships with. Checking a few
-  presets chosen for their different options instead would cut the compile work of a cold test
-  run by roughly a third, at the cost of that coverage.
+  tests wait with it until the compiles end. `SafeDistanceTests/random4DSlicesNeverOvershoot`
+  was seen waiting this way; it could compile first without blocking, as `Slice4DTests`' render
+  tests do since step 67c-4a (`docs/howto.md`, "Writing a test"). The test-only check kernels
+  are not warmed at all (`PipelineKeyTests`' sweep compiles its own side by side).
+- **`Slice4DTests`' unfold loop over five presets instead of every built-in one** (2026-12-23;
+  not wanted: recommended, owner OK'd, 2026-12-25): the loop checks that each preset stays solid
+  at 12 angles with the 4D slice on, and needs 16 different 4D kernels for it. Kept to five
+  presets that between them turn every option on, a full test run after a shader edit measured
+  `98` and `98 s` against `97` and `99 s` (step 67c-3, M4 Max): nothing. Together with 4D
+  kernels dropping the 3D loop (`docs/plan.md`, Step 67c-4b) it measured `81` and `84 s`
+  against `92` and `94 s` with that change alone. Not worth the check that every built-in
+  preset stays solid at every angle of the unfold, which `docs/features/shape.md` promises.
 
 - **Profile the GPU, not only time it** (2026-12-02): so far speed work (18a) timed whole frames.
   Apple's command-line tools, installed with Xcode, show where the time goes: `metalperftrace`

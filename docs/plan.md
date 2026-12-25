@@ -74,9 +74,9 @@ OK'd, 2026-12-24).
   `PipelineKeyTests/thePickedKernelAgreesWithEveryOptionForcedOn` forces each option on for
   shapes that don't use it, and for the 4D slice only the run-time test makes the distances
   agree, so the 4D slice leaves that test's list of forced options. In 67c-1 the change moved 9
-  pixels by one level of 255 in `Porcelain 4D`'s gallery picture. To look at first:
-  `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene` expects a 4D kernel with every 4D value
-  at zero to draw exactly the 3D picture, which may be the 3D loop's doing. Still to do: the render-speed
+  pixels by one level of 255 in `Porcelain 4D`'s gallery picture. To watch:
+  `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene` compares a 4D kernel's picture with
+  the 3D one exactly, and the change can shift the compiler's rounding, as in 67c-1. Still to do: the render-speed
   run and the picture check above, and whether the wait in the app the first time a 4D slice is
   turned on gets shorter (not timed yet).
 

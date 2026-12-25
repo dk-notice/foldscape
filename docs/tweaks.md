@@ -25,7 +25,8 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **Left from the tests-still-lean pass** (step 67c-3, 2026-12-25; found by read-only helpers,
   not checked against the code, every saving an estimate). The owner took the changes that keep
   the same protection (step 67c-4a) and not these (2026-12-25): they run on kernels that are
-  already compiled, where no test takes over `3.5 s`, and each gives something up.
+  already compiled, where no test takes over `3.5 s`, and each gives something up. The pass's
+  list of tests to remove was dropped (owner, 2026-12-25).
   - Smaller renders, against the rule that no GPU test is shrunk to save time (`state.md`):
     `GlossRenderTests`' three 1,024-sample "settled" renders (try 256);
     `ThumbnailRendererTests`' queue tests at 32 × 24 and one sample, and its 896 × 672

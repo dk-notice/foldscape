@@ -98,36 +98,18 @@ struct GlossTests {
     }
 
     static func measure(_ cases: [Case], samples: UInt32 = 1 << 18, kernel: String = "glossCheck") throws -> [Measured] {
-        let device = try #require(MTLCreateSystemDefaultDevice())
-        let library = try device.makeDefaultLibrary(bundle: Bundle(for: GlossToken.self))
-        let queue = try #require(device.makeCommandQueue())
-        let pipeline = try device.makeComputePipelineState(function: try #require(library.makeFunction(name: kernel)))
+        let gpu = try TestGPU()
         // glossCheck reads one float4 per case; coatCheck a second one, with the coat.
-        var input = cases.flatMap { c in
+        let input = cases.flatMap { c in
             [SIMD4<Float>(c.roughness, c.metal, c.cosine, c.grey == 1 ? 0 : c.grey)]
                 + (kernel == "coatCheck" ? [SIMD4<Float>(c.coat, c.coatRoughness, 0, 0)] : [])
         }
-        var samples = samples
-        let output = try #require(device.makeBuffer(length: cases.count * 3 * MemoryLayout<Float>.stride,
-                                                     options: .storageModeShared))
-        let commandBuffer = try #require(queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&input, length: input.count * MemoryLayout<SIMD4<Float>>.stride, index: 0)
-        encoder.setBytes(&samples, length: MemoryLayout<UInt32>.stride, index: 1)
-        encoder.setBuffer(output, offset: 0, index: 2)
-        encoder.dispatchThreads(MTLSize(width: cases.count, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        let values = output.contents().bindMemory(to: Float.self, capacity: cases.count * 3)
+        let values: [Float] = try gpu.run(try gpu.kernel(kernel), [.list(input), .value(samples)],
+                                          width: cases.count, outputCount: cases.count * 3)
         return cases.indices.map { Measured(byBouncing: values[3 * $0], byLights: values[3 * $0 + 1],
                                             largestWeight: values[3 * $0 + 2]) }
     }
 }
-
-private final class GlossToken {}
 
 /// The shine in rendered pictures: where the highlight falls, and that no light is created.
 @Suite(.tags(.gpu))

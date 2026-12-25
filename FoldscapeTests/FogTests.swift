@@ -271,28 +271,12 @@ struct FogClearanceTests {
         let end = SIMD3(test.sideways, groundHeight + test.to, 0)
         let expected = FogRenderTests.clearance(fog, groundHeight: groundHeight, from: start, to: end)
 
-        let gpu = try BoundingBallTests.GPU()
-        let pipeline = try gpu.device.makeComputePipelineState(
-            function: try #require(gpu.library.makeFunction(name: "fogClearanceCheck")))
-        let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<Float>.stride, options: .storageModeShared))
-        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        var uniforms = FogUniforms(fog, groundHeight: groundHeight)
+        let gpu = try TestGPU()
         let direction = simd_normalize(end - start)
-        var ray = [SIMD4<Float>(SIMD3<Float>(start), 0),
+        let ray = [SIMD4<Float>(SIMD3<Float>(start), 0),
                    SIMD4<Float>(SIMD3<Float>(direction), Float(simd_length(end - start)))]
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&uniforms, length: MemoryLayout<FogUniforms>.stride, index: 0)
-        encoder.setBytes(&ray, length: 2 * MemoryLayout<SIMD4<Float>>.stride, index: 1)
-        encoder.setBuffer(output, offset: 0, index: 2)
-        encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        #expect(commandBuffer.status == .completed)
-
-        let clearance = Double(output.contents().load(as: Float.self))
+        let clearance = Double(try gpu.run(try gpu.kernel("fogClearanceCheck"),
+                                           [.value(FogUniforms(fog, groundHeight: groundHeight)), .list(ray)], width: 1, as: Float.self)[0])
         #expect(clearance.isFinite && abs(clearance - expected) < 1e-3, "got \(clearance), the integral gives \(expected)")
     }
 
@@ -306,32 +290,15 @@ struct FogClearanceTests {
         let end = SIMD3(test.sideways, groundHeight + test.to, 0)
         let tMax = Float(simd_length(end - start))
 
-        let gpu = try BoundingBallTests.GPU()
-        let pipeline = try gpu.device.makeComputePipelineState(
-            function: try #require(gpu.library.makeFunction(name: "fogSampleCheck")))
-        let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<SIMD4<Float>>.stride, options: .storageModeShared))
+        let gpu = try TestGPU()
+        let kernel = try gpu.kernel("fogSampleCheck")
+        let direction = simd_normalize(end - start)
+        let ray = [SIMD4<Float>(SIMD3<Float>(start), 0),
+                   SIMD4<Float>(SIMD3<Float>(direction), tMax)]
 
         for u: Float in [0.15, 0.5, 0.85] {
-            let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
-            let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-            var uniforms = FogUniforms(fog, groundHeight: groundHeight)
-            let direction = simd_normalize(end - start)
-            var ray = [SIMD4<Float>(SIMD3<Float>(start), 0),
-                       SIMD4<Float>(SIMD3<Float>(direction), tMax)]
-            var uVal = u
-            encoder.setComputePipelineState(pipeline)
-            encoder.setBytes(&uniforms, length: MemoryLayout<FogUniforms>.stride, index: 0)
-            encoder.setBytes(&ray, length: 2 * MemoryLayout<SIMD4<Float>>.stride, index: 1)
-            encoder.setBytes(&uVal, length: MemoryLayout<Float>.stride, index: 2)
-            encoder.setBuffer(output, offset: 0, index: 3)
-            encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
-                                    threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
-            encoder.endEncoding()
-            commandBuffer.commit()
-            commandBuffer.waitUntilCompleted()
-            #expect(commandBuffer.status == .completed)
-
-            let res = output.contents().load(as: SIMD4<Float>.self)
+            let res = try gpu.run(kernel, [.value(FogUniforms(fog, groundHeight: groundHeight)), .list(ray), .value(u)],
+                                  width: 1, as: SIMD4<Float>.self)[0]
             let (tScatter, weight, tauAt, tauMax) = (res.x, res.y, res.z, res.w)
             let oneMinusT = 1.0 - exp(-tauMax)
             guard oneMinusT > 1e-6 else { continue }

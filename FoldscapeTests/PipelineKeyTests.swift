@@ -60,7 +60,7 @@ struct PipelineKeyTests {
 
     /// Takes seconds: about a thousand shapes, and some hundred compiled kernels.
     @Test func thePickedKernelAgreesWithEveryOptionForcedOn() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var kernels: [PipelineKey: MTLComputePipelineState] = [:]
         func kernel(_ key: PipelineKey) throws -> MTLComputePipelineState {
             if let known = kernels[key] { return known }
@@ -110,7 +110,7 @@ struct PipelineKeyTests {
 
     /// The distance estimate at `ExtendedStackTests.points` from each kernel, in one GPU job.
     static func estimates(for fractal: Fractal, kernels: [MTLComputePipelineState],
-                          _ gpu: BoundingBallTests.GPU) throws -> [[Float]] {
+                          _ gpu: TestGPU) throws -> [[Float]] {
         let points = ExtendedStackTests.points.prefix(1024), count = points.count
         let length = count * MemoryLayout<Float>.stride
         let input = try #require(gpu.device.makeBuffer(bytes: Array(points), length: count * MemoryLayout<SIMD4<Float>>.stride,

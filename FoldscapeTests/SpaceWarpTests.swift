@@ -171,7 +171,7 @@ struct SpaceWarpGPUTests {
     }
 
     @Test func boundedSphereInversionCPUBoundingRadiusMatchesGPU() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var fractal = Fractal()
         fractal.warp.inversionEnabled = true
         fractal.warp.inversionCenter = [0, -2.5, 0]
@@ -186,13 +186,11 @@ struct SpaceWarpGPUTests {
     /// across morphs, negative plane offsets, smooth folds, box/sphere folds, low scales, 4D Slice,
     /// Menger fold, split/rotated mid-fold, Hybrid Schedule, and bounded/unbounded Space Warps.
     @Test func randomFractalsMatchGPUBoundingRadiusAndUnbounded() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 6001)
         let detailFolds = IterationSchedule.Fold.allCases
         let repeatModes = SpaceWarp.RepeatMode.allCases
         let baseKinds = BaseShape.Kind.allCases
-        let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<SIMD2<Float>>.stride,
-                                                        options: .storageModeShared))
         var pipelines: [PipelineKey: MTLComputePipelineState] = [:]
         for trial in 0..<40 {
             var fractal = BoundingBallTests.randomFractal(using: &random)
@@ -268,24 +266,10 @@ struct SpaceWarpGPUTests {
             if let cached = pipelines[key] {
                 pipeline = cached
             } else {
-                let function = try gpu.library.makeFunction(name: "boundingInfoCheck",
-                                                            constantValues: key.constantValues)
-                pipeline = try gpu.device.makeComputePipelineState(function: function)
+                pipeline = try gpu.kernel("boundingInfoCheck", constants: key.constantValues)
                 pipelines[key] = pipeline
             }
-            let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
-            let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-            var uniforms = FractalUniforms(fractal)
-            encoder.setComputePipelineState(pipeline)
-            encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
-            encoder.setBuffer(output, offset: 0, index: 1)
-            encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
-                                    threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
-            encoder.endEncoding()
-            commandBuffer.commit()
-            commandBuffer.waitUntilCompleted()
-
-            let info = output.contents().bindMemory(to: SIMD2<Float>.self, capacity: 1).pointee
+            let info = try gpu.run(pipeline, [.value(FractalUniforms(fractal))], width: 1, as: SIMD2<Float>.self)[0]
             let gpuRadius = Double(info.x)
             let gpuUnbounded = info.y > 0.5
             #expect(fractal.isUnbounded == gpuUnbounded,

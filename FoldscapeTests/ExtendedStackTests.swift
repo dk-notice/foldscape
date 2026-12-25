@@ -22,7 +22,7 @@ struct ExtendedStackTests {
     }()
 
     @Test func theKernelPickedForEachSettingAgreesWithTheExtendedOne() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         let base = Fractal.reference, source = EverySettingTests.changed.fractal
         #expect(base.usesExtendedStack == false, "the check needs a plain shape to start from")
         var differing: [String] = []
@@ -46,28 +46,8 @@ struct ExtendedStackTests {
     }
 
     /// The distance estimate at `points`, from the kernel compiled for `key`.
-    static func estimates(for fractal: Fractal, key: PipelineKey, _ gpu: BoundingBallTests.GPU) throws -> [Float] {
-        let function = try gpu.library.makeFunction(name: "extendedStackCheck", constantValues: key.constantValues)
-        let pipeline = try gpu.device.makeComputePipelineState(function: function)
-        let count = points.count
-        let output = try #require(gpu.device.makeBuffer(length: count * MemoryLayout<Float>.stride,
-                                                         options: .storageModeShared))
-        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        var uniforms = FractalUniforms(fractal)
-        // A buffer, not setBytes: that takes at most 4 KB.
-        let input = try #require(gpu.device.makeBuffer(bytes: points, length: count * MemoryLayout<SIMD4<Float>>.stride,
-                                                        options: .storageModeShared))
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
-        encoder.setBuffer(input, offset: 0, index: 1)
-        encoder.setBuffer(output, offset: 0, index: 2)
-        encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        let values = output.contents().bindMemory(to: Float.self, capacity: count)
-        return Array(UnsafeBufferPointer(start: values, count: count))
+    static func estimates(for fractal: Fractal, key: PipelineKey, _ gpu: TestGPU) throws -> [Float] {
+        let kernel = try gpu.kernel("extendedStackCheck", constants: key.constantValues)
+        return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points)], width: points.count)
     }
 }

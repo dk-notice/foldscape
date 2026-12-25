@@ -104,30 +104,11 @@ struct ColourSourcesTests {
 
     /// Evaluates `colourSources()` on the GPU for each point.
     static func evaluate(at points: [SIMD3<Float>], fractal: Fractal = Self.fractal) throws -> [SourceSample] {
-        let device = try #require(MTLCreateSystemDefaultDevice())
-        let library = try device.makeDefaultLibrary(bundle: Bundle(for: ColourSourcesToken.self))
-        let queue = try #require(device.makeCommandQueue())
-        let function = try library.makeFunction(name: "colourSourcesCheck",
-                                              constantValues: PipelineKey(for: fractal).constantValues)
-        let pipeline = try device.makeComputePipelineState(function: function)
-
+        let gpu = try TestGPU()
+        let kernel = try gpu.kernel("colourSourcesCheck", constants: PipelineKey(for: fractal).constantValues)
         let stride = 4
-        var input = points.map { SIMD4<Float>($0, 0) }
-        var uniforms = FractalUniforms(fractal)
-        let output = try #require(device.makeBuffer(length: points.count * stride * MemoryLayout<Float>.stride,
-                                                     options: .storageModeShared))
-        let commandBuffer = try #require(queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
-        encoder.setBytes(&input, length: input.count * MemoryLayout<SIMD4<Float>>.stride, index: 1)
-        encoder.setBuffer(output, offset: 0, index: 2)
-        encoder.dispatchThreads(MTLSize(width: points.count, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: points.count, height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        let values = output.contents().bindMemory(to: Float.self, capacity: points.count * stride)
+        let values: [Float] = try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points.map { SIMD4<Float>($0, 0) })],
+                                          width: points.count, outputCount: points.count * stride)
         return (0..<points.count).map { p in
             let base = p * stride
             return SourceSample(orbit: values[base], cavity: values[base + 1],
@@ -135,5 +116,3 @@ struct ColourSourcesTests {
         }
     }
 }
-
-private final class ColourSourcesToken {}

@@ -152,7 +152,7 @@ extension AppState {
                 frame.origin.y += frame.size.height - CGFloat(height)
                 frame.size = NSSize(width: width, height: height)
                 window.setFrame(frame, display: true)
-                setCompactWindow(window.frame.size.width < WorkspaceMode.compactSidePanelThreshold)
+                workspace.setCompactWindow(window.frame.size.width < WorkspaceMode.compactSidePanelThreshold)
             }
             let size = window.frame.size
             let formatted = "\(Int(size.width.rounded()))x\(Int(size.height.rounded()))"
@@ -334,11 +334,11 @@ extension AppState {
             return name.isEmpty ? "ok" : "ok redo \(name)"
 
         case .mode(let mode):
-            applyWorkspaceMode(mode)
+            workspace.applyWorkspaceMode(mode)
             return "ok mode \(mode.rawValue)"
 
         case .appearance(let appearance):
-            windowAppearance = appearance
+            workspace.windowAppearance = appearance
             return "ok appearance \(appearance.rawValue)"
 
         case .controls:
@@ -377,25 +377,25 @@ extension AppState {
             return "none"
 
         case .tab(let tab):
-            inspectorTab = tab
-            showsInspector = true
+            workspace.inspectorTab = tab
+            workspace.showsInspector = true
             return "ok tab \(tab.rawValue)"
 
         case .inspector(let on):
-            showsInspector = on
+            workspace.showsInspector = on
             return "ok inspector \(onOff(on))"
 
         case .browser(let on, let tab):
-            if let tab { studioBrowserTab = tab }
-            showsStudioBrowser = on
-            return "ok browser \(onOff(on)) \(studioBrowserTab.rawValue)"
+            if let tab { workspace.studioBrowserTab = tab }
+            workspace.showsStudioBrowser = on
+            return "ok browser \(onOff(on)) \(workspace.studioBrowserTab.rawValue)"
 
         case .pins(let on):
-            showsPinsStrip = on
+            workspace.showsPinsStrip = on
             return "ok pins \(onOff(on))"
 
         case .mixer(let on, let amount):
-            showsMixer = on
+            workspace.showsMixer = on
             if let amount {
                 var next = mixer
                 next.amount = amount.clamped(to: Mixer.amountRange)
@@ -404,7 +404,7 @@ extension AppState {
             return "ok mixer \(onOff(on)) mix=\(format(mixer.amount, digits: 2))"
 
         case .timeline(let on):
-            showsTimeline = on
+            workspace.showsTimeline = on
             return "ok timeline \(onOff(on))"
 
         case .mixerB(let presetName):
@@ -510,19 +510,19 @@ extension AppState {
             return "ok move \(mode.rawValue)"
 
         case .quality(let on):
-            showsViewportQuality = on
+            workspace.showsViewportQuality = on
             return "ok quality \(onOff(on))"
 
         case .shortcuts(let on):
-            showsShortcuts = on
+            workspace.showsShortcuts = on
             return "ok shortcuts \(onOff(on))"
 
         case .cleanCanvas(let on):
-            setCleanCanvas(on)
-            return "ok clean-canvas \(onOff(isCleanCanvas))"
+            workspace.setCleanCanvas(on)
+            return "ok clean-canvas \(onOff(workspace.isCleanCanvas))"
 
         case .history(let on):
-            showsUndoHistory = on
+            workspace.showsUndoHistory = on
             return "ok history \(onOff(on))"
 
         case .historyJump(let index):
@@ -579,16 +579,16 @@ extension AppState {
         let parts = [
             "file=\(quoteIfNeeded(displayName))",
             "unsaved=\(hasUnsavedChanges)",
-            "mode=\(workspaceMode.rawValue)",
-            "appearance=\(windowAppearance.rawValue)",
-            "inspector=\(onOff(showsInspector))",
-            "tab=\(inspectorTab.rawValue)",
-            "browser=\(onOff(showsStudioBrowser))",
-            "browser-tab=\(studioBrowserTab.rawValue)",
-            "mixer=\(onOff(showsMixer))",
+            "mode=\(workspace.workspaceMode.rawValue)",
+            "appearance=\(workspace.windowAppearance.rawValue)",
+            "inspector=\(onOff(workspace.showsInspector))",
+            "tab=\(workspace.inspectorTab.rawValue)",
+            "browser=\(onOff(workspace.showsStudioBrowser))",
+            "browser-tab=\(workspace.studioBrowserTab.rawValue)",
+            "mixer=\(onOff(workspace.showsMixer))",
             "mix=\(format(mixer.amount, digits: 2))",
             "mixer-b=\(quoteIfNeeded(mixer.b?.name ?? "none"))",
-            "timeline=\(onOff(showsTimeline))",
+            "timeline=\(onOff(workspace.showsTimeline))",
             "lanes=\(onOff(showsLanes))",
             "empty-lanes=\(onOff(showsEmptyLanes))",
             "curves=\(onOff(showsCurveEditor))",
@@ -597,15 +597,15 @@ extension AppState {
             "custom-camera=\(onOff(usesCustomCamera))",
             "time=\(format(currentTime, digits: 2))",
             "keys=\(keyCount)",
-            "variations=\(onOff(showsVariations))",
+            "variations=\(onOff(workspace.showsVariations))",
             "variations-scope=\(variationsScope.rawValue)",
             "pins=\(snapshots.count)",
-            "pins-strip=\(onOff(showsPinsStrip))",
+            "pins-strip=\(onOff(workspace.showsPinsStrip))",
             "move=\(moveTarget.rawValue)",
-            "quality=\(onOff(showsViewportQuality))",
-            "shortcuts=\(onOff(showsShortcuts))",
-            "clean-canvas=\(onOff(isCleanCanvas))",
-            "history=\(onOff(showsUndoHistory))",
+            "quality=\(onOff(workspace.showsViewportQuality))",
+            "shortcuts=\(onOff(workspace.showsShortcuts))",
+            "clean-canvas=\(onOff(workspace.isCleanCanvas))",
+            "history=\(onOff(workspace.showsUndoHistory))",
             "history-index=\(undoHistory.currentIndex)/\(undoHistory.entries.count - 1)",
             "preview-res=\(previewResolution.rawValue)",
             "fps-floor=\(previewFrameRateFloor.rawValue)",

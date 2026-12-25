@@ -223,7 +223,7 @@ marked with (`Track.Name.holding`, each path's first name looked up in `TrackSet
 section names one). `SectionKeys` draws the ◀ ◆ ▶ from that track's key times; a jump is
 `AppState.goToKey(of:forward:)`, which uses `Timeline.previousKeyTime(before:in:)` /
 `nextKeyTime(after:in:)` and selects the row standing for the track (`KeyRow.showing`), opening a
-closed two-track lane first. The filter is `AppState.showsOnlyAnimated`, in effect only while
+closed two-track lane first. The filter is `WorkspaceState.showsOnlyAnimated`, in effect only while
 `Timeline.animatesAnything` (`filtersInspector`). It reaches the rows through the environment:
 `SettingMark` hides a marked row that isn't animated, and turns `hidesUnmarkedRows` off for what
 an animated one holds; `InspectorRow` hides every other labelled row while it is on;

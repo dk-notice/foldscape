@@ -75,7 +75,7 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
 
 **Ephemeral session snapshots (`Snapshot`).** Stored in `AppState.snapshots` for the current session only—not written into `.foldscape` files (`SceneDocument` stays unchanged)—so pinning never pollutes saved files or undo history. Loading a snapshot, pairing two snapshots into Mixer A/B (`sendSnapshotsToMixer`), appending one to the Timeline (`addSnapshotToTimeline`), or appending all pins sequentially (`addAllSnapshotsToTimeline`) each commit as one undo step.
 
-**Resizable drawer without frame-rate observation writes.** While dragging the drawer's trailing divider, `StudioBrowser` keeps the live drag width in local `@State` and commits to `AppState.studioDrawerWidth` (persisted in `UserDefaults`) only when the drag ends, so resizing never invalidates unrelated window views per pixel.
+**Resizable drawer without frame-rate observation writes.** While dragging the drawer's trailing divider, `StudioBrowser` keeps the live drag width in local `@State` and commits to `WorkspaceState.studioDrawerWidth` (persisted in `UserDefaults`) only when the drag ends, so resizing never invalidates unrelated window views per pixel.
 
 ## Files
 

@@ -119,7 +119,7 @@ extension AppState {
 
     /// Whether the inspector shows only the rows that change in the clip: the switch is on and
     /// something does change (with nothing animated it would hide every row).
-    var filtersInspector: Bool { showsOnlyAnimated && timeline.animatesAnything }
+    var filtersInspector: Bool { workspace.showsOnlyAnimated && timeline.animatesAnything }
 
     /// The selected key: the selected row's key at the cursor, or else the All keys row's. The
     /// strip's key controls and Delete Key act on it.

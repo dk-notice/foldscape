@@ -12,7 +12,7 @@ struct MixerStrip: View {
         VStack(spacing: 0) {
             Group {
                 mixerRow
-                if state.showsMixerWeights {
+                if state.workspace.showsMixerWeights {
                     MixerWeightsRow(state: state).disabled(state.mixer.b == nil)
                 }
             }
@@ -107,7 +107,7 @@ struct MixerStrip: View {
     }
 
     private var tracksToggle: some View {
-        Toggle(isOn: Bindable(state).showsMixerWeights) {
+        Toggle(isOn: Bindable(state.workspace).showsMixerWeights) {
             Label("Tracks", systemImage: "slider.horizontal.3")
         }
         .toggleStyle(.button)

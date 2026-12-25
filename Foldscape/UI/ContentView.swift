@@ -15,7 +15,7 @@ struct ContentView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if state.showsStudioBrowser {
+            if state.workspace.showsStudioBrowser {
                 StudioBrowser(state: state)
             }
             VStack(spacing: 0) {
@@ -23,12 +23,12 @@ struct ContentView: View {
                     // Single bottom HUD row prevents the status pill and Mix/Pin pills from ever
                     // colliding on compact windows (e.g. 900×650). Hidden in Clean Canvas (Tab).
                     .overlay(alignment: .bottom) {
-                        if !state.isCleanCanvas {
+                        if !state.workspace.isCleanCanvas {
                             HStack(alignment: .bottom, spacing: 8) {
                                 DebugViewKey(view: state.debugView, progress: state.renderProgress,
-                                             compact: state.isCompactWindow)
+                                             compact: state.workspace.isCompactWindow)
                                 Spacer(minLength: 4)
-                                MixLabel(state: state, compact: state.isCompactWindow)
+                                MixLabel(state: state, compact: state.workspace.isCompactWindow)
                                 PinSnapshotPill(state: state)
                                     .fixedSize()
                             }
@@ -51,7 +51,7 @@ struct ContentView: View {
                             FinalRenderStrip(state: state)
                             VideoRenderStrip(state: state)
                             VStack(spacing: 6) {
-                                if !state.isCleanCanvas {
+                                if !state.workspace.isCleanCanvas {
                                     HStack(spacing: 8) {
                                         MoveTargetPill(state: state)
                                         CameraSlotsPill(state: state)
@@ -66,21 +66,21 @@ struct ContentView: View {
                         .animation(.easeOut(duration: 0.18), value: state.usesCustomCamera)
                     }
                 // Collapsible bottom strips: Pins (auto-opens on Pin), Mixer, and Timeline.
-                if state.showsPinsStrip {
+                if state.workspace.showsPinsStrip {
                     Divider()
                     PinsStrip(state: state)
                 }
-                if state.showsMixer {
+                if state.workspace.showsMixer {
                     Divider()
                     MixerStrip(state: state)
                 }
-                if state.showsTimeline {
+                if state.workspace.showsTimeline {
                     Divider()
                     TimelineRow(state: state)
                         .background(.bar)
                 }
             }
-            if state.showsInspector {
+            if state.workspace.showsInspector {
                 Inspector(state: state)
             }
         }
@@ -90,18 +90,18 @@ struct ContentView: View {
         // like any Mac document window.
         .navigationTitle(state.displayName)
         .background(DocumentWindowState(state: state))
-        .preferredColorScheme(state.windowAppearance.colorScheme)
+        .preferredColorScheme(state.workspace.windowAppearance.colorScheme)
         // Presets may have been added or deleted in Finder (Show Presets Folder).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.reloadUserPresets()
         }
         .sheet(isPresented: $state.showsFinalRenderDialog) {
             FinalRenderDialog(state: state)
-                .preferredColorScheme(state.windowAppearance.colorScheme)
+                .preferredColorScheme(state.workspace.windowAppearance.colorScheme)
         }
         .sheet(isPresented: $state.showsVideoRenderDialog) {
             VideoRenderDialog(state: state)
-                .preferredColorScheme(state.windowAppearance.colorScheme)
+                .preferredColorScheme(state.workspace.windowAppearance.colorScheme)
         }
         // While a final render or video runs the close button is greyed out (⌘W too); quitting asks
         // instead (AppDelegate). Otherwise a close goes through Quit (`CloseGuard`).
@@ -116,13 +116,13 @@ struct ContentView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             HStack(spacing: 6) {
-                toolbarPanelPill("Studio", isOn: $state.showsStudioBrowser,
+                toolbarPanelPill("Studio", isOn: Bindable(state.workspace).showsStudioBrowser,
                                  help: "Show or hide the left Studio Drawer (Presets, Forms, Vary; ⌥⌘B).")
-                toolbarPanelPill("Mix", isOn: $state.showsMixer,
+                toolbarPanelPill("Mix", isOn: Bindable(state.workspace).showsMixer,
                                  help: "Show or hide the A/B Mixer bar (⌥⌘M).")
-                toolbarPanelPill("Edit", isOn: $state.showsInspector,
+                toolbarPanelPill("Edit", isOn: Bindable(state.workspace).showsInspector,
                                  help: "Show or hide the right-hand Inspector (⌃⌘I).")
-                toolbarPanelPill("Animate", isOn: $state.showsTimeline,
+                toolbarPanelPill("Animate", isOn: Bindable(state.workspace).showsTimeline,
                                  help: "Show or hide the Timeline strip (⌃⌘T).")
             }
             .fixedSize()
@@ -136,7 +136,7 @@ struct ContentView: View {
                 denoise: state.denoise
             )
             Button {
-                state.showsViewportQuality.toggle()
+                state.workspace.showsViewportQuality.toggle()
             } label: {
                 HStack(spacing: 4) {
                     ZStack {
@@ -154,7 +154,7 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 6)
             }
-            .popover(isPresented: $state.showsViewportQuality, arrowEdge: .bottom) {
+            .popover(isPresented: Bindable(state.workspace).showsViewportQuality, arrowEdge: .bottom) {
                 ViewportQualityPopover(state: state)
             }
             .help("Viewport Quality: debug view, sample target, preview resolution, target fps, MetalFX Denoise, and HDR Highlights.")
@@ -171,20 +171,20 @@ struct ContentView: View {
             .disabled(state.isRendering)
             .help("Render Final Image… (⌘R)")
 
-            Button { state.showsUndoHistory.toggle() } label: {
+            Button { state.workspace.showsUndoHistory.toggle() } label: {
                 Label("Undo History", systemImage: "clock.arrow.circlepath")
             }
-            .popover(isPresented: $state.showsUndoHistory, arrowEdge: .bottom) {
+            .popover(isPresented: Bindable(state.workspace).showsUndoHistory, arrowEdge: .bottom) {
                 UndoHistoryPopover(state: state)
             }
             .help("Show undo history to jump back to any state in one click (⌥⌘Z).")
 
-            Button { state.showsShortcuts.toggle() } label: {
+            Button { state.workspace.showsShortcuts.toggle() } label: {
                 Label("Shortcuts & Gestures", systemImage: "questionmark.circle")
             }
-            .popover(isPresented: $state.showsShortcuts, arrowEdge: .bottom) {
+            .popover(isPresented: Bindable(state.workspace).showsShortcuts, arrowEdge: .bottom) {
                 ShortcutsPopover()
-                    .preferredColorScheme(state.windowAppearance.colorScheme)
+                    .preferredColorScheme(state.workspace.windowAppearance.colorScheme)
             }
             .help("Show keyboard shortcuts and viewport gestures (⌘/)")
         }
@@ -232,9 +232,9 @@ private struct DocumentWindowState: View {
         DocumentWindow(
             isEdited: state.hasUnsavedChanges,
             url: state.fileURL,
-            appearance: state.windowAppearance,
+            appearance: state.workspace.windowAppearance,
             onWidthChange: { width in
-                state.setCompactWindow(width < WorkspaceMode.compactSidePanelThreshold)
+                state.workspace.setCompactWindow(width < WorkspaceMode.compactSidePanelThreshold)
             },
             onWindow: { window in
                 if state.mainWindow !== window { state.mainWindow = window }

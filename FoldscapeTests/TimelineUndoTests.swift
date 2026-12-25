@@ -393,7 +393,7 @@ struct TimelineUndoTests {
         let beforeLanes = UserDefaults.standard.object(forKey: "showsTimelineLanes") as? Bool
         let injected = UserDefaults.ephemeral()
         let isolated = AppState.forTests(userDefaults: injected)
-        isolated.inspectorTab = .camera
+        isolated.workspace.inspectorTab = .camera
         isolated.showsLanes = false
         #expect(injected.string(forKey: "inspectorTab") == InspectorTab.camera.rawValue)
         #expect(injected.object(forKey: "showsTimelineLanes") as? Bool == false)

@@ -73,7 +73,7 @@ struct UndoHistoryPopover: View {
         }
         .padding(14)
         .frame(width: 268)
-        .preferredColorScheme(state.windowAppearance.colorScheme)
+        .preferredColorScheme(state.workspace.windowAppearance.colorScheme)
     }
 
     private func historyRow(entry: UndoHistory.Entry, index: Int, currentIndex: Int) -> some View {

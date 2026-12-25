@@ -111,7 +111,7 @@ extension AppState {
         case .zoom(let step):
             // Straight after `timeline on` the strip isn't built or measured yet: its closure
             // isn't there, or reads a ruler 0 points wide, which can't zoom.
-            if showsTimeline { await Self.viewsUpdated() }
+            if workspace.showsTimeline { await Self.viewsUpdated() }
             guard let rulerZoom else {
                 throw ControlError("the timeline strip isn't showing: 'timeline on' first")
             }
@@ -248,7 +248,7 @@ extension AppState {
                 "mixer": mixerApplies && mixer.isMixing,
             ] as [String: Any],
             "strip": [
-                "showing": showsTimeline,
+                "showing": workspace.showsTimeline,
                 "lanes": showsLanes,
                 "emptyLanes": showsEmptyLanes,
                 "openLanes": openLanes.map(\.rawValue).sorted(),

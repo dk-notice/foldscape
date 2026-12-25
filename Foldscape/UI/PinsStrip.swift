@@ -51,7 +51,7 @@ struct PinsStrip: View {
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 4)
                 Button("Hide Pins", systemImage: "xmark") {
-                    state.showsPinsStrip = false
+                    state.workspace.showsPinsStrip = false
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
@@ -136,7 +136,7 @@ struct PinsStrip: View {
                     Button("→ B") {
                         FileMenu.afterEditing {
                             state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
-                            state.showsMixer = true
+                            state.workspace.showsMixer = true
                         }
                     }
                     .help("Put \(snapshot.name) into Mixer B.")
@@ -175,7 +175,7 @@ struct PinsStrip: View {
             Button("Put in Mixer B") {
                 FileMenu.afterEditing {
                     state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
-                    state.showsMixer = true
+                    state.workspace.showsMixer = true
                 }
             }
             let others = state.snapshots.filter { $0.id != snapshot.id }

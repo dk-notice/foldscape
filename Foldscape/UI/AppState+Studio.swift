@@ -157,22 +157,22 @@ extension AppState {
         if let scope {
             variationsScope = scope
         } else {
-            switch inspectorTab {
+            switch workspace.inspectorTab {
             case .shape: variationsScope = .shape
             case .surface: variationsScope = .surface
             case .light: variationsScope = .light
             case .camera: break
             }
         }
-        let prior: (wasOpen: Bool, tab: StudioBrowserTab, inspectorWasOpen: Bool)? = showsVariations
+        let prior: (wasOpen: Bool, tab: StudioBrowserTab, inspectorWasOpen: Bool)? = workspace.showsVariations
             ? nil
-            : (showsStudioBrowser, studioBrowserTab == .vary ? .presets : studioBrowserTab, showsInspector)
+            : (workspace.showsStudioBrowser, workspace.studioBrowserTab == .vary ? .presets : workspace.studioBrowserTab, workspace.showsInspector)
         rerollVariations()
-        studioBrowserTab = .vary
-        showsStudioBrowser = true
+        workspace.studioBrowserTab = .vary
+        workspace.showsStudioBrowser = true
         if let prior {
-            preVariationsDrawerState = (wasOpen: prior.wasOpen, tab: prior.tab,
-                                        hidInspector: prior.inspectorWasOpen && !showsInspector)
+            workspace.preVariationsDrawerState = (wasOpen: prior.wasOpen, tab: prior.tab,
+                                        hidInspector: prior.inspectorWasOpen && !workspace.showsInspector)
         }
     }
 
@@ -180,16 +180,16 @@ extension AppState {
     /// reopening the Inspector if opening Variations hid it in a compact window), or switching
     /// back to `Presets` otherwise.
     func closeVariations() {
-        guard showsVariations else { return }
-        if let previous = preVariationsDrawerState {
-            preVariationsDrawerState = nil
-            studioBrowserTab = previous.tab
-            showsStudioBrowser = previous.wasOpen
-            if previous.hidInspector && (!previous.wasOpen || !isCompactWindow) {
-                showsInspector = true
+        guard workspace.showsVariations else { return }
+        if let previous = workspace.preVariationsDrawerState {
+            workspace.preVariationsDrawerState = nil
+            workspace.studioBrowserTab = previous.tab
+            workspace.showsStudioBrowser = previous.wasOpen
+            if previous.hidInspector && (!previous.wasOpen || !workspace.isCompactWindow) {
+                workspace.showsInspector = true
             }
         } else {
-            studioBrowserTab = .presets
+            workspace.studioBrowserTab = .presets
         }
     }
 
@@ -212,18 +212,18 @@ extension AppState {
         nextSnapshotNumber += 1
         let snapshot = Snapshot(name: label, scene: (customScene ?? shownScene).clamped())
         snapshots.append(snapshot)
-        showsPinsStrip = true
+        workspace.showsPinsStrip = true
         return snapshot
     }
 
     func removeSnapshot(id: Snapshot.ID) {
         snapshots.removeAll { $0.id == id }
-        if snapshots.isEmpty { showsPinsStrip = false }
+        if snapshots.isEmpty { workspace.showsPinsStrip = false }
     }
 
     func clearSnapshots() {
         snapshots.removeAll()
-        showsPinsStrip = false
+        workspace.showsPinsStrip = false
     }
 
     /// Jumps back to a pinned snapshot (scene + camera) as one undo step, keeping `fileURL` intact
@@ -247,7 +247,7 @@ extension AppState {
         var next = document.editing(sceneA, at: currentTime, autoKey: true)
         next.mixer.b = Mixer.Channel(name: b.name, from: sceneB)
         next.mixer.amount = 0.5
-        showsMixer = true
+        workspace.showsMixer = true
         inUndoGroup {
             applyDocument(next, actionName: "Mix Snapshots")
             self.scene.camera = sceneA.camera
@@ -300,7 +300,7 @@ extension AppState {
             landed = next.addKey(snapshot.scene.clamped(), at: nextTime, in: Track.Name.allCases)
             nextTime = landed + 2
         }
-        showsTimeline = true
+        workspace.showsTimeline = true
         let actionName = pinned.count == 1 ? "Add Snapshot to Timeline" : "Add Snapshots to Timeline"
         applyDocument(next, actionName: actionName)
         currentTime = landed
@@ -338,7 +338,7 @@ extension AppState {
         if nextMixer.amount == 0 {
             nextMixer.amount = 0.5
         }
-        showsMixer = true
+        workspace.showsMixer = true
         setMixer(nextMixer, actionName: "Shuffle B")
         return pick.name
     }

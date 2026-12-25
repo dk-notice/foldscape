@@ -316,29 +316,29 @@ struct PinSnapshotPill: View {
                 Divider()
                     .frame(height: 14)
                 Button {
-                    state.showsPinsStrip.toggle()
+                    state.workspace.showsPinsStrip.toggle()
                 } label: {
                     HStack(spacing: 4) {
                         Text("\(state.snapshots.count)")
                             .font(.caption.weight(.semibold).monospacedDigit())
-                        Image(systemName: state.showsPinsStrip ? "chevron.down" : "chevron.up")
+                        Image(systemName: state.workspace.showsPinsStrip ? "chevron.down" : "chevron.up")
                             .font(.system(size: 8.5, weight: .semibold))
                     }
-                    .foregroundStyle(state.showsPinsStrip ? .primary : .secondary)
+                    .foregroundStyle(state.workspace.showsPinsStrip ? .primary : .secondary)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
                     .background {
-                        if state.showsPinsStrip {
+                        if state.workspace.showsPinsStrip {
                             Capsule().fill(.primary.opacity(0.14))
                         }
                     }
                     .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
-                .help(state.showsPinsStrip
+                .help(state.workspace.showsPinsStrip
                       ? "Hide the bottom Pins strip (⌥⌘P)."
                       : "Show \(state.snapshots.count) pinned snapshot\(state.snapshots.count == 1 ? "" : "s") along the bottom (⌥⌘P).")
-                .accessibilityLabel(state.showsPinsStrip ? "Hide Pins Strip" : "Show Pins Strip (\(state.snapshots.count))")
+                .accessibilityLabel(state.workspace.showsPinsStrip ? "Hide Pins Strip" : "Show Pins Strip (\(state.snapshots.count))")
             }
         }
         .background(.regularMaterial, in: .capsule)

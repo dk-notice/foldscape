@@ -106,11 +106,11 @@ struct UnsavedChangesTests {
         #expect(state.selectedLight != .sun)
         let keptPin = state.pinSnapshot()
         state.openVariations()
-        #expect(state.showsVariations)
+        #expect(state.workspace.showsVariations)
         state.moveTarget = .light
         state.debugView = .normals
         state.solosLight = true
-        state.showsOnlyAnimated = true
+        state.workspace.showsOnlyAnimated = true
 
         state.resetToNewScene()
 
@@ -122,12 +122,12 @@ struct UnsavedChangesTests {
         #expect(state.displayName == "Untitled")
         #expect(state.hasUnsavedChanges == false)
         #expect(state.snapshots == [keptPin])
-        #expect(state.showsPinsStrip == false)
-        #expect(state.showsVariations == false)
+        #expect(state.workspace.showsPinsStrip == false)
+        #expect(state.workspace.showsVariations == false)
         #expect(state.moveTarget == .camera)
         #expect(state.debugView == .shaded)
         #expect(state.solosLight == false)
-        #expect(state.showsOnlyAnimated == false)
+        #expect(state.workspace.showsOnlyAnimated == false)
         #expect(state.selectedLight == .sun)
         #expect(state.selectedRow == .allKeys)
         #expect(undoManager.undoActionName == "New Scene")

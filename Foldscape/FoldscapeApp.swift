@@ -27,27 +27,27 @@ struct FoldscapeApp: App {
             // Open/Save (and no New Window: every window would share the one scene above).
             FileMenu(state: state)
             CommandGroup(after: .undoRedo) {
-                let showsHistory = state.showsUndoHistory
+                let showsHistory = state.workspace.showsUndoHistory
                 Button(showsHistory ? "Hide Undo History" : "Show Undo History") {
-                    state.showsUndoHistory.toggle()
+                    state.workspace.showsUndoHistory.toggle()
                 }
                 .keyboardShortcut("z", modifiers: [.command, .option])
             }
             PresetsMenu(state: state)
             // Visual hunting tools (Studio Drawer, Variations, Pins, Scoped Mutate).
             CommandMenu("Studio") {
-                let showsBrowser = state.showsStudioBrowser
+                let showsBrowser = state.workspace.showsStudioBrowser
                 Button(showsBrowser ? "Hide Studio Drawer" : "Show Studio Drawer") {
-                    state.showsStudioBrowser.toggle()
+                    state.workspace.showsStudioBrowser.toggle()
                 }
                 .keyboardShortcut("b", modifiers: [.command, .option])
                 Button("Variations Grid") { FileMenu.afterEditing { state.openVariations() } }
                     .keyboardShortcut("v", modifiers: [.command, .option])
                 Button("Pin Snapshot") { FileMenu.afterEditing { state.pinSnapshot() } }
                     .keyboardShortcut("b")
-                let showsPins = state.showsPinsStrip
+                let showsPins = state.workspace.showsPinsStrip
                 Button(showsPins ? "Hide Pins Strip" : "Show Pins Strip") {
-                    state.showsPinsStrip.toggle()
+                    state.workspace.showsPinsStrip.toggle()
                 }
                 .keyboardShortcut("p", modifiers: [.command, .option])
                 Divider()
@@ -196,26 +196,26 @@ struct FoldscapeApp: App {
                     .keyboardShortcut("d", modifiers: .command)
                 Divider()
                 // Independent panel toggles matching the toolbar's Studio, Mix, Edit, and Animate pills.
-                let showsInspector = state.showsInspector
-                Button(showsInspector ? "Hide Inspector" : "Show Inspector") { state.showsInspector.toggle() }
+                let showsInspector = state.workspace.showsInspector
+                Button(showsInspector ? "Hide Inspector" : "Show Inspector") { state.workspace.showsInspector.toggle() }
                     .keyboardShortcut("i", modifiers: [.command, .control])
-                Button(state.showsMixer ? "Hide Mixer" : "Show Mixer") { state.showsMixer.toggle() }
+                Button(state.workspace.showsMixer ? "Hide Mixer" : "Show Mixer") { state.workspace.showsMixer.toggle() }
                     .keyboardShortcut("m", modifiers: [.command, .option])
-                Button(state.showsTimeline ? "Hide Timeline" : "Show Timeline") { state.showsTimeline.toggle() }
+                Button(state.workspace.showsTimeline ? "Hide Timeline" : "Show Timeline") { state.workspace.showsTimeline.toggle() }
                     .keyboardShortcut("t", modifiers: [.command, .control])
-                let isCleanCanvas = state.isCleanCanvas
+                let isCleanCanvas = state.workspace.isCleanCanvas
                 Button(isCleanCanvas ? "Exit Clean Canvas" : "Clean Canvas") {
-                    FileMenu.afterEditing { state.toggleCleanCanvas() }
+                    FileMenu.afterEditing { state.workspace.toggleCleanCanvas() }
                 }
                 Divider()
                 // ⌥⌘1–4 like Xcode's inspector tabs; they open the inspector if it's hidden.
-                let tab = state.inspectorTab
+                let tab = state.workspace.inspectorTab
                 ForEach(Array(InspectorTab.allCases.enumerated()), id: \.offset) { index, choice in
                     Toggle(choice.name, isOn: Binding(
                         get: { tab == choice },
                         set: { _ in
-                            state.inspectorTab = choice
-                            state.showsInspector = true
+                            state.workspace.inspectorTab = choice
+                            state.workspace.showsInspector = true
                         }
                     ))
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
@@ -223,18 +223,18 @@ struct FoldscapeApp: App {
                 // Step 40b: also the switch at the right of the inspector's tabs.
                 let onlyAnimated = state.filtersInspector
                 Toggle("Show Only Animated Settings", isOn: Binding(get: { onlyAnimated },
-                                                                    set: { on in FileMenu.afterEditing { state.showsOnlyAnimated = on } }))
+                                                                    set: { on in FileMenu.afterEditing { state.workspace.showsOnlyAnimated = on } }))
                     .disabled(!state.timeline.animatesAnything)
                 Divider()
-                let followSystem = state.windowAppearance == .system
+                let followSystem = state.workspace.windowAppearance == .system
                 Toggle("Follow System Appearance", isOn: Binding(
                     get: { followSystem },
-                    set: { state.windowAppearance = $0 ? .system : .darkroom }
+                    set: { state.workspace.windowAppearance = $0 ? .system : .darkroom }
                 ))
                 Divider()
             }
             CommandGroup(replacing: .help) {
-                Button("Shortcuts & Gestures") { state.showsShortcuts.toggle() }
+                Button("Shortcuts & Gestures") { state.workspace.showsShortcuts.toggle() }
                     .keyboardShortcut("/")
             }
         }
@@ -314,8 +314,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return nil
             }
             if (event.keyCode == 48 || event.charactersIgnoringModifiers == "\t"),
-               !state.showsViewportQuality, !state.showsShortcuts, !state.showsUndoHistory {
-                FileMenu.afterEditing { state.toggleCleanCanvas() }
+               !state.workspace.showsViewportQuality, !state.workspace.showsShortcuts, !state.workspace.showsUndoHistory {
+                FileMenu.afterEditing { state.workspace.toggleCleanCanvas() }
                 return nil
             }
             if let key = event.charactersIgnoringModifiers, key.count == 1,

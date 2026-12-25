@@ -341,113 +341,12 @@ final class AppState {
     var previewFrameRateFloor: PreviewFrameRateFloor {
         didSet { userDefaults.set(previewFrameRateFloor.rawValue, forKey: "previewFrameRateFloor") }
     }
-    /// High-level workspace mode (Explore / Edit / Animate), remembered across launches.
-    var workspaceMode: WorkspaceMode {
-        didSet { persistWorkspaceLayout() }
-    }
-    /// Window chrome appearance: Darkroom by default, or Follow System Appearance (View menu).
-    var windowAppearance: WindowAppearance {
-        didSet { userDefaults.set(windowAppearance.rawValue, forKey: "windowAppearance") }
-    }
-    /// True when the outer window width is below `WorkspaceMode.compactSidePanelThreshold`. Flips
-    /// only across that threshold, never per pixel during a resize drag.
-    private(set) var isCompactWindow = false
-    /// Remembers which side panel (Inspector vs. Studio Drawer) was opened or chosen most recently,
-    /// so shrinking into compact width keeps the active panel instead of always closing Inspector.
-    @ObservationIgnored private var prefersInspectorWhenCompact = false
-    /// True when Clean Canvas (`Tab`) is hiding all panels and floating viewport HUD pills.
-    /// Viewing choice only: not persisted to preferences so relaunching never strands the user
-    /// with hidden panels, and not saved in scene files.
-    private(set) var isCleanCanvas = false
-    private struct PanelVisibilitySnapshot {
-        var showsStudioBrowser: Bool
-        var showsInspector: Bool
-        var showsMixer: Bool
-        var showsTimeline: Bool
-        var showsPinsStrip: Bool
-    }
-    @ObservationIgnored private var cleanCanvasRestore: PanelVisibilitySnapshot?
-    @ObservationIgnored private var isUpdatingCleanCanvas = false
-    /// Window layout viewing choices, remembered across launches (not saved in scene files).
-    var showsInspector: Bool {
-        didSet {
-            if showsInspector && !isUpdatingCleanCanvas {
-                prefersInspectorWhenCompact = true
-            }
-            if showsInspector && isCompactWindow && showsStudioBrowser {
-                showsStudioBrowser = false
-            }
-            exitCleanCanvasIfPanelOpened(showsInspector)
-            persistWorkspaceLayout()
-        }
-    }
-    /// Left-hand unified Studio Drawer; remembered across launches.
-    var showsStudioBrowser: Bool {
-        didSet {
-            if showsStudioBrowser && !isUpdatingCleanCanvas {
-                prefersInspectorWhenCompact = false
-            }
-            if showsStudioBrowser && isCompactWindow && showsInspector {
-                showsInspector = false
-            }
-            if !showsStudioBrowser && !isUpdatingCleanCanvas {
-                preVariationsDrawerState = nil
-            }
-            exitCleanCanvasIfPanelOpened(showsStudioBrowser)
-            persistWorkspaceLayout()
-        }
-    }
-    var studioBrowserTab = StudioBrowserTab.presets {
-        didSet {
-            if studioBrowserTab != .vary {
-                preVariationsDrawerState = nil
-            }
-        }
-    }
-    /// Remembered left Studio Drawer width for non-Vary tabs (`220...480 pt`, default `256 pt`).
-    /// Computed over a private stored value so clamping never recurses inside `@Observable`.
-    private var storedStudioDrawerWidth: CGFloat
-    var studioDrawerWidth: CGFloat {
-        get { storedStudioDrawerWidth }
-        set {
-            let clamped = newValue.clamped(to: StudioBrowser.widthRange)
-            guard clamped != storedStudioDrawerWidth else { return }
-            storedStudioDrawerWidth = clamped
-            userDefaults.set(Double(clamped), forKey: "studioDrawerWidth")
-        }
-    }
-    /// Remembered right Inspector width (`280...420 pt`, default `310 pt`).
-    /// Computed over a private stored value so clamping never recurses inside `@Observable`.
-    private var storedInspectorWidth: CGFloat
-    var inspectorWidth: CGFloat {
-        get { storedInspectorWidth }
-        set {
-            let clamped = newValue.clamped(to: Inspector.widthRange)
-            guard clamped != storedInspectorWidth else { return }
-            storedInspectorWidth = clamped
-            userDefaults.set(Double(clamped), forKey: "inspectorWidth")
-        }
-    }
-    /// True while the docked Studio Drawer is open on the 3×3 `Vary` tab.
-    var showsVariations: Bool {
-        showsStudioBrowser && studioBrowserTab == .vary
-    }
-    /// Remembers the drawer's prior open/tab state (and whether opening Variations auto-hid the
-    /// Inspector in a compact window) before `openVariations` switched it to `.vary`.
-    @ObservationIgnored var preVariationsDrawerState: (wasOpen: Bool, tab: StudioBrowserTab, hidInspector: Bool)?
     /// 3×3 Variations & Scoped Mutate viewing choices (not saved in scene files).
     var variationsScope = Mutation.Scope.shape
     var mutationStrength = Mutation.Strength.gentle
     var variationsSeed: UInt64 = 1
     /// Ephemeral pinned visual snapshots (`⌘B`) for this session (step 51a; not saved in files).
     var snapshots: [Snapshot] = []
-    /// Whether the collapsible bottom Pins filmstrip is shown. Opens automatically on the first
-    /// pin so pinned snapshots are immediately visible, and hides automatically when cleared.
-    var showsPinsStrip = false {
-        didSet {
-            exitCleanCanvasIfPanelOpened(showsPinsStrip)
-        }
-    }
     /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
     /// Remembered across launches (viewing preference; not saved in scene files).
     var trackpadScrollZooms: Bool {
@@ -501,38 +400,13 @@ final class AppState {
     /// parallel tests never interfere via a shared modal alert.
     @ObservationIgnored var tracksModalAlerts = false
 
-    /// Toolbar `?` shortcuts & gestures popover (viewing choice; not saved).
-    var showsShortcuts = false
-    /// Toolbar Viewport Quality popover (View, Samples, Preview, Denoise, HDR; viewing choice, not saved).
-    var showsViewportQuality = false
-    /// Toolbar Undo History popover (`⌥⌘Z`; viewing choice, not saved).
-    var showsUndoHistory = false
     /// Linear undo/redo history synchronized with `undoManager` so the History popover can list
     /// recorded steps and jump to any state in one click. Viewing state only.
     private(set) var undoHistory = UndoHistory()
     @ObservationIgnored var nextSnapshotNumber = 1
     @ObservationIgnored var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
-    var inspectorTab: InspectorTab {
-        didSet { userDefaults.set(inspectorTab.rawValue, forKey: "inspectorTab") }
-    }
-    var showsMixer: Bool {
-        didSet {
-            exitCleanCanvasIfPanelOpened(showsMixer)
-            persistWorkspaceLayout()
-        }
-    }
-    var showsTimeline: Bool {
-        didSet {
-            exitCleanCanvasIfPanelOpened(showsTimeline)
-            persistWorkspaceLayout()
-        }
-    }
-    /// Whether the mixer shows its weight per track (step 39), remembered like `showsMixer`.
-    var showsMixerWeights: Bool {
-        didSet { userDefaults.set(showsMixerWeights, forKey: "showsMixerWeights") }
-    }
     /// Whether the timeline shows its five lanes under the All keys row (step 38a), remembered
-    /// like `showsMixer`.
+    /// like `workspace.showsMixer`.
     var showsLanes: Bool {
         didSet {
             userDefaults.set(showsLanes, forKey: "showsTimelineLanes")
@@ -570,9 +444,6 @@ final class AppState {
     /// The parameter id currently plotted in the Spline Curve Editor (nil auto-picks the first
     /// animated numeric parameter). Viewing choice only; not saved.
     var selectedCurveParameterID: String?
-    /// The inspector's "only animated" switch (step 40b): only the rows that change in the clip.
-    /// A viewing choice, off at each launch, so the inspector never opens looking half empty.
-    var showsOnlyAnimated = false
     /// The strip's rows of keys as shown now.
     var keyRows: [KeyRow] {
         KeyRow.shown(lanes: showsLanes, open: openLanes, timeline: timeline, showEmptyLanes: showsEmptyLanes)
@@ -584,6 +455,9 @@ final class AppState {
             lane.tracks.allSatisfy { timeline.track($0).keys.isEmpty }
         }
     }
+    /// How the window is laid out: mode, panels, widths, tabs, Clean Canvas (`WorkspaceState`).
+    let workspace: WorkspaceState
+    private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
     /// What the viewport's renderer reports back: samples so far, GPU time.
     let renderProgress = RenderProgress()
 
@@ -705,31 +579,12 @@ final class AppState {
         self.userDefaults = userDefaults
         self.recordsRecentFiles = recordsRecentFiles
         self.ephemeralDefaultsSuiteName = ephemeralDefaultsSuiteName
+        workspace = WorkspaceState(userDefaults: userDefaults)
         let savedSamples = userDefaults.object(forKey: "sampleTarget") as? Int
         sampleTarget = savedSamples.flatMap { Self.sampleTargetChoices.contains($0) ? $0 : nil }
             ?? Self.defaultSampleTarget
         previewResolution = PreviewResolution(remembered: userDefaults.string(forKey: "previewResolution"))
         previewFrameRateFloor = PreviewFrameRateFloor(remembered: userDefaults.object(forKey: "previewFrameRateFloor") as? Int)
-        let hasSavedWorkspace = userDefaults.object(forKey: "workspaceMode") != nil
-        let mode = WorkspaceMode(remembered: userDefaults.string(forKey: "workspaceMode"))
-        workspaceMode = mode
-        windowAppearance = WindowAppearance(remembered: userDefaults.string(forKey: "windowAppearance"))
-        inspectorTab = InspectorTab(remembered: userDefaults.string(forKey: "inspectorTab"))
-        // A panel is as it was left; in a mode never used before, as that mode starts.
-        let remembered = { (key: String, fallback: Bool) in
-            hasSavedWorkspace ? (userDefaults.object(forKey: key) as? Bool ?? fallback) : fallback
-        }
-        showsStudioBrowser = remembered("showsStudioBrowser", mode.defaultShowsStudioBrowser)
-        let savedDrawerWidth = userDefaults.object(forKey: "studioDrawerWidth") as? Double
-        storedStudioDrawerWidth = savedDrawerWidth.map { CGFloat($0).clamped(to: StudioBrowser.widthRange) }
-            ?? StudioBrowser.defaultWidth
-        let savedInspectorWidth = userDefaults.object(forKey: "inspectorWidth") as? Double
-        storedInspectorWidth = savedInspectorWidth.map { CGFloat($0).clamped(to: Inspector.widthRange) }
-            ?? Inspector.defaultWidth
-        showsInspector = remembered("showsInspector", mode.defaultShowsInspector)
-        showsMixer = remembered("showsMixer", mode.defaultShowsMixer)
-        showsTimeline = remembered("showsTimeline", mode.defaultShowsTimeline)
-        showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
         trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
         invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
         showsLanes = userDefaults.object(forKey: "showsTimelineLanes") as? Bool ?? true
@@ -737,7 +592,15 @@ final class AppState {
         showsCurveEditor = userDefaults.object(forKey: "showsTimelineCurveEditor") as? Bool ?? false
         autoKey = userDefaults.object(forKey: "timelineAutoKey") as? Bool ?? true
         openLanes = Set((userDefaults.stringArray(forKey: "openTimelineLanes") ?? []).compactMap(Lane.init(rawValue:)))
-        prefersInspectorWhenCompact = (mode != .explore) || (!showsStudioBrowser && showsInspector)
+        workspace.onCleanCanvasNotice = { [weak self] shows in
+            guard let self else { return }
+            if shows {
+                showViewportNotice(Self.cleanCanvasNotice, duration: .seconds(2.2))
+            } else if viewportNotice == Self.cleanCanvasNotice {
+                clearViewportNotice()
+            }
+        }
+        workspace.hasPins = { [weak self] in self?.snapshots.isEmpty == false }
         reloadPresets()
         presetFolderWatcher = PresetFolderWatcher(folder: presetLibrary.userFolder) { [weak self] in
             self?.reloadUserPresets(retryUnreadable: true)
@@ -815,115 +678,6 @@ final class AppState {
     func cleanupEphemeralDefaults() {
         if let suiteName = ephemeralDefaultsSuiteName {
             userDefaults.removePersistentDomain(forName: suiteName)
-        }
-    }
-
-    /// Writes all five workspace-layout keys together so toggling one panel after upgrading from
-    /// older preferences (without `workspaceMode`) never leaves stale panel flags behind on relaunch.
-    /// Skipped while Clean Canvas is hiding/restoring panels so quitting in Clean Canvas preserves
-    /// the user's real remembered workspace layout.
-    private func persistWorkspaceLayout() {
-        guard !isUpdatingCleanCanvas else { return }
-        userDefaults.set(workspaceMode.rawValue, forKey: "workspaceMode")
-        userDefaults.set(showsStudioBrowser, forKey: "showsStudioBrowser")
-        userDefaults.set(showsInspector, forKey: "showsInspector")
-        userDefaults.set(showsMixer, forKey: "showsMixer")
-        userDefaults.set(showsTimeline, forKey: "showsTimeline")
-    }
-
-    private func exitCleanCanvasIfPanelOpened(_ opened: Bool) {
-        guard opened, isCleanCanvas, !isUpdatingCleanCanvas else { return }
-        isCleanCanvas = false
-        cleanCanvasRestore = nil
-        clearCleanCanvasNotice()
-    }
-
-    private func clearCleanCanvasNotice() {
-        guard viewportNotice == Self.cleanCanvasNotice else { return }
-        clearViewportNotice()
-    }
-
-    private static let cleanCanvasNotice = "Clean Canvas · press Tab to restore"
-
-    /// Toggles Clean Canvas (`Tab`), hiding all panels and floating viewport HUD pills or restoring
-    /// the exact layout captured before entering Clean Canvas.
-    func toggleCleanCanvas(showNotice: Bool = true) {
-        setCleanCanvas(!isCleanCanvas, showNotice: showNotice)
-    }
-
-    /// Enters or exits Clean Canvas (`Tab`). Entering remembers open panels without overwriting
-    /// persisted `UserDefaults` panel preferences; exiting restores them (respecting compact-window
-    /// side-panel mutual exclusion and empty pins).
-    func setCleanCanvas(_ on: Bool, showNotice: Bool = true) {
-        guard isCleanCanvas != on else { return }
-        if on {
-            cleanCanvasRestore = PanelVisibilitySnapshot(
-                showsStudioBrowser: showsStudioBrowser,
-                showsInspector: showsInspector,
-                showsMixer: showsMixer,
-                showsTimeline: showsTimeline,
-                showsPinsStrip: showsPinsStrip
-            )
-            isUpdatingCleanCanvas = true
-            defer { isUpdatingCleanCanvas = false }
-            isCleanCanvas = true
-            showsStudioBrowser = false
-            showsInspector = false
-            showsMixer = false
-            showsTimeline = false
-            showsPinsStrip = false
-            if showNotice {
-                showViewportNotice(Self.cleanCanvasNotice, duration: .seconds(2.2))
-            }
-        } else {
-            let restore = cleanCanvasRestore
-            cleanCanvasRestore = nil
-            isUpdatingCleanCanvas = true
-            defer { isUpdatingCleanCanvas = false }
-            isCleanCanvas = false
-            if let restore {
-                if isCompactWindow && restore.showsStudioBrowser && restore.showsInspector {
-                    showsStudioBrowser = !prefersInspectorWhenCompact
-                    showsInspector = prefersInspectorWhenCompact
-                } else {
-                    showsStudioBrowser = restore.showsStudioBrowser
-                    showsInspector = restore.showsInspector
-                }
-                showsMixer = restore.showsMixer
-                showsTimeline = restore.showsTimeline
-                showsPinsStrip = restore.showsPinsStrip && !snapshots.isEmpty
-            }
-            clearCleanCanvasNotice()
-        }
-    }
-
-    /// Switches to `mode` and applies its panel preset (individual panels can still be toggled
-    /// manually afterward).
-    func applyWorkspaceMode(_ mode: WorkspaceMode) {
-        preVariationsDrawerState = nil
-        isCleanCanvas = false
-        cleanCanvasRestore = nil
-        clearCleanCanvasNotice()
-        workspaceMode = mode
-        showsStudioBrowser = mode.defaultShowsStudioBrowser
-        showsInspector = mode.defaultShowsInspector
-        prefersInspectorWhenCompact = mode != .explore
-        showsMixer = mode.defaultShowsMixer
-        showsTimeline = mode.defaultShowsTimeline
-    }
-
-    /// Updates compact-width state when crossing `WorkspaceMode.compactSidePanelThreshold`.
-    /// When shrinking into compact width with both side panels open, keeps whichever side panel
-    /// was opened or chosen more recently and hides the opposite one so the viewport stays clear.
-    func setCompactWindow(_ compact: Bool) {
-        guard isCompactWindow != compact else { return }
-        isCompactWindow = compact
-        if compact && showsStudioBrowser && showsInspector {
-            if prefersInspectorWhenCompact {
-                showsStudioBrowser = false
-            } else {
-                showsInspector = false
-            }
         }
     }
 

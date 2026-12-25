@@ -45,7 +45,7 @@ struct InspectorCheckboxTests {
 
     /// Buttons that change only what is shown, not the scene, so they have nothing to wait for.
     static let viewingButtonActions = [
-        "state.inspectorTab = tab",   // Inspector.swift: the tab buttons
+        "state.workspace.inspectorTab = tab",   // Inspector.swift: the tab buttons
         "isExpanded.toggle()",        // InspectorSection.swift: a section's fold arrow
     ]
 

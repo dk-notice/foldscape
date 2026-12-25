@@ -307,7 +307,7 @@ private struct VaryTile: View {
                     FileMenu.afterEditing {
                         state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: preview,
                                          actionName: "Put Variation in B")
-                        state.showsMixer = true
+                        state.workspace.showsMixer = true
                     }
                 }
                 .font(.system(size: 9, weight: .semibold))
@@ -339,7 +339,7 @@ private struct VaryTile: View {
                 FileMenu.afterEditing {
                     state.fillMixerB(named: "\(state.variationsScope.name) Variant \(number)", from: preview,
                                      actionName: "Put Variation in B")
-                    state.showsMixer = true
+                    state.workspace.showsMixer = true
                 }
             }
         }

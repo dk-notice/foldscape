@@ -35,8 +35,8 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   (`docs/finished.md`; the rule its shader changes were kept by: `docs/howto.md`, "Project
   additions", "Checking a cleanup").
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a (structure cleanup) and 68b (the number tile, on Fractal only). Hand checks wait
-  in `docs/hand-checks.md`.
+  68a (structure cleanup), 68b (the number tile, on Fractal only). Hand checks:
+  `docs/hand-checks.md`.
 - **Next:** Step 68b-2, dragging and scrubbing speed on a keyed scene.
 
 ## Where things are

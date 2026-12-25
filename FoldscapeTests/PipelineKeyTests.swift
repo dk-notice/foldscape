@@ -18,6 +18,13 @@ struct PipelineKeyTests {
         ("schedule", \.schedule), ("spaceWarp", \.spaceWarp),
     ]
 
+    /// Options this suite doesn't force on. The 4D slice: its kernel runs the 4D loop whatever
+    /// the shape says (step 67c-4b: reading the model's switch as well kept the 3D loop in every
+    /// 4D kernel, which more than doubled the slowest ones' compile time), so forced on for a
+    /// shape whose slice is off it measures another shape. Nothing is lost by it: a 4D setting
+    /// does nothing while the slice is off, so `Fractal.usesSlice4D` has no setting to forget.
+    static let notForced: Set<String> = ["slice4D"]
+
     @Test func everyOptionIsListed() {
         let bools = Mirror(reflecting: PipelineKey(planeCount: 3)).children.filter { $0.value is Bool }.compactMap(\.label)
         #expect(bools.sorted() == Self.options.map(\.name).sorted(), "add the new option to `options`")
@@ -75,7 +82,7 @@ struct PipelineKeyTests {
             }
             for (path, fractal) in shapes {
                 let picked = PipelineKey(for: fractal)
-                let forced = Self.options.filter { !picked[keyPath: $0.path] }
+                let forced = Self.options.filter { !picked[keyPath: $0.path] && !Self.notForced.contains($0.name) }
                 let keys = [picked] + forced.map { option in
                     var key = picked
                     key[keyPath: option.path] = true

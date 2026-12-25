@@ -1,7 +1,7 @@
 import Foundation
 
 /// An ephemeral visual bookmark captured during exploration (`⌘B`). Lives only in the current
-/// session (`AppState.snapshots`, not saved in `.foldscape` files); can be reloaded anytime,
+/// session (`StudioState.snapshots`, not saved in `.foldscape` files); can be reloaded anytime,
 /// paired into Mixer A/B, appended to the Timeline, or promoted to a saved user preset.
 nonisolated struct Snapshot: Identifiable, Equatable, Sendable {
     let id: UUID

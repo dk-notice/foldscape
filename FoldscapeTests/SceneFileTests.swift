@@ -493,7 +493,7 @@ struct PresetLibraryTests {
         #expect(state.studio.userPresets.isEmpty)
     }
 
-    /// External Finder edits in the user presets folder update `AppState.userPresets` live via
+    /// External Finder edits in the user presets folder update `StudioState.userPresets` live via
     /// `PresetFolderWatcher` without needing to deactivate/reactivate Foldscape.
     @MainActor
     @Test func folderWatcherSyncsExternalAdditionsAndDeletionsLive() async throws {

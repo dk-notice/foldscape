@@ -42,7 +42,7 @@ final class WorkspaceState {
     /// which holds the notice: taking it away leaves any other notice showing.
     @ObservationIgnored var onCleanCanvasNotice: ((_ shows: Bool) -> Void)?
     /// Whether any snapshot is pinned, asked when Clean Canvas brings the Pins strip back: pins
-    /// cleared meanwhile leave it hidden. Set by `AppState`, which holds the pins.
+    /// cleared meanwhile leave it hidden. Set by `AppState`, from `StudioState`'s pins.
     @ObservationIgnored var hasPins: (() -> Bool)?
     /// Window layout viewing choices, remembered across launches (not saved in scene files).
     var showsInspector: Bool {

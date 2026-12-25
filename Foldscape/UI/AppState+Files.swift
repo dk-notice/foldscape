@@ -52,8 +52,6 @@ extension AppState {
         workspace.showsPinsStrip = false
         selectedRow = .allKeys
         workspace.showsOnlyAnimated = false
-        setCustomCamera(false)
-        clearUnkeyedPreview()
         moveTarget = .camera
         selectedLight = .sun
         solosLight = false

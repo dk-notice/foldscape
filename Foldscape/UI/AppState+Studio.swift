@@ -164,33 +164,15 @@ extension AppState {
             case .camera: break
             }
         }
-        let prior: (wasOpen: Bool, tab: StudioBrowserTab, inspectorWasOpen: Bool)? = workspace.showsVariations
-            ? nil
-            : (workspace.showsStudioBrowser, workspace.studioBrowserTab == .vary ? .presets : workspace.studioBrowserTab, workspace.showsInspector)
         studio.rerollVariations()
-        workspace.studioBrowserTab = .vary
-        workspace.showsStudioBrowser = true
-        if let prior {
-            workspace.preVariationsDrawerState = (wasOpen: prior.wasOpen, tab: prior.tab,
-                                        hidInspector: prior.inspectorWasOpen && !workspace.showsInspector)
-        }
+        workspace.openVariationsTab()
     }
 
     /// Leaves the docked `Vary` tab, restoring the Studio Drawer's prior open state and tab (and
     /// reopening the Inspector if opening Variations hid it in a compact window), or switching
     /// back to `Presets` otherwise.
     func closeVariations() {
-        guard workspace.showsVariations else { return }
-        if let previous = workspace.preVariationsDrawerState {
-            workspace.preVariationsDrawerState = nil
-            workspace.studioBrowserTab = previous.tab
-            workspace.showsStudioBrowser = previous.wasOpen
-            if previous.hidInspector && (!previous.wasOpen || !workspace.isCompactWindow) {
-                workspace.showsInspector = true
-            }
-        } else {
-            workspace.studioBrowserTab = .presets
-        }
+        workspace.closeVariationsTab()
     }
 
     // MARK: Pin Snapshots (⌘B)

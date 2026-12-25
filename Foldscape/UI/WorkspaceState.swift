@@ -109,8 +109,8 @@ final class WorkspaceState {
         showsStudioBrowser && studioBrowserTab == .vary
     }
     /// Remembers the drawer's prior open/tab state (and whether opening Variations auto-hid the
-    /// Inspector in a compact window) before `AppState.openVariations` switched it to `.vary`.
-    @ObservationIgnored var preVariationsDrawerState: (wasOpen: Bool, tab: StudioBrowserTab, hidInspector: Bool)?
+    /// Inspector in a compact window) before `openVariationsTab` switched it to `.vary`.
+    @ObservationIgnored private var preVariationsDrawerState: (wasOpen: Bool, tab: StudioBrowserTab, hidInspector: Bool)?
     /// Whether the collapsible bottom Pins filmstrip is shown. Opens automatically on the first
     /// pin so pinned snapshots are immediately visible, and hides automatically when cleared.
     var showsPinsStrip = false {
@@ -243,6 +243,36 @@ final class WorkspaceState {
                 showsPinsStrip = restore.showsPinsStrip && hasPins?() == true
             }
             onCleanCanvasNotice?(false)
+        }
+    }
+
+    /// Opens the Studio Drawer on its `Vary` tab, remembering how the drawer was so
+    /// `closeVariationsTab` can put it back (`AppState.openVariations` picks the scope and rolls).
+    func openVariationsTab() {
+        let prior: (wasOpen: Bool, tab: StudioBrowserTab, inspectorWasOpen: Bool)? = showsVariations
+            ? nil
+            : (showsStudioBrowser, studioBrowserTab == .vary ? .presets : studioBrowserTab, showsInspector)
+        studioBrowserTab = .vary
+        showsStudioBrowser = true
+        if let prior {
+            preVariationsDrawerState = (wasOpen: prior.wasOpen, tab: prior.tab,
+                                        hidInspector: prior.inspectorWasOpen && !showsInspector)
+        }
+    }
+
+    /// Leaves the `Vary` tab: the drawer goes back to how it was before (and the Inspector comes
+    /// back if opening Variations hid it in a compact window), or to `Presets` otherwise.
+    func closeVariationsTab() {
+        guard showsVariations else { return }
+        if let previous = preVariationsDrawerState {
+            preVariationsDrawerState = nil
+            studioBrowserTab = previous.tab
+            showsStudioBrowser = previous.wasOpen
+            if previous.hidInspector && (!previous.wasOpen || !isCompactWindow) {
+                showsInspector = true
+            }
+        } else {
+            studioBrowserTab = .presets
         }
     }
 

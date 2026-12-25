@@ -16,7 +16,7 @@ final class StudioState {
     /// Ephemeral pinned visual snapshots (`⌘B`) for this session (step 51a; not saved in files).
     var snapshots: [Snapshot] = []
     @ObservationIgnored var nextSnapshotNumber = 1
-    @ObservationIgnored var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
+    @ObservationIgnored private var studioSeedCounter: UInt64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000)
 
     var builtInPresets: [Preset] = []
     var userPresets: [Preset] = []

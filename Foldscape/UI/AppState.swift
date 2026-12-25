@@ -678,7 +678,7 @@ final class AppState {
     func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil,
               cameraSlots: CameraSlots? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
-        cancelTransientWork()  // the loaded scene brings its own camera
+        cancelTransientWork()
         hoveredTimelineKey = nil
         selectedCurveParameterID = nil
         lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
@@ -718,7 +718,7 @@ final class AppState {
         cancelShapeMutation()
         stillWheelCommit?.cancel()
         stillWheelCommit = nil
-        movingCamera = nil
+        movingCamera = nil  // the scene that arrives brings its own camera
         movingLighting = nil
         movingPlacement = nil
         setCustomCamera(false)

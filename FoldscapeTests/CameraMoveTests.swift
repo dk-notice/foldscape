@@ -83,7 +83,7 @@ struct CameraMoveTests {
     @Test func aMouseWheelSpinIsWrittenOnceItStops() async throws {
         undoManager.asOneEvent { state.addKey() }
         state.currentTime = 4
-        let still = Duration.milliseconds(500)
+        let still = Duration.milliseconds(50)
         state.moveCamera { $0.dolly(by: 2) }
         state.commitMovingCamera(afterStillFor: still)
         let firstWait = try #require(state.stillWheelCommit)

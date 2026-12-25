@@ -48,8 +48,7 @@ struct PresetsMenu: Commands {
         guard ControlAlert.run(alert) == .alertFirstButtonReturn else { return }
         let clamped = scene.clamped()
         do {
-            try state.studio.presetLibrary.saveUserPreset(clamped, named: field.stringValue)
-            state.studio.reloadUserPresets()
+            try state.studio.saveUserPreset(clamped, named: field.stringValue)
         } catch PresetLibrary.LibraryError.alreadyExists(let existingName) {
             let confirm = NSAlert()
             confirm.alertStyle = .warning
@@ -60,8 +59,7 @@ struct PresetsMenu: Commands {
             confirm.buttons[1].hasDestructiveAction = true
             guard ControlAlert.run(confirm) == .alertSecondButtonReturn else { return }
             do {
-                try state.studio.presetLibrary.saveUserPreset(clamped, named: field.stringValue, replace: true)
-                state.studio.reloadUserPresets()
+                try state.studio.saveUserPreset(clamped, named: field.stringValue, replace: true)
             } catch {
                 FileMenu.showError("Couldn't save the preset.", error)
             }

@@ -294,7 +294,7 @@ struct VideoRenderDialog: View {
     private func confirmReplacing(_ frames: VideoFrames, in url: URL) -> Bool {
         let alert = NSAlert()
         alert.messageText = "“\(url.lastPathComponent)” has frames of a different video"
-        alert.informativeText = "Frames \(frames.range.lowerBound)–\(frames.range.upperBound - 1) are deleted when the render starts, then rendered anew. Frames outside that stretch stay and from now on count as part of this video, so a later Resume keeps them: use an empty folder for a whole new video."
+        alert.informativeText = "Frames \(frames.range.lowerBound)–\(frames.range.upperBound - 1) are deleted when the render starts, then rendered anew, and the folder’s \(VideoFolder.sceneFileName) is replaced with this video’s. Frames outside that stretch stay and from now on count as part of this video, so a later Resume keeps them: use an empty folder for a whole new video."
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Replace")
         alert.buttons[1].hasDestructiveAction = true

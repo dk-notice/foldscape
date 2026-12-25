@@ -128,7 +128,9 @@ and [Timeline menu](../controls.md#timeline).
 - **To resume,** render the same video into the same folder (or to the same movie name). The dialog
   asks: Resume (only the missing frames) or Render All Again. With every frame already there, a
   movie offers Make Movie (straight to making the movie) and a PNG sequence only Render All Again or
-  Cancel. Frames of a different video ask before Replace; too little disk space asks before Render
+  Cancel. Frames of a different video ask before Replace, and so does a `video.foldscape` with no
+  `video-render.json` beside it (a scene someone saved under that name, which a render would
+  overwrite); too little disk space asks before Render
   Anyway. Render All Again and Replace delete the chosen stretch's old frames when the render starts,
   so a stopped run holds only new frames there and is reported as stopped.
 

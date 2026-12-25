@@ -112,7 +112,8 @@ nonisolated struct VideoRenderPlan {
         case (.otherVideo, _):
             return .failure(Refusal(description: "\(place) holds frames of a different video (another timeline, size, "
                                         + "frame rate, samples or format): on-existing=replace deletes frames "
-                                        + "\(frames.range.lowerBound)–\(frames.range.upperBound - 1) and renders them anew"))
+                                        + "\(frames.range.lowerBound)–\(frames.range.upperBound - 1), replaces its "
+                                        + "\(VideoFolder.sceneFileName) and renders the frames anew"))
         }
         if isLowOnDisk(keepFinished: keepFinished), !allowsLowDisk, let freeBytes {
             return .failure(Refusal(description: "the disk may run out of space: the render could take up to "

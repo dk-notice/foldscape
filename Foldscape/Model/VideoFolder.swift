@@ -57,11 +57,11 @@ nonisolated struct VideoFolder {
 
     /// What the folder already holds, compared with the video about to render.
     enum Contents: Equatable {
-        /// No frames and no record: nothing to resume or replace.
+        /// No frames, no record and no `video.foldscape`: nothing to resume or replace.
         case empty
         /// Frames of this same video (same timeline and record): finished frames can be kept.
         case sameVideo
-        /// Frames or a record of a different video.
+        /// Frames, a record or a `video.foldscape` of a different video (or not of a video at all).
         case otherVideo
     }
 
@@ -101,7 +101,11 @@ nonisolated struct VideoFolder {
         let names = (try? fileManager.contentsOfDirectory(atPath: url.path)) ?? []
         let hasFrames = names.contains { $0.hasPrefix("frame_") && $0.hasSuffix(".png") }
         let hasRecord = names.contains(Self.recordFileName)
-        guard hasFrames || hasRecord else { return .empty }
+        // A `video.foldscape` with no record beside it is never a render's own (`prepare` writes
+        // the record first, `removeFrames` removes both): it is a scene someone saved under that
+        // name, and `prepare` would overwrite it, so it needs the same answer as stray frames.
+        let hasScene = names.contains(Self.sceneFileName)
+        guard hasFrames || hasRecord || hasScene else { return .empty }
         guard let data = try? Data(contentsOf: recordURL),
               let saved = try? JSONDecoder().decode(Record.self, from: data), saved == record,
               let scene = try? Data(contentsOf: sceneURL),

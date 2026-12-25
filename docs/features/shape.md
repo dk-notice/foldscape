@@ -258,7 +258,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   iteration), `BaseShapeUniforms+BaseShape.swift`, `Renderer+CameraProbes.swift` (central-tile
   framing for unbounded scenes); the pipelines in `Renderer.swift`.
 - Shader: `Foldscape/Shaders/DistanceEstimate.h`: `iterate()`, `iterate4D()`, `foldThroughPlanes()`,
-  `foldThroughPlaneRange()`, `foldThroughDetailPlanes()`, `mengerFoldZ()`, `applyRepeat()`,
+  `foldThroughPlaneRange()`, `foldThroughDetailPlanes()`, `smoothFoldShift()` (the smooth fold's formula, written once), `mengerFoldZ()`, `applyRepeat()`,
   `applyTwistBend()`, `twistBendStretch()`, `isUnbounded()`,
   `baseShapeDistance()`, `extrude4D()`, `applyCutout()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
   the formula.

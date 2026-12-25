@@ -196,7 +196,7 @@ timings):
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the direct and stochastic light
   loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march),
   `directionalLightWeight()` and `extraLightWeight()` (unbiased local culling and importance
-  weights), `towardsLight()` (a Sobol point on a light's disc).
+  weights), `lightNearness()` (a local light's or headlight's fall-off with distance, written once), `towardsLight()` (a Sobol point on a light's disc).
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `LightBall.swift`, `SoloButton.swift`,
   `AppState+Lights.swift` (adding, removing, the headlight's switch), `AppState+LightMove.swift`
   (the drags, Front/Rim flipping, Follows camera, and Place at Camera), `MoveTarget.swift`.

@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 // The Shape tab's sections each reset their own part of the fractal (step 34d). Each section
 // lists its settings here, so a new setting left out of all of them is reset by none:
@@ -17,12 +18,26 @@ nonisolated extension Fractal {
         return fractal
     }
 
+    /// The centre a Reset puts back: the Vertex form of the symmetry the planes have, at the
+    /// default centre's distance from the origin (√3). Before step 68b it was always the default
+    /// scene's, the dodecahedron's, which on a cube's planes gave a lopsided shape. The default
+    /// scene's own symmetry takes the default centre itself, not one worked out again, so a
+    /// reset default scene stays equal to it bit for bit. Planes edited by hand have no form
+    /// and take the default centre too.
+    var defaultCentre: SIMD3<Double> {
+        let standard = Fractal()
+        guard let symmetry = Symmetry.matching(self), symmetry != Symmetry.matching(standard) else {
+            return standard.centre
+        }
+        return symmetry.centreDirection(.vertex) * simd_length(standard.centre)
+    }
+
     private mutating func take(_ section: Section, from other: Fractal) {
         switch section {
         case .fractal:
             iterations = other.iterations
             scale = other.scale
-            centre = other.centre
+            centre = defaultCentre
             foldSmoothness = other.foldSmoothness
         case .baseShape:
             shape = other.shape

@@ -103,6 +103,30 @@ nonisolated struct SliderTravel: Equatable {
             .clamped(to: 0...1)
     }
 
+    // MARK: Scrubbing (the number tiles, `ScrubField`)
+
+    /// A scrub crosses the whole range in this many points, whatever the tile's width: a tile
+    /// is too narrow (about 85 points, three across) to be its own ruler.
+    static let scrubDistance = 200.0
+    /// One arrow-key press moves a value without steps this share of the range.
+    static let nudgeShare = 0.01
+
+    /// The place in the range after a scrub moved `points` sideways. `fineKey`: Option is held.
+    static func fraction(_ fraction: Double, scrubbedBy points: Double, fineKey: Bool) -> Double {
+        (fraction + points / scrubDistance * (fineKey ? fineKeySpeed : 1)).clamped(to: 0...1)
+    }
+
+    /// `value` after `presses` arrow-key presses (negative: down; 10 with Shift, 0.1 with
+    /// Option). A stepped value moves whole steps, at least one. Any other moves along the bar,
+    /// so a curved or logarithmic one is nudged finely where the bar is fine.
+    func nudged(_ value: Double, by presses: Double) -> Double {
+        if let step {
+            let steps = presses.magnitude < 1 ? (presses < 0 ? -1 : 1) : presses.rounded()
+            return (((value / step).rounded() + steps) * step).clamped(to: range)
+        }
+        return self.value(at: fraction(of: value) + presses * Self.nudgeShare)
+    }
+
     /// Whether `value` differs meaningfully from `defaultValue` (beyond floating-point noise),
     /// driving the subtle modified dot on non-default inspector sliders.
     static func isModified(_ value: Double, from defaultValue: Double?) -> Bool {

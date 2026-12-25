@@ -111,6 +111,42 @@ struct SliderTravelTests {
         #expect(SliderTravel.fraction(0.4, movedBy: 50, barWidth: 0, distanceAway: 0, fineKey: false) == 0.4)
     }
 
+    // MARK: Scrubbing and nudging (the number tiles)
+
+    /// A scrub doesn't depend on the tile's width: the same movement moves the same share.
+    @Test func aScrubMovesFromWhereTheValueIsAndOptionIsTenTimesFiner() {
+        let half = SliderTravel.scrubDistance / 2
+        #expect(abs(SliderTravel.fraction(0.25, scrubbedBy: half, fineKey: false) - 0.75) < 1e-12)
+        #expect(abs(SliderTravel.fraction(0.25, scrubbedBy: half, fineKey: true) - 0.3) < 1e-12)
+        #expect(abs(SliderTravel.fraction(0.25, scrubbedBy: -half / 5, fineKey: false) - 0.15) < 1e-12)
+        #expect(SliderTravel.fraction(0.9, scrubbedBy: 10 * half, fineKey: false) == 1)
+        #expect(SliderTravel.fraction(0.1, scrubbedBy: -10 * half, fineKey: false) == 0)
+    }
+
+    @Test func anArrowKeyNudgesASteppedValueByWholeSteps() {
+        let iterations = SliderTravel(range: 0...20, step: 1)
+        #expect(iterations.nudged(12, by: 1) == 13)
+        #expect(iterations.nudged(12, by: -1) == 11)
+        #expect(iterations.nudged(12, by: -10) == 2)
+        // Option can't make a whole number finer: still one step, the way the key points.
+        #expect(iterations.nudged(12, by: 0.1) == 13)
+        #expect(iterations.nudged(12, by: -0.1) == 11)
+        #expect(iterations.nudged(20, by: 1) == 20)
+        #expect(iterations.nudged(3, by: -10) == 0)
+    }
+
+    @Test func anArrowKeyNudgesAlongTheBar() {
+        let scale = SliderTravel(range: 1...3)
+        #expect(abs(scale.nudged(2, by: 1) - 2.02) < 1e-12)
+        #expect(abs(scale.nudged(2, by: -10) - 1.8) < 1e-12)
+        #expect(abs(scale.nudged(2, by: 0.1) - 2.002) < 1e-12)
+        #expect(scale.nudged(2.999, by: 1) == 3)
+        // On a curved bar a press is a smaller change among the small values than the big ones.
+        let curved = SliderTravel(range: 0...0.6, scale: .curved)
+        let low = curved.nudged(0.05, by: 1) - 0.05, high = curved.nudged(0.5, by: 1) - 0.5
+        #expect(low > 0 && low < high)
+    }
+
     @Test func modifiedDetectionIgnoresTinyFloatNoise() {
         #expect(SliderTravel.isModified(2.0, from: 2.0) == false)
         #expect(SliderTravel.isModified(2.0 + 1e-9, from: 2.0) == false)

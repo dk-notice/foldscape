@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-24 (Step 67c-2 done: docs pictures by name, shader tidy-ups; Step 67c-3 next)
+Updated: 2026-12-25 (Step 67c-3 done: the tests' tidy-up, the lean pass and its measurements; the owner's choices from it, Step 67c-4, next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -30,17 +30,19 @@ Keeping it short without losing anything:
 checks are done (`docs/finished.md`; no release: last public release `v2.2`, after Step 66b).
 - **Housekeeping is done** but for two entries in `docs/bugs.md`, each a `/next-step` bug session
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
-  the system can't compile quitting the app). A third entry there is a test that has twice
-  timed out in the first full run after a shader edit and passes otherwise.
-- **Step 67c** (faster shader compiles and test runs) is in three sub-steps. **67c-1** is done:
-  the kernels hold fewer copies of the distance function (`docs/features/rendering.md`, "Fewer
-  copies of the distance function"). One question it left is the owner's: whether 4D kernels may
-  drop the 3D loop, which means leaving the 4D slice out of one test (`docs/plan.md`, Step 67c).
-  **67c-2** is done: `scripts/docs-pictures.sh` takes picture names (`docs/howto.md`, "Project
-  additions", "Docs for a step"), the docs pictures are a fresh set, and three repeated pieces
-  of shader code are each written once (`docs/finished.md`).
-- **Next:** **Step 67c-3** (the Tests rider, the tests-still-lean pass and the two open
-  questions), then **Batch E — Inspector redesign** from Step 68a-1 (`docs/plan.md`).
+  the system can't compile quitting the app). A third entry there is a test,
+  `FinalRenderTests/stopWhilePausedEndsTheRender`, that failed in 9 of 21 full runs on
+  2026-12-25 and passes alone: until it is made steadier (`docs/tweaks.md`), a full run that
+  fails only there is run again.
+- **Step 67c** (faster shader compiles and test runs): **67c-1** (fewer copies of the distance
+  function in the kernels), **67c-2** (docs pictures by name, shader tidy-ups) and **67c-3** (the
+  tests' tidy-up: `TestGPU` runs every test kernel, one offscreen `Viewport`, a shared renderer;
+  the tests-still-lean pass) are done (`docs/finished.md`).
+- **Next:** **Step 67c-4**, the owner's choices from 67c-3, none made yet (`docs/plan.md`, Step
+  67c, has the measurements): whether 4D kernels may drop the 3D loop (a shader change that
+  leaves the 4D slice out of one test), whether `Slice4DTests`' unfold loop keeps every built-in
+  preset, and which of the lean pass's findings to apply (`docs/tweaks.md`, "Tests-still-lean
+  pass"). Then **Batch E — Inspector redesign** from Step 68a-1 (`docs/plan.md`).
 
 ## Where things are
 
@@ -184,9 +186,10 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   `scripts/test.sh` run took 15–33 s). Reopened for the cold run only (owner, 2026-12-23): a full
   run after a shader edit had grown to about 5 minutes and now warms its kernels first, 76–93 s
   measured then, 36 s with nothing to compile (`docs/features/rendering.md`, "Warming the tests'
-  kernels"); after step 67c-1, 88 and 93 s against 155 and 182 s with the shaders before it. What
-  could cut it further, including one test's coverage against its compile time,
-  is in `docs/plan.md` (Step 67c) and `docs/ideas.md` ("Profiling and code cleanup").
+  kernels"); after step 67c-1, 88 and 93 s against 155 and 182 s with the shaders before it;
+  96–105 s on 2026-12-25 (step 67c-3), 37 s with nothing to compile. What could cut it further,
+  including one test's coverage against its compile time, is in `docs/plan.md` (Step 67c) and
+  `docs/ideas.md` ("Profiling and code cleanup").
 
 ## Owner's direction
 

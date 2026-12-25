@@ -145,24 +145,54 @@ final class Renderer {
         }
     }
 
+    /// One background compile, queued or running: its result, and the queue entry, kept so a
+    /// later caller can move it ahead.
+    private struct Build {
+        let task: Task<MTLComputePipelineState, Never>
+        let operation: BlockOperation
+    }
+
     /// Background compiles under way, by key, so a second caller waits for the first's result.
-    private var buildingPipelines: [PipelineKey: Task<MTLComputePipelineState, Never>] = [:]
-    private var buildingBeamPipelines: [PipelineKey: Task<MTLComputePipelineState, Never>] = [:]
+    private var buildingPipelines: [PipelineKey: Build] = [:]
+    private var buildingBeamPipelines: [PipelineKey: Build] = [:]
 
     private func sharedBuild(
         _ key: PipelineKey, kernel: String, urgent: Bool,
-        building: ReferenceWritableKeyPath<Renderer, [PipelineKey: Task<MTLComputePipelineState, Never>]>
+        building: ReferenceWritableKeyPath<Renderer, [PipelineKey: Build]>
     ) async -> MTLComputePipelineState {
-        if let underWay = self[keyPath: building][key] { return await underWay.value }
-        let task = Task { [library, device, pipelineCache] in
-            await Self.makePipelineInBackground(key, kernel: kernel, library: library, device: device,
-                                                cache: pipelineCache, urgent: urgent)
+        if let underWay = self[keyPath: building][key] {
+            // The window wants a kernel a thumbnail asked for first: move that compile ahead of
+            // the others still queued, as if the window had asked first. (Until 2026-12-24 the
+            // window's urgency was lost here.) No effect once the compile is running.
+            if urgent { underWay.operation.queuePriority = .veryHigh }
+            return await underWay.task.value
         }
-        self[keyPath: building][key] = task
+        let operation = BlockOperation()
+        if urgent { operation.queuePriority = .veryHigh }
+        let task = Task { [library, device, pipelineCache] in
+            await withCheckedContinuation { continuation in
+                operation.addExecutionBlock {
+                    continuation.resume(returning: Self.makePipeline(key, kernel: kernel, library: library,
+                                                                     device: device, cache: pipelineCache))
+                }
+                Self.compileQueue.addOperation(operation)
+            }
+        }
+        self[keyPath: building][key] = Build(task: task, operation: operation)
         let built = await task.value
         self[keyPath: building][key] = nil
         return built
     }
+
+    /// The queue priority of `fractal`'s path-tracer compile while it is queued or running; nil
+    /// when none is under way (for tests).
+    func compilePriority(for fractal: Fractal) -> Operation.QueuePriority? {
+        buildingPipelines[PipelineKey(for: fractal)]?.operation.queuePriority
+    }
+
+    /// Holds every queued background compile until released (for tests: a compile that stays
+    /// queued can be looked at). Compiles already running finish.
+    nonisolated static func holdQueuedCompiles(_ hold: Bool) { compileQueue.isSuspended = hold }
 
     /// True when the exact compiled kernel for `fractal` is already in cache: the window asks
     /// before each frame, and compiles in the background when it isn't.
@@ -213,19 +243,6 @@ final class Renderer {
         queue.qualityOfService = .userInitiated
         return queue
     }()
-
-    nonisolated private static func makePipelineInBackground(_ key: PipelineKey, kernel: String, library: MTLLibrary,
-                                                             device: MTLDevice, cache: PipelineCache?,
-                                                             urgent: Bool) async -> MTLComputePipelineState {
-        await withCheckedContinuation { continuation in
-            let compile = BlockOperation {
-                continuation.resume(returning: makePipeline(key, kernel: kernel, library: library,
-                                                            device: device, cache: cache))
-            }
-            if urgent { compile.queuePriority = .veryHigh }
-            compileQueue.addOperation(compile)
-        }
-    }
 
     nonisolated private static func makePipeline(_ key: PipelineKey, kernel: String, library: MTLLibrary,
                                                  device: MTLDevice,

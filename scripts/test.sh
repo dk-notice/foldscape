@@ -34,6 +34,12 @@ if pgrep -fl MacOS/Foldscape | grep -q "$root/build/"; then
     exit 1
 fi
 
+# Any other copy (the owner's own, a release build) shares the GPU. A test waiting for a frame
+# timed out once while one was rendering (2026-12-24), so say it is there; the run goes on.
+if pgrep -x Foldscape >/dev/null; then
+    echo "Note: another copy of Foldscape is running. If it is rendering, a GPU test can time out."
+fi
+
 filters=()
 for name in "$@"; do
     [[ $name == */* && $name != *\) ]] && name="$name()"

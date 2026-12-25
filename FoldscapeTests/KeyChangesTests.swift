@@ -170,6 +170,9 @@ struct KeyChangesTests {
         // A limit of 5 would keep "Shape:" last; it goes with the rest instead.
         #expect(document.timeline.changeSummary(at: 2, limit: 5, locale: Self.us)
                 == Array(all.prefix(3)) + ["and 3 more"])
+        // Bug fix (2026-12-24): a limit of 1 leaves no line to look back at, and read before the
+        // list's start.
+        #expect(document.timeline.changeSummary(at: 2, limit: 1, locale: Self.us) == ["and 6 more"])
     }
 
     /// During a slider drag (`deferUpdates: true`), `KeyChangeCache` keeps returning the last

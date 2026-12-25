@@ -132,8 +132,7 @@ Not verified:
 - **The lens and post are uniforms, not function constants.** Measured at 2304 × 1800 on the then
   default scene: a pinhole costs the same as before the lens; Aperture 3 % took 50 ms a sample
   against 44, from rays scattered through the blur, not the lens maths. The present pass took
-  0.21 ms, 0.24 with every effect and HDR on. Glow: no measurable cost (1600 × 1000, 64 samples,
-  best of 5: 8.79 against 8.71 ms a sample) (steps 8, 9, 25b).
+  0.21 ms, 0.24 with every effect and HDR on (steps 8, 9, 25b).
 - **Post never restarts the picture.** `ViewportRenderer` compares scenes with `post` reset to
   `Post()`; post and the HDR headroom are a separate `Look`, and `presentAgain` runs only the
   present pass on the kept samples and denoised picture (step 9).

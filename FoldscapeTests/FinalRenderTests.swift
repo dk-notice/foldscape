@@ -85,6 +85,25 @@ struct FinalRenderTests {
         #expect(render.accumulation == nil)
     }
 
+    /// Bug fix (2026-12-24): Stop pressed while the render waits for the window to be still acts
+    /// at once, instead of when the pause ends. It still keeps one whole sample.
+    @Test func stopWhilePausedEndsTheRender() async throws {
+        let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 4)
+        var finished = false
+        let task = Task { try await render.run(shouldPause: { true }); finished = true }
+        while !render.isPaused { await Task.yield() }
+        render.stop()
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !finished, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(finished, "the render was still waiting 10 s after Stop")
+        task.cancel()
+        _ = try? await task.value
+        if finished {
+            #expect(render.samplesDone == 1 && render.targetSamples == 1)
+            #expect(!render.isPaused)
+        }
+    }
+
     /// Saving before `run()` completes must throw an explicit error rather than returning silently.
     @Test func saveBeforeRunThrowsNotRendered() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }

@@ -379,7 +379,6 @@ checked against the code the same day). Claude's view on each is in brackets.
 Points from code reviews and cleanups that were looked at and left; kept so they aren't raised
 again without a new reason. One line each.
 
-- Drop the older-file fallbacks and add a format version: files already carry `"version": 1`, and the three `forOlderFiles` stay (owner, 2026-11-30).
 - A protocol for the renderer closures `MetalViewport` hands to `AppState`: that is the fixed architecture in `AGENTS.md` (outside review, 2026-12-02).
 - A decode helper for the many `decodeIfPresent … ?? d.x` lines in the model: churn for little gain (steps 20, 26).
 - Moving the 128-sample cap during a final render out of `ViewportRenderer`: sharing the GPU is a renderer decision (steps 20, 26).

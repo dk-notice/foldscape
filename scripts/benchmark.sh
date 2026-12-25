@@ -148,7 +148,9 @@ cleanup() {
         pkill -x Foldscape 2>/dev/null || true
     fi
 }
-trap cleanup INT TERM
+# Ctrl-C quits the app and ends the script: without the exit it carried on to a misleading
+# "No benchmark result appended".
+trap 'cleanup; exit 1' INT TERM HUP
 
 start_line=0
 if [[ -f "$results" ]]; then

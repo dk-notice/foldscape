@@ -94,8 +94,8 @@ in the setting's range. The rules:
   round, so 170° to −170° passes 180°. The rotation step is a rate (degrees per iteration), so it
   blends straight. The 4D Slice angles (**Unfold**, **Slice XW/YW/ZW**) also blend straight so
   keying 0° to 360° on the timeline sweeps one complete seamless loop instead of standing still.
-- **Six sizes and distances on a log scale**, so ½ to 2 passes 1 halfway: the camera's distance,
-  the placement's size, Space Warp's max march distance, the fog's distance, the glow's size, the ground's ripple size. Other sizes (base shape, light, ground
+- **Sizes and distances on a log scale**, so ½ to 2 passes 1 halfway: the camera's distance,
+  the placement's size, Space Warp's max march distance, the fog's distance, the ground's ripple size, and the surface's bump size and translucency, glass and scatter depths. Other sizes (base shape, light, ground
   radius, halo) blend straight.
 - **Placement:** position straight, the turn as one rotation the shortest way (quaternions), size on
   a log scale.
@@ -156,21 +156,15 @@ in the setting's range. The rules:
   the 3D end. Every case is exact at the ends and symmetric under Swap A and B (smooth at the 3D end
   for sharp-fold presets whose `foldPasses` cover the symmetry and whose `centre` lies inside the
   wedge; steps at the 3D boundary otherwise — see Known limits below).
-- **Coloring:** Planes ↔ Gradient crossfades (the shader mixes the two finished colors, so a
-  part-way Keep Mix shows "Mixed"). Gradient colors and per-color emissions blend one by one; with
+- **Coloring:** Gradient colors and per-color emissions blend one by one; with
   different counts the shorter ramp is resampled at the longer one's steps, so no color or glow
   pops in. Different **Gradient sources** (Orbit, Cavity, Creases) crossfade smoothly by blending
   their `(orbit, cavity, crease)` weights and keeping the two heaviest in canonical order (so Swap
   A and B keeps the exact mix and morphs never pop at 50 %; a part-way Keep Mix shows "Mixed").
-  Plane blend and Offset blend straight (Offset is not wrapped: 0 to 1 runs the colors one whole
+  Offset blends straight (it is not wrapped: 0 to 1 runs the colors one whole
   loop).
-- **Roughness and Metal per color** (step 33b) is on part-way if either end has it; an end
-  without it counts each of its colors as its surface's Roughness and Metal, so it keeps its
-  look. Each color's two numbers blend straight; the gradient's are resampled like its colors.
 - **Material drivers:** a driver on at one end only keeps that end's source and Min–Max window. Its
-  Low and High start from the other end's single value (no glow, for Emission); where the other end
-  has Roughness and Metal per color, the Roughness or Metal driver fades in over those colors instead
-  (`MaterialDriver.amount`). A driven glow keeps the driven end's Glow color. When both ends drive a
+  Low and High start from the other end's single value (no glow, for Emission). A driven glow keeps the driven end's Glow color. When both ends drive a
   channel from different sources, the source switches at 50 % while Min, Max, Low and High blend.
   Choosing a driver's source in the inspector, or applying a material preset, ends a fade that a
   kept mix left part-way.

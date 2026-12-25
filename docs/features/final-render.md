@@ -92,7 +92,8 @@ left out. The code: `ExportTrial` (the trial) and `ExportEstimate` (the arithmet
 
 **Sharing the GPU.** The render waits whenever the window shows its moving preview (the strip then
 says "paused while the window moves"), so orbiting stays smooth, and the window stops refining at
-128 samples while a render runs. Classic Metal has no job priorities; pausing is the workaround.
+128 samples while a render runs. Stop ends the wait: the sample under way is finished even while
+the window moves. Classic Metal has no job priorities; pausing is the workaround.
 While rendering, the app tells macOS it is doing work you asked for, so the Mac doesn't sleep when
 idle.
 

@@ -346,9 +346,10 @@ final class FinalRender {
                                             renderer: renderer, focusRatio: Float(scene.lens.focus))
     }
 
-    /// Holds the render while `shouldPause` says so (the window is following the mouse).
+    /// Holds the render while `shouldPause` says so (the window is following the mouse). Stop
+    /// ends the wait: the sample under way is finished even so, which is what Stop promises.
     private func waitWhilePaused(_ shouldPause: () -> Bool) async throws {
-        while shouldPause() {
+        while shouldPause(), !isStopping {
             isPaused = true
             try await Task.sleep(for: .milliseconds(50))  // throws if cancelled
         }

@@ -242,6 +242,15 @@ struct ControlRegisterViewTests {
         }
     }
 
+    /// Waits until a freshly hosted view has registered `name`. Two run-loop passes
+    /// (`viewsUpdated`) are usually enough, but a busy main thread can take more before a new
+    /// window's views appear (a `set` here went unanswered once in a full run, 2026-12-23).
+    private static func registered(_ name: String, in register: ControlRegister) async {
+        let deadline = ContinuousClock.now + .seconds(10)
+        repeat { await AppState.viewsUpdated() }
+        while (try? register.find(name)) == nil && ContinuousClock.now < deadline
+    }
+
     @Test func inspectorPopoversRegisterUnderOwnSectionsAndRunActions() async throws {
         let state = AppState.forTests()
         let register = ControlRegister()
@@ -265,7 +274,7 @@ struct ControlRegisterViewTests {
             .environment(\.controlIsInPopover, true)
         )
         defer { paletteWindow.close() }
-        await AppState.viewsUpdated()
+        await Self.registered("Palettes/Basalt & Gold", in: register)
         #expect(await state.respondToControl("press Palettes/Basalt & Gold") == "ok press Palettes/Basalt & Gold")
         #expect(appliedSet?.name == "Basalt & Gold")
         #expect(await state.respondToControl("press Palettes/Harmonize") == "ok press Palettes/Harmonize")
@@ -283,7 +292,7 @@ struct ControlRegisterViewTests {
                 .environment(\.controlIsInPopover, true)
         )
         defer { tuneWindow.close() }
-        await AppState.viewsUpdated()
+        await Self.registered("Tune Gradient/Reset", in: register)
         #expect(await state.respondToControl("press Tune Gradient/Reset") == "error: 'Tune Gradient/Reset' is disabled")
         let tuneReply = await state.respondToControl("set Tune Gradient/Hue = 45")
         #expect(tuneReply.hasPrefix("ok set Tune Gradient/Hue"))
@@ -309,7 +318,7 @@ struct ControlRegisterViewTests {
             .environment(\.controlSection, "Color")
         )
         defer { swatchWindow.close() }
-        await AppState.viewsUpdated()
+        await Self.registered("Color/Gradient Color 1", in: register)
         #expect(await state.respondToControl("set Color/Gradient Color 1 = 0.8 0.2 0.1").hasPrefix("ok set Color/Gradient Color 1"))
         #expect(lastColour == SIMD3(0.8, 0.2, 0.1))
         #expect(await state.respondToControl("press Color/Gradient Color 1").hasPrefix("ok press Color/Gradient Color 1"))

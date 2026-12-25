@@ -327,8 +327,7 @@ Not verified:
   more headroom. In `IterationDetailTests`, 13 → 14 iterations changed 23% of pixels before and
   96% after (the test asks for 60%) (steps 1b, 22d).
 - **Running out of the 256 steps counts as a hit**, as in the reference shader, so crevices don't
-  show pinholes (except in `Tile` mode when the ray ends in open air, where a hit would blacken
-  sunlit ground and put false surfaces at the horizon). The reference's 0.9 step factor was not needed: the Steps view showed no ray
+  show pinholes. The reference's 0.9 step factor was not needed: the Steps view showed no ray
   running out on the first KIFS or on the Megastructure, inside or out (steps 1b, 2, 11b).
 - **Planes are stored as unit vectors and edited as angles.** The default planes stay exact (the
   fold through (1, 0, 0) is bit for bit `abs`, where cos 90° would leave 6·10⁻¹⁷). The angle
@@ -480,9 +479,8 @@ Not verified:
   pipelines, lazy ceiling 32,256) restores full speed and keeps existing renders unchanged. Slider
   bars (`Menger split` 0…1, `Rotate between` −45°…+45°, `Detail scale` 1…3) were confirmed on
   `RangeSheets`.
-- **Space Warp runs pre-iteration (Repeat → Twist & Bend → Sphere Inversion), includes both Mirror
-  and Tile repeat modes, uses exact conformal/Lipschitz bounds, and earns `FunctionConstantSpaceWarp`**
-  (step 60; both Mirror and Tile modes chosen by owner, 2026-12-20). Placing Repetition first bounds
+- **Space Warp runs pre-iteration (Repeat → Twist & Bend → Sphere Inversion), repeats by Mirror, uses exact conformal/Lipschitz bounds, and earns `FunctionConstantSpaceWarp`**
+  (step 60; a second repeat mode, Tile, was built with it and pruned 2026-12-22). Placing Repetition first bounds
   coordinates per cell before Twist/Bend/Inversion so infinite landscapes stay bounded and never
   self-overlap at infinity; post-iteration `Cutout` still reads the unwarped fractal point so flat
   slices stay flat. Global Twist and Bend use norm-preserving 2D rotations (`|p'| = |p|`, C∞ smooth

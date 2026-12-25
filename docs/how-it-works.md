@@ -24,9 +24,8 @@ happens each time the picture is drawn. The maths of the fractals and the render
 - **Sphere tracing (ray marching):** finding where a ray meets the surface by stepping along it by the
   distance estimate each time, until the distance is tiny. Each step is a **march step**.
 - **Bounding ball:** a sphere known to contain the whole fractal. Rays jump straight to it and stop
-  marching once they leave it. An endless shape (Space Warp Mirror or Tile, or a sphere inversion
-  that no useful ball holds) has none: rays run from 0 to the Max distance. In Tile mode a ray is
-  first cut down to the part where copies can be.
+  marching once they leave it. An endless shape (Space Warp's Mirror repeat, or a sphere inversion
+  that no useful ball holds) has none: rays run from 0 to the Max distance.
 - **Path tracing:** drawing a picture by following light backwards from the camera: a ray hits the
   surface, bounces off in a random direction, maybe hits it again, and finally reaches the sky or a
   light. Averaging many such paths gives soft shadows and light bounced between surfaces, as in a
@@ -104,7 +103,7 @@ timeline all work on plain data and can be tested without a GPU.
 | `Lighting` | The sun and up to 3 extra `Light`s (directional, free-standing local sphere/point bulb, or a headlight with its beam and fall-off), the sky, separate backdrop, emissive multiplier, sun's halo, `Fog`, bounces. `LightChoice` names one light; `Light+View` places a light in the camera's terms and names it. |
 | `Ground` | A level ground, endless or a disc, matte or with a shine (its own Roughness and Metal), flat or with ripples, off by default. |
 | `Material` | The Oklab gradient (`GradientSet`, `GradientRamp`, blended in `Oklab`), top color; Roughness, Metal, Glitter smoothing, Coat and Coat roughness; Micro-bump, Sheen, Translucency, dielectric Transmission (IOR, absorption depth), and volumetric Subsurface scattering; decoupled `MaterialDriver` channels (Roughness, Metal, Coat, Emission) and Cutout `CutFace` override. |
-| `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, `Glow`. |
+| `Lens`, `Post` | Aperture and focus; exposure, tone map, `Grade`, vignette, grain, chromatic aberration, lens distortion, bloom, a tone curve. |
 
 Around the scene: `SceneDocument` (the scene, mixer, timeline and `CameraSlots` as one, with where
 an edit goes and what undo puts back), `CameraSlots` (four saved camera viewpoints `[1–4]` carried
@@ -117,8 +116,7 @@ curve), `Playback` (the playing clock), `Blend` (how every setting blends betwee
 scoped Shape / Surface / Light mutations for visual exploration), `Snapshot` (ephemeral session
 bookmarks), `Direction` (degrees and the azimuth/elevation convention).
 
-Every part has `clamped()` and decodes missing fields as their defaults (material, lighting and
-post as the look older files had, `forOlderFiles`; a material driver as its own channel's), so older
+Every part has `clamped()` and decodes missing fields as their defaults (a material driver as its own channel's), so older
 files open. The exception is a fold plane with no `normal`: it doesn't decode. In the scene that
 refuses the file; in a timeline key or the mixer, that key or the mixer is left out.
 
@@ -162,9 +160,9 @@ Every struct shared by Swift and Metal is defined once, in `SharedTypes.h`; Swif
 bridging header.
 
 **The fractal formula's maths is only in `DistanceEstimate.h`.** It gives `distanceEstimate()`, the color
-sources (`colourSources()`: trap value, plane weights, the gradient's orbit value), the base shape's
+sources (`colourSources()`: the orbit, cavity and crease values), the base shape's
 distance and the bounding radius, all in the fractal's own space. `Placement.h` converts between world
-space and that space, including the step limit, the Tile clipping (`placedClipToCopies()`) and the Space
+space and that space, including the bounding radius (`placedBoundingRadius()`) and the Space
 Warp's max march distance (`placedMaxMarchDistance()`). The rest (marching, lighting, lens, post) goes
 through these; the marcher also reads the placement's position, to center the bounding ball.
 
@@ -173,8 +171,8 @@ through these; the marcher also reads the placement's position, to center the bo
 | `Render.metal` | The main kernel `renderSample` (camera ray → march → shade or debug view → accumulate; guide images and surface probe) and `beamPrepass` (8 × 8 conservative coarse pinhole prepass). |
 | `AdaptiveExport.metal` | Adaptive export helpers (`clearAdaptiveBlocks`, `evaluateAdaptiveBlocks`, `normalizeAdaptiveAccumulation`) for Final Render and Video. |
 | `CameraRay.h` | Pinhole and thin-lens rays, with random offsets inside each pixel and across the lens. |
-| `Placement.h` | The placed fractal: world point → fractal space; distances, step limits (`placedStepLength()`), Tile clipping and max march distance scaled back; the moved bounding ball. |
-| `Marcher.h` | The bounding ball, sphere tracing, surface directions; camera rays also gather the glow. |
+| `Placement.h` | The placed fractal: world point → fractal space; distances, the bounding radius and the max march distance scaled back; color sources and the Cutout's face at a placed point. |
+| `Marcher.h` | The bounding ball, sphere tracing, surface directions. |
 | `PathTracer.h` | The ground or the shape, whichever is nearer; sky, halo, fog; the sun and extra lights (next event estimation, with stochastic indirect light selection from bounce 2 onward); bounces with unbiased Russian Roulette from bounce 3 onward; surface color. |
 | `Gloss.h` | A surface with a shine (Roughness below 1 or Metal above 0), the fractal's or the ground's: mirror facets, highlights, where a bounce goes; and the fractal's clear coat. Matte surfaces without a coat don't use it. |
 | `Ground.h` | The ground: a level plane met exactly by one division per ray, not marched. Its ripples: wave patterns that tilt the way it faces. |
@@ -200,8 +198,7 @@ Up to 120 times a second, with one frame on the GPU at a time:
 
 1. **Snapshot.** `ViewportRenderer` takes the scene the picture shows and the viewing choices, and
    compares them with last frame's.
-   - Only the look changed (post, HDR, the glow's strength or color, but not its strength to or
-     from 0): no restart. The samples already
+   - Only the look changed (post, HDR): no restart. The samples already
      gathered are shown again with the new settings.
    - Anything else changed: restart in **preview**, denoised when Denoise is on. Its size is set by
      the preview resolution: **Auto** (the default) is half size, down to a third when frames exceed
@@ -215,7 +212,7 @@ Up to 120 times a second, with one frame on the GPU at a time:
    8 × 8 starting-distance texture (reused across all samples). `Renderer.encodeSample` picks the pipeline for the scene's function constants, fills
    the uniforms, and runs `renderSample` with one GPU thread per pixel (in groups 8 pixels wide, so each 32-thread SIMD group is an 8 × 4 block). Each
    thread makes a camera ray (through the lens, if any), marches it inside the bounding ball, follows
-   its bounces and adds the light it found to the pixel's running sum; the glow rides in the sum's
+   its bounces and adds the light it found to the pixel's running sum; the first hit's depth rides in the sum's
    alpha. This is committed to the GPU at once, so the GPU starts while the CPU prepares the rest.
 3. **Denoise** (Shaded view, Denoise on): in preview, MetalFX cleans up and scales the smaller
    picture up (at most 3×); in refine it works at full size and fades out by 128 samples.
@@ -238,7 +235,7 @@ picture explains the colors. Here is the default scene in each (made by `scripts
 
 | | | |
 |---|---|---|
-| ![](images/default.jpg) **Shaded** (⌘1): the path-traced picture | ![](images/debug-normals.jpg) **Normals** (⌘2): which way the surface faces, red = +x, green = +y, blue = +z | ![](images/debug-steps.jpg) **Steps** (⌘3): march effort, purple 1 step → yellow 256, bright green where it ran out (a Tile ray that runs out in open air counts as a miss instead); the disc is the bounding ball |
+| ![](images/default.jpg) **Shaded** (⌘1): the path-traced picture | ![](images/debug-normals.jpg) **Normals** (⌘2): which way the surface faces, red = +x, green = +y, blue = +z | ![](images/debug-steps.jpg) **Steps** (⌘3): march effort, purple 1 step → yellow 256, bright green where it ran out; the disc is the bounding ball |
 | ![](images/debug-depth.jpg) **Depth** (⌘4): white near (0.7 × the target distance) → black far (1.4 ×) | ![](images/debug-distance-estimate.jpg) **Distance Estimate** (⌘5): a slice through the target, orange outside, blue inside, white at the surface; the rings are equal distances | ![](images/debug-albedo.jpg) **Albedo** (⌘6): the surface color without light (the albedo guide, before a metal's color is moved to the specular guide) |
 
 **Motion** (⌘7) shows how far each pixel moved since the last frame (red right, green down); it is
@@ -281,7 +278,7 @@ timeline, so it keeps the animated camera).
 
 The rules for blending each setting are in `Model/Blend.swift`: most numbers straight, angles the short way round (the placement's turn by
 quaternion; the 4D Slice angles, the rotation step, which is a rate, and Space Warp Twist and Bend
-blend straight), six sizes and distances on a log scale (placement size, camera distance, Space Warp max march distance, fog distance, glow size, the ground's ripple size: ½ to 2 passes 1 halfway), and fog, ground or glow
+blend straight), sizes and distances on a log scale (among them placement size, camera distance, Space Warp max march distance, fog distance, the ground's ripple size: ½ to 2 passes 1 halfway), and fog or ground
 shown at one end only fades in or out with the blend. Two different base
 shapes become a `Fractal` carrying a `ShapeMorph`; the shader blends the two shapes' distances.
 

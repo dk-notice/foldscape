@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-24 (Batch D end checks done; housekeeping next)
+Updated: 2026-12-24 (Batch D housekeeping: small fixes landed, shader faults next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -28,9 +28,11 @@ Keeping it short without losing anything:
 
 **Batch D — 3D Color, Materials, Studio Lighting & Optics** (Steps 63–67b) is finished and its end
 checks are done (`docs/finished.md`; no release: last public release `v2.2`, after Step 66b).
-- **Next:** a housekeeping `/light-step` (every bug in `docs/bugs.md`, which now includes seven
-  faults the Batch D end checks found and left: four are shader or renderer faults that need a
-  render test and the docs-pictures check), then **Step 67c** (faster shader compiles and test
+- **Housekeeping:** the small fixes are in (nine entries left `docs/bugs.md`). Five remain: three
+  shader faults (translucency twice, glass roughness), each needing a render test and the
+  docs-pictures check, and two that need a `/next-step` session and a decision from the owner (a
+  short re-render replacing a whole movie; a kernel the system can't compile quitting the app).
+- **Next:** the three shader faults, then **Step 67c** (faster shader compiles and test
   runs, with the test-pruning pass the end checks left for it) and **Batch E — Inspector
   redesign** from Step 68a-1 (`docs/plan.md`).
 

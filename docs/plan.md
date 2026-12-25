@@ -43,12 +43,11 @@ rendering or shape feature is scheduled before the release; the parked candidate
 
 ### Closing Batch D
 
-- **Housekeeping** (a `/light-step` session): every entry in [bugs.md](bugs.md). The two
-  tweaks first listed here were already done. The Batch D end checks (2026-12-24) added seven
-  bugs; the shader ones each need a render test and the `scripts/docs-pictures.sh` check, so
-  the session may split them off. Three of the older bugs are tests that failed once and were
-  never reproduced: remove the likely cause, run the full suite several times, and report it as
-  that, not as a confirmed fix.
+- **Housekeeping:** what is left in [bugs.md](bugs.md). The three shader faults (translucency
+  twice, glass roughness) each need a render test and the `scripts/docs-pictures.sh` check. The
+  other two are `/next-step` bug sessions, each with a choice for the owner first: a short
+  re-render that replaces the whole movie, and a kernel the system can't compile quitting the
+  app.
 
 ### Step 67c: Faster shader compiles and test runs
 

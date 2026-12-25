@@ -20,10 +20,3 @@ bugs: they are under "Known limits" on the feature's page in
   mid-compile, `Renderer.makePipeline` stops the app with a `fatalError`. Under validation the
   compiler ran out of memory 15 times in one run; never seen in a plain run. A gentler end
   (retry once, then a notice) would need a decision on what the viewport shows meanwhile.
-- **`FinalRenderTests/stopWhilePausedEndsTheRender` fails now and then in a full run**
-  (2026-12-24, step 67c-1, first seen while about 50 kernels were compiling): "the render was
-  still waiting 10 s after Stop". On 2026-12-25 (step 67c-3) it failed in 11 of 24 full runs: 8
-  of 19 that came after a shader edit and 3 of 5 with nothing to compile; alone it passes. Guess, from reading: the
-  test's fixed 10 s wait is too short while other tests hold the main thread, not a fault in
-  Stop (`isStopping` is only touched on the main actor and the pause loop checks it every 50 ms).
-  A steadier test is written out in [tweaks.md](tweaks.md), "Tests-still-lean pass".

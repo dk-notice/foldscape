@@ -50,10 +50,10 @@ rendering or shape feature is scheduled before the release; the parked candidate
 ### Step 67c: Faster shader compiles and test runs
 
 Nothing changes on screen. It comes first because every later step runs the tests many times.
-**67c-1** (slimming the kernels), **67c-2** (the docs-pictures option and the Shaders rider) and
-**67c-3** (the Tests rider, the tests-still-lean pass and the measurements below) are done
-([finished.md](finished.md)). Left: **67c-4**, whatever the owner picks from what 67c-3 found. It
-is a light session unless the 4D change is taken, which is a shader change.
+**67c-1** (slimming the kernels), **67c-2** (the docs-pictures option and the Shaders rider),
+**67c-3** (the Tests rider, the tests-still-lean pass and its measurements) and **67c-4a** (the
+lean pass's changes that keep the same protection) are done ([finished.md](finished.md)). Left:
+**67c-4b**, below.
 
 A change to the shaders here is kept only if it compiles measurably faster, no built-in preset
 renders slower beyond run-to-run noise, and its pictures are byte-identical against a fresh
@@ -63,31 +63,22 @@ owner's call. A tidy-up that only removes repeated code is kept on a looser rule
 were: not slower to compile, not slower to render, and the same pictures (recommended, owner
 OK'd, 2026-12-24).
 
-Measured in 67c-3 (2026-12-25, M4 Max; a full `scripts/test.sh` run after a shader edit, two
-runs each): as it is `97` and `99 s`; 4D kernels without the 3D loop `92` and `94 s`; the unfold
-loop cut to five presets `98` and `98 s`; both `81` and `84 s`. With nothing to compile, `37 s`.
-
-- **Open, the owner's call: 4D kernels drop the 3D loop.** `evaluateDistance()` and
-  `colourSources()` test `hasSlice4D && fractal.sliceParams4D.w != 0.0`; testing the function
-  constant alone compiles the 4D kernels faster (alone, on today's shaders: megastructure
-  options, smooth folds, 4D slice, Menger fold and space warp `16.3 → 9.4 s`; every option
-  `136 → 58 s`; every option but the 4D slice unchanged at `29 s`). The app never picks a 4D
-  kernel for a shape whose slice is off (`Fractal.usesSlice4D`), so nothing a user can do
-  changes. The cost: `PipelineKeyTests/thePickedKernelAgreesWithEveryOptionForcedOn` forces each
-  option on for shapes that don't use it, and for the 4D slice only the run-time test makes the
-  distances agree, so the 4D slice leaves that test's list of forced options. In 67c-1 it moved
-  9 pixels by one level of 255 in `Porcelain 4D`'s gallery picture. Still to do if taken: the
-  render-speed run and the picture check above.
-- **Open, the owner's call: `Slice4DTests`' unfold loop over every built-in preset.** With the
-  slice forced on, the presets need 16 different 4D kernels (9 fewer `renderSample` kernels for
-  a full run when the loop keeps five presets: The Stepwell, Gossamer Cage, Spiral Oculus,
-  Fossil Reliquary, Bioluminescent Cavern, which between them turn every option on). Alone the
-  cut saved nothing measurable; with the 4D change above the two together saved about `15 s` of
-  a cold run. It gives up the check that every built-in preset stays solid at every angle of
-  the unfold, which `docs/features/shape.md` promises.
-- **The lean pass's other findings** are listed in [tweaks.md](tweaks.md), "Tests-still-lean
-  pass": changes that keep the same protection, a few that give up a little, and removals that
-  each need the owner's OK.
+- **Step 67c-4b: 4D kernels drop the 3D loop** (recommended, owner OK'd, 2026-12-25).
+  `evaluateDistance()` and `colourSources()` test `hasSlice4D && fractal.sliceParams4D.w != 0.0`;
+  testing the function constant alone compiles the 4D kernels faster. Measured in 67c-3
+  (2026-12-25, M4 Max), each kernel alone: megastructure options, smooth folds, 4D slice, Menger
+  fold and space warp `16.3 → 9.4 s`; every option `136 → 58 s`; every option but the 4D slice
+  unchanged at `29 s`. A full `scripts/test.sh` run after a shader edit, two runs each: `97` and
+  `99 s` as it was, `92` and `94 s` with the change. The app never picks a 4D kernel for a shape
+  whose slice is off (`Fractal.usesSlice4D`), so nothing a user can do changes. The cost:
+  `PipelineKeyTests/thePickedKernelAgreesWithEveryOptionForcedOn` forces each option on for
+  shapes that don't use it, and for the 4D slice only the run-time test makes the distances
+  agree, so the 4D slice leaves that test's list of forced options. In 67c-1 the change moved 9
+  pixels by one level of 255 in `Porcelain 4D`'s gallery picture. To watch:
+  `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene` compares a 4D kernel's picture with
+  the 3D one exactly, and the change can shift the compiler's rounding, as in 67c-1. Still to do: the render-speed
+  run and the picture check above, and whether the wait in the app the first time a 4D slice is
+  turned on gets shorter (not timed yet).
 
 ### Batch E — Inspector redesign
 

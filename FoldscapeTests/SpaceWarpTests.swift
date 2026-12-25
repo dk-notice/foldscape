@@ -302,7 +302,7 @@ struct SpaceWarpGPUTests {
         }
     }
 
-    @Test func spaceWarpsComposeCleanlyWith4DSliceMengerAndCutout() {
+    @Test func spaceWarpsComposeCleanlyWith4DSliceMengerAndCutout() async {
         var scene = SceneModel()
         scene.fractal.mengerFold = true
         scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 45)
@@ -312,6 +312,7 @@ struct SpaceWarpGPUTests {
         scene.fractal.warp.bend = 15
         scene.fractal.warp.repeatMode = .mirror
         scene.fractal.warp.repeatSpacing = [5, 5, 5]
+        await ReferenceImageTests.compileKernels(for: [scene.fractal])
         let values = ReferenceImageTests.renderer.renderAccumulation(
             width: 64, height: 48, samples: 2, scene: scene, debugView: .shaded).rgbaFloats()
         let nonFinite = values.count { !$0.isFinite }

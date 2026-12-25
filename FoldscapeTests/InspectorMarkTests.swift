@@ -16,14 +16,17 @@ struct InspectorMarkTests {
     @Test func everyTagNamesASavedValue() throws {
         let tags = try Self.tags()
         #expect(tags.rows.count > 50, "found the rows' tags")
-        let wrong = (tags.rows + tags.sections).filter { tag in !SettingName.all.contains { Self.tag(tag, covers: $0.path) } }
+        let wrong = try (tags.rows + tags.sections).filter { tag in
+            let covers = try Self.covering(tag)
+            return !SettingName.all.contains { covers($0.path) }
+        }
         #expect(wrong.isEmpty, "tags that name no saved value (SettingName.all): \(wrong)")
     }
 
     @Test func everySavedValueHasATaggedRow() throws {
-        let rows = try Self.tags().rows
+        let rows = try Self.tags().rows.map(Self.covering)
         let untagged = SettingName.all.map(\.path).filter { path in
-            !Self.withoutARow.contains(path) && !rows.contains { Self.tag($0, covers: path) }
+            !Self.withoutARow.contains(path) && !rows.contains { covers in covers(path) }
         }
         #expect(untagged.isEmpty, "mark the inspector row of: \(untagged)")
     }
@@ -39,17 +42,24 @@ struct InspectorMarkTests {
 
     // MARK: Reading the source
 
-    /// Whether `tag` names `path` or something it holds. In a tag, `#` stands for any one name
-    /// or index (a light's number, a grade channel), as `#` does in `SettingName`'s paths.
-    static func tag(_ tag: String, covers path: String) -> Bool {
+    /// Whether a path is what `tag` names or something it holds. In a tag, `#` stands for any
+    /// one name or index (a light's number, a grade channel), as `#` does in `SettingName`'s
+    /// paths. The pattern is built once for a tag: built again for every path, it was most of
+    /// this suite's three seconds.
+    static func covering(_ tag: String) throws -> (String) -> Bool {
         let pattern = NSRegularExpression.escapedPattern(for: tag).replacingOccurrences(of: "#", with: "[^.\\[\\]]+")
-        guard let regex = try? Regex("^" + pattern + "(?:[.\\[].*)?$") else { return false }
-        return path.wholeMatch(of: regex) != nil
+        let regex = try Regex("^" + pattern + "(?:[.\\[].*)?$")
+        return { path in path.wholeMatch(of: regex) != nil }
     }
 
     /// The string literals after each tagging word in the section files, an interpolation
-    /// written `#`: row tags and section tags apart, and each section heading's list.
-    static func tags() throws -> (rows: [String], sections: [String], sectionGroups: [[String]]) {
+    /// written `#`: row tags and section tags apart, and each section heading's list. Read once
+    /// for the three tests.
+    static func tags() throws -> Tags { try read.get() }
+    typealias Tags = (rows: [String], sections: [String], sectionGroups: [[String]])
+    private static let read = Result { try readTags() }
+
+    private static func readTags() throws -> Tags {
         let files = try FileManager.default.contentsOfDirectory(at: InspectorCheckboxTests.uiFolder,
                                                                 includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasPrefix("Inspector+") && $0.pathExtension == "swift" }

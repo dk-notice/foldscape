@@ -211,12 +211,11 @@ struct Slice4DTests {
         // compile them one at a time on the main thread, where every other test waits: this test
         // alone held a full run up for about 50 s. So compile them first, side by side and off the
         // main thread. The angle doesn't pick the kernel, only whether the slice is on.
-        let compiles = scenes.map { _, scene in
+        await ReferenceImageTests.compileKernels(for: scenes.map { _, scene in
             var fractal = scene.fractal
             fractal.slice4D = Slice4D(isEnabled: true)
-            return Task { await ReferenceImageTests.renderer.ensurePipeline(for: fractal) }
-        }
-        for compile in compiles { await compile.value }
+            return fractal
+        })
 
         func render(angle: Double) -> PixelImage {
             var scene = SceneModel()
@@ -293,15 +292,19 @@ struct Slice4DTests {
     }
 
     @MainActor
-    @Test(.tags(.gpu)) func smoothUnfoldLoopHasNoSeamAtZeroOr360() {
+    @Test(.tags(.gpu)) func smoothUnfoldLoopHasNoSeamAtZeroOr360() async {
         // Normals view is deterministic (zero Monte Carlo noise), so any discontinuity at 0°/360°
         // shows up immediately while continuous motion over 0.001° stays near zero.
-        func render(angle: Double) -> PixelImage {
+        func scene(angle: Double) -> SceneModel {
             var scene = SceneModel()
             scene.fractal.foldSmoothness = 0.25
             scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: angle)
-            return PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
-                width: 64, height: 48, samples: 1, scene: scene, debugView: .normals))
+            return scene
+        }
+        await ReferenceImageTests.compileKernels(for: [scene(angle: 0).fractal])
+        func render(angle: Double) -> PixelImage {
+            PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
+                width: 64, height: 48, samples: 1, scene: scene(angle: angle), debugView: .normals))
         }
         let img0 = render(angle: 0)
         let imgTiny = render(angle: 0.001)
@@ -316,7 +319,7 @@ struct Slice4DTests {
     }
 
     @MainActor
-    @Test(.tags(.gpu)) func slice4DCombinesCleanlyWithSmoothnessCutoutAndEmissiveGeode() throws {
+    @Test(.tags(.gpu)) func slice4DCombinesCleanlyWithSmoothnessCutoutAndEmissiveGeode() async throws {
         let base = PresetStudioSheets.obsidianGeodeCandidates()[1].1
         try #require(base.material.hasActiveEmission)
         var combined = base
@@ -327,6 +330,12 @@ struct Slice4DTests {
         // All three optional pipeline constants must be active together.
         let key = PipelineKey(for: combined.fractal)
         #expect(key.slice4D == true && key.smoothFolds == true && key.cutout == true)
+
+        var without4D = combined; without4D.fractal.slice4D.isEnabled = false
+        var withoutSmooth = combined; withoutSmooth.fractal.foldSmoothness = 0
+        var withoutCutout = combined; withoutCutout.fractal.cutout.kind = .off
+        // Five kernels, three of them 4D.
+        await ReferenceImageTests.compileKernels(for: [base, combined, without4D, withoutSmooth, withoutCutout].map(\.fractal))
 
         let accum = ReferenceImageTests.renderer.renderAccumulation(
             width: 80, height: 60, samples: 8, scene: combined, debugView: .shaded)
@@ -339,9 +348,6 @@ struct Slice4DTests {
         }
         let baseImg = renderShaded(base)
         let combinedImg = renderShaded(combined)
-        var without4D = combined; without4D.fractal.slice4D.isEnabled = false
-        var withoutSmooth = combined; withoutSmooth.fractal.foldSmoothness = 0
-        var withoutCutout = combined; withoutCutout.fractal.cutout.kind = .off
 
         // Removing any one of the three features must visibly change the render, proving all three
         // actively combine rather than overriding or cancelling one another.
@@ -386,7 +392,7 @@ struct Slice4DTests {
     /// (Scenes with under-passed `foldPasses`, an outside-wedge `centre`, or `foldSmoothness > 0`
     /// intentionally step at the 3D boundary — documented in `docs/features/shape.md`.)
     @MainActor
-    @Test(.tags(.gpu)) func threeDAndZeroedFourDMatchOnDefaultScene() throws {
+    @Test(.tags(.gpu)) func threeDAndZeroedFourDMatchOnDefaultScene() async throws {
         func renderNormals(_ scene: SceneModel) -> PixelImage {
             PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
                 width: 96, height: 72, samples: 1, scene: scene, debugView: .normals))
@@ -399,6 +405,14 @@ struct Slice4DTests {
         var fourDActive = threeD
         fourDActive.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 90, sliceW: 0.15,
                                               centreW: 0.5, xw: 25, yw: 0, zw: 0)
+        var hybridScene = SceneModel()
+        hybridScene.fractal.schedule = IterationSchedule(
+            isEnabled: true, startIteration: 3, fold: .octahedral,
+            scale: 2.6, centre: [1, 1, 1], mengerFold: true
+        )
+        var hybrid4D = hybridScene
+        hybrid4D.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: 0, centreW: 0)
+        await ReferenceImageTests.compileKernels(for: [fourDZero, hybridScene, hybrid4D].map(\.fractal))
 
         let img3D = renderNormals(threeD)
         let img4DZero = renderNormals(fourDZero)
@@ -429,13 +443,6 @@ struct Slice4DTests {
         let maxDiff = zip(d3, d4).map { abs($0 - $1) }.max() ?? 0
         #expect(maxDiff < 1e-5, "Menger fold 3D vs 4D-at-all-zeros DE differed (maxDiff=\(maxDiff))")
 
-        var hybridScene = SceneModel()
-        hybridScene.fractal.schedule = IterationSchedule(
-            isEnabled: true, startIteration: 3, fold: .octahedral,
-            scale: 2.6, centre: [1, 1, 1], mengerFold: true
-        )
-        var hybrid4D = hybridScene
-        hybrid4D.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: 0, centreW: 0)
         #expect(ImageComparison(renderNormals(hybridScene), renderNormals(hybrid4D)).meanDifference == 0,
                 "Hybrid Schedule 3D vs 4D-at-all-zeros differed")
     }

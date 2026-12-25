@@ -1,4 +1,5 @@
 import Metal
+import os
 import Testing
 @testable import Foldscape
 
@@ -40,6 +41,29 @@ struct TestGPU {
         let function = try constants.map { try library.makeFunction(name: name, constantValues: $0) }
             ?? #require(library.makeFunction(name: name), "no test kernel \(name)", sourceLocation: sourceLocation)
         return try device.makeComputePipelineState(function: function)
+    }
+
+    /// The kernel `name` compiled once for each key, side by side on background threads. For a
+    /// sweep that needs many: compiled one by one where the test runs, they hold the main thread,
+    /// and every other test waits. One lane per core, as the renderer compiles its own
+    /// (`docs/features/rendering.md`, "Compiling kernels in parallel").
+    func kernels(_ name: String, for keys: Set<PipelineKey>) async throws -> [PipelineKey: MTLComputePipelineState] {
+        let keys = Array(keys)
+        let built = OSAllocatedUnfairLock<[PipelineKey: Result<MTLComputePipelineState, Error>]>(initialState: [:])
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async { [device, library] in
+                DispatchQueue.concurrentPerform(iterations: keys.count) { index in
+                    let key = keys[index]
+                    let kernel = Result {
+                        try device.makeComputePipelineState(
+                            function: try library.makeFunction(name: name, constantValues: key.constantValues))
+                    }
+                    built.withLock { $0[key] = kernel }
+                }
+                continuation.resume()
+            }
+        }
+        return try built.withLock { try $0.mapValues { try $0.get() } }
     }
 
     /// Runs `kernel` on `width` × `height` threads and returns what it wrote: `outputCount` values

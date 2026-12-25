@@ -220,7 +220,7 @@ extension AppState {
     /// Jumps back to a pinned snapshot (scene + camera) as one undo step, keeping `fileURL` intact
     /// and returning the mixer slider to A so the exact snapshot shows.
     func loadSnapshot(_ snapshot: Snapshot) {
-        dropMovesAndPreviews()
+        cancelTransientWork()
         let clamped = snapshot.scene.clamped()
         var next = document.editing(clamped, at: currentTime, autoKey: true)
         next.mixer.amount = 0
@@ -232,7 +232,7 @@ extension AppState {
 
     /// Sends two pinned snapshots straight to Mixer A and B at 50 % as one undo step.
     func sendSnapshotsToMixer(a: Snapshot, b: Snapshot) {
-        dropMovesAndPreviews()
+        cancelTransientWork()
         let sceneA = a.scene.clamped()
         let sceneB = b.scene.clamped()
         var next = document.editing(sceneA, at: currentTime, autoKey: true)
@@ -243,21 +243,6 @@ extension AppState {
             applyDocument(next, actionName: "Mix Snapshots")
             self.scene.camera = sceneA.camera
         }
-    }
-
-    /// Stops playback and drops everything in flight (probes, a move under way, the Custom
-    /// Camera, an unkeyed preview) before a snapshot replaces the scene.
-    private func dropMovesAndPreviews() {
-        pause()
-        cancelGroundProbe()
-        cancelShapeMutation()
-        stillWheelCommit?.cancel()
-        stillWheelCommit = nil
-        movingCamera = nil
-        movingLighting = nil
-        movingPlacement = nil
-        setCustomCamera(false)
-        clearUnkeyedPreview()
     }
 
     /// Appends a pinned snapshot as a Timeline key (at 0 s if empty, otherwise 2 s after the last

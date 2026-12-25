@@ -678,15 +678,7 @@ final class AppState {
     func load(_ scene: SceneModel, mixer: Mixer? = nil, timeline: Timeline? = nil,
               cameraSlots: CameraSlots? = nil, from url: URL?,
               actionName: String, countsAsSaved: Bool = false) {
-        pause()
-        cancelGroundProbe()
-        cancelShapeMutation()
-        movingCamera = nil  // the loaded scene brings its own camera
-        movingLighting = nil
-        movingPlacement = nil
-        usesCustomCamera = false
-        customCamera = nil
-        unkeyedPreview.removeAll()
+        cancelTransientWork()  // the loaded scene brings its own camera
         hoveredTimelineKey = nil
         selectedCurveParameterID = nil
         lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
@@ -715,6 +707,22 @@ final class AppState {
             }
             setFileURL(url, actionName: actionName)
         }
+    }
+
+    /// Stops playback and drops everything in flight (probes, a camera, light or placement move
+    /// under way, the Custom Camera, an unkeyed preview) before another scene replaces this one:
+    /// a file, a preset or a pinned snapshot. None of it belongs to the scene that arrives.
+    func cancelTransientWork() {
+        pause()
+        cancelGroundProbe()
+        cancelShapeMutation()
+        stillWheelCommit?.cancel()
+        stillWheelCommit = nil
+        movingCamera = nil
+        movingLighting = nil
+        movingPlacement = nil
+        setCustomCamera(false)
+        clearUnkeyedPreview()
     }
 
     /// Undoing a load also puts back which file is current. Otherwise, after opening file B

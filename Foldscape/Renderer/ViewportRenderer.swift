@@ -38,14 +38,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// Hand the renderer a copy of the current scene each frame. The renderer only ever
     /// reads it; edits happen in the UI, so data flows one way.
     private let sceneSnapshot: () -> SceneModel
-    private let debugViewSnapshot: () -> DebugView
-    private let sampleTargetSnapshot: () -> Int
-    private let denoiseSnapshot: () -> Bool
-    private let hdrSnapshot: () -> Bool
+    private let optionsSnapshot: () -> ViewportOptions
     private let finalRenderRunningSnapshot: () -> Bool
     private let isPlayingSnapshot: () -> Bool
-    private let previewResolutionSnapshot: () -> PreviewResolution
-    private let previewFrameRateFloorSnapshot: () -> PreviewFrameRateFloor
     private let progress: RenderProgress
 
     /// Pixels per preview pixel along each axis: 2, or smaller to keep up (step 18b). 2 measured
@@ -143,27 +138,17 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
          renderer: Renderer,
          progress: RenderProgress,
          sceneSnapshot: @escaping () -> SceneModel,
-         debugViewSnapshot: @escaping () -> DebugView,
-         sampleTargetSnapshot: @escaping () -> Int,
-         denoiseSnapshot: @escaping () -> Bool,
-         hdrSnapshot: @escaping () -> Bool,
+         optionsSnapshot: @escaping () -> ViewportOptions,
          finalRenderRunningSnapshot: @escaping () -> Bool,
          isPlayingSnapshot: @escaping () -> Bool = { false },
-         previewResolutionSnapshot: @escaping () -> PreviewResolution = { .auto },
-         previewFrameRateFloorSnapshot: @escaping () -> PreviewFrameRateFloor = { .fps60 },
          benchmark: OrbitBenchmark? = nil) {
         self.renderer = renderer
         self.view = view
         self.progress = progress
         self.sceneSnapshot = sceneSnapshot
-        self.debugViewSnapshot = debugViewSnapshot
-        self.sampleTargetSnapshot = sampleTargetSnapshot
-        self.denoiseSnapshot = denoiseSnapshot
-        self.hdrSnapshot = hdrSnapshot
+        self.optionsSnapshot = optionsSnapshot
         self.finalRenderRunningSnapshot = finalRenderRunningSnapshot
         self.isPlayingSnapshot = isPlayingSnapshot
-        self.previewResolutionSnapshot = previewResolutionSnapshot
-        self.previewFrameRateFloorSnapshot = previewFrameRateFloorSnapshot
         self.benchmark = benchmark
 
         view.device = renderer.device
@@ -194,9 +179,10 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // them up, or, once nothing else is being drawn, `presentAgain`.
         let now = CACurrentMediaTime()
         var scene = sceneSnapshot()
-        let debugView = debugViewSnapshot()
-        let denoise = denoiseSnapshot()
-        let previewResolution = previewResolutionSnapshot()
+        let options = optionsSnapshot()
+        let debugView = options.debugView
+        let denoise = options.denoise
+        let previewResolution = options.previewResolution
         // The drawable is measured in pixels, so on a Retina screen this is twice
         // the window's size in points. Using it keeps the image sharp.
         let width = Int(view.drawableSize.width)
@@ -246,7 +232,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // (the denoiser has faded out) and leaves the rest of the GPU to the render. Raising
         // the target afterwards carries on from here: the target isn't part of `Inputs`.
         let target = effectiveTarget(for: inputs.debugView)
-        let previewFrameRateFloor = previewFrameRateFloorSnapshot()
+        let previewFrameRateFloor = options.previewFrameRateFloor
         if previewResolution != lastPreviewResolution || previewFrameRateFloor != lastPreviewFrameRateFloor {
             lastPreviewResolution = previewResolution
             lastPreviewFrameRateFloor = previewFrameRateFloor
@@ -409,7 +395,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// brightness changes (a brighter backlight leaves less room above white), so it's read
     /// every frame. Capped at `maxHeadroom`: past about 4× a highlight glares rather than glows.
     private func headroom(of view: MTKView) -> Float {
-        let hdr = hdrSnapshot()
+        let hdr = optionsSnapshot().hdr
         if let layer = view.layer as? CAMetalLayer, layer.wantsExtendedDynamicRangeContent != hdr {
             layer.wantsExtendedDynamicRangeContent = hdr
         }
@@ -644,7 +630,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// (or the current target when `requested` is nil) for the *current* scene and view settings.
     func waitForSamples(_ requested: Int?, timeout: Duration) async -> Result<SampleWaitResult, ControlFailure> {
         guard let view else { return .failure(ControlFailure("viewport is not ready")) }
-        let target = effectiveTarget(for: debugViewSnapshot())
+        let target = effectiveTarget(for: optionsSnapshot().debugView)
         if let requested, requested > target {
             return .failure(ControlFailure("requested \(requested) samples exceeds current target \(target) (raise samples first or omit count)"))
         }
@@ -663,7 +649,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                 guard !Task.isCancelled, let self,
                       let index = self.sampleWaiters.firstIndex(where: { $0.id == id }) else { return }
                 let waiter = self.sampleWaiters.remove(at: index)
-                let currentTarget = self.effectiveTarget(for: self.debugViewSnapshot())
+                let currentTarget = self.effectiveTarget(for: self.optionsSnapshot().debugView)
                 waiter.continuation.resume(returning: .failure(
                     ControlFailure("timed out after \(timeout) at \(self.sampleCount)/\(currentTarget) samples")
                 ))
@@ -713,12 +699,13 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private func currentInputs(for view: MTKView, scene: SceneModel? = nil) -> Inputs {
         var scene = scene ?? sceneSnapshot()
         scene.post = Post()
-        return Inputs(scene: scene, debugView: debugViewSnapshot(), denoise: denoiseSnapshot(),
+        let options = optionsSnapshot()
+        return Inputs(scene: scene, debugView: options.debugView, denoise: options.denoise,
                       width: Int(view.drawableSize.width), height: Int(view.drawableSize.height))
     }
 
     private func effectiveTarget(for debugView: DebugView) -> Int {
-        var target = debugView == .shaded ? max(sampleTargetSnapshot(), 1) : 1
+        var target = debugView == .shaded ? max(optionsSnapshot().sampleTarget, 1) : 1
         if finalRenderRunningSnapshot() { target = min(target, Self.samplesDuringFinalRender) }
         return target
     }

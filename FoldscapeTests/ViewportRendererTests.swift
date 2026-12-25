@@ -31,8 +31,11 @@ struct ViewportRendererTests {
             window.contentView = view
             renderer = ViewportRenderer(
                 view: view, renderer: metal, progress: RenderProgress(),
-                sceneSnapshot: { [unowned self] in self.scene }, debugViewSnapshot: { debugView },
-                sampleTargetSnapshot: { sampleTarget }, denoiseSnapshot: { false }, hdrSnapshot: { false },
+                sceneSnapshot: { [unowned self] in self.scene },
+                optionsSnapshot: {
+                    ViewportOptions(debugView: debugView, sampleTarget: sampleTarget, denoise: false, hdr: false,
+                                    previewResolution: .auto, previewFrameRateFloor: .fps60)
+                },
                 finalRenderRunningSnapshot: { false })
         }
 

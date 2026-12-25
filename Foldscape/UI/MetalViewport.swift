@@ -10,6 +10,9 @@ struct MetalViewport: NSViewRepresentable {
     final class Coordinator {
         var viewportRenderer: ViewportRenderer?
         var thumbnailRenderer: ThumbnailRenderer?
+        /// Reads everything the viewport renderer pulls from the app each frame, by calling the
+        /// very closures it was given (`makeNSView`), so `updateNSView` observes exactly that.
+        var readRenderInputs: () -> Void = {}
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -28,19 +31,24 @@ struct MetalViewport: NSViewRepresentable {
         }
         state.onViewportNeedsRedraw = { [weak view] in view?.isPaused = false }
         state.onPivotMoved = { [weak view] in view?.flashPivotReticle() }
+        // The four things the viewport renderer pulls. A new one is added here and to
+        // `readRenderInputs` below; a new viewing choice is a field of `ViewportOptions` and
+        // needs neither.
+        let sceneSnapshot = { [state] in state.pictureScene }
+        let optionsSnapshot = { [state] in state.viewport.options }
+        let finalRenderRunningSnapshot = { [state] in state.isRendering }
+        let isPlayingSnapshot = { [state] in state.isPlaying }
+        context.coordinator.readRenderInputs = {
+            _ = (sceneSnapshot(), optionsSnapshot(), finalRenderRunningSnapshot(), isPlayingSnapshot())
+        }
         let viewportRenderer = ViewportRenderer(
             view: view,
             renderer: renderer,
             progress: state.viewport.renderProgress,
-            sceneSnapshot: { [state] in state.pictureScene },
-            debugViewSnapshot: { [state] in state.viewport.debugView },
-            sampleTargetSnapshot: { [state] in state.viewport.sampleTarget },
-            denoiseSnapshot: { [state] in state.viewport.denoise },
-            hdrSnapshot: { [state] in state.viewport.hdr },
-            finalRenderRunningSnapshot: { [state] in state.isRendering },
-            isPlayingSnapshot: { [state] in state.isPlaying },
-            previewResolutionSnapshot: { [state] in state.viewport.previewResolution },
-            previewFrameRateFloorSnapshot: { [state] in state.viewport.previewFrameRateFloor },
+            sceneSnapshot: sceneSnapshot,
+            optionsSnapshot: optionsSnapshot,
+            finalRenderRunningSnapshot: finalRenderRunningSnapshot,
+            isPlayingSnapshot: isPlayingSnapshot,
             benchmark: state.benchmarkRequest.map { request in
                 let benchmark = OrbitBenchmark(seconds: request.seconds, label: request.label)
                 benchmark.onFinish = { [state] line in state.benchmarkFinished(line) }
@@ -97,13 +105,12 @@ struct MetalViewport: NSViewRepresentable {
     }
 
     func updateNSView(_ view: ViewportView, context: Context) {
-        // Read every observed property that affects the rendered picture so SwiftUI wakes the
-        // paused MTKView whenever any of them changes (unobserved drags wake via `onViewportNeedsRedraw`).
-        _ = (state.liveScene, state.mixer, state.timeline, state.currentTime, state.playback,
-             state.usesCustomCamera, state.customCamera, state.unkeyedPreview,
-             state.viewport.debugView, state.viewport.sampleTarget, state.viewport.denoise, state.viewport.hdr,
-             state.viewport.previewResolution, state.viewport.previewFrameRateFloor, state.isRendering,
-             state.viewport.solosLight, state.viewport.selectedLight)
+        // SwiftUI calls this again when anything read here changes. Reading what the renderer
+        // itself pulls (the picture's scene, the viewing options, whether a final render or
+        // playback is on) makes that exactly the set a paused, converged MTKView must wake for:
+        // nothing to list by hand, and nothing to forget (unobserved drags wake it through
+        // `onViewportNeedsRedraw`).
+        context.coordinator.readRenderInputs()
         view.isPaused = false
     }
 }

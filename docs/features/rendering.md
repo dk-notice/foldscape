@@ -502,7 +502,7 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   `NSApplicationWillTerminateNotification`. A flush writes into a temporary folder of its own and
   moves the file into place: Metal's `serialize(to:)` crashes, without an error, when the folder
   it writes into is deleted meanwhile (reproduced 2026-12-24 in a program of its own; deleting
-  only the file is harmless), and a test's cleanup or a cache cleaner can delete the cache folder. Quit waits for that last flush: `0.28 s` measured for 39 kernels just recorded into a `60 MB` archive (2026-12-24, with macOS's own shader cache already holding them), nearly all of it the write. Stale keys are deleted automatically, corrupt archives
+  only the file is harmless), and a test's cleanup or a cache cleaner can delete the cache folder. Quit waits for that last flush, whose cost is the write of the whole file (about 4 ms per MB). Stale keys are deleted automatically, corrupt archives
   rebuild cleanly, and `defaultDirectory` returns `nil` under `xcodebuild test`. Measured across 20
   pipelines (4 fixed + 7 launch + 4 Batch B feature options + 5 beam prepasses): `2,860 ms` cold →
   `81 ms` warm (`35.3×` faster, `7.9 MB` on disk). (step 62)

@@ -72,41 +72,13 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 
 The steps, each building on the one before:
 
-- **Step 68a: UI structure cleanup, in two steps** *(recommended, owner OK'd, 2026-12-20; split
-  in two, recommended, owner OK'd, 2026-12-24; the first, the `AppState` split, is done: Steps
-  68a-1a and 68a-1b)*
-  Behavior-neutral: the app looks and works exactly the same, and the full test suite and docs
-  pictures don't change. Separate steps so a problem in Step 68b can't come from the
-  reorganizing, and two of them so a regression is easier to trace. Starting point (exact scope
-  is each proposal's call): the `AppState` split sketch in [finished.md](finished.md), Batch B
-  end checks. How a split is checked: a throwaway test runs a fixed list of actions on the old
-  code and the new and writes the state and saved preferences after each; the two files must
-  be byte-identical ([howto.md](howto.md), "Checking a cleanup").
-- **Step 68a-2: Inspector files, layer boundaries and the viewport's wake-up list**
-  - Extract a small drag-and-undo modifier (`@GestureState` cancel, `FileMenu.endTyping`,
-    `beginEditDrag`/`endEditDrag`) for Step 68b's number field to build on.
-  - Split the Inspector view files along the lines the later steps replace them.
-  - Riders from [tweaks.md](tweaks.md), "Simplify candidates left over": the file splits
-    (`FoldscapeApp.swift`, `ControlRegister.swift`) and the repeated pill
-    label, panel resize handle and `SliderBar` blocks.
-  - **Cross-layer types between `Renderer/` and `UI/`** (Batch C fresh-eyes review, 2026-12-21;
-    `PreviewSize.swift`, `OrbitBenchmark.swift`, `Renderer+CameraProbes.swift`,
-    `UI/VideoRender.swift`): move plain preference and value types (`PreviewResolution`,
-    `PreviewFrameRateFloor`, thumbnail constants) into `Model/`, keep `OrbitBenchmark`'s
-    env/file/quit orchestration and `Mutation`'s retry policy out of `Renderer/`, and route
-    `VideoRender`'s frame encoding through `FinalRender` or a `MetalViewport` closure.
-  - **`MetalViewport.updateNSView` keeps a hand-maintained tuple of observed render inputs**
-    (Batch A fresh-eyes review, 2026-12-20): a new observed viewing property on `AppState` that
-    isn't added to it fails to wake a converged, paused `MTKView`. A grouped viewing-options
-    snapshot (keeping `OrbitBenchmark` flat) would end the manual list; the viewing options it
-    reads now sit together in `ViewportState` (Step 68a-1b), the rest is still on `AppState`.
 - **Step 68b: The scrubbable number field and the Reset rule**
   The one control every later step is built from, tried on the Fractal section at the narrowest
-  inspector width (280 pt). Settles the review's shared number gesture (drag anywhere relative
-  to the starting value, subtle background range-fill bar inside each tile, Option for ten
-  times finer, Option-click per-field reset, click to type, whole steps and arrow keys for
-  Iterations) and Reset behavior (`Fractal → Reset` restores `Center` to the active symmetry's
-  default form; UI-009, recommended, owner OK'd, 2026-12-24).
+  inspector width (280 pt). Its drag builds on `EditDrag`. Settles the review's shared number
+  gesture (drag anywhere relative to the starting value, subtle background range-fill bar inside
+  each tile, Option for ten times finer, Option-click per-field reset, click to type, whole steps
+  and arrow keys for Iterations) and Reset behavior (`Fractal → Reset` restores `Center` to the
+  active symmetry's default form; UI-009, recommended, owner OK'd, 2026-12-24).
   - Open: scroll to nudge while hovering. It must not fight scrolling the inspector (a modifier
     key, or only after resting on the field); SwiftUI's scroll events are limited on the Mac, so
     it may need a small AppKit piece, as the viewport has. Technique: CompactSlider's
@@ -121,9 +93,9 @@ The steps, each building on the one before:
   1. `AppState.scene` is worked out again by every inspector row's getter, about 50–100 times
      per redraw, and between keys each is a full blend: cache it, cleared when the timeline or
      cursor changes.
-  2. The Mixer and Timeline menus read `timeline` and `mixer` in the App body, so every menu
-     rebuilds per mouse event while scrubbing: move them into `Commands` structs reading a few
-     stored facts (has keys, key at cursor, can keep mix …) that change only when a fact flips.
+  2. The Mixer and Timeline menus (`MixerMenu`, `TimelineMenu`) read `timeline` and `mixer` in
+     their bodies, so they rebuild per mouse event while scrubbing: have them read a few stored
+     facts (has keys, key at cursor, can keep mix …) that change only when a fact flips.
   3. The ruler redraws all key marks and ticks on every inspector edit.
   4. Each mark's hover text (`changeSummary`) is rebuilt on every ruler redraw, and the
      inspector's marks (`animatedPaths`, then `SettingMarks.covers` per row) on every inspector

@@ -64,7 +64,8 @@ happens each time the picture is drawn. The maths of the fractals and the render
 
 ```
 Foldscape/              the app
-  FoldscapeApp.swift    the app, its menus, quitting
+  FoldscapeApp.swift    the app: its window and which menus it has
+  AppDelegate.swift     quitting, files from Finder, --control start and stop
   Model/                the scene as plain data: no graphics, no windows
   Renderer/             everything that talks to Metal
   Shaders/              the GPU code (Metal Shading Language)
@@ -114,7 +115,10 @@ curve), `Playback` (the playing clock), `Blend` (how every setting blends betwee
 `VideoRenderSettings` and `VideoFolder` (a video's frames and resuming), `RenderFileName`
 (a final render's dated name), `Autosave` (the crash backup's files), `Mutation` (deterministic
 scoped Shape / Surface / Light mutations for visual exploration), `Snapshot` (ephemeral session
-bookmarks), `Direction` (degrees and the azimuth/elevation convention).
+bookmarks), `MutationSearch` (which mutation to try next when one isn't usable; the renderer supplies the
+probe pictures), `PreviewResolution` and `PreviewFrameRateFloor` (viewing preferences), `Thumbnail`
+(a thumbnail request's size, sample counts and priority), `OrbitBenchmarkRequest` (the launch settings
+of a frame-rate benchmark and its results file), `Direction` (degrees and the azimuth/elevation convention).
 
 Every part has `clamped()` and decodes missing fields as their defaults (a material driver as its own channel's), so older
 files open. The exception is a fold plane with no `normal`: it doesn't decode. In the scene that
@@ -126,16 +130,16 @@ refuses the file; in a timeline key or the mixer, that key or the mixer is left 
 |---|---|
 | `Renderer` | Builds the pipelines; `encodeSample` (one sample for every pixel) and `encodePresent` (to the screen); offscreen renders for tests. |
 | `PipelineKey`, `PipelineCache` | Which compiled kernel draws a shape (its function constants), for the renderer and the GPU test kernels that call `distanceEstimate()`, plus the disk-backed `MTLBinaryArchive` cache under `~/Library/Caches/` keyed to the build's shader library. |
-| `ViewportRenderer` | The window's drawing: when to restart, preview or refine, the denoiser, HDR. |
+| `ViewportRenderer`, `ViewportOptions` | The window's drawing: when to restart, preview or refine, the denoiser, HDR; the viewing choices it reads each frame, as one value. |
 | `PreviewSize` | The moving preview's size: Auto (half, or down to a third when frames take too long), Full, or a fixed height. |
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
 | `FinalRender`, `FinalImage` | Final renders, tile by tile, and their file formats. |
 | `ThumbnailRenderer` | Background 224 × 168 (progressive 4 → 16-sample, Retina `detailHeight`, draft-first) thumbnails for the Studio Drawer (Presets, Forms, 3×3 Vary grid) and bottom Pins strip; yields while the viewport orbits or plays. |
 | `Renderer+SurfaceProbe` | The 5 × 5 cursor ray-grid surface probe (exact center first, lacy-gap neighborhood fallback for focus, ⌘-double-click, and zoom) plus the aspect-matched forward-clearance zoom probe (`probeZoom`, 7 rows tall). |
 | `Renderer+CameraProbes` | Small pictures of the shape alone: how big it looks from a direction and how far it reaches (Frame Shape, Get Out), its lowest point (the ground), and whether the camera starts inside the fractal. |
-| `Renderer+SafeMutation` | The search for a usable Studio mutation: each candidate is probed (camera not inside, shape still in view, picture not black) and re-rolled, made gentler or reframed if it fails. |
+| `Renderer+SafeMutation` | The probe pictures for a Studio mutation (camera not inside, shape still in view, picture not black). The rules for re-rolling, gentler tries and reframing are `Model/MutationSearch.swift`. |
 | `XUniforms+X` | Turn model parts into the structs the GPU reads. |
-| `MTLDevice+Texture2D`, `RenderProgress`, `OrbitBenchmark` | Textures; the progress it reports; a frame-rate benchmark ([howto.md](howto.md)). |
+| `MTLDevice+Texture2D`, `RenderProgress`, `OrbitBenchmark` | Textures; the progress it reports; a frame-rate benchmark, which only measures ([howto.md](howto.md)). |
 
 ### UI
 
@@ -143,16 +147,19 @@ refuses the file; in a timeline key or the mixer, that key or the mixer is left 
 |---|---|
 | `AppState` and `AppState+*` | The app's state: the scene document (live scene, mixer, timeline and camera slots; its edit rules are `Model/SceneDocument.swift`) and the timeline's cursor, the scene the inspector edits (`scene`) and the one the picture shows (`shownScene`), viewing choices, the current file, undo, renders under way. Four areas of viewing choices are objects of their own, each held by `AppState` and none pointing back at it: the window's layout (workspace mode, panels and their widths, the inspector's tab, Clean Canvas) is `WorkspaceState` (`AppState.workspace`); the preset lists, the pinned snapshots and the Variations grid's choices are `StudioState` (`AppState.studio`); how the picture is shown (debug view, samples, Denoise, HDR, preview size, scroll preferences, the Move picker, the picked light, the HUD notice, the renderer's progress) is `ViewportState` (`AppState.viewport`); and how the timeline strip is laid out (lanes, the Curve Editor, the hover preview over a key) is `TimelineViewState` (`AppState.timelineView`). What decides which scene is edited and shown stays in `AppState` beside the edit and undo rules: the cursor, the selected row, playback, Auto-Key, the unkeyed preview, the Custom Camera, and a camera, light or placement while a drag moves it. Each `+` file is one job: launch, files, autosave, timeline, single keys, lights, ground, fog, framing, final render, video, and the camera, light or fractal while a drag moves it. |
 | `ContentView`, `ViewportView`, `ViewportHUD`, `MetalViewport` | The window: picture, strip, inspector, toolbar; floating canvas HUD (`MoveTargetPill`, `CameraSlotsPill`, `ViewportModeBorder`, `ViewportNoticeBanner`, `PinSnapshotPill`); mouse/trackpad gestures and `CALayer` pivot reticle; the bridge to the renderer. |
-| `Inspector`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `SliderBar`, `SliderTravel`, `InspectorBars`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector, one file per section, and its controls. |
+| `Inspector`, `InspectorTabBar`, `InspectorRows`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `SliderBar`, `SliderTravel`, `InspectorBars`, `NumberField`, `ColourSwatch`, `LightBall`, `SoloButton` | The inspector: the panel, its tab bar, the row functions, one file per section, and its controls. |
+| `EditDrag`, `TypingHandoff`, `PanelResizeHandle`, `PillSegment` | Shared pieces: one value drag as one undo step; waiting for a typed number before a drag; a side panel's resize handle; a pill tab's label. |
 | `MixerStrip`, `TimelineRow`, `TimelineRuler`, `KeyMark`, `ClockLayerView`, `MixLabel` | The strip under the picture, and the note over the picture while it shows a mix. |
 | `StudioBrowser`, `StudioVaryView`, `PinsStrip`, `SceneThumbnail`, `ShortcutsPopover` | The resizable 3-tab Studio Drawer (Presets, Forms, docked 3×3 Vary grid), collapsible bottom Pins filmstrip, and `?` shortcuts popover. |
-| `FileMenu`, `PresetsMenu` (Studio, Mixer, Timeline, View and Help are in `FoldscapeApp`) | Menus. |
+| `FileMenu`, `PresetsMenu`, `StudioMenu`, `MixerMenu`, `TimelineMenu`, `ViewMenu` (Undo History and Help are in `FoldscapeApp`) | Menus. |
 | `FinalRender*`, `VideoRender*`, `RenderStrip`, `RenderText`, `MovieWriter` | Render dialogs and progress strips; joining frames into a movie with AVFoundation. |
-| `ControlChannel`, `ControlCommand`, `AppState+Control`, `ControlRegister`, `AppState+ControlRegister` | Optional `--control` local UNIX socket server, command dispatch onto `AppState`, and the register of inspector controls its `controls`, `press`, `set` and `choose` work ([Control channel](features/control-channel.md)). |
+| `ControlChannel`, `ControlCommand`, `AppState+Control`, `ControlRegister`, `RegisteredControls`, `AppState+ControlRegister` | Optional `--control` local UNIX socket server, command dispatch onto `AppState`, the register of inspector controls and the controls that enter themselves in it, which its `controls`, `press`, `set` and `choose` work ([Control channel](features/control-channel.md)). |
 
 `MetalViewport` feeds the window's renderer a snapshot each frame and hands out closures for one-off
 jobs: a final render (to `AppState`), background thumbnails (to `AppState`), the Frame Shape, Get Out, lowest-point, and camera-safe shape mutation probes (to
-`AppState`), on-demand viewport capture and sample-wait hooks (to `AppState`), and the surface probe (to `ViewportView`). Nothing else touches the renderer.
+`AppState`), on-demand viewport capture and sample-wait hooks (to `AppState`), and the surface probe (to `ViewportView`). Nothing else touches the renderer. A paused, converged view is
+woken by the same closures the renderer pulls each frame: `updateNSView` calls them, so SwiftUI watches
+exactly what the renderer reads.
 
 ## Shaders
 
@@ -196,8 +203,8 @@ gain ([howto.md](howto.md#adding-a-function-constant)).
 
 Up to 120 times a second, with one frame on the GPU at a time:
 
-1. **Snapshot.** `ViewportRenderer` takes the scene the picture shows and the viewing choices, and
-   compares them with last frame's.
+1. **Snapshot.** `ViewportRenderer` takes the scene the picture shows and the viewing choices
+   (`ViewportOptions`), and compares them with last frame's.
    - Only the look changed (post, HDR): no restart. The samples already
      gathered are shown again with the new settings.
    - Anything else changed: restart in **preview**, denoised when Denoise is on. Its size is set by

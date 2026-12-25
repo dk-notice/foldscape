@@ -12,12 +12,6 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   - [Step 73] Timeline: the Curve Editor's `TimeScale`, `Follow`, snapping, tick loop and zoom buttons copy
     `TimelineRuler`'s (already drifted: minor-tick opacity 0.4 against 0.35); one shared scale
     type would save about 65 lines. Its handle geometry is also worked out twice (stems and knobs).
-  - [Step 68a] The "pill" segment label is written five times (inspector tabs, Studio tabs, Vary, Front/Rim);
-    the panel resize handle twice (Inspector, Studio Drawer); `SliderBar` repeats its
-    gesture-ended and begin-drag blocks.
-  - [Step 68a-2] `FoldscapeApp.swift` holds the app, four menus and the `AppDelegate`;
-    `ControlRegister.swift` holds the register and the registering controls. Each move means
-    updating the docs and `InspectorCheckboxTests` that name those files.
   - [Polish audit] `Fractal`'s bounding radius repeats its main-stage sums for the detail stage (about 20
     lines); left alone because the number goes to the GPU and the order of additions is its last digit.
 

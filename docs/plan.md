@@ -53,6 +53,14 @@ Nothing changes on screen. Done when the measured compile times are lower and no
 changes (the reference images and the docs pictures). It comes first because every later step
 runs the tests many times.
 
+Three sub-steps, one session each (recommended, owner OK'd, 2026-12-24): **67c-1** slims the
+kernels; **67c-2** is the docs-pictures option and the Shaders rider; **67c-3** is the Tests
+rider, the tests-still-lean pass and the open question. A slimming change is kept only if it
+compiles measurably faster, every picture is byte-identical against a fresh render of `main`
+(the gallery sheet and the docs pictures; the committed docs pictures are out of date,
+[tweaks.md](tweaks.md)), and no built-in preset renders slower beyond run-to-run noise. A big
+compile gain for a small render slowdown is the owner's call.
+
 - **Slim the kernels.** Measured 2026-12-24 (baseline and what was tried and dropped:
   `docs/features/rendering.md`, "The window never compiles a kernel itself"): `1.4 s` plain,
   `3.7`–`7.1 s` for Menger fold with mid-fold split planes, `72.5 s` for the slowest 4D

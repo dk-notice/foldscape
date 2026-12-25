@@ -22,5 +22,7 @@ bugs: they are under "Known limits" on the feature's page in
   (retry once, then a notice) would need a decision on what the viewport shows meanwhile.
 - **`FinalRenderTests/stopWhilePausedEndsTheRender` failed once in a full run** (2026-12-24, step
   67c-1; one of five full runs that evening, the first after a shader edit, while about 50
-  kernels were compiling): "the render was still waiting 10 s after Stop". Not reproduced.
+  kernels were compiling): "the render was still waiting 10 s after Stop". Seen again the same
+  way in step 67c-2 (the first full run after a shader edit; alone, and in the next full run
+  with nothing to compile, it passed). Not reproduced on demand.
   Guess: the test's wait is too short while every core is compiling, not a fault in Stop.

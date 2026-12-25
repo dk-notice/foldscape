@@ -31,7 +31,7 @@ constant bool extendedStack = is_function_constant_defined(extendedStackValue) &
 constant bool boxAndSphereFoldsValue [[function_constant(FunctionConstantBoxAndSphereFolds)]];
 constant bool boxAndSphereFolds = is_function_constant_defined(boxAndSphereFoldsValue) && boxAndSphereFoldsValue;
 // Whether smooth folding is on (step 53). A function constant so foldSmoothness == 0 compiles
-// to the exact pre-step-53 foldOnce() code with zero slowdown and bit-identical renders. Unset counts as off.
+// to the exact pre-step-53 fold code with zero slowdown and bit-identical renders. Unset counts as off.
 constant bool smoothFoldsValue [[function_constant(FunctionConstantSmoothFolds)]];
 constant bool smoothFolds = is_function_constant_defined(smoothFoldsValue) && smoothFoldsValue;
 // Whether a post-iteration cutout is on (step 54). A function constant because keeping `p` live
@@ -139,6 +139,16 @@ static inline float3 fold(float3 p, float3 n, float offset)
     return p - 2.0 * min(0.0, dot(p, n) - offset) * n;
 }
 
+// How far along a mirror's normal the smooth fold moves a point at signed distance d from it:
+// the mirror's own 2·|d| behind it, plus the fillet (k/3)·(1 − |d|/k)³ that rounds the crease.
+// The one place the formula is written: the plane folds, the Menger fold and the 4D folds use it.
+static inline float smoothFoldShift(float d, float k)
+{
+    const float u = max(1.0 - abs(d) / k, 0.0);
+    const float fillet = (k * (1.0 / 3.0)) * u * u * u;
+    return fillet - 2.0 * min(0.0, d);
+}
+
 // C² compact smooth mirror fold (step 53): replaces |d| with |d| + (k/3)·(1 − |d|/k)³ inside
 // |d| < k, and exact |d| outside. Slope and curvature stay continuous at d = 0 and |d| = k
 // (smooth specular highlights on shiny surfaces), |dd'/dd| = 1 − (1 − |d|/k)² ≤ 1 everywhere
@@ -146,9 +156,7 @@ static inline float3 fold(float3 p, float3 n, float offset)
 // untouched so multi-pass early exit stays exact and continuous.
 static inline float3 smoothFold(float3 p, float3 n, float d, float k)
 {
-    const float u = max(1.0 - abs(d) / k, 0.0);
-    const float fillet = (k * (1.0 / 3.0)) * u * u * u;
-    return p + (fillet - 2.0 * min(0.0, d)) * n;
+    return p + smoothFoldShift(d, k) * n;
 }
 
 // The box fold (Tom Lowe's Mandelbox, 2010; Syntopia, "Distance Estimated 3D Fractals VI"):
@@ -190,9 +198,7 @@ static inline float mengerFoldZ(float z, float scale, float cz, float offset, fl
     if (smoothFolds && smoothness > 0.0) {
         const float d = (z + m) * dir;
         if (d < smoothness) {
-            const float u = max(1.0 - abs(d) / smoothness, 0.0);
-            const float fillet = (smoothness * (1.0 / 3.0)) * u * u * u;
-            return z + (fillet - 2.0 * min(0.0, d)) * dir;
+            return z + smoothFoldShift(d, smoothness) * dir;
         }
         return z;
     }
@@ -220,51 +226,10 @@ struct FoldHistory {
 // from renders (step 13b); weighting later iterations more made the colour noisy, then flat.
 constant float orbitFalloff = 0.5;
 
-// One pass through the planes, in order. True if any plane moved p (mirrored it, or smoothed it
-// inside |d| < foldSmoothness). When foldSmoothness == 0 this takes the exact original fold() path.
-static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal)
-{
-    bool moved = false;
-    if (smoothFolds) {
-        const float smoothness = fractal.foldSmoothness;
-        if (smoothness > 0.0) {
-            for (uint j = 0; j < foldPlaneCount; j++) {
-                const float4 plane = fractal.planes[j];
-                const float d = dot(p, plane.xyz) - plane.w;
-                if (d < smoothness) {
-                    p = smoothFold(p, plane.xyz, d, smoothness);
-                    moved = true;
-                }
-            }
-            return moved;
-        }
-    }
-    for (uint j = 0; j < foldPlaneCount; j++) {
-        const float4 plane = fractal.planes[j];
-        if (dot(p, plane.xyz) - plane.w < 0.0) {
-            moved = true;
-        }
-        p = fold(p, plane.xyz, plane.w);
-    }
-    return moved;
-}
-
-// One iteration's folds: through the planes, then again, up to foldPasses times, until a
-// pass mirrors nothing (a further pass couldn't change anything then). With symmetric
-// planes this sorts p into one wedge of the symmetry (docs/math.md, "Symmetry"): one pass
-// does it for the octahedral and tetrahedral lists, icosahedral needs up to 5.
-// Stopping early made 5 icosahedral passes about 20% faster than always running 5.
-static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms& fractal)
-{
-    const bool mirrored = foldOnce(p, fractal);
-    if (!foldsRepeat || !mirrored) return;
-    for (uint pass = 1; pass < MaxFoldPasses; pass++) {
-        if (pass >= fractal.foldPasses || !foldOnce(p, fractal)) break;
-    }
-}
-
-// One pass through a contiguous subset `start ..< end` of the main mirror planes, used when
-// interleaved mid-fold transforms split the plane list (`midFoldSplit > 0`, step 59).
+// One pass through the main mirror planes `start ..< end`, in order: all of them, or one part of
+// the list when interleaved mid-fold transforms split it (`midFoldSplit > 0`, step 59). True if
+// any plane moved p (mirrored it, or smoothed it inside |d| < foldSmoothness). When
+// foldSmoothness == 0 this takes the exact original fold() path.
 static inline bool foldRangeOnce(thread float3& p, constant FractalUniforms& fractal, uint start, uint end)
 {
     bool moved = false;
@@ -292,6 +257,11 @@ static inline bool foldRangeOnce(thread float3& p, constant FractalUniforms& fra
     return moved;
 }
 
+// One iteration's folds through the planes `start ..< end`: through them, then again, up to
+// foldPasses times, until a pass mirrors nothing (a further pass couldn't change anything then).
+// With symmetric planes this sorts p into one wedge of the symmetry (docs/math.md, "Symmetry"):
+// one pass does it for the octahedral and tetrahedral lists, icosahedral needs up to 5.
+// Stopping early made 5 icosahedral passes about 20% faster than always running 5.
 static inline void foldThroughPlaneRange(thread float3& p, constant FractalUniforms& fractal, uint start, uint end)
 {
     const bool mirrored = foldRangeOnce(p, fractal, start, end);
@@ -299,6 +269,12 @@ static inline void foldThroughPlaneRange(thread float3& p, constant FractalUnifo
     for (uint pass = 1; pass < MaxFoldPasses; pass++) {
         if (pass >= fractal.foldPasses || !foldRangeOnce(p, fractal, start, end)) break;
     }
+}
+
+// The usual case: every plane.
+static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms& fractal)
+{
+    foldThroughPlaneRange(p, fractal, 0, foldPlaneCount);
 }
 
 // One pass through the hybrid schedule's detail symmetry planes (`schedulePlanes[0..<count]`, step 59).
@@ -535,13 +511,11 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, thre
         if (smoothFolds && fractal.foldSmoothness > 0.0) {
             const float smoothness = fractal.foldSmoothness;
             if (w < smoothness) {
-                const float uf = max(1.0 - abs(w) / smoothness, 0.0);
-                w += (smoothness * (1.0 / 3.0)) * uf * uf * uf - 2.0 * min(0.0, w);
+                w += smoothFoldShift(w, smoothness);
             }
             const float d4 = (dot(p, u) - w) * M_SQRT1_2_F;
             if (d4 < smoothness) {
-                const float uf = max(1.0 - abs(d4) / smoothness, 0.0);
-                const float s4 = ((smoothness * (1.0 / 3.0)) * uf * uf * uf - 2.0 * min(0.0, d4)) * M_SQRT1_2_F;
+                const float s4 = smoothFoldShift(d4, smoothness) * M_SQRT1_2_F;
                 p += s4 * u;
                 w -= s4;
             }

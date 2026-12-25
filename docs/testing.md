@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 1026 tests, 1001 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 1027 tests, 1002 passed,
 0 failed, 25 skipped (40 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -24,7 +24,7 @@ runs asked for side by side while the tests start ([Rendering](features/renderin
 the tests' kernels"); a run of named suites doesn't.
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 1026 tests;
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 1027 tests;
 the 25 opt-in ones (below) are skipped unless asked for. Every active suite or test is tagged
 `.model` (pure CPU) or `.gpu` (Metal/MetalFX/movie pipelines) in `TestTags.swift` so pure-CPU tests
 can be filtered on their own in Xcode. A test that takes arguments runs once per
@@ -127,7 +127,7 @@ folder; the one exception, `writePresetsOut`, writes the repository's preset fil
 
 | Suite | Variable | Makes |
 |---|---|---|
-| `DocsPictures` (3 tests) | `TEST_RUNNER_DOCS_PICTURES=1` | the README's and `docs/`'s pictures; run through `scripts/docs-pictures.sh`, which copies them into `docs/images/` as JPEG |
+| `DocsPictures` (3 tests) | `TEST_RUNNER_DOCS_PICTURES=1` | the README's and `docs/`'s pictures; run through `scripts/docs-pictures.sh`, which copies them into `docs/images/` as JPEG. With picture names after it, the script makes only those (`DocsPictureNamesTests` holds the matching) |
 | `SampleSheets` (4) | `TEST_RUNNER_SAMPLE_SHEETS=1` | raw / window / denoised sheets at 4–1024 samples against a 4096-sample render, and short clips at 8–32 samples (step 15); the same sheets for shiny surfaces and grounds beside their matte twins, and the speckles on a half-shiny ground at 64–4096 samples against 16384 (step 31a) |
 | `GroundSheets` (3) | `TEST_RUNNER_GROUND_SHEETS=1` | kinds of ground, colors and heights (step 24a); the ground's shine: Roughness across, Metal and color down, on the default scene and the Megastructure fixture (step 30b); ripples: the three patterns down, steepness or size across, on a mirror and on dark water (step 30c) |
 | `RangeSheets` | `TEST_RUNNER_RANGE_SHEETS=1` | for each inspector number listed in it, seven renders at places evenly spaced along its bar, on the default scene and the Megastructure fixture; `TEST_RUNNER_RANGE_ROWS=Halo,Fog` renders only the numbers whose name contains one of those; `TEST_RUNNER_RANGE_TILE=640` renders bigger tiles (step 28b) |

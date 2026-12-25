@@ -51,24 +51,21 @@ rendering or shape feature is scheduled before the release; the parked candidate
 
 Nothing changes on screen. It comes first because every later step runs the tests many times.
 Three sub-steps, one session each (recommended, owner OK'd, 2026-12-24). **67c-1**, slimming the
-kernels, is done ([finished.md](finished.md); what was kept, tried and dropped:
-`docs/features/rendering.md`, "Fewer copies of the distance function"). Left: **67c-2**, the
-docs-pictures option and the Shaders rider; **67c-3**, the Tests rider, the tests-still-lean
-pass and the open questions.
+kernels, and **67c-2**, the docs-pictures option and the Shaders rider, are done
+([finished.md](finished.md); what 67c-1 kept, tried and dropped: `docs/features/rendering.md`,
+"Fewer copies of the distance function"). Left: **67c-3**, the Tests rider, the
+tests-still-lean pass and the open questions.
 
 A change to the shaders here is kept only if it compiles measurably faster, no built-in preset
 renders slower beyond run-to-run noise, and its pictures are byte-identical against a fresh
 render of `main` (the gallery sheet and the docs pictures), or differ by the compiler's rounding
 alone (`docs/howto.md`, "Project additions", "Checking a cleanup"). A compile gain for a render slowdown is the
-owner's call.
+owner's call. A tidy-up that only removes repeated code is kept on a looser rule, as 67c-2's
+were: not slower to compile, not slower to render, and the same pictures (recommended, owner
+OK'd, 2026-12-24).
 
-- **Only some pictures from `scripts/docs-pictures.sh`:** an option naming the pictures to
-  render, for a step that only adds some (the script renders every preset at 512 samples each
-  time; about 3.5 minutes reported after Step 65b). A step that changes the path tracer still
-  needs the full run: that run is the check that no existing picture changed.
-- **Riders from [tweaks.md](tweaks.md)**, "Simplify candidates left over": the Shaders entry
-  (it needs the same timing run and picture check) and the Tests entry (shared test-kernel
-  helper, harness and renderer).
+- **Rider from [tweaks.md](tweaks.md)**, "Simplify candidates left over": the Tests entry
+  (shared test-kernel helper, harness and renderer).
 - **The tests-still-lean pass** (`docs/howto.md`, "Batch-end checks"): Batch D's end checks only
   measured the test time (recommended, owner OK'd, 2026-12-24), because this step changes what
   makes a run slow. Run the helpers' pass here, after the slimming; nothing is removed without

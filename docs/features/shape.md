@@ -258,7 +258,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   iteration), `BaseShapeUniforms+BaseShape.swift`, `Renderer+CameraProbes.swift` (central-tile
   framing for unbounded scenes); the pipelines in `Renderer.swift`.
 - Shader: `Foldscape/Shaders/DistanceEstimate.h`: `iterate()`, `iterate4D()`, `foldThroughPlanes()`,
-  `foldThroughPlaneRange()`, `foldThroughDetailPlanes()`, `mengerFoldZ()`, `applyRepeat()`,
+  `foldThroughPlaneRange()`, `foldThroughDetailPlanes()`, `smoothFoldShift()` (the smooth fold's formula, written once), `mengerFoldZ()`, `applyRepeat()`,
   `applyTwistBend()`, `twistBendStretch()`, `isUnbounded()`,
   `baseShapeDistance()`, `extrude4D()`, `applyCutout()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
   the formula.
@@ -387,7 +387,7 @@ Not verified:
   a file with no planes takes today's planes and passes (step 17b).
 - **Per-plane fold offsets ride in `simd_float4 planes[MaxFoldPlanes]` (`w` component),** using
   the 4-byte padding `simd_float3` already occupied in `FractalUniforms` (zero extra buffer size,
-  no extra memory load in `foldOnce()`, and no new function constant). At offset 0 every existing
+  no extra memory load in `foldRangeOnce()`, and no new function constant). At offset 0 every existing
   preset and gallery picture renders byte-identical. The slider bar runs −0.6…+0.6 linear (typed
   box −2…2), chosen on `RangeSheets` (`Plane 1 offset`, `All planes offset`): a wider ±1 bar left
   the upper third of the default scene empty sky. Any non-zero plane offset makes `Symmetry.matching`

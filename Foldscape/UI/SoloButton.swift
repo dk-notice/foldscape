@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Hold down to see the shown light alone (step 23b, after gpucaster-mac): every other light and
-/// the sky go dark in the picture while the button is held (`AppState.solosLight`). The scene
+/// the sky go dark in the picture while the button is held (`ViewportState.solosLight`). The scene
 /// itself never changes, so nothing is undone or saved.
 struct SoloButton: View {
     let state: AppState

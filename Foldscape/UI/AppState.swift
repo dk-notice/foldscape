@@ -16,6 +16,12 @@ import simd
 /// With a timeline (step 12d) the scene the inspector edits depends on the cursor (`scene`): the
 /// keys under it, or between keys their blend; an edit keys only the tracks it changes. Keys hold cameras
 /// too; those still aren't undone, except that a key's camera comes and goes with the key.
+///
+/// Four areas of viewing choices are objects it holds, none pointing back at it: `workspace`,
+/// `studio`, `viewport` and `timelineView`. What decides which scene is edited and shown stays
+/// here, beside the edit and undo rules that read and write it: the cursor, the selected row,
+/// playback, Auto-Key, the unkeyed preview, the Custom Camera, and a camera, light or placement
+/// while a drag moves it (step 68a-1b).
 @Observable
 final class AppState {
     /// The scene while the timeline is empty. With keys, they hold the scenes and this waits.
@@ -298,7 +304,7 @@ final class AppState {
     var keyRows: [KeyRow] {
         KeyRow.shown(lanes: timelineView.showsLanes, open: timelineView.openLanes, timeline: timeline, showEmptyLanes: timelineView.showsEmptyLanes)
     }
-    /// Lanes currently hidden because they have no keys and `showsEmptyLanes` is off.
+    /// Lanes currently hidden because they have no keys and `timelineView.showsEmptyLanes` is off.
     var hiddenLanes: [Lane] {
         guard timelineView.showsLanes, !timelineView.showsEmptyLanes else { return [] }
         return Lane.allCases.filter { lane in

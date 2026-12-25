@@ -9,7 +9,7 @@ import SwiftUI
 /// camera. A headlight is a small diamond in the middle: it travels with the camera and can't be dragged.
 /// The light the Light tab shows has a white ring around its dot.
 ///
-/// - Press a dot: its light is picked (`AppState.selectedLight`); drag it and the light follows,
+/// - Press a dot: its light is picked (`ViewportState.selectedLight`); drag it and the light follows,
 ///   staying on its side (front or behind) for the whole drag.
 /// - Press anywhere else on the ball: the picked light jumps there, on its side, and can be dragged on.
 /// - Double-click a dot: its light flips between the front and behind (`AppState.flipLight`).

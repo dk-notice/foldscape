@@ -154,7 +154,7 @@ struct CustomCameraBanner: View {
 }
 
 /// Non-interactive floating thumbnail + change summary card displayed above the timeline strip
-/// when hovering a key mark (`AppState.hoveredTimelineKey`, step 57a).
+/// when hovering a key mark (`TimelineViewState.hoveredKey`, step 57a).
 struct KeyThumbnailPreviewCard: View {
     let state: AppState
     let preview: TimelineViewState.HoveredKeyPreview

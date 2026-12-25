@@ -350,7 +350,7 @@ Not verified:
 - **Brightness is measured one orbit distance from the light,** wherever the light is, so
   carrying it ahead changes where it shines from, not how strong it is. (step 29b)
 - **The flashlight button is a switch for one headlight,** not "add another". Off removes the
-  light, and its settings are remembered in `AppState.lastHeadlight` (not saved, not undone)
+  light, and its settings are remembered in `ViewportState.lastHeadlight` (not saved, not undone)
   until another scene is loaded or the Lights section is Reset. The headlight stays one of the three extra lights: a fourth
   light in the shader would cost every scene, and the file would need a second place for it.
   (step 29)

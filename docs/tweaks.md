@@ -15,14 +15,9 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   - [Step 68a] The "pill" segment label is written five times (inspector tabs, Studio tabs, Vary, Front/Rim);
     the panel resize handle twice (Inspector, Studio Drawer); `SliderBar` repeats its
     gesture-ended and begin-drag blocks.
-  - [Step 68a-1b] `PresetsMenu` saves a preset with `state.studio.presetLibrary.saveUserPreset(…)`
-    and then `reloadUserPresets()`, twice, while rename and delete are single `StudioState`
-    methods that reload themselves: a `StudioState.saveUserPreset` that reloads only after a
-    save that worked (as now) would say it once (step 68a-1a's review, 2026-12-25).
-  - [Step 68a-1b] `AppState.swift` (about 1,200 lines since step 68a-1a) splits by concept into Launch and Keys extensions
-    (its workspace and preset code left for `WorkspaceState` and `StudioState`); `FoldscapeApp.swift` holds the app, four menus and the
-    `AppDelegate`; `ControlRegister.swift` holds the register and the registering controls. Each
-    move means updating the docs and `InspectorCheckboxTests` that name those files.
+  - [Step 68a-2] `FoldscapeApp.swift` holds the app, four menus and the `AppDelegate`;
+    `ControlRegister.swift` holds the register and the registering controls. Each move means
+    updating the docs and `InspectorCheckboxTests` that name those files.
   - [Polish audit] `Fractal`'s bounding radius repeats its main-stage sums for the detail stage (about 20
     lines); left alone because the number goes to the GPU and the order of additions is its last digit.
 

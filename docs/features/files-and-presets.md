@@ -149,7 +149,7 @@ app's autosave: one window renders one scene, and macOS's document apps mean a w
   (the scene inside a picture), `PresetLibrary.swift`, `Autosave.swift`, each model struct's
   `init(from:)` and `clamped()`.
 - Interface: `Foldscape/UI/AppState+Files.swift` (new, open, save, "Save changes?", Open Recent),
-  `AppState.swift` (`load`, undo), `StudioState.swift` (`reloadPresets`, `reloadUserPresets`), `AppState+Autosave.swift`, `FileMenu.swift`,
+  `AppState.swift` (`load`, undo), `StudioState.swift` (`reloadPresets`, `reloadUserPresets`, `saveUserPreset`), `AppState+Autosave.swift`, `FileMenu.swift`,
   `PresetsMenu.swift`, `PresetFolderWatcher.swift` (debounced `O_EVTONLY` folder watcher on a private serial queue for Finder edits),
   `DocumentWindow.swift` (closing the window quits through the same questions as Quit),
   `NumberField.swift`.

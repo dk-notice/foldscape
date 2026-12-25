@@ -183,7 +183,7 @@ angles, since a spin about up moves every angle then.
 a lane (`Lane`) or one track of an opened lane, each standing for a list of tracks. Lanes and rows
 are display only: they are never saved. `KeyRow.shown(lanes:open:timeline:showEmptyLanes:)` lists
 the rows from whether the lanes show, which are open, and whether empty lanes are hidden
-(`AppState.keyRows`, with `showsEmptyLanes` false by default). Which row's key is selected is a
+(`AppState.keyRows`, with `TimelineViewState.showsEmptyLanes` false by default). Which row's key is selected is a
 viewing choice in `AppState` (`selectedRow`): set by clicking a row's mark, kept while the cursor
 stays on it (a drag carries it along), and dropped when the cursor moves away, when its key goes,
 or when its row is hidden by folding the lanes, hiding empty lanes, or closing its lane
@@ -377,7 +377,7 @@ lighter than the PNGs.
   `Track.Name.title` in `Foldscape/Model/Track.swift`),
   `ViewportHUD.swift` (`CustomCameraBanner` and `KeyThumbnailPreviewCard`),
   `KeyChangeCache.swift` (tooltip lines and changed paths kept between redraws), `SettingMark.swift`
-  (a row's tint and red dot; the rows' tags are in the `Inspector+…` files), `AppState+Timeline.swift` (cursor, playback, Quick Loops, Close Loop, Duplicate, Stretch, curve editing), `ClockLayerView.swift` (the playing time, kept out
+  (a row's tint and red dot; the rows' tags are in the `Inspector+…` files), `AppState+Timeline.swift` (cursor, playback, Quick Loops, Close Loop, Duplicate, Stretch, curve editing), `AppState+Keys.swift` (adding, deleting and moving single keys, easing, turns, length), `TimelineViewState.swift` (which lanes show, the Curve Editor switch, the hover preview), `ClockLayerView.swift` (the playing time, kept out
   of SwiftUI), `VideoRender.swift` (frame by frame, saves alongside), `MovieWriter.swift`, `VideoRenderDialog.swift`,
   `VideoRenderStrip.swift`, `AppState+VideoRender.swift`. The time estimate:
   `Foldscape/Model/ExportEstimate.swift` (which frames to try, the arithmetic) and

@@ -31,7 +31,7 @@ constant bool extendedStack = is_function_constant_defined(extendedStackValue) &
 constant bool boxAndSphereFoldsValue [[function_constant(FunctionConstantBoxAndSphereFolds)]];
 constant bool boxAndSphereFolds = is_function_constant_defined(boxAndSphereFoldsValue) && boxAndSphereFoldsValue;
 // Whether smooth folding is on (step 53). A function constant so foldSmoothness == 0 compiles
-// to the exact pre-step-53 foldOnce() code with zero slowdown and bit-identical renders. Unset counts as off.
+// to the exact pre-step-53 fold code with zero slowdown and bit-identical renders. Unset counts as off.
 constant bool smoothFoldsValue [[function_constant(FunctionConstantSmoothFolds)]];
 constant bool smoothFolds = is_function_constant_defined(smoothFoldsValue) && smoothFoldsValue;
 // Whether a post-iteration cutout is on (step 54). A function constant because keeping `p` live
@@ -220,51 +220,10 @@ struct FoldHistory {
 // from renders (step 13b); weighting later iterations more made the colour noisy, then flat.
 constant float orbitFalloff = 0.5;
 
-// One pass through the planes, in order. True if any plane moved p (mirrored it, or smoothed it
-// inside |d| < foldSmoothness). When foldSmoothness == 0 this takes the exact original fold() path.
-static inline bool foldOnce(thread float3& p, constant FractalUniforms& fractal)
-{
-    bool moved = false;
-    if (smoothFolds) {
-        const float smoothness = fractal.foldSmoothness;
-        if (smoothness > 0.0) {
-            for (uint j = 0; j < foldPlaneCount; j++) {
-                const float4 plane = fractal.planes[j];
-                const float d = dot(p, plane.xyz) - plane.w;
-                if (d < smoothness) {
-                    p = smoothFold(p, plane.xyz, d, smoothness);
-                    moved = true;
-                }
-            }
-            return moved;
-        }
-    }
-    for (uint j = 0; j < foldPlaneCount; j++) {
-        const float4 plane = fractal.planes[j];
-        if (dot(p, plane.xyz) - plane.w < 0.0) {
-            moved = true;
-        }
-        p = fold(p, plane.xyz, plane.w);
-    }
-    return moved;
-}
-
-// One iteration's folds: through the planes, then again, up to foldPasses times, until a
-// pass mirrors nothing (a further pass couldn't change anything then). With symmetric
-// planes this sorts p into one wedge of the symmetry (docs/math.md, "Symmetry"): one pass
-// does it for the octahedral and tetrahedral lists, icosahedral needs up to 5.
-// Stopping early made 5 icosahedral passes about 20% faster than always running 5.
-static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms& fractal)
-{
-    const bool mirrored = foldOnce(p, fractal);
-    if (!foldsRepeat || !mirrored) return;
-    for (uint pass = 1; pass < MaxFoldPasses; pass++) {
-        if (pass >= fractal.foldPasses || !foldOnce(p, fractal)) break;
-    }
-}
-
-// One pass through a contiguous subset `start ..< end` of the main mirror planes, used when
-// interleaved mid-fold transforms split the plane list (`midFoldSplit > 0`, step 59).
+// One pass through the main mirror planes `start ..< end`, in order: all of them, or one part of
+// the list when interleaved mid-fold transforms split it (`midFoldSplit > 0`, step 59). True if
+// any plane moved p (mirrored it, or smoothed it inside |d| < foldSmoothness). When
+// foldSmoothness == 0 this takes the exact original fold() path.
 static inline bool foldRangeOnce(thread float3& p, constant FractalUniforms& fractal, uint start, uint end)
 {
     bool moved = false;
@@ -292,6 +251,11 @@ static inline bool foldRangeOnce(thread float3& p, constant FractalUniforms& fra
     return moved;
 }
 
+// One iteration's folds through the planes `start ..< end`: through them, then again, up to
+// foldPasses times, until a pass mirrors nothing (a further pass couldn't change anything then).
+// With symmetric planes this sorts p into one wedge of the symmetry (docs/math.md, "Symmetry"):
+// one pass does it for the octahedral and tetrahedral lists, icosahedral needs up to 5.
+// Stopping early made 5 icosahedral passes about 20% faster than always running 5.
 static inline void foldThroughPlaneRange(thread float3& p, constant FractalUniforms& fractal, uint start, uint end)
 {
     const bool mirrored = foldRangeOnce(p, fractal, start, end);
@@ -299,6 +263,12 @@ static inline void foldThroughPlaneRange(thread float3& p, constant FractalUnifo
     for (uint pass = 1; pass < MaxFoldPasses; pass++) {
         if (pass >= fractal.foldPasses || !foldRangeOnce(p, fractal, start, end)) break;
     }
+}
+
+// The usual case: every plane.
+static inline void foldThroughPlanes(thread float3& p, constant FractalUniforms& fractal)
+{
+    foldThroughPlaneRange(p, fractal, 0, foldPlaneCount);
 }
 
 // One pass through the hybrid schedule's detail symmetry planes (`schedulePlanes[0..<count]`, step 59).

@@ -28,8 +28,8 @@ Keeping it short without losing anything:
 
 **Batch D — 3D Color, Materials, Studio Lighting & Optics** (Steps 63–67b) is finished and its end
 checks are done (`docs/finished.md`; no release: last public release `v2.2`, after Step 66b).
-- **Next:** a housekeeping `/light-step` (every bug in `docs/bugs.md`, which now includes six
-  faults the Batch D end review found and left: four are shader or renderer faults that need a
+- **Next:** a housekeeping `/light-step` (every bug in `docs/bugs.md`, which now includes seven
+  faults the Batch D end checks found and left: four are shader or renderer faults that need a
   render test and the docs-pictures check), then **Step 67c** (faster shader compiles and test
   runs, with the test-pruning pass the end checks left for it) and **Batch E — Inspector
   redesign** from Step 68a-1 (`docs/plan.md`).

@@ -44,7 +44,7 @@ rendering or shape feature is scheduled before the release; the parked candidate
 ### Closing Batch D
 
 - **Housekeeping** (a `/light-step` session): every entry in [bugs.md](bugs.md). The two
-  tweaks first listed here were already done. The Batch D end review (2026-12-24) added six
+  tweaks first listed here were already done. The Batch D end checks (2026-12-24) added seven
   bugs; the shader ones each need a render test and the `scripts/docs-pictures.sh` check, so
   the session may split them off. Three of the older bugs are tests that failed once and were
   never reproduced: remove the likely cause, run the full suite several times, and report it as

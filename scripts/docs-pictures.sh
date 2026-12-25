@@ -23,6 +23,8 @@ cd "$root" || exit 1
 source_folder="$(getconf DARWIN_USER_TEMP_DIR)FoldscapeDocsPictures"
 rm -rf "$source_folder"   # so a picture no longer made isn't copied again
 names=("${(@)@%.jpg}")
+# Cleared first: a value left in the shell would turn a full run into a partial one without a word.
+unset TEST_RUNNER_DOCS_PICTURES_ONLY
 if (( $# )); then
     export TEST_RUNNER_DOCS_PICTURES_ONLY="${(j:,:)names}"
 fi

@@ -4,6 +4,7 @@ import Testing
 /// `scripts/docs-pictures.sh <name>…` (step 67c-2) makes only the pictures named. A name that
 /// matched too much would rewrite pictures nobody looked at; one that matched too little would
 /// leave an old picture in `docs/images/` beside the change it was meant to show.
+@Suite(.tags(.model))
 struct DocsPictureNamesTests {
     @Test func onlyTheNamedPicturesAreMade() {
         #expect(DocsPictures.isWanted("preset-east-gate", only: nil))

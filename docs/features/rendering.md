@@ -128,7 +128,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
   `BeamPrepassTests` (coarse beam prepass conservatism and exclusions),
   `SamplingTests` (Owen-scrambled Sobol `(0, 2)`-net stratification, Russian Roulette dark
   multi-bounce boundedness, and 4-light stochastic indirect transport linearity; `SamplingCheck.metal`),
-  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, a cache folder deleted during a flush, no compiles while encoding in background jobs, one compile for jobs wanting the same kernel at once, test isolation),
+  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, a cache folder deleted during a flush, no compiles while encoding in background jobs, one compile for jobs wanting the same kernel at once, an urgent request raising the queued compile it joins, test isolation),
   `KernelListTests` (the list a full test run warms from),
   `PipelineKeyTests` (every function constant's condition), `ViewportRendererTests` (failed frames, the Motion view, a new kernel compiled off the main thread),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
@@ -502,7 +502,7 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   `NSApplicationWillTerminateNotification`. A flush writes into a temporary folder of its own and
   moves the file into place: Metal's `serialize(to:)` crashes, without an error, when the folder
   it writes into is deleted meanwhile (reproduced 2026-12-24 in a program of its own; deleting
-  only the file is harmless), and a test's cleanup or a cache cleaner can delete the cache folder. Stale keys are deleted automatically, corrupt archives
+  only the file is harmless), and a test's cleanup or a cache cleaner can delete the cache folder. Quit waits for that last flush: `0.28 s` measured for 39 kernels just recorded into a `60 MB` archive (2026-12-24, with macOS's own shader cache already holding them), nearly all of it the write. Stale keys are deleted automatically, corrupt archives
   rebuild cleanly, and `defaultDirectory` returns `nil` under `xcodebuild test`. Measured across 20
   pipelines (4 fixed + 7 launch + 4 Batch B feature options + 5 beam prepasses): `2,860 ms` cold →
   `81 ms` warm (`35.3×` faster, `7.9 MB` on disk). (step 62)
@@ -526,7 +526,8 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   the answer is yes nothing is restarted: the picture on screen stays, Post edits still show on
   it, and the control channel's `wait-samples` waits for the new shape while `capture` refuses
   until it is drawn. The compile
-  takes the next free lane ahead of thumbnails' compiles still queued. The key says
+  takes the next free lane ahead of thumbnails' compiles still queued, also when a thumbnail
+  queued that same kernel first (the window's request raises it). The key says
   `preparing shader…` once the wait has lasted a quarter of a second, so a kernel answered by
   the binary archive or macOS's shader cache shows no notice.
 - **Checked in the app** (M4 Max, Debug build, `--control`): with a 4D, Menger, split-plane and

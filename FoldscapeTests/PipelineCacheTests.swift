@@ -137,6 +137,33 @@ struct PipelineCacheTests {
         #expect(renderer.pipelineCacheMisses - before == 1)
     }
 
+    /// Bug fix (2026-12-24): the window asks urgently for a kernel a thumbnail already queued at
+    /// normal priority. It joins that compile, and its urgency must move the compile ahead of the
+    /// others waiting; it used to be dropped.
+    @Test func anUrgentRequestRaisesTheQueuedCompileItJoins() async throws {
+        let dir = makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let renderer = Renderer(cacheDirectory: dir, cacheKey: "build-a")
+        let fractal = SceneModel().fractal
+        // Held, the compile stays queued long enough to look at. Other suites' compiles wait
+        // these few milliseconds too.
+        Renderer.holdQueuedCompiles(true)
+        defer { Renderer.holdQueuedCompiles(false) }
+        func settles(_ priority: Operation.QueuePriority) async -> Bool {
+            let deadline = ContinuousClock.now + .seconds(10)
+            while renderer.compilePriority(for: fractal) != priority, ContinuousClock.now < deadline { await Task.yield() }
+            return renderer.compilePriority(for: fractal) == priority
+        }
+        let thumbnail = Task { await renderer.ensurePipeline(for: fractal) }
+        #expect(await settles(.normal))
+        let window = Task { await renderer.ensurePipeline(for: fractal, urgent: true) }
+        #expect(await settles(.veryHigh))
+        Renderer.holdQueuedCompiles(false)
+        _ = await (thumbnail.value, window.value)
+        #expect(renderer.hasCachedPipeline(for: fractal))
+        #expect(renderer.compilePriority(for: fractal) == nil)
+    }
+
     /// Metal's `serialize(to:)` crashes (a bad access, no error thrown) when the folder it is
     /// writing into is deleted meanwhile: seen 2026-12-24 as a full test run that lost 111 tests,
     /// when a test's cleanup removed its folder under a delayed flush, and reproduced in a

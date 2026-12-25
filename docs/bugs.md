@@ -44,14 +44,6 @@ bugs: they are under "Known limits" on the feature's page in
   counts as the same video: the 2-second movie replaces `out.mp4`, and with `keep-frames` off the
   stretch's frames are deleted from the kept set. The `same-video` refusal doesn't say a movie
   will be replaced. The dialog's Make Movie path does the same.
-- **An urgent kernel request that joins a queued compile waits its turn** (Batch D end review,
-  2026-12-24; read, delay not measured): `Renderer.sharedBuild` returns the task already under
-  way, queued at normal priority, so the window's `urgent` is lost when a thumbnail asked for
-  the same kernel first. Fix: keep the operation beside its task and raise its priority.
-- **Quit right after a cold launch may wait for queued cache additions** (Batch D end review,
-  2026-12-24; suspected, not measured): on termination `PipelineCache.flushNow()` waits on the
-  main thread behind every queued `addComputePipelineFunctions`. Measure a Quit just after a
-  launch that compiled dozens of kernels before changing anything.
 - **A kernel the system can't compile quits the app** (Batch D end checks, 2026-12-24; seen only
   under Metal shader validation): when Apple's compiler process (`MTLCompilerService`) dies
   mid-compile, `Renderer.makePipeline` stops the app with a `fatalError`. Under validation the

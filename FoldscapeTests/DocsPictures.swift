@@ -11,12 +11,26 @@ import Testing
 ///     TEST_RUNNER_DOCS_PICTURES=1 scripts/test.sh DocsPictures
 ///
 /// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeDocsPictures/*.png`.
+///
+/// `scripts/docs-pictures.sh <name>…` makes only the pictures named (step 67c-2), for a step that
+/// adds a few: it sets `TEST_RUNNER_DOCS_PICTURES_ONLY` to the names, separated by commas.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["DOCS_PICTURES"] != nil))
 struct DocsPictures {
     static let renderer = ReferenceImageTests.renderer
     static let output = URL(filePath: NSTemporaryDirectory()).appending(path: "FoldscapeDocsPictures")
     static let width = 960, height = 600, samples = 512
+
+    /// The pictures asked for by name; `nil` is every picture.
+    static let only: [String]? = ProcessInfo.processInfo.environment["DOCS_PICTURES_ONLY"]
+        .map { $0.split(separator: ",").map(String.init) }
+
+    /// Whether to make the picture with this file name (without its ending). A name in `patterns`
+    /// may use the shell's wildcards: "feature-lights-*".
+    nonisolated static func isWanted(_ name: String, only patterns: [String]?) -> Bool {
+        guard let patterns else { return true }
+        return patterns.contains { fnmatch($0, name, 0) == 0 }
+    }
 
     /// "Fractal Dodecahedron" → "fractal-dodecahedron", so file names need no quoting in Markdown.
     static func fileName(_ name: String) -> String {
@@ -28,7 +42,7 @@ struct DocsPictures {
         var scenes = [(name: "default", scene: SceneModel())]
         scenes += PresetLibrary.standard.builtInPresets().map { ("preset-" + Self.fileName($0.name), $0.scene) }
         #expect(scenes.count > 1)
-        for (name, scene) in scenes {
+        for (name, scene) in scenes where Self.isWanted(name, only: Self.only) {
             let picture = PixelImage(texture: Self.renderer.renderOffscreen(
                 width: Self.width, height: Self.height, samples: Self.samples, scene: scene, debugView: .shaded))
             try picture.writePNG(to: Self.output.appending(path: name + ".png"))
@@ -41,7 +55,7 @@ struct DocsPictures {
     @Test func debugViewPictures() throws {
         try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
         let views: [DebugView] = [.normals, .steps, .depth, .distance, .albedo]
-        for view in views {
+        for view in views where Self.isWanted("debug-" + Self.fileName(view.name), only: Self.only) {
             let picture = PixelImage(texture: Self.renderer.renderOffscreen(
                 width: Self.width / 2, height: Self.height / 2, samples: 16, scene: SceneModel(), debugView: view))
             try picture.writePNG(to: Self.output.appending(path: "debug-" + Self.fileName(view.name) + ".png"))
@@ -177,7 +191,7 @@ struct DocsPictures {
         scenes += try await lightSkyGroundScenes()
         scenes += cameraLensScenes()
         scenes += try mixerTimelineScenes()
-        for (name, scene) in scenes {
+        for (name, scene) in scenes where Self.isWanted(name, only: Self.only) {
             let picture = PixelImage(texture: Self.renderer.renderOffscreen(
                 width: Self.width / 2, height: Self.height / 2, samples: 256, scene: scene, debugView: .shaded))
             try picture.writePNG(to: Self.output.appending(path: name + ".png"))
@@ -250,11 +264,12 @@ struct DocsPictures {
     /// denoised picture may change a little with macOS.
     private func renderingPictures() throws {
         let width = Self.width / 2, height = Self.height / 2
-        for samples in [1, 16] {
+        for samples in [1, 16] where Self.isWanted("feature-rendering-samples-\(samples)", only: Self.only) {
             let picture = PixelImage(texture: Self.renderer.renderOffscreen(
                 width: width, height: height, samples: samples, scene: SceneModel(), debugView: .shaded))
             try picture.writePNG(to: Self.output.appending(path: "feature-rendering-samples-\(samples).png"))
         }
+        guard Self.isWanted("feature-rendering-denoised-1", only: Self.only) else { return }
         let renderer = Self.renderer
         let scene = SceneModel()
         let denoiser = try #require(Denoiser(device: renderer.device, inputWidth: width, inputHeight: height, outputWidth: width, outputHeight: height))

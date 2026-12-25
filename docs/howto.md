@@ -810,9 +810,12 @@ Foldscape's own steps for the shared procedures above.
   for a change to the frame.
 - **Pictures:** add a scene in `DocsPictures.featurePictures()` or its helper for that page (the
   default scene with one thing changed; when that alone shows nothing, change what it needs and say so in the caption), run
-  `scripts/docs-pictures.sh`, look at every new picture, commit them with the change. The script
+  `scripts/docs-pictures.sh` with the new pictures' names (`scripts/docs-pictures.sh
+  feature-lights-fill 'feature-ground-*'`: a file name in `docs/images/` without `.jpg`, or a
+  pattern in quotes; only those are rendered and copied, seconds instead of the full run's three
+  minutes), look at every new picture, commit them with the change. The script
   stops on stray "name 2.jpg" copies (a file-sync service such as iCloud Drive makes them when
-  the project sits in a synced folder); delete them. Run the script again whenever a preset, the default look
+  the project sits in a synced folder); delete them. Run the script with no names whenever a preset, the default look
   or the renderer changes; when it changes existing pictures, look at them and commit them with
   that change. Two pictures are not made by the script: `docs/images/window.jpg`, a screenshot
   of the app's window ("The window picture", above; retake it when the window's layout changes),

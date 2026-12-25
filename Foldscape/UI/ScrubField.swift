@@ -56,7 +56,7 @@ struct ScrubField: View {
         /// Watches the mouse while a scrub is on (`watchMouse`).
         var monitor: Any?
         /// True while the pointer is held still and hidden.
-        private var holdsPointer = false
+        private(set) var holdsPointer = false
 
         /// Holds the pointer where it was pressed, hidden, so a scrub isn't stopped by the edge
         /// of the screen: a tile in the right-hand column has less room beside it than the 200
@@ -74,6 +74,11 @@ struct ScrubField: View {
         func letGo() {
             if let monitor { NSEvent.removeMonitor(monitor) }
             monitor = nil
+            freePointer()
+        }
+
+        /// Gives the pointer back; the scrub may go on, following its location.
+        func freePointer() {
             guard holdsPointer else { return }
             holdsPointer = false
             CGAssociateMouseAndMouseCursorPosition(1)
@@ -195,6 +200,9 @@ struct ScrubField: View {
             // The location when it moves; `deltaX` when the pointer is held, where the
             // location stands still. (Not `deltaX` first: a scripted drag's can lack its sign.)
             let x = Double(event.locationInWindow.x)
+            // A device that reports only positions (a pen tablet) may send neither while the
+            // pointer is held: give it back, and the scrub follows the location from here.
+            if press.holdsPointer, x == press.lastX, event.deltaX == 0, event.deltaY == 0 { press.freePointer() }
             let moved = x != press.lastX ? x - press.lastX : Double(event.deltaX)
             press.lastX = x
             scrubMoved(by: moved)

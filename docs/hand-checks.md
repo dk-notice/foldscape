@@ -14,9 +14,8 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
-- [ ] **Step 68a-2 — Slider gestures after the code tidy-up (nothing should have changed)**:
-  1. On any Inspector slider (e.g. `Scale`): hold **Option** and drag — the value should move ten times finer, from where it is, without jumping to the pointer.
-  2. Drag a slider, switch to another app mid-drag (`⌘Tab`) and come back — the drag should have ended, and one `⌘Z` should undo it. *(A plain drag as one undo step, a drag started while a number box is being typed in as two steps, `⌘Z` of each, double-click reset of a slider as one "Reset Scale" step with no jump, dragging and double-click reset of both panel dividers, and the resize cursor over a divider, during a drag and gone afterwards, verified by `agent via computer use`, 2026-12-25.)* → `docs/features/inspector.md`
+- [ ] **Step 68a-2 — A slider drag cancelled by switching apps (nothing should have changed)**:
+  Drag a slider, switch to another app mid-drag (`⌘Tab`) and come back — the drag should have ended, and one `⌘Z` should undo it. *(A plain drag as one undo step, a drag started while a number box is being typed in as two steps, `⌘Z` of each, double-click reset of a slider as one "Reset Scale" step with no jump, dragging and double-click reset of both panel dividers, and the resize cursor over a divider, during a drag and gone afterwards, verified by `agent via computer use`, 2026-12-25; Option-drag for a fine move checked by `owner`, 2026-12-25.)* → `docs/features/inspector.md`
 - [ ] **Step 66a — Interactive Tone Curve graph drag & double-click reset**:
   In **Inspector → Camera → Post → Tone Curve**, drag any of the five handles vertically on the curve graph (in `All`, `R`, `G`, and `B`) and verify smooth live updates without restarting samples and one-step `⌘Z` undo; double-click the graph to reset that channel back to the diagonal identity. *(Bloom, Uchimura, Depth aberration, Lens distortion, Bokeh blades/angle, and numeric Tone Curve sliders verified by `agent via --control`, 2026-12-23.)* → `docs/features/lens-and-post.md`
 - [ ] **Step 65b — Local light pointer drags (`LightBall` & `Move: Light`)**:

@@ -35,9 +35,8 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   (`docs/finished.md`; the rule its shader changes were kept by: `docs/howto.md`, "Project
   additions", "Checking a cleanup").
 - **Batch E — Inspector redesign** (`docs/plan.md`) has begun. Step 68a, the UI structure
-  cleanup, is done (68a-1a, 68a-1b, 68a-2; `docs/finished.md`): nothing changed on screen. Its
-  hand checks are waiting in `docs/hand-checks.md` (Option-drag, double-click reset, the resize
-  cursor).
+  cleanup, is done (`docs/finished.md`): nothing changed on screen. Its hand checks wait in
+  `docs/hand-checks.md`.
 - **Next:** Step 68b, the scrubbable number field and the Reset rule (`docs/plan.md`); its drag
   builds on `EditDrag`.
 
@@ -129,10 +128,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
     `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
   - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
     and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
-- **A new viewing choice the renderer reads is a field of `ViewportOptions`** (no defaults, so
-  `ViewportState.options` must fill it); anything else the viewport renderer pulls from the app
-  each frame is a closure made in `MetalViewport.makeNSView` and added to its `readRenderInputs`,
-  or a paused, converged view won't wake for it (`docs/features/rendering.md`, Decisions).
+- **A new viewing choice the renderer reads is a field of `ViewportOptions`**; any other input
+  it pulls each frame joins `MetalViewport`'s `readRenderInputs`, or a paused view won't wake
+  for it (`docs/features/rendering.md`, Decisions).
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.

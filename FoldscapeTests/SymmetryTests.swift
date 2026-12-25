@@ -112,6 +112,34 @@ struct SymmetryTests {
         #expect(Symmetry.matching(icosahedral) == nil)
     }
 
+    /// Fractal's Reset puts the centre on the Vertex form of the symmetry the planes have (step
+    /// 68b). Before, a cube's planes got the dodecahedron's centre and a lopsided shape.
+    @Test func resetPutsTheCentreOnTheActiveSymmetrysVertex() {
+        for symmetry in Symmetry.allCases {
+            var fractal = Fractal().withSymmetry(symmetry, centreAt: .face)
+            fractal.centre = [0.3, -0.2, 1.1]
+            fractal.scale = 1.9
+            let reset = fractal.withDefaults(.fractal)
+            #expect(simd_distance(simd_normalize(reset.centre), symmetry.centreDirection(.vertex)) < 1e-12)
+            #expect(abs(simd_length(reset.centre) - simd_length(Fractal().centre)) < 1e-12)
+            #expect(reset.planes == fractal.planes && reset.scale == Fractal().scale)
+            // Resetting twice changes nothing more, so the section's "modified" pill goes out.
+            #expect(reset.withDefaults(.fractal) == reset)
+        }
+        // The default scene's own symmetry gets the default centre itself, bit for bit.
+        var standard = Fractal()
+        standard.centre = [1, 1, 1]
+        #expect(standard.withDefaults(.fractal) == Fractal())
+        // Planes edited by hand have no form: the centre stays, the section's other values go back.
+        var custom = Fractal()
+        custom.planes[0].offset = 0.2
+        custom.centre = [1, 1, 1]
+        custom.scale = 1.9
+        #expect(Symmetry.matching(custom) == nil)
+        #expect(custom.withDefaults(.fractal).centre == [1, 1, 1])
+        #expect(custom.withDefaults(.fractal).scale == Fractal().scale)
+    }
+
     @Test func pickingKeepsEverythingButPlanesPassesAndCentreDirection() {
         var fractal = Fractal()
         fractal.scale = 2.4

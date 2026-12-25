@@ -1,0 +1,248 @@
+import AppKit
+import SwiftUI
+
+/// One number as a tile: its name, the number, and behind them a faint bar filled up to where
+/// the value sits in its range (`SliderTravel`). Three fit across the narrowest inspector, where
+/// a `SliderRow` takes a whole row. The scrubbable number field of step 68b; the idea of a number
+/// that is both a drag handle and a text box is Blender's and Figma's.
+///
+/// - Drag sideways anywhere on the tile: the value moves from where it is, with no jump at the
+///   press, the whole range in `SliderTravel.scrubDistance` points. Option: ten times finer.
+/// - Click without moving: the number opens for typing, with the value selected. Tab reaches
+///   it too. While typing, Up and Down nudge (Shift ×10, Option ÷10) and Escape cancels.
+/// - Option-click: back to `defaultValue`.
+///
+/// `onDrag(true)` and `onDrag(false)` bracket each scrub, nudge and reset: one undo step each.
+struct ScrubField: View {
+    let label: String
+    @Binding var value: Double
+    /// The range a scrub covers and its curve and steps. The typing box may allow more.
+    let travel: SliderTravel
+    /// The tooltip, required like every row's (`InspectorHelpTests`).
+    let help: String
+    var format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
+    /// For the modified dot and Option-click. Nil: neither.
+    var defaultValue: Double? = nil
+    /// A reset of its own (an undo step named "Reset …"). Nil: `defaultValue` through `onDrag`.
+    var onReset: (() -> Void)? = nil
+    var onDrag: (Bool) -> Void = { _ in }
+
+    /// A press that moves less than this far sideways is a click.
+    private static let clickSlop = 3.0
+
+    @Environment(\.isEnabled) private var isEnabled
+    /// Hover and drag highlights flip only on enter, exit, start and end, never per mouse
+    /// movement (`docs/features/rendering.md`).
+    @State private var isHovering = false
+    @State private var isScrubbing = false
+    @FocusState private var isTyping: Bool
+    /// False again when SwiftUI cancels the gesture without `onEnded` (an app switch, an alert).
+    @GestureState private var gestureIsLive = false
+    /// The press in progress, out of SwiftUI's sight: only the value should redraw at mouse rate.
+    @State private var press = Press()
+
+    private final class Press {
+        enum Phase { case idle, down, scrubbing }
+        var phase = Phase.idle
+        /// Counts presses, so a late cancel signal can tell its press from the next one.
+        var serial = 0
+        var edit = EditDrag()
+        /// The place in the range, kept apart from the value: the value may snap to steps or
+        /// be clamped by its owner, and the scrub must not stall on that.
+        var fraction = 0.0
+        var startFraction = 0.0
+        var lastX = 0.0
+    }
+
+    var body: some View {
+        let isActive = isEnabled && (isHovering || isScrubbing || isTyping)
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 4) {
+                Text(label).font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                if SliderTravel.isModified(value, from: defaultValue) {
+                    Circle().fill(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.45)))
+                        .frame(width: 4, height: 4)
+                        .accessibilityLabel("Modified")
+                }
+            }
+            NumberField(label: label, value: $value, format: format, registers: false,
+                        alignment: .leading, focus: $isTyping, onNudge: nudge)
+                .textFieldStyle(.plain)
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { rangeFill(isActive: isActive) }
+        .clipShape(.rect(cornerRadius: 5))
+        .overlay {
+            RoundedRectangle(cornerRadius: 5)
+                .strokeBorder(isActive ? AnyShapeStyle(.tint.opacity(0.45)) : AnyShapeStyle(.primary.opacity(0.10)),
+                              lineWidth: 0.75)
+        }
+        // Over the whole tile until the number is being typed in: then presses reach the box,
+        // so a click places the cursor. Not on a tile that is off (Center at Scale 1).
+        .overlay {
+            if !isTyping, isEnabled {
+                Color.clear.contentShape(.rect)
+                    .gesture(scrubGesture)
+                    .pointerStyle(.columnResize)
+            }
+        }
+        .onHover { isHovering = $0 }
+        .opacity(isEnabled ? 1 : 0.45)
+        .onChange(of: gestureIsLive) { _, live in
+            guard !live else { return }
+            // A turn later: at an ordinary release `onEnded` has then run and left nothing to do.
+            let serial = press.serial
+            DispatchQueue.main.async { if press.serial == serial { pressEnded(clicked: false) } }
+        }
+        // A tile that goes away mid-scrub (its tab switched by a shortcut, its section closed)
+        // gets no end of the gesture; without this the undo step would stay open.
+        .onDisappear {
+            isHovering = false
+            press.phase = .idle
+            endScrub()
+        }
+        .help(help)
+        // The control channel sets the number as a scrub does: one undo step.
+        .control(label, .number(value: value, set: { [onDrag, $value] number in
+            FileMenu.afterEditing {
+                onDrag(true)
+                $value.wrappedValue = number
+                onDrag(false)
+            }
+        }))
+    }
+
+    /// The faint bar behind the name and number: from zero when the range goes both ways.
+    private func rangeFill(isActive: Bool) -> some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let at = travel.fraction(of: value), start = travel.fillStart
+            ZStack(alignment: .leading) {
+                Rectangle().fill(.primary.opacity(0.07))
+                Rectangle().fill(isActive ? AnyShapeStyle(.tint.opacity(0.30)) : AnyShapeStyle(.primary.opacity(0.11)))
+                    .frame(width: abs(at - start) * width)
+                    .offset(x: min(at, start) * width)
+            }
+        }
+    }
+
+    private var scrubGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($gestureIsLive) { _, live, _ in live = true }
+            .onChanged { gesture in
+                if press.phase == .idle {
+                    press.phase = .down
+                    press.serial += 1
+                }
+                if press.phase == .down {
+                    guard abs(gesture.translation.width) >= Self.clickSlop else { return }
+                    press.phase = .scrubbing
+                }
+                let movement = press.edit.moved(isTyping: FileMenu.isTyping)
+                if movement != .underway {
+                    // From here, not from the press: the slop isn't jumped.
+                    press.lastX = gesture.location.x
+                    press.fraction = travel.fraction(of: value)
+                    press.startFraction = press.fraction
+                }
+                switch movement {
+                case .waitForTyping:
+                    // Another box's typed number lands first, as its own undo step.
+                    FileMenu.afterEditing {
+                        let after = press.edit.typingLanded()
+                        guard after != .calledOff else { return }
+                        beginScrub()
+                        if after == .openThenEnd { endScrub() }
+                    }
+                    return
+                case .open:
+                    beginScrub()
+                case .underway:
+                    break
+                }
+                let moved = SliderTravel.fraction(press.fraction, scrubbedBy: gesture.location.x - press.lastX,
+                                                  fineKey: NSEvent.modifierFlags.contains(.option))
+                press.lastX = gesture.location.x
+                guard moved != press.fraction else { return }
+                press.fraction = moved
+                if press.edit.isOpen { value = travel.value(at: moved) }
+            }
+            .onEnded { _ in pressEnded(clicked: true) }
+    }
+
+    /// The undo step has just opened. What the pointer moved while a typed number was landing
+    /// is applied now; an unmoved value is left as it is, even one outside the range.
+    private func beginScrub() {
+        isScrubbing = true
+        onDrag(true)
+        if press.fraction != press.startFraction { value = travel.value(at: press.fraction) }
+    }
+
+    /// The button came up (`clicked`), or SwiftUI cancelled the gesture.
+    private func pressEnded(clicked: Bool) {
+        let phase = press.phase
+        press.phase = .idle
+        switch phase {
+        case .idle:
+            break
+        case .down:
+            guard clicked else { return }
+            if NSEvent.modifierFlags.contains(.option) {
+                FileMenu.afterEditing { resetToDefault() }
+            } else {
+                isTyping = true
+            }
+        case .scrubbing:
+            let closes = press.edit.gestureEnded()
+            // Released while a typed number is landing: `typingLanded()` finishes the scrub.
+            if !press.edit.isWaitingForTyping { isScrubbing = false }
+            if closes { onDrag(false) }
+        }
+    }
+
+    /// Ends the scrub whatever state it is in.
+    private func endScrub() {
+        isScrubbing = false
+        if press.edit.viewWentAway() { onDrag(false) }
+    }
+
+    private func nudge(_ presses: Double) {
+        let nudged = travel.nudged(value, by: presses)
+        guard nudged != value else { return }
+        onDrag(true)
+        value = nudged
+        onDrag(false)
+    }
+
+    private func resetToDefault() {
+        guard let defaultValue, SliderTravel.isModified(value, from: defaultValue) else { return }
+        if let onReset {
+            onReset()
+        } else {
+            onDrag(true)
+            value = defaultValue
+            onDrag(false)
+        }
+    }
+}
+
+/// A row of number tiles, sharing the width evenly. A tile's timeline marks are drawn inside
+/// it here (`SettingMark`): the left margin, where a full row's red dot goes, belongs to the
+/// first tile only.
+struct ScrubFieldRow<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        HStack(spacing: 4, content: content)
+            .environment(\.marksInsideTile, true)
+    }
+}
+
+extension EnvironmentValues {
+    /// Inside a `ScrubFieldRow`: a mark keeps within its own tile.
+    @Entry var marksInsideTile = false
+}

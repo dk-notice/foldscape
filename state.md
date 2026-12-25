@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 68a-2 done: Step 68a, the UI structure cleanup, is finished; Step 68b, the scrubbable number field, next)
+Updated: 2026-12-25 (Step 68b done: the number tile; Step 68b-2 next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -34,11 +34,10 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Step 67c** (faster shader compiles and test runs) is done, 67c-1 to 67c-4b
   (`docs/finished.md`; the rule its shader changes were kept by: `docs/howto.md`, "Project
   additions", "Checking a cleanup").
-- **Batch E — Inspector redesign** (`docs/plan.md`) has begun. Step 68a, the UI structure
-  cleanup, is done (`docs/finished.md`): nothing changed on screen. Its hand checks wait in
+- **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
+  68a (structure cleanup), 68b (the number tile, on Fractal only). Hand checks:
   `docs/hand-checks.md`.
-- **Next:** Step 68b, the scrubbable number field and the Reset rule (`docs/plan.md`); its drag
-  builds on `EditDrag`.
+- **Next:** Step 68b-2, dragging and scrubbing speed on a keyed scene.
 
 ## Where things are
 
@@ -114,7 +113,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
     `FileMenu.afterEditing`; checkboxes use `toggleRow` (`InspectorCheckboxTests`).
   - Every row takes a required `help:` tooltip (`row` for anything that isn't a slider;
     `InspectorHelpTests`), in the tone set in the Decisions.
-  - Every number with a bar goes through `SliderRow`; its range and curve are chosen on a sheet
+  - Every number with a bar is a `SliderRow` or, in a section moved to tiles, a `ScrubField`;
+    a vector's axis is tagged with `marked(axis:of:)`, not an interpolated `.marked("…")`, which
+    `InspectorMarkTests` reads as a wildcard. Its range and curve are chosen on a sheet
     (`RangeSheets`), and a bar the sheets render is defined once in `InspectorBars.swift` (the
     Camera, Fractal and Cutout rows define theirs in place).
   - Sections live in `Inspector+…` files: `InspectorHelpTests` and `InspectorMarkTests` read

@@ -36,3 +36,7 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **`normalAtEnd()` in `DebugViews.h` is never called** (seen 2026-12-24: the Metal compiler
   warns "unused function" when the shaders are compiled by hand). Delete it, or find what
   stopped calling it.
+- **Fractal's Reset on the Fractal Dodecahedron preset adds an undo step that changes nothing
+  visible** (seen in step 68b, 2026-12-25; the same before it): the preset stores Center rounded
+  (0.618034), the default is 1/φ exactly, so Reset moves it by less than a millionth. Either write
+  the preset out with the exact value or have Reset skip a change the modified dot wouldn't show.

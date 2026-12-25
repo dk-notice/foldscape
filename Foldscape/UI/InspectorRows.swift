@@ -3,8 +3,8 @@ import SwiftUI
 /// The functions every inspector section builds its rows with: a scene value as a binding, a
 /// number row, a labelled row, a checkbox, a color swatch, a quick chip. Scene edits go through
 /// `AppState.set`, so they can be undone, and a drag is one undo step (`drag(_:)`); camera edits
-/// write the camera directly (the camera isn't undoable, see `AppState`). Step 68b's
-/// scrubbable number field replaces the number rows here.
+/// write the camera directly (the camera isn't undoable, see `AppState`). The number tile
+/// (`scrubField`, step 68b) replaces the number rows section by section through Batch E.
 extension Inspector {
     /// Cached default scene for slider modified-dot comparisons and double-click resets.
     static let defaultScene = SceneModel()
@@ -54,6 +54,21 @@ extension Inspector {
                    help: String) -> some View {
         SliderRow(label: label, value: value, bar: bar, help: help, format: format, unit: unit,
                   defaultValue: defaultValue, onReset: onReset, onDrag: drag(actionName))
+    }
+
+    /// One scene number as a tile (`ScrubField`), for a `ScrubFieldRow`: clamped to `range`,
+    /// scrubbed over `bar`. `defaultValue` is what Option-click puts back, when that isn't the
+    /// default scene's value (a center that follows the symmetry).
+    func scrubField(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
+                    range: ClosedRange<Double>, bar: SliderTravel, defaultValue: Double? = nil,
+                    actionName: String? = nil, help: String) -> ScrubField {
+        let actionName = actionName ?? "Change \(label)"
+        let defaultValue = defaultValue ?? Self.defaultScene[keyPath: keyPath]
+        return ScrubField(label: label,
+                          value: sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) },
+                          travel: bar, help: help, defaultValue: defaultValue,
+                          onReset: { state.set(keyPath, to: defaultValue, actionName: "Reset \(label)") },
+                          onDrag: drag(actionName))
     }
 
     /// Three rows, "<label> x", "<label> y", "<label> z", for one vector's components, sharing

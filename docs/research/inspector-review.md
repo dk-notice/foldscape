@@ -10,8 +10,11 @@ Use **Chosen** for the design direction and **Open** for questions to settle in 
 step proposal. A check describes how to judge a change. The layout studies have yet to be
 tested with native macOS controls. Keep Step 68a behavior-neutral.
 
-**Next discussion.** Settle the shared number gesture and Reset behavior, then try Fractal
-at the narrowest inspector width. Review the proposed Surface order (UI-027) before starting
+**Settled in Step 68b (2026-12-25).** The shared number gesture and the Reset rule, tried on
+Fractal at 280 pt: [inspector.md](../features/inspector.md), "Decisions". Scroll to nudge was
+left out; Reset leaves Center alone under mirrors edited by hand (owner).
+
+**Next discussion.** Review the proposed Surface order (UI-027) before starting
 Palette. Light, World, Camera and Post have individual observations only. The rest of the
 window, Studio, Mixer, Timeline, menus, dialogs and export still need a walkthrough.
 

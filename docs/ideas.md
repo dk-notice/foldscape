@@ -140,8 +140,13 @@ Use these gallery concepts to judge the ideas above alongside the planned
 - **A one-line description under each section heading** of the inspector (ray, 2026-11-30). Not
   planned. (The same idea's hover text on every row was built in steps 34c and 34c-2.)
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
-  zero; `docs/features/inspector.md`). Left out, parked (scroll to nudge and keyboard focus are
-  open questions in Step 68b, [plan.md](plan.md)):
+  zero; `docs/features/inspector.md`). Left out, parked:
+  0. Scroll to nudge a number tile while the pointer rests on it (left out of step 68b,
+     recommended, owner OK'd, 2026-12-25: the tile has drag, Option, typing and arrow keys). It
+     must not fight scrolling the inspector: only with Option held, or only after resting on the
+     tile. SwiftUI's scroll events are limited on the Mac, so it needs a small AppKit piece, as
+     the viewport has. Technique: CompactSlider's `+ScrollWheel.swift`
+     (https://github.com/buh/CompactSlider, MIT).
   1. A dial-style slider (scale moves under a fixed handle) for looping values (angles, sun azimuth,
      Gradient Offset); two handles for the video dialog's seconds from/to.
   2. The same bar for the mixer's A–B slider and the color popover's brightness (system sliders today).

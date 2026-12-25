@@ -301,15 +301,24 @@ struct EverySettingTests {
     /// The Shape tab's Fractal, Base Shape, Fold Planes and transform sections (step 34d) each
     /// put back their own part of the fractal: every setting is reset by exactly one. Before
     /// this, Fractal's Reset put back the whole fractal and Base Shape's a box of the wrong size.
+    ///
+    /// One exception since step 68b: the centre goes back to the form of the symmetry the planes
+    /// have, and under planes edited by hand, as here, no Reset moves it
+    /// (`Fractal.defaultCentre`; `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`
+    /// has the named symmetries). All the Resets together still give the default fractal, with
+    /// Fractal's after Fold Planes'.
     @Test func theShapeResetsSplitEveryFractalSetting() throws {
         let fractal = Self.changed.fractal
+        #expect(Symmetry.matching(fractal) == nil)
         let all = try Self.settings(of: fractal)
         let reset = try Fractal.Section.allCases.map {
             Set(Self.differences(all, try Self.settings(of: fractal.withDefaults($0))))
         }
-        Self.expectEachResetByExactlyOne(all: Set(all.keys), reset: reset, where: "Fractal.take(_:from:)")
-        #expect(Fractal.Section.allCases.reduce(fractal) { $0.withDefaults($1) } == Fractal())
-        #expect(reset[0] == ["iterations", "scale", "centre", "foldSmoothness"])
+        Self.expectEachResetByExactlyOne(all: Set(all.keys).subtracting(["centre"]), reset: reset, where: "Fractal.take(_:from:)")
+        #expect(!reset.contains { $0.contains("centre") })
+        #expect(Fractal.Section.allCases.first == .fractal)
+        #expect(Fractal.Section.allCases.reversed().reduce(fractal) { $0.withDefaults($1) } == Fractal())
+        #expect(reset[0] == ["iterations", "scale", "foldSmoothness"])
     }
 
     /// The Light tab's Lights, Sky and Fog sections (step 34d) each put back their own part of

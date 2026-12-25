@@ -428,7 +428,7 @@ computed property over a private stored one (`currentTime`).
    both use; `SceneFile`'s `Envelope` and `data(for:)`; the `load` functions in `AppState.swift`
    and `AppState+Files.swift`, and `restore`), a changed value in `EveryDocumentPartTests.changed`
    (that suite fails until it is stored, saved and undone), and a `setX(_:actionName:)`. Its rows
-   go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests`' checkbox and button checks read only `Inspector*` files, `InspectorHelpTests` and `InspectorMarkTests` only `Inspector+…` ones). Sliders pass `Inspector.drag(actionName)` as `SliderRow`'s `onDrag`
+   go in a `UI/Inspector+X.swift` file (`InspectorCheckboxTests`' checkbox and button checks read only `Inspector*` files, `InspectorHelpTests` and `InspectorMarkTests` only `Inspector+…` ones). Sliders and number tiles pass `Inspector.drag(actionName)` as `SliderRow`'s or `ScrubField`'s `onDrag`
    (`beginEditDrag`/`endEditDrag`), so one drag is one undo step. A new slider row's range and
    curve are chosen on a sheet, not by feel: define a candidate bar in
    `Foldscape/UI/InspectorBars.swift`, give it to the inspector's row (`bar:`) and to a new row

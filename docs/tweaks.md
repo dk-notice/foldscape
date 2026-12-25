@@ -15,7 +15,7 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   - [Step 68a] The "pill" segment label is written five times (inspector tabs, Studio tabs, Vary, Front/Rim);
     the panel resize handle twice (Inspector, Studio Drawer); `SliderBar` repeats its
     gesture-ended and begin-drag blocks.
-  - [Step 68a] `AppState.swift` (about 1,500 lines) splits cleanly by concept into Launch, Presets,
+  - [Step 68a-1b] `AppState.swift` (about 1,200 lines since step 68a-1a) splits cleanly by concept into Launch, Presets,
     Workspace and Keys extensions; `FoldscapeApp.swift` holds the app, four menus and the
     `AppDelegate`; `ControlRegister.swift` holds the register and the registering controls. Each
     move means updating the docs and `InspectorCheckboxTests` that name those files.

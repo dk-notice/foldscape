@@ -164,7 +164,7 @@ struct ExtraLightTests {
 
     // MARK: Drawing
 
-    static let renderer = Renderer()
+    static let renderer = ReferenceImageTests.renderer
     static let width = 80, height = 60
 
     /// The reference shape's bare box, half-side 1, seen square on from 5 away.

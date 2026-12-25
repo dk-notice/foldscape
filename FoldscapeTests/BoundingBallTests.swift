@@ -13,7 +13,7 @@ struct BoundingBallTests {
     static let shellCount = 4
 
     @Test func shapeStaysInsideTheBoundingBall() throws {
-        let gpu = try GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 4)
         for trial in 0..<60 {
             let fractal = Self.randomFractal(using: &random)
@@ -27,7 +27,7 @@ struct BoundingBallTests {
     /// big shifts, the second fold and a rotation step, the way the megastructure uses them.
     @Test(arguments: BaseShape.Kind.allCases)
     func scaleOneStaysInsideTheBoundingBall(kind: BaseShape.Kind) throws {
-        let gpu = try GPU()
+        let gpu = try TestGPU()
         let kindIndex = try #require(BaseShape.Kind.allCases.firstIndex(of: kind))
         var random = SplitMix64(seed: 11 + UInt64(kindIndex))
         for trial in 0..<12 {
@@ -43,7 +43,7 @@ struct BoundingBallTests {
     /// The box fold pulls points in by up to 2√3 × its limit; the sphere fold only pushes them out
     /// (step 47a). Random settings with one or both on, across their full ranges.
     @Test func boxAndSphereFoldsStayInsideTheBoundingBall() throws {
-        let gpu = try GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 47)
         for trial in 0..<45 {
             var fractal = Self.randomFractal(using: &random)
@@ -62,7 +62,7 @@ struct BoundingBallTests {
     /// Per-plane fold offsets: negative offsets pull points inward by up to 2|offset| per fold
     /// pass (and twice that with Fold twice), positive offsets only push outward.
     @Test func planeOffsetsStayInsideTheBoundingBall() throws {
-        let gpu = try GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 49)
         for trial in 0..<45 {
             var fractal = Self.randomFractal(using: &random)
@@ -80,7 +80,7 @@ struct BoundingBallTests {
     /// Smooth folding (step 53): each plane's C² fillet shifts points by at most k/3 per fold pass
     /// (and twice that with Fold twice), so the bounding ball must stay positive across the full range.
     @Test func smoothFoldingStaysInsideTheBoundingBall() throws {
-        let gpu = try GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 53)
         for trial in 0..<45 {
             var fractal = Self.randomFractal(using: &random)
@@ -100,7 +100,7 @@ struct BoundingBallTests {
     /// stays both strictly positive and at least as large as the uncut fractal's distance, while
     /// actually carving space on the shells (confirming the cutout pipeline ran).
     @Test func cutoutsStayInsideTheBoundingBall() throws {
-        let gpu = try GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 54)
         var alteredShellPoints = 0
         for trial in 0..<30 {
@@ -118,8 +118,8 @@ struct BoundingBallTests {
             ]
             cut.cutout.radius = Double.random(in: 0...2.5, using: &random)
 
-            let uncutEstimates = try Self.estimates(for: uncut, library: gpu.library, device: gpu.device, queue: gpu.queue)
-            let cutEstimates = try Self.estimates(for: cut, library: gpu.library, device: gpu.device, queue: gpu.queue)
+            let uncutEstimates = try Self.estimates(for: uncut, gpu)
+            let cutEstimates = try Self.estimates(for: cut, gpu)
             let smallest = cutEstimates.min() ?? 0
             #expect(smallest > 0, "trial \(trial): an estimate of \(smallest) on or outside the ball, settings \(cut)")
 
@@ -137,7 +137,7 @@ struct BoundingBallTests {
     /// and worst-case 4D fold/smoothness shifts keep every 3D slice inside the bounding ball across
     /// all options (including scale 1, Fold twice, negative plane offsets, smooth folding, box/sphere folds).
     @Test func slice4DStaysInsideTheBoundingBall() throws {
-        let gpu = try GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 55)
         for trial in 0..<45 {
             var fractal = Self.randomFractal(using: &random)
@@ -178,7 +178,7 @@ struct BoundingBallTests {
     /// schedules (including mixed Scale 1 and Scale > 1 stages, smooth folding, box/sphere folds,
     /// and 4D slicing) must stay strictly inside `boundingRadius()`.
     @Test func mengerMidFoldAndHybridSchedulesStayInsideTheBoundingBall() throws {
-        let gpu = try GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 59)
         let detailFolds = IterationSchedule.Fold.allCases
         for trial in 0..<45 {
@@ -240,7 +240,7 @@ struct BoundingBallTests {
     /// inversion whose center lies outside `unwarpedBoundingRadius + 0.05` (with inverted bound
     /// within `maxMarchDistance`) stays strictly inside its computed `boundingRadius()`.
     @Test func boundedSpaceWarpsStayInsideTheBoundingBall() throws {
-        let gpu = try GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 60)
         let axes = SpaceWarp.Axis.allCases
         var checkedInversion = 0
@@ -281,7 +281,7 @@ struct BoundingBallTests {
     /// scale 1, with both shapes cut along different axes. (The random tests above cover shifts.)
     @Test(arguments: BaseShape.Kind.allCases)
     func morphStaysInsideTheBoundingBall(from kind: BaseShape.Kind) throws {
-        let gpu = try GPU()
+        let gpu = try TestGPU()
         let kindIndex = try #require(BaseShape.Kind.allCases.firstIndex(of: kind))
         var random = SplitMix64(seed: 31 + UInt64(kindIndex))
         func value(_ range: ClosedRange<Double>) -> Double { Double.random(in: range, using: &random) }
@@ -339,45 +339,16 @@ struct BoundingBallTests {
             shape: shape)
     }
 
-    static func smallestEstimate(for fractal: Fractal, _ gpu: GPU) throws -> Float {
-        try estimates(for: fractal, library: gpu.library, device: gpu.device, queue: gpu.queue).min() ?? 0
+    static func smallestEstimate(for fractal: Fractal, _ gpu: TestGPU) throws -> Float {
+        try estimates(for: fractal, gpu).min() ?? 0
     }
 
-    struct GPU {
-        let device: MTLDevice
-        let library: MTLLibrary
-        let queue: MTLCommandQueue
-        init() throws {
-            device = try #require(MTLCreateSystemDefaultDevice())
-            library = try device.makeDefaultLibrary(bundle: Bundle(for: BoundingBallToken.self))
-            queue = try #require(device.makeCommandQueue())
-        }
-    }
-
-    static func estimates(for fractal: Fractal, library: MTLLibrary, device: MTLDevice,
-                          queue: MTLCommandQueue) throws -> [Float] {
-        let function = try library.makeFunction(name: "boundingBallCheck",
-                                              constantValues: PipelineKey(for: fractal).constantValues)
-        let pipeline = try device.makeComputePipelineState(function: function)
-
-        let count = pointsPerShell * shellCount
-        let output = try #require(device.makeBuffer(length: count * MemoryLayout<Float>.stride,
-                                                     options: .storageModeShared))
-        let commandBuffer = try #require(queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        var uniforms = FractalUniforms(fractal)
-        var points = UInt32(pointsPerShell)
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
-        encoder.setBytes(&points, length: MemoryLayout<UInt32>.stride, index: 1)
-        encoder.setBuffer(output, offset: 0, index: 2)
-        encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        let values = output.contents().bindMemory(to: Float.self, capacity: count)
-        return Array(UnsafeBufferPointer(start: values, count: count))
+    /// The distance estimate on the shells, from the kernel the renderer picks for `fractal`, or
+    /// from the one compiled for `key`.
+    static func estimates(for fractal: Fractal, key: PipelineKey? = nil, _ gpu: TestGPU) throws -> [Float] {
+        let kernel = try gpu.kernel("boundingBallCheck", constants: (key ?? PipelineKey(for: fractal)).constantValues)
+        return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .value(UInt32(pointsPerShell))],
+                           width: pointsPerShell * shellCount)
     }
 }
 
@@ -393,5 +364,3 @@ struct SplitMix64: RandomNumberGenerator {
         return z ^ (z >> 31)
     }
 }
-
-private final class BoundingBallToken {}

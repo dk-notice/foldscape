@@ -105,7 +105,7 @@ struct SafeDistanceTests {
 
     /// Shifted fold planes are still exact mirrors, so without a sphere fold random offsets never overshoot.
     @Test func randomPlaneOffsetsNeverOvershoot() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 49)
         for trial in 0..<30 {
             var fractal = BoundingBallTests.randomFractal(using: &random)
@@ -122,7 +122,7 @@ struct SafeDistanceTests {
     /// The C² smooth fold is strictly contractive (|dd'/dd| <= 1 everywhere), so without a sphere
     /// fold random smoothness values across the full range never overshoot.
     @Test func randomSmoothFoldingNeverOvershoots() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 53)
         for trial in 0..<30 {
             var fractal = BoundingBallTests.randomFractal(using: &random)
@@ -142,7 +142,7 @@ struct SafeDistanceTests {
     /// Post-iteration Slice and Sphere cutouts (`max(d, cut)`) are exact unit-gradient SDFs, so
     /// without a sphere fold random cutouts across the interactive slider ranges never overshoot.
     @Test func randomCutoutsNeverOvershoot() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 54)
         for trial in 0..<30 {
             var fractal = BoundingBallTests.randomFractal(using: &random)
@@ -167,7 +167,7 @@ struct SafeDistanceTests {
     /// contractive), and a 3D slice distance is a lower bound on the 4D distance, so without a sphere
     /// fold random 4D slices never overshoot.
     @Test func random4DSlicesNeverOvershoot() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 55)
         for trial in 0..<30 {
             var fractal = BoundingBallTests.randomFractal(using: &random)
@@ -199,7 +199,7 @@ struct SafeDistanceTests {
     /// schedules (tracking the running product of per-iteration scales) are all 1-Lipschitz in both
     /// 3D and 4D, so without a sphere fold random combinations across their full ranges never overshoot.
     @Test func randomMengerMidFoldAndHybridSchedulesNeverOvershoot() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 59)
         let detailFolds = IterationSchedule.Fold.allCases
         for trial in 0..<30 {
@@ -256,7 +256,7 @@ struct SafeDistanceTests {
     /// triangle-wave fold at any spacing, even overlapping) must never overshoot on random shapes
     /// without a sphere fold (including combined with 4D Slice, Menger fold, Smoothness, and Cutout).
     @Test func randomSpaceWarpsNeverOvershoot() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 60)
         let axes = SpaceWarp.Axis.allCases
         for trial in 0..<30 {
@@ -313,7 +313,7 @@ struct SafeDistanceTests {
     }
 
     @Test func theEverydayShapesNeverOvershoot() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         for (name, fractal) in Self.everyday {
             let nearest = try Self.nearestInside(for: fractal, gpu)
             let overshoots = nearest.count { $0 < 1 }
@@ -326,7 +326,7 @@ struct SafeDistanceTests {
     /// mostly at scales below 1.6. Fewer iterations overshoot more (down to 0.5 × at 2 to 6). The
     /// bound catches a broken derivative, which overshoots far more (docs/features/shape.md, Known limits).
     @Test func randomShapesOvershootByLessThanHalf() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var random = SplitMix64(seed: 48)
         for trial in 0..<60 {
             var fractal = BoundingBallTests.randomFractal(using: &random)
@@ -362,28 +362,8 @@ struct SafeDistanceTests {
 
     /// Per start point: the nearest distance, as a share of its estimate, at which a point inside
     /// the shape was found (1: none).
-    static func nearestInside(for fractal: Fractal, _ gpu: BoundingBallTests.GPU) throws -> [Float] {
-        let function = try gpu.library.makeFunction(name: "safeDistanceCheck",
-                                                    constantValues: PipelineKey(for: fractal).constantValues)
-        let pipeline = try gpu.device.makeComputePipelineState(function: function)
-        let count = points.count
-        let output = try #require(gpu.device.makeBuffer(length: count * MemoryLayout<Float>.stride,
-                                                         options: .storageModeShared))
-        let input = try #require(gpu.device.makeBuffer(bytes: points, length: count * MemoryLayout<SIMD4<Float>>.stride,
-                                                        options: .storageModeShared))
-        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        var uniforms = FractalUniforms(fractal)
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
-        encoder.setBuffer(input, offset: 0, index: 1)
-        encoder.setBuffer(output, offset: 0, index: 2)
-        encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        let values = output.contents().bindMemory(to: Float.self, capacity: count)
-        return Array(UnsafeBufferPointer(start: values, count: count))
+    static func nearestInside(for fractal: Fractal, _ gpu: TestGPU) throws -> [Float] {
+        let kernel = try gpu.kernel("safeDistanceCheck", constants: PipelineKey(for: fractal).constantValues)
+        return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points)], width: points.count)
     }
 }

@@ -50,11 +50,10 @@ rendering or shape feature is scheduled before the release; the parked candidate
 ### Step 67c: Faster shader compiles and test runs
 
 Nothing changes on screen. It comes first because every later step runs the tests many times.
-Three sub-steps, one session each (recommended, owner OK'd, 2026-12-24). **67c-1**, slimming the
-kernels, and **67c-2**, the docs-pictures option and the Shaders rider, are done
-([finished.md](finished.md); what 67c-1 kept, tried and dropped: `docs/features/rendering.md`,
-"Fewer copies of the distance function"). Left: **67c-3**, the Tests rider, the
-tests-still-lean pass and the open questions.
+**67c-1** (slimming the kernels), **67c-2** (the docs-pictures option and the Shaders rider) and
+**67c-3** (the Tests rider, the tests-still-lean pass and the measurements below) are done
+([finished.md](finished.md)). Left: **67c-4**, whatever the owner picks from what 67c-3 found. It
+is a light session unless the 4D change is taken, which is a shader change.
 
 A change to the shaders here is kept only if it compiles measurably faster, no built-in preset
 renders slower beyond run-to-run noise, and its pictures are byte-identical against a fresh
@@ -64,23 +63,31 @@ owner's call. A tidy-up that only removes repeated code is kept on a looser rule
 were: not slower to compile, not slower to render, and the same pictures (recommended, owner
 OK'd, 2026-12-24).
 
-- **Rider from [tweaks.md](tweaks.md)**, "Simplify candidates left over": the Tests entry
-  (shared test-kernel helper, harness and renderer).
-- **The tests-still-lean pass** (`docs/howto.md`, "Batch-end checks"): Batch D's end checks only
-  measured the test time (recommended, owner OK'd, 2026-12-24), because this step changes what
-  makes a run slow. Run the helpers' pass here, after the slimming; nothing is removed without
-  the owner's OK.
-- **Open: 4D kernels still carry the 3D loop** (found in 67c-1, not built): `evaluateDistance()`
-  and `colourSources()` test `hasSlice4D && fractal.sliceParams4D.w != 0.0`. Testing the function
-  constant alone took the slowest 4D kernel from `109` to `42 s` on its own, and the 4D kernels
-  are most of a cold test run's compiling. But
-  `PipelineKeyTests/thePickedKernelAgreesWithEveryOptionForcedOn` forces each option on for
-  shapes that don't use it and expects the same distances; for the 4D slice it is the run-time
-  test (`sliceParams4D.w != 0.0`) that makes them the same. Taking it means leaving the 4D slice out of that test, the owner's
-  call; it also moved 9 pixels by one level of 255 in `Porcelain 4D`'s gallery picture.
-- **Open, now that the slimming is measured:** whether `Slice4DTests`' unfold loop over every
-  built-in preset is still worth its compile time ([ideas.md](ideas.md), "Profiling and code
-  cleanup"). Re-measure, then ask the owner; cutting its coverage is the owner's call.
+Measured in 67c-3 (2026-12-25, M4 Max; a full `scripts/test.sh` run after a shader edit, two
+runs each): as it is `97` and `99 s`; 4D kernels without the 3D loop `92` and `94 s`; the unfold
+loop cut to five presets `98` and `98 s`; both `81` and `84 s`. With nothing to compile, `37 s`.
+
+- **Open, the owner's call: 4D kernels drop the 3D loop.** `evaluateDistance()` and
+  `colourSources()` test `hasSlice4D && fractal.sliceParams4D.w != 0.0`; testing the function
+  constant alone compiles the 4D kernels faster (alone, on today's shaders: megastructure
+  options, smooth folds, 4D slice, Menger fold and space warp `16.3 → 9.4 s`; every option
+  `136 → 58 s`; every option but the 4D slice unchanged at `29 s`). The app never picks a 4D
+  kernel for a shape whose slice is off (`Fractal.usesSlice4D`), so nothing a user can do
+  changes. The cost: `PipelineKeyTests/thePickedKernelAgreesWithEveryOptionForcedOn` forces each
+  option on for shapes that don't use it, and for the 4D slice only the run-time test makes the
+  distances agree, so the 4D slice leaves that test's list of forced options. In 67c-1 it moved
+  9 pixels by one level of 255 in `Porcelain 4D`'s gallery picture. Still to do if taken: the
+  render-speed run and the picture check above.
+- **Open, the owner's call: `Slice4DTests`' unfold loop over every built-in preset.** With the
+  slice forced on, the presets need 16 different 4D kernels (9 fewer `renderSample` kernels for
+  a full run when the loop keeps five presets: The Stepwell, Gossamer Cage, Spiral Oculus,
+  Fossil Reliquary, Bioluminescent Cavern, which between them turn every option on). Alone the
+  cut saved nothing measurable; with the 4D change above the two together saved about `15 s` of
+  a cold run. It gives up the check that every built-in preset stays solid at every angle of
+  the unfold, which `docs/features/shape.md` promises.
+- **The lean pass's other findings** are listed in [tweaks.md](tweaks.md), "Tests-still-lean
+  pass": changes that keep the same protection, a few that give up a little, and removals that
+  each need the owner's OK.
 
 ### Batch E — Inspector redesign
 

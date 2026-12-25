@@ -928,45 +928,18 @@ struct ControlDispatchTests {
         let dir = try makeControlTempDir(prefix: "fc-cap-")
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let renderer = ReferenceImageTests.renderer
-        let view = MTKView(frame: NSRect(x: 0, y: 0, width: 64, height: 64), device: renderer.device)
-        view.isPaused = true
-        // Disable automatic display-link draws so only the test's explicit `draw(in:)` calls run.
-        view.enableSetNeedsDisplay = true
-        view.autoResizeDrawable = false
-        view.drawableSize = CGSize(width: 64, height: 64)
-        let window = NSWindow(
-            contentRect: NSRect(x: -2000, y: -2000, width: 64, height: 64),
-            styleMask: [.borderless],
-            backing: .buffered,
-            defer: false
-        )
-        window.contentView = view
-        defer { window.close() }
-
-        var liveScene = SceneModel()
-        let viewportRenderer = ViewportRenderer(
-            view: view,
-            renderer: renderer,
-            progress: RenderProgress(),
-            sceneSnapshot: { liveScene },
-            debugViewSnapshot: { .normals },
-            sampleTargetSnapshot: { 1 },
-            denoiseSnapshot: { false },
-            hdrSnapshot: { false },
-            finalRenderRunningSnapshot: { false }
-        )
+        let viewport = await ViewportRendererTests.Viewport.compiled(debugView: .normals, width: 64, height: 64)
+        defer { viewport.close() }
+        let view = viewport.view, viewportRenderer: ViewportRenderer = viewport.renderer
 
         // Draw one frame for the initial scene and wait for the GPU command buffer to finish.
-        // Its kernel first: without it the frame would only start the compile.
-        await renderer.ensurePipeline(for: liveScene.fractal)
         viewportRenderer.draw(in: view)
         let firstWait = await viewportRenderer.waitForSamples(1, timeout: .seconds(5))
         view.isPaused = true
         _ = try firstWait.get()
 
         // Mutate the scene without drawing a new frame: capture must refuse the stale buffer.
-        liveScene.fractal.scale = 2.0
+        viewport.scene.fractal.scale = 2.0
         let staleURL = dir.appendingPathComponent("stale.png")
         do {
             _ = try await viewportRenderer.captureViewport(to: staleURL)
@@ -1267,68 +1240,14 @@ struct ControlDispatchTests {
 @Suite(.tags(.gpu))
 @MainActor
 struct ViewportRendererControlTests {
-    private struct Harness {
-        let view: MTKView
-        let window: NSWindow
-        let viewportRenderer: ViewportRenderer
-        let setScene: (SceneModel) -> Void
-
-        func close() {
-            view.isPaused = true
-            window.close()
-        }
-    }
-
-    private static func makeHarness(
-        width: Int = 64,
-        height: Int = 48,
-        initialScene: SceneModel = SceneModel(),
-        debugView: DebugView = .normals,
-        sampleTarget: Int = 1
-    ) async -> Harness {
-        let renderer = ReferenceImageTests.renderer
-        // The tests draw single frames by hand: without its kernel a frame only starts the
-        // compile (`ViewportRenderer.kernelsAreReady`), and nothing would draw the next one.
-        await renderer.ensurePipeline(for: initialScene.fractal, beam: debugView == .shaded)
-        let view = MTKView(frame: NSRect(x: 0, y: 0, width: width, height: height), device: renderer.device)
-        view.isPaused = true
-        // Disable automatic display-link draws so `waitForSamples` setting `isPaused = false`
-        // cannot inject unsolicited frames while the test drives `draw(in:)` by hand.
-        view.enableSetNeedsDisplay = true
-        view.autoResizeDrawable = false
-        view.drawableSize = CGSize(width: width, height: height)
-        let window = NSWindow(
-            contentRect: NSRect(x: -2000, y: -2000, width: width, height: height),
-            styleMask: [.borderless],
-            backing: .buffered,
-            defer: false
-        )
-        window.contentView = view
-
-        var liveScene = initialScene
-        let viewportRenderer = ViewportRenderer(
-            view: view,
-            renderer: renderer,
-            progress: RenderProgress(),
-            sceneSnapshot: { liveScene },
-            debugViewSnapshot: { debugView },
-            sampleTargetSnapshot: { sampleTarget },
-            denoiseSnapshot: { false },
-            hdrSnapshot: { false },
-            finalRenderRunningSnapshot: { false }
-        )
-        return Harness(view: view, window: window, viewportRenderer: viewportRenderer,
-                       setScene: { liveScene = $0 })
-    }
-
     @Test func waitForSamplesResolvesAsyncAndImmediateWhenMet() async throws {
-        let harness = await Self.makeHarness(width: 64, height: 48)
+        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .normals)
         defer { harness.close() }
 
         // Async path: start waiting before any frame is drawn, then draw one frame.
-        let waitTask = Task { await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(30)) }
+        let waitTask = Task { await harness.renderer.waitForSamples(1, timeout: .seconds(30)) }
         await Task.yield()
-        harness.viewportRenderer.draw(in: harness.view)
+        harness.renderer.draw(in: harness.view)
 
         let asyncResult = try await waitTask.value.get()
         harness.view.isPaused = true
@@ -1337,7 +1256,7 @@ struct ViewportRendererControlTests {
         #expect(asyncResult.pixelSize == SIMD2(64, 48))
 
         // Immediate fast path: calling waitForSamples again once converged succeeds without redrawing.
-        let immediateResult = try await harness.viewportRenderer.waitForSamples(nil, timeout: .seconds(30)).get()
+        let immediateResult = try await harness.renderer.waitForSamples(nil, timeout: .seconds(30)).get()
         harness.view.isPaused = true
         #expect(immediateResult.samples == 1)
         #expect(immediateResult.target == 1)
@@ -1345,11 +1264,11 @@ struct ViewportRendererControlTests {
     }
 
     @Test func waitForSamplesTimesOutWhenTargetNotReached() async {
-        let harness = await Self.makeHarness(width: 64, height: 48, debugView: .shaded, sampleTarget: 32)
+        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .shaded, sampleTarget: 32)
         defer { harness.close() }
 
         // No frames are driven on the offscreen view, so waiting for 16 samples must time out.
-        let result = await harness.viewportRenderer.waitForSamples(16, timeout: .milliseconds(40))
+        let result = await harness.renderer.waitForSamples(16, timeout: .milliseconds(40))
         harness.view.isPaused = true
         switch result {
         case .success(let met):
@@ -1361,12 +1280,12 @@ struct ViewportRendererControlTests {
     }
 
     @Test func waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait() async throws {
-        let harness = await Self.makeHarness(width: 64, height: 48)
+        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .normals)
         defer { harness.close() }
 
         var finished = false
         let waitTask = Task {
-            let res = await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(30))
+            let res = await harness.renderer.waitForSamples(1, timeout: .seconds(30))
             finished = true
             return res
         }
@@ -1384,28 +1303,28 @@ struct ViewportRendererControlTests {
             let timeout = DispatchWorkItem {
                 guard !resumed else { return }
                 resumed = true
-                harness.viewportRenderer.onFrameCompleted = nil
+                harness.renderer.onFrameCompleted = nil
                 continuation.resume(returning: false)
             }
-            harness.viewportRenderer.onFrameCompleted = {
+            harness.renderer.onFrameCompleted = {
                 guard !resumed else { return }
                 resumed = true
                 timeout.cancel()
-                harness.viewportRenderer.onFrameCompleted = nil
+                harness.renderer.onFrameCompleted = nil
                 continuation.resume(returning: true)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(30), execute: timeout)
-            harness.viewportRenderer.draw(in: harness.view)
+            harness.renderer.draw(in: harness.view)
             var updated = SceneModel()
             updated.fractal.scale = 2.15
-            harness.setScene(updated)
+            harness.scene = updated
         }
 
         #expect(completed, "initial frame did not complete in time")
         #expect(finished == false, "waitForSamples resolved on a stale frame after the scene changed")
 
         // Drawing the updated scene now satisfies the pending waiter.
-        harness.viewportRenderer.draw(in: harness.view)
+        harness.renderer.draw(in: harness.view)
         let result = try await waitTask.value.get()
         harness.view.isPaused = true
         #expect(finished == true)
@@ -1422,15 +1341,15 @@ struct ViewportRendererControlTests {
         scene.lighting.sunAzimuth = 73
         scene.post.exposure = 0.4
 
-        let harness = await Self.makeHarness(width: 80, height: 56, initialScene: scene)
+        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .normals, width: 80, height: 56, scene: scene)
         defer { harness.close() }
 
-        harness.viewportRenderer.draw(in: harness.view)
-        _ = try await harness.viewportRenderer.waitForSamples(1, timeout: .seconds(30)).get()
+        harness.renderer.draw(in: harness.view)
+        _ = try await harness.renderer.waitForSamples(1, timeout: .seconds(30)).get()
         harness.view.isPaused = true
 
         let outputURL = dir.appendingPathComponent("viewport.png")
-        let reportedSize = try await harness.viewportRenderer.captureViewport(to: outputURL)
+        let reportedSize = try await harness.renderer.captureViewport(to: outputURL)
         #expect(reportedSize == SIMD2(80, 56))
 
         let decodedImage = try #require(PixelImage(contentsOf: outputURL))

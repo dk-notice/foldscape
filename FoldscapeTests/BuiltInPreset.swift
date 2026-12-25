@@ -11,14 +11,15 @@ extension SceneModel {
     }
 
     /// The architectural folded-megastructure fixture (`foldsTwice`, `scale = 1`, `slab` base shape,
-    /// `rotationStep`), loaded from the scene embedded in `FoldscapeTests/Gallery/Mix halfway.foldscape`
+    /// `rotationStep`), loaded from the scene embedded in the gallery's `Mix halfway.foldscape` (read from the test bundle)
     /// with its original full-view camera distance so architectural tests and opt-in sheets keep
     /// working without shipping Megastructure as a built-in preset (step 51b).
     static func megastructureFixture() throws -> SceneModel {
-        let url = URL(filePath: #filePath)
-            .deletingLastPathComponent().appending(path: "Gallery/Mix halfway.foldscape")
+        let url = try #require(Bundle(for: FixtureToken.self).url(forResource: "Mix halfway", withExtension: "foldscape"))
         var scene = try SceneFile.contents(from: Data(contentsOf: url)).scene
         scene.camera.distance = 48
         return scene
     }
 }
+
+private final class FixtureToken {}

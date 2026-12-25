@@ -76,32 +76,11 @@ struct SmoothFoldingTests {
             width: 96, height: 64, samples: 16, scene: zeroed, debugView: .shaded))
         #expect(sharpImage.bytes == zeroedImage.bytes,
                 "foldSmoothness == 0 must render bit-identical to default sharp folding")
-        let gpu = try BoundingBallTests.GPU()
-        let sharpEstimates = try BoundingBallTests.estimates(
-            for: sharp.fractal, library: gpu.library, device: gpu.device, queue: gpu.queue)
+        let gpu = try TestGPU()
+        let sharpEstimates = try BoundingBallTests.estimates(for: sharp.fractal, gpu)
         var forcedSmoothKey = PipelineKey(for: sharp.fractal)
         forcedSmoothKey.smoothFolds = true
-        let forcedFn = try gpu.library.makeFunction(name: "boundingBallCheck",
-                                                    constantValues: forcedSmoothKey.constantValues)
-        let forcedPipeline = try gpu.device.makeComputePipelineState(function: forcedFn)
-        let shellCount = BoundingBallTests.pointsPerShell * BoundingBallTests.shellCount
-        let forcedOut = try #require(gpu.device.makeBuffer(
-            length: shellCount * MemoryLayout<Float>.stride, options: .storageModeShared))
-        let forcedCB = try #require(gpu.queue.makeCommandBuffer())
-        let forcedEnc = try #require(forcedCB.makeComputeCommandEncoder())
-        var uniforms = FractalUniforms(sharp.fractal)
-        var points = UInt32(BoundingBallTests.pointsPerShell)
-        forcedEnc.setComputePipelineState(forcedPipeline)
-        forcedEnc.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
-        forcedEnc.setBytes(&points, length: MemoryLayout<UInt32>.stride, index: 1)
-        forcedEnc.setBuffer(forcedOut, offset: 0, index: 2)
-        forcedEnc.dispatchThreads(MTLSize(width: shellCount, height: 1, depth: 1),
-                                  threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
-        forcedEnc.endEncoding()
-        forcedCB.commit()
-        forcedCB.waitUntilCompleted()
-        let forcedPtr = forcedOut.contents().bindMemory(to: Float.self, capacity: shellCount)
-        let forcedEstimates = Array(UnsafeBufferPointer(start: forcedPtr, count: shellCount))
+        let forcedEstimates = try BoundingBallTests.estimates(for: sharp.fractal, key: forcedSmoothKey, gpu)
         #expect(forcedEstimates == sharpEstimates,
                 "smoothFolds specialization at foldSmoothness == 0 must match sharp kernel bit-for-bit")
 
@@ -136,15 +115,13 @@ struct SmoothFoldingTests {
     /// have zero fillet (`d >= k` untouched, `d <= -k` exact mirror), `d == 0` moves `k/3` along
     /// the normal, and interior points stay symmetric, tangential-preserving, and strictly contractive.
     @Test(.tags(.gpu)) func smoothFoldFilletMatchesFormulaAndStaysExactOutsideBand() throws {
-        let gpu = try BoundingBallTests.GPU()
-        let function = try #require(gpu.library.makeFunction(name: "smoothFoldCheck"))
-        let pipeline = try gpu.device.makeComputePipelineState(function: function)
+        let gpu = try TestGPU()
 
         let normal = simd_normalize(SIMD3<Float>(1, -2, 2))
         let tangent = simd_normalize(SIMD3<Float>(2, 1, 0))
         let offset: Float = 0.25
-        var plane = SIMD4<Float>(normal.x, normal.y, normal.z, offset)
-        var k: Float = 0.3
+        let plane = SIMD4<Float>(normal.x, normal.y, normal.z, offset)
+        let k: Float = 0.3
 
         let signedDistances: [Float] = [
             -2 * k, -k, -0.75 * k, -0.5 * k, -0.25 * k, 0,
@@ -157,25 +134,8 @@ struct SmoothFoldingTests {
         }
 
         let count = inputPoints.count
-        let inBuffer = try #require(gpu.device.makeBuffer(
-            bytes: inputPoints, length: count * MemoryLayout<SIMD4<Float>>.stride, options: .storageModeShared))
-        let outBuffer = try #require(gpu.device.makeBuffer(
-            length: count * MemoryLayout<SIMD4<Float>>.stride, options: .storageModeShared))
-        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&plane, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
-        encoder.setBytes(&k, length: MemoryLayout<Float>.stride, index: 1)
-        encoder.setBuffer(inBuffer, offset: 0, index: 2)
-        encoder.setBuffer(outBuffer, offset: 0, index: 3)
-        encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: count, height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-
-        let ptr = outBuffer.contents().bindMemory(to: SIMD4<Float>.self, capacity: count)
-        let folded = Array(UnsafeBufferPointer(start: ptr, count: count))
+        let folded: [SIMD4<Float>] = try gpu.run(try gpu.kernel("smoothFoldCheck"),
+                                                 [.value(plane), .value(k), .list(inputPoints)], width: count)
 
         for i in 0..<count {
             let d = signedDistances[i]

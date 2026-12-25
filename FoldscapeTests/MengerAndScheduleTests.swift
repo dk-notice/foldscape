@@ -12,33 +12,13 @@ struct MengerAndScheduleTests {
     /// Evaluates `distanceEstimate()` on the GPU at `points` (in fractal space, not scaled by
     /// bounding radius) using the exact kernel `PipelineKey(for: fractal)` picks.
     private static func distances(at points: [SIMD4<Float>], for fractal: Fractal,
-                                  _ gpu: BoundingBallTests.GPU) throws -> [Float] {
-        let key = PipelineKey(for: fractal)
-        let function = try gpu.library.makeFunction(name: "extendedStackCheck", constantValues: key.constantValues)
-        let pipeline = try gpu.device.makeComputePipelineState(function: function)
-        let count = points.count
+                                  _ gpu: TestGPU) throws -> [Float] {
+        let kernel = try gpu.kernel("extendedStackCheck", constants: PipelineKey(for: fractal).constantValues)
         // `extendedStackCheck` multiplies input points by `boundingRadius()`, so divide it back out
         // to query exact fractal-space coordinates.
         let r = Float(fractal.estimatedBoundingRadius)
         let scaled = points.map { SIMD4<Float>($0.x / r, $0.y / r, $0.z / r, 0) }
-        let input = try #require(gpu.device.makeBuffer(bytes: scaled, length: count * MemoryLayout<SIMD4<Float>>.stride,
-                                                       options: .storageModeShared))
-        let output = try #require(gpu.device.makeBuffer(length: count * MemoryLayout<Float>.stride,
-                                                        options: .storageModeShared))
-        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        var uniforms = FractalUniforms(fractal)
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
-        encoder.setBuffer(input, offset: 0, index: 1)
-        encoder.setBuffer(output, offset: 0, index: 2)
-        encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: min(count, 64), height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        let values = output.contents().bindMemory(to: Float.self, capacity: count)
-        return Array(UnsafeBufferPointer(start: values, count: count))
+        return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(scaled)], width: points.count)
     }
 
     /// Canonical Menger sponge: octahedral planes, scale 3, centre (1, 1, 1), box half-size 1,
@@ -46,7 +26,7 @@ struct MengerAndScheduleTests {
     /// must be solid (inside, d < 0), while face centers (0.95, 0, 0) and the origin (0, 0, 0)
     /// must be punched out (outside, d > 0). Without Menger fold, edge midpoints are punched out.
     @Test func mengerFoldCarvesCanonicalMengerSpongeTunnels() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var menger = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
         menger.iterations = 5
         menger.scale = 3
@@ -76,7 +56,7 @@ struct MengerAndScheduleTests {
 
     /// Menger split stays continuous down to 0 (no jump between `offset == 0` and `offset == 1e-4`).
     @Test func mengerSplitIsContinuousAtZero() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var atZero = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
         atZero.iterations = 6
         atZero.scale = 3
@@ -95,7 +75,7 @@ struct MengerAndScheduleTests {
     /// Interleaved mid-fold split (`midFoldSplit > 0`) with a rotation between subsets produces a
     /// distinct geometry from both plain folding and Repeat-all (`midFoldSplit == 0`).
     @Test func splitMidFoldWithRotationChangesGeometry() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var plain = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
         plain.iterations = 6
         plain.scale = 2.2
@@ -123,7 +103,7 @@ struct MengerAndScheduleTests {
     /// fractal, its distance estimates match the unscheduled fractal (verifying running scale
     /// tracking and fold dispatch introduce zero drift). Changing detail scale or fold then reshapes it.
     @Test func hybridScheduleMatchesMainWhenIdenticalAndChangesWhenOverridden() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         let base = Fractal()
         var matching = base
         matching.schedule = IterationSchedule(
@@ -238,29 +218,15 @@ struct MengerAndScheduleTests {
     }
 
     /// Evaluates GPU `boundingRadius(fractal)` via `boundingRadiusCheck`.
-    static func gpuBoundingRadius(for fractal: Fractal, _ gpu: BoundingBallTests.GPU) throws -> Float {
-        let key = PipelineKey(for: fractal)
-        let function = try gpu.library.makeFunction(name: "boundingRadiusCheck", constantValues: key.constantValues)
-        let pipeline = try gpu.device.makeComputePipelineState(function: function)
-        let output = try #require(gpu.device.makeBuffer(length: MemoryLayout<Float>.stride, options: .storageModeShared))
-        let commandBuffer = try #require(gpu.queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        var uniforms = FractalUniforms(fractal)
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&uniforms, length: MemoryLayout<FractalUniforms>.stride, index: 0)
-        encoder.setBuffer(output, offset: 0, index: 1)
-        encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        return output.contents().bindMemory(to: Float.self, capacity: 1).pointee
+    static func gpuBoundingRadius(for fractal: Fractal, _ gpu: TestGPU) throws -> Float {
+        let kernel = try gpu.kernel("boundingRadiusCheck", constants: PipelineKey(for: fractal).constantValues)
+        return try gpu.run(kernel, [.value(FractalUniforms(fractal))], width: 1)[0]
     }
 
     /// `Fractal.estimatedBoundingRadius` on the CPU must match GPU `boundingRadius()` across
     /// Menger fold, split mid-fold, smooth folding, 4D Slice, Scale 1, `iterations == 0`, and Hybrid Schedule.
     @Test func cpuEstimatedBoundingRadiusMatchesGPU() throws {
-        let gpu = try BoundingBallTests.GPU()
+        let gpu = try TestGPU()
         var hybrid3D = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
         hybrid3D.scale = 1.0
         hybrid3D.foldsTwice = true

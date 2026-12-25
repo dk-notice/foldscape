@@ -15,7 +15,7 @@ import Testing
 @Suite(.tags(.gpu))
 @MainActor
 struct FurnaceTests {
-    static let renderer = Renderer()
+    static let renderer = ReferenceImageTests.renderer
     static let width = 160
     static let height = 120
     static let samples = 16

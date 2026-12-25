@@ -13,11 +13,14 @@ struct ViewportRendererTests {
         let view: MTKView
         let window: NSWindow
         private(set) var renderer: ViewportRenderer!
-        var scene = SceneModel()
+        var scene: SceneModel
 
         /// `metal`: a renderer of its own for a test that needs kernels nothing has compiled yet.
-        init(debugView: DebugView, metal: Renderer = ReferenceImageTests.renderer) {
-            let frame = NSRect(x: -2000, y: -2000, width: 64, height: 48)
+        /// Without its kernel a frame only starts the compile: `compiled` below has it first.
+        init(debugView: DebugView, metal: Renderer = ReferenceImageTests.renderer, width: Int = 64, height: Int = 48,
+             sampleTarget: Int = 1, scene initialScene: SceneModel = SceneModel()) {
+            scene = initialScene
+            let frame = NSRect(x: -2000, y: -2000, width: width, height: height)
             view = MTKView(frame: NSRect(origin: .zero, size: frame.size), device: metal.device)
             view.isPaused = true
             view.enableSetNeedsDisplay = true  // no display-link frames between the test's own
@@ -28,9 +31,18 @@ struct ViewportRendererTests {
             window.contentView = view
             renderer = ViewportRenderer(
                 view: view, renderer: metal, progress: RenderProgress(),
-                sceneSnapshot: { [unowned self] in scene }, debugViewSnapshot: { debugView },
-                sampleTargetSnapshot: { 1 }, denoiseSnapshot: { false }, hdrSnapshot: { false },
+                sceneSnapshot: { [unowned self] in self.scene }, debugViewSnapshot: { debugView },
+                sampleTargetSnapshot: { sampleTarget }, denoiseSnapshot: { false }, hdrSnapshot: { false },
                 finalRenderRunningSnapshot: { false })
+        }
+
+        /// A viewport whose kernel is compiled already, for a test that draws frames by hand: after
+        /// a shader edit the compile can take longer than the test waits for its frame (seen in
+        /// full runs, 2026-12-25).
+        static func compiled(debugView: DebugView, width: Int = 64, height: Int = 48, sampleTarget: Int = 1,
+                             scene: SceneModel = SceneModel()) async -> Viewport {
+            await ReferenceImageTests.renderer.ensurePipeline(for: scene.fractal, beam: debugView == .shaded)
+            return Viewport(debugView: debugView, width: width, height: height, sampleTarget: sampleTarget, scene: scene)
         }
 
         func close() {
@@ -85,11 +97,11 @@ struct ViewportRendererTests {
     /// A failed frame isn't counted: it is drawn again, and the picture ends up as if nothing had
     /// gone wrong.
     @Test func aFailedFrameIsDrawnAgain() async throws {
-        let clean = Viewport(debugView: .normals)
+        let clean = await Viewport.compiled(debugView: .normals)
         defer { clean.close() }
         _ = try await clean.drawUntilSettled().get()
         // Made only now, with no wait before the hook is set: a new view may draw once by itself.
-        let faulty = Viewport(debugView: .normals)
+        let faulty = await Viewport.compiled(debugView: .normals)
         defer { faulty.close() }
         var completed = 0
         faulty.renderer.simulatedFailure = {
@@ -103,7 +115,7 @@ struct ViewportRendererTests {
     }
 
     @Test func aFailedFrameIsNotReportedAsDrawn() async {
-        let viewport = Viewport(debugView: .normals)
+        let viewport = await Viewport.compiled(debugView: .normals)
         defer { viewport.close() }
         viewport.renderer.simulatedFailure = { "simulated" }
         await viewport.drawOneFrame()
@@ -114,7 +126,7 @@ struct ViewportRendererTests {
     /// A picture that fails every time is given up after a few tries, and whoever waits for it is
     /// told so; changing the scene tries again.
     @Test func aPictureThatAlwaysFailsIsGivenUp() async throws {
-        let viewport = Viewport(debugView: .normals)
+        let viewport = await Viewport.compiled(debugView: .normals)
         defer { viewport.close() }
         var failures = 0
         viewport.renderer.simulatedFailure = { failures += 1; return "simulated" }
@@ -157,7 +169,7 @@ struct ViewportRendererTests {
 
     /// The Motion view shows movement while the camera moves and goes back to gray when it stops.
     @Test func theMotionViewIsGrayOnceTheCameraStops() async throws {
-        let viewport = Viewport(debugView: .motion)
+        let viewport = await Viewport.compiled(debugView: .motion)
         defer { viewport.close() }
         /// Pixels with a color: motion is red and green, so gray means no motion.
         func coloured(_ image: PixelImage) -> Int {

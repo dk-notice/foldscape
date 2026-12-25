@@ -11,30 +11,9 @@ import Testing
 struct SamplingTests {
     static let renderer = ReferenceImageTests.renderer
 
-    private static let sobolPipeline: MTLComputePipelineState? = {
-        let device = renderer.device
-        guard let library = try? device.makeDefaultLibrary(bundle: Bundle(for: SamplingToken.self)),
-              let fn = library.makeFunction(name: "sobolNetCheck") else { return nil }
-        return try? device.makeComputePipelineState(function: fn)
-    }()
-
     private static func runSobolCheck(pixel: SIMD2<UInt32>, offset: UInt32, dim: UInt32, count: UInt32) throws -> [SIMD4<Float>] {
-        let pipeline = try #require(sobolPipeline)
-        var params = SIMD4<UInt32>(pixel.x, pixel.y, offset, dim)
-        let buffer = try #require(renderer.device.makeBuffer(length: Int(count) * MemoryLayout<SIMD4<Float>>.stride,
-                                                             options: .storageModeShared))
-        let cb = try #require(renderer.commandQueue.makeCommandBuffer())
-        let enc = try #require(cb.makeComputeCommandEncoder())
-        enc.setComputePipelineState(pipeline)
-        enc.setBytes(&params, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 0)
-        enc.setBuffer(buffer, offset: 0, index: 1)
-        enc.dispatchThreads(MTLSize(width: Int(count), height: 1, depth: 1),
-                            threadsPerThreadgroup: MTLSize(width: min(Int(count), 64), height: 1, depth: 1))
-        enc.endEncoding()
-        cb.commit()
-        cb.waitUntilCompleted()
-        let ptr = buffer.contents().bindMemory(to: SIMD4<Float>.self, capacity: Int(count))
-        return Array(UnsafeBufferPointer(start: ptr, count: Int(count)))
+        let gpu = try TestGPU()
+        return try gpu.run(try gpu.kernel("sobolNetCheck"), [.value(SIMD4<UInt32>(pixel.x, pixel.y, offset, dim))], width: Int(count))
     }
 
     /// Every power-of-2 prefix of `RandomStream.sample2D` forms an exact (0, 2)-net (one sample
@@ -224,5 +203,3 @@ struct SamplingTests {
         Self.expectLinearIndirectTransport(base: base, extras: extras, label: "local-light stochastic indirect transport")
     }
 }
-
-private final class SamplingToken {}

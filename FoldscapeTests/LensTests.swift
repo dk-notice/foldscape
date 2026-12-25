@@ -8,7 +8,7 @@ import Testing
 @Suite(.tags(.gpu))
 @MainActor
 struct LensTests {
-    static let renderer = Renderer()
+    static let renderer = ReferenceImageTests.renderer
 
     /// A double-click focuses at the surface's distance ahead, as a multiple of the camera's
     /// distance, within `focusRange` (step 35).
@@ -24,29 +24,13 @@ struct LensTests {
     /// ray of its pixel does, and starts on the lens.
     @Test(arguments: [Lens(aperture: 0.05, focus: 1), Lens(aperture: 0.5, focus: 0.2), Lens(aperture: 0.01, focus: 40)])
     func lensRaysMeetOnTheFocusPlane(lens: Lens) throws {
-        let device = try #require(MTLCreateSystemDefaultDevice())
-        let library = try device.makeDefaultLibrary(bundle: Bundle(for: LensToken.self))
-        let pipeline = try device.makeComputePipelineState(function: try #require(library.makeFunction(name: "cameraRayCheck")))
-        let queue = try #require(device.makeCommandQueue())
-
+        let gpu = try TestGPU()
         let camera = OrbitCamera(target: [0.2, -0.1, 0.3], distance: 3, yaw: 40, pitch: -20, fieldOfView: 60)
         let pixels = 64, lensPoints = 8
-        var uniforms = CameraUniforms(camera, lens: lens, aspect: 4.0 / 3.0)
-        var resolution = SIMD2<UInt32>(400, 300)
-        let output = try #require(device.makeBuffer(length: pixels * lensPoints * MemoryLayout<SIMD4<Float>>.stride,
-                                                     options: .storageModeShared))
-        let commandBuffer = try #require(queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&uniforms, length: MemoryLayout<CameraUniforms>.stride, index: 0)
-        encoder.setBytes(&resolution, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 1)
-        encoder.setBuffer(output, offset: 0, index: 2)
-        encoder.dispatchThreads(MTLSize(width: pixels, height: lensPoints, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        let crossings = output.contents().bindMemory(to: SIMD4<Float>.self, capacity: pixels * lensPoints)
+        let crossings: [SIMD4<Float>] = try gpu.run(
+            try gpu.kernel("cameraRayCheck"),
+            [.value(CameraUniforms(camera, lens: lens, aspect: 4.0 / 3.0)), .value(SIMD2<UInt32>(400, 300))],
+            width: pixels, height: lensPoints)
 
         let focusDistance = Float(lens.focusDistance(cameraDistance: camera.distance))
         let lensRadius = Float(lens.lensRadius(cameraDistance: camera.distance))
@@ -122,5 +106,3 @@ struct LensTests {
         return texture.rgbaFloats()
     }
 }
-
-private final class LensToken {}

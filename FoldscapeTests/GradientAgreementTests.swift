@@ -76,32 +76,12 @@ struct GradientAgreementTests {
 
     /// The shader's colour at each of `points`, for `material` with repeat 1 and offset 0.
     static func gpuColours(_ material: Material) throws -> [SIMD3<Float>] {
-        let device = try #require(MTLCreateSystemDefaultDevice())
-        let library = try device.makeDefaultLibrary(bundle: Bundle(for: GradientToken.self))
-        let queue = try #require(device.makeCommandQueue())
-        let pipeline = try device.makeComputePipelineState(function: try #require(library.makeFunction(name: "gradientCheck")))
+        let gpu = try TestGPU()
         var uniforms = MaterialUniforms(material)
         uniforms.gradientRepeat = 1
         uniforms.gradientOffset = 0
-        let count = points.count
-        let input = try #require(device.makeBuffer(bytes: points, length: count * MemoryLayout<Float>.stride,
-                                                    options: .storageModeShared))
-        let output = try #require(device.makeBuffer(length: count * MemoryLayout<SIMD4<Float>>.stride,
-                                                     options: .storageModeShared))
-        let commandBuffer = try #require(queue.makeCommandBuffer())
-        let encoder = try #require(commandBuffer.makeComputeCommandEncoder())
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBytes(&uniforms, length: MemoryLayout<MaterialUniforms>.stride, index: 0)
-        encoder.setBuffer(input, offset: 0, index: 1)
-        encoder.setBuffer(output, offset: 0, index: 2)
-        encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
-                                threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
-        encoder.endEncoding()
-        commandBuffer.commit()
-        commandBuffer.waitUntilCompleted()
-        let values = output.contents().bindMemory(to: SIMD4<Float>.self, capacity: count)
-        return UnsafeBufferPointer(start: values, count: count).map { SIMD3($0.x, $0.y, $0.z) }
+        let colours: [SIMD4<Float>] = try gpu.run(try gpu.kernel("gradientCheck"), [.value(uniforms), .list(points)],
+                                                  width: points.count)
+        return colours.map { SIMD3($0.x, $0.y, $0.z) }
     }
 }
-
-private final class GradientToken {}

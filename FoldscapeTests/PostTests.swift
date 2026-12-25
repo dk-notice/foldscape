@@ -9,7 +9,7 @@ import Testing
 @Suite(.tags(.gpu))
 @MainActor
 struct PostTests {
-    static let renderer = Renderer()
+    static let renderer = ReferenceImageTests.renderer
     static let width = 80, height = 60
     static let plain = Post(exposure: Post.referenceExposure, toneMap: .aces)
     /// One small accumulation of the reference scene, shared by every test.

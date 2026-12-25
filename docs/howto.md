@@ -282,6 +282,12 @@ access below in its proposal, so one OK covers the plan and the check.
   accessibility and lands near, not on, the clicked value (the middle of Scale's 1–3 bar gave 2.008).
   The mixer's A–B slider and the color popover's brightness are still system sliders, where drags
   don't register in the background. Holding Option for a fine drag can't be sent: the owner checks it.
+  (Full-screen control can't either: a drag sent with Option still jumps, because the bar reads the
+  keyboard's own state, `NSEvent.modifierFlags`.) A real double-click on a bar or a panel divider
+  needs full-screen control (`double_click`).
+- The mouse pointer isn't in screenshots. To check a cursor, rest the pointer there with
+  full-screen control and compare `NSCursor.currentSystem` (size and hot spot) with the cursor
+  expected, from a one-off `swift` script; it only reads.
 - The Dock keeps an app's old icon across rebuilds. After changing the icon, quit the app, then
   `lsregister -f build/Build/Products/Debug/Foldscape.app` (in
   `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/`)

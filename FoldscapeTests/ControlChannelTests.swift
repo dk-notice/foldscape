@@ -928,14 +928,11 @@ struct ControlDispatchTests {
         let dir = try makeControlTempDir(prefix: "fc-cap-")
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let renderer = ReferenceImageTests.renderer
-        let viewport = ViewportRendererTests.Viewport(debugView: .normals, width: 64, height: 64)
+        let viewport = await ViewportRendererTests.Viewport.compiled(debugView: .normals, width: 64, height: 64)
         defer { viewport.close() }
         let view = viewport.view, viewportRenderer: ViewportRenderer = viewport.renderer
 
         // Draw one frame for the initial scene and wait for the GPU command buffer to finish.
-        // Its kernel first: without it the frame would only start the compile.
-        await renderer.ensurePipeline(for: viewport.scene.fractal)
         viewportRenderer.draw(in: view)
         let firstWait = await viewportRenderer.waitForSamples(1, timeout: .seconds(5))
         view.isPaused = true
@@ -1243,23 +1240,8 @@ struct ControlDispatchTests {
 @Suite(.tags(.gpu))
 @MainActor
 struct ViewportRendererControlTests {
-    /// A viewport whose kernel is compiled: the tests draw single frames by hand, and without
-    /// its kernel a frame only starts the compile (`ViewportRenderer.kernelsAreReady`), so
-    /// nothing would draw the next one.
-    private static func makeHarness(
-        width: Int = 64,
-        height: Int = 48,
-        initialScene: SceneModel = SceneModel(),
-        debugView: DebugView = .normals,
-        sampleTarget: Int = 1
-    ) async -> ViewportRendererTests.Viewport {
-        await ReferenceImageTests.renderer.ensurePipeline(for: initialScene.fractal, beam: debugView == .shaded)
-        return ViewportRendererTests.Viewport(debugView: debugView, width: width, height: height,
-                                              sampleTarget: sampleTarget, scene: initialScene)
-    }
-
     @Test func waitForSamplesResolvesAsyncAndImmediateWhenMet() async throws {
-        let harness = await Self.makeHarness(width: 64, height: 48)
+        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .normals)
         defer { harness.close() }
 
         // Async path: start waiting before any frame is drawn, then draw one frame.
@@ -1282,7 +1264,7 @@ struct ViewportRendererControlTests {
     }
 
     @Test func waitForSamplesTimesOutWhenTargetNotReached() async {
-        let harness = await Self.makeHarness(width: 64, height: 48, debugView: .shaded, sampleTarget: 32)
+        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .shaded, sampleTarget: 32)
         defer { harness.close() }
 
         // No frames are driven on the offscreen view, so waiting for 16 samples must time out.
@@ -1298,7 +1280,7 @@ struct ViewportRendererControlTests {
     }
 
     @Test func waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait() async throws {
-        let harness = await Self.makeHarness(width: 64, height: 48)
+        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .normals)
         defer { harness.close() }
 
         var finished = false
@@ -1359,7 +1341,7 @@ struct ViewportRendererControlTests {
         scene.lighting.sunAzimuth = 73
         scene.post.exposure = 0.4
 
-        let harness = await Self.makeHarness(width: 80, height: 56, initialScene: scene)
+        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .normals, width: 80, height: 56, scene: scene)
         defer { harness.close() }
 
         harness.renderer.draw(in: harness.view)

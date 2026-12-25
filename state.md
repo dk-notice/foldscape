@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 68a-1b done: the `AppState` split is finished; Step 68a-2, the inspector files and layer boundaries, next)
+Updated: 2026-12-25 (Step 68a-2 done: Step 68a, the UI structure cleanup, is finished; Step 68b, the scrubbable number field, next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -34,10 +34,11 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Step 67c** (faster shader compiles and test runs) is done, 67c-1 to 67c-4b
   (`docs/finished.md`; the rule its shader changes were kept by: `docs/howto.md`, "Project
   additions", "Checking a cleanup").
-- **Batch E — Inspector redesign** (`docs/plan.md`) has begun. Steps 68a-1a and 68a-1b are done:
-  the `AppState` split, nothing changed on screen.
-- **Next:** Step 68a-2, the inspector files, the layer boundaries and the viewport's wake-up
-  list (`docs/plan.md`).
+- **Batch E — Inspector redesign** (`docs/plan.md`) has begun. Step 68a, the UI structure
+  cleanup, is done (`docs/finished.md`): nothing changed on screen. Its hand checks wait in
+  `docs/hand-checks.md`.
+- **Next:** Step 68b, the scrubbable number field and the Reset rule (`docs/plan.md`); its drag
+  builds on `EditDrag`.
 
 ## Where things are
 
@@ -120,13 +121,16 @@ Only what a step in any area must respect, one line each. How a feature behaves,
     `Inspector+…`, `InspectorCheckboxTests` reads `Inspector*`. Which tab a
     new control goes on: the Decisions.
   - Every button, picker, menu and stepper in an `Inspector*.swift` file, `SectionKeys.swift`, or
-    `GradientPopovers.swift` is one of `ControlRegister.swift`'s registering types, so the control
+    `GradientPopovers.swift` is one of `RegisteredControls.swift`'s registering types, so the control
     channel can work it (`InspectorControlTests`); rows that repeat in one section (a fold plane's,
     a material driver's) set `controlSection` so each has a name of its own
     (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn`). Every `NSAlert` runs through
     `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
   - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
     and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
+- **A new viewing choice the renderer reads is a field of `ViewportOptions`**; any other input
+  it pulls each frame joins `MetalViewport`'s `readRenderInputs`, or a paused view won't wake
+  for it (`docs/features/rendering.md`, Decisions).
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.

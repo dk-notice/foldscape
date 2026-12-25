@@ -103,16 +103,7 @@ extension Inspector {
                       action: { FileMenu.afterEditing { state.setLightSide(choice, behind: behind) } }) {
             Label(title, systemImage: symbol)
                 .labelStyle(.titleAndIcon)
-                .font(.caption.weight(isSelected ? .semibold : .medium))
-                .foregroundStyle(isSelected ? .primary : .secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 3)
-                .background {
-                    if isSelected {
-                        RoundedRectangle(cornerRadius: 5).fill(.primary.opacity(0.16))
-                    }
-                }
-                .contentShape(.rect(cornerRadius: 5))
+                .pillSegment(isSelected: isSelected, verticalPadding: 3, cornerRadius: 5)
         }
         .buttonStyle(.plain)
         .help(help)

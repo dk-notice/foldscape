@@ -52,7 +52,7 @@ Read before adding or changing a test.
 - Tests never touch the source folder: macOS guards folders such as ~/Documents and may ask for
   access. Read from the test bundle, write to the temp folder. (The exceptions, all through `#filePath`:
   the source checks `InspectorCheckboxTests`, `InspectorHelpTests` and `InspectorMarkTests` read
-  `Foldscape/UI` (`InspectorCheckboxTests` also `Foldscape/FoldscapeApp.swift`); `BuiltInPresetTests` reads `Foldscape/Presets`, and its `writePresetsOut` writes
+  `Foldscape/UI` (`InspectorCheckboxTests` also `Foldscape/FoldscapeApp.swift` and `AppDelegate.swift`); `BuiltInPresetTests` reads `Foldscape/Presets`, and its `writePresetsOut` writes
   it.)
 - Never put a failing-prone `#expect` inside a per-pixel loop: each failure is symbolicated (~0.1 s)
   and the run looks hung for minutes. Count mismatches, expect once.
@@ -178,7 +178,7 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   remember its output comes back scaled by `preExposure`.
 - **Window frame rate** (step 18, upgraded 2026-12-21): the key shows fps while the picture moves, from when frames reached
   the screen. For repeatable numbers, `OrbitBenchmark` orbits at 30° a second (2 s warm-up, waiting up to 6 s for `Auto`
-  preview scale to settle 0.5 s) and appends one line (`drawable`, `preview`, `denoise`, settled `scale` and `changes`,
+  preview scale to settle 0.5 s); the app appends its result as one line (`drawable`, `preview`, `denoise`, settled `scale` and `changes`,
   `fps`, `p95` frame gap, total `GPU`, separate `sample` vs `denoise+present` GPU medians, and `frames`; plus
   "(N without a shown-time)" when macOS gave no `presentedTime` for frames that were shown (seen for most frames at
   212 ms and 315 ms a frame, not at 58 ms or faster; in between wasn't measured): those are timed by when the app was

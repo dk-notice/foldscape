@@ -116,11 +116,14 @@ flight were measured and dropped: the numbers are under Decisions, below.
   kept picture again), `Renderer.swift` (`encodeSample`, `encodePresent`, `renderOffscreen`), `PipelineKey.swift`
   (which compiled kernel draws a shape), `PipelineCache.swift` (disk-backed `MTLBinaryArchive` cache),
   `KernelList.swift` (the kernels a full test run compiles ahead),
-  `Denoiser.swift`, `GuideImages.swift`, `PreviewSize.swift`, `RenderProgress.swift` (the progress
+  `Denoiser.swift`, `GuideImages.swift`, `PreviewSize.swift`, `ViewportOptions.swift` (the viewing choices
+  read each frame), `RenderProgress.swift` (the progress
   line's numbers), `OrbitBenchmark.swift` (an automatic orbit for measuring the frame rate, run via `scripts/benchmark.sh`).
+- Model: `Foldscape/Model/PreviewResolution.swift`, `PreviewFrameRateFloor.swift`,
+  `OrbitBenchmarkRequest.swift` (the benchmark's launch settings and results file).
 - Shaders: `Foldscape/Shaders/Render.metal` (`renderSample` and `beamPrepass`), `AdaptiveExport.metal`,
   `PathTracer.h`, `Marcher.h`, `Guides.h`, `Random.h`, `Present.metal`.
-- Interface: `Foldscape/UI/MetalViewport.swift` (feeds the renderer a snapshot each frame),
+- Interface: `Foldscape/UI/MetalViewport.swift` (feeds the renderer a snapshot each frame, and wakes it),
   `DebugViewKey.swift` (the line at the bottom left), the toolbar in `ContentView.swift` and
   `ViewportQualityPopover.swift`, `AppState+CameraMove.swift` and `ClockLayerView.swift` (kept out
   of SwiftUI).
@@ -379,6 +382,10 @@ What was measured and rejected. Don't try these again without a new reason:
   without `open -g`. (step 18b)
 - **The denoiser's test bar.** One denoised sample measured 6.2 error against 10.2 for one raw
   sample (against a 256-sample render); `DenoiserTests` allows up to 0.75 × the raw error.
+- **A paused view is woken by reading the renderer's own closures** (step 68a-2).
+  `updateNSView` calls what `ViewportRenderer` pulls, not a hand-kept list that a new setting could
+  miss. `ViewportOptions` has no default values on purpose: a new field that isn't filled doesn't
+  compile.
 
 ### Beam prepass, bounce cones & marcher cleanups (step 61a)
 

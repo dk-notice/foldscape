@@ -7,7 +7,7 @@ import SwiftUI
 struct StudioVaryView: View {
     @Bindable var state: AppState
 
-    private let tileSize = ThumbnailRenderer.defaultSize
+    private let tileSize = Thumbnail.defaultSize
     private let columns = [
         GridItem(.flexible(minimum: 72), spacing: 6),
         GridItem(.flexible(minimum: 72), spacing: 6),
@@ -187,18 +187,8 @@ struct StudioVaryView: View {
                     onSelect(option)
                 } label: {
                     Text(option[keyPath: label])
-                        .font(.caption.weight(isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? .primary : .secondary)
                         .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-                        .background {
-                            if isSelected {
-                                RoundedRectangle(cornerRadius: 5)
-                                    .fill(.primary.opacity(0.16))
-                            }
-                        }
-                        .contentShape(.rect(cornerRadius: 5))
+                        .pillSegment(isSelected: isSelected, verticalPadding: 4, cornerRadius: 5)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])

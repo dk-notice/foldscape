@@ -10,7 +10,8 @@ extension AppState {
                           presetLibrary: PresetLibrary = .standard,
                           standardDefaults: UserDefaults = .standard,
                           environment: [String: String] = ProcessInfo.processInfo.environment) -> AppState {
-        let benchmarkRequested = OrbitBenchmark.isRequested(in: environment)
+        let benchmark = OrbitBenchmarkRequest(environment: environment)
+        let benchmarkRequested = benchmark != nil
         let state: AppState
         if controlSocketPath != nil || benchmarkRequested {
             let prefix = controlSocketPath != nil ? "control" : "benchmark"
@@ -30,16 +31,26 @@ extension AppState {
         } else {
             state = AppState(presetLibrary: presetLibrary, userDefaults: standardDefaults)
         }
-        if benchmarkRequested {
-            state.applyBenchmarkOverrides(OrbitBenchmark.Overrides.fromEnvironment(environment),
-                                          environment: environment)
+        if let benchmark {
+            state.benchmarkRequest = benchmark
+            state.applyBenchmarkOverrides(benchmark.overrides, environment: environment)
         }
         return state
     }
 
+    /// The benchmark's time is up: its line goes to the results file, and a launch that asked to
+    /// quit afterwards does (a turn later: this is called from inside a frame's drawing).
+    func benchmarkFinished(_ line: String) {
+        guard let benchmarkRequest else { return }
+        benchmarkRequest.write(line)
+        if benchmarkRequest.overrides.autoQuit {
+            Task { @MainActor in requestBenchmarkQuit?() }
+        }
+    }
+
     /// Applies launch-time `FOLDSCAPE_BENCHMARK_*` overrides (preset, preview mode, denoise).
     /// Only used when `FOLDSCAPE_ORBIT_BENCHMARK` is set, on an isolated `UserDefaults` suite.
-    func applyBenchmarkOverrides(_ overrides: OrbitBenchmark.Overrides,
+    func applyBenchmarkOverrides(_ overrides: OrbitBenchmarkRequest.Overrides,
                                  environment: [String: String] = [:]) {
         if let rawPreview = environment["FOLDSCAPE_BENCHMARK_PREVIEW"]?.trimmingCharacters(in: .whitespacesAndNewlines),
            !rawPreview.isEmpty, overrides.previewResolution == nil {

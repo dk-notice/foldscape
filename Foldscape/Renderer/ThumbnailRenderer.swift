@@ -23,16 +23,11 @@ import simd
 ///   and caps its in-memory `CGImage` LRU cache at `maxCacheEntries`, evicting superseded drafts
 ///   once a refined thumbnail lands.
 final class ThumbnailRenderer {
-    enum Priority: Equatable {
-        /// Fast initial pass so every visible tile paints immediately.
-        case draft
-        /// Background refinement pass that yields to any waiting `.draft` request.
-        case refined
-    }
+    typealias Priority = Thumbnail.Priority
 
-    static let defaultSize = SIMD2<Int>(224, 168)
-    static let draftSamples = 4
-    static let defaultSamples = 16
+    static let defaultSize = Thumbnail.defaultSize
+    static let draftSamples = Thumbnail.draftSamples
+    static let defaultSamples = Thumbnail.defaultSamples
     /// Reference vertical pixel count passed as `FrameUniforms.detailHeight` so rays march into
     /// fine cavities/creases, compute crisp normals, launch bounces at Retina lift-off, and preserve
     /// glitter smoothing and water ripples just like the live Retina viewport.

@@ -45,6 +45,13 @@ final class ViewportState {
     var previewFrameRateFloor: PreviewFrameRateFloor {
         didSet { userDefaults.set(previewFrameRateFloor.rawValue, forKey: "previewFrameRateFloor") }
     }
+    /// The choices above as the renderer pulls them each frame (`ViewportOptions`). Reading it
+    /// reads each of them, which is also what wakes a paused viewport when one changes
+    /// (`MetalViewport`).
+    var options: ViewportOptions {
+        ViewportOptions(debugView: debugView, sampleTarget: sampleTarget, denoise: denoise, hdr: hdr,
+                        previewResolution: previewResolution, previewFrameRateFloor: previewFrameRateFloor)
+    }
     /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
     /// Remembered across launches (viewing preference; not saved in scene files).
     var trackpadScrollZooms: Bool {

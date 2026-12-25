@@ -2,37 +2,11 @@ import Foundation
 import QuartzCore
 
 /// Orbits the window's camera at a steady 30° a second for a set time, as if dragged, and
-/// writes how many frames reached the screen to `results` (one line per run, appended).
-/// It turns the copy of the camera the renderer draws, never the model: when it ends the
-/// picture goes back to the scene's camera and refines.
+/// reports how many frames reached the screen as one line (`onFinish`). It turns the copy of the
+/// camera the renderer draws, never the model: when it ends the picture goes back to the scene's
+/// camera and refines. Asking for one at launch, where the line is written and quitting
+/// afterwards are `OrbitBenchmarkRequest`'s and `AppState`'s.
 final class OrbitBenchmark {
-    nonisolated struct Overrides: Equatable, Sendable {
-        var preset: String?
-        var previewResolution: PreviewResolution?
-        var denoise: Bool?
-        var autoQuit = false
-
-        static func fromEnvironment(_ environment: [String: String]) -> Overrides {
-            let rawPreset = environment["FOLDSCAPE_BENCHMARK_PRESET"]?.trimmingCharacters(in: .whitespacesAndNewlines)
-            let preset = rawPreset?.isEmpty == false ? rawPreset : nil
-            let preview = environment["FOLDSCAPE_BENCHMARK_PREVIEW"]
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
-                .flatMap(PreviewResolution.init(rawValue:))
-            let denoise = parseBool(environment["FOLDSCAPE_BENCHMARK_DENOISE"])
-            let autoQuit = parseBool(environment["FOLDSCAPE_BENCHMARK_QUIT"]) ?? false
-            return Overrides(preset: preset, previewResolution: preview, denoise: denoise, autoQuit: autoQuit)
-        }
-
-        private static func parseBool(_ raw: String?) -> Bool? {
-            guard let raw else { return nil }
-            switch raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-            case "1", "true", "on", "yes": return true
-            case "0", "false", "off", "no": return false
-            default: return nil
-            }
-        }
-    }
-
     nonisolated struct Metadata: Equatable, Sendable {
         var drawableSize: SIMD2<Int> = .zero
         var previewResolution: PreviewResolution = .auto
@@ -40,7 +14,6 @@ final class OrbitBenchmark {
         var previewScale = 1.0
     }
 
-    static let results = URL(filePath: NSTemporaryDirectory()).appending(path: "FoldscapeOrbitBenchmark.txt")
     static let degreesPerSecond = 30.0
     /// Minimum time skipped at the start so pipelines and MetalFX warm up before measuring.
     static let warmUp: CFTimeInterval = 2
@@ -53,9 +26,10 @@ final class OrbitBenchmark {
 
     let seconds: Double
     let label: String
-    let autoQuit: Bool
-    let resultsURL: URL
-    var onFinish: (() -> Void)?
+    /// Called once, when the measured time is up, with the result line (`formatResultLine()`).
+    /// Whoever asked for the benchmark writes it down and decides what happens next
+    /// (`AppState.benchmarkFinished`): the renderer only measures.
+    var onFinish: ((String) -> Void)?
 
     private var start: CFTimeInterval?
     private var measureStart: CFTimeInterval?
@@ -76,39 +50,9 @@ final class OrbitBenchmark {
     private(set) var isFinished = false
     private(set) var lastResultLine: String?
 
-    init(seconds: Double, label: String = "", autoQuit: Bool = false, resultsURL: URL = OrbitBenchmark.results) {
+    init(seconds: Double, label: String = "") {
         self.seconds = seconds
         self.label = label
-        self.autoQuit = autoQuit
-        self.resultsURL = resultsURL
-    }
-
-    private nonisolated static func parseSeconds(in environment: [String: String]) -> Double? {
-        guard let seconds = environment["FOLDSCAPE_ORBIT_BENCHMARK"].flatMap(Double.init),
-              seconds.isFinite, seconds > 0 else { return nil }
-        return seconds
-    }
-
-    nonisolated static func isRequested(in environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
-        parseSeconds(in: environment) != nil
-    }
-
-    /// A benchmark if the app was opened with `FOLDSCAPE_ORBIT_BENCHMARK` (seconds of orbiting);
-    /// nil otherwise. Optional env vars:
-    /// - `FOLDSCAPE_BENCHMARK_LABEL` (names the line in `results`)
-    /// - `FOLDSCAPE_BENCHMARK_PRESET` (built-in or user preset name, or `"Default"`)
-    /// - `FOLDSCAPE_BENCHMARK_PREVIEW` (`auto|full|720p|540p|360p|180p`)
-    /// - `FOLDSCAPE_BENCHMARK_DENOISE` (`on|off|1|0|true|false`)
-    /// - `FOLDSCAPE_BENCHMARK_QUIT` (`1|true|on|yes` to quit cleanly after writing `results`)
-    ///
-    /// Not `open -g`: a window behind others gives low numbers.
-    ///
-    ///     open -n --env FOLDSCAPE_ORBIT_BENCHMARK=8 --env FOLDSCAPE_BENCHMARK_QUIT=1 build/Build/Products/Debug/Foldscape.app
-    static func fromEnvironment(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> OrbitBenchmark? {
-        guard let seconds = parseSeconds(in: environment) else { return nil }
-        let overrides = Overrides.fromEnvironment(environment)
-        return OrbitBenchmark(seconds: seconds, label: environment["FOLDSCAPE_BENCHMARK_LABEL"] ?? "",
-                              autoQuit: overrides.autoQuit)
     }
 
     /// The camera to draw at `now`: turned by the time since the first frame.
@@ -215,15 +159,6 @@ final class OrbitBenchmark {
         isFinished = true
         let line = formatResultLine()
         lastResultLine = line
-        let handle = (try? FileHandle(forWritingTo: resultsURL)) ?? {
-            FileManager.default.createFile(atPath: resultsURL.path, contents: nil)
-            return try? FileHandle(forWritingTo: resultsURL)
-        }()
-        handle?.seekToEndOfFile()
-        handle?.write(Data(line.utf8))
-        try? handle?.close()
-        if autoQuit, let onFinish {
-            Task { @MainActor in onFinish() }
-        }
+        onFinish?(line)
     }
 }

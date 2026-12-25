@@ -338,12 +338,33 @@ final class FinalRender {
     }
 
     /// The GPU half of `save` (after `run`): the finished picture for `format`, ready for
-    /// `FinalImage.encode` on another thread. A video writes several frames this way while
-    /// the next renders (`VideoRender`); nil if the render never finished.
+    /// `FinalImage.encode` on another thread (`presentedFrame(as:)` pairs the two); nil if the
+    /// render never finished.
     func present(as format: FinalRenderSettings.Format) async throws -> [FinalImage.Picture]? {
         guard let accumulation else { return nil }
         return try await FinalImage.present(accumulation, samples: presentSampleCount, post: scene.post, format: format,
                                             renderer: renderer, focusRatio: Float(scene.lens.focus))
+    }
+
+    /// A finished picture off the GPU, with what writing it needs: a value another thread can
+    /// write while the next frame renders, so the caller (a video, in `UI/`) handles no textures
+    /// and no encoder.
+    nonisolated struct PresentedFrame: Sendable {
+        let pictures: [FinalImage.Picture]
+        let scene: SceneModel
+        let format: FinalRenderSettings.Format
+
+        /// Reads back, compresses and writes (`FinalImage.encode`): slow, and off the main thread.
+        func write(to url: URL) async throws {
+            try await FinalImage.encode(pictures, scene: scene, format: format, to: url)
+        }
+    }
+
+    /// `present(as:)` with the render's scene, ready to be written; nil if the render never
+    /// finished.
+    func presentedFrame(as format: FinalRenderSettings.Format) async throws -> PresentedFrame? {
+        guard let pictures = try await present(as: format) else { return nil }
+        return PresentedFrame(pictures: pictures, scene: scene, format: format)
     }
 
     /// Holds the render while `shouldPause` says so (the window is following the mouse). Stop

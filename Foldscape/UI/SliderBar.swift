@@ -46,14 +46,13 @@ struct SliderBar: View {
     @State private var drag = Drag()
 
     private final class Drag {
-        var isActive = false
+        /// The undo step: opened once, closed once, and held back one turn while a focused
+        /// `NumberField` commits, so the typed value lands before this drag's step.
+        var edit = EditDrag()
         /// Set whenever a real drag moves past `minimumDistance` so a short drag never also fires a
         /// trailing tap gesture on release.
         var didDrag = false
-        /// True while waiting one turn of the run loop for a focused `NumberField` to commit before
-        /// starting `onDrag(true)`, so the typed value lands before this drag's undo step.
-        var waitingForTyping = false
-        var endedWhileWaiting = false
+        /// Whether Option was down when a drag that waited for typing began.
         var pendingFineKey = false
         /// The place on the bar, kept apart from the value: the value may snap to steps or be
         /// clamped by its owner, and the drag must not stall on that.
@@ -106,14 +105,7 @@ struct SliderBar: View {
         }
         .opacity(isEnabled ? 1 : 0.45)
         .onChange(of: gestureIsLive) { _, live in
-            if !live {
-                if drag.waitingForTyping {
-                    drag.endedWhileWaiting = true
-                } else {
-                    endDrag()
-                }
-                DispatchQueue.main.async { drag.didDrag = false }
-            }
+            if !live { gestureEnded() }
         }
         // A row that goes away mid-drag (its tab switched by a shortcut, its section closed)
         // gets no end of the gesture; without this the undo step would stay open.
@@ -170,41 +162,30 @@ struct SliderBar: View {
             .updating($gestureIsLive) { _, live, _ in live = true }
             .onChanged { gesture in
                 let fineKey = NSEvent.modifierFlags.contains(.option)
-                if !drag.isActive && !drag.waitingForTyping {
+                let movement = drag.edit.moved(isTyping: FileMenu.isTyping)
+                if movement != .underway {
                     drag.didDrag = true
                     drag.lastX = gesture.startLocation.x
                     drag.fraction = fineKey || width <= 0
                         ? travel.fraction(of: value)
                         : (gesture.startLocation.x / width).clamped(to: 0...1)
-                    if FileMenu.isTyping {
-                        // Let the focused NumberField commit on the next SwiftUI pass before
-                        // `onDrag(true)` snapshots undo state or writes the dragged value.
-                        drag.waitingForTyping = true
-                        drag.endedWhileWaiting = false
-                        drag.pendingFineKey = fineKey
-                        FileMenu.afterEditing {
-                            guard drag.waitingForTyping else { return }
-                            drag.waitingForTyping = false
-                            drag.isActive = true
-                            isDragging = true
-                            onDrag(true)
-                            if drag.pendingFineKey { drag.fraction = travel.fraction(of: value) }
-                            if !drag.pendingFineKey { value = travel.value(at: drag.fraction) }
-                            if drag.endedWhileWaiting {
-                                drag.endedWhileWaiting = false
-                                endDrag()
-                            }
-                        }
-                        return
+                }
+                switch movement {
+                case .waitForTyping:
+                    // Let the focused NumberField commit on the next SwiftUI pass before
+                    // `onDrag(true)` snapshots undo state or writes the dragged value.
+                    drag.pendingFineKey = fineKey
+                    FileMenu.afterEditing {
+                        let after = drag.edit.typingLanded()
+                        guard after != .calledOff else { return }
+                        beginDrag(fineKey: drag.pendingFineKey)
+                        if after == .openThenEnd { endDrag() }
                     }
-                    drag.isActive = true
-                    isDragging = true
-                    onDrag(true)
-                    if fineKey {
-                        drag.fraction = travel.fraction(of: value)
-                    } else {
-                        value = travel.value(at: drag.fraction)
-                    }
+                    return
+                case .open:
+                    beginDrag(fineKey: fineKey)
+                case .underway:
+                    break
                 }
                 let distanceAway = max(0, abs(gesture.location.y - height / 2) - height / 2)
                 let moved = SliderTravel.fraction(drag.fraction, movedBy: gesture.location.x - drag.lastX,
@@ -212,18 +193,32 @@ struct SliderBar: View {
                 drag.lastX = gesture.location.x
                 guard moved != drag.fraction else { return }
                 drag.fraction = moved
-                if drag.isActive { value = travel.value(at: moved) }
+                if drag.edit.isOpen { value = travel.value(at: moved) }
             }
-            .onEnded { _ in
-                if drag.waitingForTyping {
-                    drag.endedWhileWaiting = true
-                } else {
-                    endDrag()
-                }
-                // Clear `didDrag` on the next run-loop turn so any tap firing on release is ignored
-                // while subsequent clicks still work normally.
-                DispatchQueue.main.async { drag.didDrag = false }
-            }
+            .onEnded { _ in gestureEnded() }
+    }
+
+    /// The undo step has just opened: a plain press jumps to the pointer, a fine one (Option)
+    /// starts from where the value is.
+    private func beginDrag(fineKey: Bool) {
+        isDragging = true
+        onDrag(true)
+        if fineKey {
+            drag.fraction = travel.fraction(of: value)
+        } else {
+            value = travel.value(at: drag.fraction)
+        }
+    }
+
+    /// The gesture ended, or SwiftUI cancelled it (`gestureIsLive` fell back to false).
+    private func gestureEnded() {
+        let closes = drag.edit.gestureEnded()
+        // Released while a typed value is landing: `typingLanded()` finishes the drag.
+        if !drag.edit.isWaitingForTyping { isDragging = false }
+        if closes { onDrag(false) }
+        // Clear `didDrag` on the next run-loop turn so any tap firing on release is ignored
+        // while subsequent clicks still work normally.
+        DispatchQueue.main.async { drag.didDrag = false }
     }
 
     private func resetToDefault() {
@@ -237,12 +232,10 @@ struct SliderBar: View {
         }
     }
 
+    /// Ends the drag whatever state it is in (the row went away, or the pointer was released
+    /// while a typed value was landing).
     private func endDrag() {
-        drag.waitingForTyping = false
-        drag.endedWhileWaiting = false
         isDragging = false
-        guard drag.isActive else { return }
-        drag.isActive = false
-        onDrag(false)
+        if drag.edit.viewWentAway() { onDrag(false) }
     }
 }

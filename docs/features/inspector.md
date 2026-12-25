@@ -72,7 +72,7 @@ kind and step), which holds the bar's arithmetic and no views, so tests can chec
   ten times finer with Option held.
 
 A click jumps to the pointer; dragging starts immediately and moves the value from there; with Option the press
-doesn't jump; double-clicking resets that parameter to its default without jumping first. A row reports when a drag starts and ends (`Inspector.drag`), so one drag is one
+doesn't jump; double-clicking resets that parameter to its default without jumping first. A row reports when a drag starts and ends (`Inspector.drag`; `EditDrag` decides when), so one drag is one
 undo step (the Camera section's rows don't: the camera isn't undone, except where an edit adds a Camera
 key; [Files and presets](files-and-presets.md)). A press on a bar first sends a number half-typed in any box.
 
@@ -97,8 +97,13 @@ every button that changes the scene through `FileMenu.afterEditing`, so a half-t
 
 All in `Foldscape/UI/`:
 
-- `Inspector.swift`: the tabs, which sections are open, the row functions (`row`, `numberRow`, `xyzRows`), `note`, `colourSwatch`,
-  `toggleRow` and `drag`, and the timeline marks it passes to the rows.
+- `Inspector.swift`: the panel (its width, which sections are open, which sections each tab shows, the
+  Mutate bar) and the timeline marks it passes to the rows.
+- `InspectorTabBar.swift`: the tabs and the Only Animated switch.
+- `InspectorRows.swift`: the row functions (`row`, `numberRow`, `xyzRows`), `note`, `colourSwatch`,
+  `toggleRow` and `drag`.
+- `EditDrag.swift` (one drag is one undo step), `PanelResizeHandle.swift` (the resize handle, shared with
+  the Studio Drawer), `PillSegment.swift` (a pill tab's label).
 - `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a
   saved value is tagged with its `SettingName` path (`InspectorMarkTests`).
 - `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`, `Inspector+HybridSchedule.swift`, `Inspector+BoxAndSphereFolds.swift`,
@@ -115,7 +120,8 @@ All in `Foldscape/UI/`:
 - `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar (neutral graphite resting fill, hover/drag accent tint, modified dot, double-click reset), its
   arithmetic (`isModified`). `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
   curve of each bar the range sheets render.
-- Tests: `SliderTravelTests` (the bar's arithmetic and modified-dot threshold), `UndoTests` (a drag is one step),
+- Tests: `SliderTravelTests` (the bar's arithmetic and modified-dot threshold), `EditDragTests` (when a drag
+  opens and closes its undo step), `UndoTests` (a drag is one step),
   `InspectorTabTests`, `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
   `MenuObservationTests` (a scene edit doesn't rebuild the menus),
@@ -265,3 +271,10 @@ Not verified:
 - **Other rows use a fixed 92-point label column** (`InspectorRow.labelWidth`), not
   `.formStyle(.columns)`: that style makes the column as wide as the longest label, so one long label
   pushed the controls past the edge of the panel (step 12c).
+- **Value drags are built on `EditDrag`** (step 68a-2). It holds the open-once, close-once and
+  wait-for-typing rules that each fixed a real bug, as a value with tests. A new draggable number
+  uses it rather than its own flags.
+- **The tab bar and the row functions have files of their own** (step 68a-2): `InspectorTabBar.swift` is what step 68c's
+  tabs replace and `InspectorRows.swift` holds the number rows step 68b replaces, so each change
+  stays out of `Inspector.swift`.
+- **The pill segment label and the panel resize handle are written once** (step 68a-2): change `pillSegment` or `PanelResizeHandle`, not one user of it.

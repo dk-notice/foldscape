@@ -118,7 +118,7 @@ final class AppState {
     @ObservationIgnored var groundProbeTask: Task<Void, Never>?
     /// Renders a small thumbnail on a background GPU slot (`ThumbnailRenderer`), set by
     /// `MetalViewport`. Yields while the viewport orbits or plays.
-    @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int, _ priority: ThumbnailRenderer.Priority) async -> CGImage?)?
+    @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int, _ priority: Thumbnail.Priority) async -> CGImage?)?
     /// Synchronous thumbnail cache lookup (`ThumbnailRenderer.cached`), set by `MetalViewport`.
     @ObservationIgnored var cachedThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int) -> CGImage?)?
     /// Resolves camera-safe, lit mutations and 3×3 variations via GPU `.focusProbe` + shaded
@@ -394,6 +394,8 @@ final class AppState {
     /// The timeline strip's ruler zoom, there while the strip shows (`TimelineRow`): presses a
     /// zoom button when given one, and returns the zoom (1 shows the whole clip).
     @ObservationIgnored var rulerZoom: ((RulerZoomStep?) -> Double)?
+    /// The frame-rate benchmark this launch asked for, if any (`AppState+Launch`).
+    @ObservationIgnored var benchmarkRequest: OrbitBenchmarkRequest?
     @ObservationIgnored var requestBenchmarkQuit: (() -> Void)?
     @ObservationIgnored weak var mainWindow: NSWindow?
     /// The undoable part as it was when a slider drag began; nil when no drag is under way.

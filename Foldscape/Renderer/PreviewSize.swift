@@ -1,68 +1,5 @@
 import Foundation
 
-/// Moving-preview resolution mode. `auto` uses adaptive stepping (`50% → 33%`) targeting the
-/// chosen frame-rate floor; `full` keeps native 100% viewport resolution while moving; fixed
-/// presets (`720p`–`180p`) lock the moving preview height to that vertical pixel count (clamped
-/// to the viewport height, preserving aspect ratio) for faster orbiting on heavy scenes. Viewing
-/// choice: remembered in preferences, never saved in files.
-nonisolated enum PreviewResolution: String, CaseIterable, Equatable, Sendable {
-    case auto
-    case full
-    case p720 = "720p"
-    case p540 = "540p"
-    case p360 = "360p"
-    case p180 = "180p"
-
-    var name: String {
-        switch self {
-        case .auto: "Auto"
-        case .full: "Full"
-        case .p720: "720p"
-        case .p540: "540p"
-        case .p360: "360p"
-        case .p180: "180p"
-        }
-    }
-
-    var fixedHeight: Int? {
-        switch self {
-        case .auto, .full: nil
-        case .p720: 720
-        case .p540: 540
-        case .p360: 360
-        case .p180: 180
-        }
-    }
-
-    init(remembered rawValue: String?) {
-        self = rawValue.flatMap(Self.init(rawValue:)) ?? .auto
-    }
-}
-
-/// Adaptive preview frame-rate floor used when `PreviewResolution` is `.auto`. Sets the per-frame
-/// time budget before `PreviewSize` shrinks toward 33%.
-nonisolated enum PreviewFrameRateFloor: Int, CaseIterable, Equatable, Sendable {
-    case fps30 = 30
-    case fps60 = 60
-    case fps120 = 120
-
-    var name: String { "\(rawValue) fps" }
-
-    /// Frame budget in milliseconds (leaving a small margin below `1000 / fps` for frame-to-frame
-    /// jitter on 60/120 Hz displays).
-    var budgetMilliseconds: Double {
-        switch self {
-        case .fps30: 30.0
-        case .fps60: PreviewSize.budgetMilliseconds
-        case .fps120: 7.5
-        }
-    }
-
-    init(remembered rawValue: Int?) {
-        self = rawValue.flatMap(Self.init(rawValue:)) ?? .fps60
-    }
-}
-
 /// How small the moving preview is drawn: window pixels per preview pixel along each axis,
 /// from `steps`. Half size (2) unless the preview's frames are too slow for the target frame-rate
 /// floor; then smaller, down to a third (3, the most MetalFX enlarges). Heavy scenes and big
@@ -82,7 +19,7 @@ nonisolated struct PreviewSize {
     static let steps: [Double] = [2, 2.25, 2.5, 2.75, 3]
     /// Default time a preview frame may take, CPU and GPU: two 120 Hz refreshes (16.7 ms) less
     /// room for frames that take a little longer than usual, so few miss the second refresh.
-    static let budgetMilliseconds = 15.0
+    static let budgetMilliseconds = PreviewFrameRateFloor.fps60.budgetMilliseconds
     static let growMargin = 0.8
     static let framesToJudge = 8
     /// MetalFX temporal denoised scaler enlarges at most 3× along each axis.

@@ -160,7 +160,7 @@ final class VideoRender {
                 try await render.run(shouldPause: shouldPause)
                 // Time spent here, after the GPU's work, is what saving still costs a frame.
                 let waitStarted = Date()
-                guard let pictures = try await render.present(as: frameFormat) else { break }
+                guard let finished = try await render.presentedFrame(as: frameFormat) else { break }
                 if savesRunning == Self.savesAtOnce {
                     try await saves.next()
                     savesRunning -= 1
@@ -169,7 +169,7 @@ final class VideoRender {
                 // only reaches it once three are queued, which can be minutes later.
                 saves.addTask {
                     do {
-                        try await FinalImage.encode(pictures, scene: scene, format: frameFormat, to: folder.partialURL(frame))
+                        try await finished.write(to: folder.partialURL(frame))
                         try folder.finish(frame)
                     } catch {
                         await self.saveEnded(failure: error)

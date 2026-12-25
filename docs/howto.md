@@ -74,14 +74,19 @@ Read before adding or changing a test.
 - Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
   and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
   the test host later. An `AppState` for tests: `AppState.forTests()` (isolated preset library and per-test `UserDefaults` suite).
-- A test that renders with several kernels that are slow to compile (the 4D slice's above all)
-  compiles them first without holding the main thread: `await renderer.ensurePipeline(for:)` in a
-  `Task` per scene, then await them all, as
+- A test that renders with several kernels, or with one that is slow to compile (the 4D slice's
+  above all), compiles them first without holding the main thread:
+  `await ReferenceImageTests.compileKernels(for:)` with the shapes it will render, as
   `Slice4DTests/unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle` does. `renderOffscreen`
-  compiles a missing kernel on the main thread, where every other test waits for it.
+  compiles a missing kernel on the main thread, where every other test waits for it. A sweep
+  over many test kernels collects their keys and compiles them side by side with
+  `TestGPU.kernels(_:for:)`, as `PipelineKeyTests` does.
 - Never wait a fixed time for an async result: await the task itself.
   `CameraMoveTests/aMouseWheelSpinIsWrittenOnceItStops` slept fixed times and failed on a busy Mac;
-  it now awaits `AppState.stillWheelCommit` (step 26).
+  it now awaits `AppState.stillWheelCommit` (step 26). A deadline on the clock is the same trap:
+  `FinalRenderTests/stopWhilePausedEndsTheRender` gave the render 10 s and failed in 11 of 24
+  full runs, because its deadline and the render both waited for the main thread. It now counts
+  how often the render asks whether to pause (step 67c-4a).
 - A helper that contains `#expect` takes `sourceLocation: SourceLocation = #_sourceLocation` and
   passes it on, so a failure points at the test that called it (`FurnaceTests.expectNoLightCreated`).
   Use `try #require` instead of a force unwrap (step 26).

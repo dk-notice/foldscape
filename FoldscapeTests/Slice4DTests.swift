@@ -392,7 +392,7 @@ struct Slice4DTests {
     /// (Scenes with under-passed `foldPasses`, an outside-wedge `centre`, or `foldSmoothness > 0`
     /// intentionally step at the 3D boundary — documented in `docs/features/shape.md`.)
     @MainActor
-    @Test(.tags(.gpu)) func threeDAndZeroedFourDMatchOnDefaultScene() throws {
+    @Test(.tags(.gpu)) func threeDAndZeroedFourDMatchOnDefaultScene() async throws {
         func renderNormals(_ scene: SceneModel) -> PixelImage {
             PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
                 width: 96, height: 72, samples: 1, scene: scene, debugView: .normals))
@@ -405,6 +405,14 @@ struct Slice4DTests {
         var fourDActive = threeD
         fourDActive.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 90, sliceW: 0.15,
                                               centreW: 0.5, xw: 25, yw: 0, zw: 0)
+        var hybridScene = SceneModel()
+        hybridScene.fractal.schedule = IterationSchedule(
+            isEnabled: true, startIteration: 3, fold: .octahedral,
+            scale: 2.6, centre: [1, 1, 1], mengerFold: true
+        )
+        var hybrid4D = hybridScene
+        hybrid4D.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: 0, centreW: 0)
+        await ReferenceImageTests.compileKernels(for: [fourDZero, hybridScene, hybrid4D].map(\.fractal))
 
         let img3D = renderNormals(threeD)
         let img4DZero = renderNormals(fourDZero)
@@ -435,13 +443,6 @@ struct Slice4DTests {
         let maxDiff = zip(d3, d4).map { abs($0 - $1) }.max() ?? 0
         #expect(maxDiff < 1e-5, "Menger fold 3D vs 4D-at-all-zeros DE differed (maxDiff=\(maxDiff))")
 
-        var hybridScene = SceneModel()
-        hybridScene.fractal.schedule = IterationSchedule(
-            isEnabled: true, startIteration: 3, fold: .octahedral,
-            scale: 2.6, centre: [1, 1, 1], mengerFold: true
-        )
-        var hybrid4D = hybridScene
-        hybrid4D.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 0, sliceW: 0, centreW: 0)
         #expect(ImageComparison(renderNormals(hybridScene), renderNormals(hybrid4D)).meanDifference == 0,
                 "Hybrid Schedule 3D vs 4D-at-all-zeros differed")
     }

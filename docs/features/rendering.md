@@ -654,7 +654,8 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   `Slice4DTests/unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle` turns the 4D slice on for
   every built-in preset; with the warm-up alone it still held the main thread for about `50 s`,
   waiting for one kernel after another. It now awaits `ensurePipeline` for all of them first
-  (`docs/howto.md`, "Writing a test").
+  (`docs/howto.md`, "Writing a test"), and so do the other tests of `Slice4DTests` and
+  `SpaceWarpGPUTests` that render a 4D kernel (step 67c-4a).
 - **Measured after** (same Mac and method, the list already learned): `112 s`, `111 s`, `115 s`
   and `113 s` with the warm-up alone; `76 s`, `92 s` and `93 s` with the test change too; `36 s`
   with nothing to compile. Run to run it varies with which test reaches the main thread first.

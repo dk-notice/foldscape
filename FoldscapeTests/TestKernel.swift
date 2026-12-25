@@ -50,15 +50,16 @@ struct TestGPU {
         let count = outputCount ?? width * height
         let output = try #require(device.makeBuffer(length: count * MemoryLayout<Output>.stride, options: .storageModeShared),
                                   sourceLocation: sourceLocation)
+        // A buffer each, not setBytes: that takes at most 4 KB. Made before the encoder, so a
+        // failure here leaves no encoder open (Metal stops the test host on one).
+        let buffers = try arguments.map {
+            try #require(device.makeBuffer(bytes: $0.bytes, length: $0.bytes.count, options: .storageModeShared),
+                         "an argument with no bytes", sourceLocation: sourceLocation)
+        }
         let commandBuffer = try #require(queue.makeCommandBuffer(), sourceLocation: sourceLocation)
         let encoder = try #require(commandBuffer.makeComputeCommandEncoder(), sourceLocation: sourceLocation)
         encoder.setComputePipelineState(kernel)
-        for (index, argument) in arguments.enumerated() {
-            // A buffer, not setBytes: that takes at most 4 KB.
-            let buffer = try #require(device.makeBuffer(bytes: argument.bytes, length: argument.bytes.count,
-                                                        options: .storageModeShared), sourceLocation: sourceLocation)
-            encoder.setBuffer(buffer, offset: 0, index: index)
-        }
+        for (index, buffer) in buffers.enumerated() { encoder.setBuffer(buffer, offset: 0, index: index) }
         encoder.setBuffer(output, offset: 0, index: arguments.count)
         // The group's size changes how the GPU schedules the threads, not what they compute.
         encoder.dispatchThreads(MTLSize(width: width, height: height, depth: 1),

@@ -139,6 +139,16 @@ static inline float3 fold(float3 p, float3 n, float offset)
     return p - 2.0 * min(0.0, dot(p, n) - offset) * n;
 }
 
+// How far along a mirror's normal the smooth fold moves a point at signed distance d from it:
+// the mirror's own 2·|d| behind it, plus the fillet (k/3)·(1 − |d|/k)³ that rounds the crease.
+// The one place the formula is written: the plane folds, the Menger fold and the 4D folds use it.
+static inline float smoothFoldShift(float d, float k)
+{
+    const float u = max(1.0 - abs(d) / k, 0.0);
+    const float fillet = (k * (1.0 / 3.0)) * u * u * u;
+    return fillet - 2.0 * min(0.0, d);
+}
+
 // C² compact smooth mirror fold (step 53): replaces |d| with |d| + (k/3)·(1 − |d|/k)³ inside
 // |d| < k, and exact |d| outside. Slope and curvature stay continuous at d = 0 and |d| = k
 // (smooth specular highlights on shiny surfaces), |dd'/dd| = 1 − (1 − |d|/k)² ≤ 1 everywhere
@@ -146,9 +156,7 @@ static inline float3 fold(float3 p, float3 n, float offset)
 // untouched so multi-pass early exit stays exact and continuous.
 static inline float3 smoothFold(float3 p, float3 n, float d, float k)
 {
-    const float u = max(1.0 - abs(d) / k, 0.0);
-    const float fillet = (k * (1.0 / 3.0)) * u * u * u;
-    return p + (fillet - 2.0 * min(0.0, d)) * n;
+    return p + smoothFoldShift(d, k) * n;
 }
 
 // The box fold (Tom Lowe's Mandelbox, 2010; Syntopia, "Distance Estimated 3D Fractals VI"):
@@ -190,9 +198,7 @@ static inline float mengerFoldZ(float z, float scale, float cz, float offset, fl
     if (smoothFolds && smoothness > 0.0) {
         const float d = (z + m) * dir;
         if (d < smoothness) {
-            const float u = max(1.0 - abs(d) / smoothness, 0.0);
-            const float fillet = (smoothness * (1.0 / 3.0)) * u * u * u;
-            return z + (fillet - 2.0 * min(0.0, d)) * dir;
+            return z + smoothFoldShift(d, smoothness) * dir;
         }
         return z;
     }
@@ -505,13 +511,11 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, thre
         if (smoothFolds && fractal.foldSmoothness > 0.0) {
             const float smoothness = fractal.foldSmoothness;
             if (w < smoothness) {
-                const float uf = max(1.0 - abs(w) / smoothness, 0.0);
-                w += (smoothness * (1.0 / 3.0)) * uf * uf * uf - 2.0 * min(0.0, w);
+                w += smoothFoldShift(w, smoothness);
             }
             const float d4 = (dot(p, u) - w) * M_SQRT1_2_F;
             if (d4 < smoothness) {
-                const float uf = max(1.0 - abs(d4) / smoothness, 0.0);
-                const float s4 = ((smoothness * (1.0 / 3.0)) * uf * uf * uf - 2.0 * min(0.0, d4)) * M_SQRT1_2_F;
+                const float s4 = smoothFoldShift(d4, smoothness) * M_SQRT1_2_F;
                 p += s4 * u;
                 w -= s4;
             }

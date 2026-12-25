@@ -82,9 +82,9 @@ struct ScrubField: View {
                               lineWidth: 0.75)
         }
         // Over the whole tile until the number is being typed in: then presses reach the box,
-        // so a click places the cursor.
+        // so a click places the cursor. Not on a tile that is off (Center at Scale 1).
         .overlay {
-            if !isTyping {
+            if !isTyping, isEnabled {
                 Color.clear.contentShape(.rect)
                     .gesture(scrubGesture)
                     .pointerStyle(.columnResize)

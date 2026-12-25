@@ -88,12 +88,13 @@ by the distance moved ÷ 200 points (`SliderTravel.scrubDistance`), whatever the
 a tenth of that with Option. The undo step of a scrub is opened and closed by `EditDrag`, as a
 bar's is. Up and Down in the box go through `SliderTravel.nudged`: a stepped value moves whole
 steps, any other a hundredth of the bar (so a curved bar is nudged finely among its small
-values). Tiles sit in a `ScrubFieldRow`, which shares the width evenly and tells `SettingMark`
+values) and never less than 0.001, the box's last decimal. The nudge runs a turn of the run loop
+after a typed number is sent: in the same turn the binding still reads the old value. Tiles sit in a `ScrubFieldRow`, which shares the width evenly and tells `SettingMark`
 to draw a tile's timeline marks inside it: the red dot in the tile's top right corner, since the
 panel's left margin belongs to the first tile only.
 
-The Fractal section's Reset, and Option-click on a Center tile, put the center on
-`Fractal.defaultCentre`: the Vertex form of the symmetry the planes have, at the default center's
+The Fractal section's Reset puts the center on `Fractal.defaultCentre`, and Option-click on a
+Center tile puts that one axis back to it: the Vertex form of the symmetry the planes have, at the default center's
 distance from the origin (√3). Planes that match no symmetry keep the center they have.
 
 **Tooltips.** Every row function takes its tooltip as a required, non-optional `help:` argument: `SliderRow`,
@@ -166,7 +167,10 @@ All in `Foldscape/UI/`:
 - Number rows don't line up with the label column of the menus and checkboxes.
 - A scrub on a tile stops at the edge of the screen: the pointer isn't hidden or wrapped round.
 - A tile whose value is past its bar's range (typed, or from an older scene) comes back inside
-  the range at the first scrub or nudge inward, as a bar's does.
+  the range at the first scrub or nudge inward, as a bar's does; one further out leaves it.
+- Under mirrors edited by hand a Center tile has no default: no modified dot, and Option-click
+  does nothing. Under a named symmetry the dot and the section's "Modified" pill measure against
+  its Vertex form, so a symmetry picked with another form shows Center as changed.
 - Holding Up or Down on a tile makes one undo step per repeat.
 - A tile shows no unit after its number yet (none of the Fractal section's has one).
 - With Show Only Animated Settings on, the tiles that aren't animated go and the rest of their
@@ -179,7 +183,8 @@ Not verified:
 - No test covers a number tile's view either: telling a click from a scrub, opening the box,
   the arrow keys and Escape, Option, and the pointer's shape over it. Tried on the built app
   (step 68b, by computer use and the control channel): a scrub, a click to type, Up, Up,
-  Shift-Down and Escape, each change one undo step. Option-drag and Option-click wait in
+  Shift-Down and Escape, each change one undo step; a number typed and then nudged; a dimmed
+  tile taking no drag or click. Option-drag, Option-click and typing after a nudge wait in
   [hand-checks.md](../hand-checks.md).
 - No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
   sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
@@ -214,7 +219,8 @@ Not verified:
   shape review (steps 41–42).
 - **A section's Reset is listed in the model, one list per section** (`Fractal.Section`,
   `Lighting.Section`, and Material's two halves), with a test that every setting is in exactly one
-  list (step 34d). Written by hand in each section, two had drifted: Fractal's Reset put back the
+  list (step 34d; since step 68b the center is the one that depends on another section's, the
+  planes: "Fractal's Reset puts Center…" below). Written by hand in each section, two had drifted: Fractal's Reset put back the
   whole fractal, and Base Shape's a box of size 1 where the default shape is 0.45. Ground,
   Post, Lens, Placement and Camera each reset a whole part, keeping at most a field or two they
   name (Show, the ground's height), so they need no list.
@@ -319,7 +325,7 @@ Not verified:
   280-point inspector where a row holds one. Fractal is first; a section keeps its rows until its
   tab's step.
 - **A scrub is measured in points, not tile widths:** 200 points for the whole range
-  (`SliderTravel.scrubDistance`). A tile is about 85 points wide at 280, so its own width as the
+  (`SliderTravel.scrubDistance`). A tile is about 83 points wide at 280, so its own width as the
   ruler would make every value three times as touchy as on a bar. The bar's slow-down by moving
   the pointer away isn't on a tile: Option does that, and a tile has no "away" in a row of three.
 - **A click types, so Option-click resets** (recommended, owner OK'd, 2026-12-24): a double-click,

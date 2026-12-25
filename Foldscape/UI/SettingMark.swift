@@ -63,6 +63,13 @@ extension View {
     func marked(_ paths: [String]) -> some View {
         modifier(SettingMark(paths: paths))
     }
+
+    /// Marks one axis of a vector: `vector` is its `SettingName` path, given at the call as a
+    /// `mark:` literal. The index is joined on here, not in a section file, where
+    /// `InspectorMarkTests` would read the interpolated tag as one that covers every indexed value.
+    func marked(axis index: Int, of vector: String) -> some View {
+        marked("\(vector)[\(index)]")
+    }
 }
 
 extension EnvironmentValues {

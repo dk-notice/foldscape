@@ -19,7 +19,7 @@ The same controls make very different shapes: compare the
 Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../controls.md#shape-tab).
 
 - **Fractal:** Iterations (0–20) adds detail. Scale (1–3) is how much each copy shrinks: about 2–3
-  gives a fractal, 1.5 a nearly solid polyhedron, 1 no shrinking at all. Center x, y, z is the point
+  gives a fractal, 1.5 a nearly solid polyhedron, 1 no shrinking at all. Center X, Y, Z is the point
   each copy shrinks towards; it is what makes the shape uneven (greyed out at scale 1, where it does
   nothing). **Smoothness** (curved bar 0…0.6, typed 0…2, default 0) rounds the sharp V-creases where
   mirror fold planes meet into soft, organic coral, bone and eroded-stone curves; 0 keeps razor-sharp

@@ -38,7 +38,7 @@ light's name, teal for Fractal) and a subtle matching hairline border frames the
 |---|---|---|---|
 | **Camera** | orbits the camera | pans | pans |
 | **Light** | swings the light the Light tab shows in camera view space (with a headlight shown, leaves the camera still and displays a HUD notice) | pans | pans |
-| **Fractal** | turns the whole fractal about its middle | slides it | pans Six number tiles in two rows. **Reset** puts back Iterations, Scale and Smoothness, and Center to the Vertex form of the symmetry the mirrors have (the corner of the tetrahedron, cube or dodecahedron, at distance √3); with mirrors edited by hand (Symmetry says Custom) it leaves Center where it is. |
+| **Fractal** | turns the whole fractal about its middle | slides it | pans |
 
 Scrolling, two-finger trackpad orbit/pan, pinch, Option-scroll and ⌘-double-click always act on the
 camera; a plain double-click always sets the lens's focus. Option-drag swings the shown light in
@@ -209,9 +209,10 @@ The rows work the same everywhere:
   - **Drag sideways** anywhere on the tile: the value moves from where it is, with no jump at the
     press. 200 points of movement cross the whole range. Hold **Option** for ten times finer.
   - **Click** without moving to type an exact value, with the old one selected; Tab reaches the
-    tile too. While typing, **Up** and **Down** nudge the value (a hundredth of the range, or one
-    whole step for Iterations; **Shift** ten times more, **Option** ten times less), Return or a
-    click elsewhere sends it, and **Escape** drops what was typed.
+    tile too. While typing, **Up** and **Down** nudge the value: a hundredth of the bar, and never
+    less than 0.001 (**Shift** ten times more, **Option** ten times less); Iterations moves one
+    whole step, ten with Shift. A number typed first is sent before the nudge. Return or a click
+    elsewhere sends what was typed, and **Escape** drops it.
   - **Option-click** puts that one number back to its default; a neutral dot beside the name
     marks a value that isn't at it.
   - One drag, one nudge, one typed value and one reset are one undo step each.
@@ -255,7 +256,7 @@ How the panel is built, how it was checked and why it is laid out this way:
 
 | Section | Settings |
 |---|---|
-| **Fractal** | Iterations (0–20: how many times the folds repeat), Scale (1–3: how much each iteration shrinks), Center X, Y, Z (the point scaled about; off at scale 1), **Smoothness** (curved bar 0–0.6, typed 0–2, default 0: rounds sharp mirror creases into soft organic curves). |
+| **Fractal** | Iterations (0–20: how many times the folds repeat), Scale (1–3: how much each iteration shrinks), Center X, Y, Z (the point scaled about; off at scale 1), **Smoothness** (scrubbed over a curved 0–0.6, typed 0–2, default 0: rounds sharp mirror creases into soft organic curves). Six number tiles in two rows. **Reset** puts back Iterations, Scale and Smoothness, and Center to the Vertex form of the symmetry the mirrors have (the corner of the tetrahedron, cube or dodecahedron, at distance √3); with mirrors edited by hand (Symmetry says Custom) it leaves Center where it is. Center's dot and Option-click measure against that same form, so under Custom mirrors a Center tile has neither, and a symmetry picked with its Edge, Face or Truncated form shows Center as changed. |
 | **Base Shape** | The shape that gets copied: Box, Bevelled box, Cylinder, Ring or Slab. Size; Thickness or Tube; Rounding or Bevel. Rows a shape doesn't use are hidden. After Keep Mix part-way between two shapes, a line says "Morphing N % towards …". |
 | **Cutout** | Cracks the finished fractal open without altering its folds or shading. **Mode**: Off, **Slice** (flat cutting plane: **Offset** bar −2…2 / typed −20…20, **Azimuth** ±180° wrapping, **Elevation** ±90°, plus **Face Camera** and **Flip** buttons), or **Sphere** (concave cavity scoop: **Radius** bar 0…2.5 / typed 0…30, **Center** x, y, z bar −2…2 / typed −20…20, plus **Scoop Front** and **Center** buttons). |
 | **4D Slice** | Extends the fractal into 4D `(x, y, z, w)` and shows a 3D slice through it. Inline header switch (off by default); when on: **Unfold** (bar 0°…360°, typed −3600°…3600°: unfolds inside-out while keeping full 3D symmetry; 0° → 360° makes a seamless 2-key loop), **Slice W** (bar −1.5…1.5, typed −4…4: moves the 3D slice along `w`), **Center w** (bar 0…2, typed 0…2, default 0.5; dimmed when Scale — and Detail scale, if Hybrid Schedule is on — is 1), and **Slice XW**, **Slice YW**, **Slice ZW** (bars 0°…360°, typed −3600°…3600°: tilt the 3D slice through 4D rotation planes). |

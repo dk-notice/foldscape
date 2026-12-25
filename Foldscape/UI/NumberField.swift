@@ -49,10 +49,14 @@ struct NumberField: View {
                 }
                 commit()
                 let presses = press.modifiers.contains(.shift) ? 10 : press.modifiers.contains(.option) ? 0.1 : 1
-                onNudge(press.key == .upArrow ? presses : -presses)
-                // Once SwiftUI has put the new number in the box: selected again, so the next
-                // digit typed still replaces it.
-                DispatchQueue.main.async { Self.selectAll() }
+                // A turn later, as `FileMenu.afterEditing` waits: in this turn the binding
+                // still reads the value from before a typed number was sent, and the nudge
+                // would start from that. Then once more for SwiftUI to put the new number in
+                // the box: selected again, so the next digit typed still replaces it.
+                DispatchQueue.main.async {
+                    onNudge(press.key == .upArrow ? presses : -presses)
+                    DispatchQueue.main.async { Self.selectAll() }
+                }
                 return .handled
             }
             .onAppear { show(value) }

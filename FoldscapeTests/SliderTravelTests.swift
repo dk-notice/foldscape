@@ -145,6 +145,15 @@ struct SliderTravelTests {
         let curved = SliderTravel(range: 0...0.6, scale: .curved)
         let low = curved.nudged(0.05, by: 1) - 0.05, high = curved.nudged(0.5, by: 1) - 0.5
         #expect(low > 0 && low < high)
+        // ...but never by less than the box's last decimal: from 0 the first hundredth of this
+        // bar is 0.00006, which the box would still show as 0.
+        #expect(abs(curved.nudged(0, by: 1) - SliderTravel.smallestNudge) < 1e-12)
+        #expect(abs(curved.nudged(0.3, by: -0.1) - (0.3 - SliderTravel.smallestNudge)) < 1e-12)
+        #expect(curved.nudged(0, by: -1) == 0)
+        // A value typed past the bar's end isn't pulled back by a press further out; a press
+        // inward brings it onto the bar.
+        #expect(curved.nudged(1.5, by: 1) == 1.5)
+        #expect(curved.nudged(1.5, by: -1) < 0.6)
     }
 
     @Test func modifiedDetectionIgnoresTinyFloatNoise() {

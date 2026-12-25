@@ -11,7 +11,7 @@ last commit that has them is tagged `step-notes-archive`.
 
 How it works (revised with the owner, 2026-12-15):
 - **Steps & cadence:** work one focused step per branch and per fresh session, stopping to confirm
-  the plan before changing code. Completed batches 1–4 are summarized in the `Finished steps` table
+  the plan before changing code. Completed batches are summarized in the `Finished steps` table
   of `docs/finished.md` and documented in `docs/features/` (their old outline prose was trimmed on 2026-12-15).
 - **Cleanup & review:** run `scripts/test.sh`, `scripts/check-tests.py`, and `scripts/check-docs.py`,
   plus a fresh-eyes code review on the branch diff before merging. Keep Metal validation at batch
@@ -37,18 +37,18 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 ## Upcoming steps (recommended, owner OK'd, 2026-12-24)
 
 Batches A, B, C and D are built ([finished.md](finished.md)). What is left before the Polish
-batch, in order: close Batch D, make the tools faster, then redesign the inspector. No new
+batch, in order: Batch D's housekeeping, make the tools faster, then redesign the inspector. No new
 rendering or shape feature is scheduled before the release; the parked candidates are in
 [ideas.md](ideas.md).
 
 ### Closing Batch D
 
-- **Batch D end checks** (`docs/howto.md`, "Batch-end checks"): the Metal validation run, a
-  fresh-eyes review, trimming `state.md`, and the tests-still-lean check.
-- **Housekeeping** (a `/light-step` session): every entry in [bugs.md](bugs.md), and from
-  [tweaks.md](tweaks.md) the Antigravity sandbox line and the `scripts/docs-pictures.sh` time.
-  Three of the bugs are tests that failed once and were never reproduced: remove the likely
-  cause, run the full suite several times, and report it as that, not as a confirmed fix.
+- **Housekeeping** (a `/light-step` session): every entry in [bugs.md](bugs.md). The two
+  tweaks first listed here were already done. The Batch D end review (2026-12-24) added six
+  bugs; the shader ones each need a render test and the `scripts/docs-pictures.sh` check, so
+  the session may split them off. Three of the older bugs are tests that failed once and were
+  never reproduced: remove the likely cause, run the full suite several times, and report it as
+  that, not as a confirmed fix.
 
 ### Step 67c: Faster shader compiles and test runs
 
@@ -83,6 +83,10 @@ runs the tests many times.
 - **Riders from [tweaks.md](tweaks.md)**, "Simplify candidates left over": the Shaders entry
   (it needs the same timing run and picture check) and the Tests entry (shared test-kernel
   helper, harness and renderer).
+- **The tests-still-lean pass** (`docs/howto.md`, "Batch-end checks"): Batch D's end checks only
+  measured the test time (recommended, owner OK'd, 2026-12-24), because this step changes what
+  makes a run slow. Run the helpers' pass here, after the slimming; nothing is removed without
+  the owner's OK.
 - **Open, after the slimming is measured:** whether `Slice4DTests`' unfold loop over every
   built-in preset is still worth its compile time ([ideas.md](ideas.md), "Profiling and code
   cleanup"). Re-measure, then ask the owner; cutting its coverage is the owner's call.

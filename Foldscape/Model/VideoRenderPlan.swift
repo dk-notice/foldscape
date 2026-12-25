@@ -110,8 +110,8 @@ nonisolated struct VideoRenderPlan {
         case (.otherVideo, .replace):
             keepFinished = false
         case (.otherVideo, _):
-            return .failure(Refusal(description: "\(place) holds frames of a different video (another timeline, size, "
-                                        + "frame rate, samples or format): on-existing=replace deletes frames "
+            return .failure(Refusal(description: "\(place) holds a different video (another timeline, size, "
+                                        + "frame rate, samples or format): on-existing=replace deletes any frames "
                                         + "\(frames.range.lowerBound)–\(frames.range.upperBound - 1), replaces its "
                                         + "\(VideoFolder.sceneFileName) and renders the frames anew"))
         }

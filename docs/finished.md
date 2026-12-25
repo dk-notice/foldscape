@@ -20,6 +20,7 @@ in `docs/plan.md`.
 | Batch A (Feel, Flow & Darkroom Calm) | none (no release) | 56–58b | Surface-aware navigation & Camera Slots, Timeline Quick Loops / Auto-Key / Custom Camera / Spline Curve Editor, Darkroom Inspector calm & pruning, Clean Canvas (`Tab`), Preview presets & Undo History |
 | Batch B (Expanded Fractal Geometry) | none (no release) | 59–60 | Menger fold, split mid-fold transforms, two-stage Hybrid Schedule, pre-iteration Space Warp (sphere inversion, Twist & Bend, Mirror/Tile repetition) |
 | Batch C (Renderer Performance & Sampling Efficiency) | none (no release) | 61a–62 | Conservative 8 × 8 beam prepass, capped bounce cones, Space Warp `Tile` seam fix, Owen-scrambled Sobol-Burley sampling, unbiased Russian Roulette, stochastic indirect light selection, uniform iterations (21× fewer pipelines), disk-backed `MTLBinaryArchive` cache, adaptive export sampling |
+| Batch D (3D Color, Materials, Studio Lighting & Optics) | none at its end (`v2.2` mid-batch, after 66b) | 63–67b | 21 3D-native palettes and seven new coloring drivers, a true geode cut face, a separate background and local lights, bloom and lens optics, micro-bump and water motion, light shafts in fog, glass and subsurface scattering; a control channel that works the whole app (controls, menus, alerts, exact-size renders, timeline keys, video to a path) |
 
 ## Finished steps
 
@@ -467,4 +468,47 @@ One line per check: when, what it covered, how many points came back and where e
   What was found and not applied is in `docs/tweaks.md` ("Simplify candidates left over"); the
   faults noticed on the way are in `docs/bugs.md`. Most of `scripts/` belongs to the template and
   can't be simplified here.
-
+- 2026-12-24, Metal validation run (end of Batch D, whole suite, 1020 tests / 995 active): API
+  validation clean (`285 s`, `Metal API Validation Enabled`, zero errors, all 995 active tests
+  passed; warnings only of the known kinds in `docs/howto.md`). Shader validation (`4644 s`,
+  `Metal GPU Validation Enabled`) reported zero `Invalid Metal usage` faults; 986 passed and 9
+  failed, none judged a shader fault. Five are the known instrumentation-only differences
+  (`PipelineCacheTests`'s three hit assertions, one emissive preset in `GalleryTests`, the
+  `0.00014` in `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene`). Three
+  `ViewportRendererTests` ran out of their 30 s under the instrumented shaders. One,
+  `Slice4DTests/unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle`, stopped the test host:
+  Apple's `MTLCompilerService` ran out of memory instrumenting a kernel (15 such crashes in the
+  run) and the app stops on a kernel that can't be compiled (`docs/bugs.md`). The run took 11
+  times the last batch's `401 s`; not looked into.
+- 2026-12-24, "Is the part done?" check (end of Batch D, Steps 63–67b with the Pruning, Presets
+  and Test warm-up work): every step's named suites passed in the plain and the API-validation
+  runs (among them `GradientTests`, `GradientAgreementTests`, `GeodeAndMaterialDriverTests`,
+  `ControlDispatchTests`, `ControlMenuBarTests`, `ControlTimelineTests`, `ControlKeyEditTests`,
+  `ControlVideoTests`, `KernelListTests`, `MaterialPresetTests`, `EverySettingTests`); 131 suites,
+  none failing.
+- 2026-12-24, fresh-eyes code review (end of Batch D, one Opus helper reading only code; it
+  covered video and the control channel, the path tracer, the shader cache and the viewport, and
+  did not reach Blend, Mixer, Mutation, the Timeline's internals, the Curve Editor, most
+  inspector and Studio views, the denoiser or the scripts): ten points, nine confirmed by reading
+  and one suspected. Fixed with a test, 1: a frames folder holding only a `video.foldscape` was
+  taken for empty and the file overwritten (`VideoRenderTests/aSceneFileWithoutARecordIsAnotherVideo`).
+  To `docs/bugs.md`, 6: the translucency backlight lost beside an extra light; translucency
+  ignoring the ground and thick solids; glass leaving with the slider's roughness; a short
+  re-render replacing the whole movie; an urgent kernel request waiting behind a queued compile;
+  Quit just after a cold launch (suspected). To `docs/ideas.md`, 2: a video record that names
+  the build that rendered it; one function for placing an extra light instead of three copies.
+  Not taken, 1: `video wait` erroring on a stopped video. Found by the checks themselves and
+  fixed with a test: a full run crashed the test host (111 tests lost) when a cache folder was
+  deleted while Metal wrote the shader cache into it; a flush now writes outside that folder
+  (`PipelineCacheTests/aCacheFolderDeletedDuringAFlushDoesNotCrash`). A fresh helper then
+  read both fixes: four points, three fixed (the folder check ignores case, as the disk does; the
+  flush's scratch folder sits on the cache's own disk; the Replace wording no longer promises
+  frames), one not taken (asserting the deleted folder stays gone would race the delete).
+- 2026-12-24, trimming `state.md` and `docs/plan.md` (end of Batch D, one Sonnet helper's list):
+  `state.md` 211 lines before, 214 after ("Now" rewritten for the end of Batch D, three stale
+  facts corrected, the float-precision limit cut to a pointer; its rule sections were left, since
+  tests enforce them); `docs/plan.md` 315 lines before, about the same after (the end-checks line
+  out, the pruning pass written under Step 67c). Two finished tweaks left `docs/tweaks.md`.
+- 2026-12-24, test time (end of Batch D, measured only; the pruning pass is part of Step 67c):
+  1021 tests (996 active, 25 opt-in skipped) in 39 s including the build, 103 s on the day's
+  first run with nothing built (908 tests in 35–36 s at the end of Batch C).

@@ -224,10 +224,11 @@ nonisolated final class PipelineCache: @unchecked Sendable {
         // Written in a folder of this flush's own, never inside `directory`: Metal's
         // `serialize(to:)` crashes, without throwing, when the folder it writes into is deleted
         // meanwhile (a cache cleaner, a test's cleanup; reproduced 2026-12-24), and nothing else
-        // knows this one. Deleting only the file under it was tried and is harmless.
+        // knows this one. Deleting only the file under it was tried and is harmless. The folder is
+        // on the cache folder's disk, so the move below is a rename, never a copy.
         let fileManager = FileManager.default
         guard let scratch = try? fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask,
-                                                 appropriateFor: fileManager.temporaryDirectory, create: true)
+                                                 appropriateFor: directory, create: true)
         else { return }  // keep `isDirty = true` so a later flush retries
         defer { try? fileManager.removeItem(at: scratch) }
         let tempURL = scratch.appending(path: archiveURL.lastPathComponent)

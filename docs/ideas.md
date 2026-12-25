@@ -300,7 +300,20 @@ preset writer (see `writePresetsOut`). Keep scene decoding and clamping in `Scen
 apply edits through `ScenePatch` and write only to destinations the caller chooses.
 If a client needs MCP, wrap the existing tools externally.
 
+- **A video folder that knows which build rendered it** (Batch D end review, 2026-12-24): the
+  record holds size, rate, samples, format and noise rule but nothing about the renderer, so a
+  video stopped before a shader change and resumed after it joins old and new frames with no
+  warning. A picture-version number or the shader library's hash in `video-render.json`, and a
+  question on a mismatch. Parked: it needs a decision on what counts as "the same look".
+
 ### Profiling and code cleanup
+
+- **One `sampleExtraLight()` for the three places that place a local light or headlight**
+  (Batch D end review, 2026-12-24): surface light, subsurface exit light and fog light each
+  write out the bulb sampling, beam edge and falloff (`PathTracer.h`), and `extraLightWeight()`
+  repeats the falloff and beam a fourth time, so a change to one leaves the others behind and no
+  test compares them. Parked with the light fall-off entry in [tweaks.md](tweaks.md) (Step 67c's
+  riders): it needs a timing run and the check that no picture changes.
 
 - **A fallback kernel with every option on, drawn while the exact one compiles** (2026-12-24, not
   taken up): any edit would show at once. It needs the plane count as a uniform (it is only a
@@ -379,6 +392,7 @@ again without a new reason. One line each.
 - Crossfading a material driver's source between two blended ends: two source evaluations a hit; it switches at 50 % (`features/mixer.md`; review 2026-12-21; owner, 2026-12-24).
 - One shared `warpPoint()` for the Space Warp chain of the distance and the colors: the two differ, and merging could change a float's last bit (`ColourSourcesTests` holds them in step; recommended, owner OK'd, 2026-12-22).
 - Separate sphere-fold radii for main and detail iterations: two more uniforms read every iteration; the shared radii blend (`features/mixer.md`; review 2026-12-21; owner, 2026-12-24).
+- `video wait` answering a stopped video with an error line, as it does a failed one: stopping is the caller's own act, the reply's `state` says `stopped`, and the stop-and-resume flow relies on it (`ControlVideoTests`; Batch D end review, 2026-12-24).
 
 ## Not wanted
 

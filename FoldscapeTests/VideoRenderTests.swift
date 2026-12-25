@@ -125,13 +125,15 @@ struct VideoRenderTests {
         let url = try Self.folder("own-scene")
         defer { try? FileManager.default.removeItem(at: url) }
         let theirs = try SceneFile.data(for: SceneModel(), timeline: Timeline())
-        try theirs.write(to: url.appending(path: VideoFolder.sceneFileName))
+        // Spelled their way: the usual Mac disk ignores case, so this is the file a render writes.
+        let theirURL = url.appending(path: "Video.foldscape")
+        try theirs.write(to: theirURL)
         let plan = VideoRenderPlan(settings: Self.settings, pixelSize: SIMD2(48, 32), timeline: Self.timeline,
                                    live: SceneModel(), folder: url, movie: nil)
         #expect(plan.contents == .otherVideo)
         #expect(throws: VideoRenderPlan.Refusal.self) { try plan.decision(onExisting: nil, allowsLowDisk: true).get() }
         #expect(throws: VideoRenderPlan.Refusal.self) { try plan.decision(onExisting: .resume, allowsLowDisk: true).get() }
-        #expect(try Data(contentsOf: url.appending(path: VideoFolder.sceneFileName)) == theirs)
+        #expect(try Data(contentsOf: theirURL) == theirs)
     }
 
     // MARK: Rendering

@@ -98,13 +98,15 @@ nonisolated struct VideoFolder {
     /// `live` is the live scene, which gives the settings of tracks with no keys.
     func contents(comparedWith record: Record, timeline: Timeline, live: SceneModel = SceneModel()) -> Contents {
         let fileManager = FileManager.default
-        let names = (try? fileManager.contentsOfDirectory(atPath: url.path)) ?? []
+        // Lowercased: the usual Mac disk ignores case, so `Video.foldscape` is the file `prepare`
+        // would write over.
+        let names = ((try? fileManager.contentsOfDirectory(atPath: url.path)) ?? []).map { $0.lowercased() }
         let hasFrames = names.contains { $0.hasPrefix("frame_") && $0.hasSuffix(".png") }
-        let hasRecord = names.contains(Self.recordFileName)
+        let hasRecord = names.contains(Self.recordFileName.lowercased())
         // A `video.foldscape` with no record beside it is never a render's own (`prepare` writes
         // the record first, `removeFrames` removes both): it is a scene someone saved under that
         // name, and `prepare` would overwrite it, so it needs the same answer as stray frames.
-        let hasScene = names.contains(Self.sceneFileName)
+        let hasScene = names.contains(Self.sceneFileName.lowercased())
         guard hasFrames || hasRecord || hasScene else { return .empty }
         guard let data = try? Data(contentsOf: recordURL),
               let saved = try? JSONDecoder().decode(Record.self, from: data), saved == record,

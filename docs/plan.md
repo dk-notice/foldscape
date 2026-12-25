@@ -37,7 +37,8 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 ## Upcoming steps (recommended, owner OK'd, 2026-12-24)
 
 Batches A, B, C and D are built ([finished.md](finished.md)). What is left before the Polish
-batch, in order: Batch D's housekeeping, make the tools faster, then redesign the inspector. No new
+batch, in order: Batch D's housekeeping, then redesign the inspector (making the tools faster,
+Step 67c, is done). No new
 rendering or shape feature is scheduled before the release; the parked candidates are in
 [ideas.md](ideas.md).
 
@@ -46,39 +47,6 @@ rendering or shape feature is scheduled before the release; the parked candidate
 - **Housekeeping:** the two entries left in [bugs.md](bugs.md) are `/next-step` bug sessions,
   each with a choice for the owner first: a short re-render that replaces the whole movie, and
   a kernel the system can't compile quitting the app.
-
-### Step 67c: Faster shader compiles and test runs
-
-Nothing changes on screen. It comes first because every later step runs the tests many times.
-**67c-1** (slimming the kernels), **67c-2** (the docs-pictures option and the Shaders rider),
-**67c-3** (the Tests rider, the tests-still-lean pass and its measurements) and **67c-4a** (the
-lean pass's changes that keep the same protection) are done ([finished.md](finished.md)). Left:
-**67c-4b**, below.
-
-A change to the shaders here is kept only if it compiles measurably faster, no built-in preset
-renders slower beyond run-to-run noise, and its pictures are byte-identical against a fresh
-render of `main` (the gallery sheet and the docs pictures), or differ by the compiler's rounding
-alone (`docs/howto.md`, "Project additions", "Checking a cleanup"). A compile gain for a render slowdown is the
-owner's call. A tidy-up that only removes repeated code is kept on a looser rule, as 67c-2's
-were: not slower to compile, not slower to render, and the same pictures (recommended, owner
-OK'd, 2026-12-24).
-
-- **Step 67c-4b: 4D kernels drop the 3D loop** (recommended, owner OK'd, 2026-12-25).
-  `evaluateDistance()` and `colourSources()` test `hasSlice4D && fractal.sliceParams4D.w != 0.0`;
-  testing the function constant alone compiles the 4D kernels faster. Measured in 67c-3
-  (2026-12-25, M4 Max), each kernel alone: megastructure options, smooth folds, 4D slice, Menger
-  fold and space warp `16.3 → 9.4 s`; every option `136 → 58 s`; every option but the 4D slice
-  unchanged at `29 s`. A full `scripts/test.sh` run after a shader edit, two runs each: `97` and
-  `99 s` as it was, `92` and `94 s` with the change. The app never picks a 4D kernel for a shape
-  whose slice is off (`Fractal.usesSlice4D`), so nothing a user can do changes. The cost:
-  `PipelineKeyTests/thePickedKernelAgreesWithEveryOptionForcedOn` forces each option on for
-  shapes that don't use it, and for the 4D slice only the run-time test makes the distances
-  agree, so the 4D slice leaves that test's list of forced options. In 67c-1 the change moved 9
-  pixels by one level of 255 in `Porcelain 4D`'s gallery picture. To watch:
-  `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene` compares a 4D kernel's picture with
-  the 3D one exactly, and the change can shift the compiler's rounding, as in 67c-1. Still to do: the render-speed
-  run and the picture check above, and whether the wait in the app the first time a 4D slice is
-  turned on gets shorter (not timed yet).
 
 ### Batch E — Inspector redesign
 

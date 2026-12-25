@@ -437,7 +437,10 @@ Not verified:
   5.2–5.6 % (`6.84–6.90 → 7.22–7.26 ms/sample` at 1600 × 1000, 64 samples, best of 5 on M4 Max);
   gating it behind `FunctionConstantSlice4D` (eighth function constant; launch prewarm stays 126
   plain pipelines, lazy ceiling 8064) restored Megastructure to `6.86 ms/sample` and kept all 79
-  existing `docs-pictures.sh` renders byte-identical (one-off, step 55).
+  existing `docs-pictures.sh` renders byte-identical (one-off, step 55). Since step 67c-4b the
+  constant alone picks the loop: a 4D kernel holds no 3D loop, which cut its compile time by
+  about `40`–`60 %` ([Rendering](rendering.md), "4D kernels without the 3D loop"). The
+  uniforms still carry the switch (`sliceParams4D.w`); no shader reads it.
 - **3D ↔ 4D blending stays parameter-based (no extra `blendAmount` or dual-pass SDF crossfade)**
   (owner, 2026-12-19). Testing 3D vs 4D at all zeros confirmed exact match on the default scene
   (`Slice4DTests.threeDAndZeroedFourDMatchOnDefaultScene`), and steps for under-passed `foldPasses`,

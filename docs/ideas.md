@@ -340,7 +340,7 @@ If a client needs MCP, wrap the existing tools externally.
   at 12 angles with the 4D slice on, and needs 16 different 4D kernels for it. Kept to five
   presets that between them turn every option on, a full test run after a shader edit measured
   `98` and `98 s` against `97` and `99 s` (step 67c-3, M4 Max): nothing. Together with 4D
-  kernels dropping the 3D loop (`docs/plan.md`, Step 67c-4b) it measured `81` and `84 s`
+  kernels dropping the 3D loop (step 67c-4b, made since) it measured `81` and `84 s`
   against `92` and `94 s` with that change alone. Not worth the check that every built-in
   preset stays solid at every angle of the unfold, which `docs/features/shape.md` promises.
 

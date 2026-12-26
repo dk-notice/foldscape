@@ -192,6 +192,16 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   `Full/Raw`, `Full/Denoise`, `720p/Denoise`, and `Auto/Denoise`). Run it **without `-g`**: a window behind others is
   shown less reliably by macOS (18b measured 35–50 fps behind, a steady 60 in front, same build). Only one
   Foldscape may run: the owner quits theirs first. Main's build in the main checkout gives the baseline.
+- **Main-thread time while scrubbing** (step 68b-2): `scripts/scrub-benchmark.py` starts the built
+  app with its control channel, builds a clip of 10 keys with every track keyed, then moves the
+  cursor between keys (`scrub`) and sets Scale on a key (`drag`) 5 times a second for 6 s each
+  while Time Profiler samples the app. It prints the main thread's busy time per event and
+  Foldscape's functions by the time spent in each and what it calls. The rate is slow on
+  purpose: at 20 or 60 events a second the Debug build falls behind and every run reads the same.
+  Compare with the old code built in a detached worktree (`--app <path>`), in the same sitting;
+  two runs of one build differed by up to `10 ms` an event at 6 s, less at `--seconds 12`. Only
+  one Foldscape may run, and the window comes to the front. A release build for it needs
+  `ARCHS=arm64` (as `scripts/release.sh` passes): `Float16` doesn't compile for Intel.
 - Where a frame's time goes: temporary `FileHandle.standardError` lines in `draw` and the completed
   handler (draw start, GPU start/end, `presentedTime`), app opened with `open --stderr <log>`. 18b found
   the denoiser's CPU encode and dropped presents this way. Main-thread work: `xcrun xctrace record

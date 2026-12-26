@@ -209,8 +209,8 @@ final class AppState {
     /// (without a camera still being moved).
     ///
     /// Kept until one of the four things it is made from changes. Every inspector row asks for
-    /// it at every redraw, and between keys each answer was a blend of the whole scene: over half
-    /// of the main thread's time while scrubbing (step 68b-2, `scripts/scrub-benchmark.py`).
+    /// it at every redraw, and between keys each answer was a blend of the whole scene: over a
+    /// third of the main thread's time while scrubbing (step 68b-2, `scripts/scrub-benchmark.py`).
     private var editedScene: SceneModel {
         // Told to SwiftUI even when the kept scene answers: a view redraws for what it read.
         access(keyPath: \.liveScene)

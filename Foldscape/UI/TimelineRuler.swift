@@ -149,9 +149,12 @@ struct TimelineRuler: View {
             // Each row's keys, worked out once per redraw, and the times a key's menu asks about
             // (whether it can be duplicated): asked of the timeline per mark, they were a fifth
             // of the main thread's time while a number on a key was dragged (step 68b-2).
-            let rowKeys = rows.map { state.timeline.moments(in: $0.tracks) }
+            // One timeline for the lists and for the menus that index them: a menu built later
+            // against a newer timeline would index a list that has lost a key.
+            let timeline = state.timeline
+            let rowKeys = rows.map { timeline.moments(in: $0.tracks) }
             let rowTimes = rowKeys.map { $0.map(\.time) }
-            let allTimes = state.timeline.moments(in: Track.Name.allCases, comparingKeys: false).map(\.time)
+            let allTimes = timeline.moments(in: Track.Name.allCases, comparingKeys: false).map(\.time)
             ScrollView(.horizontal) {
                 ZStack(alignment: .topLeading) {
                     ticks(scale, rowKeys: rowKeys, from: scrollX, width: visible)
@@ -161,7 +164,7 @@ struct TimelineRuler: View {
                         ForEach(Array(rowKeys[index].enumerated()), id: \.element.id) { place, key in
                             keyMark(key, row: row, index: index, scale, visible: visible,
                                     isSelected: row == selectedRow && key.id == selected,
-                                    menu: KeyMenuFacts(place: place, rowTimes: rowTimes[index], allTimes: allTimes))
+                                    menu: KeyMenuFacts(timeline: timeline, place: place, rowTimes: rowTimes[index], allTimes: allTimes))
                         }
                     }
                     cursor(scale)
@@ -274,9 +277,11 @@ struct TimelineRuler: View {
             .accessibilityHidden(true)
     }
 
-    /// What a key's menu needs beside the key: its place among its row's moments, their times
-    /// and every track's, made once per redraw (`body`).
+    /// What a key's menu needs beside the key: the timeline the strip was drawn from, the key's
+    /// place among its row's moments there, their times and every track's, made once per redraw
+    /// (`body`). The menu asks this timeline, not `state.timeline`: `place` is only good in it.
     private struct KeyMenuFacts {
+        let timeline: Timeline
         let place: Int
         let rowTimes: [Double]
         let allTimes: [Double]
@@ -405,9 +410,9 @@ struct TimelineRuler: View {
             Toggle(easing.name, isOn: Binding(get: { key.easing == easing },
                                               set: { _ in FileMenu.afterEditing { state.setEasing(easing, ofKey: key.id, in: row) } }))
         }
-        if row.takesTurns, state.timeline.canTurn(momentAt: facts.place, in: row.tracks) {
+        if row.takesTurns, facts.timeline.canTurn(momentAt: facts.place, in: row.tracks) {
             Divider()
-            let turns = state.timeline.turns(ofMomentAt: facts.place, in: row.tracks)
+            let turns = facts.timeline.turns(ofMomentAt: facts.place, in: row.tracks)
             Menu("Full Turns to Next Key") {
                 // The usual counts, plus the key's own when it was typed outside them.
                 ForEach(Array(Set([-2, -1, 0, 1, 2, 3, turns])).sorted(), id: \.self) { n in
@@ -418,7 +423,7 @@ struct TimelineRuler: View {
         }
         Divider()
         Button("Duplicate Key") { FileMenu.afterEditing { state.duplicateKey(id: key.id, in: row) } }
-            .disabled(state.timeline.duplicateTargetTime(forMomentAt: facts.place, among: facts.rowTimes,
+            .disabled(facts.timeline.duplicateTargetTime(forMomentAt: facts.place, among: facts.rowTimes,
                                                          allTimes: facts.allTimes) == nil)
         Button("Delete Key") { FileMenu.afterEditing { state.deleteKey(id: key.id, in: row) } }
     }

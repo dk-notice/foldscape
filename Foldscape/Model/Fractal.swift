@@ -327,3 +327,15 @@ nonisolated extension Fractal {
         return invBound <= warp.maxMarchDistance ? invBound : b
     }
 }
+
+nonisolated extension Fractal {
+    /// Swaps plane `index` with its neighbour, `step` places along (−1: earlier, 1: later).
+    /// Order matters: each fold sees the result of the one before. Nothing else moves: Split
+    /// After counts planes, so it stays, and now divides the list in its new order. Past either
+    /// end of the list, nothing happens.
+    mutating func movePlane(at index: Int, by step: Int) {
+        let target = index + step
+        guard planes.indices.contains(index), planes.indices.contains(target) else { return }
+        planes.swapAt(index, target)
+    }
+}

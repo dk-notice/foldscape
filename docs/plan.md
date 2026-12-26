@@ -86,6 +86,21 @@ surface weathering.
 - Already chosen for the Surface tab (the review, UI-030 and UI-031): a Reset per group, a
   curved bar for Translucency and Glitter smoothing, a muted-glow note on the emission rows,
   and tooltips for Transmission and Subsurface on full metal.
+- Built first, as shared pieces the two tabs then use (recommended, owner OK'd, 2026-12-26;
+  the [Batch E foundation review](research/batch-e-foundation-review.md), findings 4 and 5):
+  - **A group's heading stays under "only animated" while something in the group changes in
+    the clip**, and a row with no tile left takes no room. Today Fold Transforms drops After
+    and Before there, so two animated tiles both read "Rotation X". Fold Transforms gets it
+    too. Still to settle in the proposal: the heading kept, or the group written into the
+    tile's name.
+  - **One rule for dimming a tile whose number does nothing now**: not while the clip has keys
+    or the Mixer a scene B, as Scale already does at 0 iterations (step 69a-2). It replaces
+    the plain conditions on Center at Scale 1, detail Center and Center W, and on Surface's
+    Roughness, Metal and Coat under a driver, Coat roughness with no coat and Glitter
+    smoothing with no shine. Check first which of those a key can actually lock out.
+- At most three tiles in a row. Detail Iterations puts four in one with all three detail
+  folds on; look at it at the panel's narrowest and wrap it if the numbers are cut (the same
+  review, finding 9).
 
 #### Step 70c: Colors Only and Finish Only
 

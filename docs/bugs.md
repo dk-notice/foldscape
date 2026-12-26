@@ -8,3 +8,12 @@ fixed bug is deleted from here in the commit that fixes it. Limits accepted on p
 bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
+
+## Inspector
+
+- **Option-click on Center X/Y/Z can reset to an older symmetry's center.** The tile takes its
+  default (`Fractal.defaultCentre`) when it is drawn, not when the reset runs. So an Option-click
+  while a clip that animates the mirrors is playing, or straight after typing a plane's angle
+  without pressing Return, puts back the center of the mirrors as they were. Found by reading
+  the code (Batch E foundation review, 2026-12-26), not reproduced in the app. A fix: the reset
+  reads the default inside `AppState.change`, after the pause and the typed number.

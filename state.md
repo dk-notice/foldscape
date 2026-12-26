@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-26 (Batch D's housekeeping done; Step 70 next)
+Updated: 2026-12-26 (Step 70a, Eight tabs, next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -33,7 +33,7 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
   68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1, 69b-2, 69c (Shape is all number tiles),
   69d (Sphere). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 70, Surface, after its walkthrough (`docs/plan.md`).
+- **Next:** Step 70a, Eight tabs, then Step 70 after its walkthrough (`docs/plan.md`).
 
 ## Where things are
 

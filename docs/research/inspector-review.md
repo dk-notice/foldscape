@@ -79,6 +79,10 @@ above each visible name, in this order. The last column is a proposed division o
 | Camera | How do I photograph it? | Framing, lens, focus, aperture and bokeh |
 | Post | How do I finish the picture? | Exposure, tone mapping, curves, grading, bloom and other image effects |
 
+**Replaced by eight tabs in two rows** (owner, 2026-12-26):
+[Surface review](surface-review.md#start-with-eight-tabs), built in
+[Step 70a](../plan.md#step-70a-eight-tabs). The six tabs below are what the app has until then.
+
 **Built in Step 68c**, with the dots beside the symbols, Only Animated in a footer while a
 clip has animated settings, and the minimum width kept at 280 pt. Keyboard access to the tabs
 themselves (Full Keyboard Access) waits in [hand-checks.md](../hand-checks.md).

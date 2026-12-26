@@ -44,9 +44,17 @@ On the Surface track, selecting a key that changes only the gradient should open
 Color. A key that changes only Roughness should open Surface. Both still belong
 to the same track.
 
-**Open navigation questions.** Where should Mutate and Variations appear after
-the split, and which settings should they affect? How should a remembered Shape
-tab and the control channel’s `tab shape` command map to the new tabs?
+**Navigation details · Chosen** (recommended, owner OK’d, 2026-12-26). Built in
+[Step 70a](../plan.md#step-70a-eight-tabs).
+
+- **Mutate and Variations.** Keep the three scopes. Show Mutate Shape on Fractal
+  and Transform, and Mutate Surface on Color and Surface. Narrower scopes, such as
+  Colors Only and Finish only, are separate features for the Color and Surface steps.
+- **The old Shape name.** A remembered Shape tab opens Fractal. The control
+  channel’s `tab` takes `fractal`, `transform` and `color`, and still accepts
+  `shape` as Fractal.
+- **Shortcuts.** ⌥⌘1–8 in reading order, the top row first. ⌥⌘8 is also the macOS
+  Accessibility Zoom toggle, which is off unless someone turns it on.
 
 ## UI-030 · A compact Surface tab
 

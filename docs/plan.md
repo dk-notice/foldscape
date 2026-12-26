@@ -66,9 +66,35 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70: Surface
+#### Step 70a: Eight tabs
 
-Starts with the walkthrough (UI-027's proposed order, UI-001 and UI-028's color placement),
+Recommended, owner OK'd, 2026-12-26: navigation comes before any more tab redesigns, so each
+later tab is judged on the real layout. The choices are in the
+[Surface review](research/surface-review.md#start-with-eight-tabs).
+
+Two rows of four tabs, a symbol above each name: Fractal, Transform, Color, Surface over Light,
+World, Camera, Post. Whole sections move, with every control and default as it is:
+
+| Tab | Sections |
+| --- | --- |
+| Fractal | Fractal, Base Shape, Folds, Detail Iterations |
+| Transform | Fold Transforms, Space Warp, 4D Slice, Cutout, Placement |
+| Color | Color |
+| Surface | Finish, Cut Face |
+
+- The tabs' timeline dots, Only Animated and the tab a key click opens follow the split: a
+  Surface key that changes only the gradient opens Color, one that changes only Roughness opens
+  Surface.
+- **Mutate Shape** shows on Fractal and Transform, **Mutate Surface** on Color and Surface; the
+  three scopes (Shape, Surface, Light) stay as they are.
+- ⌥⌘1–8 in reading order. A remembered Shape tab opens Fractal. The control channel's `tab`
+  takes `fractal`, `transform` and `color`, and still takes `shape` as Fractal.
+- Scene files, presets and animation tracks don't change.
+
+#### Step 70: Color and Surface
+
+Follows the review's order of work: the Color tab, the gradient ramp editor (Step 70b), then
+the Surface tab. Starts with the walkthrough (UI-027's proposed order, UI-001 and UI-028's color placement),
 which is where the colors are reworked. Read the [Surface review](research/surface-review.md)
 for the tile layout and material trials (UI-030–032). Shared masks and further rendering
 ideas (UI-033–034) are open proposals for separate steps. Cut Face gets the link back to Shape → Cutout that

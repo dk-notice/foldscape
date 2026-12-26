@@ -8,7 +8,8 @@ import SwiftUI
 ///
 /// - Drag sideways anywhere on the tile: the value moves from where it is, with no jump at the
 ///   press, the whole range in `SliderTravel.scrubDistance` points. Option: ten times finer.
-///   The pointer is hidden and held where it was pressed meanwhile, so no screen edge stops it.
+///   From the press to the release the pointer is hidden and held where it was pressed, so
+///   no screen edge stops a scrub, and it comes back in the same place (as in Blender).
 /// - Click without moving: the number opens for typing, with the value selected. Tab reaches
 ///   it too. While typing, Up and Down nudge (Shift ×10, Option ÷10) and Escape cancels.
 /// - Option-click: back to `defaultValue`.
@@ -53,16 +54,19 @@ struct ScrubField: View {
         var fraction = 0.0
         var startFraction = 0.0
         var lastX = 0.0
-        /// Watches the mouse while a scrub is on (`watchMouse`).
+        /// How far sideways the mouse has gone since the press, until that makes it a scrub.
+        var travelled = 0.0
+        /// Watches the mouse while the button is down (`watchMouse`).
         var monitor: Any?
         /// True while the pointer is held still and hidden.
         private(set) var holdsPointer = false
 
-        /// Holds the pointer where it was pressed, hidden, so a scrub isn't stopped by the edge
-        /// of the screen: a tile in the right-hand column has less room beside it than the 200
-        /// points a whole range takes. The mouse's movements still arrive (`NSEvent.deltaX`).
-        /// Blender's and Figma's number fields do the same. Not while the app is in the
-        /// background (a scripted drag): the pointer is then someone else's.
+        /// Holds the pointer where it was pressed, hidden, from the press until the button
+        /// comes up, so a scrub isn't stopped by the edge of the screen: a tile in the
+        /// right-hand column has less room beside it than the 200 points a whole range takes.
+        /// The mouse's movements still arrive (`NSEvent.deltaX`). Blender's number fields do
+        /// the same (owner's reference, 2026-12-25). Not while the app is in the background
+        /// (a scripted drag): the pointer is then someone else's.
         func holdPointer() {
             guard !holdsPointer, NSApp.isActive else { return }
             holdsPointer = true
@@ -74,11 +78,6 @@ struct ScrubField: View {
         func letGo() {
             if let monitor { NSEvent.removeMonitor(monitor) }
             monitor = nil
-            freePointer()
-        }
-
-        /// Gives the pointer back; the scrub may go on, following its location.
-        func freePointer() {
             guard holdsPointer else { return }
             holdsPointer = false
             CGAssociateMouseAndMouseCursorPosition(1)
@@ -173,22 +172,29 @@ struct ScrubField: View {
                 if press.phase == .idle {
                     press.phase = .down
                     press.serial += 1
+                    press.travelled = 0
+                    press.lastX = Double(NSApp.currentEvent?.locationInWindow.x ?? 0)
+                    press.holdPointer()
+                    watchMouse()
                 }
-                // The gesture only starts the scrub: once the pointer is held still its
-                // location stops changing, so the movements come from `watchMouse`.
-                guard press.phase == .down, abs(gesture.translation.width) >= Self.clickSlop else { return }
-                press.phase = .scrubbing
-                press.lastX = Double(NSApp.currentEvent?.locationInWindow.x ?? 0)
-                press.holdPointer()
-                watchMouse()
-                scrubMoved(by: 0)
+                // A held pointer's location stands still, so this gesture sees no movement
+                // and `watchMouse` starts the scrub. This line is for a pointer that isn't
+                // held (the app in the background).
+                if press.phase == .down, abs(gesture.translation.width) >= Self.clickSlop { startScrubbing() }
             }
             .onEnded { _ in pressEnded(clicked: true) }
     }
 
-    /// Feeds the scrub from the mouse's own events until the button comes up. A held pointer
+    /// The press has moved far enough sideways to be a scrub, not a click.
+    private func startScrubbing() {
+        press.phase = .scrubbing
+        scrubMoved(by: 0)
+    }
+
+    /// Follows the mouse's own events from the press until the button comes up. A held pointer
     /// reports movement only as `deltaX`; any other drag as a changing location.
     private func watchMouse() {
+        if let monitor = press.monitor { NSEvent.removeMonitor(monitor) }
         press.monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { [press] event in
             if event.type == .leftMouseUp {
                 // Before SwiftUI's `onEnded`, and even if that never comes: the pointer is
@@ -196,16 +202,20 @@ struct ScrubField: View {
                 press.letGo()
                 return event
             }
-            guard press.phase == .scrubbing else { return event }
             // The location when it moves; `deltaX` when the pointer is held, where the
             // location stands still. (Not `deltaX` first: a scripted drag's can lack its sign.)
             let x = Double(event.locationInWindow.x)
-            // A device that reports only positions (a pen tablet) may send neither while the
-            // pointer is held: give it back, and the scrub follows the location from here.
-            if press.holdsPointer, x == press.lastX, event.deltaX == 0, event.deltaY == 0 { press.freePointer() }
             let moved = x != press.lastX ? x - press.lastX : Double(event.deltaX)
             press.lastX = x
-            scrubMoved(by: moved)
+            switch press.phase {
+            case .idle:
+                break
+            case .down:
+                press.travelled += moved
+                if abs(press.travelled) >= Self.clickSlop { startScrubbing() }
+            case .scrubbing:
+                scrubMoved(by: moved)
+            }
             return event
         }
     }

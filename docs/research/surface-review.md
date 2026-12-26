@@ -137,23 +137,67 @@ popover with a Palettes section on the tab, after mockups by Codex.
   row arrive with Steps 70c and 70d; the grid leaves their places.
 - **Not built: preview on hover.** Each hover would restart the render.
 
-**Open ideas** (Lumen, 2026-12-26).
+### Surface layout · Chosen
 
-| Area | What I’d like to do |
-| --- | --- |
-| Presets and variations | Try another material and know whether I’ll keep my colors. |
-| Finish | Judge Roughness, Metal and Coat together. See which pattern is driving each and how far the values change. |
-| Texture | Compare a smooth surface with a textured one without losing the grain I found. |
-| Light through material | Tell a backlit edge, frosted glass and the soft glow inside wax apart. Combine them freely. |
-| Emission | Find what’s glowing and see when the master light setting has muted it. |
-| Cut Face | Move easily between cutting a shape and finishing the exposed surface. |
+Recommended by Lumen, owner OK’d, 2026-12-26. This settles the layout and
+interim driver questions listed as open in [Step 70-2](../plan.md#step-70-2-surface-tab).
+Separate choosing a **Material** from refining its **Finish**. Once I find
+a preset I like, I can close the browser and keep adjusting the reflections.
 
-I’d like to reset just the part I’m exploring. If I start over on the shine, I want
-to keep the texture and the glow.
+Open **Material** and **Finish** by default. Start the other sections collapsed.
+Give each section its own disclosure, a summary of active settings while
+collapsed and its own Reset. Resetting Finish should leave my texture and glow
+alone. Use the Fractal tab’s scrubbable number tiles and check the layout at
+265 points with scroll bars always visible. These visibility rules describe
+the normal view. In **Only Animated**, keep the group headings and show keyed
+controls even when an effect’s current amount is zero. Keep Reset hidden there.
 
-**Reset by group · Chosen** (recommended, owner OK’d, 2026-12-26). Each group on
-the Surface tab gets its own Reset. The groups are settled at the Surface
-walkthrough.
+| Order | Section | What belongs here |
+| --- | --- | --- |
+| 1 | Material | Preset browser. Show whether a choice changes my colors. The preset shortlist in UI-032 is still open. |
+| 2 | Finish | Reflections, clear coat, sheen and glitter smoothing. |
+| 3 | Texture | Micro-bump in one row. **Pattern** (Grain, Pores, Strata or Grooves), **Amount** and **Size**. Keep the chosen pattern and size when Amount is zero. |
+| 4 | Light Through | Adjust Thin Edges, Glass and Subsurface separately and combine them freely. |
+| 5 | Material Mask (later) | Place the accent finish here when UI-033 is built. |
+| 6 | Emission | The independent Emission driver and Glow Color. Show when the Emissive multiplier mutes the glow. Gradient stop emission stays in Color. |
+| 7 | Cut Face | Finish the exposed surface. Link back to Transform → Cutout. |
+
+**Until the mask arrives.** Keep a compact **Material drivers** disclosure
+after Light Through for Roughness, Metal and Coat. Show which source drives
+each value and its range. Keep Emission in its own section. Revisit those
+three drivers when [Material Mask](#ui-033--shared-material-masks) gets its
+separate step. Step 70-2 needs no empty mask section.
+
+**Open for the walkthrough.** What should Material’s Reset restore? A preset
+writes settings across several sections. The scene stores the values and has
+no separate preset selection to clear.
+
+#### Finish
+
+| Row | Controls, left to right | When visible |
+| --- | --- | --- |
+| 1 | Roughness · Metal · Coat | Always together |
+| 2 | Coat Roughness · Sheen | Keep both in place |
+| 3 | Sheen Width · Sheen Color | When Sheen is above zero |
+| 4 | Glitter Smoothing | Full-width curved bar directly below the tiles. Remove the Advanced disclosure. |
+
+Use **Sheen Width** as the display label for Sheen roughness. A low value gives
+a tight velvet rim and a high value spreads the sheen across the surface.
+
+#### Light Through
+
+Keep all three amounts visible when the section is open. Reveal each effect’s
+extra controls directly beneath its amount when it rises above zero.
+
+| Label | Existing setting | Extra controls |
+| --- | --- | --- |
+| Thin Edges | Translucency | Depth (Edge depth) · Color (Backlight) |
+| Glass | Transmission | IOR · Absorption Depth (Glass depth) |
+| Subsurface | Subsurface | Depth (Scatter depth) · Color (Scatter color) |
+
+The new labels describe the same settings. Keep the saved keys, animation
+tracks and existing control-channel names working. See UI-031 for the curved
+bars and the guidance on full metal.
 
 ## UI-031 · Which settings earned their space?
 
@@ -172,8 +216,8 @@ a fresh side-by-side render would help us judge it together.
 | Full metal | On a plain sphere at Metal 1, turning up Transmission or Subsurface separately to 1 left the image unchanged. Translucency still worked. At Metal 0.5 the other two mattered again. |
 | Muted glow | With Light → Sky → Emissive multiplier at zero, I got the same image with the emission driver on and off. |
 
-**From the trials · Chosen** (recommended, owner OK’d, 2026-12-26), for the
-Surface part of Step 70.
+**From the trials · Chosen** (recommended, owner OK’d, 2026-12-26), for
+Step 70-2.
 
 - **Room near zero.** Translucency and Glitter smoothing get a curved bar, as the
   light bars have, judged on a render sheet first.
@@ -279,7 +323,7 @@ only a sliver of that vein to glow.
 **Timing · Parked** with [Surface weathering](../ideas.md#ideas-from-the-galleries).
 We recommend a separate step after [the color ramp editor](../plan.md#step-70b-the-gradient-ramp-editor),
 ideally after Batch E. Reuse Step 70b’s planned histogram and viewport probe.
-Steps 70 and 70b keep their current scope.
+Steps 70-1, 70b and 70-2 keep their current scope.
 
 **Open for the walkthrough.** Decide how the mask fits into Material drivers
 and whether to include Micro-bump in the accent. I’d like to unlink one

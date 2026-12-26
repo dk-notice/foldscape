@@ -54,7 +54,8 @@ buttons leave the saved mode and flags as they were; Cutout's selector is three 
 system's segmented control not stretching; Position has a tile without a bar (owner). The link
 back from Surface → Cut Face is Step 70's.
 
-**Next discussion.** Review the proposed Surface order (UI-027) before starting
+**Next discussion.** Review the proposed Surface order (UI-027) and the
+[Surface trials and mask proposals](surface-review.md) (UI-030–034) before starting
 Palette. Light, World, Camera and Post have individual observations only. The rest of the
 window, Studio, Mixer, Timeline, menus, dialogs and export still need a walkthrough.
 
@@ -356,6 +357,9 @@ Counts miss exploration and animation. No removal was approved.
 
 ### UI-027 · Surface order
 
+The [Surface walkthrough notes](surface-review.md) add the Shape-style tile layout,
+render comparisons and open questions about shared patterns (Lumen, 2026-12-26).
+
 **Open (Lumen, 2026-12-24).** Try Material Presets and Mutate Surface at the top, with
 Palette and Color Mapping open. Distinguish choosing the pigments from placing them.
 
@@ -405,6 +409,6 @@ separate [gradient](https://www.ultrafractal.com/help/gradients/editing.html) an
 | UI-003 | Camera → Aperture and Bokeh | Five blades are clear on *Marquee* and subtle on *Scarab*. Compare circle and five blades at fixed focus. Test blade visibility separately from widening the 2% slider. *Marquee* uses 3.2%. |
 | UI-004 | Post → Chromatic Aberration | The bar reaches 0.5% and typing reaches 5%. *Afterimage* uses 2.2% radial aberration. Hold depth aberration fixed. Compare *The Night Garden* and *Afterimage* while keeping 0.1–0.2% easy to reach. |
 
-For later findings, continue from UI-030. Keep the ID with the observation, evidence, trial,
+For later findings, continue from UI-035. Keep the ID with the observation, evidence, trial,
 check and dated decision. When a proposal becomes scheduled work, link to its step in the
 [plan](../plan.md) so there is one active implementation scope.

@@ -141,7 +141,11 @@ struct Inspector: View {
                     .environment(state)
                     .padding(.horizontal, 12)
                     .padding(.bottom, 12)
-                    .frame(width: shownWidth, alignment: .leading)
+                    // The width the scroll view offers, not the panel's: with the Mac's "Show
+                    // scroll bars" set to Always the scroller takes its width from the scroll
+                    // view, and rows as wide as the panel were centered in what was left, which
+                    // cut the left margin and a heading's timeline dot with it.
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(width: shownWidth)
                 if state.timeline.animatesAnything {

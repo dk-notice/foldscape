@@ -38,20 +38,18 @@ struct Inspector: View {
     }
 
     // Which sections are open: a viewing choice, remembered across launches, not in scene files.
-    // The busy or optional ones (placement, cutout, 4D slice, fold planes, box & sphere,
-    // transforms, fog, ground) start closed; optional sections auto-expand when switched on.
+    // The busy or optional ones (placement, cutout, 4D slice, folds, fold transforms, detail
+    // iterations, fog, ground) start closed; optional sections auto-expand when switched on.
     @AppStorage("section.placement") var showsPlacement = false
     @AppStorage("section.fractal") var showsFractal = true
     @AppStorage("section.baseShape") var showsBaseShape = true
     @AppStorage("section.cutout") var showsCutout = false
     @AppStorage("section.slice4D") var showsSlice4D = false
-    @AppStorage("section.foldPlanes") var showsFoldPlanes = false
+    @AppStorage("section.foldPlanes") var showsFolds = false  // the key from before step 69b-1 merged Box & Sphere in
     @AppStorage("section.foldPlaneList") var showsFoldPlaneList = false
     @AppStorage("section.schedule") var showsSchedule = false
     @AppStorage("section.spaceWarp") var showsSpaceWarp = false
-    @AppStorage("section.boxAndSphereFolds") var showsBoxAndSphereFolds = false
-    @AppStorage("section.preTransform") var showsPreTransform = false
-    @AppStorage("section.postTransform") var showsPostTransform = false
+    @AppStorage("section.foldTransforms") var showsFoldTransforms = false
     @AppStorage("section.material") var showsColour = true  // the key from before step 34a split it
     @AppStorage("section.finish") var showsFinish = true
     @AppStorage("section.finishDrivers") var showsFinishDrivers = false
@@ -101,16 +99,14 @@ struct Inspector: View {
                         }
                         switch state.workspace.inspectorTab {
                         // Shape's sections are in the redesign's order (UI-012 of the inspector
-                        // review); steps 69a–c merge and rename them.
+                        // review); steps 69a–c lay them out.
                         case .shape:
                             if !filters { mutateBar(for: .shape) }
                             fractalSection
                             baseShapeSection
-                            foldPlanesSection
-                            boxAndSphereFoldsSection
-                            transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
-                            transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
-                            hybridScheduleSection
+                            foldsSection
+                            foldTransformsSection
+                            detailIterationsSection
                             spaceWarpSection
                             slice4DSection
                             cutoutSection

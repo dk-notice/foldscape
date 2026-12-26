@@ -5,11 +5,14 @@ import simd
 // lists its settings here, so a new setting left out of all of them is reset by none:
 // `EverySettingTests` catches that, and a setting listed twice. Placement is a part of its own.
 // One setting's reset depends on another section's: the centre's on the planes (`defaultCentre`).
+// A section resets what it shows (step 69b-1). Three numbers show in two sections, the Menger
+// split, the box fold's limit and the sphere fold's radii, which Detail Iterations shares with
+// Folds: they are Folds' to reset, where the folds themselves are.
 
 nonisolated extension Fractal {
     /// The Shape tab's sections that reset a part of the fractal.
     enum Section: CaseIterable {
-        case fractal, baseShape, cutout, slice4D, foldPlanes, schedule, spaceWarp, boxAndSphereFolds, preTransform, postTransform
+        case fractal, baseShape, cutout, slice4D, folds, foldTransforms, schedule, spaceWarp
     }
 
     /// This fractal with one section's settings at their defaults and the rest kept.
@@ -46,30 +49,30 @@ nonisolated extension Fractal {
             cutout = other.cutout
         case .slice4D:
             slice4D = other.slice4D
-        case .foldPlanes:
+        case .folds:
             planes = other.planes
+            // Split After counts planes, so it can't stay past the last of the planes put back.
+            midFoldSplit = midFoldSplit.clamped(to: 0...max(planes.count - 1, 0))
             foldPasses = other.foldPasses
-            foldsTwice = other.foldsTwice
-            shiftBetweenFolds = other.shiftBetweenFolds
-            rotateBetweenFolds = other.rotateBetweenFolds
-            midFoldSplit = other.midFoldSplit
             mengerFold = other.mengerFold
             mengerOffset = other.mengerOffset
-        case .schedule:
-            schedule = other.schedule
-        case .spaceWarp:
-            warp = other.warp
-        case .boxAndSphereFolds:
             boxFold = other.boxFold
             boxFoldLimit = other.boxFoldLimit
             sphereFold = other.sphereFold
             sphereInnerRadius = other.sphereInnerRadius
             sphereOuterRadius = other.sphereOuterRadius
-        case .preTransform:
+        case .foldTransforms:
             preTransform = other.preTransform
             rotationStep = other.rotationStep
-        case .postTransform:
+            foldsTwice = other.foldsTwice
+            shiftBetweenFolds = other.shiftBetweenFolds
+            rotateBetweenFolds = other.rotateBetweenFolds
+            midFoldSplit = other.midFoldSplit
             postTransform = other.postTransform
+        case .schedule:
+            schedule = other.schedule
+        case .spaceWarp:
+            warp = other.warp
         }
     }
 }

@@ -406,7 +406,7 @@ struct TimelineActionsTests {
         let edits: [(Track.Name, () -> Void)] = [
             (.shape, { inspector.shapeKind.wrappedValue = .ring }),
             (.shape, { inspector.sphereRadius(\.sphereOuterRadius, actionName: "Change Radius").wrappedValue = 1.7 }),
-            (.shape, { inspector.resetFractal(.foldPlanes, actionName: "Reset Fold Planes") }),
+            (.shape, { inspector.resetFractal(.folds, actionName: "Reset Folds") }),
             (.lights, { inspector.lightValue(.sun, \.brightness, actionName: "Change Sun Brightness").wrappedValue = 2.7 }),
         ]
         for (track, edit) in edits {

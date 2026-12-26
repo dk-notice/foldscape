@@ -331,11 +331,11 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                 scene.fractal.midFoldSplit = Int(clamped.rounded()).clamped(to: 0...upper)
             }
         ),
-    ] + xyz("fractal.rotateBetweenFolds", .shape, "Rotate between", unit: "°", wrapsAngle: true,
+    ] + xyz("fractal.rotateBetweenFolds", .shape, "Rotation between folds", unit: "°", wrapsAngle: true,
             range: FractalTransform.rotationRange, display: -45...45, \.fractal.rotateBetweenFolds)
-      + xyz("fractal.shiftBetweenFolds", .shape, "Shift between",
+      + xyz("fractal.shiftBetweenFolds", .shape, "Shift between folds",
             range: FractalTransform.translationRange, \.fractal.shiftBetweenFolds) + [
-        whole("fractal.schedule.startIteration", .shape, "Switch at iteration",
+        whole("fractal.schedule.startIteration", .shape, "Detail after iteration",
               range: IterationSchedule.startIterationRange, \.fractal.schedule.startIteration),
         scalar("fractal.schedule.scale", .shape, "Detail scale",
                range: Fractal.scaleRange, \.fractal.schedule.scale),
@@ -359,13 +359,13 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                range: Fractal.sphereRadiusRange, display: 0...1, \.fractal.sphereInnerRadius),
         scalar("fractal.sphereOuterRadius", .shape, "Sphere outer radius",
                range: Fractal.sphereRadiusRange, display: 0...2, \.fractal.sphereOuterRadius),
-    ] + xyz("fractal.preTransform.rotation", .shape, "Pre-transform rotation about", unit: "°", wrapsAngle: true,
+    ] + xyz("fractal.preTransform.rotation", .shape, "Rotation before folds", unit: "°", wrapsAngle: true,
             range: FractalTransform.rotationRange, \.fractal.preTransform.rotation)
-      + xyz("fractal.preTransform.translation", .shape, "Pre-transform shift",
+      + xyz("fractal.preTransform.translation", .shape, "Shift before folds",
             range: FractalTransform.translationRange, \.fractal.preTransform.translation)
-      + xyz("fractal.postTransform.rotation", .shape, "Post-transform rotation about", unit: "°", wrapsAngle: true,
+      + xyz("fractal.postTransform.rotation", .shape, "Rotation after folds", unit: "°", wrapsAngle: true,
             range: FractalTransform.rotationRange, \.fractal.postTransform.rotation)
-      + xyz("fractal.postTransform.translation", .shape, "Post-transform shift",
+      + xyz("fractal.postTransform.translation", .shape, "Shift after folds",
             range: FractalTransform.translationRange, \.fractal.postTransform.translation)
       + xyz("fractal.rotationStep", .shape, "Rotation step", unit: "°",
             range: Fractal.rotationStepRange, display: -45...45, \.fractal.rotationStep)

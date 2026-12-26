@@ -13,11 +13,9 @@ struct InspectorStatusTests {
         #expect(InspectorStatus.baseShape(scene.fractal) == nil)
         #expect(InspectorStatus.cutout(scene.fractal.cutout) == nil)
         #expect(InspectorStatus.slice4D(scene.fractal.slice4D) == nil)
-        #expect(InspectorStatus.foldPlanes(scene.fractal) == nil)
-        #expect(InspectorStatus.schedule(scene.fractal.schedule) == nil)
-        #expect(InspectorStatus.boxAndSphereFolds(scene.fractal) == nil)
-        #expect(InspectorStatus.preTransform(scene.fractal) == nil)
-        #expect(InspectorStatus.postTransform(scene.fractal) == nil)
+        #expect(InspectorStatus.folds(scene.fractal) == nil)
+        #expect(InspectorStatus.foldTransforms(scene.fractal) == nil)
+        #expect(InspectorStatus.schedule(scene.fractal) == nil)
         #expect(InspectorStatus.placement(scene.placement) == nil)
         #expect(InspectorStatus.colour(scene.material) == nil)
         #expect(InspectorStatus.finish(scene.material) == nil)
@@ -45,34 +43,39 @@ struct InspectorStatusTests {
         scene.fractal.slice4D.foldAngle = 45
         #expect(InspectorStatus.slice4D(scene.fractal.slice4D) == "45°")
 
-        // Fold twice on default Icosahedral planes reports "Fold twice", not the default symmetry.
-        var foldTwice = SceneModel().fractal
-        foldTwice.foldsTwice = true
-        #expect(InspectorStatus.foldPlanes(foldTwice) == "Fold twice")
-        foldTwice.midFoldSplit = 2
-        #expect(InspectorStatus.foldPlanes(foldTwice) == "Split 2")
-        foldTwice.mengerFold = true
-        #expect(InspectorStatus.foldPlanes(foldTwice) == "Menger")
+        // Mid-fold on default Icosahedral planes is Fold Transforms' to report; Folds stays quiet.
+        var midFold = SceneModel().fractal
+        midFold.foldsTwice = true
+        #expect(InspectorStatus.foldTransforms(midFold) == "Repeat all")
+        #expect(InspectorStatus.folds(midFold) == nil)
+        midFold.midFoldSplit = 2
+        #expect(InspectorStatus.foldTransforms(midFold) == "Split 2")
+        midFold.mengerFold = true
+        #expect(InspectorStatus.folds(midFold) == "Menger")
 
         scene.fractal = scene.fractal.withSymmetry(.octahedral, centreAt: .vertex)
-        #expect(InspectorStatus.foldPlanes(scene.fractal) == "Octahedral")
+        #expect(InspectorStatus.folds(scene.fractal) == "Octahedral")
 
+        // The count the open section shows: After counts main iterations, and is kept when
+        // there are fewer iterations than that.
         scene.fractal.schedule.isEnabled = true
-        #expect(InspectorStatus.schedule(scene.fractal.schedule) == "@3")
+        #expect(InspectorStatus.schedule(scene.fractal) == "3 main · 9 detail")
         scene.fractal.schedule.startIteration = 4
-        scene.fractal.schedule.fold = .octahedral
-        #expect(InspectorStatus.schedule(scene.fractal.schedule) == "@4 · Octahedral")
+        #expect(InspectorStatus.schedule(scene.fractal) == "4 main · 8 detail")
+        scene.fractal.iterations = 3
+        #expect(InspectorStatus.schedule(scene.fractal) == "3 main · 0 detail")
+        #expect(scene.fractal.schedule.startIteration == 4)
+        scene.fractal.iterations = 12
 
         scene.fractal.boxFold = true
-        #expect(InspectorStatus.boxAndSphereFolds(scene.fractal) == "Box")
+        #expect(InspectorStatus.folds(scene.fractal) == "Box")
         scene.fractal.sphereFold = true
-        #expect(InspectorStatus.boxAndSphereFolds(scene.fractal) == "Box · Sphere")
+        #expect(InspectorStatus.folds(scene.fractal) == "Box · Sphere")
 
-        scene.fractal.preTransform.rotation.x = 12
-        scene.fractal.postTransform.translation.y = 0.2
+        var transformed = SceneModel().fractal
+        transformed.preTransform.rotation.x = 12
+        #expect(InspectorStatus.foldTransforms(transformed) == "Modified")
         scene.placement.size = 1.5
-        #expect(InspectorStatus.preTransform(scene.fractal) == "Modified")
-        #expect(InspectorStatus.postTransform(scene.fractal) == "Modified")
         #expect(InspectorStatus.placement(scene.placement) == "Modified")
 
         scene.material.gradientSource = .crease

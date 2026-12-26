@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Shape tab's Detail Iterations section (step 69b-1; Hybrid Schedule before): the
+/// The Fractal tab's Detail Iterations section (step 69b-1; Hybrid Schedule before): the
 /// per-iteration fold and scale schedule of step 59. The first iterations set the silhouette
 /// with the main fractal's settings, and from `After` on the deeper ones run a second recipe
 /// for fine surface filigree: its own mirrors, scale and center, and its own Menger, Box and

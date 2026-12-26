@@ -198,6 +198,8 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   while Time Profiler samples the app. It prints the main thread's busy time per event and
   Foldscape's functions by the time spent in each and what it calls. The rate is slow on
   purpose: at 20 or 60 events a second the Debug build falls behind and every run reads the same.
+  It runs with the inspector's Fractal tab showing; before step 70a that was the Shape tab, with
+  nine sections where Fractal has four, so a time from before that step isn't comparable.
   A result near 1000 / rate means it fell behind and is too low: lower `--rate` (step 68b-2's
   old code needed `--rate 2`). An event's time includes the frames that draw the picture again
   after it, so compare runs at one rate only.
@@ -511,7 +513,7 @@ scripts/window-picture.sh
 
 It launches the app with `--control` on fresh preferences (putting the user's preferences aside
 and restoring them on exit), sizes the window to 1440 × 930 in Darkroom mode, opens both the left
-Studio Drawer (`Presets`) and the right Inspector (`Shape` tab with fresh-launch section states),
+Studio Drawer (`Presets`) and the right Inspector (`Fractal` tab with fresh-launch section states),
 hides the Mixer strip, sets `scripts/control.sh samples 256` and waits via `scripts/control.sh wait-samples 256` for the default scene to
 converge, captures the whole window with `scripts/control.sh capture-window` (`screencapture -o -x
 -l`, needs Screen Recording permission), quits cleanly via `scripts/control.sh quit`, and scales the

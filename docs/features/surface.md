@@ -2,7 +2,7 @@
 
 ## What it does
 
-The Surface tab sets what the fractal is made of: its color, which comes from how the formula
+The Color and Surface tabs set what the fractal is made of: its color, which comes from how the formula
 built each point, and how it reflects, from matte like chalk to polished, and from stone to metal.
 
 | Gradient (the default) | Gradient, Repeat 4 |
@@ -78,18 +78,19 @@ refractive glass or crystal with Snell/Fresnel internal ray marching and Beer–
 absorption; and **Subsurface** runs a multi-bounce volumetric random walk inside the solid for
 wax, marble, jade, or milky crystal.
 
-**Cut Face** turns [Shape → Cutout](shape.md) into true geodes and banded agates: whenever a ray
+**Cut Face** turns [Transform → Cutout](shape.md) into true geodes and banded agates: whenever a ray
 hits the exposed Slice or Sphere cross-section, it can override the cut face's color (with
 **Color mix** `0` keeping the fractal's interior bands for polished banded agates and `1`
 painting a solid geode core), **Roughness**, **Metal**, **Coat**, and **Emission**.
 
 ## How to use it
 
-Inspector → Surface tab (⌥⌘2): the **Color** section (Gradient down to Slope), the
+Inspector → Color tab (⌥⌘3): the **Color** section (Gradient down to Slope). Inspector →
+Surface tab (⌥⌘4): the
 **Finish** section (the Material quick chips and More finishes… menu down to the collapsible
 **Material drivers** and **Advanced** disclosures), and the collapsible **Cut Face** section
 (inline header switch, off by default). Each section's **Reset** puts back
-only its own settings. Every row: [controls.md, Surface tab](../controls.md#surface-tab).
+only its own settings. Every row: [controls.md, Color tab](../controls.md#color-tab) and [Surface tab](../controls.md#surface-tab).
 
 - **Gradient:** the strip shows one loop of the ramp and doubles as a **Photo Palette Drop**
   target (drop any `.png`, `.jpg`, `.heic`, `.tiff`, or `.webp` image onto it to extract an
@@ -161,10 +162,10 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   for Emission, plus **Glow color**). Active finish drivers dim their corresponding uniform slider
   above and are turned off when applying a Material preset (keeping driven Emission intact).
 - **Cut Face** (inline header switch at the bottom of the Surface tab, off by default): overrides
-  the exposed cross-section of **Shape → Cutout** with **Color**, **Color mix** (`0`: banded agate
+  the exposed cross-section of **Transform → Cutout** with **Color**, **Color mix** (`0`: banded agate
   keeping interior fractal bands; `1`: solid core in the Cut Face color), **Roughness** (default
   `0.15`), **Metal**, **Coat** (uses Finish's Coat roughness), and **Emission**. Shows a reminder
-  note when Shape → Cutout is Off.
+  note when Transform → Cutout is Off.
 - **Glitter smoothing** (under **Finish → Advanced**, collapsed by default; 0–1, default 0; grayed out while nothing in use shines and there is no coat; active finish drivers and shiny Cut Faces count too). A polished shape whose
   detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
   the sun at the camera, and the picture takes thousands of samples to settle. Raising the

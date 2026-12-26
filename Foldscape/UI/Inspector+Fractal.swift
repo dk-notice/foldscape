@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Shape tab's Fractal section: which regular solid it is built on (the Symmetry and Form
+/// The Fractal tab's Fractal section: which regular solid it is built on (the Symmetry and Form
 /// menus), how many times the folds repeat, how much each repeat shrinks, and the point it
 /// shrinks about.
 extension Inspector {

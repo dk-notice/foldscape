@@ -298,7 +298,7 @@ struct EverySettingTests {
         #expect(finishReset.contains("roughness") && coloursReset.contains("gradientRepeat") && cutFaceReset.contains("cutFace.colour"))
     }
 
-    /// The Shape tab's Fractal, Base Shape, Folds and Fold Transforms sections (step 34d; the
+    /// The Fractal, Base Shape, Folds and Fold Transforms sections (step 34d; the
     /// last two as step 69b-1 merged them) each put back their own part of the fractal: every setting is reset by exactly one. Before
     /// this, Fractal's Reset put back the whole fractal and Base Shape's a box of the wrong size.
     ///

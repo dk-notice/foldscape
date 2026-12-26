@@ -2,7 +2,7 @@
 
 ## What it does
 
-The Shape tab builds the fractal: a small base shape (a box by default), copied again and again
+The Fractal and Transform tabs build the fractal: a small base shape (a box by default), copied again and again
 through a set of mirrors, each copy smaller than the last. Each repeat is one **iteration**:
 
 | 1 iteration | 2 | 3 | 12 (the default) |
@@ -16,7 +16,7 @@ The same controls make very different shapes: compare the
 
 ## How to use it
 
-Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../controls.md#shape-tab).
+Inspector → Fractal tab (⌥⌘1) and Transform tab (⌥⌘2). Every row: [controls.md, Fractal tab](../controls.md#fractal-tab) and [Transform tab](../controls.md#transform-tab).
 
 - **Fractal:** Iterations (0–20) adds detail. Scale (1–3) is how much each copy shrinks: about 2–3
   gives a fractal, 1.5 a nearly solid polyhedron, 1 no shrinking at all. Center X, Y, Z is the point

@@ -45,7 +45,7 @@ Color. A key that changes only Roughness should open Surface. Both still belong
 to the same track.
 
 **Navigation details · Chosen** (recommended, owner OK’d, 2026-12-26). Built in
-[Step 70a](../plan.md#step-70a-eight-tabs).
+Step 70a ([Inspector](../features/inspector.md), Decisions).
 
 - **Mutate and Variations.** Keep the three scopes. Show Mutate Shape on Fractal
   and Transform, and Mutate Surface on Color and Surface. Narrower scopes, such as

@@ -27,7 +27,7 @@ When a step leaves something that only a person can check, it adds an item here,
   at 280 pt, every axis selection, Max Distance, the wrap of a typed Azimuth, Flip Side twice,
   To Origin and Scoop Front keeping Radius, the link, Placement's Reset and Only Animated
   verified by `agent via --control`, 2026-12-25.)* → `docs/features/inspector.md`
-- [ ] **Step 69b-2 — a mirror plane's arrows, by mouse**: in **Inspector → Shape → Folds**, open
+- [ ] **Step 69b-2 — a mirror plane's arrows, by mouse**: in **Inspector → Fractal → Folds**, open
   **Mirror Planes** and rest the pointer on a plane's **↑** and **↓** — each should say which
   way it moves the mirror; click one on a preset with one pass (**Sierpinski Octahedron**) —
   the plane's numbers should change places with its neighbour's, and ⌘Z should put them back.
@@ -46,7 +46,7 @@ When a step leaves something that only a person can check, it adds an item here,
   switch's numbers, the shared value and its one undo, both Resets, Between kept across
   Mid-fold off and on, the count and Only Animated verified by `agent via --control`,
   2026-12-25.)* → `docs/features/inspector.md`
-- [ ] **Step 69a-2 — How the Fractal tiles feel under the hand**: in **Inspector → Shape →
+- [ ] **Step 69a-2 — How the Fractal tiles feel under the hand**: in **Inspector → Fractal →
   Fractal** on the default scene: (1) drag **Center Y** slowly — the shape should change
   gently, about 0.005 a point, with no jump (it was four times as fast); hold **Option** — ten
   times finer still; (2) click **Center Y** and press **Up** — it should move by 0.025;
@@ -56,13 +56,13 @@ When a step leaves something that only a person can check, it adds an item here,
   dim; click the tile — the box should open showing 0. *(The label, the dimming, the names
   and each tile's range verified by `agent via --control`, 2026-12-25; the speeds by
   `SliderTravelTests`.)* → `docs/features/inspector.md`
-- [ ] **Step 69d — The Sphere, by mouse**: in **Inspector → Shape → Base Shape**, choose
+- [ ] **Step 69d — The Sphere, by mouse**: in **Inspector → Fractal → Base Shape**, choose
   **Sphere** with Iterations at 0: (1) a round ball should show, with one tile, **Radius**;
   (2) rest the pointer on **Radius** — a tooltip should come up; (3) Option-drag **Radius** —
   it should move ten times more slowly; (4) Undo — the shape before should come back.
   *(The menu item, the single tile, the ball at 0, 3 and 12 iterations, Reset, and a save
   and reopen verified by `agent via --control`, 2026-12-26.)* → `docs/features/shape.md`
-- [ ] **Step 69a-1 — The Symmetry and Form menus, by mouse**: in **Inspector → Shape →
+- [ ] **Step 69a-1 — The Symmetry and Form menus, by mouse**: in **Inspector → Fractal →
   Fractal**, with the panel dragged to its narrowest: (1) click **Symmetry** — the menu should
   open with Tetrahedral, Octahedral and Icosahedral, and picking one should change the shape;
   (2) click **Form** — its four items should each name a solid ("Face: Icosahedron"), and the
@@ -73,20 +73,24 @@ When a step leaves something that only a person can check, it adds an item here,
   and Only Animated verified by `agent via --control` and `agent via computer use`,
   2026-12-25.)* → `docs/features/inspector.md`
 
-- [ ] **Step 68c — The six tabs**: (1) press **⌥⌘5** and **⌥⌘6** — the inspector should show
-  **World** (Fog, Ground) and **Post**; ⌥⌘1–⌥⌘4 should still show Shape, Surface, Light and
-  Camera; (2) rest the pointer on a tab — a tooltip should say what it holds; (3) with fog keyed
+- [ ] **Steps 68c and 70a — The eight tabs**: (1) press **⌥⌘1** to **⌥⌘8** — the inspector
+  should show Fractal, Transform, Color, Surface, Light, World, Camera and Post in turn, the
+  top row and then the bottom (if ⌥⌘8 zooms the screen instead, macOS's Accessibility Zoom
+  shortcuts are on); with a Shape key that changes only Twist, click it in the timeline — the
+  inspector should open **Transform**; with a Surface key that changes only a gradient color,
+  **Color**; (2) rest the pointer on a tab — a tooltip should say what it holds; (3) with fog keyed
   on the Sky track (turn Fog on, add a Sky key, move the cursor, change Fog Distance, add
   another), click that key in the timeline — the inspector should open **World**; a Sky key that
   changes Sky brightness should open **Light**; a Look-lane key that only changes Exposure should
-  open **Post**; (4) Tab through the window with Full Keyboard Access on — the six tabs should
+  open **Post**; (4) Tab through the window with Full Keyboard Access on — the eight tabs should
   each take the focus and Space should choose one. *(Each tab's sections, the names at 280, 300,
   310 and 420 pt, the red dot on World alone for a fog key, the Only Animated footer appearing
   with keys and going without, the empty-tab line, and View → World verified by `agent via
-  --control`, 2026-12-25.)* → `docs/features/inspector.md`
+  --control`, 2026-12-25; the eight tabs' sections, names at 280, 310 and 420 pt and dots on
+  Transform and Color alone, 2026-12-26.)* → `docs/features/inspector.md`
 
 - [ ] **Step 68b — Number tiles: Option, the pointer and a held key**:
-  In **Inspector → Shape → Fractal**: (0) with the window against the right edge of the screen, drag **Softness** from 0 to the right with a real mouse or trackpad — the pointer should vanish as soon as you press and stay gone until you let go, one drag should reach 0.3, dragging back left should lower it, and the pointer should reappear where you pressed; (1) hold **Option** and drag on **Scale** — it should move ten times more slowly than a plain drag, from where it was; (2) change **Center Y**, then **Option-click** it — it should go back to its default as one `⌘Z` step named "Reset Center Y", and the dot beside its name should go; (3) rest the pointer on a tile — it should become the left-right resize arrow, and a tooltip should come up; (4) click **Iterations** and hold **Up** — it should climb a step at a time and stop at 20; (5) drag a tile, switch apps mid-drag (`⌘Tab`) and come back — one `⌘Z` should undo the drag; (6) click **Scale**, press **Up**, type `2`, press **Up** again — it should read 2.02, and `⌘Z` should go back to 2, then to the nudged value before it. *(A scrub from the value with no jump, click to type with the value selected, Up, Up, Shift-Down, Escape cancelling a typed number, each change as one undo step, a number typed and then nudged (and one typed past the range left alone by Up), a dimmed tile taking no drag or click, a scrub with the app in front and the pointer free afterwards (scripted mouse events, which can't show the held pointer still reporting movement), Center dimmed at Scale 1, Reset on Brain Coral, an Octahedral form and the default scene, and the six tiles at 280 pt verified by `agent via computer use` and `agent via --control`, 2026-12-25.)* → `docs/features/inspector.md`
+  In **Inspector → Fractal → Fractal**: (0) with the window against the right edge of the screen, drag **Softness** from 0 to the right with a real mouse or trackpad — the pointer should vanish as soon as you press and stay gone until you let go, one drag should reach 0.3, dragging back left should lower it, and the pointer should reappear where you pressed; (1) hold **Option** and drag on **Scale** — it should move ten times more slowly than a plain drag, from where it was; (2) change **Center Y**, then **Option-click** it — it should go back to its default as one `⌘Z` step named "Reset Center Y", and the dot beside its name should go; (3) rest the pointer on a tile — it should become the left-right resize arrow, and a tooltip should come up; (4) click **Iterations** and hold **Up** — it should climb a step at a time and stop at 20; (5) drag a tile, switch apps mid-drag (`⌘Tab`) and come back — one `⌘Z` should undo the drag; (6) click **Scale**, press **Up**, type `2`, press **Up** again — it should read 2.02, and `⌘Z` should go back to 2, then to the nudged value before it. *(A scrub from the value with no jump, click to type with the value selected, Up, Up, Shift-Down, Escape cancelling a typed number, each change as one undo step, a number typed and then nudged (and one typed past the range left alone by Up), a dimmed tile taking no drag or click, a scrub with the app in front and the pointer free afterwards (scripted mouse events, which can't show the held pointer still reporting movement), Center dimmed at Scale 1, Reset on Brain Coral, an Octahedral form and the default scene, and the six tiles at 280 pt verified by `agent via computer use` and `agent via --control`, 2026-12-25.)* → `docs/features/inspector.md`
 - [ ] **Step 68a-2 — A slider drag cancelled by switching apps (nothing should have changed)**:
   Drag a slider, switch to another app mid-drag (`⌘Tab`) and come back — the drag should have ended, and one `⌘Z` should undo it. *(A plain drag as one undo step, a drag started while a number box is being typed in as two steps, `⌘Z` of each, double-click reset of a slider as one "Reset Scale" step with no jump, dragging and double-click reset of both panel dividers, and the resize cursor over a divider, during a drag and gone afterwards, verified by `agent via computer use`, 2026-12-25; Option-drag for a fine move checked by `owner`, 2026-12-25.)* → `docs/features/inspector.md`
 - [ ] **Step 66a — Interactive Tone Curve graph drag & double-click reset**:

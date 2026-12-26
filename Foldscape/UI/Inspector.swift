@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The docked, drag-resizable panel on the right of the window, in six tabs (`InspectorTab`):
+/// The docked, drag-resizable panel on the right of the window, in eight tabs (`InspectorTab`):
 /// every fractal, look and camera value, editable. This file is the panel itself: its width, which
 /// sections are open, and which sections each tab shows. The tabs are in `InspectorTabBar.swift`,
 /// the row functions every section uses in `InspectorRows.swift`, and each section in its own
@@ -97,27 +97,31 @@ struct Inspector: View {
                                 .foregroundStyle(.secondary)
                                 .padding(.top, 8)
                         }
+                        // A split tab's halves share a scope, so both carry its Mutate bar.
+                        if !filters, let scope = state.workspace.inspectorTab.mutationScope {
+                            mutateBar(for: scope)
+                        }
                         switch state.workspace.inspectorTab {
-                        // Shape's sections are in the redesign's order (UI-012 of the inspector
-                        // review); steps 69a–c lay them out.
-                        case .shape:
-                            if !filters { mutateBar(for: .shape) }
+                        // Fractal's and Transform's sections are in the redesign's order
+                        // (UI-012 of the inspector review; steps 69a–c laid them out), split
+                        // over two tabs in step 70a.
+                        case .fractal:
                             fractalSection
                             baseShapeSection
                             foldsSection
-                            foldTransformsSection
                             detailIterationsSection
+                        case .transform:
+                            foldTransformsSection
                             spaceWarpSection
                             slice4DSection
                             cutoutSection
                             placementSection
-                        case .surface:
-                            if !filters { mutateBar(for: .surface) }
+                        case .colour:
                             colourSection
+                        case .surface:
                             finishSection
                             cutFaceSection
                         case .light:
-                            if !filters { mutateBar(for: .light) }
                             lightsSection
                             skySection
                         // No Mutate bar: Mutate Light leaves fog and the ground alone.
@@ -145,7 +149,7 @@ struct Inspector: View {
                     // scroll bars" set to Always the scroller takes its width from the scroll
                     // view, and rows as wide as the panel were centered in what was left, which
                     // cut the left margin and a heading's timeline dot with it. `minWidth: 0`:
-                    // where a row can't shrink that far (Surface at 280 points), the frame
+                    // where a row can't shrink that far (Color at 280 points), the frame
                     // still takes the offered width and the row's right end runs under the
                     // scroller, instead of the whole content growing and being centered again.
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)

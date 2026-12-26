@@ -15,7 +15,7 @@ extension Inspector {
             status: InspectorStatus.cutFace(cutFace),
             enable: SectionSwitch(
                 isOn: cutFace.isEnabled,
-                help: "Overrides the surface color, shine, coat, and glow wherever Shape → Cutout slices through the fractal.",
+                help: "Overrides the surface color, shine, coat, and glow wherever Transform → Cutout slices through the fractal.",
                 mark: "material.cutFace.isEnabled"
             ) { on in
                 state.change(\.material.cutFace, actionName: on ? "Enable Cut Face" : "Disable Cut Face") {
@@ -27,7 +27,7 @@ extension Inspector {
         ) {
             if cutFace.isEnabled || state.filtersInspector {
                 if state.scene.fractal.cutout.kind == .off {
-                    note("Turn on Shape → Cutout (Slice or Sphere) to see the cut face.")
+                    note("Turn on Transform → Cutout (Slice or Sphere) to see the cut face.")
                 }
                 row("Color", help: "Color of the exposed cut cross-section when Color mix is above 0.") {
                     colourSwatch("Cut Face Color", \.material.cutFace.colour, range: Material.colourRange,
@@ -55,7 +55,7 @@ extension Inspector {
                           help: "Makes the cut face emit real path-traced light (glowing geode core or luminous agate bands). 0: off.")
                     .marked("material.cutFace.emission")
             } else {
-                note("Turn on above to give Shape → Cutout's cross-section its own color, shine, or glow.")
+                note("Turn on above to give Transform → Cutout's cross-section its own color, shine, or glow.")
             }
         }
     }

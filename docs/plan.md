@@ -39,7 +39,7 @@ Read the [inspector review](research/inspector-review.md) before proposing Batch
 holds the owner's choices (**Chosen**) and what each step's proposal still has to settle
 (**Open**).
 
-What is built so far (the number tile, the six tabs, the Shape tab) and why is in
+What is built so far (the number tile, the eight tabs, Shape's sections) and why is in
 [inspector.md](features/inspector.md), "Decisions". Rules for every step still to come:
 
 - A single number is edited on a number tile (`ScrubField`). The light balls, color swatches
@@ -47,7 +47,7 @@ What is built so far (the number tile, the six tabs, the Shape tab) and why is i
   2026-12-24; the list: [inspector.md](features/inspector.md), "Decisions").
 - Every step keeps precise entry, live preview, Undo and Timeline marks, and leaves document
   keys and animation tracks independent of where a control appears.
-- **Only Shape has been reviewed.** Each other tab's step starts with a walkthrough with the
+- **Only Shape (now the Fractal and Transform tabs) has been reviewed.** Each other tab's step starts with a walkthrough with the
   owner, recorded in the review, just before the step, so it is judged on the real number field
   and tabs and not on sketches (recommended, owner OK'd, 2026-12-24).
 - **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24): a
@@ -66,38 +66,13 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70a: Eight tabs
-
-Recommended, owner OK'd, 2026-12-26: navigation comes before any more tab redesigns, so each
-later tab is judged on the real layout. The choices are in the
-[Surface review](research/surface-review.md#start-with-eight-tabs).
-
-Two rows of four tabs, a symbol above each name: Fractal, Transform, Color, Surface over Light,
-World, Camera, Post. Whole sections move, with every control and default as it is:
-
-| Tab | Sections |
-| --- | --- |
-| Fractal | Fractal, Base Shape, Folds, Detail Iterations |
-| Transform | Fold Transforms, Space Warp, 4D Slice, Cutout, Placement |
-| Color | Color |
-| Surface | Finish, Cut Face |
-
-- The tabs' timeline dots, Only Animated and the tab a key click opens follow the split: a
-  Surface key that changes only the gradient opens Color, one that changes only Roughness opens
-  Surface.
-- **Mutate Shape** shows on Fractal and Transform, **Mutate Surface** on Color and Surface; the
-  three scopes (Shape, Surface, Light) stay as they are.
-- ⌥⌘1–8 in reading order. A remembered Shape tab opens Fractal. The control channel's `tab`
-  takes `fractal`, `transform` and `color`, and still takes `shape` as Fractal.
-- Scene files, presets and animation tracks don't change.
-
 #### Step 70: Color and Surface
 
 Follows the review's order of work: the Color tab, the gradient ramp editor (Step 70b), then
 the Surface tab. Starts with the walkthrough (UI-027's proposed order, UI-001 and UI-028's color placement),
 which is where the colors are reworked. Read the [Surface review](research/surface-review.md)
 for the tile layout and material trials (UI-030–032). Shared masks and further rendering
-ideas (UI-033–034) are open proposals for separate steps. Cut Face gets the link back to Shape → Cutout that
+ideas (UI-033–034) are open proposals for separate steps. Cut Face gets the link back to Transform → Cutout that
 Step 69c's **Edit Cut Face Material →** has no partner for. It may split in two if that turns out large. Ideas to
 weigh there, none agreed ([ideas.md](ideas.md)): soft fold-color edges, color by face, finer gradient bands,
 surface weathering.

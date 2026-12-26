@@ -10,7 +10,7 @@ it. Use it to tilt a shape, stand it beside the middle of the picture, or lift i
 |---|---|
 | ![The default shape](../images/feature-placement-unplaced.jpg) | ![The same shape placed](../images/feature-placement-placed.jpg) |
 
-This is different from the Shape tab's Center and transforms, which change the shape itself
+This is different from the Fractal tab's Center and the Transform tab's fold transforms, which change the shape itself
 ([Shape](shape.md)).
 
 ## How to use it
@@ -20,13 +20,13 @@ This is different from the Shape tab's Center and transforms, which change the s
   own depth. Scrolling still moves the camera, Option-drag swings the picked light in camera view
   space (with a headlight picked it leaves the camera still and shows a HUD notice), and right-drag
   pans. Each drag is one undo step ("Move Fractal").
-- **By typing:** Shape tab → **Placement** section (it starts closed): Position X, Y, Z (±5),
+- **By typing:** Transform tab → **Placement** section (it starts closed): Position X, Y, Z (±5),
   Rotation X, Y, Z (±180°), Size (0.25×–4×, logarithmic), each a number tile. Its Reset puts the fractal back at the
   origin, unturned, size 1.
 - **Finding it again:** View → Frame Shape (⌘9) keeps the camera's direction, fits the placed
   fractal in the picture and orbits its middle.
 
-Rows and gestures: [controls.md, Shape tab](../controls.md#shape-tab) and
+Rows and gestures: [controls.md, Transform tab](../controls.md#transform-tab) and
 [The Move picker](../controls.md#the-move-picker).
 
 Placement is saved with the scene and undone like any other edit. A Reset of the Fractal section

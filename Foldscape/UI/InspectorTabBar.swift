@@ -1,58 +1,71 @@
 import SwiftUI
 
-/// The top and bottom of the inspector: the row of tabs, and the "Only Animated" footer. The
+/// The top and bottom of the inspector: the two rows of tabs, and the "Only Animated" footer. The
 /// sections between them are in `Inspector+Name.swift`.
 extension Inspector {
-    /// One row of six tabs, each a symbol above its name, sharing the panel's width evenly
-    /// (step 68c; UI-010 and UI-011 of the inspector review); ⌥⌘1–6 in the View menu do the same.
-    /// A red dot beside a tab's symbol means some of its settings change in the clip (step 40b).
+    /// Two rows of four tabs, each a symbol above its name, sharing the panel's width evenly
+    /// (step 70a; one row of six in step 68c, UI-010 and UI-011 of the inspector review);
+    /// ⌥⌘1–8 in the View menu do the same, in reading order. A red dot beside a tab's symbol
+    /// means some of its settings change in the clip (step 40b).
     func tabBar(animatedTabs: Set<InspectorTab>) -> some View {
-        HStack(spacing: 2) {
-            ForEach(InspectorTab.allCases, id: \.self) { tab in
-                let isSelected = state.workspace.inspectorTab == tab
-                let animated = animatedTabs.contains(tab)
-                ControlButton("\(tab.name) tab", value: isSelected ? "selected" : nil,
-                              action: { state.workspace.inspectorTab = tab }) {
-                    VStack(spacing: 2) {
-                        Image(systemName: tab.symbol)
-                            .font(.system(size: 13))
-                            .frame(height: 16)
-                            // Beside the symbol, outside its frame, so every symbol stays centered.
-                            .overlay(alignment: .topTrailing) {
-                                if animated {
-                                    Circle()
-                                        .fill(.red)
-                                        .frame(width: 5, height: 5)
-                                        .offset(x: 6, y: -1)
-                                }
-                            }
-                        // Six names share 280 points at the panel's narrowest: about 42 each.
-                        Text(tab.name)
-                            .font(.system(size: 10, weight: isSelected ? .semibold : .medium))
-                            .lineLimit(1)
-                            .fixedSize()
+        let tabs = InspectorTab.allCases
+        let rows = stride(from: 0, to: tabs.count, by: InspectorTab.perRow).map {
+            Array(tabs[$0..<min($0 + InspectorTab.perRow, tabs.count)])
+        }
+        return VStack(spacing: 2) {
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 2) {
+                    ForEach(row, id: \.self) { tab in
+                        tabButton(tab, animated: animatedTabs.contains(tab))
                     }
-                    .foregroundStyle(isSelected ? .primary : .secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-                    .background {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(0.16))
-                        }
-                    }
-                    .contentShape(.rect(cornerRadius: 6))
                 }
-                .buttonStyle(.plain)
-                .help("\(tab.name): \(tab.contents.lowercased())" + (animated ? ". Some of it changes in the clip." : ""))
-                .accessibilityLabel(tab.name)
-                .accessibilityValue(animated ? "Animated" : "")
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
         .padding(3)
-        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 8))
+        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 9))
         .padding(.horizontal, 8)
         .padding(.vertical, 8)
+    }
+
+    private func tabButton(_ tab: InspectorTab, animated: Bool) -> some View {
+        let isSelected = state.workspace.inspectorTab == tab
+        return ControlButton("\(tab.name) tab", value: isSelected ? "selected" : nil,
+                             action: { state.workspace.inspectorTab = tab }) {
+            VStack(spacing: 2) {
+                Image(systemName: tab.symbol)
+                    .font(.system(size: 15))
+                    .frame(height: 18)
+                    // Beside the symbol, outside its frame, so every symbol stays centered.
+                    .overlay(alignment: .topTrailing) {
+                        if animated {
+                            Circle()
+                                .fill(.red)
+                                .frame(width: 5, height: 5)
+                                .offset(x: 6, y: -1)
+                        }
+                    }
+                // Four names share 280 points at the panel's narrowest, about 63 each:
+                // "Transform", the widest, fits at 11 points in the selected tab's weight.
+                Text(tab.name)
+                    .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .foregroundStyle(isSelected ? .primary : .secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 5)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(0.16))
+                }
+            }
+            .contentShape(.rect(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .help("\(tab.name): \(tab.contents)" + (animated ? ". Some of it changes in the clip." : ""))
+        .accessibilityLabel(tab.name)
+        .accessibilityValue(animated ? "Animated" : "")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     /// "Only Animated" (step 40b, After Effects' U): only the rows that change in the clip. A

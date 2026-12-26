@@ -38,7 +38,7 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
     Octahedral, Tetrahedral) using your current colors, lighting and camera. Click any tile to apply
     that symmetry as one undo step without disturbing your colors, light or view.
   - **Vary tab (`⌥⌘V`):** click **Vary** in the Studio Drawer, press `⌥⌘V`, choose **Studio →
-    Variations Grid**, or click the 3×3 icon at the top of the Shape, Surface or Light inspector
+    Variations Grid**, or click the 3×3 icon in the Mutate bar at the top of an inspector
     tab. Your current scene sits in the center surrounded by eight variations.
     - Pick **Shape**, **Surface** or **Light** and **Gentle**, **Medium** or **Wild**, or click
       **Roll Again** for eight fresh neighbors (and **Undo** to step back).
@@ -55,9 +55,9 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
     - Use **Mix Last 2**, **To Timeline** (appends every pin sequentially as Timeline keys in one
       undo step), **Clear**, per-card **→ B** / **+Key** / **Save Preset** / **×**, or right-click
       (**Mix A/B With**, **Add as Timeline Key**, **Save as Preset…**, **Remove**).
-- **Scoped Mutate:** at the top of the Shape, Surface and Light inspector tabs, choose **Gentle**,
+- **Scoped Mutate:** at the top of the Fractal and Transform (Shape), Color and Surface (Surface) and Light inspector tabs, choose **Gentle**,
   **Medium** or **Wild** and click **Mutate Shape**, **Mutate Surface** or **Mutate Light**. Each
-  click changes only that tab's part of the scene as one undo step, leaving other tabs untouched
+  click changes only that scope's part of the scene as one undo step (Mutate Shape varies both Fractal's and Transform's settings, Mutate Surface both Color's and Surface's), leaving the rest untouched
   (and keeping framing unless a fallback had to back the camera out or re-frame a shifted shape,
   in which case Undo restores both shape and camera together). If no usable mutation can be found,
   Foldscape plays the system beep and leaves the scene unchanged.

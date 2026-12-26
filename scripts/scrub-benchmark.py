@@ -7,7 +7,7 @@
 
 It starts Foldscape with its control channel (docs/features/control-channel.md), builds a fixed
 clip (10 keys, one a second, every track keyed and changing at every key), then, 5 times a
-second, with the inspector's Shape tab and the timeline showing:
+second, with the inspector's Fractal tab and the timeline showing:
 
     scrub   moves the cursor back and forth over the clip, mostly between keys
     drag    sets Scale on the key at 3 s, as a drag on its number tile would
@@ -69,7 +69,7 @@ def send(path, command, timeout=30):
 def build_clip(path):
     """Ten keys a second apart, each changing a value of every track."""
     for command in (f"window-size {WINDOW}", "mode animate", "inspector on", "browser off",
-                    "timeline on", "tab shape", "denoise off", "length 10"):
+                    "timeline on", "tab fractal", "denoise off", "length 10"):
         send(path, command)
     for i in range(10):
         edit = {

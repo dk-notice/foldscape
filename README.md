@@ -102,7 +102,7 @@ Tests: `scripts/test.sh` builds the app and runs every test, printing a short su
 
 The window opens in **Darkroom** chrome (with **View → Follow System Appearance** to follow macOS Light/Dark mode). Four independent toolbar pills (**Studio**, **Mix**, **Edit**, **Animate**) toggle the left 3-tab **Studio Drawer**, bottom **Mixer**, right **Inspector**, and bottom **Timeline** individually without closing other panels, and the layout is remembered across launches.
 
-![The Darkroom window: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, right Inspector on Shape, and the Darkroom toolbar along the top](docs/images/window.jpg)
+![The Darkroom window: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, right Inspector on the Fractal tab, and the Darkroom toolbar along the top](docs/images/window.jpg)
 
 Toolbar, left to right: four independent panel toggle pills (**Studio**, **Mix**, **Edit**, **Animate**: `⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`), the **Viewport Quality** popover pill (View, Samples, Preview resolution, Target fps, Denoise, HDR), **Render…** (`⌘R`), **Undo History** (`⌥⌘Z`), and **Shortcuts & Gestures (`?`)** (`⌘/`). Press **Tab** anytime (when not typing) for **Clean Canvas** to hide all panels and floating HUD overlays and press **Tab** again to restore them. Over the picture sit the floating **Move** pill (Camera, Light, or Fractal) paired beside the **Camera Memory Slots** (`[1–4]`) capsule at top center, a status/debug key at bottom left, and a **Pin** pill (`⌘B`, plus a one-click `Pins` strip toggle once pins exist) at bottom right.
 
@@ -126,15 +126,17 @@ The floating **Move** pill at the top center of the picture makes a drag move a 
 
 ### The inspector
 
-Six tabs (View menu, ⌥⌘1–6):
+Eight tabs in two rows (View menu, ⌥⌘1–8):
 
-- **Shape:** Fractal (symmetry and form, iterations, scale, softness), Base Shape, Folds (Menger,
-  Box and Sphere folds, and collapsible Mirror Planes), Fold Transforms (After, Rotation Step,
-  Between, which is the Mid-fold, and Before), Detail Iterations (macro vs. detail recipes), Space Warp (off-center sphere
-  inversion, global Twist & Bend, and infinite Mirror repetition), 4D Slice (Unfold, Slice W,
-  Center W, Slice XW/YW/ZW), Cutout (Slice or Sphere cavity), and Placement (where the fractal
-  stands).
-- **Surface:** Color (coloring by planes or gradient, colors, slope and top color), Finish
+- **Fractal:** Fractal (symmetry and form, iterations, scale, softness), Base Shape, Folds (Menger,
+  Box and Sphere folds, and collapsible Mirror Planes), and Detail Iterations (macro vs. detail
+  recipes).
+- **Transform:** Fold Transforms (After, Rotation Step, Between, which is the Mid-fold, and
+  Before), Space Warp (off-center sphere inversion, global Twist & Bend, and infinite Mirror
+  repetition), 4D Slice (Unfold, Slice W, Center W, Slice XW/YW/ZW), Cutout (Slice or Sphere
+  cavity), and Placement (where the fractal stands).
+- **Color:** coloring by planes or gradient, colors, slope and top color.
+- **Surface:** Finish
   (Material quick chips and **More finishes…**, Roughness, Metal (for the whole surface or per
   color), a clear coat, and Glitter smoothing under **Advanced**), and Cut Face (the look of a
   cutout's exposed faces).

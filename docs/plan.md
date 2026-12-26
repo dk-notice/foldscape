@@ -81,7 +81,7 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 
 The steps, each building on the one before:
 
-- **Step 69a-2: Shape — the Fractal range trials** (UI-005 to UI-008; split from Step 69a,
+- **Step 69a-2: Shape — the Fractal range trials** (UI-005 to UI-008, UI-015; split from Step 69a,
   recommended, owner OK'd, 2026-12-25: the layout was built as Step 69a-1)
   Each judged on render sheets with the owner: Iterations 0 labeled "Base shape"; the Scale
   hint and fine adjustment near 1.8; Center's signed travel and small nudges near zero;
@@ -106,7 +106,7 @@ The steps, each building on the one before:
   **Edit Cut Face Material →** jump link kept visible in Cutout (recommended, owner OK'd,
   2026-12-24). Three rows for Placement, with Size as a multiplier.
 - **Step 69d: The Sphere primitive** (UI-015; a step of its own, owner, 2026-12-24)
-  A new Base Shape primitive with one number, Radius, in the layout Step 69a made. A shader
+  A new Base Shape primitive with one number, Radius, in the layout Step 69a-1 made. A shader
   change inside `distanceEstimate()`'s base shape, so it needs the timing run and the check
   that no existing picture changes.
 - **Step 70: Surface**

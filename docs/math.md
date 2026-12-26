@@ -192,7 +192,7 @@ than the point moves (it is "1-Lipschitz"), so neither does their weighted avera
 of its own solid, which melts from one shape into the other as t goes 0 → 1. Where both are positive so
 is the blend, so the solid lies inside the two shapes together: the reach is the larger ρ.
 
-The bevelled box is the cube cut by 12 edge planes, each taking k (the Rounding setting, at most a) off both faces. The distance to an
+The beveled box is the cube cut by 12 edge planes, each taking k (the Bevel setting, at most a) off both faces. The distance to an
 intersection of solids is at most the largest of their distances (exact inside), so `max` is safe.
 
 ## Space warps & infinite spatial mirroring

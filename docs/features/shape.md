@@ -117,7 +117,7 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
 - **Base Shape:** Box, Beveled box, Cylinder, Ring or Slab, with only that shape's numbers: Size
   (Radius for the cylinder and the ring), Height (cylinder), Thickness (slab) or Tube Radius (ring),
   and Rounding (Bevel for the beveled box; the ring has none). Rounding scrubs up to the shape's
-  smallest number, where it is all round and more changes nothing. At 12 iterations the base shape is far too small to see; set Iterations to 2
+  smallest number, where more changes nothing (and to 1 at most). At 12 iterations the base shape is far too small to see; set Iterations to 2
   to watch it.
 - **Pre-transform and Post-transform:** a rotation and a shift applied before or after the folds in
   every iteration. Small rotations twist the whole fractal; shifts change it completely.
@@ -178,7 +178,7 @@ corner's polyhedron. Icosahedral mirrors meet at 36°, so one pass through them 
 of directions; five passes reach all (the group's longest chain of mirrorings is 15). A pass that
 mirrors nothing stops the loop early.
 
-**Base shapes** have their own distance functions (rounded box, bevelled box, cylinder, ring, slab).
+**Base shapes** have their own distance functions (rounded box, beveled box, cylinder, ring, slab).
 
 **Cutout** runs once after `iterate()` in fractal space (`applyCutout()` in `DistanceEstimate.h`),
 intersecting the finished fractal distance with either a flat half-space (`max(d, dot(p, n) − offset)`)
@@ -224,8 +224,9 @@ to march from `0` to `placement.size · maxMarchDistance`.
 and Mid-fold is on if either end has it). When the two ends have different
 base shape kinds, the distance is the weighted average
 (1 − t)·d₁ + t·d₂, which melts one shape into the other. Keep Mix part-way keeps that in-between
-shape (a **morph**, shown as "Morphing N % towards …"); it is saved with the scene, and choosing
-another Shape or the Base Shape section's Reset ends it; the Fractal section's Reset leaves it.
+shape (a **morph**, shown as a **Morph %** tile, "towards …"); it is saved with the scene, and
+scrubbing that tile to 0 or 100, choosing another Shape or the Base Shape section's Reset ends it;
+the Fractal section's Reset leaves it.
 
 The marcher only looks inside a **bounding ball**. Its radius (`unwarpedBoundingRadius`,
 `boundingRadius`, and `isUnbounded`) is precomputed once per frame on the CPU in `Fractal.swift`
@@ -253,7 +254,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 ## Files
 
 - Model: `Foldscape/Model/Fractal.swift` (the settings and their ranges), `FoldPlane.swift`,
-  `Symmetry.swift` (the planes and centers of the 12 menu entries), `IterationSchedule.swift` (two-stage
+  `Symmetry.swift` (each symmetry's planes and the centers of its four forms), `IterationSchedule.swift` (two-stage
   hybrid KIFS detail recipe), `SpaceWarp.swift` (off-center sphere inversion, Twist & Bend, Mirror
   repetition), `BaseShape.swift`, `Cutout.swift`,
   `Slice4D.swift`, `FractalTransform.swift`, `ShapeMorph.swift`; blending in `Blend.swift`.

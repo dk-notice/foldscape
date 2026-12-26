@@ -28,7 +28,7 @@ UI-016, UI-017): [inspector.md](../features/inspector.md), "Decisions". Symmetry
 two menus; the Form button shows the short name and says Custom off a named place; Base Shape
 shows the chosen primitive's tiles; Rounding and Bevel scrub to their effective limit and keep
 a stored excess; a morph has a Morph % tile (owner). The tiles show stored half-sizes, with
-no half-height conversion (owner). The range trials (UI-005 to UI-008) are Step 69a-2; the
+no half-height conversion (owner). The range trials (UI-005 to UI-008, UI-015) are Step 69a-2; the
 Sphere primitive is Step 69d.
 
 **Next discussion.** Review the proposed Surface order (UI-027) before starting

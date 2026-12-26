@@ -38,7 +38,7 @@ extension Inspector {
                     scrubField(shape.kind == .bevelledBox ? "Bevel" : "Rounding", \.fractal.shape.rounding,
                                range: BaseShape.roundingRange,
                                bar: SliderTravel(range: 0...shape.roundingLimit.clamped(to: 0.01...BaseShape.roundingRange.upperBound)),
-                               help: shape.kind == .bevelledBox ? "Cuts the box's edges off flat, wider as it grows. 0 keeps them sharp." : "Rounds off the base solid's edges, more as it grows. 0 keeps them sharp; it stops where the shape is all round.")
+                               help: shape.kind == .bevelledBox ? "Cuts the box's edges off flat, wider as it grows. 0 keeps them sharp." : "Rounds off the base solid's edges, more as it grows. 0 keeps them sharp; past the shape's smallest number more changes nothing.")
                         .marked("fractal.shape.rounding")
                 }
             }

@@ -8,7 +8,10 @@ extension Inspector {
         InspectorSection(title: "Fractal", isExpanded: $showsFractal,
                          reset: { resetFractal(.fractal, actionName: "Reset Fractal") },
                          status: InspectorStatus.fractal(state.scene.fractal),
-                         marks: ["fractal.iterations", "fractal.scale", "fractal.centre", "fractal.foldSmoothness"]) {
+                         // The planes too, for the Symmetry menu: a clip that animates only
+                         // the mirrors must still show it under "only animated".
+                         marks: ["fractal.planes", "fractal.iterations", "fractal.scale", "fractal.centre",
+                                 "fractal.foldSmoothness"]) {
             symmetryAndFormMenus
             // Two rows of three number tiles (step 68b, the first section laid out this way).
             ScrubFieldRow {

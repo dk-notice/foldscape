@@ -123,7 +123,8 @@ fold passes and keeps the Form (`Fractal.withSymmetry`); picking a Form moves th
 (`Fractal.withCentre`). Each is one undo step.
 
 Base Shape's Rounding tile scrubs over 0 to `BaseShape.roundingLimit`, the shape's smallest
-half-size, where the shader caps it. The typing box still takes up to 1, and a stored value past
+half-size, where the shader caps it (and to 1 at most, the setting's own range, so a box bigger
+than 1 can't be made all round). The typing box still takes up to 1, and a stored value past
 the limit is kept: the tile shows it with a full bar, and the first scrub down starts from the
 limit, as any tile's does from the end of its bar. While the scene holds a morph, a **Morph %**
 tile edits its amount; at 0 or 100 the morph is over (`Fractal.clamped()` keeps one only strictly
@@ -135,8 +136,8 @@ between its ends) and the tile goes, mid-scrub too.
 row, label and control; a control in it with its own `.help` (a plane's swatch, a fold plane's −
 button) shows that one instead. Every color swatch has its own, so `colourSwatch` requires
 `help:` too: on a row of two (Sky, Banding) each says which it is, then the row's text ("Horizon:
-the sky's color low down. …"). The plane and gradient swatches show their name ("Plane 2 Color"). A row whose label changes with the base shape changes
-its tooltip too (Thickness, Tube; Rounding, Bevel). A line of
+the sky's color low down. …"). The plane and gradient swatches show their name ("Plane 2 Color"). A tile whose label changes with the base shape changes
+its tooltip too (Size, Radius; Thickness, Height, Tube Radius; Rounding, Bevel). A line of
 explanation that sets nothing is a `note`, with no tooltip. The same setting has the same words
 everywhere: `Inspector.roughnessHelp` and `metalHelp` serve the surface, each color's swatch and
 the ground's Roughness.
@@ -206,8 +207,8 @@ All in `Foldscape/UI/`:
   its Vertex form, so a symmetry picked with another form shows Center as changed.
 - Holding Up or Down on a tile makes one undo step per repeat.
 - A tile shows no unit after its number yet, so the morph's is in its name ("Morph %").
-- A Base Shape number is the stored one, half the shape's extent: a cylinder's Height 0.25 is a
-  cylinder 0.5 tall.
+- Base Shape's Size, Height and Thickness are the stored numbers, half the shape's extent: a
+  cylinder's Height 0.25 is a cylinder 0.5 tall.
 - Form is off under mirrors edited by hand: no place among them has a name.
 - The Morph % tile has no default, so no modified dot and no Option-click.
 - With Show Only Animated Settings on, the tiles that aren't animated go and the rest of their

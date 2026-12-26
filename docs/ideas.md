@@ -386,6 +386,25 @@ checked against the code the same day). Claude's view on each is in brackets.
   Left in step 40c-1 (Claude's view): the three layer folders are fixed, and neither Model (no
   frameworks) nor Renderer (the Metal objects) fits a video encoder better.
 
+- **What the tests-still-lean pass left** (Step 67c-3, 2026-12-25), kept so it isn't raised
+  as new: found by read-only helpers, not checked against the code, every saving an
+  estimate. The owner took the changes that keep the same protection (Step 67c-4a) and not
+  these (2026-12-25): they run on kernels that are already compiled, where no test takes
+  over `3.5 s`, and each gives something up. The pass's list of tests to remove was dropped
+  (owner, 2026-12-25).
+  - Smaller renders, against the rule that no GPU test is shrunk to save time (`state.md`):
+    `GlossRenderTests`' three 1,024-sample "settled" renders (try 256);
+    `ThumbnailRendererTests`' queue tests at 32 × 24 and one sample, and its 896 × 672
+    references at half the samples; `MutationTests` with fewer variations where every slot
+    fails by design (`count: 8` → 2, 25 chained steps → 8); `CutoutTests` renders its sliced
+    geode twice.
+  - Fewer kernels to compile after a shader edit, each giving up a little:
+    `BoundingBallTests`' sweeps draw a random plane count and option mix per trial (about
+    525 small test kernels): draw from a few fixed mixes. `MengerAndScheduleTests`' 4D
+    crease test copies the mid-fold, a 4D kernel of its own. `ThumbnailRendererTests`'
+    shared-kernel test uses Fossil Reliquary where a one-option shape would do.
+    `CutoutTests`' obsidian geode may be a kernel no other test compiles.
+
 ## Not taken
 
 Points from code reviews and cleanups that were looked at and left; kept so they aren't raised
@@ -422,11 +441,19 @@ Kept so they aren't suggested again; the owner decided against them.
 - A mixer with more than two channels: averaging several fractals tends to mush; step 39 added a
   weight per track (owner, 2026-12-06).
 - A shape editor (a base shape built from several joined or cut parts), KIFS buildings and
-  architecture-only formulas: the plan moved away from architecture ([plan.md](plan.md), "Dropped
-  from the plan"; owner, 2026-12-24).
-- More formula families (Mandelbox, pseudo-Kleinian, Mandelbulb) and hybrids that alternate them
-  with KIFS: a narrow fit for the visual target, and the fold stack's box and sphere folds already
-  reach nearby shapes (owner, 2026-12-24).
+  architecture-only formulas (the old Batch 9): the plan moved away from architecture (dropped
+  from the plan, owner, 2026-12-15; owner, 2026-12-24).
+- More formula families (Mandelbox, pseudo-Kleinian, Mandelbulb) and hybrids with KIFS: a narrow
+  fit for the visual target; the box and sphere folds reach nearby shapes (owner, 2026-12-15 and
+  2026-12-24; `features/shape.md`, Decisions).
+- "Zoom forever" (the old Batch 8: unpublished 3D perturbation to 10⁻⁵⁰): research-grade
+  complexity that doesn't work with sphere folds or organic shapes and isn't needed for macro
+  stills and clips (dropped from the plan, owner, 2026-12-15).
+- The tactile instruments first planned for Batch E, in favor of scrubbable number fields
+  (owner, 2026-12-24; the list: `features/inspector.md`, Decisions).
+- Exploration sandbox and physical play (the old Step 70; dropped from the plan, owner,
+  2026-12-24): the Latch & Experiment sandbox, Hold-to-Bypass, the Darkroom Light Table and
+  USB MIDI / gamepad control.
 - One folder listing for video frames kept on a network share (owner, 2026-12-24).
 - Floating tool windows: left out of 12c's one-window layout (owner, 2026-12-06).
 - A patterned headlight beam (a stencil or "gobo" in front of the light, as stage lights have)

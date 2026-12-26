@@ -61,42 +61,48 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   Vertex, Edge or Face of the solid, or Truncated; its menu names the polyhedron each gives
   ("Vertex: Dodecahedron"). Picking a Symmetry keeps the Form, and both keep the scale, so a high
   scale can give sparse dust: lower Scale after. Form says Custom once the center is moved by hand.
-- **Menger fold** (inside Fold Planes): mirrors `z` after scaling (Knighty's Menger3) to carve
+- **Menger** (a switch in Folds; the Menger fold): mirrors `z` after scaling (Knighty's Menger3) to carve
   cross-cut cube, bone, and open lattice structures. With Octahedral symmetry, Scale 3, Center
-  (1, 1, 1), and Box size 1, **Menger split** at 0.5 builds the classic Menger sponge; lower values
+  (1, 1, 1), and Box size 1, **Split** at 0.5 builds the classic Menger sponge; lower values
   (0…0.4) widen windows into airy ribs, higher ones (0.6…1) thicken beams. Works with any symmetry,
   rotations, Softness, and 4D Slice.
-- **Mid-fold** (inside Fold Planes): inserts a 3D rotation (**Rotate between** x, y, z, bar −45°…+45°,
-  typed ±180°) and translation (**Shift between** x, y, z) between mirrors:
+- **Mid-fold** (the menu on Fold Transforms' **Between** group): inserts a 3D rotation (Between's
+  **Rotation** X, Y, Z, scrubbed −45°…+45°, typed ±180°) and translation (its **Shift** X, Y, Z)
+  between mirrors. The two rows show while Mid-fold is on and keep their values while it is off:
   - **Off** (default): folds through the plane list once per iteration.
-  - **Repeat all** (formerly Fold twice): folds all planes, applies Rotate and Shift between, and
+  - **Repeat all** (formerly Fold twice): folds all planes, applies the rotation and shift, and
     folds all planes again (works with any symmetry, including Icosahedral, and builds Scale-1
     megastructures).
-  - **Split planes:** divides the mirror list at **Split after** (`1…N−1`, e.g. `3 of 6` on
-    Octahedral, sitting right between the 3 axis mirrors and 3 diagonal mirrors) and applies Rotate
-    and Shift between the two subsets to carve twisted vaults and ribbed arches.
-- **Fold Planes, by hand:** open the collapsible **Mirror planes** disclosure to edit each plane's Azimuth and Elevation (the direction it faces) and
-  **Offset** (bar −0.6…+0.6, typed −2…2: slides the mirror along its direction; negative values
+  - **Split planes:** divides the mirror list at **Split After** (`1…N−1`, e.g. `3 of 6` on
+    Octahedral, sitting right between the 3 axis mirrors and 3 diagonal mirrors) and applies the
+    rotation and shift between the two subsets to carve twisted vaults and ribbed arches.
+- **Mirror planes, by hand:** open the collapsible **Mirror Planes** disclosure in Folds to edit each plane's Azimuth and Elevation (the direction it faces) and
+  **Offset** (scrubbed −0.6…+0.6, typed −2…2: slides the mirror along its direction; negative values
   widen the folded space into hollow cages, cratered mineral coral and open webs, positive values
   tighten and carve the shape inward), Add Plane (up to 7), or remove one with − (at least
-  2). Fractal's Symmetry menu then says Custom (also when any plane has a non-zero offset, or when Fold
-  passes is below what the symmetry needs). **Fold passes** (1–5) runs the planes again in each
+  2). Fractal's Symmetry menu then says Custom (also when any plane has a non-zero offset, or when
+  Passes is below what the symmetry needs). **Passes** (1–5), in the same disclosure, runs the planes again in each
   iteration; Icosahedral needs 5.
 
-  | Menger fold (Octahedral, Scale 3) | Split planes (`3 of 6`) + Rotate between | Hybrid Schedule (Icosahedral + Menger detail) |
+  | Menger fold (Octahedral, Scale 3) | Split planes (`3 of 6`) + a rotation between | Detail Iterations (Icosahedral + Menger detail) |
   |---|---|---|
-  | ![Classic Menger sponge carved by Menger fold at split 0.5](../images/feature-shape-menger-fold.jpg) | ![Octahedral Menger split after plane 3 with Rotate between (−18°, 12°, 0°)](../images/feature-shape-mid-fold-split.jpg) | ![Default dodecahedron silhouette carved with Octahedral Menger detail from iteration 3](../images/feature-shape-hybrid-schedule.jpg) |
+  | ![Classic Menger sponge carved by Menger fold at split 0.5](../images/feature-shape-menger-fold.jpg) | ![Octahedral Menger split after plane 3 with Between's rotation (−18°, 12°, 0°)](../images/feature-shape-mid-fold-split.jpg) | ![Default dodecahedron silhouette carved with Octahedral Menger detail from iteration 3](../images/feature-shape-hybrid-schedule.jpg) |
 
   ![Default shape with Plane 1 offset −0.35 and Plane 2 offset −0.2, pulled back to fit the frame](../images/feature-shape-plane-offsets.jpg)
-- **Hybrid Schedule:** flips on a two-stage per-iteration recipe (inline header switch, off and
-  collapsed by default). Early iterations (`0` up to **Switch at**, `1…19`, default `3`) use the
-  main fractal recipe to establish the macro silhouette; deeper iterations switch to a detail recipe
-  with its own **Detail fold** (`Same as main`, `Tetrahedral`, `Octahedral`, `Icosahedral`, or
-  `Cubic (abs)`), **Detail scale** (1…3, default 2.5), **Detail center** x, y, z (−2…2, default
-  (1, 1, 1)), and independent **Detail Menger**, **Detail Box**, and **Detail Sphere** toggles
-  (reusing Menger split, Box fold limit, and Sphere radii).
+- **Detail Iterations:** flips on a two-stage per-iteration recipe (inline header switch, off and
+  collapsed by default). The first **After** iterations (`1…19`, default `3`) use the
+  main fractal recipe to establish the macro silhouette; the rest switch to a detail recipe
+  with its own **Mirrors** (`Use Main`, `Tetrahedral`, `Octahedral`, `Icosahedral`, or
+  `Cubic`), **Scale** (1…3, default 2.5), **Center** X, Y, Z (−2…2, default
+  (1, 1, 1)), and independent **Menger**, **Box** and **Sphere** switches. A line under the heading
+  says how the iterations divide: 12 with After 3 is "3 main · 9 detail"; lowered to 3 iterations
+  it is "3 main · 0 detail", and After is kept.
+- **A fold's number is one value for main and detail.** The Menger fold's Split, the box fold's
+  Limit and the sphere fold's Outer and Inner each show in Folds while the main fold is on, in
+  Detail Iterations while the detail fold is on, and in both, with a line saying it is shared,
+  when both are. Editing either moves the other: one stored value, one undo step.
 - **Space Warp:** pre-iteration deformations in fractal space (collapsed by default; composes with
-  Softness, Menger fold, Hybrid Schedule, 4D Slice, Box & Sphere, and Cutout):
+  Softness, the Menger, box and sphere folds, Detail Iterations, 4D Slice and Cutout):
   - **Sphere inversion** (checkbox, off by default): turns space inside out around a movable
     **Center** x, y, z (bar −3…3, typed −20…20, default `(0, −2, 0)`) and **Radius** (bar 0.5…3.5,
     typed 0.05…20, default `1.5`), curling rigid KIFS and Menger lattices into sweeping arches,
@@ -120,13 +126,13 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   and Rounding (Bevel for the beveled box; the ring has none). Rounding scrubs up to the shape's
   smallest number, where more changes nothing (and to 1 at most). At 12 iterations the base shape is far too small to see; set Iterations to 2
   to watch it.
-- **Pre-transform and Post-transform:** a rotation and a shift applied before or after the folds in
-  every iteration. Small rotations twist the whole fractal; shifts change it completely.
-- **Box & Sphere:** two more folds after the planes, the Mandelbox's own. The inline header switch
-  turns both on or off together, or open the section to toggle each separately. **Box fold**
-  mirrors each coordinate beyond ±**Fold limit** at that face, as if a cube had mirrors for faces.
-  **Sphere fold** turns space inside out within **Outer radius**, and only enlarges inside **Inner
-  radius**. They show mostly together: on the default shape, both on at their starting values
+- **Fold Transforms' Before and After:** a rotation and a shift applied before or after the folds in
+  every iteration (the pre-transform and the post-transform). Small rotations twist the whole
+  fractal; shifts change it completely. After comes first in the section: it is the one most used.
+- **Box and Sphere** (two switches in Folds): two more folds after the planes, the Mandelbox's own,
+  each switched on its own. **Box**
+  mirrors each coordinate beyond ±**Limit** at that face, as if a cube had mirrors for faces.
+  **Sphere** turns space inside out within **Outer**, and only enlarges inside **Inner**. They show mostly together: on the default shape, both on at their starting values
   (limit 1, radii 0.5 and 1) give a rounded, bubbly, porous shape; with Octahedral planes, Scale 2.5
   and the center at (1, 1, 1), a Mandelbox-like cube. Alone, the box fold often swells the shape into a
   solid block and the sphere fold hardly changes it.
@@ -134,9 +140,9 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   | Default shape, both folds on | Octahedral, Scale 2.5, center (1, 1, 1), both folds on |
   |---|---|
   | ![Box and sphere folds](../images/feature-shape-box-and-sphere-folds.jpg) | ![Mandelbox-like](../images/feature-shape-mandelbox-like.jpg) |
-- **Megastructure options:** Rotation step (Pre-transform) turns each iteration a little further
-  than the one before; **Mid-fold → Repeat all** (Fold Planes) folds, rotates/shifts by **Rotate
-  between** and **Shift between**, and folds again. With Scale 1 and a Slab or Box base shape, these
+- **Megastructure options:** Rotation Step (Fold Transforms) turns each iteration a little further
+  than the one before; **Mid-fold → Repeat all** folds, rotates and shifts by Between's two rows,
+  and folds again. With Scale 1 and a Slab or Box base shape, these
   spread copies into folded architectural structures.
 
 Every change is one undo step (one drag, one typed value, one pick).
@@ -149,8 +155,8 @@ copies of the shape, the point is moved. In each iteration it is:
 
 1. turned and shifted (pre-transform; turned a further rotation step each time),
 2. folded through the active iteration's mirror planes: either the main planes (optionally split
-   around **Rotate between** + **Shift between** in **Split planes** mode, or repeated after them in
-   **Repeat all** mode) or, once **Hybrid Schedule** reaches `Switch at`, the chosen detail symmetry
+   around Between's rotation and shift in **Split planes** mode, or repeated after them in
+   **Repeat all** mode) or, once **Detail Iterations** reaches `After`, the chosen detail symmetry
    (`Tetrahedral`, `Octahedral`, `Icosahedral`, `Cubic`, or main planes); when **Softness** is
    above 0, points within `Softness` of a plane follow a C² cubic fillet instead of a sharp V-bend,
 3. optionally box-folded, then sphere-folded (each independently selectable for main vs. detail
@@ -232,14 +238,14 @@ the Fractal section's Reset leaves it.
 The marcher only looks inside a **bounding ball**. Its radius (`unwarpedBoundingRadius`,
 `boundingRadius`, and `isUnbounded`) is precomputed once per frame on the CPU in `Fractal.swift`
 and packed into `FractalUniforms` from the base shape's reach, the center, the shifts and the scale
-(below scale 1.1 or under a Hybrid Schedule by running the bound backwards over the iterations), so
+(below scale 1.1 or under Detail Iterations by running the bound backwards over the iterations), so
 no setting can clip the shape and the GPU never repeats the per-iteration bound loop.
 
 The iteration count, the plane count, whether folds repeat, whether any megastructure option is
-on (which also counts any base shape but a plain box, and a morph), whether the box or sphere fold is on (in main or detail iterations), whether smooth folding is on, whether a cutout is on, whether 4D Slice is on, whether Menger fold is on (main or detail), whether Hybrid Schedule or interleaved mid-fold split/rotation is on, and whether any Space Warp option is on are **function constants**: each combination is its own compiled shader. A fixed iteration count
+on (which also counts any base shape but a plain box, and a morph), whether the box or sphere fold is on (in main or detail iterations), whether smooth folding is on, whether a cutout is on, whether 4D Slice is on, whether Menger fold is on (main or detail), whether Detail Iterations or interleaved mid-fold split/rotation is on, and whether any Space Warp option is on are **function constants**: each combination is its own compiled shader. A fixed iteration count
 lets the compiler unroll the loop; zeroed spare planes made 2–3-plane shapes almost twice as slow;
 an unused repeat loop cost 6–19%, the megastructure options as plain settings 25%, the box and
-sphere folds, left off, 28%, smooth folding, left off, 5.5–35%, an un-gated cutout uniform branch 5.6–7.5% on Megastructure, an un-gated 4D uniform branch 5.2–5.6% on Megastructure, an un-gated Menger fold branch 2.6–4.5%, un-gated Hybrid Schedule / interleaved mid-fold branches 70.8–94.4%, and un-gated Space Warp checks 5.7–34.9% (below). 126 are built at launch (those with one fold pass and no other
+sphere folds, left off, 28%, smooth folding, left off, 5.5–35%, an un-gated cutout uniform branch 5.6–7.5% on Megastructure, an un-gated 4D uniform branch 5.2–5.6% on Megastructure, an un-gated Menger fold branch 2.6–4.5%, un-gated Detail Iterations / interleaved mid-fold branches 70.8–94.4%, and un-gated Space Warp checks 5.7–34.9% (below). 126 are built at launch (those with one fold pass and no other
 option), the rest when first needed (at most 64,512). The default shape has five fold passes, so its own is built on the first frame.
 
 The bounding ball allows for negative plane offsets (each negative offset `d` can pull a point
@@ -247,7 +253,7 @@ closer to the origin by up to 2|d| per fold pass, and twice that when repeating 
 only push points outward), for smooth folding (each plane's C² fillet adds up to `k/3` per fold
 pass, plus `k/3` for a smoothed Menger Z-mirror), for the box fold, which can pull a point in by up to 2√3 × its limit
 (4 × its limit in 4D), as for a shift, and in 4D mode for the 4D base-shape reach, 4D center length,
-and worst-case 4D fold/smoothness shifts. The hard Menger Z-mirror (`offset ∈ [0, 1]`) and sphere fold need no extra radius. When **Hybrid Schedule** is active, `Fractal.unwarpedEstimatedBoundingRadius` runs exact backward induction on the CPU from iteration `n − 1` down to `0` using each iteration's actual scale, center, and shift.
+and worst-case 4D fold/smoothness shifts. The hard Menger Z-mirror (`offset ∈ [0, 1]`) and sphere fold need no extra radius. When **Detail Iterations** is active, `Fractal.unwarpedEstimatedBoundingRadius` runs exact backward induction on the CPU from iteration `n − 1` down to `0` using each iteration's actual scale, center, and shift.
 
 Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distance estimate",
 "Base shapes", "The bounding ball").
@@ -268,8 +274,8 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   `baseShapeDistance()`, `extrude4D()`, `applyCutout()`, `boundingRadius()`, `distanceEstimate()`. This is the only file that knows
   the formula.
 - Interface: `Foldscape/UI/Inspector+Fractal.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`,
-  `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`, `Inspector+HybridSchedule.swift`,
-  `Inspector+SpaceWarp.swift`, `Inspector+BoxAndSphereFolds.swift`, `Inspector+Transforms.swift`.
+  `Inspector+Slice4D.swift`, `Inspector+Folds.swift`, `Inspector+FoldTransforms.swift`,
+  `Inspector+DetailIterations.swift`, `Inspector+SpaceWarp.swift`.
 - Tests: `ReferenceImageTests` and `GalleryTests` (stored pictures), `SymmetryTests`,
   `BoundingBallTests` and `SafeDistanceTests` (GPU: the bounding ball and the distance estimate),
   `SmoothFoldingTests`, `CutoutTests`, `Slice4DTests`, `MengerAndScheduleTests`, `SpaceWarpModelTests`,
@@ -463,7 +469,7 @@ Not verified:
   formula mode, whereas plane offsets already add rich hollow cages, craters and webs inside the
   single KIFS formula (one-off sheet, step 49).
 - **Conditional-Z Menger fold uses a continuous mirror reflection, interleaved mid-fold splits the
-  plane list with a single mid-transform, Hybrid Schedule uses two stages with symmetry presets, and
+  plane list with a single mid-transform, Detail Iterations uses two stages with symmetry presets, and
   both earn Metal function constants** (step 59). Mirror-reflecting post-scale `p.z` across `−m`
   (`m = mengerOffset · (scale − 1) · c.z`, returning `−m + sign(span)·|z + m|`) matches Knighty's
   `Menger3` identically on octahedral Menger sponges (where the next iteration takes `abs(z)`), stays
@@ -473,20 +479,20 @@ Not verified:
   growth. Interleaved mid-fold extends `foldsTwice` + `shiftBetweenFolds` with `rotateBetweenFolds`
   and `midFoldSplit` (`0` = Repeat all for full backward compatibility, `1..<N` = Split planes)
   instead of an arbitrary heterogeneous transform/plane block list, keeping `Symmetry` matching,
-  plane colors, Mixer plane pairing, and loop unrolling clean; **Menger fold** sits in **Fold Planes**
-  rather than **Box & Sphere** so the Mandelbox header toggle stays dedicated to Box + Sphere.
-  **Hybrid Schedule** (`IterationSchedule`) separates macro iterations (`0..<startIteration`) from
+  plane colors, Mixer plane pairing, and loop unrolling clean; the **Menger** switch sits in **Folds** beside Box and Sphere, each on its own (step 69b-1; before, a
+  Box & Sphere section's heading switched those two together, and Menger was kept out of it).
+  **Detail Iterations** (`IterationSchedule`) separates macro iterations (`0..<startIteration`) from
   detail iterations (`startIteration..<iterations`) with five symmetry presets (`Same`, `Tetrahedral`,
   `Octahedral`, `Icosahedral`, `Cubic`), detail scale/center, and independent detail Menger/Box/Sphere
   flags, tracking the running product of scales in `stretch` and using exact backward induction in
   `boundingRadius()`. Measured on M4 Max (1600 × 1000, 64 samples, best of 5): an un-gated Menger
   branch cost 2.6–4.5 % (`Default` `8.66 → 8.89`, `Brain Coral` `22.93 → 23.97`, `Megastructure`
-  `6.47 → 6.66 ms/sample`), and leaving Hybrid Schedule or split/rotated mid-fold un-gated cost
+  `6.47 → 6.66 ms/sample`), and leaving Detail Iterations or split/rotated mid-fold un-gated cost
   70.8–94.4 % (`Default` `8.66 → 14.80`, `Brain Coral` `22.93 → 40.88`, `Megastructure`
   `6.47 → 12.58 ms/sample`); gating them behind `FunctionConstantMengerFold` and
   `FunctionConstantSchedule` (ninth and tenth function constants; launch prewarm stays 126 plain
   pipelines, lazy ceiling 32,256) restores full speed and keeps existing renders unchanged. Slider
-  bars (`Menger split` 0…1, `Rotate between` −45°…+45°, `Detail scale` 1…3) were confirmed on
+  bars (Menger `Split` 0…1, Between's `Rotation` −45°…+45°, the detail `Scale` 1…3) were confirmed on
   `RangeSheets`.
 - **Space Warp runs pre-iteration (Repeat → Twist & Bend → Sphere Inversion), repeats by Mirror, uses exact conformal/Lipschitz bounds, and earns `FunctionConstantSpaceWarp`**
   (step 60; a second repeat mode, Tile, was built with it and pruned 2026-12-22). Placing Repetition first bounds

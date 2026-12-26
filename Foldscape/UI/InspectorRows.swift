@@ -112,21 +112,25 @@ extension Inspector {
         }
     }
 
+    /// The rows of one group, closer together than a section's rows are.
+    func groupRows<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 4, content: content)
+    }
+
     /// The small name over a group of rows inside a section (Fold Transforms' After, Between,
-    /// Before), with room on its right for the group's own control. Not shown with "only
-    /// animated" on, where a group may have no row left under it.
-    @ViewBuilder func groupHeading<Trailing: View>(_ title: String,
-                                                   @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
-        if !state.filtersInspector {
-            HStack(spacing: 6) {
-                Text(title)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 4)
-                trailing()
-            }
-            .padding(.top, 2)
+    /// Before), with room on its right for the group's own control. A heading with no control
+    /// is left out by its section with "only animated" on, where the group may have no row
+    /// left under it.
+    func groupHeading<Trailing: View>(_ title: String,
+                                      @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.callout.weight(.medium))
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 4)
+            trailing()
         }
+        .padding(.top, 2)
     }
 
     /// Three rows, "<label> x", "<label> y", "<label> z", for one vector's components, sharing

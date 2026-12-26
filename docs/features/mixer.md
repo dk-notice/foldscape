@@ -107,21 +107,21 @@ in the setting's range. The rules:
   length) so Swap A and B gives the exact same planes. When both ends place their scaling center
   inside their own folded wedge, the blended center is folded through the blended planes so linear
   interpolation never drags it behind a tilted mirror. Fold passes take the larger. **Mid-fold**
-  (`foldsTwice`) is on if either end has it, with the off end's **Shift between** and **Rotate
-  between** starting at 0 (angles blend the short way round) and **Split after** keeping the active
+  (`foldsTwice`) is on if either end has it, with the off end's Between **Shift** and
+  **Rotation** starting at 0 (angles blend the short way round) and **Split After** keeping the active
   end's value (or blending as a rounded whole number when both ends are on or both are off, clamped
   to `0…(blended plane count − 1)`). **Menger fold** is on if either end has
   it, keeping the active
-  end's **Menger split** when only one end uses Menger fold (in main or active Hybrid Schedule detail
+  end's **Split** when only one end uses Menger fold (in main or active detail
   iterations), or blending straight when both use it or neither does, matching Box fold.
-- **Hybrid Schedule:** when both ends are on (or both off, preserving stored settings for Keep Mix),
+- **Detail Iterations:** when both ends are on (or both off, preserving stored settings for Keep Mix),
   every field blends directly (scale and center straight, switch iteration rounded, detail fold and
   detail toggles at 50 %). When one end is off and the other is on, the schedule stays enabled
   strictly between the ends and eases detail scale and detail center from the off end's main scale
-  and center so `.same`-fold hybrids enter continuously and Swap A and B stays symmetric. Shared
-  Menger split, Box fold limit, and Sphere radii check whether each end uses that fold in either
+  and center so `.same`-fold hybrids enter continuously and Swap A and B stays symmetric.
+  The Menger Split, the box fold's Limit and the sphere fold's radii check whether each end uses that fold in either
   main or active detail iterations (so a detail-only sphere fold fades in smoothly from radii 0 when
-  the other end uses no sphere fold at all). While the detail fold is **Same as main** and both ends'
+  the other end uses no sphere fold at all). While the detail Mirrors are **Use Main** and both ends'
   detail centers start inside their own wedges, the detail center is folded back inside the blended
   wedge, as the main center is.
 - **Space Warp:** **Twist** and **Bend** blend straight from `0` (if only one end twists or bends,

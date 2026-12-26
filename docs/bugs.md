@@ -15,6 +15,14 @@ bugs: they are under "Known limits" on the feature's page in
   counts as the same video: the 2-second movie replaces `out.mp4`, and with `keep-frames` off the
   stretch's frames are deleted from the kept set. The `same-video` refusal doesn't say a movie
   will be replaced. The dialog's Make Movie path does the same.
+- **With scroll bars always shown, the inspector's left margin is cut and a heading's red dot
+  with it** (seen in step 69b-1, 2026-12-25, on screenshots at 280 points; the Mac's "Show scroll
+  bars" is set to Always; not tried on `main`, but the step didn't touch this code). When a
+  tab's sections are taller than the window, the rows sit about 8 points further left than when
+  they fit, the 12-point left margin shrinks to about 4, and the timeline's red dot beside a
+  heading or a full-width row (drawn 10 points left of it) is no longer visible; dots inside
+  tiles still show. A guess: the scroller takes its width from the scroll view, and the rows,
+  laid out at the panel's full width, are centered in what is left (`Inspector.swift`).
 - **A kernel the system can't compile quits the app** (Batch D end checks, 2026-12-24; seen only
   under Metal shader validation): when Apple's compiler process (`MTLCompilerService`) dies
   mid-compile, `Renderer.makePipeline` stops the app with a `fatalError`. Under validation the

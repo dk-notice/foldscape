@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 
 /// Every inspector checkbox and button must send a half-typed number before it acts
-/// (`FileMenu.afterEditing`): checkboxes by going through `Inspector.toggleRow`, buttons by
+/// (`FileMenu.afterEditing`): checkboxes by going through `Inspector.toggleRow` or `checkbox`, buttons by
 /// calling `afterEditing` first. Fold twice once made its own `Toggle` and lost that (step 27a), and
 /// several buttons had forgotten it until `8af14a2`.
 /// A click can't be driven from a test, so this reads the inspector's source instead: every
@@ -37,7 +37,8 @@ struct InspectorCheckboxTests {
         #expect(files.count > 5, "found the inspector's files")
         for file in files {
             let toggles = try Self.text(of: file).components(separatedBy: "Toggle(").count - 1
-            // toggleRow itself, in InspectorRows.swift, is the only one allowed (its `ControlToggle`).
+            // `checkbox`, in InspectorRows.swift, is the only one allowed (its `ControlToggle`);
+            // `toggleRow` is built on it.
             let allowed = file.lastPathComponent == "InspectorRows.swift" ? 1 : 0
             #expect(toggles == allowed, "\(file.lastPathComponent) makes its own Toggle: use toggleRow")
         }

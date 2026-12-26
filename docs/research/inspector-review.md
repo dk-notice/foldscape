@@ -38,6 +38,14 @@ Scale and Center dim there; Scale keeps its speed and gains the hint; Center kee
 scrubs four times finer; Smoothness is named Softness and scrubs straight over 0 to 0.3, a
 fourth bar added to the two the trial named.
 
+**Settled in Step 69b-1 (2026-12-25).** The Folds, Fold Transforms and Detail Iterations
+layout (UI-018 to UI-022, but for drag reordering, which is Step 69b-2):
+[inspector.md](../features/inspector.md), "Decisions". Passes is in the Mirror Planes
+disclosure, whose heading shows both counts; a section's Reset follows what it shows; a shared
+number carries a line under it ("Split is shared with Detail") where the tile's own label had
+no room for the words; the count is a line in the open section and the collapsed heading's
+pill; the detail mirrors read Use Main and Cubic.
+
 **Next discussion.** Review the proposed Surface order (UI-027) before starting
 Palette. Light, World, Camera and Post have individual observations only. The rest of the
 window, Studio, Mixer, Timeline, menus, dialogs and export still need a walkthrough.

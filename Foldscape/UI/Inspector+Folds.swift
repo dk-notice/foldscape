@@ -20,43 +20,45 @@ extension Inspector {
                                 marks: ["fractal.planes", "fractal.foldPasses", "fractal.mengerFold", "fractal.mengerOffset",
                                         "fractal.boxFold", "fractal.boxFoldLimit", "fractal.sphereFold",
                                         "fractal.sphereInnerRadius", "fractal.sphereOuterRadius"]) {
-            // With "only animated" on, a number shows wherever it changes in the clip, its
-            // fold on or not.
-            ScrubFieldRow {
-                foldSwitch("Menger", isOn: fractal.mengerFold,
-                           help: "Mirrors z after scaling to carve cross-cut Menger sponge cubes, bone struts, and open architectural lattices. Does nothing at Scale 1 or with Center Z at 0.") {
-                    state.set(\.fractal.mengerFold, to: $0, actionName: $0 ? "Turn On Menger Fold" : "Turn Off Menger Fold")
-                }
-                .marked("fractal.mengerFold")
-                if fractal.mengerFold || state.filtersInspector { mengerSplitTile } else { tileGap }
-                tileGap
-            }
-            if fractal.mengerFold, detail?.mengerFold == true { sharedNote("Split is shared with Detail") }
-            ScrubFieldRow {
-                foldSwitch("Box", isOn: fractal.boxFold,
-                           help: "Folds each copy back where it pokes out of a cube, as if the cube's faces were mirrors. Best with Sphere on too: together they make rounded, porous, Mandelbox-like shapes. On its own it often swells the shape into a solid block.") {
-                    state.set(\.fractal.boxFold, to: $0, actionName: $0 ? "Turn On Box Fold" : "Turn Off Box Fold")
-                }
-                .marked("fractal.boxFold")
-                if fractal.boxFold || state.filtersInspector { boxLimitTile } else { tileGap }
-                tileGap
-            }
-            if fractal.boxFold, detail?.boxFold == true { sharedNote("Limit is shared with Detail") }
-            ScrubFieldRow {
-                foldSwitch("Sphere", isOn: fractal.sphereFold,
-                           help: "Turns space inside out within a ball, so copies come out rounder and full of hollows. On its own it changes most shapes little; with Box on too it makes rounded, porous, Mandelbox-like shapes. Does nothing while Inner equals Outer.") {
-                    state.set(\.fractal.sphereFold, to: $0, actionName: $0 ? "Turn On Sphere Fold" : "Turn Off Sphere Fold")
-                }
-                .marked("fractal.sphereFold")
-                if fractal.sphereFold || state.filtersInspector {
-                    sphereOuterTile
-                    sphereInnerTile
-                } else {
-                    tileGap
+            VStack(alignment: .leading, spacing: 4) {
+                // With "only animated" on, a number shows wherever it changes in the clip, its
+                // fold on or not.
+                ScrubFieldRow {
+                    foldSwitch("Menger", isOn: fractal.mengerFold,
+                               help: "Mirrors z after scaling to carve cross-cut Menger sponge cubes, bone struts, and open architectural lattices. Does nothing at Scale 1 or with Center Z at 0.") {
+                        state.set(\.fractal.mengerFold, to: $0, actionName: $0 ? "Turn On Menger Fold" : "Turn Off Menger Fold")
+                    }
+                    .marked("fractal.mengerFold")
+                    if fractal.mengerFold || state.filtersInspector { mengerSplitTile } else { tileGap }
                     tileGap
                 }
+                if fractal.mengerFold, detail?.mengerFold == true { sharedNote("Split is shared with Detail") }
+                ScrubFieldRow {
+                    foldSwitch("Box", isOn: fractal.boxFold,
+                               help: "Folds each copy back where it pokes out of a cube, as if the cube's faces were mirrors. Best with Sphere on too: together they make rounded, porous, Mandelbox-like shapes. On its own it often swells the shape into a solid block.") {
+                        state.set(\.fractal.boxFold, to: $0, actionName: $0 ? "Turn On Box Fold" : "Turn Off Box Fold")
+                    }
+                    .marked("fractal.boxFold")
+                    if fractal.boxFold || state.filtersInspector { boxLimitTile } else { tileGap }
+                    tileGap
+                }
+                if fractal.boxFold, detail?.boxFold == true { sharedNote("Limit is shared with Detail") }
+                ScrubFieldRow {
+                    foldSwitch("Sphere", isOn: fractal.sphereFold,
+                               help: "Turns space inside out within a ball, so copies come out rounder and full of hollows. On its own it changes most shapes little; with Box on too it makes rounded, porous, Mandelbox-like shapes. Does nothing while Inner equals Outer.") {
+                        state.set(\.fractal.sphereFold, to: $0, actionName: $0 ? "Turn On Sphere Fold" : "Turn Off Sphere Fold")
+                    }
+                    .marked("fractal.sphereFold")
+                    if fractal.sphereFold || state.filtersInspector {
+                        sphereOuterTile
+                        sphereInnerTile
+                    } else {
+                        tileGap
+                        tileGap
+                    }
+                }
+                if fractal.sphereFold, detail?.sphereFold == true { sharedNote("Outer and Inner are shared with Detail") }
             }
-            if fractal.sphereFold, detail?.sphereFold == true { sharedNote("Outer and Inner are shared with Detail") }
             mirrorPlanes
         }
     }
@@ -66,6 +68,12 @@ extension Inspector {
     /// A fold's checkbox, as wide as a number tile, so the tiles beside it keep their columns.
     func foldSwitch(_ title: String, isOn: Bool, help: String, set: @escaping (Bool) -> Void) -> some View {
         checkbox(title, isOn: isOn, help: help, set: set)
+            // Outside a labelled row a checkbox would take the inspector's row style itself,
+            // its title right-aligned in the label column.
+            .toggleStyle(.checkbox)
+            .labeledContentStyle(.automatic)
+            .controlSize(.small)
+            .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -77,12 +85,15 @@ extension Inspector {
         }
     }
 
-    /// Under a number that two sections show: which other one edits the same value.
-    func sharedNote(_ text: String) -> some View {
-        Text(text)
-            .font(.caption2)
-            .foregroundStyle(.tertiary)
-            .frame(maxWidth: .infinity, alignment: .trailing)
+    /// Under a number that two sections show: which other one edits the same value. Not with
+    /// "only animated" on, where the number itself may not be showing.
+    @ViewBuilder func sharedNote(_ text: String) -> some View {
+        if !state.filtersInspector {
+            Text(text)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
     }
 
     var mengerSplitTile: some View {
@@ -159,9 +170,9 @@ extension Inspector {
                         .controlSize(.small)
                         .disabled(planes.count >= Fractal.planeCountRange.upperBound)
                         .help("Adds another mirror, up to 7. Each one changes the whole shape; Fractal's Symmetry menu then says Custom.")
+                        .fixedSize()
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                tileGap
             }
             ForEach(planes.indices, id: \.self) { index in
                 planeRows(index)

@@ -20,7 +20,7 @@ extension Inspector {
                                         "fractal.midFoldSplit", "fractal.rotateBetweenFolds",
                                         "fractal.shiftBetweenFolds", "fractal.preTransform"]) {
             if !state.filtersInspector { groupHeading("After") }
-            Group {
+            groupRows {
                 xyzTiles("Rotation", \.fractal.postTransform.rotation,
                          range: FractalTransform.rotationRange, bar: Self.rotationBar, unit: "°",
                          actionName: "Change Rotation After Folds", mark: "fractal.postTransform.rotation",
@@ -43,7 +43,7 @@ extension Inspector {
             betweenRows
 
             if !state.filtersInspector { groupHeading("Before") }
-            Group {
+            groupRows {
                 xyzTiles("Rotation", \.fractal.preTransform.rotation,
                          range: FractalTransform.rotationRange, bar: Self.rotationBar, unit: "°",
                          actionName: "Change Rotation Before Folds", mark: "fractal.preTransform.rotation",
@@ -112,7 +112,7 @@ extension Inspector {
                 }
                 .marked("fractal.midFoldSplit")
             }
-            Group {
+            groupRows {
                 xyzTiles("Rotation", \.fractal.rotateBetweenFolds,
                          range: FractalTransform.rotationRange, bar: .midFoldRotation, unit: "°",
                          actionName: "Change Rotation Between Folds", mark: "fractal.rotateBetweenFolds",

@@ -19,7 +19,7 @@ how the number rows, color swatches and checkboxes behave. In short:
   **Post**, each a symbol above its name), or press ⌥⌘1–⌥⌘6. The tabs run from the object out to
   the finished picture: what is built, what it is made of, how it is lit, what surrounds it, how
   it is photographed, how the picture is finished. A section's
-  heading opens and closes it; optional sections (**4D Slice**, **Hybrid Schedule**, **Box & Sphere**, **Fog**,
+  heading opens and closes it; optional sections (**4D Slice**, **Detail Iterations**, **Fog**,
   **Ground**, **Cut Face**) carry an inline enable switch right in the heading (flipping it on expands
   the section; flipping it off collapses it), and collapsed sections show a short monochrome status
   pill only when active or modified from defaults. **Reset** puts an open section's settings back
@@ -32,21 +32,21 @@ how the number rows, color swatches and checkboxes behave. In short:
   **Light → Sky**, four camera-relative **Mood** chips (**Pure Black**, **Charcoal**, **Rim Lit**,
   **Golden Hour**) sit above the **Warm / Neutral / Cool** color chips. On **Camera**, **Field of
   view** sits above a collapsed **Coordinates** disclosure (Target, Distance, Yaw, Pitch, Position);
-  on **Shape**, **Placement** sits at the bottom and individual **Mirror planes** sit inside a
-  collapsed disclosure under **Fold Planes**. Inactive secondary rows (**Ripple size** / **Pattern**
+  on **Shape**, **Placement** sits at the bottom and individual **Mirror Planes** sit inside a
+  collapsed disclosure under **Folds**. Inactive secondary rows (**Ripple size** / **Pattern**
   at `Ripples = 0`, **Halo size** at `Halo = 0`, **Top color** / **Slope angle** at `Slope amount = 0`)
   stay hidden until their parent control is above zero.
 - At the top of the **Shape**, **Surface** and **Light** tabs sits a **Mutate** bar (Gentle / Medium /
   Wild strength, plus a 3×3 Variations button) for exploring that tab's settings visually in one
   undo step ([Visual hunting studio](studio.md)).
-- The Shape tab's **Fractal** and **Base Shape** sections show their numbers as tiles, up to three
-  in a row: drag sideways on a tile to change the value from where it is (Option: ten times finer),
+- The Shape tab's sections from **Fractal** to **Detail Iterations** show their numbers as tiles, up to three
+  in a row (four for Detail Iterations' fold numbers): drag sideways on a tile to change the value from where it is (Option: ten times finer),
   click it to type, press Up or Down while typing to nudge, Option-click to reset that one number.
   Fractal starts with two menus side by side, **Symmetry** (the mirrors) and **Form** (where the
   center sits among them). At 0 iterations its Iterations tile reads "Base shape" and Scale and
   Center dim, as Center does at Scale 1: they change nothing there (they stay live while the clip
   has keys or the Mixer a scene B, where they shape the frames on the way to the next key or scene). Base Shape shows only the chosen
-  shape's numbers. The other sections still have number rows; each tab's step of the inspector redesign moves it to tiles.
+  shape's numbers. In **Folds**, Menger, Box and Sphere are checkboxes with their numbers beside them while on; **Fold Transforms** is rows of X, Y and Z tiles under the names After, Rotation Step, Between and Before; **Detail Iterations** says how the iterations divide ("3 main · 9 detail"). An angle's tile shows ° after the number. The other sections still have number rows; each tab's step of the inspector redesign moves it to tiles.
 - A number row is one strip: drag the bar, or click the number to type. Resting bars stay in neutral
   graphite and light up with the accent tint only on hover or drag; non-default values carry a subtle
   neutral dot beside the label (kept apart from the red timeline dot in the left margin), and
@@ -117,6 +117,20 @@ after a typed number is sent: in the same turn the binding still reads the old v
 to draw a tile's timeline marks inside it: the red dot in the tile's top right corner, since the
 panel's left margin belongs to the first tile only.
 
+An angle's tile shows "°" after its number while it isn't being typed in (`ScrubField.unit`,
+drawn over the box as a value's name is), with two decimals as a number row has. A whole
+number's tile (Iterations, Passes, After) is `wholeNumberField`, and a vector's three are
+`xyzTiles`, named "<label> X", "Y" and "Z". Groups of rows that repeat a label in one section
+(Fold Transforms' After, Between and Before each have Rotation and Shift; every plane has
+Azimuth) set `controlSection`, so the control channel calls them `Fold Transforms/After/Shift X`.
+
+Three numbers are shown by two sections (UI-022 of the
+[inspector review](../research/inspector-review.md)): the Menger fold's Split, the box fold's
+Limit and the sphere fold's radii are single stored values that the main folds and Detail
+Iterations' folds both read. Their tiles are made once (`Inspector+Folds.swift`) and placed in
+Folds while the main fold is on and in Detail Iterations while the detail fold is on; when both
+are, each section adds a line naming the other.
+
 The Fractal section's Reset puts the center on `Fractal.defaultCentre`, and Option-click on a
 Center tile puts that one axis back to it: the Vertex form of the symmetry the planes have, at the default center's
 distance from the origin (√3). Planes that match no symmetry keep the center they have.
@@ -137,7 +151,7 @@ tile edits its amount; at 0 or 100 the morph is over (`Fractal.clamped()` keeps 
 between its ends) and the tile goes, mid-scrub too.
 
 **Tooltips.** Every row function takes its tooltip as a required, non-optional `help:` argument: `SliderRow`,
-`ScrubField` and `scrubField`, `numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow` and `row`, which wraps
+`ScrubField`, `scrubField`, `wholeNumberField` and `xyzTiles`, `numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow`, `checkbox` and `row`, which wraps
 `LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
 row, label and control; a control in it with its own `.help` (a plane's swatch, a fold plane's −
 button) shows that one instead. Every color swatch has its own, so `colourSwatch` requires
@@ -149,7 +163,7 @@ everywhere: `Inspector.roughnessHelp` and `metalHelp` serve the surface, each co
 the ground's Roughness.
 
 Menus and checkboxes are `LabeledContent` rows in the `InspectorRow` style: the label
-right-aligned in a fixed 92-point column. Checkboxes go through `toggleRow`, and every checkbox and
+right-aligned in a fixed 92-point column. Checkboxes go through `toggleRow` (or `checkbox`, the box alone, for a fold's switch beside its tiles), and every checkbox and
 every button that changes the scene through `FileMenu.afterEditing`, so a half-typed number arrives before the click
 ([Files and presets](files-and-presets.md)).
 
@@ -160,14 +174,14 @@ All in `Foldscape/UI/`:
 - `Inspector.swift`: the panel (its width, which sections are open, which sections each tab shows, the
   Mutate bar) and the timeline marks it passes to the rows.
 - `InspectorTabBar.swift`: the row of tabs and the Only Animated footer.
-- `InspectorRows.swift`: the row functions (`row`, `numberRow`, `xyzRows`), `note`, `colourSwatch`,
-  `toggleRow` and `drag`.
+- `InspectorRows.swift`: the row functions (`row`, `numberRow`, `xyzRows`, and for tiles `scrubField`,
+  `wholeNumberField`, `xyzTiles`, `groupHeading`), `note`, `colourSwatch`, `toggleRow`, `checkbox` and `drag`.
 - `EditDrag.swift` (one drag is one undo step), `PanelResizeHandle.swift` (the resize handle, shared with
   the Studio Drawer), `PillSegment.swift` (a pill tab's label).
 - `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a
   saved value is tagged with its `SettingName` path (`InspectorMarkTests`).
-- `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+FoldPlanes.swift`, `Inspector+HybridSchedule.swift`, `Inspector+BoxAndSphereFolds.swift`,
-  `Inspector+Transforms.swift`, `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
+- `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+Folds.swift`, `Inspector+FoldTransforms.swift`, `Inspector+DetailIterations.swift`,
+  `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
   `Inspector+Post.swift`: the other sections.
 - In the model, which settings each section's Reset puts back: `Material.withDefaultColours()` /
@@ -216,8 +230,17 @@ All in `Foldscape/UI/`:
   on a curved one a point has no single amount.
 - Scale and Center dim at 0 iterations whatever else is on in the scene (but not with keys or a
   Mixer scene B). Center at Scale 1 dims even then. That they do nothing there was
-  measured on two scenes without a Hybrid Schedule or a Space Warp.
-- A tile shows no unit after its number yet, so the morph's is in its name ("Morph %").
+  measured on two scenes without Detail Iterations or a Space Warp.
+- The morph's unit is in its tile's name ("Morph %"); only an angle's tile shows a unit after its number.
+- Folds' Reset puts back the Menger Split, the box fold's Limit and the sphere fold's radii even
+  while only Detail Iterations shows them (its own Reset leaves them): each is in one Reset list,
+  and Folds has the folds.
+- With Only Animated on, a row of tiles with nothing animated leaves its gap between the rows
+  that stay, and Detail Iterations doesn't repeat the fold numbers: Folds shows them.
+- At 280 points Detail Iterations' four fold numbers are about 61 points each: a number of four
+  digits fits, a longer one is cut.
+- The scrub speeds of the Shape tab's new tiles (a plane's angles, Passes, the shifts at Center's
+  0.005 a point, Split After) are first guesses, not yet tuned by hand.
 - Base Shape's Size, Height and Thickness are the stored numbers, half the shape's extent: a
   cylinder's Height 0.25 is a cylinder 0.5 tall.
 - Form is off under mirrors edited by hand: no place among them has a name.
@@ -225,7 +248,7 @@ All in `Foldscape/UI/`:
 - With Show Only Animated Settings on, the tiles that aren't animated go and the rest of their
   row widen.
 - After all the Shape tab's Resets, Center is the default scene's only if Fractal's Reset comes
-  after Fold Planes': it follows the planes it finds.
+  after Folds': it follows the planes it finds.
 
 Not verified:
 
@@ -239,6 +262,13 @@ Not verified:
   built app through the control channel (step 69a-2): at 0 iterations the label shows and the
   four tiles refuse a `set`; at 1 they are back. How the new speeds feel under a real mouse
   waits in [hand-checks.md](../hand-checks.md).
+- No test draws Folds, Fold Transforms or Detail Iterations. Tried on the built app through the
+  control channel (step 69b-1), with the panel 280 points wide: each fold's switch showing and hiding
+  its numbers; a Split set in Detail Iterations showing in Folds and back after one undo; both
+  Resets and their undo; Between's rotation and shift kept across Mid-fold off and on; the
+  "shared" lines; the count line and the collapsed pills; Only Animated with keys on a plane, a
+  shift, Split and After. Scrubbing the new tiles with a mouse waits in
+  [hand-checks.md](../hand-checks.md).
 - No test covers a number tile's view either: telling a click from a scrub, opening the box,
   the arrow keys and Escape, Option, and the pointer's shape over it. Tried on the built app
   (step 68b, by computer use and the control channel): a scrub, a click to type, Up, Up,
@@ -270,7 +300,7 @@ Not verified:
 ## Decisions
 
 - **De-segmented toolbar pills, Clean Canvas (`Tab`), and `UndoManager`-synced Undo History popover (`⌥⌘Z`)** (step 58b). Dropping macOS 26's shared outer Liquid Glass toolbar capsule (`.sharedBackgroundVisibility(.hidden)`) turns `Studio`, `Mix`, `Edit`, and `Animate` into four visibly independent toggle pills. Bare `Tab` (handled in `AppDelegate`'s local key monitor only when no text field, sheet, or toolbar popover is active, alongside **View → Clean Canvas**) hides all docked panels and floating viewport HUD pills without overwriting persisted `UserDefaults` panel flags, auto-exiting if any panel is manually reopened. `UndoHistory` stores only lightweight action labels synchronized with `NotificationCenter` `UndoManager` notifications (`.NSUndoManagerDidUndoChange`, `.NSUndoManagerDidRedoChange`, `.NSUndoManagerDidCloseUndoGroup`) and jumps to any row via repeated `undo()`/`redo()` inside the toolbar's `UndoHistoryPopover`, keeping zero duplicate `SceneDocument` copies in memory and staying 100% consistent with `⌘Z`, `⇧⌘Z`, `fileURL`, and camera-fallback undo.
-- **Darkroom calm sliders, inline section switches, status pills, and pruned/disclosed rows** (step 58a). Keeping resting `SliderBar` fills in neutral graphite (`.primary.opacity(0.16)`) and lighting the accent tint only on hover or drag removes the wall of saturated bars while keeping hover/drag state local (`@State`) so zero window-wide invalidations happen at mouse rate; a `4 pt` neutral dot beside modified labels stays distinct from the `6 pt` red timeline dot in the left margin, and double-clicking (`TapGesture(count: 2)` exclusively before `SpatialTapGesture(count: 1)`, paired with `DragGesture(minimumDistance: 2)` through `FileMenu.afterEditing`) resets that single parameter cleanly without a click-1 jump or stray undo step. Optional sections (`4D Slice`, `Box & Sphere`, `Fog`, `Ground`) carry an inline `SectionSwitch` in the heading (implemented as a capsule `Button` through `FileMenu.afterEditing`, keeping `InspectorCheckboxTests`'s `toggleRow` guarantee intact, with `Box & Sphere` toggling both Mandelbox folds together while keeping individual checkboxes inside) and default collapsed on fresh launch. Collapsed status pills (`InspectorStatus`) compare against the model's `withDefaults` helpers so new settings never drift. **Field of view** stays at the top of `Camera` above a collapsed `Coordinates` `InspectorDisclosure` (owner OK'd, 2026-12-19) rather than moving into `Lens`, keeping it on the `Camera` timeline track, under `Reset Camera`, and under `InspectorMarkTests.everySectionBelongsToOneTrack`. Inactive secondary rows (`Ripple size`/`Pattern` at `Ripples = 0`, `Halo size` at `Halo = 0`, `Top color`/`Slope angle` under `Slope amount = 0`) hide while zero unless `Show Only Animated Settings` is active, and `Glitter smoothing` and individual `Mirror planes` tuck into `InspectorDisclosure` sub-groups that auto-open when animated.
+- **Darkroom calm sliders, inline section switches, status pills, and pruned/disclosed rows** (step 58a). Keeping resting `SliderBar` fills in neutral graphite (`.primary.opacity(0.16)`) and lighting the accent tint only on hover or drag removes the wall of saturated bars while keeping hover/drag state local (`@State`) so zero window-wide invalidations happen at mouse rate; a `4 pt` neutral dot beside modified labels stays distinct from the `6 pt` red timeline dot in the left margin, and double-clicking (`TapGesture(count: 2)` exclusively before `SpatialTapGesture(count: 1)`, paired with `DragGesture(minimumDistance: 2)` through `FileMenu.afterEditing`) resets that single parameter cleanly without a click-1 jump or stray undo step. Optional sections (`4D Slice`, `Fog`, `Ground`; `Box & Sphere` too until step 69b-1 made its folds two switches in Folds) carry an inline `SectionSwitch` in the heading (implemented as a capsule `Button` through `FileMenu.afterEditing`, keeping `InspectorCheckboxTests`'s `toggleRow` guarantee intact) and default collapsed on fresh launch. Collapsed status pills (`InspectorStatus`) compare against the model's `withDefaults` helpers so new settings never drift. **Field of view** stays at the top of `Camera` above a collapsed `Coordinates` `InspectorDisclosure` (owner OK'd, 2026-12-19) rather than moving into `Lens`, keeping it on the `Camera` timeline track, under `Reset Camera`, and under `InspectorMarkTests.everySectionBelongsToOneTrack`. Inactive secondary rows (`Ripple size`/`Pattern` at `Ripples = 0`, `Halo size` at `Halo = 0`, `Top color`/`Slope angle` under `Slope amount = 0`) hide while zero unless `Show Only Animated Settings` is active, and `Glitter smoothing` and individual `Mirror planes` tuck into `InspectorDisclosure` sub-groups that auto-open when animated.
 - **Docked, drag-resizable trailing Inspector, ScrollView width lock, and small segmented pickers** (bug fix, 2026-12-18). `Inspector+Colour`'s `gradientSourcePicker` (`Orbit | Cavity | Creases`) was missing `.controlSize(.small)`, so its uncompressed `.regular` width (`344 pt` including label and padding) overflowed the `310 pt` Inspector; during native `ColourSwatch` Brightness slider drags, `ScrollView` and macOS 27's `.inspector(isPresented:)` oscillated by `30 pt` (`314 ↔ 344 pt`), shifting the anchored color popover under the pointer. Adding `.controlSize(.small)` to `colouringPicker` and `gradientSourcePicker`, locking `ScrollView` and its content to `shownWidth` (with `.clipped()`), and hosting `Inspector` as a docked trailing pane in `ContentView`'s `HStack` (`280–420 pt`, default `310 pt`, capped at `340 pt` on compact windows `< 1050 pt`, remembered in `UserDefaults`, local drag state with zero per-pixel `@Observable` writes, double-click leading divider to reset) eliminates the oscillation completely and matches the left Studio Drawer's flush Darkroom chrome.
 - **Quick chips and slider contrast** (step 52c; its text-only tab pills were replaced by step 68c's symbol-and-name tabs, which keep the names that removed the icon guesswork). Material Finish (`Chalk`, `Satin`, `Stone`, `Glazed`, `Gold`, `Copper`) and Lighting Mood (`Pure Black`, `Charcoal`, `Rim Lit`, `Golden Hour`) chips use plain `HStack` rows instead of `LazyVGrid` so `InspectorRow`'s `.firstTextBaseline` keeps row labels flush with the top row of chips, and subtle borders on `SliderBar` and the top `Mutate` strip keep contrast crisp in both Darkroom and System Light mode.
 - **Darkroom chrome, independent `Studio | Mix | Edit | Animate` toolbar toggles, collapsed Viewport Quality popover, and floating HUD** (step 52a, refined 2026-12-18; owner, 2026-12-18). The window defaults to Darkroom dark chrome (`.preferredColorScheme(.dark)`, reversible via **View → Follow System Appearance**) so mineral colors and dark-backdrop specimens read accurately. One centered 4-pill independent toggle bar (`Studio | Mix | Edit | Animate`) replaces both the radio-style mode switcher and separate left/right sidebar icons—each pill lights up when open, toggles only its own panel (`⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`), never closes other panels on wide windows, and remembers the layout across launches. Collapsing View, Samples, Denoise, and HDR into one Viewport Quality popover pill and moving Move (`Camera | Light | Fractal`) and Pin (`⌘B`) onto translucent canvas HUD pills trims the toolbar to five controls (panel toggles, Viewport Quality, Render, Undo History, and Shortcuts); below 1050 pt wide, opening Studio or Inspector auto-closes the opposite side panel and shrinking into compact width keeps whichever side panel was opened or chosen more recently so the viewport stays unobstructed.
@@ -316,8 +346,8 @@ Not verified:
   World, so a dot per track would light both. Tracks and saved files are as they were: where a
   control appears changes neither.
 - **The Shape tab's sections are in the redesign's order** (UI-012; step 68c): Fractal, Base
-  Shape, Fold Planes, Box & Sphere, the transforms, Hybrid Schedule, Space Warp, 4D Slice,
-  Cutout, Placement. Their merging and renaming are the Shape steps'.
+  Shape, Folds, Fold Transforms, Detail Iterations, Space Warp, 4D Slice, Cutout, Placement
+  (the three in the middle were five until step 69b-1 merged and renamed them).
 - **Only Animated is a footer, there only while the clip animates something** (step 68c): six
   tabs need the whole row, and a switch that can do nothing takes no room.
 - **The minimum width stays 280 points** (owner, 2026-12-25, from pictures of the six tabs at
@@ -383,9 +413,9 @@ Not verified:
     (step 8a). Chromatic aberration, 0–0.5 % of 5 %: 1 % already fringes the corners by about
     15 pixels on a Retina window (step 9; it was 0–1 %). Both are also on
     [Lens and post](lens-and-post.md).
-  - The transforms' Rotation about and Rotation step, ±45° of ±180°: "the small twists that
-    give useful shapes" (a comment in `Inspector+Transforms.swift`; no comparison recorded).
-    Rotation step was widened from ±30° because Megastructure's −40.7° sat pinned at the end
+  - Fold Transforms' rotations and Rotation Step, ±45° of ±180°: "the small twists that
+    give useful shapes" (a comment in `Inspector+FoldTransforms.swift`; no comparison recorded).
+    Rotation Step was widened from ±30° because Megastructure's −40.7° sat pinned at the end
     (step 11b).
   - Looked at on step 28b's sheets and kept, with no reason written down beyond that: Halo
     (0–5 of 20), Halo size (2–45° of 1–60°), Hug ground (0–4 of 10), the ground's Height (±5 of
@@ -467,7 +497,7 @@ Not verified:
     or the Mixer a scene B: a key at 0 iterations still gives the in-between frames its Scale
     and Center (found in the step's review).
 - **Symmetry and Form are two menus, in Fractal** (step 69a-1; UI-013 and UI-014 of the review;
-  recommended, owner OK'd, 2026-12-24). Before, one Symmetry menu in Fold Planes held a submenu
+  recommended, owner OK'd, 2026-12-24). Before, one Symmetry menu in Fold Planes (now Folds) held a submenu
   per symmetry with the four forms in each, so changing the form meant choosing the symmetry
   again. Picking a Symmetry keeps the Form and goes to Vertex from Custom, where Reset puts the
   center. Picking a Form moves the center only: it leaves fold passes above what the symmetry
@@ -485,3 +515,27 @@ Not verified:
 - **A morph left by Keep Mix has a Morph % tile** (step 69a-1; owner, 2026-12-25), where it was a
   line of text that only choosing another shape or Reset could end. Either end of the tile ends
   the morph, since a morph exists only strictly between its ends.
+- **Folds, Fold Transforms and Detail Iterations** (step 69b-1; UI-018 to UI-022 of the review;
+  recommended, owner OK'd, 2026-12-24 and 2026-12-25). Five sections became three:
+  - **Menger, Box and Sphere are three switches in Folds**, each with its numbers beside it. The
+    Box & Sphere heading switch is gone: it turned both folds on again after one was switched off.
+  - **A fold's number shows where its fold is on**, in Folds, in Detail Iterations or in both with
+    a line saying it is shared; never a second copy of the value. Before, a detail fold's number
+    appeared in a Fold Planes or Box & Sphere section that could be closed.
+  - **Fold Transforms runs After, Rotation Step, Between, Before**: by how much each is used,
+    not the order they run in. Before was zero in all 84 gallery stills the review counted.
+  - **A section's Reset puts back what it shows** (recommended, owner OK'd, 2026-12-25): Mid-fold
+    went to Fold Transforms' Reset with its rows, the box and sphere folds to Folds'. The shared
+    fold numbers are Folds' to reset (Known limits).
+  - **Passes is inside the Mirror Planes disclosure**, whose heading shows both counts: picking
+    a Symmetry sets it, so it matters mostly with mirrors edited by hand.
+  - **Detail Iterations counts main iterations** ("3 main · 9 detail"; `IterationSchedule.split`):
+    After is kept when Iterations goes below it. The line is in the open section and the
+    collapsed heading's pill; in the open heading it wouldn't fit beside the key arrows, Reset
+    and the switch at 280 points. The detail mirrors read "Use Main" and "Cubic" (were "Same as
+    main" and "Cubic (abs)").
+  - **Shifts scrub at Center's speed** (0.005 a point, 0.025 an arrow key), since both move the
+    copies; a guess until tuned by hand, as the other new tiles' speeds are.
+  - **The timeline names these settings by the new words**: "Rotation after folds", "Shift
+    before folds", "Rotation between folds", "Detail iterations", "Detail after iteration",
+    "Detail mirrors". Saved keys and tracks are unchanged.

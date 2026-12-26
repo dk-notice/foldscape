@@ -379,7 +379,8 @@ scripts/control.sh press Fog/Reset
   grade picker, opening a section).
 - **Names:** the row's label, case ignored. Where several controls showing share a label
   (`Reset`, `Radius`), give the section too: `Fog/Reset`. A bare shared label is refused with
-  the list of matches. Fold planes are `Fold Planes/Plane 2/Azimuth`, a material driver's rows
+  the list of matches. Fold planes are `Folds/Plane 2/Azimuth`, a fold transform's tiles
+  `Fold Transforms/After/Rotation X`, a material driver's rows
   `Finish/Metal driver/Min`, and a heading's ◀ ◆ ▶ (shown while its track has keys)
   `Lights/Previous Light key`, `Add Light key`, `Next Light key`. The rows of the picked
   light are the only light rows showing: pick another with `choose Light = 2`.

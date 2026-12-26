@@ -210,10 +210,46 @@ struct ControlRegisterViewTests {
     /// plane's, a driver's) carry their group in the name.
     @Test(arguments: InspectorTab.allCases.map(\.rawValue))
     func everyControlOnATabHasANameOfItsOwn(tab: String) async throws {
-        let (state, window) = await Self.makeInspector(tab: tab)
+        let names = try await Self.namesShowing(on: tab, scene: EverySettingTests.changed)
+        #expect(names.count > 15, "found the \(tab) tab's controls")
+        let repeated = Dictionary(grouping: names, by: { $0.lowercased() }).filter { $0.value.count > 1 }.keys.sorted()
+        #expect(repeated.isEmpty, "controls sharing one name on the \(tab) tab: \(repeated)")
+        if tab == "surface" {
+            #expect(names.contains("Finish/Metal driver/Min"), "the scene shows the material drivers' rows")
+        }
+        if tab == "world" {
+            #expect(names.contains("Fog/Reset") && names.contains("Ground/Reset"), "fog and the ground are on World")
+        }
+        if tab == "post" {
+            #expect(names.contains("Post/Reset"), "the Post section is on Post")
+        }
+        if tab == "camera" {
+            #expect(names.contains("Camera/Next Camera key"), "a keyed track's heading shows its key buttons")
+        }
+    }
+
+    /// The same in the modes that scene isn't in, on the tabs whose rows depend on one: a
+    /// sphere for the base shape and for the cutout, and a gradient that repeats. A row only
+    /// one mode shows could share a name unseen by the test above.
+    @Test(arguments: ["fractal", "transform", "colour"])
+    func everyControlHasANameOfItsOwnInTheOtherModes(tab: String) async throws {
+        var scene = EverySettingTests.changed
+        scene.fractal.shape.kind = .sphere
+        scene.fractal.cutout.kind = .sphere
+        scene.material.gradientClamp = false
+        let names = try await Self.namesShowing(on: tab, scene: scene)
+        #expect(names.count > 15, "found the \(tab) tab's controls")
+        let repeated = Dictionary(grouping: names, by: { $0.lowercased() }).filter { $0.value.count > 1 }.keys.sorted()
+        #expect(repeated.isEmpty, "controls sharing one name on the \(tab) tab: \(repeated)")
+    }
+
+    /// The full names of every control `tab` shows for `scene`, with every section open and
+    /// switched on and keys on every track.
+    private static func namesShowing(on tab: String, scene: SceneModel) async throws -> [String] {
+        let (state, window) = await makeInspector(tab: tab)
         defer { window.close() }
         let register = try #require(state.controlRegister)
-        state.set(\.self, to: EverySettingTests.changed, actionName: "Every Setting")
+        state.set(\.self, to: scene, actionName: "Every Setting")
         _ = await state.respondToControl("quick-loop turntable")
         // Open what is closed and switch on what is off, until nothing more appears.
         for _ in 0..<4 {
@@ -230,22 +266,7 @@ struct ControlRegisterViewTests {
             }
         }
         await AppState.viewsUpdated()
-        let names = register.showing.map(\.fullName)
-        #expect(names.count > 15, "found the \(tab) tab's controls")
-        let repeated = Dictionary(grouping: names, by: { $0.lowercased() }).filter { $0.value.count > 1 }.keys.sorted()
-        #expect(repeated.isEmpty, "controls sharing one name on the \(tab) tab: \(repeated)")
-        if tab == "surface" {
-            #expect(names.contains("Finish/Metal driver/Min"), "the scene shows the material drivers' rows")
-        }
-        if tab == "world" {
-            #expect(names.contains("Fog/Reset") && names.contains("Ground/Reset"), "fog and the ground are on World")
-        }
-        if tab == "post" {
-            #expect(names.contains("Post/Reset"), "the Post section is on Post")
-        }
-        if tab == "camera" {
-            #expect(names.contains("Camera/Next Camera key"), "a keyed track's heading shows its key buttons")
-        }
+        return register.showing.map(\.fullName)
     }
 
     /// Waits until a freshly hosted view has registered `name`. Two run-loop passes

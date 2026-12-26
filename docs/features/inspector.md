@@ -115,7 +115,9 @@ events through a local event monitor: a tile in the right-hand column has about 
 between it and the edge of a full-width window, less than the 200 a whole range takes. The
 pointer is given back at mouse-up, when the gesture is cancelled, when the tile goes away and
 when another app comes forward. The undo step of a scrub is opened and closed by `EditDrag`, as a
-bar's is. Up and Down in the box go through `SliderTravel.nudged`: a stepped value moves whole
+bar's is. A scrub that starts while a number is half-typed in another box waits a turn for that number,
+then goes on from the value as it then is: the typed number may be this tile's own (the two Split
+tiles show one setting; Sphere's Outer pushes Inner). Up and Down in the box go through `SliderTravel.nudged`: a stepped value moves whole
 steps, any other a hundredth of the bar (so a curved bar is nudged finely among its small
 values) and never less than 0.001, the box's last decimal. A menu or picker in a row of tiles is a `controlTile` (`menuTile` for a menu): its name above
 the control, with a number tile's padding, background and border, so a mixed row reads as one
@@ -386,7 +388,9 @@ reasons are under Decisions, below.
   `GradientPopovers.swift` is one of `RegisteredControls.swift`'s registering types, so the control
   channel can work it (`InspectorControlTests`); rows that repeat in one section (a fold plane's,
   a material driver's) set `controlSection` so each has a name of its own
-  (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn`). Every `NSAlert` runs through
+  (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn`, and
+  `everyControlHasANameOfItsOwnInTheOtherModes` for a sphere base shape, a sphere cutout and a
+  gradient that repeats). Every `NSAlert` runs through
   `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
 - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
   and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.

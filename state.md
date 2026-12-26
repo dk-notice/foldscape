@@ -1,7 +1,7 @@
 # State
 
 Updated: 2026-12-26 (Step 70a done; Step 70 next)
-Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
+Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -87,47 +87,11 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   clamped (`docs/features/files-and-presets.md`).
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
-- **Viewing choices** (debug view, samples, preview size, Denoise, HDR, panel and timeline layout,
-  navigation preferences, HUD notices, pins, Undo History) live
-  in `AppState` and the area objects it holds: not saved in files, not undone (ruler zoom and live
-  panel-resize drags are each view's own state). The window's layout is `AppState.workspace`
-  (`WorkspaceState`), presets, pins and Variations choices `AppState.studio` (`StudioState`), how
-  the picture is shown `AppState.viewport` (`ViewportState`), the timeline strip's layout
-  `AppState.timelineView` (`TimelineViewState`). What decides which scene is edited and shown
-  stays in `AppState` beside the edit and undo rules: the cursor, the selected row, playback,
-  Loop, Auto-Key, the unkeyed preview, the Custom Camera, and a camera, light or placement while
-  a drag moves it (recommended, owner OK'd, 2026-12-25). An area object never points back at
-  `AppState` (what it needs from outside comes in as a closure `AppState` sets), and a view binds
-  through it: `Bindable(state.workspace).showsMixer`, since `$state.workspace.…` doesn't compile. Tests build `AppState.forTests()`, so preferences
-  never touch real macOS defaults. Undo covers `SceneDocument` (scene except the live camera,
-  mixer, timeline with its Camera keys, camera slots, plus Mutate/Vary camera fallbacks); one user action is one undo step
-  (`SceneDocumentTests`, `UndoTests`).
-- **Inspector** (reasons: `docs/features/inspector.md`, Decisions):
-  - A section's Reset is listed in the model (`Material` halves, `Fractal.Section`,
-    `Lighting.Section`); a new Shape, Surface or Light setting goes in exactly one list
-    (`EverySettingTests`).
-  - Every checkbox, and every button that changes the scene, goes through
-    `FileMenu.afterEditing`; checkboxes use `toggleRow` or `checkbox` (`InspectorCheckboxTests`).
-  - Every row takes a required `help:` tooltip (`row` for anything that isn't a slider;
-    `InspectorHelpTests`), in the tone set in the Decisions.
-  - Every number with a bar is a `SliderRow` or, in a section moved to tiles, a `ScrubField`;
-    a vector's axis is tagged with `marked(axis:of:)`, not an interpolated `.marked("…")`, which
-    `InspectorMarkTests` reads as a wildcard. Its range and curve are chosen on a sheet
-    (`RangeSheets`), and a bar the sheets render is defined once in `InspectorBars.swift` (the
-    Camera, Fractal and Cutout rows define theirs in place).
-  - Sections live in `Inspector+…` files: `InspectorHelpTests` and `InspectorMarkTests` read
-    `Inspector+…`, `InspectorCheckboxTests` reads `Inspector*`. Which tab a
-    new control goes on: the Decisions; a fractal or material setting on Transform or Color
-    is in `InspectorTab`'s lists (`InspectorMarkTests.everySectionIsOnOneTab`).
-  - Every button, picker, menu and stepper in an `Inspector*.swift` file, `SectionKeys.swift`, or
-    `GradientPopovers.swift` is one of `RegisteredControls.swift`'s registering types, so the control
-    channel can work it (`InspectorControlTests`); rows that repeat in one section (a fold plane's,
-    a material driver's) set `controlSection` so each has a name of its own
-    (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn`). Every `NSAlert` runs through
-    `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
-  - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
-    and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
-    A control moved to another section takes its mark into that heading's `marks:` (untested).
+- **Viewing choices and `AppState`'s area objects** (what is saved or undone, where a new
+  preference lives): `docs/how-it-works.md`, "Viewing choices". Read it before adding a
+  preference or touching `AppState`.
+- **Inspector:** the rules for a new or moved control, with the tests that hold them:
+  `docs/features/inspector.md`, "Rules for a new control".
 - **A new viewing choice the renderer reads is a field of `ViewportOptions`**; any other input
   it pulls each frame joins `MetalViewport`'s `readRenderInputs`, or a paused view won't wake
   for it (`docs/features/rendering.md`, Decisions).

@@ -361,6 +361,37 @@ Not verified:
   picker is one, with a tooltip per segment).
 - VoiceOver reading of the toolbar quality pill.
 
+## Rules for a new control
+
+What a new or moved inspector control must keep to, with the test that holds each one where there is a test. The
+reasons are under Decisions, below.
+
+- A section's Reset is listed in the model (`Material` halves, `Fractal.Section`,
+  `Lighting.Section`); a new Shape, Surface or Light setting goes in exactly one list
+  (`EverySettingTests`).
+- Every checkbox, and every button that changes the scene, goes through
+  `FileMenu.afterEditing`; checkboxes use `toggleRow` or `checkbox` (`InspectorCheckboxTests`).
+- Every row takes a required `help:` tooltip (`row` for anything that isn't a slider;
+  `InspectorHelpTests`), in the tone set in the Decisions.
+- Every number with a bar is a `SliderRow` or, in a section moved to tiles, a `ScrubField`;
+  a vector's axis is tagged with `marked(axis:of:)`, not an interpolated `.marked("…")`, which
+  `InspectorMarkTests` reads as a wildcard. Its range and curve are chosen on a sheet
+  (`RangeSheets`), and a bar the sheets render is defined once in `InspectorBars.swift` (the
+  Camera, Fractal and Cutout rows define theirs in place).
+- Sections live in `Inspector+…` files: `InspectorHelpTests` and `InspectorMarkTests` read
+  `Inspector+…`, `InspectorCheckboxTests` reads `Inspector*`. Which tab a
+  new control goes on: the Decisions; a fractal or material setting on Transform or Color
+  is in `InspectorTab`'s lists (`InspectorMarkTests.everySectionIsOnOneTab`).
+- Every button, picker, menu and stepper in an `Inspector*.swift` file, `SectionKeys.swift`, or
+  `GradientPopovers.swift` is one of `RegisteredControls.swift`'s registering types, so the control
+  channel can work it (`InspectorControlTests`); rows that repeat in one section (a fold plane's,
+  a material driver's) set `controlSection` so each has a name of its own
+  (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn`). Every `NSAlert` runs through
+  `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
+- A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
+  and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
+  A control moved to another section takes its mark into that heading's `marks:` (untested).
+
 ## Decisions
 
 - **De-segmented toolbar pills, Clean Canvas (`Tab`), and `UndoManager`-synced Undo History popover (`⌥⌘Z`)** (step 58b). Dropping macOS 26's shared outer Liquid Glass toolbar capsule (`.sharedBackgroundVisibility(.hidden)`) turns `Studio`, `Mix`, `Edit`, and `Animate` into four visibly independent toggle pills. Bare `Tab` (handled in `AppDelegate`'s local key monitor only when no text field, sheet, or toolbar popover is active, alongside **View → Clean Canvas**) hides all docked panels and floating viewport HUD pills without overwriting persisted `UserDefaults` panel flags, auto-exiting if any panel is manually reopened. `UndoHistory` stores only lightweight action labels synchronized with `NotificationCenter` `UndoManager` notifications (`.NSUndoManagerDidUndoChange`, `.NSUndoManagerDidRedoChange`, `.NSUndoManagerDidCloseUndoGroup`) and jumps to any row via repeated `undo()`/`redo()` inside the toolbar's `UndoHistoryPopover`, keeping zero duplicate `SceneDocument` copies in memory and staying 100% consistent with `⌘Z`, `⇧⌘Z`, `fileURL`, and camera-fallback undo.

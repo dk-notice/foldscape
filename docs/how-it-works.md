@@ -161,6 +161,24 @@ jobs: a final render (to `AppState`), background thumbnails (to `AppState`), the
 woken by the same closures the renderer pulls each frame: `updateNSView` calls them, so SwiftUI watches
 exactly what the renderer reads (a drag SwiftUI doesn't observe wakes it through `onViewportNeedsRedraw`).
 
+### Viewing choices
+
+Viewing choices (debug view, samples, preview size, Denoise, HDR, panel and timeline layout,
+navigation preferences, HUD notices, pins, Undo History) live
+in `AppState` and the area objects it holds: not saved in files, not undone (ruler zoom and live
+panel-resize drags are each view's own state). The window's layout is `AppState.workspace`
+(`WorkspaceState`), presets, pins and Variations choices `AppState.studio` (`StudioState`), how
+the picture is shown `AppState.viewport` (`ViewportState`), the timeline strip's layout
+`AppState.timelineView` (`TimelineViewState`). What decides which scene is edited and shown
+stays in `AppState` beside the edit and undo rules: the cursor, the selected row, playback,
+Loop, Auto-Key, the unkeyed preview, the Custom Camera, and a camera, light or placement while
+a drag moves it (recommended, owner OK'd, 2026-12-25). An area object never points back at
+`AppState` (what it needs from outside comes in as a closure `AppState` sets), and a view binds
+through it: `Bindable(state.workspace).showsMixer`, since `$state.workspace.…` doesn't compile. Tests build `AppState.forTests()`, so preferences
+never touch real macOS defaults. Undo covers `SceneDocument` (scene except the live camera,
+mixer, timeline with its Camera keys, camera slots, plus Mutate/Vary camera fallbacks); one user action is one undo step
+(`SceneDocumentTests`, `UndoTests`).
+
 ## Shaders
 
 Every struct shared by Swift and Metal is defined once, in `SharedTypes.h`; Swift reads it through the

@@ -449,8 +449,8 @@ final class AppState {
     /// File → Open Recent, newest first (kept by macOS, see `AppState+Files`).
     var recentFiles: [URL] = []
     /// The preferences this launch reads and writes: the user's own, or a throwaway set under
-    /// `--control` and the benchmark. The window's `@AppStorage` values are kept there too
-    /// (`FoldscapeApp`).
+    /// `--control` and the benchmark. The inspector's `@AppStorage` values are kept there too
+    /// (`ContentView`).
     @ObservationIgnored let userDefaults: UserDefaults
 
     init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard,

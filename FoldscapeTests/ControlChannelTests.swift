@@ -1025,14 +1025,14 @@ struct ControlDispatchTests {
     }
 
     /// A view's `@AppStorage` (the inspector's open sections) writes the standard preferences
-    /// unless the window's content is given the launch's own with `defaultAppStorage`: without
-    /// it a `--control` run left the owner's sections open or closed as it left them.
-    @Test(.tags(.model)) func theWindowKeepsItsViewPreferencesWhereTheLaunchKeepsItsOwn() throws {
-        let app = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "Foldscape/FoldscapeApp.swift")
-        let source = try String(contentsOf: app, encoding: .utf8)
+    /// unless the view is given the launch's own with `defaultAppStorage`: without it a
+    /// `--control` run left the owner's sections open or closed as it left them.
+    @Test(.tags(.model)) func theInspectorKeepsItsOpenSectionsWhereTheLaunchKeepsItsPreferences() throws {
+        let contentView = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Foldscape/UI/ContentView.swift")
+        let source = try String(contentsOf: contentView, encoding: .utf8)
         #expect(source.contains(".defaultAppStorage(state.userDefaults)"),
-                "FoldscapeApp's window content must take state.userDefaults as its default @AppStorage store")
+                "ContentView must give the inspector state.userDefaults as its default @AppStorage store")
 
         // And the store handed over is the throwaway one, not the one the launch was given.
         let standardDefaults = UserDefaults.ephemeral()

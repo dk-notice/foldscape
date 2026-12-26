@@ -82,6 +82,11 @@ struct ContentView: View {
             }
             if state.workspace.showsInspector {
                 Inspector(state: state)
+                    // Its `@AppStorage` (which sections are open) is kept in the launch's own
+                    // preferences: without this a `--control` run wrote the user's. On the
+                    // inspector, not the window's whole content: there a `--control` launch
+                    // opened no window (seen 2026-12-26).
+                    .defaultAppStorage(state.userDefaults)
             }
         }
         .frame(minWidth: 400, minHeight: 300)

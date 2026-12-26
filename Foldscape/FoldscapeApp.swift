@@ -14,9 +14,6 @@ struct FoldscapeApp: App {
     var body: some Scene {
         WindowGroup("Foldscape") {
             ContentView(state: state)
-                // Every `@AppStorage` in the window (the inspector's open sections) is kept in
-                // the launch's own preferences: without this a `--control` run wrote the user's.
-                .defaultAppStorage(state.userDefaults)
                 .onAppear {
                     appDelegate.state = state
                     windowIsOpen = true

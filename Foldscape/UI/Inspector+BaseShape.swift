@@ -9,13 +9,13 @@ extension Inspector {
         return InspectorSection(title: "Base Shape", isExpanded: $showsBaseShape, reset: {
             resetFractal(.baseShape, actionName: "Reset Base Shape")
         }, status: InspectorStatus.baseShape(state.scene.fractal), marks: ["fractal.shape", "fractal.shapeMorph"]) {
-            row("Shape", help: "The small solid every copy of the fractal is made of. At high Iterations it's too small to see: set Iterations to 2 to watch it.") {
-                ControlPicker("Shape", selection: shapeKind,
-                              BaseShape.Kind.allCases, title: \.name)
-                .labelsHidden()
-                .fixedSize()
+            ScrubFieldRow {
+                controlTile("Shape", help: "The small solid every copy of the fractal is made of. At high Iterations it's too small to see: set Iterations to 2 to watch it.") {
+                    ControlPicker("Shape", selection: shapeKind,
+                                  BaseShape.Kind.allCases, title: \.name)
+                }
+                .marked("fractal.shape.kind")
             }
-            .marked("fractal.shape.kind")
             // With "only animated" on, every number shows that changes in the clip, the
             // ones this kind doesn't use among them.
             ScrubFieldRow {

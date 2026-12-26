@@ -351,6 +351,9 @@ struct ScrubFieldRow<Content: View>: View {
 
     var body: some View {
         HStack(spacing: 4, content: content)
+            // No taller than its tallest tile wants: a tile that would take more (a
+            // `controlTile`, which fills the height it is given) then matches the others.
+            .fixedSize(horizontal: false, vertical: true)
             .environment(\.marksInsideTile, true)
     }
 }

@@ -72,7 +72,7 @@ extension Inspector {
                 }
                 detailFoldNumbers(fractal)
             } else {
-                note("Turn on above to run one recipe for early macro shape and a second for fine surface detail.")
+                tileNote("Turn on above to run one recipe for early macro shape and a second for fine surface detail.")
             }
         }
     }

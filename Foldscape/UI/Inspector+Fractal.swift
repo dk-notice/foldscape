@@ -107,13 +107,35 @@ extension Inspector {
     /// `current` is the chosen item's own title, for the control channel.
     func menuTile(_ name: String, title: String, current: String, help: String,
                           items: [ControlMenu.Item]) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(name).font(.caption).foregroundStyle(.secondary)
+        controlTile(name, help: help) {
             ControlMenu(name: name, title: title, current: current, items: items)
+        }
+    }
+
+    /// A control that isn't a number (a menu, a picker), named and framed as a number tile is
+    /// (`ScrubField`: the same padding, background and border), so a row that mixes the two
+    /// reads as one row.
+    func controlTile<Content: View>(_ name: String, help: String,
+                                    @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            // The tile is the outline: a menu keeps its title and arrows without a button's
+            // own, which would make the tile taller than a number's and leave "Use Main" no room.
+            content()
+                .menuStyle(.borderlessButton)
+                .buttonStyle(.borderless)
                 .controlSize(.small)
                 .labelsHidden()
+                .fixedSize()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        // As tall as the number tiles beside it (`ScrubFieldRow` keeps the row to their height).
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(.primary.opacity(0.07), in: .rect(cornerRadius: 5))
+        .overlay {
+            RoundedRectangle(cornerRadius: 5).strokeBorder(.primary.opacity(0.10), lineWidth: 0.75)
+        }
         .help(help)
     }
 

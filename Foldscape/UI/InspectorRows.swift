@@ -150,12 +150,23 @@ extension Inspector {
 
     /// A line of explanation in the right column, which sets nothing and so needs no tooltip.
     func note(_ text: String) -> some View {
-        LabeledContent("") {
-            Text(text)
-                .font(.callout)
-                .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(.secondary)
+        LabeledContent("") { noteText(text) }
+    }
+
+    /// The same from the panel's left edge, for a section laid out in number tiles, which has
+    /// no label column to keep clear. Not with "only animated" on, where `note` goes too
+    /// (`InspectorRow` hides an unmarked row).
+    @ViewBuilder func tileNote(_ text: String) -> some View {
+        if !state.filtersInspector {
+            noteText(text).frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func noteText(_ text: String) -> some View {
+        Text(text)
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(.secondary)
     }
 
     /// A colour swatch for one scene colour, each channel clamped to `range`; `title` names it in

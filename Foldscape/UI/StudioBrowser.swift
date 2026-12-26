@@ -110,7 +110,9 @@ struct StudioBrowser: View {
                         }
                     }
                     .padding(10)
-                    .frame(width: shownWidth, alignment: .leading)
+                    // The width the scroll view offers, as in `Inspector`: an always-shown
+                    // scroller takes its width from the scroll view.
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(width: shownWidth)
             }

@@ -292,6 +292,7 @@ same line always means the same video; the dialog's own choices are left as they
 | Frames of this same video | refused | renders the missing frames (none missing: straight to the movie) | deletes the stretch's frames, renders all | as `restart` |
 | Frames of another video (another timeline, size, frame rate, samples or format) | refused | refused | refused | deletes the stretch's frames, renders anew |
 | A movie at the path and no frames | refused | refused: nothing to resume | renders, then replaces the movie | as `restart` |
+| A movie at the path, and frames of this same video outside the stretch | refused | refused: the movie is most likely longer than the stretch | renders the stretch again, then replaces the movie with the stretch's | as `restart` |
 
 Only Foldscape's own files in the frames folder are ever deleted: `frame_00000.png` on, a
 half-written `frame_….partial.png` or `movie.partial.…` left by an earlier run, and the folder's
@@ -299,7 +300,22 @@ half-written `frame_….partial.png` or `movie.partial.…` left by an earlier r
 with no `video-render.json` beside it isn't a render's own, so that folder counts as holding
 another video (`other-video`) and only `on-existing=replace` writes over it. A movie is made only
 when every frame of the stretch is there, checked by reading it back, and only then put at its
-path, in place of whatever file was there (and its frames removed, unless `keep-frames=on`).
+path, in place of whatever file was there (and its frames removed, unless `keep-frames=on` or
+the folder holds frames outside the stretch, below).
+
+A stretch (`from=`, `to=`) rendered to the path of a movie whose frames were kept would put a
+shorter movie in its place, and `resume` doesn't agree to that: the refusal says which frames
+the new movie would hold. Give the stretch a movie path of its own, or `on-existing=restart`.
+A stretch stopped part-way there is carried on with `restart` too, which renders its frames again.
+
+Whenever the folder holds frames outside the stretch, whichever video they were rendered for,
+the stretch's frames stay in the folder with them after the movie is made, even with
+`keep-frames=off`: removing them would cut a hole in a kept set. `video check` says so under
+`notes`, and the report's `framesFolder` names the folder.
+
+A stretch to the path of a movie whose frames are gone needs `restart` like any movie there;
+what the old movie held isn't known, so the refusal and the note say which frames the new one
+will hold.
 
 `replace` with `from=` or `to=` deletes only that stretch's frames. Another video's frames
 outside it stay, and from then on count as this video's, so a later `resume` of a longer stretch

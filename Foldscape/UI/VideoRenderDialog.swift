@@ -253,7 +253,7 @@ struct VideoRenderDialog: View {
         switch plan.contents {
         case .empty: break
         case .sameVideo:
-            guard let keep = askToResume(done: plan.framesDone, of: plan.frames.count, movie: movie, folder: url) else { return }
+            guard let keep = askToResume(plan) else { return }
             keepFinished = keep
         case .otherVideo:
             guard confirmReplacing(plan.frames, in: url) else { return }
@@ -264,8 +264,14 @@ struct VideoRenderDialog: View {
     }
 
     /// True: keep the finished frames; false: render all again; nil: cancel.
-    private func askToResume(done: Int, of total: Int, movie: URL?, folder: URL) -> Bool? {
+    private func askToResume(_ plan: VideoRenderPlan) -> Bool? {
+        let done = plan.framesDone, total = plan.frames.count, movie = plan.movie, folder = plan.folder.url
         let alert = NSAlert()
+        // Added to either question below when it applies: the Save panel asked only whether to
+        // replace the file, not said that the new movie is shorter.
+        let shorterMovie = plan.replacesALongerMovie
+            ? " The movie will hold only \(plan.stretchText): it replaces “\(movie?.lastPathComponent ?? "")”, which is most likely longer. The folder’s other \(plan.framesOutsideStretch) frames stay, and so do these."
+            : ""
         if done == total, movie == nil {
             alert.messageText = "All \(total) frames are already in this folder"
             alert.informativeText = "The folder was last rendered from this timeline with these settings. Render All Again deletes these frames first."
@@ -275,11 +281,11 @@ struct VideoRenderDialog: View {
         }
         if done == total {
             alert.messageText = "All \(total) frames are already rendered"
-            alert.informativeText = "“\(folder.lastPathComponent)” holds this video’s frames, rendered from this timeline with these settings. Make Movie uses them; Render All Again deletes them first."
+            alert.informativeText = "“\(folder.lastPathComponent)” holds this video’s frames, rendered from this timeline with these settings. Make Movie uses them; Render All Again deletes them first." + shorterMovie
             alert.addButton(withTitle: "Make Movie")
         } else {
             alert.messageText = "\(done) of \(total) frames are already in " + (movie == nil ? "this folder" : "“\(folder.lastPathComponent)”")
-            alert.informativeText = "The folder was last rendered from this timeline with these settings. Resume renders only the missing frames; Render All Again deletes the finished ones first."
+            alert.informativeText = "The folder was last rendered from this timeline with these settings. Resume renders only the missing frames; Render All Again deletes the finished ones first." + shorterMovie
             alert.addButton(withTitle: "Resume")
         }
         alert.addButton(withTitle: "Render All Again")

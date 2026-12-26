@@ -90,6 +90,8 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
 
 ## Known limits
 
+- With macOS set to always show scroll bars, the browser's tiles are narrower by the scroller's
+  width, and a long preset name is cut short sooner.
 - Pinned snapshots live only for the current app session; save any favorite as a user preset (**Save as Preset…**) or add it to the Timeline to keep it across launches.
 - Symmetry thumbnails reflect your current camera, scale, colors and lighting; if the camera is zoomed deep inside a crevice, symmetry tiles show that same close view.
 - Studio thumbnails render progressively from 4 to 16 raw samples (no denoiser) so they stay fast and responsive; deeply emissive cavities or glossy surfaces can show slight micro-grain at thumbnail size (especially briefly during the 4-sample draft pass).

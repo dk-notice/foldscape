@@ -354,7 +354,11 @@ frame for making it. A resumed video is estimated as if every frame were rendere
 (`Making movie “clip.mp4” · 40 of 60 frames · 2 s left`). The movie is written inside the frames
 folder, read back to check its frame count and length, moved to its name, and only then are the
 frames removed (unless Keep frames). Removing touches only Foldscape's own files: anything else in the
-folder stays, and keeps the folder.
+folder stays, and keeps the folder. When the folder holds frames outside the stretch rendered
+(a whole video's kept frames, then a movie of seconds 2 to 4), the stretch's frames stay too,
+and the strip says "Frames kept": removing them would cut a hole in the kept set. Choosing that
+video's own movie as the stretch's destination replaces it with the shorter movie; the
+Resume / Make Movie question says so, naming the frames the new movie will hold.
 
 | Format | Frames | Notes |
 |---|---|---|
@@ -673,3 +677,11 @@ Not verified:
 - **The trial's time estimate beat the view at the cursor.** On a clip flying in from twice to a
   quarter of the default distance (0.18 s per HD frame at the start, 1.99 s at the end, 32 samples),
   the old guess would have been 0.37 × the real time; the trial predicted 1.03 ×.
+- **A stretch never quietly shortens a kept video's movie or thins its frames** (recommended,
+  owner OK'd, 2026-12-26). After a whole render with Keep frames, a movie of seconds 2 to 4 to the
+  same path counted as the same video: Resume replaced the long movie with the short one, and
+  with Keep frames off the stretch's frames were deleted from the kept set. Now frames outside
+  the stretch are the sign (`VideoRenderPlan.replacesALongerMovie`; the folder's record doesn't
+  hold the stretch): the dialog's question says what the movie will hold, the control channel's
+  `resume` is refused, and the stretch's frames stay. Rejected for now: re-rendering a stretch
+  and remaking the whole movie from all the frames, a feature of its own.

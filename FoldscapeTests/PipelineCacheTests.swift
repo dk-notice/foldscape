@@ -218,4 +218,26 @@ struct PipelineCacheTests {
         _ = try next.makeComputePipelineState(function: old)
         #expect(next.misses == 1, "the old archive's entries are gone")
     }
+
+    /// A kernel compile that fails once (Apple's compiler process died mid-compile) is tried
+    /// again instead of stopping the app; one that fails twice still reports its failure.
+    @Test func aFailedCompileIsTriedOnceMore() throws {
+        struct CompilerDied: Error {}
+        var tries = 0
+        let built = try Renderer.tryingTwice { () throws -> String in
+            tries += 1
+            if tries == 1 { throw CompilerDied() }
+            return "kernel"
+        }
+        #expect(built == "kernel" && tries == 2)
+
+        tries = 0
+        #expect(throws: CompilerDied.self) {
+            try Renderer.tryingTwice { () throws -> String in
+                tries += 1
+                throw CompilerDied()
+            }
+        }
+        #expect(tries == 2)
+    }
 }

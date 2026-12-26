@@ -21,6 +21,8 @@ nonisolated struct VideoRenderPlan {
     /// Finished frames in the folder that are not of the stretch.
     let framesOutsideStretch: Int
     let movieExists: Bool
+    /// False when `from` or `to` leaves part of the clip out.
+    let isWholeClip: Bool
     /// Free space on the folder's disk; nil if unknown, which never counts as too little.
     var freeBytes: Int64?
 
@@ -36,7 +38,34 @@ nonisolated struct VideoRenderPlan {
         framesDone = self.folder.finishedFrames(in: frames.range).count
         framesOutsideStretch = self.folder.finishedFrameCount() - framesDone
         movieExists = movie.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+        var whole = settings
+        whole.start = 0
+        whole.end = nil
+        isWholeClip = frames.range == whole.frames(length: timeline.length).range
         freeBytes = self.folder.availableBytes()
+    }
+
+    /// A movie is already at the path and the folder holds frames of this same video outside
+    /// the stretch: that movie is most likely of more than the stretch, and this render would
+    /// put the stretch's shorter movie in its place. (The record doesn't hold the stretch a
+    /// folder's frames were rendered for, so the frames themselves are the sign.)
+    var replacesALongerMovie: Bool {
+        movieExists && contents == .sameVideo && framesOutsideStretch > 0
+    }
+
+    /// "frames 8–15 (2 s)", for the texts that say what the stretch's movie would hold.
+    var stretchText: String {
+        // The same on every Mac (a script reads it): a point, never a comma.
+        let seconds = (Double(frames.count) / Double(frames.frameRate))
+            .formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US_POSIX")))
+        return "frames \(frames.range.lowerBound)–\(frames.range.upperBound - 1) (\(seconds) s)"
+    }
+
+    /// " with one of frames 8–15 (2 s) only" when the stretch is part of the clip, for the
+    /// texts about a movie already at the path whose frames are gone: what it held isn't
+    /// known, so they say what the new one will.
+    private var withTheStretchOnly: String {
+        isWholeClip ? "" : " with one of \(stretchText) only"
     }
 
     /// The frames left to render when the finished ones are kept, or all of them.
@@ -60,10 +89,19 @@ nonisolated struct VideoRenderPlan {
     /// those frames pass for this video's, so a later resume of a longer stretch would keep
     /// them.
     var notes: [String] {
+        if replacesALongerMovie {
+            return ["the movie at \(movie?.path ?? "") is replaced by one of \(stretchText) only; the "
+                        + "\(framesOutsideStretch) other frames of this video stay in “\(folder.url.lastPathComponent)”, "
+                        + "and so do the stretch's, whatever keep-frames says"]
+        }
+        if contents == .empty, movieExists, !isWholeClip {
+            return ["the movie at \(movie?.path ?? "") is replaced by one of \(stretchText) only"]
+        }
         guard contents == .otherVideo, framesOutsideStretch > 0 else { return [] }
         return ["\(framesOutsideStretch) frames of another video outside frames \(frames.range.lowerBound)–"
                     + "\(frames.range.upperBound - 1) stay in “\(folder.url.lastPathComponent)” and count as this "
-                    + "video's once it starts: a later resume keeps them. Use an empty folder for a whole new video"]
+                    + "video's once it starts: a later resume keeps them, and a movie's frames stay with them "
+                    + "whatever keep-frames says. Use an empty folder for a whole new video"]
     }
 
     // MARK: Answers given ahead (the control channel)
@@ -94,12 +132,21 @@ nonisolated struct VideoRenderPlan {
         case (.empty, .resume) where movieExists:
             // Its frames were removed when it was saved: there is nothing left to carry on from.
             return .failure(Refusal(description: "the movie is already at \(movie?.path ?? "") and no frames are left to "
-                                        + "resume from: on-existing=restart renders it again and replaces it"))
+                                        + "resume from: on-existing=restart renders it again and replaces it"
+                                        + withTheStretchOnly))
         case (.empty, nil) where movieExists:
             return .failure(Refusal(description: "a movie is already at \(movie?.path ?? ""): "
-                                        + "on-existing=restart renders it again and replaces it"))
+                                        + "on-existing=restart renders it again and replaces it" + withTheStretchOnly))
         case (.empty, _):
             keepFinished = false
+        case (.sameVideo, nil) where replacesALongerMovie, (.sameVideo, .resume) where replacesALongerMovie:
+            // Resume is no answer to this: it says "carry on", not "replace my movie with a
+            // shorter one". Only the answer that already replaces a saved movie lets it through.
+            return .failure(Refusal(description: "a movie is already at \(movie?.path ?? "") and \(place) holds "
+                                        + "\(framesOutsideStretch) frames of this video outside the stretch, so that movie is "
+                                        + "most likely longer: this render would replace it with one of \(stretchText) only. "
+                                        + "Give the stretch a movie path of its own, or on-existing=restart renders the "
+                                        + "stretch again and replaces the movie"))
         case (.sameVideo, nil):
             return .failure(Refusal(description: "\(framesDone) of \(total) frames of this video are already in \(place): "
                                         + "on-existing=resume renders only the missing ones, on-existing=restart all again"))

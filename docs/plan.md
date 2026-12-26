@@ -36,17 +36,11 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (recommended, owner OK'd, 2026-12-24)
 
-Batches A, B, C and D are built ([finished.md](finished.md)). What is left before the Polish
-batch, in order: Batch D's housekeeping, then redesign the inspector (making the tools faster,
-Step 67c, is done). No new
+Batches A, B, C and D are built and Batch D's housekeeping is done
+([finished.md](finished.md)). What is left before the Polish batch: redesigning the inspector
+(making the tools faster, Step 67c, is done). No new
 rendering or shape feature is scheduled before the release; the parked candidates are in
 [ideas.md](ideas.md).
-
-### Closing Batch D
-
-- **Housekeeping:** the two entries left in [bugs.md](bugs.md) are `/next-step` bug sessions,
-  each with a choice for the owner first: a short re-render that replaces the whole movie, and
-  a kernel the system can't compile quitting the app.
 
 ### Batch E — Inspector redesign
 
@@ -88,6 +82,9 @@ The steps, each building on the one before:
   Step 69c's **Edit Cut Face Material →** has no partner for. It may split in two if that turns out large. Ideas to
   weigh there, none agreed ([ideas.md](ideas.md)): soft fold-color edges, color by face, finer gradient bands,
   surface weathering.
+  - The new layout should fit 265 points: with macOS set to always show scroll bars, today's
+    Colors row loses its stepper at the panel's narrowest ([inspector.md](features/inspector.md),
+    Known limits; seen 2026-12-26).
 - **Step 70b: The gradient ramp editor** (owner asked 2026-12-24; a step of its own, owner,
   2026-12-24; the points under "Still to settle" are its proposal's open questions)
   Replace the passive Gradient strip and `Colors` swatch row/stepper with a direct-manipulation
@@ -122,9 +119,14 @@ The steps, each building on the one before:
   orthographic projection, tilted focus and focus stacking ("Photographic framing and focus").
 - **Step 73: The rest of the window**
   Starts with the walkthrough of the Studio, Mixer, Timeline, menus, dialogs and export, which
-  the review hasn't covered. Rider from [tweaks.md](tweaks.md): the Curve Editor and
-  `TimelineRuler` sharing one scale. Ideas to weigh there, none agreed: a one-line description
+  the review hasn't covered. Ideas to weigh there, none agreed: a one-line description
   under each section heading, and the timeline extras ("Timeline lanes, later").
+  - Rider (whole-project simplify, 2026-12-22; one of the candidates six read-only reviewers
+    found, not applied because each needs a look on screen, a timing run, or touches many
+    docs): the Curve Editor's `TimeScale`, `Follow`, snapping,
+    tick loop and zoom buttons copy `TimelineRuler`'s (already drifted: minor-tick opacity 0.4
+    against 0.35); one shared scale type would save about 65 lines. Its handle geometry is
+    also worked out twice (stems and knobs).
 
 ### Polish batch (placeholder; recommended, owner OK'd, 2026-12-20)
 
@@ -136,8 +138,28 @@ Starts when the owner says building is done. Steps are written then, from the au
   reporting ranked findings with a concrete failure case; a second, independent audit from the
   other agent (Claude Code or Antigravity). Nothing is fixed during the audit.
 - **Known inputs to the audit:** the parked guards and cleanups in [ideas.md](ideas.md),
-  "Profiling and code cleanup", and what is left of "Simplify candidates left over" in
-  [tweaks.md](tweaks.md).
+  "Profiling and code cleanup", and these two, moved here from the tweaks list (2026-12-26):
+  - A simplify candidate (the same whole-project simplify, 2026-12-22; not applied): `Fractal`'s
+    bounding radius repeats its main-stage sums for the detail stage (about 20 lines). Left
+    alone because the number goes to the GPU and the order of additions is its last digit.
+  - What the tests-still-lean pass (Step 67c-3, 2026-12-25) left, listed so the audit doesn't
+    raise it as new: found by read-only helpers, not checked against the code, every saving an
+    estimate. The owner took the changes that keep the same protection (Step 67c-4a) and not
+    these (2026-12-25): they run on kernels that are already compiled, where no test takes
+    over `3.5 s`, and each gives something up. The pass's list of tests to remove was dropped
+    (owner, 2026-12-25).
+    - Smaller renders, against the rule that no GPU test is shrunk to save time (`state.md`):
+      `GlossRenderTests`' three 1,024-sample "settled" renders (try 256);
+      `ThumbnailRendererTests`' queue tests at 32 × 24 and one sample, and its 896 × 672
+      references at half the samples; `MutationTests` with fewer variations where every slot
+      fails by design (`count: 8` → 2, 25 chained steps → 8); `CutoutTests` renders its sliced
+      geode twice.
+    - Fewer kernels to compile after a shader edit, each giving up a little:
+      `BoundingBallTests`' sweeps draw a random plane count and option mix per trial (about
+      525 small test kernels): draw from a few fixed mixes. `MengerAndScheduleTests`' 4D
+      crease test copies the mid-fold, a 4D kernel of its own. `ThumbnailRendererTests`'
+      shared-kernel test uses Fossil Reliquary where a one-option shape would do.
+      `CutoutTests`' obsidian geode may be a kernel no other test compiles.
 - **Triage:** findings go to `docs/bugs.md`, `docs/tweaks.md` and `docs/ideas.md`; the owner
   picks fix / keep / drop with `/triage`.
 - **Fix in priority order** (factors 1–3 first), each fix a normal step or light session with a

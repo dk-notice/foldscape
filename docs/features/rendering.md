@@ -131,7 +131,7 @@ flight were measured and dropped: the numbers are under Decisions, below.
   `BeamPrepassTests` (coarse beam prepass conservatism and exclusions),
   `SamplingTests` (Owen-scrambled Sobol `(0, 2)`-net stratification, Russian Roulette dark
   multi-bounce boundedness, and 4-light stochastic indirect transport linearity; `SamplingCheck.metal`),
-  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, a cache folder deleted during a flush, no compiles while encoding in background jobs, one compile for jobs wanting the same kernel at once, an urgent request raising the queued compile it joins, test isolation),
+  `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, a cache folder deleted during a flush, no compiles while encoding in background jobs, one compile for jobs wanting the same kernel at once, an urgent request raising the queued compile it joins, a failed compile tried once more, test isolation),
   `KernelListTests` (the list a full test run warms from),
   `PipelineKeyTests` (every function constant's condition), `ViewportRendererTests` (failed frames, the Motion view, a new kernel compiled off the main thread),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
@@ -156,6 +156,11 @@ flight were measured and dropped: the numbers are under Decisions, below.
 
 Not verified:
 
+- A shape's kernel that fails to compile twice in a row stops the app (with the crash backup, at most
+  15 s of edits are lost). Seen only under Metal shader validation, where Apple's compiler
+  process (`MTLCompilerService`) ran out of memory mid-compile; never in a plain run. The retry
+  itself is tested, not a real compiler failure, which no test can cause. The few fixed kernels
+  built at launch (present, bloom, adaptive sampling) are tried once.
 - No stored picture of the denoiser's output: MetalFX is Apple's code and may change with macOS, so
   the tests only check that it beats raw.
 
@@ -714,3 +719,9 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   after `PipelineKey` gains an option (a new function constant): the stored lines no longer
   decode, and that run lists the kernels again. The test-only check
   kernels (`FoldscapeTests/*Check.metal`) are compiled by the tests themselves and are not warmed.
+- **A shape's kernel that fails to compile is tried once more, then the app stops** (recommended, owner OK'd,
+  2026-12-26; `Renderer.tryingTwice`). macOS starts a fresh compiler process for the next compile,
+  so a second try is likely to work. Rejected for now: carrying on without the kernel (the last
+  picture and a notice), because the viewport, final renders, videos, thumbnails and probes all
+  assume a kernel exists, and each would need its own answer for a failure never seen in a plain
+  run.

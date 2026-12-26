@@ -143,7 +143,7 @@ struct SymmetryTests {
 
     /// Fractal's Reset puts the centre on the Vertex form of the symmetry the planes have (step
     /// 68b). Before, a cube's planes got the dodecahedron's centre and a lopsided shape.
-    @Test func resetPutsTheCentreOnTheActiveSymmetrysVertex() {
+    @Test func resetPutsTheCentreOnTheActiveSymmetrysVertex() throws {
         for symmetry in Symmetry.allCases {
             var fractal = Fractal().withSymmetry(symmetry, centreAt: .face)
             fractal.centre = [0.3, -0.2, 1.1]
@@ -155,6 +155,12 @@ struct SymmetryTests {
             // Resetting twice changes nothing more, so the section's "modified" pill goes out.
             #expect(reset.withDefaults(.fractal) == reset)
         }
+        // A centre off its default by less than the "modified" dot shows is left alone, so the
+        // Fractal Dodecahedron preset (its stored centre differs in the last digit) gets no
+        // undo step that changes nothing.
+        let preset = try SceneModel.builtInPreset("Fractal Dodecahedron").fractal
+        #expect(preset.centre != Fractal().centre, "the preset's centre is exact now: use another case")
+        #expect(preset.withDefaults(.fractal).centre == preset.centre)
         // The default scene's own symmetry gets the default centre itself, bit for bit.
         var standard = Fractal()
         standard.centre = [1, 1, 1]

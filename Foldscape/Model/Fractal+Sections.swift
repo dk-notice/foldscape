@@ -35,12 +35,21 @@ nonisolated extension Fractal {
         return symmetry.centreDirection(.vertex) * simd_length(standard.centre)
     }
 
+    /// How far a centre may be from its default and still count as there: the same distance
+    /// the inspector's "modified" dot ignores.
+    static let centreNoise = 1e-6
+
     private mutating func take(_ section: Section, from other: Fractal) {
         switch section {
         case .fractal:
             iterations = other.iterations
             scale = other.scale
-            centre = defaultCentre
+            // A centre already at its default to within what the row's "modified" dot shows
+            // (`SliderTravel.isModified`'s 1e-6) stays as it is: a preset whose centre differs
+            // in its last digit (Fractal Dodecahedron's, worked out before `Symmetry.phi` was)
+            // would otherwise get an undo step that changes nothing anyone can see.
+            let target = defaultCentre
+            if simd_reduce_max(simd_abs(centre - target)) > Self.centreNoise { centre = target }
             foldSmoothness = other.foldSmoothness
         case .baseShape:
             shape = other.shape

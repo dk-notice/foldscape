@@ -222,16 +222,19 @@ thread's work per mouse event down, each found with `scripts/scrub-benchmark.py`
 ([howto.md](../howto.md#timing-a-shader-change), "Main-thread time while scrubbing"):
 
 - Finding a moment by its time or id (`Timeline.moment(at:)`, `momentIndex(at:)`, `index(of:)`,
-  Previous and Next Key) builds the list of moments without comparing keys
-  (`moments(in:comparingKeys:)`). Only the strip's own list (`moments(in:)`) works out
-  `Moment.changes`, which compares each key's whole scene with the one before it.
-- `AppState` keeps the scene at the cursor (`scene`, the one every inspector row reads) and the
-  key at the cursor (`keyIndexAtCursor`) until the live scene, the timeline, the cursor or the
-  tweaks not keyed change; each of those clears the kept value when it is set. A view that read
-  the kept value is still redrawn by a change to any of them (`access(keyPath:)`).
-- The strip makes the facts a key's right-click menu needs (the key's place in its row, the row's
-  times, every track's times) once per redraw and hands them to each mark, instead of asking the
-  timeline for them mark by mark.
+  Previous and Next Key, `canTurn(momentAt:)`, `turns(ofMomentAt:)`,
+  `duplicateTargetTime(forMomentAt:in:)`) builds the list of moments without comparing keys
+  (`moments(in:comparingKeys:)`); `moment(at:)` works out `Moment.changes` for the one moment
+  it returns. `moments(in:)`, the strip's list and the one key edits use, still works it out
+  for every key, comparing each key's whole scene with the one before it.
+- `AppState` keeps the scene at the cursor (`scene`, the one every inspector row reads) until
+  the live scene, the timeline, the cursor or the tweaks not keyed change, and the key at the
+  cursor (`keyIndexAtCursor`) until the timeline or the cursor changes; each of those clears
+  the kept value when it is set. A view that read a kept value is still redrawn by a change to
+  what it was made from (`access(keyPath:)`).
+- The strip makes the facts a key's right-click menu needs (the timeline it was drawn from, the
+  key's place in its row, the row's times, every track's times) once per redraw and hands them
+  to each mark, instead of asking the timeline for them mark by mark.
 
 **Inspector navigation** (step 40b). A section's track comes from the paths its heading is
 marked with (`Track.Name.holding`, each path's first name looked up in `TrackSetting.all` by
@@ -467,15 +470,20 @@ Not verified:
 ## Decisions
 
 - **The scene at the cursor is kept, and the moment lookups skip the key comparison** (step
-  68b-2; measured, not guessed). On a clip of 10 keys with every track keyed, the Debug build's
-  main thread was busy `175 ms` per cursor move between keys and `164 ms` per change to a number
-  on a key; `56` and `69 ms` after (a release build: `60` and `84 ms` before, `51` and `58 ms`
-  after). Before, `Timeline.moments(in:)` was 58–70 % of that time and `AppState.scene` 36–45 %
-  (the two overlap). What is left is mostly SwiftUI's own layout and the picture being drawn
-  again after each event; no function of Foldscape's is above 13 %. Measured and left alone,
-  each under 5 % of the time: the Mixer and Timeline menus rebuilding, a mark's hover text
-  (`changeSummary`), the inspector's marks, the two `KeyChangeCache`s, and the lights' camera
-  turns in a blend. A sort-free build of the moments list was tried and gained nothing.
+  68b-2; measured, not guessed). On a clip of 10 keys with every track keyed, at 2 events a
+  second, the Debug build's main thread was busy `253 ms` per cursor move between keys and
+  `251 ms` per change to a number on a key, the frames that draw the picture again after each
+  event included; `71` and `98 ms` after. (At 5 a second the old build could not keep up; a
+  release build there: `60` and `84 ms` before, `51` and `58 ms` after.) Before,
+  `Timeline.moments(in:)` was 60–74 % of that time and `AppState.scene` 40–49 % (the two
+  overlap), and the strip's key menus about a fifth of a change on a key. What is left is
+  mostly SwiftUI's own layout and the picture being drawn again (`ViewportRenderer.draw`,
+  18 %). Still above 5 % and left: the strip redraws its marks at every edit on a key (8 %; it
+  reads the keys' scenes to tell a filled mark from a hollow one), and the cheap moments list
+  (8–10 %, spread over a dozen callers of under 3 % each). Measured and left alone, each under
+  5 %: the Mixer and Timeline menus rebuilding, a mark's hover text (`changeSummary`), the
+  inspector's marks, the two `KeyChangeCache`s, and the lights' camera turns in a blend. A
+  sort-free build of the moments list was tried and gained nothing.
   Kept values are cleared in the `didSet` of what they are made from, not compared with it:
   comparing a timeline costs more than the blend it would save.
 

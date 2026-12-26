@@ -198,6 +198,9 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   while Time Profiler samples the app. It prints the main thread's busy time per event and
   Foldscape's functions by the time spent in each and what it calls. The rate is slow on
   purpose: at 20 or 60 events a second the Debug build falls behind and every run reads the same.
+  A result near 1000 / rate means it fell behind and is too low: lower `--rate` (step 68b-2's
+  old code needed `--rate 2`). An event's time includes the frames that draw the picture again
+  after it, so compare runs at one rate only.
   Compare with the old code built in a detached worktree (`--app <path>`), in the same sitting;
   two runs of one build differed by up to `10 ms` an event at 6 s, less at `--seconds 12`. Only
   one Foldscape may run, and the window comes to the front. A release build for it needs

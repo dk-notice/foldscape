@@ -48,7 +48,8 @@ When a step leaves something that only a person can check, it adds an item here,
   keys on a few tracks), then (1) drag the cursor along the ruler, (2) drag **Scale** on a key,
   (3) rest the pointer on a key mark and read its tooltip, (4) right-click a key: **Duplicate
   Key** should be dimmed only where there is no room beside the key, and **Full Turns to Next
-  Key** should show on Camera and Shape keys that have a key after them. *(The window captured
+  Key** should show on a Camera or Shape lane's key that has a key after it (never on the
+  All keys row). *(The window captured
   at six moments on the old and new builds, the same but for the "ms per sample" readout, and
   the profile of real drags, verified by `agent via computer use` and `agent via --control`,
   2026-12-25; tooltips and right-click menus can't be opened in the background.)* →

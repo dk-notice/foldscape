@@ -18,9 +18,10 @@ of Foldscape's own functions, the time spent in it and everything it called. A f
 the list that should not run per event is what to fix.
 
 The rate is slow on purpose: the app must finish one event's redraw before the next arrives, or
-the time per event only measures how far behind it fell (at 60 a second the Debug build read
-about 25 ms an event and at 20 about 70, where 5 a second showed 100). A result near
-1000 / rate means it fell behind: lower `--rate`.
+the time per event only measures how far behind it fell (at 60 a second one Debug build read
+about 25 ms an event and at 20 about 70, where 5 a second showed over 100). A result near
+1000 / rate means it fell behind and is too low: lower `--rate`. An event's time includes the
+frames that draw the picture again after it, so compare runs at one rate only.
 
 The events come through the control channel, not the mouse, so they are the same every run; what
 a real drag adds (the gesture's own work) is not measured. Build the app first (docs/howto.md,

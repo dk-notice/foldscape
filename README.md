@@ -134,9 +134,10 @@ Six tabs (View menu, ⌥⌘1–6):
   inversion, global Twist & Bend, and infinite Mirror repetition), 4D Slice (Unfold, Slice W,
   Center w, Slice XW/YW/ZW), Cutout (Slice or Sphere cavity), and Placement (where the fractal
   stands).
-- **Surface:** Color (coloring by planes or gradient, colors, slope and top color) and Finish
+- **Surface:** Color (coloring by planes or gradient, colors, slope and top color), Finish
   (Material quick chips and **More finishes…**, Roughness, Metal (for the whole surface or per
-  color), a clear coat, and Glitter smoothing under **Advanced**).
+  color), a clear coat, and Glitter smoothing under **Advanced**), and Cut Face (the look of a
+  cutout's exposed faces).
 - **Light:** Lights (the sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and
   collapsible **Angles**, Solo to see one alone), Sky (camera-relative **Mood** chips, Warm /
   Neutral / Cool colors, halo and bounces).

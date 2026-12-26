@@ -26,7 +26,7 @@ struct ShortcutsPopover: View {
                             ("Option-drag bar", "10× finer adjustment (no jump)"),
                             ("Drag away vertically", "Fine adjustment speed"),
                             ("Click number", "Type an exact value"),
-                            ("⌥⌘1 – ⌥⌘4", "Shape / Surface / Light / Camera tabs"),
+                            ("⌥⌘1 – ⌥⌘6", "Shape / Surface / Light / World / Camera / Post tabs"),
                             ("⌃⌘I", "Show or hide Inspector"),
                         ])
                     }

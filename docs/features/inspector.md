@@ -64,7 +64,8 @@ Which tab a setting's row is on is `InspectorTab.showing(_:)`, by the setting an
 timeline track: the Sky track holds the sky (Light) and also fog and the ground (World). The tabs'
 red dots and the "Nothing on this tab changes in the clip" line go by it, and so does the tab a
 click on a timeline key opens (`InspectorTab.opened(byKeyChanging:own:)`): the row's own tab,
-unless everything the key changes is on another.
+unless everything the key changes is on another. A lane's key on one of its tracks alone goes
+by that track's tab, so the Look lane's first Post key opens Post.
 
 Each section is an `InspectorSection` whose rows are built only while it is open. Which sections
 are open and which tab shows are viewing choices: remembered across launches in the app's
@@ -264,7 +265,7 @@ Not verified:
   redesigned none: Fog and Ground to World, Post to its own tab (it was on Camera since step
   22c, when Camera was the shortest tab). New light and sky-light settings go on Light, what
   surrounds the shape on World, material settings on Surface, lens settings on Camera, and what
-  is done to the finished picture (glow among it) on Post.
+  is done to the finished picture (bloom among it) on Post.
 - **The Sky section stays whole on Light until the Light and World step** (step 68c). It holds
   the sky as a light (moods, colors, halo, bounces) and the visible backdrop, which belongs on
   World; splitting it waits for that step's walkthrough, which also settles how a backdrop
@@ -278,7 +279,7 @@ Not verified:
 - **Only Animated is a footer, there only while the clip animates something** (step 68c): six
   tabs need the whole row, and a switch that can do nothing takes no room.
 - **The minimum width stays 280 points** (owner, 2026-12-25, from pictures of the six tabs at
-  280, 300, 310 and 420 points): every name fits at 280, where each tab gets about 44 points
+  280, 300, 310 and 420 points): every name fits at 280, where each tab gets about 42 points
   and "Surface" and "Camera" nearly fill theirs. A tab's name is 10-point text for that reason.
 - **The Mutate bar is on Shape, Surface and Light only** (step 68c): Mutate Light leaves fog and
   the ground alone, so World has nothing for it to vary.

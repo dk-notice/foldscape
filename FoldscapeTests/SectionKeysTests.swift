@@ -47,16 +47,27 @@ struct SectionKeysTests {
         #expect(InspectorTab.showing(anyOf: ["fog", "bounces", "nothing"]) == [.world, .light])
     }
 
-    /// A click on a key opens the row's own tab unless all the key changes is on another.
+    /// A click on a key opens the row's own tab unless all the key changes is on another. A
+    /// lane's key on one of its tracks alone goes by that track's tab.
     @Test func aKeyOpensTheTabOfWhatItChanges() {
         let sky = KeyRow.track(.sky), look = KeyRow.lane(.look)
-        #expect(sky.inspectorTab(forKeyChanging: ["fog"]) == .world)
-        #expect(sky.inspectorTab(forKeyChanging: ["fog", "skyBrightness"]) == .light)
-        #expect(sky.inspectorTab(forKeyChanging: []) == .light, "a track's first key changes nothing")
-        #expect(look.inspectorTab(forKeyChanging: ["post.exposure"]) == .post)
-        #expect(look.inspectorTab(forKeyChanging: ["lens", "post.exposure"]) == .camera)
-        #expect(KeyRow.track(.post).inspectorTab(forKeyChanging: []) == .post)
-        #expect(KeyRow.allKeys.inspectorTab(forKeyChanging: ["fog"]) == nil, "All keys leaves the tab alone")
+        #expect(sky.inspectorTab(forKeyOn: [.sky], changing: ["fog"]) == .world)
+        #expect(sky.inspectorTab(forKeyOn: [.sky], changing: ["fog", "skyBrightness"]) == .light)
+        #expect(sky.inspectorTab(forKeyOn: [.sky], changing: []) == .light, "a track's first key changes nothing")
+        #expect(look.inspectorTab(forKeyOn: [.lens, .post], changing: ["post.exposure"]) == .post)
+        #expect(look.inspectorTab(forKeyOn: [.lens, .post], changing: ["lens", "post.exposure"]) == .camera)
+        #expect(look.inspectorTab(forKeyOn: [.lens, .post], changing: []) == .camera)
+        #expect(look.inspectorTab(forKeyOn: [.post], changing: []) == .post, "the lane's first Post key")
+        #expect(KeyRow.track(.post).inspectorTab(forKeyOn: [.post], changing: []) == .post)
+        #expect(KeyRow.allKeys.inspectorTab(forKeyOn: [.sky], changing: ["fog"]) == nil, "All keys leaves the tab alone")
+    }
+
+    /// The same through a real timeline: a Post key alone on the closed Look lane.
+    @Test func aLanesFirstPostKeyOpensPost() {
+        var timeline = Timeline()
+        timeline.addKey(SceneModel(), at: 0, in: [.post])
+        #expect(KeyRow.lane(.look).inspectorTab(forKeyAt: 0, in: timeline) == .post)
+        #expect(KeyRow.allKeys.inspectorTab(forKeyAt: 0, in: timeline) == nil)
     }
 
     // MARK: ◀ ▶

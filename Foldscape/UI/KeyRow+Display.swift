@@ -40,10 +40,21 @@ extension KeyRow {
         }
     }
 
-    /// The inspector tab a click on one of its keys opens, given what that key changes
-    /// (`InspectorTab.opened`): nothing for All keys, which leaves the tab alone.
-    func inspectorTab(forKeyChanging paths: Set<String>) -> InspectorTab? {
-        inspectorTab.map { InspectorTab.opened(byKeyChanging: paths, own: $0) }
+    /// The inspector tab a click on one of its keys opens, given which of its tracks have a key
+    /// there and what those keys change (`InspectorTab.opened`): nothing for All keys, which
+    /// leaves the tab alone. A lane's key on one track alone goes by that track's tab, so the
+    /// Look lane's first Post key opens Post though it changes nothing yet.
+    func inspectorTab(forKeyOn keyed: [Track.Name], changing paths: Set<String>) -> InspectorTab? {
+        guard let rowTab = inspectorTab else { return nil }
+        let own = keyed.count == 1 ? KeyRow.track(keyed[0]).inspectorTab ?? rowTab : rowTab
+        return InspectorTab.opened(byKeyChanging: paths, own: own)
+    }
+
+    /// The inspector tab a click on its key at `time` opens.
+    func inspectorTab(forKeyAt time: Double, in timeline: Timeline) -> InspectorTab? {
+        guard inspectorTab != nil else { return nil }
+        let keyed = tracks.filter { timeline.track($0).keyIndex(at: time) != nil }
+        return inspectorTab(forKeyOn: keyed, changing: timeline.changedPaths(at: time, in: tracks))
     }
 
     /// What its keys hold, for tooltips.

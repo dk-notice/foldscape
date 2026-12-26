@@ -182,7 +182,7 @@ h the thickness, r the rounding (taken from the inside, so the outline doesn't g
 | Shape | Distance | Reach ρ (bounding) |
 |---|---|---|
 | Box, rounded | `box(p, a−r) − r` | 1.8·a |
-| Bevelled box | `max(box(p, a), (max(|x|+|y|, |y|+|z|, |z|+|x|) − (2a−k))/√2)` | 1.8·a |
+| Beveled box | `max(box(p, a), (max(|x|+|y|, |y|+|z|, |z|+|x|) − (2a−k))/√2)` | 1.8·a |
 | Cylinder (along y) | `d = (|p.xz| − (a−r), |y| − (h−r))`, `min(max(d), 0) + |max(d, 0)| − r` | 1.04·√(a² + h²) |
 | Ring (in x/z) | `|(|p.xz| − a, y)| − h` | 1.04·(a + h) |
 | Slab | `box(p, (a, h, a) − r) − r` | 1.04·√(2a² + h²) |

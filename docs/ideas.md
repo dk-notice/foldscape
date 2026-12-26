@@ -135,8 +135,6 @@ Use these gallery concepts to judge the ideas above alongside the planned
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if
   exploring feels slow; measure against Bounces 1 first. A plain uniform beside the debug views, not a
   function constant → any step, if needed. Not built in 18; would go with the parked quality modes (Rendering speed).
-- Morph slider in Base Shape: fine-tune or remove a morph that Keep Mix left (today only a note) →
-  an open question in Step 69a ([plan.md](plan.md)).
 - **A one-line description under each section heading** of the inspector (ray, 2026-11-30). Not
   planned. (The same idea's hover text on every row was built in steps 34c and 34c-2.)
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from

@@ -186,8 +186,8 @@ in the setting's range. The rules:
 
 **Two different base shapes morph** (a box towards a ring, or cuts along different axes): the shader
 works out both shapes' distances and blends them, `d = (1 − t)·d₁ + t·d₂`, so one shape melts into the
-other. Keep Mix part-way leaves a morph in the scene; the Base Shape section then shows "Morphing
-30 % towards Ring", and choosing another shape ends it. A morph uses the slower extended shader
+other. Keep Mix part-way leaves a morph in the scene; the Base Shape section then shows a **Morph %**
+tile ("towards Ring"); scrubbing it to 0 or 100, or choosing another shape, ends the morph. A morph uses the slower extended shader
 ([how-it-works.md, Function constants](../how-it-works.md#function-constants)). The maths:
 [math.md, "Base shapes"](../math.md#base-shapes).
 

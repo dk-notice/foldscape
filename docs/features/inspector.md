@@ -39,10 +39,12 @@ how the number rows, color swatches and checkboxes behave. In short:
 - At the top of the **Shape**, **Surface** and **Light** tabs sits a **Mutate** bar (Gentle / Medium /
   Wild strength, plus a 3×3 Variations button) for exploring that tab's settings visually in one
   undo step ([Visual hunting studio](studio.md)).
-- The Shape tab's **Fractal** section shows its six numbers as tiles, two rows of three: drag
-  sideways on a tile to change the value from where it is (Option: ten times finer), click it to
-  type, press Up or Down while typing to nudge, Option-click to reset that one number. The other
-  sections still have number rows; each tab's step of the inspector redesign moves it to tiles.
+- The Shape tab's **Fractal** and **Base Shape** sections show their numbers as tiles, up to three
+  in a row: drag sideways on a tile to change the value from where it is (Option: ten times finer),
+  click it to type, press Up or Down while typing to nudge, Option-click to reset that one number.
+  Fractal starts with two menus side by side, **Symmetry** (the mirrors) and **Form** (where the
+  center sits among them); Base Shape shows only the chosen shape's numbers. The other sections
+  still have number rows; each tab's step of the inspector redesign moves it to tiles.
 - A number row is one strip: drag the bar, or click the number to type. Resting bars stay in neutral
   graphite and light up with the accent tint only on hover or drag; non-default values carry a subtle
   neutral dot beside the label (kept apart from the red timeline dot in the left margin), and
@@ -113,6 +115,20 @@ The Fractal section's Reset puts the center on `Fractal.defaultCentre`, and Opti
 Center tile puts that one axis back to it: the Vertex form of the symmetry the planes have, at the default center's
 distance from the origin (√3). Planes that match no symmetry keep the center they have.
 
+The Fractal section's two menus read what they show from the scene, which stores neither:
+Symmetry is the symmetry whose planes the fractal has (`Symmetry.matching`), Form the named place
+its center points at (`Symmetry.place(of:)`, by direction alone, so a longer or shorter center is
+the same form). Either says Custom when nothing matches. Picking a Symmetry sets the planes and
+fold passes and keeps the Form (`Fractal.withSymmetry`); picking a Form moves the center only
+(`Fractal.withCentre`). Each is one undo step.
+
+Base Shape's Rounding tile scrubs over 0 to `BaseShape.roundingLimit`, the shape's smallest
+half-size, where the shader caps it. The typing box still takes up to 1, and a stored value past
+the limit is kept: the tile shows it with a full bar, and the first scrub down starts from the
+limit, as any tile's does from the end of its bar. While the scene holds a morph, a **Morph %**
+tile edits its amount; at 0 or 100 the morph is over (`Fractal.clamped()` keeps one only strictly
+between its ends) and the tile goes, mid-scrub too.
+
 **Tooltips.** Every row function takes its tooltip as a required, non-optional `help:` argument: `SliderRow`,
 `ScrubField` and `scrubField`, `numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow` and `row`, which wraps
 `LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
@@ -159,7 +175,7 @@ All in `Foldscape/UI/`:
 - `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar (neutral graphite resting fill, hover/drag accent tint, modified dot, double-click reset), its
   arithmetic (`isModified`). `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
   curve of each bar the range sheets render.
-- Tests: `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `EditDragTests` (when a drag
+- Tests: `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `SymmetryTests.theCentresFormIsNamedByItsDirectionAndPickedAlone`, `ExtendedStackTests.roundingPastItsLimitChangesNothing` (the Rounding tile's limit is the shader's), `EditDragTests` (when a drag
   opens and closes its undo step), `UndoTests` (a drag is one step),
   `InspectorTabTests`, `SectionKeysTests` (every setting is on one tab; which tab a key opens), `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
@@ -189,7 +205,11 @@ All in `Foldscape/UI/`:
   does nothing. Under a named symmetry the dot and the section's "Modified" pill measure against
   its Vertex form, so a symmetry picked with another form shows Center as changed.
 - Holding Up or Down on a tile makes one undo step per repeat.
-- A tile shows no unit after its number yet (none of the Fractal section's has one).
+- A tile shows no unit after its number yet, so the morph's is in its name ("Morph %").
+- A Base Shape number is the stored one, half the shape's extent: a cylinder's Height 0.25 is a
+  cylinder 0.5 tall.
+- Form is off under mirrors edited by hand: no place among them has a name.
+- The Morph % tile has no default, so no modified dot and no Option-click.
 - With Show Only Animated Settings on, the tiles that aren't animated go and the rest of their
   row widen.
 - After all the Shape tab's Resets, Center is the default scene's only if Fractal's Reset comes
@@ -197,6 +217,12 @@ All in `Foldscape/UI/`:
 
 Not verified:
 
+- No test draws the Symmetry and Form menus or Base Shape's tiles. Tried on the built app through
+  the control channel and computer use (step 69a-1): each menu's choices and its Custom, Form off
+  under mirrors edited by hand, each undo step, every shape's own tiles at 280 points, a Rounding
+  scrub starting from the limit on *Undertow* (stored 0.17 on a 0.051 slab, back after one undo),
+  the Morph % tile ending a morph at 0 and at 100, and Only Animated. Clicking the two menus open
+  with a mouse waits in [hand-checks.md](../hand-checks.md).
 - No test covers a number tile's view either: telling a click from a scrub, opening the box,
   the arrow keys and Escape, Option, and the pointer's shape over it. Tried on the built app
   (step 68b, by computer use and the control channel): a scrub, a click to type, Up, Up,
@@ -404,3 +430,22 @@ Not verified:
   default scene changes nothing. **With mirrors edited by hand it leaves Center alone** (owner,
   2026-12-25): no form is theirs, Brain Coral's three planes among them, and (1, 1, 1) or the
   dodecahedron's center would be as arbitrary as each other.
+- **Symmetry and Form are two menus, in Fractal** (step 69a-1; UI-013 and UI-014 of the review;
+  recommended, owner OK'd, 2026-12-24). Before, one Symmetry menu in Fold Planes held a submenu
+  per symmetry with the four forms in each, so changing the form meant choosing the symmetry
+  again. Picking a Symmetry keeps the Form and goes to Vertex from Custom, where Reset puts the
+  center. Picking a Form moves the center only: it leaves fold passes above what the symmetry
+  needs. The Form button shows the short name ("Truncated"), the menu the solid's: "Truncated
+  icosahedron (football)" is wider than half a 280-point panel.
+- **Base Shape shows only the chosen shape's numbers, as tiles, under that shape's names** (step
+  69a-1; UI-016): Radius for a cylinder's and a ring's Size, Height, Thickness or Tube Radius.
+  **The tile shows the stored number, half the extent** (recommended, owner OK'd, 2026-12-25),
+  not the full height: timeline keys and the Mixer show the stored one, and a tile that doubled
+  it would disagree with them.
+- **Rounding scrubs up to where it stops doing anything** (step 69a-1; UI-017; recommended, owner
+  OK'd, 2026-12-24), `BaseShape.roundingLimit`, where its bar ran to 0.5 whatever the shape. A
+  stored value past the limit is never rewritten by opening, animating or resizing: only an edit
+  of Rounding itself changes it. Bevel has the same rule: the shader caps it at the box's Size.
+- **A morph left by Keep Mix has a Morph % tile** (step 69a-1; owner, 2026-12-25), where it was a
+  line of text that only choosing another shape or Reset could end. Either end of the tile ends
+  the morph, since a morph exists only strictly between its ends.

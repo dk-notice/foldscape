@@ -55,10 +55,11 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   | Default shape, 4D Unfold 60° | Default shape, 4D Unfold 240° |
   |---|---|
   | ![Default dodecahedron unfolded to 60 degrees in 4D, blooming into a pink icosahedral rosette](../images/feature-shape-4d-unfold-60.jpg) | ![Default dodecahedron unfolded to 240 degrees in 4D, opening recessed pentagonal geodes on every face](../images/feature-shape-4d-unfold-240.jpg) |
-- **Fold Planes → Symmetry:** the quickest way to a new shape. Pick Tetrahedral, Octahedral or
-  Icosahedral, then where the center sits: on a Vertex, Edge or Face of the solid, or Truncated. The
-  menu names the polyhedron each gives ("Vertex: Dodecahedron"). Picking keeps the scale, so a high
-  scale can give sparse dust: lower Scale after.
+- **Fractal → Symmetry and Form:** the quickest way to a new shape. **Symmetry** picks the mirrors:
+  Tetrahedral, Octahedral or Icosahedral. **Form** picks where the center sits among them: on a
+  Vertex, Edge or Face of the solid, or Truncated; its menu names the polyhedron each gives
+  ("Vertex: Dodecahedron"). Picking a Symmetry keeps the Form, and both keep the scale, so a high
+  scale can give sparse dust: lower Scale after. Form says Custom once the center is moved by hand.
 - **Menger fold** (inside Fold Planes): mirrors `z` after scaling (Knighty's Menger3) to carve
   cross-cut cube, bone, and open lattice structures. With Octahedral symmetry, Scale 3, Center
   (1, 1, 1), and Box size 1, **Menger split** at 0.5 builds the classic Menger sponge; lower values
@@ -77,7 +78,7 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   **Offset** (bar −0.6…+0.6, typed −2…2: slides the mirror along its direction; negative values
   widen the folded space into hollow cages, cratered mineral coral and open webs, positive values
   tighten and carve the shape inward), Add Plane (up to 7), or remove one with − (at least
-  2). The Symmetry label then says Custom (also when any plane has a non-zero offset, or when Fold
+  2). Fractal's Symmetry menu then says Custom (also when any plane has a non-zero offset, or when Fold
   passes is below what the symmetry needs). **Fold passes** (1–5) runs the planes again in each
   iteration; Icosahedral needs 5.
 
@@ -113,8 +114,10 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   | Off-center Sphere Inversion (`R = 1.5`) | Global Twist (`50°`) & Bend (`25°`) | Infinite Mirror XZ landscape + Fog |
   |---|---|---|
   | ![Default dodecahedron curled into a sweeping shell by off-center sphere inversion](../images/feature-shape-sphere-inversion.jpg) | ![Default dodecahedron spiraled and arched by global Twist and Bend](../images/feature-shape-twist-bend.jpg) | ![Seamless infinite mirrored dodecahedral landscape receding into mist](../images/feature-shape-mirror-tiling.jpg) |
-- **Base Shape:** Box, Bevelled box, Cylinder, Ring or Slab, with Size, Thickness (Cylinder and Slab; Tube for the
-  ring), and Rounding (Bevel for the bevelled box; the ring has none). At 12 iterations the base shape is far too small to see; set Iterations to 2
+- **Base Shape:** Box, Beveled box, Cylinder, Ring or Slab, with only that shape's numbers: Size
+  (Radius for the cylinder and the ring), Height (cylinder), Thickness (slab) or Tube Radius (ring),
+  and Rounding (Bevel for the beveled box; the ring has none). Rounding scrubs up to the shape's
+  smallest number, where it is all round and more changes nothing. At 12 iterations the base shape is far too small to see; set Iterations to 2
   to watch it.
 - **Pre-transform and Post-transform:** a rotation and a shift applied before or after the folds in
   every iteration. Small rotations twist the whole fractal; shifts change it completely.

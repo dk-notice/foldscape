@@ -44,7 +44,8 @@ how the number rows, color swatches and checkboxes behave. In short:
   click it to type, press Up or Down while typing to nudge, Option-click to reset that one number.
   Fractal starts with two menus side by side, **Symmetry** (the mirrors) and **Form** (where the
   center sits among them). At 0 iterations its Iterations tile reads "Base shape" and Scale and
-  Center dim, as Center does at Scale 1: they change nothing there. Base Shape shows only the chosen
+  Center dim, as Center does at Scale 1: they change nothing there (they stay live while the clip
+  has keys or the Mixer a scene B, where they shape the frames on the way to the next key or scene). Base Shape shows only the chosen
   shape's numbers. The other sections still have number rows; each tab's step of the inspector redesign moves it to tiles.
 - A number row is one strip: drag the bar, or click the number to type. Resting bars stay in neutral
   graphite and light up with the accent tint only on hover or drag; non-default values carry a subtle
@@ -213,7 +214,8 @@ All in `Foldscape/UI/`:
 - Holding Up or Down on a tile makes one undo step per repeat.
 - A tile with a speed of its own needs a straight bar (`SliderTravel.scrubDistance(perPoint:)`):
   on a curved one a point has no single amount.
-- Scale and Center dim at 0 iterations whatever else is on. That they do nothing there was
+- Scale and Center dim at 0 iterations whatever else is on in the scene (but not with keys or a
+  Mixer scene B). Center at Scale 1 dims even then. That they do nothing there was
   measured on two scenes without a Hybrid Schedule or a Space Warp.
 - A tile shows no unit after its number yet, so the morph's is in its name ("Morph %").
 - Base Shape's Size, Height and Thickness are the stored numbers, half the shape's extent: a
@@ -461,7 +463,9 @@ Not verified:
   - **At 0 iterations the Iterations tile reads "Base shape", and Scale and Center dim.**
     Rendered there at 300 × 200, changing Scale changed no pixel and Center Y one at most;
     Softness changed 6 to 42 of 60,000, so it stays live, and so does everything else (Radial
-    color changed 3,265 on the default shape).
+    color changed 3,265 on the default shape). The tiles don't dim while the timeline has keys
+    or the Mixer a scene B: a key at 0 iterations still gives the in-between frames its Scale
+    and Center (found in the step's review).
 - **Symmetry and Form are two menus, in Fractal** (step 69a-1; UI-013 and UI-014 of the review;
   recommended, owner OK'd, 2026-12-24). Before, one Symmetry menu in Fold Planes held a submenu
   per symmetry with the four forms in each, so changing the form meant choosing the symmetry

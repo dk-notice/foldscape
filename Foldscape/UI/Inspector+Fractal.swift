@@ -29,7 +29,7 @@ extension Inspector {
                     .marked("fractal.scale")
                     // With no iterations there are no copies to shrink (measured on step
                     // 69a-2's sheets: no pixel changes). Softness stays: it still shows faintly.
-                    .disabled(isBaseShapeOnly)
+                    .disabled(scaleDoesNothing)
                 scrubField("Softness", \.fractal.foldSmoothness, range: Fractal.foldSmoothnessRange, bar: .foldSmoothness,
                            help: "Rounds the sharp creases where the mirrors meet into soft, organic curves. 0 keeps crisp edges; higher values melt the shape like coral or eroded stone. The tile scrubs to 0.3; type a number for more.")
                     .marked("fractal.foldSmoothness")
@@ -41,12 +41,19 @@ extension Inspector {
             }
             // Scaling by 1 about any point changes nothing, and neither does a point no copy
             // shrinks towards.
-            .disabled(state.scene.fractal.scale == 1 || isBaseShapeOnly)
+            .disabled(state.scene.fractal.scale == 1 || scaleDoesNothing)
         }
     }
 
     /// No iterations: the picture is the bare base shape.
     private var isBaseShapeOnly: Bool { state.scene.fractal.iterations == 0 }
+
+    /// Scale and Center change nothing with no iterations, so their tiles dim. Not while the
+    /// clip has keys or the Mixer a scene B: a key or a scene A at 0 iterations still gives
+    /// the frames on the way to the next one their Scale and Center.
+    private var scaleDoesNothing: Bool {
+        isBaseShapeOnly && state.timeline.isEmpty && state.mixer.b == nil
+    }
 
     /// Center's speeds (step 69a-2, from a sheet of Center Y in steps of 0.025, each a visible
     /// change): a quarter of what the ±2 bar would give a scrub, and an arrow key one such step.

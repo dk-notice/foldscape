@@ -397,8 +397,7 @@ Not verified:
   box −2…2), chosen on `RangeSheets` (`Plane 1 offset`, `All planes offset`): a wider ±1 bar left
   the upper third of the default scene empty sky. Any non-zero plane offset makes `Symmetry.matching`
   report Custom, since Platonic mirrors meet at the origin (step 49).
-- **Smooth folding uses a C² compact cubic fillet, its own function constant, and a 0…0.6 curved
-  bar** (step 53). Replacing `|d|` inside `|d| < k` with `|d| + (k/3)·(1 − |d|/k)³` (and exact `|d|`
+- **Smooth folding uses a C² compact cubic fillet and its own function constant** (step 53). Replacing `|d|` inside `|d| < k` with `|d| + (k/3)·(1 − |d|/k)³` (and exact `|d|`
   outside) keeps both slope and curvature continuous at `d = 0` and `|d| = k` for clean glossy
   highlights, stays strictly contractive (`|dd'/dd| ≤ 1`, so ray marching never overshoots and needs
   no step factor), avoids global swelling far from creases, keeps multi-pass early exit exact
@@ -409,9 +408,10 @@ Not verified:
   1600 × 1000, 64 samples, best of 5 on M4 Max, an un-gated uniform branch slowed the default scene
   by 19 % (`10.82 → 12.89 ms/sample`), `Brain Coral` by 5.5 % (`26.52 → 27.97 ms`), and the
   Megastructure fixture by 35 % (`8.46 → 11.44 ms`); with the constant off, `foldSmoothness == 0`
-  runs at full speed and renders bit-identical (one-off, step 53). On `RangeSheets` (`Softness`), 0.07–0.15 carves bone/coral, 0.27–0.42 erodes stone, and 0.6
-  rounds into a smooth orb. The setting is named Softness on screen and its bar runs straight
-  over 0…0.3 since step 69a-2 (typed 0…2; the reasons: [Inspector](inspector.md), Decisions);
+  runs at full speed and renders bit-identical (one-off, step 53). On step 53's sheet, when the bar
+  was curved to 0.6, 0.07–0.15 carved bone/coral, 0.27–0.42 eroded stone, and 0.6 rounded into a
+  smooth orb. The setting is named Softness on screen and its bar runs straight over 0…0.3
+  since step 69a-2 (typed 0…2; the reasons: [Inspector](inspector.md), Decisions);
   the saved key is still `foldSmoothness`.
 - **Geode cutout lives in fractal space, uses `FunctionConstantCutout`, and retracts smoothly in
   blends** (step 54). Applying `max(d, cut)` once after `iterate()` in `DistanceEstimate.h` keeps

@@ -110,8 +110,9 @@ struct ScrubField: View {
                         alignment: .leading, focus: $isTyping, onNudge: nudge)
                 .textFieldStyle(.plain)
                 .monospacedDigit()
-                // The box stays in place under a name, to take the keyboard at a click.
-                .opacity(shownName == nil ? 1 : 0)
+                // Under a name the box keeps its place with its number unseen, an ordinary
+                // box still, to take the keyboard at a click or a Tab as any tile's does.
+                .foregroundStyle(shownName == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear))
                 .overlay(alignment: .leading) {
                     if let shownName {
                         Text(shownName).lineLimit(1).minimumScaleFactor(0.7)

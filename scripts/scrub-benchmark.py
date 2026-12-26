@@ -6,7 +6,7 @@
     scripts/scrub-benchmark.py --app <path>/Foldscape.app --top 40
 
 It starts Foldscape with its control channel (docs/features/control-channel.md), builds a fixed
-clip (10 keys, one a second, every track keyed and changing at every key), then, 60 times a
+clip (10 keys, one a second, every track keyed and changing at every key), then, 20 times a
 second, with the inspector's Shape tab and the timeline showing:
 
     scrub   moves the cursor back and forth over the clip, mostly between keys
@@ -16,6 +16,11 @@ While each run lasts, Instruments' Time Profiler (`xctrace`) samples the app onc
 millisecond. The report gives the main thread's busy time per event, and where it went: for each
 of Foldscape's own functions, the time spent in it and everything it called. A function high in
 the list that should not run per event is what to fix.
+
+The rate is slow on purpose: the app must finish one event's redraw before the next arrives, or
+the time per event only measures how far behind it fell (at 60 a second the Debug build did, and
+every run read about 25 ms). A result near 1000 / rate (50 ms) means it fell behind: lower
+`--rate`.
 
 The events come through the control channel, not the mouse, so they are the same every run; what
 a real drag adds (the gesture's own work) is not measured. Build the app first (docs/howto.md,
@@ -36,7 +41,7 @@ import time
 import xml.etree.ElementTree as ElementTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RATE = 60  # events a second: one for each refresh of a 60 Hz screen
+RATE = 20  # events a second, unless --rate says otherwise
 
 
 def fail(message):
@@ -81,25 +86,25 @@ def build_clip(path):
         fail(f"the clip wasn't built: tracks without 10 keys: {', '.join(short)}")
 
 
-def scrub_commands(count):
+def scrub_commands(count, rate):
     """A triangle sweep of the cursor between 0.05 s and 8.95 s, 3 s each way."""
     for n in range(count):
-        phase = (n / (3 * RATE)) % 2
+        phase = (n / (3 * rate)) % 2
         yield f"time {0.05 + 8.9 * (phase if phase <= 1 else 2 - phase):.4f}"
 
 
-def drag_commands(count):
+def drag_commands(count, rate):
     """Scale swept between 1.8 and 2.4, a second each way."""
     for n in range(count):
-        phase = (n / RATE) % 2
+        phase = (n / rate) % 2
         yield f"set Scale = {1.8 + 0.6 * (phase if phase <= 1 else 2 - phase):.4f}"
 
 
-def paced(path, commands):
-    """Sends the commands at RATE a second; returns how many, and the slowest reply in ms."""
+def paced(path, commands, rate):
+    """Sends the commands at `rate` a second; returns how many, and the slowest reply in ms."""
     start, sent, slowest = time.monotonic(), 0, 0.0
     for command in commands:
-        due = start + sent / RATE
+        due = start + sent / rate
         if (wait := due - time.monotonic()) > 0:
             time.sleep(wait)
         before = time.monotonic()
@@ -170,7 +175,7 @@ def report(name, events, slowest, seconds, samples, top):
             inclusive[function] += weight
     lines = [
         f"{name}: {events} events sent in {seconds} s, main thread busy {busy / events:.2f} ms an event "
-        f"(a 60 Hz screen leaves 16.7), slowest reply {slowest:.0f} ms",
+        f"(a 60 Hz screen leaves 16.7 a frame), slowest reply {slowest:.0f} ms",
         "  ms/event  share  Foldscape function (with what it calls)",
     ]
     for function, weight in inclusive.most_common(top):
@@ -182,6 +187,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--app", default=os.path.join(ROOT, "build/Build/Products/Debug/Foldscape.app"))
     parser.add_argument("--seconds", type=int, default=6, help="length of each run (default 6)")
+    parser.add_argument("--rate", type=int, default=RATE, help=f"events a second (default {RATE})")
     parser.add_argument("--top", type=int, default=30, help="functions listed per run (default 30)")
     parser.add_argument("--label", default="", help="a name printed with the result")
     parser.add_argument("--out", help="also write the report to this file")
@@ -205,13 +211,13 @@ def main():
             fail("the app didn't open its control channel")
         pid = subprocess.run(["pgrep", "-n", "-x", "Foldscape"], capture_output=True, text=True).stdout.strip()
         build_clip(control)
-        count = arguments.seconds * RATE
+        count = arguments.seconds * arguments.rate
         sections = [f"scrub-benchmark {arguments.label}".rstrip() + f" ({os.path.relpath(arguments.app, ROOT)})"]
         for name, prepare, commands in (("scrub", "time 0.05", scrub_commands), ("drag", "time 3", drag_commands)):
             send(control, prepare)
             time.sleep(1)  # let the picture settle, so the run starts from rest
             trace = os.path.join(work, f"{name}.trace")
-            events, slowest = profile(pid, arguments.seconds, trace, lambda: paced(control, commands(count)))
+            events, slowest = profile(pid, arguments.seconds, trace, lambda: paced(control, commands(count, arguments.rate), arguments.rate))
             sections.append(report(name, events, slowest, arguments.seconds, main_thread_samples(trace), arguments.top))
             if arguments.keep_traces:
                 os.makedirs(arguments.keep_traces, exist_ok=True)

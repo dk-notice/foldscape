@@ -20,8 +20,8 @@ This is different from the Shape tab's Center and transforms, which change the s
   own depth. Scrolling still moves the camera, Option-drag swings the picked light in camera view
   space (with a headlight picked it leaves the camera still and shows a HUD notice), and right-drag
   pans. Each drag is one undo step ("Move Fractal").
-- **By typing:** Shape tab → **Placement** section (it starts closed): Position x, y, z (±5),
-  Turn about x, y, z (±180°), Size (¼–4, a log slider). Its Reset puts the fractal back at the
+- **By typing:** Shape tab → **Placement** section (it starts closed): Position X, Y, Z (±5),
+  Rotation X, Y, Z (±180°), Size (0.25×–4×, logarithmic), each a number tile. Its Reset puts the fractal back at the
   origin, unturned, size 1.
 - **Finding it again:** View → Frame Shape (⌘9) keeps the camera's direction, fits the placed
   fractal in the picture and orbits its middle.
@@ -73,7 +73,7 @@ reference picture stayed the same. Cost: about 0.5% on the default scene, 4% on 
 
 ## Known limits
 
-- The Turn boxes show one of the equivalent sets of angles: after a drag or a blend y is kept within
+- The Rotation tiles show one of the equivalent sets of angles: after a drag or a blend y is kept within
   ±90°, so a typed y of 120 can come back as x 180, y 60, z 180 (the same turn).
 - While mixing, a Fractal drag edits end A's placement through end A's camera.
 - Float precision drops a little far from the origin; that is why position stops at ±5.

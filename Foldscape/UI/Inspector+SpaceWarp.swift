@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Pre-iteration space warps & infinite spatial mirroring (step 60): off-center sphere
 /// inversion (Möbius / stereographic curl), global twist & bend, and infinite Mirror
-/// domain repetition along any combination of X, Y, Z.
+/// domain repetition along any combination of X, Y, Z. Laid out as number tiles in step 69c.
 extension Inspector {
     var spaceWarpSection: some View {
         let warp = state.scene.fractal.warp
@@ -13,90 +13,102 @@ extension Inspector {
             status: InspectorStatus.spaceWarp(warp),
             marks: ["fractal.warp"]
         ) {
-            toggleRow("Sphere inversion", isOn: warp.inversionEnabled,
-                      help: "Turns space inside out around a movable sphere, bending rigid lattices into sweeping arches, ribs, shells, and coral spires.") {
-                state.set(\.fractal.warp.inversionEnabled, to: $0,
-                          actionName: $0 ? "Turn On Sphere Inversion" : "Turn Off Sphere Inversion")
-            }
-            .marked("fractal.warp.inversionEnabled")
-            if warp.inversionEnabled || state.filtersInspector {
-                numberRow("Radius", \.fractal.warp.inversionRadius,
-                          range: SpaceWarp.inversionRadiusRange, bar: .inversionRadius,
-                          actionName: "Change Inversion Radius",
-                          help: "Radius of the inversion sphere. Larger values expand the inverted shell outward; smaller values pull it tightly around the center.")
-                    .marked("fractal.warp.inversionRadius")
-                xyzRows("Center", \.fractal.warp.inversionCenter,
-                        range: SpaceWarp.inversionCenterRange, slider: SliderTravel.inversionCenter.range,
-                        actionName: "Change Inversion Center", mark: "fractal.warp.inversionCenter",
-                        help: "Center of the inversion sphere in fractal space. Moving it closer to the fractal curls nearby faces into tall arches and coral spires.")
-            }
-
-            numberRow("Twist", \.fractal.warp.twist, range: SpaceWarp.twistRange, bar: .warpTwist,
-                      unit: "°", actionName: "Change Global Twist",
-                      help: "Spirals the fractal around the warp axis (degrees per unit). 0 leaves the shape untwisted.")
-                .marked("fractal.warp.twist")
-            numberRow("Bend", \.fractal.warp.bend, range: SpaceWarp.bendRange, bar: .warpBend,
-                      unit: "°", actionName: "Change Global Bend",
-                      help: "Curves the fractal into a sweeping arch along the warp axis (degrees per unit). 0 leaves the shape straight.")
-                .marked("fractal.warp.bend")
-            if warp.twist != 0 || warp.bend != 0 || state.filtersInspector {
-                row("Warp axis", help: "Axis that Twist spirals around and Bend curves along.") {
-                    ControlPicker("Warp axis", selection: sceneValue(\.fractal.warp.warpAxis, actionName: "Change Warp Axis"),
-                              SpaceWarp.Axis.allCases, title: \.name)
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .controlSize(.small)
+            // Three groups, in an order where showing one never parts another's switch from
+            // its numbers (step 69c; UI-023 of the inspector review).
+            ScrubFieldRow {
+                scrubField("Twist", \.fractal.warp.twist, range: SpaceWarp.twistRange, bar: .warpTwist,
+                           unit: "°", actionName: "Change Global Twist",
+                           help: "Spirals the fractal around the warp axis (degrees per unit). 0 leaves the shape untwisted. The tile scrubs to ±90°; type a number for more.")
+                    .marked("fractal.warp.twist")
+                scrubField("Bend", \.fractal.warp.bend, range: SpaceWarp.bendRange, bar: .warpBend,
+                           unit: "°", actionName: "Change Global Bend",
+                           help: "Curves the fractal into a sweeping arch along the warp axis (degrees per unit). 0 leaves the shape straight. The tile scrubs to ±45°; type a number for more.")
+                    .marked("fractal.warp.bend")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Warp Axis").font(.caption).foregroundStyle(.secondary)
+                    ControlPicker("Warp Axis", selection: sceneValue(\.fractal.warp.warpAxis, actionName: "Change Warp Axis"),
+                                  SpaceWarp.Axis.allCases, title: \.name)
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .controlSize(.small)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .help("Axis that Twist spirals around and Bend curves along. Does nothing while both are 0.")
                 .marked("fractal.warp.warpAxis")
             }
 
-            row("Repeat", help: "Repeats the fractal infinitely along the chosen axes. Mirror reflects alternate cells seamlessly even when overlapping.") {
-                ControlPicker("Repeat", selection: sceneValue(\.fractal.warp.repeatMode, actionName: "Change Spatial Repeat"),
-                              SpaceWarp.RepeatMode.allCases, title: \.name)
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .controlSize(.small)
-            }
-            .marked("fractal.warp.repeatMode")
-
-            if warp.repeatMode != .off || state.filtersInspector {
-                row("Axes", help: "Which axes repeat infinitely. X and Z together build a wall-to-wall landscape; adding Y fills all 3D space.") {
-                    HStack(spacing: 4) {
-                        repeatAxisChip("X", \.fractal.warp.repeatX, isOn: warp.repeatX)
-                        repeatAxisChip("Y", \.fractal.warp.repeatY, isOn: warp.repeatY)
-                        repeatAxisChip("Z", \.fractal.warp.repeatZ, isOn: warp.repeatZ)
-                    }
-                    .frame(maxWidth: 120)
+            ScrubFieldRow {
+                foldSwitch("Sphere Inversion", isOn: warp.inversionEnabled,
+                           help: "Turns space inside out around a movable sphere, bending rigid lattices into sweeping arches, ribs, shells, and coral spires.") {
+                    state.set(\.fractal.warp.inversionEnabled, to: $0,
+                              actionName: $0 ? "Turn On Sphere Inversion" : "Turn Off Sphere Inversion")
                 }
-                .marked("fractal.warp.repeatX", "fractal.warp.repeatY", "fractal.warp.repeatZ")
-
-                xyzRows("Spacing", \.fractal.warp.repeatSpacing,
-                        range: SpaceWarp.repeatSpacingRange, slider: SliderTravel.repeatSpacing.range,
-                        actionName: "Change Repeat Spacing", mark: "fractal.warp.repeatSpacing",
-                        help: "Distance between repeated cells along each axis. Smaller values fuse neighbors into continuous arches and columns; larger values space copies apart.",
-                        disabled: (!warp.repeatX, !warp.repeatY, !warp.repeatZ))
+                .marked("fractal.warp.inversionEnabled")
+                if warp.inversionEnabled || state.filtersInspector {
+                    scrubField("Radius", \.fractal.warp.inversionRadius,
+                               range: SpaceWarp.inversionRadiusRange, bar: .inversionRadius,
+                               actionName: "Change Inversion Radius",
+                               help: "Radius of the inversion sphere. Larger values expand the inverted shell outward; smaller values pull it tightly around the center.")
+                        .marked("fractal.warp.inversionRadius")
+                } else {
+                    tileGap
+                }
+            }
+            if warp.inversionEnabled || state.filtersInspector {
+                xyzTiles("Center", \.fractal.warp.inversionCenter,
+                         range: SpaceWarp.inversionCenterRange, bar: .inversionCenter,
+                         actionName: "Change Inversion Center", mark: "fractal.warp.inversionCenter",
+                         help: "Center of the inversion sphere in fractal space. Moving it closer to the fractal curls nearby faces into tall arches and coral spires.")
             }
 
-            if warp.repeatMode != .off || warp.inversionEnabled || state.filtersInspector {
-                numberRow("Max distance", \.fractal.warp.maxMarchDistance,
-                          range: SpaceWarp.maxMarchDistanceRange, bar: .maxMarchDistance,
-                          actionName: "Change Max March Distance",
-                          help: "How far rays march before reaching the sky when the warped fractal is unbounded (repeating landscapes or interior sphere inversion). Pair with Fog for a smooth horizon.")
-                    .marked("fractal.warp.maxMarchDistance")
+            if !state.filtersInspector { groupHeading("Mirror Repeat") }
+            groupRows {
+                // The three buttons are the switch: none on is no repetition (the Off / Mirror
+                // row before step 69c). Files still keep a mode beside the three flags, so the
+                // mode's mark is on each button.
+                ScrubFieldRow {
+                    repeatAxisButton(.x, mark: "fractal.warp.repeatX")
+                    repeatAxisButton(.y, mark: "fractal.warp.repeatY")
+                    repeatAxisButton(.z, mark: "fractal.warp.repeatZ")
+                }
+                // An axis that doesn't repeat keeps its spacing, dimmed.
+                xyzTiles("Spacing", \.fractal.warp.repeatSpacing,
+                         range: SpaceWarp.repeatSpacingRange, bar: .repeatSpacing,
+                         actionName: "Change Repeat Spacing", mark: "fractal.warp.repeatSpacing",
+                         help: "Distance between repeated cells along this axis. Smaller values fuse neighbors into continuous arches and columns; larger values space copies apart. Dimmed while its axis doesn't repeat.",
+                         disabled: SpaceWarp.Axis.allCases.map { !warp.repeats($0) && !state.filtersInspector })
+            }
+
+            // One limit for both of the warps that make the shape endless.
+            if warp.isTiled || warp.inversionEnabled || state.filtersInspector {
+                ScrubFieldRow {
+                    scrubField("Max Distance", \.fractal.warp.maxMarchDistance,
+                               range: SpaceWarp.maxMarchDistanceRange, bar: .maxMarchDistance,
+                               actionName: "Change Max March Distance",
+                               help: "How far rays march before reaching the sky when the warped fractal is unbounded (repeating landscapes or interior sphere inversion). Pair with Fog for a smooth horizon. It leaves the spacing alone.")
+                        .marked("fractal.warp.maxMarchDistance")
+                }
+                if warp.isTiled, warp.inversionEnabled { sharedNote("Shared by Sphere Inversion and Mirror Repeat") }
             }
         }
     }
 
-    private func repeatAxisChip(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Bool>, isOn: Bool) -> some View {
-        ControlButton("Repeat \(label)", isOn: isOn, action: {
-            FileMenu.afterEditing { state.set(keyPath, to: !isOn, actionName: isOn ? "Disable Repeat \(label)" : "Enable Repeat \(label)") }
+    /// One of Mirror Repeat's three buttons, as wide as the spacing tile under it.
+    private func repeatAxisButton(_ axis: SpaceWarp.Axis, mark: String) -> some View {
+        let isOn = state.scene.fractal.warp.repeats(axis)
+        return ControlButton("Repeat \(axis.name)", isOn: isOn, action: {
+            FileMenu.afterEditing {
+                state.change(\.fractal.warp, actionName: isOn ? "Turn Off Repeat \(axis.name)" : "Turn On Repeat \(axis.name)") {
+                    $0 = $0.togglingRepeat(axis)
+                }
+            }
         }) {
-            quickChipLabel(label, isSelected: isOn)
+            quickChipLabel(axis.name, isSelected: isOn)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Repeat \(label)")
+        .accessibilityLabel("Repeat \(axis.name)")
         .accessibilityAddTraits(isOn ? .isSelected : [])
+        .help("Repeats the fractal without end along \(axis.name), each cell a mirror image of the one beside it, so neighbors join seamlessly. X and Z together build a wall-to-wall landscape; adding Y fills all of space. With all three off nothing repeats.")
+        .marked(["fractal.warp.repeatMode", mark])
     }
 }

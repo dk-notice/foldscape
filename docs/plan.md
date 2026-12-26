@@ -74,26 +74,22 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 - **Two kinds of number tile, as Blender has** (recommended after reading Blender's source,
   2026-12-25; [inspector.md](features/inspector.md), "Decisions"). A setting with a natural
   range keeps the tile with a fill bar, scrubbed by a share of its range. A setting with none
-  (Position, the ground's Height, fog's Distance: bars that are partly dead today) gets a tile
-  without a bar, scrubbed by a fixed amount per point chosen for that setting. Those amounts
+  (the ground's Height, fog's Distance: bars that are partly dead today) gets a tile without a
+  bar, scrubbed by a fixed amount per point chosen for that setting; Position has one since
+  Step 69c. Those amounts
   are guesses when a tab's step lays them out, and are tuned one by one later (owner,
   2026-12-25). Still to settle at each tab's step: which of its settings are of the second kind.
 
 The steps, each building on the one before:
 
-- **Step 69c: Shape — Space Warp, 4D Slice, Cutout and Placement** (UI-023 to UI-026)
-  Mirror Repeat toggled directly by independent X, Y and Z axis buttons (no separate Off /
-  Mirror row; all three off = Repeat off), each keeping its spacing across off and on; one
-  shared Max Distance. Two rows of numbers for the 4D Slice. Face Camera, Flip Side and an
-  **Edit Cut Face Material →** jump link kept visible in Cutout (recommended, owner OK'd,
-  2026-12-24). Three rows for Placement, with Size as a multiplier.
 - **Step 69d: The Sphere primitive** (UI-015; a step of its own, owner, 2026-12-24)
   A new Base Shape primitive with one number, Radius, in the layout Step 69a-1 made. A shader
   change inside `distanceEstimate()`'s base shape, so it needs the timing run and the check
   that no existing picture changes.
 - **Step 70: Surface**
   Starts with the walkthrough (UI-027's proposed order, UI-001 and UI-028's color placement),
-  which is where the colors are reworked. It may split in two if that turns out large. Ideas to
+  which is where the colors are reworked. Cut Face gets the link back to Shape → Cutout that
+  Step 69c's **Edit Cut Face Material →** has no partner for. It may split in two if that turns out large. Ideas to
   weigh there, none agreed ([ideas.md](ideas.md)): soft fold-color edges, color by face, finer gradient bands,
   surface weathering.
 - **Step 70b: The gradient ramp editor** (owner asked 2026-12-24; a step of its own, owner,

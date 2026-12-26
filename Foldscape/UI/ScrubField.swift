@@ -39,6 +39,10 @@ struct ScrubField: View {
     var valueName: String? = nil
     /// Shown after the number while it isn't being typed: "°" for an angle.
     var unit = ""
+    /// False for a setting with no natural range (Placement's Position: how far is far depends
+    /// on the scene), which then shows no fill and scrubs by `scrubPerPoint`, as Blender's
+    /// plain number fields do. `travel` still gives the limits a scrub stops at.
+    var showsBar = true
 
     /// A press that moves less than this far sideways is a click.
     private static let clickSlop = 3.0
@@ -180,15 +184,18 @@ struct ScrubField: View {
     }
 
     /// The faint bar behind the name and number: from zero when the range goes both ways.
+    /// A tile without a bar keeps the background alone.
     private func rangeFill(isActive: Bool) -> some View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let at = travel.fraction(of: value), start = travel.fillStart
             ZStack(alignment: .leading) {
                 Rectangle().fill(.primary.opacity(0.07))
-                Rectangle().fill(isActive ? AnyShapeStyle(.tint.opacity(0.30)) : AnyShapeStyle(.primary.opacity(0.11)))
-                    .frame(width: abs(at - start) * width)
-                    .offset(x: min(at, start) * width)
+                if showsBar {
+                    Rectangle().fill(isActive ? AnyShapeStyle(.tint.opacity(0.30)) : AnyShapeStyle(.primary.opacity(0.11)))
+                        .frame(width: abs(at - start) * width)
+                        .offset(x: min(at, start) * width)
+                }
             }
         }
     }

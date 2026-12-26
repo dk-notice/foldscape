@@ -39,14 +39,14 @@ how the number rows, color swatches and checkboxes behave. In short:
 - At the top of the **Shape**, **Surface** and **Light** tabs sits a **Mutate** bar (Gentle / Medium /
   Wild strength, plus a 3×3 Variations button) for exploring that tab's settings visually in one
   undo step ([Visual hunting studio](studio.md)).
-- The Shape tab's sections from **Fractal** to **Detail Iterations** show their numbers as tiles, up to three
+- The Shape tab's sections show their numbers as tiles, up to three
   in a row (four for Detail Iterations' fold numbers): drag sideways on a tile to change the value from where it is (Option: ten times finer),
   click it to type, press Up or Down while typing to nudge, Option-click to reset that one number.
   Fractal starts with two menus side by side, **Symmetry** (the mirrors) and **Form** (where the
   center sits among them). At 0 iterations its Iterations tile reads "Base shape" and Scale and
   Center dim, as Center does at Scale 1: they change nothing there (they stay live while the clip
   has keys or the Mixer a scene B, where they shape the frames on the way to the next key or scene). Base Shape shows only the chosen
-  shape's numbers. In **Folds**, Menger, Box and Sphere are checkboxes with their numbers beside them while on; **Fold Transforms** is rows of X, Y and Z tiles under the names After, Rotation Step, Between and Before; **Detail Iterations** says how the iterations divide ("3 main · 9 detail"). An angle's tile shows ° after the number. The other sections still have number rows; each tab's step of the inspector redesign moves it to tiles.
+  shape's numbers. In **Folds**, Menger, Box and Sphere are checkboxes with their numbers beside them while on; **Fold Transforms** is rows of X, Y and Z tiles under the names After, Rotation Step, Between and Before; **Detail Iterations** says how the iterations divide ("3 main · 9 detail"). An angle's tile shows ° after the number, Placement's Size ×. In **Space Warp**, Mirror Repeat is three buttons, X, Y and Z, each over its Spacing tile: an axis that is off dims its spacing and keeps it, and all three off is no repetition. **Cutout** picks Off, Slice or Sphere with three buttons, and **Edit Cut Face Material →** jumps to Surface → Cut Face. **Placement**'s Position tiles have no bar: a drag moves them 0.01 a point however far the shape already is. The other tabs still have number rows; each tab's step of the inspector redesign moves it to tiles.
 - A number row is one strip: drag the bar, or click the number to type. Resting bars stay in neutral
   graphite and light up with the accent tint only on hover or drag; non-default values carry a subtle
   neutral dot beside the label (kept apart from the red timeline dot in the left margin), and
@@ -117,12 +117,26 @@ after a typed number is sent: in the same turn the binding still reads the old v
 to draw a tile's timeline marks inside it: the red dot in the tile's top right corner, since the
 panel's left margin belongs to the first tile only.
 
+A tile for a setting with no natural range has no fill (`ScrubField.showsBar` off; Placement's
+Position is the first, step 69c): it scrubs by its `scrubPerPoint` and stops at the ends of the
+range the setting is clamped to, which a bar would have drawn as if they meant something.
+
 An angle's tile shows "°" after its number while it isn't being typed in (`ScrubField.unit`,
-drawn over the box as a value's name is), with two decimals as a number row has. A whole
+drawn over the box as a value's name is), with two decimals as a number row has; Placement's
+Size shows "×" the same way. A whole
 number's tile (Iterations, Passes, After) is `wholeNumberField`, and a vector's three are
 `xyzTiles`, named "<label> X", "Y" and "Z". Groups of rows that repeat a label in one section
 (Fold Transforms' After, Between and Before each have Rotation and Shift; every plane has
 Azimuth) set `controlSection`, so the control channel calls them `Fold Transforms/After/Shift X`.
+
+Mirror Repeat's three buttons stand for four saved values: the scene keeps a mode (Off or
+Mirror) beside a flag for each axis, and a scene with the mode off still holds flags (X and Z
+in a new one). A button shows `SpaceWarp.repeats(_:)`, the flag and the mode together, and a
+press is `SpaceWarp.togglingRepeat(_:)`: the first axis turned on sets the mode and clears the
+flags that weren't showing; the last one turned off puts the mode and flags back as a new scene
+has them, so on and off again leaves the section unmodified. Each press is one undo step.
+Cutout's three mode buttons and a button beside a tile (Face Camera, To Origin) are as wide as
+a tile, in the same rows.
 
 Four numbers, of three folds, are shown by two sections (UI-022 of the
 [inspector review](../research/inspector-review.md)): the Menger fold's Split, the box fold's
@@ -151,7 +165,7 @@ tile edits its amount; at 0 or 100 the morph is over (`Fractal.clamped()` keeps 
 between its ends) and the tile goes, mid-scrub too.
 
 **Tooltips.** Every row function takes its tooltip as a required, non-optional `help:` argument: `SliderRow`,
-`ScrubField`, `scrubField`, `wholeNumberField` and `xyzTiles`, `numberRow`, `xyzRows`, `postRow`, `angleRow`, `toggleRow`, `checkbox` and `row`, which wraps
+`ScrubField`, `scrubField`, `wholeNumberField` and `xyzTiles`, `numberRow`, `postRow`, `angleRow`, `toggleRow`, `checkbox` and `row`, which wraps
 `LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
 row, label and control; a control in it with its own `.help` (a plane's swatch, a fold plane's −
 button) shows that one instead. Every color swatch has its own, so `colourSwatch` requires
@@ -174,7 +188,7 @@ All in `Foldscape/UI/`:
 - `Inspector.swift`: the panel (its width, which sections are open, which sections each tab shows, the
   Mutate bar) and the timeline marks it passes to the rows.
 - `InspectorTabBar.swift`: the row of tabs and the Only Animated footer.
-- `InspectorRows.swift`: the row functions (`row`, `numberRow`, `xyzRows`, and for tiles `scrubField`,
+- `InspectorRows.swift`: the row functions (`row`, `numberRow`, and for tiles `scrubField`,
   `wholeNumberField`, `xyzTiles`, `groupHeading`), `note`, `colourSwatch`, `toggleRow`, `checkbox` and `drag`.
 - `EditDrag.swift` (one drag is one undo step), `PanelResizeHandle.swift` (the resize handle, shared with
   the Studio Drawer), `PillSegment.swift` (a pill tab's label).
@@ -196,7 +210,8 @@ All in `Foldscape/UI/`:
 - `SliderRow.swift`, `SliderBar.swift`, `SliderTravel.swift`: the number row, its bar (neutral graphite resting fill, hover/drag accent tint, modified dot, double-click reset), its
   arithmetic (`isModified`). `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
   curve of each bar the range sheets render.
-- Tests: `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `SymmetryTests.theCentresFormIsNamedByItsDirectionAndPickedAlone`, `ExtendedStackTests.roundingPastItsLimitChangesNothing` (the Rounding tile's limit is the shader's), `EditDragTests` (when a drag
+- `SpaceWarp.togglingRepeat(_:)` (`SpaceWarp.swift`): what a press of Mirror Repeat's X, Y or Z does.
+- Tests: `SpaceWarpModelTests.anAxisButtonChangesOnlyItsOwnAxisAndOffAgainLeavesNoTrace`, `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `SymmetryTests.theCentresFormIsNamedByItsDirectionAndPickedAlone`, `ExtendedStackTests.roundingPastItsLimitChangesNothing` (the Rounding tile's limit is the shader's), `EditDragTests` (when a drag
   opens and closes its undo step), `UndoTests` (a drag is one step),
   `InspectorTabTests`, `SectionKeysTests` (every setting is on one tab; which tab a key opens), `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
@@ -214,9 +229,23 @@ All in `Foldscape/UI/`:
   a headlight brighter than 4, Grain above 5 %.
 - A logarithmic bar's range must start above zero and a curved bar's at zero (`SliderTravel`
   stops the app otherwise).
-- A bar's range suits the default scene and Megastructure. Position, the ground's Height and
-  fog's Distance depend on how big the scene is, so on a much bigger or smaller one part of
-  their bars does nothing.
+- A bar's range suits the default scene and Megastructure. The ground's Height and fog's
+  Distance depend on how big the scene is, so on a much bigger or smaller one part of their
+  bars does nothing (Position, the third such, has a tile without a bar since step 69c).
+- Position still stops at ±5, the range the setting is clamped to; its tile has no bar to show
+  that an end was reached.
+- A Spacing tile is off while its axis doesn't repeat: the number is kept but can't be edited
+  until the axis is on.
+- A file saved with Mirror Repeat's mode on and no axis ticked opens with all three buttons
+  off, and the heading says Modified until an axis is turned on and off or the section is Reset.
+- The timeline still lists what Mirror Repeat's buttons stand for: "Spatial repeat" beside
+  "Repeat X", "Repeat Y" and "Repeat Z".
+- Warp Axis is live while Twist and Bend are both 0, where it changes nothing.
+- The speeds of Space Warp's, 4D Slice's, Cutout's and Placement's tiles (Position's 0.01 a
+  point among them) are first guesses, not yet tuned by hand. An angle tile over 0° to 360° or
+  ±180° moves 1.8° a point, 0.18° with Option.
+- Edit Cut Face Material opens the Surface tab with Cut Face open but doesn't scroll to it,
+  and nothing on Surface leads back.
 - Number rows don't line up with the label column of the menus and checkboxes.
 - A tile whose value is past its bar's range (typed, or from an older scene) comes back inside
   the range at the first scrub or nudge inward, as a bar's does; one further out leaves it.
@@ -271,6 +300,16 @@ Not verified:
   "shared" lines; the count line and the collapsed pills; Only Animated with keys on a plane, a
   shift, Split and After. Scrubbing the new tiles with a mouse waits in
   [hand-checks.md](../hand-checks.md).
+- No test draws Space Warp, 4D Slice, Cutout or Placement. Tried on the built app through the
+  control channel (step 69c), with the panel 280 points wide: each axis button changing its own
+  axis alone, a spacing kept across off and on, Max Distance showing for inversion, for
+  repetition and for both (with its "shared" line), an axis turned on and off leaving nothing
+  to undo but those two steps; a typed Azimuth of 270 becoming −90, Flip Side twice at Offset
+  0.7 giving the same plane, Face Camera keeping Offset, Scoop Front and To Origin keeping
+  Radius 1.75 through a change of mode, the link opening Surface with Cut Face open; Placement's
+  Reset and its undo leaving the camera where it was; Only Animated with keys on an axis, a
+  spacing, Slice XW and Offset. Scrubbing the new tiles with a mouse, and a drag in the picture
+  moving Placement's tiles, wait in [hand-checks.md](../hand-checks.md).
 - No test covers a number tile's view either: telling a click from a scrub, opening the box,
   the arrow keys and Escape, Option, and the pointer's shape over it. Tried on the built app
   (step 68b, by computer use and the control channel): a scrub, a click to type, Up, Up,
@@ -550,3 +589,29 @@ Not verified:
     iteration", "Detail mirrors". The folds' numbers keep their full names there ("Fold
     passes", "Menger split", "Box fold limit", "Detail scale"): a bare "Split" or "Scale"
     would be ambiguous in a list. Saved keys and tracks are unchanged.
+- **Space Warp, 4D Slice, Cutout and Placement** (step 69c; UI-023 to UI-026 of the review;
+  recommended, owner OK'd, 2026-12-24 and 2026-12-25). The last four Shape sections on tiles:
+  - **Mirror Repeat is three axis buttons, and the file keeps its mode and three flags**
+    (recommended, owner OK'd, 2026-12-25). Dropping the mode from the model would have changed
+    a saved key, a timeline track, a blend rule and every built-in preset for something only
+    the buttons needed; Batch E moves controls and leaves keys and tracks alone. Turning the
+    last axis off puts the mode and flags back as a new scene has them, where leaving "Mirror,
+    no axes" would have marked the section Modified after on and off again.
+  - **Position is the first tile without a bar** (owner, 2026-12-25: Position only): 0.01 a
+    point, Blender's speed for a location, and 0.05 an arrow key. The other candidates (Cutout's
+    Offset and Center, the inversion's Center, Spacing, Max Distance) keep the bars chosen on
+    range sheets.
+  - **Cutout's mode is three buttons, not the system's segmented control,** which keeps its
+    own width on macOS 26 however wide its frame (seen at 280 and 420 points), so it couldn't
+    be the full-width selector the review asked to try. Off shows the buttons alone; Slice and
+    Sphere each add two rows, so changing mode moves nothing below. The control channel presses
+    `Cutout/Slice`; there is no `Mode` menu to `choose` from.
+  - **Flip Side and To Origin** are the names of what were Flip and Center: beside a Center X
+    tile a Center button read as a fourth number.
+  - **Warp Axis always shows,** beside Twist and Bend, where it showed only once one was not 0:
+    the row keeps its three places.
+  - **Placement's turn is called Rotation,** in the section and in the timeline ("Rotation y"),
+    and Size shows as a multiplier, 0.25× to 4×, on the logarithmic bar it had. The 4D center
+    is "Center W" in both places. Saved keys and tracks are unchanged.
+  - **The link to the cut face goes one way.** Surface → Cut Face has no link back yet: that
+    tab is laid out in its own step.

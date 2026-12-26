@@ -59,7 +59,7 @@ nonisolated struct SettingName: Sendable {
 
     private static let placement: [SettingName] = [
         SettingName("placement.position", "Position", .xyz()),
-        SettingName("placement.rotation", "Turn about", .xyz(unit: "°")),
+        SettingName("placement.rotation", "Rotation", .xyz(unit: "°")),
         SettingName("placement.size", "Size", .number(significant: true)),
     ]
 
@@ -84,7 +84,7 @@ nonisolated struct SettingName: Sendable {
         SettingName("fractal.slice4D.isEnabled", "4D slice", .onOff),
         SettingName("fractal.slice4D.foldAngle", "4D unfold", degrees),
         SettingName("fractal.slice4D.sliceW", "Slice W"),
-        SettingName("fractal.slice4D.centreW", "Center w"),
+        SettingName("fractal.slice4D.centreW", "Center W"),
         SettingName("fractal.slice4D.xw", "Slice XW", degrees),
         SettingName("fractal.slice4D.yw", "Slice YW", degrees),
         SettingName("fractal.slice4D.zw", "Slice ZW", degrees),

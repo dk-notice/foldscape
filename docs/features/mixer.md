@@ -128,13 +128,13 @@ in the setting's range. The rules:
   detail centers start inside their own wedges, the detail center is folded back inside the blended
   wedge, as the main center is.
 - **Space Warp:** **Twist** and **Bend** blend straight from `0` (if only one end twists or bends,
-  **Warp axis** stays on the active end's axis; otherwise switches at 50 %). **Sphere inversion**
+  **Warp Axis** stays on the active end's axis; otherwise switches at 50 %). **Sphere Inversion**
   switches at 50 % when only one end has it on (keeping the active end's center and radius) and
-  blends center and radius straight when both ends share the same on/off state. **Repeat** mode
-  (`Off` / `Mirror` / `Tile`) and **Axes** switch at 50 % when both ends share the same on/off state
-  while spacing blends straight; when only one end repeats, **Repeat** switches at 50 % while keeping
-  the active end's axes and spacing (when both are off, stored values still blend for Keep Mix).
-  **Max distance** blends on a log scale.
+  blends center and radius straight when both ends share the same on/off state. **Mirror Repeat**'s
+  axes switch at 50 % when both ends repeat (or neither does), while spacing blends straight;
+  when only one end repeats, repetition switches on or off at 50 % while keeping the active
+  end's axes and spacing (when both are off, stored values still blend for Keep Mix).
+  **Max Distance** blends on a log scale.
 - **Box and sphere folds:** Box fold is on if either end has it, at the limit of the end that has it
   (both on or both off: the limits blend), so it jumps on as soon as the mix leaves the end without it.
   Sphere fold is on if either end has it, the other end's radii starting at 0, which turns nothing inside
@@ -149,7 +149,7 @@ in the setting's range. The rules:
 - **Cutout:** both ends on the same kind (including both off) blend all fields smoothly (azimuth the
   short way round). **Off ↔ Sphere** stays Sphere and grows the radius smoothly from 0 to the active
   end's radius. **Off ↔ Slice** stays Slice and sweeps the offset smoothly in from just outside the
-  two ends' bounding ball (from twice the Max distance when either end, or the blend itself, is
+  two ends' bounding ball (from twice the Max Distance when either end, or the blend itself, is
   tiled or unbounded) to the active end's offset. **Slice ↔ Sphere** retracts the first cutout
   smoothly to the intact shape at 50 %, then opens the second from 50 % to 100 %. Every case is
   symmetric under Swap A and B.
@@ -219,7 +219,7 @@ tile ("towards Ring"); scrubbing it to 0 or 100, or choosing another shape, ends
 - A blend that turns on megastructure options uses the slower extended shader, and the first such
   blend in a run builds its pipeline (a short pause).
 - Swap always names the new B "Previous A".
-- Off ↔ Slice on a tiled or unbounded shape: a camera more than one Max distance from the shape's
+- Off ↔ Slice on a tiled or unbounded shape: a camera more than one Max Distance from the shape's
   middle could still see far copies cut.
 - Iterations step one level at a time, so a slow mix between different iteration counts shows
   detail popping in.

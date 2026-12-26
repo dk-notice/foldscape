@@ -14,6 +14,19 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 69c — Space Warp, 4D Slice, Cutout and Placement, by mouse**: in **Inspector →
+  Shape**: (1) in **Placement**, drag **Position X** — the shape should slide about 0.01 a
+  point, with no bar on the tile; say if that is too fast or too slow. Drag **Size** from 0.5×
+  to 1×, then 1× to 2× — the two should be the same length of drag; (2) with **Move** set to
+  **Fractal**, drag in the picture — Placement's Rotation tiles should follow, and Shift-drag
+  should move Position; (3) in **Space Warp**, click **X** and **Z** under Mirror Repeat, drag
+  a **Spacing**, click **Z** off — X should stay, and Z's spacing dim with its number kept;
+  (4) in **Cutout**, pick **Slice**, drag **Azimuth** and **Offset** — say if either is hard
+  to aim; click **Edit Cut Face Material →** — Surface should open with Cut Face showing;
+  (5) rest the pointer on a mode button and on **Flip Side** for their tooltips. *(The layout
+  at 280 pt, every axis selection, Max Distance, the wrap of a typed Azimuth, Flip Side twice,
+  To Origin and Scoop Front keeping Radius, the link, Placement's Reset and Only Animated
+  verified by `agent via --control`, 2026-12-25.)* → `docs/features/inspector.md`
 - [ ] **Step 69b-2 — a mirror plane's arrows, by mouse**: in **Inspector → Shape → Folds**, open
   **Mirror Planes** and rest the pointer on a plane's **↑** and **↓** — each should say which
   way it moves the mirror; click one on a preset with one pass (**Sierpinski Octahedron**) —

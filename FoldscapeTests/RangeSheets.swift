@@ -259,7 +259,7 @@ struct RangeSheets {
         Row(name: "Slice W", bar: .slice4DW,
             prepare: { $0.fractal.slice4D.isEnabled = true },
             set: { $0.fractal.slice4D.sliceW = $1 }),
-        Row(name: "Center w", bar: .slice4DCentreW,
+        Row(name: "Center W", bar: .slice4DCentreW,
             prepare: { $0.fractal.slice4D.isEnabled = true; $0.fractal.slice4D.foldAngle = 45 },
             set: { $0.fractal.slice4D.centreW = $1 }),
         Row(name: "Slice XW", bar: .slice4DAngle,

@@ -58,22 +58,25 @@ extension Inspector {
 
     /// One scene number as a tile (`ScrubField`), for a `ScrubFieldRow`: clamped to `range`,
     /// scrubbed over `bar`. `defaultValue` is what Option-click puts back, when that isn't the
-    /// default scene's value (a center that follows the symmetry).
+    /// default scene's value (a center that follows the symmetry). `showsBar: false` is the
+    /// tile for a setting with no natural range, which needs a `scrubPerPoint`. `clamp` is
+    /// for a number that isn't simply kept inside `range` (an angle that wraps round).
     func scrubField(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
                     range: ClosedRange<Double>, bar: SliderTravel, unit: String = "", defaultValue: Double? = nil,
-                    scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
-                    actionName: String? = nil, help: String) -> ScrubField {
+                    showsBar: Bool = true, scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
+                    actionName: String? = nil, clamp: ((Double) -> Double)? = nil, help: String) -> ScrubField {
         let actionName = actionName ?? "Change \(label)"
         let defaultValue = defaultValue ?? Self.defaultScene[keyPath: keyPath]
         return ScrubField(label: label,
-                          value: sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) },
+                          value: sceneValue(keyPath, actionName: actionName, clamp: clamp ?? { $0.clamped(to: range) }),
                           travel: bar, help: help,
                           // Two decimals for an angle, as a number row shows one.
                           format: .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)),
                           defaultValue: defaultValue,
                           onReset: { state.set(keyPath, to: defaultValue, actionName: "Reset \(label)") },
                           onDrag: drag(actionName),
-                          scrubPerPoint: scrubPerPoint, nudgeAmount: nudgeAmount, unit: unit)
+                          scrubPerPoint: scrubPerPoint, nudgeAmount: nudgeAmount, unit: unit,
+                          showsBar: showsBar)
     }
 
     /// One whole number of the scene as a tile: scrubbed and nudged in whole steps over `range`,
@@ -96,18 +99,21 @@ extension Inspector {
     /// One row of three tiles, "<label> X", "<label> Y", "<label> Z", for one vector's
     /// components, sharing one tooltip. `mark` is the vector's `SettingName` path; each tile is
     /// marked by its own axis. The control channel calls them by `label` and axis, so two
-    /// vectors with one label in a section need a `controlSection` each.
+    /// vectors with one label in a section need a `controlSection` each. `disabled` dims an
+    /// axis whose number does nothing now (the spacing of an axis that doesn't repeat).
     func xyzTiles(_ label: String, _ vector: WritableKeyPath<SceneModel, SIMD3<Double>>,
                   range: ClosedRange<Double>, bar: SliderTravel, unit: String = "",
-                  scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
-                  actionName: String, mark: String, help: String) -> some View {
+                  showsBar: Bool = true, scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
+                  actionName: String, mark: String, help: String,
+                  disabled: [Bool] = [false, false, false]) -> some View {
         let axes: [(String, WritableKeyPath<SIMD3<Double>, Double>)] = [("X", \.x), ("Y", \.y), ("Z", \.z)]
         return ScrubFieldRow {
             ForEach(axes.indices, id: \.self) { index in
                 scrubField("\(label) \(axes[index].0)", vector.appending(path: axes[index].1),
-                           range: range, bar: bar, unit: unit, scrubPerPoint: scrubPerPoint,
+                           range: range, bar: bar, unit: unit, showsBar: showsBar, scrubPerPoint: scrubPerPoint,
                            nudgeAmount: nudgeAmount, actionName: actionName, help: help)
                     .marked(axis: index, of: mark)
+                    .disabled(disabled[index])
             }
         }
     }
@@ -131,26 +137,6 @@ extension Inspector {
             trailing()
         }
         .padding(.top, 2)
-    }
-
-    /// Three rows, "<label> x", "<label> y", "<label> z", for one vector's components, sharing
-    /// one tooltip. `mark` is the vector's `SettingName` path; each row is marked by its own axis.
-    @ViewBuilder func xyzRows(_ label: String, _ vector: WritableKeyPath<SceneModel, SIMD3<Double>>,
-                              range: ClosedRange<Double>, slider: ClosedRange<Double>, unit: String = "",
-                              actionName: String? = nil, mark: String, help: String,
-                              disabled: (Bool, Bool, Bool) = (false, false, false)) -> some View {
-        numberRow("\(label) x", vector.appending(path: \.x), range: range, slider: slider, unit: unit,
-                  actionName: actionName, help: help)
-            .marked("\(mark)[0]")
-            .disabled(disabled.0)
-        numberRow("\(label) y", vector.appending(path: \.y), range: range, slider: slider, unit: unit,
-                  actionName: actionName, help: help)
-            .marked("\(mark)[1]")
-            .disabled(disabled.1)
-        numberRow("\(label) z", vector.appending(path: \.z), range: range, slider: slider, unit: unit,
-                  actionName: actionName, help: help)
-            .marked("\(mark)[2]")
-            .disabled(disabled.2)
     }
 
     /// A row with its label in the left column (`InspectorRow`) and `help` as the tooltip of the

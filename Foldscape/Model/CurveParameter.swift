@@ -96,7 +96,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     }
 
     /// Every numeric parameter that changes somewhere in `timeline` (including full turns on
-    /// Camera `Yaw` and Placement `Turn about y`), in inspector order. Compares Swift values
+    /// Camera `Yaw` and Placement `Rotation y`), in inspector order. Compares Swift values
     /// directly with zero JSON allocation so menu/view updates stay fast during drags.
     static func animated(in timeline: Timeline) -> [CurveParameter] {
         var result: [CurveParameter] = []
@@ -271,7 +271,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
 
     private static let placement: [CurveParameter] =
         xyz("placement.position", .placement, "Position", range: Placement.positionRange, \.placement.position)
-        + xyz("placement.rotation", .placement, "Turn about", unit: "°", wrapsAngle: true,
+        + xyz("placement.rotation", .placement, "Rotation", unit: "°", wrapsAngle: true,
               range: Placement.rotationRange, \.placement.rotation)
         + [
             scalar("placement.size", .placement, "Size", isLogarithmic: true,
@@ -301,7 +301,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                range: Slice4D.angleRange, display: 0...360, \.fractal.slice4D.foldAngle),
         scalar("fractal.slice4D.sliceW", .shape, "Slice W",
                range: Slice4D.sliceWRange, display: -1.5...1.5, \.fractal.slice4D.sliceW),
-        scalar("fractal.slice4D.centreW", .shape, "Center w",
+        scalar("fractal.slice4D.centreW", .shape, "Center W",
                range: Slice4D.centreWRange, \.fractal.slice4D.centreW),
         scalar("fractal.slice4D.xw", .shape, "Slice XW", unit: "°",
                range: Slice4D.angleRange, display: 0...360, \.fractal.slice4D.xw),

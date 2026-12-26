@@ -3,8 +3,9 @@ import Observation
 import Testing
 @testable import Foldscape
 
-/// `AppState.scene` is kept between redraws (step 68b-2): it must never be a stale one, and a
-/// view that read it must still be redrawn by whatever changes it.
+/// `AppState.scene` and the key at the cursor are kept between redraws (step 68b-2): neither
+/// may ever be a stale one, and a view that read the scene must still be redrawn by whatever
+/// changes it (`MenuObservationTests` checks that for the key at the cursor).
 @Suite(.tags(.model))
 @MainActor
 struct SceneAtCursorTests {
@@ -24,9 +25,13 @@ struct SceneAtCursorTests {
 
     /// Reads the scene (so it is kept), makes the change, and checks the scene read after it.
     private func check(_ what: Comment, _ change: () -> Void) {
-        _ = state.scene
+        _ = (state.scene, state.keyIndexAtCursor)
         change()
-        #expect(state.scene == fresh, what)
+        // Compared outside `#expect`, which would print both scenes in full on a failure.
+        let isFresh = state.scene == fresh
+        #expect(isFresh, what)
+        #expect(state.keyIndexAtCursor == state.document.keyIndex(at: state.currentTime), what)
+        #expect(state.isBetweenKeys == state.document.isBetweenKeys(at: state.currentTime), what)
     }
 
     private func setScale(_ scale: Double) {

@@ -146,17 +146,22 @@ struct TimelineRuler: View {
             let visible = geometry.size.width
             let scale = Scale(width: visible * Self.clamped(zoom, width: visible, length: state.timeline.length),
                               length: state.timeline.length)
-            // Each row's keys, worked out once per redraw.
+            // Each row's keys, worked out once per redraw, and the times a key's menu asks about
+            // (whether it can be duplicated): asked of the timeline per mark, they were a fifth
+            // of the main thread's time while a number on a key was dragged (step 68b-2).
             let rowKeys = rows.map { state.timeline.moments(in: $0.tracks) }
+            let rowTimes = rowKeys.map { $0.map(\.time) }
+            let allTimes = state.timeline.moments(in: Track.Name.allCases, comparingKeys: false).map(\.time)
             ScrollView(.horizontal) {
                 ZStack(alignment: .topLeading) {
                     ticks(scale, rowKeys: rowKeys, from: scrollX, width: visible)
                     scrubArea(scale)
                     let selected = state.keyAtCursor?.id, selectedRow = state.selectedKeyRow
                     ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                        ForEach(rowKeys[index]) { key in
+                        ForEach(Array(rowKeys[index].enumerated()), id: \.element.id) { place, key in
                             keyMark(key, row: row, index: index, scale, visible: visible,
-                                    isSelected: row == selectedRow && key.id == selected)
+                                    isSelected: row == selectedRow && key.id == selected,
+                                    menu: KeyMenuFacts(place: place, rowTimes: rowTimes[index], allTimes: allTimes))
                         }
                     }
                     cursor(scale)
@@ -269,7 +274,16 @@ struct TimelineRuler: View {
             .accessibilityHidden(true)
     }
 
-    private func keyMark(_ key: Timeline.Moment, row: KeyRow, index: Int, _ scale: Scale, visible: CGFloat, isSelected: Bool) -> some View {
+    /// What a key's menu needs beside the key: its place among its row's moments, their times
+    /// and every track's, made once per redraw (`body`).
+    private struct KeyMenuFacts {
+        let place: Int
+        let rowTimes: [Double]
+        let allTimes: [Double]
+    }
+
+    private func keyMark(_ key: Timeline.Moment, row: KeyRow, index: Int, _ scale: Scale, visible: CGFloat, isSelected: Bool,
+                         menu: KeyMenuFacts) -> some View {
         let colour = isSelected ? Color.accentColor : Color.primary.opacity(0.75)
         return keyMarkShape(key, colour: colour)
             .frame(width: Self.keySize, height: Self.keySize)
@@ -280,7 +294,7 @@ struct TimelineRuler: View {
                 updateHoverPreview(hovering: hovering, key: key, row: row, scale: scale, visible: visible)
             }
             .gesture(drag(key, row: row, scale))
-            .contextMenu { keyMenu(key, row: row) }
+            .contextMenu { keyMenu(key, row: row, menu) }
             // A key that goes mid-drag (Delete Key or ⌘Z with the mouse still down) gets no end
             // of its gesture; without this the undo step would stay open and later edits would
             // record none (as `SliderBar` guards its own drag). Its row too: the All keys row
@@ -386,14 +400,14 @@ struct TimelineRuler: View {
         }
     }
 
-    @ViewBuilder private func keyMenu(_ key: Timeline.Moment, row: KeyRow) -> some View {
+    @ViewBuilder private func keyMenu(_ key: Timeline.Moment, row: KeyRow, _ facts: KeyMenuFacts) -> some View {
         ForEach(Timeline.Easing.allCases, id: \.self) { easing in
             Toggle(easing.name, isOn: Binding(get: { key.easing == easing },
                                               set: { _ in FileMenu.afterEditing { state.setEasing(easing, ofKey: key.id, in: row) } }))
         }
-        if let i = state.turningMoment(of: key.id, in: row) {
+        if row.takesTurns, state.timeline.canTurn(momentAt: facts.place, in: row.tracks) {
             Divider()
-            let turns = state.timeline.turns(ofMomentAt: i, in: row.tracks)
+            let turns = state.timeline.turns(ofMomentAt: facts.place, in: row.tracks)
             Menu("Full Turns to Next Key") {
                 // The usual counts, plus the key's own when it was typed outside them.
                 ForEach(Array(Set([-2, -1, 0, 1, 2, 3, turns])).sorted(), id: \.self) { n in
@@ -404,8 +418,8 @@ struct TimelineRuler: View {
         }
         Divider()
         Button("Duplicate Key") { FileMenu.afterEditing { state.duplicateKey(id: key.id, in: row) } }
-            .disabled(state.timeline.index(of: key.id, in: row.tracks)
-                .flatMap { state.timeline.duplicateTargetTime(forMomentAt: $0, in: row.tracks) } == nil)
+            .disabled(state.timeline.duplicateTargetTime(forMomentAt: facts.place, among: facts.rowTimes,
+                                                         allTimes: facts.allTimes) == nil)
         Button("Delete Key") { FileMenu.afterEditing { state.deleteKey(id: key.id, in: row) } }
     }
 

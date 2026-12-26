@@ -359,7 +359,7 @@ nonisolated struct Timeline: Equatable {
     /// Whether a key of `names` at their moment `index` can turn: in a track that turns, with a
     /// key after it.
     func canTurn(momentAt index: Int, in names: [Track.Name] = Track.Name.allCases) -> Bool {
-        let time = moments(in: names)[index].time
+        let time = moments(in: names, comparingKeys: false)[index].time
         return names.contains { name in
             let track = track(name)
             guard name.canTurn, let k = track.keyIndex(at: time) else { return false }
@@ -370,7 +370,7 @@ nonisolated struct Timeline: Equatable {
     /// The turns of the keys of `names` at their moment `index`: the first turning track's key
     /// there, 0 if none.
     func turns(ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) -> Int {
-        let time = moments(in: names)[index].time
+        let time = moments(in: names, comparingKeys: false)[index].time
         for name in names where name.canTurn {
             if let k = track(name).keyIndex(at: time) { return track(name).keys[k].turns }
         }

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 68b done: the number tile; Step 68b-2 next)
+Updated: 2026-12-25 (Step 68b-2 done: scrubbing speed; Step 68c next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -31,13 +31,10 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Housekeeping is done** but for two entries in `docs/bugs.md`, each a `/next-step` bug session
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
   the system can't compile quitting the app).
-- **Step 67c** (faster shader compiles and test runs) is done, 67c-1 to 67c-4b
-  (`docs/finished.md`; the rule its shader changes were kept by: `docs/howto.md`, "Project
-  additions", "Checking a cleanup").
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a (structure cleanup), 68b (the number tile, on Fractal only). Hand checks:
-  `docs/hand-checks.md`.
-- **Next:** Step 68b-2, dragging and scrubbing speed on a keyed scene.
+  68a (structure cleanup), 68b (the number tile, on Fractal only), 68b-2 (scrubbing speed on a
+  keyed scene). Hand checks: `docs/hand-checks.md`.
+- **Next:** Step 68c, the six tabs.
 
 ## Where things are
 
@@ -133,7 +130,10 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   it pulls each frame joins `MetalViewport`'s `readRenderInputs`, or a paused view won't wake
   for it (`docs/features/rendering.md`, Decisions).
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
-  Measure window speed with `OrbitBenchmark`, window in front (`docs/howto.md`).
+  Measure window speed with `OrbitBenchmark`, window in front, and scrubbing with
+  `scripts/scrub-benchmark.py` (`docs/howto.md`).
+- **A new input to `AppState.scene` or `keyIndexAtCursor`** clears the kept value in its
+  `didSet` and gets an `access(keyPath:)` (`SceneAtCursorTests`).
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.
 - **Matte keeps its own statements in `radiance()`** (`if (glossy) … else …`), so matte pictures
   keep every bit; a matte ground likewise (`GroundModeMatte`), a flat one (`hasRipples`), and a surface without a coat (`coated`). A change to the path tracer is checked with the gallery sheet *and*

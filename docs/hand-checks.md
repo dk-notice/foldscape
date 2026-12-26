@@ -43,6 +43,17 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Timeline and video
 
+- [ ] **Step 68b-2 — Scrubbing and dragging on a keyed scene feel smoother, and nothing looks
+  different**: open a scene with a dozen keys (or run **Quick Loops → Turntable 360°** and add
+  keys on a few tracks), then (1) drag the cursor along the ruler, (2) drag **Scale** on a key,
+  (3) rest the pointer on a key mark and read its tooltip, (4) right-click a key: **Duplicate
+  Key** should be dimmed only where there is no room beside the key, and **Full Turns to Next
+  Key** should show on a Camera or Shape lane's key that has a key after it (never on the
+  All keys row). *(The window captured
+  at six moments on the old and new builds, the same but for the "ms per sample" readout, and
+  the profile of real drags, verified by `agent via computer use` and `agent via --control`,
+  2026-12-25; tooltips and right-click menus can't be opened in the background.)* →
+  `docs/features/timeline-and-video.md`
 - [ ] **Light 2026-12-20 — Typing, then dragging a key keeps two undo steps**: type a new value in
   an Inspector number box (e.g. `Scale`) and, without pressing Return, drag a key on the timeline
   ruler; press ⌘Z once. You should see: the key move undone and the typed value kept; a second ⌘Z

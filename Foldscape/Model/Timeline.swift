@@ -145,18 +145,45 @@ nonisolated struct Timeline: Equatable {
     /// half a gap of each other are one moment. Its id and easing are those of the first of its
     /// keys in `Track.Name` order.
     func moments(in names: [Track.Name] = Track.Name.allCases) -> [Moment] {
-        let keys = tracks.filter { names.contains($0.name) }.flatMap { track in
-            track.keys.indices.map { (key: track.keys[$0], changes: $0 == 0 || track.moves(into: $0)) }
-        }.enumerated().sorted { ($0.element.key.time, $0.offset) < ($1.element.key.time, $1.offset) }.map(\.element)
+        moments(in: names, comparingKeys: true)
+    }
+
+    /// `moments(in:)`, with every moment's `changes` left true unless `comparingKeys`. Finding a
+    /// moment by its time or id needs no `changes`, and that is what costs: it compares each
+    /// key's whole scene with the one before. The lookups below run for every inspector row at
+    /// every redraw (`SceneDocument.scene(at:)`), so they take the cheap list: with the full one
+    /// they were over half of a scrub's main-thread time (step 68b-2).
+    func moments(in names: [Track.Name], comparingKeys: Bool) -> [Moment] {
+        // A key's fields are read in place: copying each key copies its scene.
+        var marks: [Moment] = []
+        for track in tracks where names.contains(track.name) {
+            for k in track.keys.indices {
+                marks.append(Moment(id: track.keys[k].id, time: track.keys[k].time, easing: track.keys[k].easing,
+                                    changes: !comparingKeys || k == 0 || track.moves(into: k)))
+            }
+        }
+        // In time order; keys at one time stay in track order (the order they were listed in).
+        let ordered = marks.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }
         var moments: [Moment] = []
-        for (key, changes) in keys {
-            if let last = moments.last, key.time - last.time <= Self.minimumGap / 2 {
-                moments[moments.count - 1].changes = last.changes || changes
+        for (_, mark) in ordered {
+            if let last = moments.last, mark.time - last.time <= Self.minimumGap / 2 {
+                moments[moments.count - 1].changes = last.changes || mark.changes
             } else {
-                moments.append(Moment(id: key.id, time: key.time, easing: key.easing, changes: changes))
+                moments.append(mark)
             }
         }
         return moments
+    }
+
+    /// Whether anything moves on the way to the moment of `names` at `time` (`Moment.changes`),
+    /// asked for one moment: the keys it stands for are those from its time to half a gap later.
+    private func changes(atMoment time: Double, in names: [Track.Name]) -> Bool {
+        tracks.contains { track in
+            names.contains(track.name) && track.keys.indices.contains { k in
+                let offset = track.keys[k].time - time
+                return offset >= 0 && offset <= Self.minimumGap / 2 && (k == 0 || track.moves(into: k))
+            }
+        }
     }
 
     /// The moments of every track: the All keys row.
@@ -164,16 +191,20 @@ nonisolated struct Timeline: Equatable {
 
     /// The moment of `names` at `time`, give or take half a gap.
     func momentIndex(at time: Double, in names: [Track.Name] = Track.Name.allCases) -> Int? {
-        moments(in: names).firstIndex { Self.isSameMoment($0.time, time) }
+        moments(in: names, comparingKeys: false).firstIndex { Self.isSameMoment($0.time, time) }
     }
 
     /// The moment itself, for callers that need its time or id rather than its place.
     func moment(at time: Double, in names: [Track.Name] = Track.Name.allCases) -> Moment? {
-        moments(in: names).first { Self.isSameMoment($0.time, time) }
+        guard var moment = moments(in: names, comparingKeys: false).first(where: { Self.isSameMoment($0.time, time) }) else {
+            return nil
+        }
+        moment.changes = changes(atMoment: moment.time, in: names)
+        return moment
     }
 
     func index(of id: Moment.ID, in names: [Track.Name] = Track.Name.allCases) -> Int? {
-        moments(in: names).firstIndex { $0.id == id }
+        moments(in: names, comparingKeys: false).firstIndex { $0.id == id }
     }
 
     /// Where Previous Key goes from `time`: the last moment before it, or the start. One within
@@ -190,12 +221,12 @@ nonisolated struct Timeline: Equatable {
     /// The last key of `names` before `time`, skipping one within half a gap (the one the cursor
     /// is on); nil if there is none. An inspector heading's ◀.
     func previousKeyTime(before time: Double, in names: [Track.Name]) -> Double? {
-        moments(in: names).last { $0.time < time - Self.minimumGap / 2 }?.time
+        moments(in: names, comparingKeys: false).last { $0.time < time - Self.minimumGap / 2 }?.time
     }
 
     /// The first key of `names` after `time`, as above; a heading's ▶.
     func nextKeyTime(after time: Double, in names: [Track.Name]) -> Double? {
-        moments(in: names).first { $0.time > time + Self.minimumGap / 2 }?.time
+        moments(in: names, comparingKeys: false).first { $0.time > time + Self.minimumGap / 2 }?.time
     }
 
     /// Whether anything changes in the clip: some track has a key that differs from the one
@@ -328,7 +359,7 @@ nonisolated struct Timeline: Equatable {
     /// Whether a key of `names` at their moment `index` can turn: in a track that turns, with a
     /// key after it.
     func canTurn(momentAt index: Int, in names: [Track.Name] = Track.Name.allCases) -> Bool {
-        let time = moments(in: names)[index].time
+        let time = moments(in: names, comparingKeys: false)[index].time
         return names.contains { name in
             let track = track(name)
             guard name.canTurn, let k = track.keyIndex(at: time) else { return false }
@@ -339,7 +370,7 @@ nonisolated struct Timeline: Equatable {
     /// The turns of the keys of `names` at their moment `index`: the first turning track's key
     /// there, 0 if none.
     func turns(ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) -> Int {
-        let time = moments(in: names)[index].time
+        let time = moments(in: names, comparingKeys: false)[index].time
         for name in names where name.canTurn {
             if let k = track(name).keyIndex(at: time) { return track(name).keys[k].turns }
         }

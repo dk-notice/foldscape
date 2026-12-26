@@ -80,29 +80,6 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 
 The steps, each building on the one before:
 
-- **Step 68b-2: Dragging and scrubbing speed on a keyed scene** *(a step of its own,
-  recommended, owner OK'd, 2026-12-24)*
-  Measure with Time Profiler while scrubbing between keys and while dragging a field on a key,
-  since scrubbable fields make it matter more, and fix only what shows. Done when the measured
-  times are reported and nothing on screen changes. Read from the code in steps 20c and 40c-2,
-  not profiled:
-  1. `AppState.scene` is worked out again by every inspector row's getter, about 50–100 times
-     per redraw, and between keys each is a full blend: cache it, cleared when the timeline or
-     cursor changes.
-  2. The Mixer and Timeline menus (`MixerMenu`, `TimelineMenu`) read `timeline` and `mixer` in
-     their bodies, so they rebuild per mouse event while scrubbing: have them read a few stored
-     facts (has keys, key at cursor, can keep mix …) that change only when a fact flips.
-  3. The ruler redraws all key marks and ticks on every inspector edit.
-  4. Each mark's hover text (`changeSummary`) is rebuilt on every ruler redraw, and the
-     inspector's marks (`animatedPaths`, then `SettingMarks.covers` per row) on every inspector
-     redraw: keep both per timeline.
-  5. The strip and the inspector each keep a `KeyChangeCache`, and an edit on a key misses
-     both, so the JSON comparison runs about 8 times per mouse event: share one cache and keep
-     each key's saved values.
-  6. `Timeline.moments(in:)` is built about 40 times per scrub event.
-  7. Between keys each track blends the whole scene and copies only its part, and the lights'
-     camera yaws are worked out even when no light follows the camera (an `@autoclosure` in
-     `Blend.swift` would skip them).
 - **Step 68c: The six tabs**
   The existing sections moved under Shape, Surface, Light, World, Camera and Post (UI-010,
   UI-011), none redesigned yet, so control channel names change once. Settles the review's

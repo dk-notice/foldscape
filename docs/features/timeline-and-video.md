@@ -217,6 +217,25 @@ path in the set is that path or under it (`material.dark` covers `material.dark[
 works the sets out at each redraw from its own `KeyChangeCache` and passes them down through the
 environment (`SettingMark`).
 
+**Speed while scrubbing and editing a keyed scene** (step 68b-2). Three things keep the main
+thread's work per mouse event down, each found with `scripts/scrub-benchmark.py`
+([howto.md](../howto.md#timing-a-shader-change), "Main-thread time while scrubbing"):
+
+- Finding a moment by its time or id (`Timeline.moment(at:)`, `momentIndex(at:)`, `index(of:)`,
+  Previous and Next Key, `canTurn(momentAt:)`, `turns(ofMomentAt:)`,
+  `duplicateTargetTime(forMomentAt:in:)`) builds the list of moments without comparing keys
+  (`moments(in:comparingKeys:)`); `moment(at:)` works out `Moment.changes` for the one moment
+  it returns. `moments(in:)`, the strip's list and the one key edits use, still works it out
+  for every key, comparing each key's whole scene with the one before it.
+- `AppState` keeps the scene at the cursor (`scene`, the one every inspector row reads) until
+  the live scene, the timeline, the cursor or the tweaks not keyed change, and the key at the
+  cursor (`keyIndexAtCursor`) until the timeline or the cursor changes; each of those clears
+  the kept value when it is set. A view that read a kept value is still redrawn by a change to
+  what it was made from (`access(keyPath:)`).
+- The strip makes the facts a key's right-click menu needs (the timeline it was drawn from, the
+  key's place in its row, the row's times, every track's times) once per redraw and hands them
+  to each mark, instead of asking the timeline for them mark by mark.
+
 **Inspector navigation** (step 40b). A section's track comes from the paths its heading is
 marked with (`Track.Name.holding`, each path's first name looked up in `TrackSetting.all` by
 `TrackSetting.track(of:)`; `InspectorMarkTests.everySectionBelongsToOneTrack` checks every
@@ -384,7 +403,8 @@ lighter than the PNGs.
   `Foldscape/Renderer/ExportTrial.swift` (the trial render).
 - Example clip: `docs/clips/fly-around.foldscape` (five keys, a quarter turn each, 8 s, the older
   box shape).
-- Tests: `TimelineTests` (blending, easing, the smooth path, the file form, the playing clock),
+- Tests: `TimelineTests` (blending, easing, the smooth path, the file form, the playing clock, the moment lookups agreeing with the strip's list),
+  `SceneAtCursorTests` (the kept scene and key at the cursor after every kind of change, and a view that read the kept scene still redrawn),
   `TimelineActionsTests` (Quick Loops, Close Loop, Duplicate Key, Stretch Keys to Length, Auto-Key OFF preview/commit/discard, Custom Camera playback override, Go to End),
   `CurveEditorTests` (cubic Bézier solver, legacy easing bit-identity, handle JSON omission/round-trip/clamping, `Smooth Tangents`, `Init Keys [0,1]`, `CurveParameter` catalog/unrolling, `AppState` 2D drag/handles/undo/Camera key persistence, and `--control` curve commands),
   `SceneDocumentTests` (where an edit goes), `TimelineUndoTests` (undo, selection, opening a file),
@@ -448,6 +468,24 @@ Not verified:
 - Step 57b's Spline Curve Editor toggle, empty state, `Init Keys [0,1]`, `4D Unfold` + `Smooth Tangents` Bézier handles, unrolled `Turntable 360°` yaw plot, exact Y-axis ticks, `Reset Handles` contextual button, and `1440×930` / `900×650` layouts were verified live by `agent via --control` + `capture-window`; interactive mouse feel for 2D key dragging (`Shift` axis lock / `Option` free snap), Bézier handle dragging, double-click key insert, and key context menu remain queued in [hand-checks.md](../hand-checks.md).
 
 ## Decisions
+
+- **The scene at the cursor is kept, and the moment lookups skip the key comparison** (step
+  68b-2; measured, not guessed). On a clip of 10 keys with every track keyed, at 2 events a
+  second, the Debug build's main thread was busy `253 ms` per cursor move between keys and
+  `251 ms` per change to a number on a key, the frames that draw the picture again after each
+  event included; `71` and `98 ms` after. (At 5 a second the old build could not keep up; a
+  release build there: `60` and `84 ms` before, `51` and `58 ms` after.) Before,
+  `Timeline.moments(in:)` was 60–74 % of that time and `AppState.scene` 40–49 % (the two
+  overlap), and the strip's key menus about a fifth of a change on a key. What is left is
+  mostly SwiftUI's own layout and the picture being drawn again (`ViewportRenderer.draw`,
+  18 %). Still above 5 % and left: the strip redraws its marks at every edit on a key (8 %; it
+  reads the keys' scenes to tell a filled mark from a hollow one), and the cheap moments list
+  (8–10 %, spread over a dozen callers of under 3 % each). Measured and left alone, each under
+  5 %: the Mixer and Timeline menus rebuilding, a mark's hover text (`changeSummary`), the
+  inspector's marks, the two `KeyChangeCache`s, and the lights' camera turns in a blend. A
+  sort-free build of the moments list was tried and gained nothing.
+  Kept values are cleared in the `didSet` of what they are made from, not compared with it:
+  comparing a timeline costs more than the blend it would save.
 
 - **The edit rules are model code (`SceneDocument`), testable without the window or an undo
   manager.** Lanes (Batch 4) rewrite where an edit at a time goes and how keys are kept; with the

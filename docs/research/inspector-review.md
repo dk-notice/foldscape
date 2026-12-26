@@ -39,7 +39,8 @@ scrubs four times finer; Smoothness is named Softness and scrubs straight over 0
 fourth bar added to the two the trial named.
 
 **Settled in Step 69b-1 (2026-12-25).** The Folds, Fold Transforms and Detail Iterations
-layout (UI-018 to UI-022, but for drag reordering, which is Step 69b-2):
+layout (UI-018 to UI-022, but for reordering the planes, built in Step 69b-2 as arrow
+buttons: below, "3. Folds"):
 [inspector.md](../features/inspector.md), "Decisions". Passes is in the Mirror Planes
 disclosure, whose heading shows both counts; a section's Reset follows what it shows; a shared
 number carries a line under it ("Split is shared with Detail") where the tile's own label had
@@ -207,6 +208,12 @@ Check Bevel separately before applying the same rule.
 **Chosen (recommended, owner OK'd, 2026-12-24).** Include drag reordering of mirror planes
 on the redesign list. Order affects the result. Make one move one undo step. Check indexed
 animation curves, custom symmetry, the split between groups and Mixer blends.
+
+**Built in Step 69b-2 as arrow buttons, not a drag** (recommended, owner OK'd, 2026-12-25):
+[inspector.md](../features/inspector.md), "Decisions". What the checks found: a curve goes by
+a plane's place in the list ([timeline-and-video.md](../features/timeline-and-video.md), Known
+limits); a moved built-in symmetry reads Custom; Split After keeps its number; a blend now
+takes the nearer end's order ([mixer.md](../features/mixer.md), "Decisions").
 
 **Open.** Try a Mirror Planes disclosure with count and integer Passes (1–5). Keep automatic
 passes on symmetry selection. Keep 2–7 planes with Add and Remove, one Azimuth / Elevation /

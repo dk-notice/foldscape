@@ -80,7 +80,11 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   **Offset** (scrubbed −0.6…+0.6, typed −2…2: slides the mirror along its direction; negative values
   widen the folded space into hollow cages, cratered mineral coral and open webs, positive values
   tighten and carve the shape inward), Add Plane (up to 7), or remove one with − (at least
-  2). Fractal's Symmetry menu then says Custom (also when any plane has a non-zero offset, or when
+  2). A plane's **↑** and **↓** arrows move it one place earlier or later: the mirrors fold in
+  order, each seeing the result of the one before, so the order is part of the shape. (It shows
+  least where the planes are run often enough to sort every point, as a built-in symmetry's are.)
+  Split After counts planes, so it keeps its number and divides the list in its new order.
+  Fractal's Symmetry menu then says Custom (also when any plane has a non-zero offset, or when
   Passes is below what the symmetry needs). **Passes** (1–5), in the same disclosure, runs the planes again in each
   iteration; Icosahedral needs 5.
 

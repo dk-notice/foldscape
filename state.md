@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 69a-2 done; Step 69b next)
+Updated: 2026-12-25 (Step 69b-1 done; Step 69b-2 next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -32,10 +32,9 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
   the system can't compile quitting the app).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a, 68b (number tiles), 68b-2, 68c (six tabs), 69a-1 (Fractal and Base Shape layout),
-  69a-2 (the Fractal range trials).
-  Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 69b (`docs/plan.md`).
+  68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1 (Folds, Fold Transforms and Detail Iterations
+  on tiles). Hand checks: `docs/hand-checks.md`.
+- **Next:** Step 69b-2 (`docs/plan.md`).
 
 ## Where things are
 
@@ -108,7 +107,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
     `Lighting.Section`); a new Shape, Surface or Light setting goes in exactly one list
     (`EverySettingTests`).
   - Every checkbox, and every button that changes the scene, goes through
-    `FileMenu.afterEditing`; checkboxes use `toggleRow` (`InspectorCheckboxTests`).
+    `FileMenu.afterEditing`; checkboxes use `toggleRow` or `checkbox` (`InspectorCheckboxTests`).
   - Every row takes a required `help:` tooltip (`row` for anything that isn't a slider;
     `InspectorHelpTests`), in the tone set in the Decisions.
   - Every number with a bar is a `SliderRow` or, in a section moved to tiles, a `ScrubField`;

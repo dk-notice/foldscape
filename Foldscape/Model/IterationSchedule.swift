@@ -23,11 +23,11 @@ nonisolated struct IterationSchedule: Codable, Equatable {
 
         var name: String {
             switch self {
-            case .same: "Same as main"
+            case .same: "Use Main"
             case .tetrahedral: "Tetrahedral"
             case .octahedral: "Octahedral"
             case .icosahedral: "Icosahedral"
-            case .cubic: "Cubic (abs)"
+            case .cubic: "Cubic"
             }
         }
 
@@ -70,6 +70,13 @@ nonisolated struct IterationSchedule: Codable, Equatable {
 
     /// At least 1 macro iteration before switching, up to 19 (max iterations is 20).
     static let startIterationRange: ClosedRange<Int> = 1...19
+
+    /// How many of `iterations` run the main recipe and how many the detail one: the first
+    /// `startIteration` are main, as far as there are that many, and the rest detail.
+    func split(of iterations: Int) -> (main: Int, detail: Int) {
+        let main = min(startIteration.clamped(to: Self.startIterationRange), max(iterations, 0))
+        return (main, max(iterations, 0) - main)
+    }
 }
 
 // MARK: Loading

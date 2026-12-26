@@ -298,15 +298,15 @@ struct EverySettingTests {
         #expect(finishReset.contains("roughness") && coloursReset.contains("gradientRepeat") && cutFaceReset.contains("cutFace.colour"))
     }
 
-    /// The Shape tab's Fractal, Base Shape, Fold Planes and transform sections (step 34d) each
-    /// put back their own part of the fractal: every setting is reset by exactly one. Before
+    /// The Shape tab's Fractal, Base Shape, Folds and Fold Transforms sections (step 34d; the
+    /// last two as step 69b-1 merged them) each put back their own part of the fractal: every setting is reset by exactly one. Before
     /// this, Fractal's Reset put back the whole fractal and Base Shape's a box of the wrong size.
     ///
     /// One exception since step 68b: the centre goes back to the form of the symmetry the planes
     /// have, and under planes edited by hand, as here, no Reset moves it
     /// (`Fractal.defaultCentre`; `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`
     /// has the named symmetries). All the Resets together still give the default fractal, with
-    /// Fractal's after Fold Planes'.
+    /// Fractal's after Folds'.
     @Test func theShapeResetsSplitEveryFractalSetting() throws {
         let fractal = Self.changed.fractal
         #expect(Symmetry.matching(fractal) == nil)

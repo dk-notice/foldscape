@@ -60,17 +60,77 @@ extension Inspector {
     /// scrubbed over `bar`. `defaultValue` is what Option-click puts back, when that isn't the
     /// default scene's value (a center that follows the symmetry).
     func scrubField(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
-                    range: ClosedRange<Double>, bar: SliderTravel, defaultValue: Double? = nil,
+                    range: ClosedRange<Double>, bar: SliderTravel, unit: String = "", defaultValue: Double? = nil,
                     scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
                     actionName: String? = nil, help: String) -> ScrubField {
         let actionName = actionName ?? "Change \(label)"
         let defaultValue = defaultValue ?? Self.defaultScene[keyPath: keyPath]
         return ScrubField(label: label,
                           value: sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) },
-                          travel: bar, help: help, defaultValue: defaultValue,
+                          travel: bar, help: help,
+                          // Two decimals for an angle, as a number row shows one.
+                          format: .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)),
+                          defaultValue: defaultValue,
                           onReset: { state.set(keyPath, to: defaultValue, actionName: "Reset \(label)") },
                           onDrag: drag(actionName),
-                          scrubPerPoint: scrubPerPoint, nudgeAmount: nudgeAmount)
+                          scrubPerPoint: scrubPerPoint, nudgeAmount: nudgeAmount, unit: unit)
+    }
+
+    /// One whole number of the scene as a tile: scrubbed and nudged in whole steps over `range`,
+    /// and a typed number rounded into it.
+    func wholeNumberField(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Int>,
+                          range: ClosedRange<Int>, actionName: String? = nil, help: String) -> ScrubField {
+        let actionName = actionName ?? "Change \(label)"
+        let defaultValue = Self.defaultScene[keyPath: keyPath]
+        let whole = sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) }
+        return ScrubField(label: label,
+                          // Clamped before the conversion: a huge typed number must not overflow Int.
+                          value: Binding(get: { Double(whole.wrappedValue) },
+                                         set: { whole.wrappedValue = Int($0.rounded().clamped(to: -1000...1000)) }),
+                          travel: SliderTravel(range: Double(range.lowerBound)...Double(range.upperBound), step: 1),
+                          help: help, defaultValue: Double(defaultValue),
+                          onReset: { state.set(keyPath, to: defaultValue, actionName: "Reset \(label)") },
+                          onDrag: drag(actionName))
+    }
+
+    /// One row of three tiles, "<label> X", "<label> Y", "<label> Z", for one vector's
+    /// components, sharing one tooltip. `mark` is the vector's `SettingName` path; each tile is
+    /// marked by its own axis. The control channel calls them by `label` and axis, so two
+    /// vectors with one label in a section need a `controlSection` each.
+    func xyzTiles(_ label: String, _ vector: WritableKeyPath<SceneModel, SIMD3<Double>>,
+                  range: ClosedRange<Double>, bar: SliderTravel, unit: String = "",
+                  scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
+                  actionName: String, mark: String, help: String) -> some View {
+        let axes: [(String, WritableKeyPath<SIMD3<Double>, Double>)] = [("X", \.x), ("Y", \.y), ("Z", \.z)]
+        return ScrubFieldRow {
+            ForEach(axes.indices, id: \.self) { index in
+                scrubField("\(label) \(axes[index].0)", vector.appending(path: axes[index].1),
+                           range: range, bar: bar, unit: unit, scrubPerPoint: scrubPerPoint,
+                           nudgeAmount: nudgeAmount, actionName: actionName, help: help)
+                    .marked(axis: index, of: mark)
+            }
+        }
+    }
+
+    /// The rows of one group, closer together than a section's rows are.
+    func groupRows<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 4, content: content)
+    }
+
+    /// The small name over a group of rows inside a section (Fold Transforms' After, Between,
+    /// Before), with room on its right for the group's own control. A heading with no control
+    /// is left out by its section with "only animated" on, where the group may have no row
+    /// left under it.
+    func groupHeading<Trailing: View>(_ title: String,
+                                      @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.callout.weight(.medium))
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 4)
+            trailing()
+        }
+        .padding(.top, 2)
     }
 
     /// Three rows, "<label> x", "<label> y", "<label> z", for one vector's components, sharing
@@ -128,10 +188,14 @@ extension Inspector {
     /// which records the undo step.
     func toggleRow(_ title: String, isOn: Bool, help: String,
                    set: @escaping (Bool) -> Void) -> some View {
-        LabeledContent("") {
-            ControlToggle(title: title, isOn: isOn, set: { on in FileMenu.afterEditing { set(on) } })
-                .help(help)
-        }
+        LabeledContent("") { checkbox(title, isOn: isOn, help: help, set: set) }
+    }
+
+    /// The checkbox itself, for a row laid out another way (a fold's switch beside its number
+    /// tiles): the one place a checkbox is made, so each waits for a half-typed number.
+    func checkbox(_ title: String, isOn: Bool, help: String, set: @escaping (Bool) -> Void) -> some View {
+        ControlToggle(title: title, isOn: isOn, set: { on in FileMenu.afterEditing { set(on) } })
+            .help(help)
     }
 
     /// Start and end of a slider or colour drag, so the whole drag is one undo step.

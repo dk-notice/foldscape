@@ -101,7 +101,7 @@ and [Timeline menu](../controls.md#timeline).
   adds a key to that track at the cursor (`Add Sky Key` in Undo), greyed out while playing or
   where no key can be added. A filled ◆ does nothing. The
   three show only while the track has keys, so on the Shape tab every Shape-track heading
-  (Fractal, Base Shape, Fold Planes, the transforms) steps through the same keys.
+  (Fractal, Base Shape, Folds, Fold Transforms) steps through the same keys.
 - **Only the animated settings.** **Only Animated** in the footer under the inspector's sections (or View
   → Show Only Animated Settings) shows only the rows with a red dot. A section with nothing
   animated goes, one with something animated shows open even if it was closed (and is closed

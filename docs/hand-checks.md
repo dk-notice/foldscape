@@ -14,6 +14,18 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 69b-1 — Folds, Fold Transforms and Detail Iterations, by mouse**: in **Inspector →
+  Shape**: (1) in **Folds**, tick **Menger**, **Box** and **Sphere** — each should show its
+  numbers beside it; drag **Limit** and **Outer** — the shape should follow without a jump;
+  (2) open **Mirror Planes** and drag a plane's **Azimuth** and **Offset** — say if either is
+  too fast or too slow to aim; (3) in **Fold Transforms**, drag **After → Shift X** and
+  **Rotation X** — same question; rest the pointer on a tile for its tooltip; (4) turn on
+  **Detail Iterations**, tick its **Menger** — a **Split** tile should appear under the
+  switches, and with Folds' Menger on too both sections should say it is shared; drag
+  **After** — the "3 main · 9 detail" line should follow. *(The layout at 280 pt, each
+  switch's numbers, the shared value and its one undo, both Resets, Between kept across
+  Mid-fold off and on, the count and Only Animated verified by `agent via --control`,
+  2026-12-25.)* → `docs/features/inspector.md`
 - [ ] **Step 69a-2 — How the Fractal tiles feel under the hand**: in **Inspector → Shape →
   Fractal** on the default scene: (1) drag **Center Y** slowly — the shape should change
   gently, about 0.005 a point, with no jump (it was four times as fast); hold **Option** — ten
@@ -64,7 +76,7 @@ When a step leaves something that only a person can check, it adds an item here,
   3. Open **Viewport Quality** (`32 · Denoise ⌄`), switch **Preview** between `Auto`, `720p`, `360p`, and `180p` (and **Target fps** between `30`, `60`, `120 fps` in `Auto`) while orbiting a heavy preset like *Gossamer Cage* — confirm smooth denoised orbiting and matching `preview (360p)` status readout. → `docs/features/inspector.md`, `docs/features/studio.md`, `docs/features/rendering.md`
 - [ ] **Step 58a — Slider hover tint, double-click reset & collapsed status pills**:
   1. Hover over and drag any Inspector slider (e.g. `Scale` or `Exposure`) — resting bars should stay neutral graphite, light up with the accent tint only while hovered or dragged, and reset cleanly to default when double-clicked (one undo step for scene sliders).
-  2. Collapse modified optional sections (`4D Slice`, `Box & Sphere`, `Fog`, `Ground`) and confirm each shows its short monochrome status pill (`45°`, `Box · Sphere`, `Rippled`, etc.) while untouched sections show none. *(Inline enable switches, non-default dots, and hidden-at-zero secondary rows verified by `agent via --control`, 2026-12-22.)* → `docs/features/inspector.md`
+  2. Collapse modified sections (`4D Slice`, `Folds`, `Fog`, `Ground`) and confirm each shows its short monochrome status pill (`45°`, `Box · Sphere`, `Rippled`, etc.) while untouched sections show none. *(Inline enable switches, non-default dots, and hidden-at-zero secondary rows verified by `agent via --control`, 2026-12-22.)* → `docs/features/inspector.md`
 
 ## Camera and navigation
 

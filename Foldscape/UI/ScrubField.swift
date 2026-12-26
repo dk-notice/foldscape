@@ -37,6 +37,8 @@ struct ScrubField: View {
     /// A name shown in place of the number while it isn't being typed (Iterations 0: "Base
     /// shape"). Nil: the number.
     var valueName: String? = nil
+    /// Shown after the number while it isn't being typed: "°" for an angle.
+    var unit = ""
 
     /// A press that moves less than this far sideways is a click.
     private static let clickSlop = 3.0
@@ -169,8 +171,13 @@ struct ScrubField: View {
         }))
     }
 
-    /// The value's name, while the number isn't being typed.
-    private var shownName: String? { isTyping ? nil : valueName }
+    /// What shows in place of the bare number while it isn't being typed: the value's name, or
+    /// the number with its unit.
+    private var shownName: String? {
+        if isTyping { return nil }
+        if let valueName { return valueName }
+        return unit.isEmpty ? nil : value.formatted(format) + unit
+    }
 
     /// The faint bar behind the name and number: from zero when the range goes both ways.
     private func rangeFill(isActive: Bool) -> some View {

@@ -80,8 +80,8 @@ For iteration i = 0, 1, 2, …:
 1. Pre-transform: `p ← R₁(θ + i·Δ)·p + t₁` (a rotation and a shift; none by default). Δ is the
    rotation step: each iteration turns further than the one before (the megastructure's growing twist).
 2. Mirror planes and optional **Mid-fold**:
-   - When **Hybrid Schedule** is active with `i ≥ startIteration` and a symmetry **Detail fold**
-     (anything other than `Same as main`), fold through that symmetry's planes (up to its required passes).
+   - When **Detail Iterations** is active with `i ≥ startIteration` and **Mirrors** of its own
+     (anything other than `Use Main`), fold through that symmetry's planes (up to its required passes).
    - Otherwise, fold through the main planes (2–7 planes, up to `foldPasses` passes):
      - **Off:** fold all planes once.
      - **Repeat all** (`foldsTwice`, `midFoldSplit = 0`): fold all planes, apply `p ← R_m·p + t_m`,
@@ -228,7 +228,7 @@ fold only in 3D, or 4·L in 4D: it pulls each coordinate in by at most 2L) + (pa
 it adds nothing; scaling gives
 |s·q − (s−1)c| ≥ s|q| − (s−1)|c| (using `|(c, c_w)|` and 4D base-shape reach `√(ρ₃² + (1.04·a)²)` in 4D, where `|p₄(0)| = √(|p|² + w₀²) ≥ |p|` guarantees the 3D ball contains every 3D slice). So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
 
-- **Hybrid Schedule on (step 59):** runs the exact backward induction over `i = n − 1` down to `0`
+- **Detail Iterations on (step 59):** runs the exact backward induction over `i = n − 1` down to `0`
   with each iteration's own `(sᵢ, |cᵢ|, Tᵢ)`: `rₙ = ρ`, `rᵢ = (rᵢ₊₁ + (sᵢ − 1)|cᵢ|)/sᵢ + Tᵢ`, and
   `R = max(ρ, 1.03·r₀)`.
 - **Uniform schedule, s ≥ 1.1:** that exceeds r whenever r > |c| + T·s/(s−1), so `R = max(ρ, 1.03·(|c| + T·s/(s−1)))`.

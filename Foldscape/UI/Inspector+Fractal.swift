@@ -15,14 +15,7 @@ extension Inspector {
             symmetryAndFormMenus
             // Two rows of three number tiles (step 68b, the first section laid out this way).
             ScrubFieldRow {
-                ScrubField(label: "Iterations", value: iterationsNumber,
-                           travel: SliderTravel(range: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
-                                                step: 1),
-                           help: "How many levels of ever smaller copies make up the fractal. More adds finer detail and takes longer to draw; 1 to 3 shows how the copies are arranged, 0 is the bare base shape.",
-                           defaultValue: Double(Self.defaultScene.fractal.iterations),
-                           onReset: { state.set(\.fractal.iterations, to: Self.defaultScene.fractal.iterations, actionName: "Reset Iterations") },
-                           onDrag: drag("Change Iterations"),
-                           valueName: isBaseShapeOnly ? "Base shape" : nil)
+                iterationsTile
                     .marked("fractal.iterations")
                 scrubField("Scale", \.fractal.scale, range: Fractal.scaleRange, bar: SliderTravel(range: Fractal.scaleRange),
                            help: "How much smaller each copy is than the one before. At 2, each copy is half the size. About 2 to 3 gives an airy fractal, lower fills it in towards a solid, 1 doesn't shrink at all. Does nothing at 0 iterations.")
@@ -57,7 +50,7 @@ extension Inspector {
 
     /// Center's speeds (step 69a-2, from a sheet of Center Y in steps of 0.025, each a visible
     /// change): a quarter of what the ±2 bar would give a scrub, and an arrow key one such step.
-    private static let centrePerPoint = 0.005, centreNudge = 0.025
+    static let centrePerPoint = 0.005, centreNudge = 0.025
 
     /// Symmetry and Form side by side (step 69a-1; one menu with a submenu per symmetry in
     /// Fold Planes before). Symmetry names the mirrors, worked out from the planes ("Custom"
@@ -71,7 +64,7 @@ extension Inspector {
             // Picking a symmetry keeps the form: a Face stays a Face. A Custom center has
             // none to keep and goes to the Vertex, where Reset puts it.
             menuTile("Symmetry", title: symmetry?.name ?? "Custom", current: symmetry?.name ?? "Custom",
-                     help: "The quickest way to a new shape: sets the mirrors to the symmetry of a regular solid. Custom: the mirrors were edited by hand in Fold Planes.",
+                     help: "The quickest way to a new shape: sets the mirrors to the symmetry of a regular solid. Custom: the mirrors were edited by hand in Folds.",
                      items: Symmetry.allCases.map { picked in
                          .option(ControlOption(title: picked.name) {
                              FileMenu.afterEditing {
@@ -112,7 +105,7 @@ extension Inspector {
     /// A menu laid out as a number tile is: its name small above, the current choice below,
     /// half the panel wide.
     /// `current` is the chosen item's own title, for the control channel.
-    private func menuTile(_ name: String, title: String, current: String, help: String,
+    func menuTile(_ name: String, title: String, current: String, help: String,
                           items: [ControlMenu.Item]) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(name).font(.caption).foregroundStyle(.secondary)
@@ -139,13 +132,11 @@ extension Inspector {
             .marked(axis: index, of: mark)
     }
 
-    /// Iterations as the tile's number: a whole number, whether dragged or typed.
-    private var iterationsNumber: Binding<Double> {
-        let iterations = sceneValue(\.fractal.iterations, actionName: "Change Iterations") {
-            $0.clamped(to: Fractal.iterationRange)
-        }
-        return Binding(get: { Double(iterations.wrappedValue) },
-                       // Clamped before the conversion: a huge typed number must not overflow Int.
-                       set: { iterations.wrappedValue = Int($0.rounded().clamped(to: -1000...1000)) })
+    /// Iterations: a whole number, named "Base shape" at 0.
+    private var iterationsTile: ScrubField {
+        var tile = wholeNumberField("Iterations", \.fractal.iterations, range: Fractal.iterationRange,
+                                    help: "How many levels of ever smaller copies make up the fractal. More adds finer detail and takes longer to draw; 1 to 3 shows how the copies are arranged, 0 is the bare base shape.")
+        tile.valueName = isBaseShapeOnly ? "Base shape" : nil
+        return tile
     }
 }

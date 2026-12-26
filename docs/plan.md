@@ -81,18 +81,20 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 
 The steps, each building on the one before:
 
-- **Step 69b: Shape — Folds, Fold Transforms and Detail Iterations** (UI-018 to UI-022)
-  Drag reordering of mirror planes, one undo step per move. Independent Menger, Box and Sphere
-  switches (dropping the combined Box & Sphere master switch); Menger reveals Split, and a
-  value two active features share shows in both places as one stored value (UI-022). X/Y/Z rows
-  for Fold Transforms ordered After and Rotation Step first, then Between, then Before
-  (recommended, owner OK'd, 2026-12-24). Open in the review: the Detail Iterations layout.
+- **Step 69b-2: Shape — reordering mirror planes, and the blend policy for the switches**
+  (UI-018; the rest of Step 69b, whose layout was Step 69b-1. Split in two by kind of work,
+  recommended, owner OK'd, 2026-12-25: the layout changed no picture, these two change what
+  the app does.)
+  Drag reordering of mirror planes in Folds' Mirror Planes disclosure, one undo step per move.
+  To check, from the review: the timeline's curves numbered by plane, custom symmetry, Split
+  After (it counts planes) and Mixer blends.
   - **Blend policy for the switches** (Batch B focused review, 2026-12-20; `Blend.swift`):
     decide whether discrete toggles with no neutral value (`boxFold`, `mengerFold`,
     `midFoldSplit > 0`, a one-sided non-`.same` `IterationSchedule`) should switch once at 50 %
     through `Blend.choice`, as `SpaceWarp` and a both-enabled `IterationSchedule` do, instead of
     popping on at 0.1 % and off at 99.9 %; and check `Cutout.blend`'s retraction radius under
-    unbounded `SpaceWarp` repetition.
+    unbounded `SpaceWarp` repetition. It changes how Mixer morphs look: the owner chooses from
+    render sheets.
 - **Step 69c: Shape — Space Warp, 4D Slice, Cutout and Placement** (UI-023 to UI-026)
   Mirror Repeat toggled directly by independent X, Y and Z axis buttons (no separate Off /
   Mirror row; all three off = Repeat off), each keeping its spacing across off and on; one

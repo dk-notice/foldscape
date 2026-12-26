@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-26 (Step 70a, Eight tabs, next)
+Updated: 2026-12-26 (Step 70a done; Step 70 next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -31,9 +31,9 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Its housekeeping is done** (2026-12-26): `docs/bugs.md` and `docs/tweaks.md` are empty. The
   tweaks set aside moved to `docs/plan.md` (Step 73's rider; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1, 69b-2, 69c (Shape is all number tiles),
-  69d (Sphere). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 70a, Eight tabs, then Step 70 after its walkthrough (`docs/plan.md`).
+  68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1, 69b-2, 69c, 69d,
+  70a (eight tabs). Hand checks: `docs/hand-checks.md`.
+- **Next:** Step 70, Color and Surface, after its walkthrough (`docs/plan.md`).
 
 ## Where things are
 
@@ -116,7 +116,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
     Camera, Fractal and Cutout rows define theirs in place).
   - Sections live in `Inspector+…` files: `InspectorHelpTests` and `InspectorMarkTests` read
     `Inspector+…`, `InspectorCheckboxTests` reads `Inspector*`. Which tab a
-    new control goes on: the Decisions; a row off its track's tab: `InspectorTab.showing`.
+    new control goes on: the Decisions; a fractal or material setting on Transform or Color
+    is in `InspectorTab`'s lists (`InspectorMarkTests.everySectionIsOnOneTab`).
   - Every button, picker, menu and stepper in an `Inspector*.swift` file, `SectionKeys.swift`, or
     `GradientPopovers.swift` is one of `RegisteredControls.swift`'s registering types, so the control
     channel can work it (`InspectorControlTests`); rows that repeat in one section (a fold plane's,

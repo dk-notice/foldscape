@@ -6,7 +6,7 @@
     scripts/scrub-benchmark.py --app <path>/Foldscape.app --top 40
 
 It starts Foldscape with its control channel (docs/features/control-channel.md), builds a fixed
-clip (10 keys, one a second, every track keyed and changing at every key), then, 20 times a
+clip (10 keys, one a second, every track keyed and changing at every key), then, 5 times a
 second, with the inspector's Shape tab and the timeline showing:
 
     scrub   moves the cursor back and forth over the clip, mostly between keys
@@ -18,9 +18,9 @@ of Foldscape's own functions, the time spent in it and everything it called. A f
 the list that should not run per event is what to fix.
 
 The rate is slow on purpose: the app must finish one event's redraw before the next arrives, or
-the time per event only measures how far behind it fell (at 60 a second the Debug build did, and
-every run read about 25 ms). A result near 1000 / rate (50 ms) means it fell behind: lower
-`--rate`.
+the time per event only measures how far behind it fell (at 60 a second the Debug build read
+about 25 ms an event and at 20 about 70, where 5 a second showed 100). A result near
+1000 / rate means it fell behind: lower `--rate`.
 
 The events come through the control channel, not the mouse, so they are the same every run; what
 a real drag adds (the gesture's own work) is not measured. Build the app first (docs/howto.md,
@@ -41,7 +41,7 @@ import time
 import xml.etree.ElementTree as ElementTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RATE = 20  # events a second, unless --rate says otherwise
+RATE = 5  # events a second, unless --rate says otherwise
 
 
 def fail(message):

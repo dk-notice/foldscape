@@ -82,11 +82,11 @@ key; [Files and presets](files-and-presets.md)). A press on a bar first sends a 
 
 A number tile is a `ScrubField`: the name, a `NumberField` and behind them a fill drawn from the
 same `SliderTravel` a row would have. A transparent layer over the tile takes the mouse until
-the number is being typed in. A press that moves less than 3 points sideways is a click and
+the number is being typed in. A press whose mouse movement stays under 3 points sideways is a click and
 gives the box the keyboard; a longer one is a scrub, which moves the value's place in the range
 by the distance moved ÷ 200 points (`SliderTravel.scrubDistance`), whatever the tile's width, and
-a tenth of that with Option. While a scrub is on, the pointer is hidden and held where it was
-pressed (`CGAssociateMouseAndMouseCursorPosition`), and the movements come from the mouse's own
+a tenth of that with Option. From the press until the button comes up, the pointer is hidden and held where it was
+pressed (`CGAssociateMouseAndMouseCursorPosition`), so it reappears in the same place, and the movements come from the mouse's own
 events through a local event monitor: a tile in the right-hand column has about 125 points
 between it and the edge of a full-width window, less than the 200 a whole range takes. The
 pointer is given back at mouse-up, when the gesture is cancelled, when the tile goes away and
@@ -172,6 +172,8 @@ All in `Foldscape/UI/`:
 - Number rows don't line up with the label column of the menus and checkboxes.
 - A tile whose value is past its bar's range (typed, or from an older scene) comes back inside
   the range at the first scrub or nudge inward, as a bar's does; one further out leaves it.
+- A device that reports only positions and no movement (some pen tablets) can't scrub a tile
+  while the pointer is held: the number can still be typed. Not tested with one.
 - Under mirrors edited by hand a Center tile has no default: no modified dot, and Option-click
   does nothing. Under a named symmetry the dot and the section's "Modified" pill measure against
   its Vertex form, so a symmetry picked with another form shows Center as changed.
@@ -333,9 +335,12 @@ Not verified:
   (`SliderTravel.scrubDistance`). A tile is about 83 points wide at 280, so its own width as the
   ruler would make every value three times as touchy as on a bar. The bar's slow-down by moving
   the pointer away isn't on a tile: Option does that, and a tile has no "away" in a row of three.
-- **The pointer is held still during a scrub** (owner, 2026-12-25, after Smoothness took three
-  strokes to cross its range beside the window's edge), as Blender's and Figma's number fields
-  do. Not while Foldscape is in the background, where a scripted drag would freeze the pointer of
+- **The pointer is hidden and held still from the press to the release** (owner, 2026-12-25,
+  after Smoothness took three strokes to cross its range beside the window's edge; Blender's
+  number fields are the owner's reference: the pointer vanishes at the click and comes back in
+  the same place). Nothing gives it back mid-drag: a rule that did so for a device reporting no
+  movement (a pen tablet) was removed, a mouse matters more (owner, 2026-12-25).
+  Not while Foldscape is in the background, where a scripted drag would freeze the pointer of
   whoever is working. A drag's movement is read from the pointer's location when that changes and
   from `NSEvent.deltaX` when it stands still: a scripted drag's `deltaX` came without its sign.
 - **A click types, so Option-click resets** (recommended, owner OK'd, 2026-12-24): a double-click,

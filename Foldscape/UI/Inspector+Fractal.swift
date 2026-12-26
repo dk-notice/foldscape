@@ -18,16 +18,20 @@ extension Inspector {
                 ScrubField(label: "Iterations", value: iterationsNumber,
                            travel: SliderTravel(range: Double(Fractal.iterationRange.lowerBound)...Double(Fractal.iterationRange.upperBound),
                                                 step: 1),
-                           help: "How many levels of ever smaller copies make up the fractal. More adds finer detail and takes longer to draw; 2 or 3 shows the base shape.",
+                           help: "How many levels of ever smaller copies make up the fractal. More adds finer detail and takes longer to draw; 1 to 3 shows how the copies are arranged, 0 is the bare base shape.",
                            defaultValue: Double(Self.defaultScene.fractal.iterations),
                            onReset: { state.set(\.fractal.iterations, to: Self.defaultScene.fractal.iterations, actionName: "Reset Iterations") },
-                           onDrag: drag("Change Iterations"))
+                           onDrag: drag("Change Iterations"),
+                           valueName: isBaseShapeOnly ? "Base shape" : nil)
                     .marked("fractal.iterations")
                 scrubField("Scale", \.fractal.scale, range: Fractal.scaleRange, bar: SliderTravel(range: Fractal.scaleRange),
-                           help: "How much smaller each copy is than the one before. About 2 to 3 gives an airy fractal, lower fills it in towards a solid, 1 doesn't shrink at all.")
+                           help: "How much smaller each copy is than the one before. At 2, each copy is half the size. About 2 to 3 gives an airy fractal, lower fills it in towards a solid, 1 doesn't shrink at all. Does nothing at 0 iterations.")
                     .marked("fractal.scale")
-                scrubField("Smoothness", \.fractal.foldSmoothness, range: Fractal.foldSmoothnessRange, bar: .foldSmoothness,
-                           help: "Rounds the sharp creases where the mirrors meet into soft, organic curves. 0 keeps crisp edges; higher values melt the shape like coral or eroded stone.")
+                    // With no iterations there are no copies to shrink (measured on step
+                    // 69a-2's sheets: no pixel changes). Softness stays: it still shows faintly.
+                    .disabled(scaleDoesNothing)
+                scrubField("Softness", \.fractal.foldSmoothness, range: Fractal.foldSmoothnessRange, bar: .foldSmoothness,
+                           help: "Rounds the sharp creases where the mirrors meet into soft, organic curves. 0 keeps crisp edges; higher values melt the shape like coral or eroded stone. The tile scrubs to 0.3; type a number for more.")
                     .marked("fractal.foldSmoothness")
             }
             ScrubFieldRow {
@@ -35,10 +39,25 @@ extension Inspector {
                 centreField("Center Y", \.y, mark: "fractal.centre", index: 1)
                 centreField("Center Z", \.z, mark: "fractal.centre", index: 2)
             }
-            // Scaling by 1 about any point changes nothing.
-            .disabled(state.scene.fractal.scale == 1)
+            // Scaling by 1 about any point changes nothing, and neither does a point no copy
+            // shrinks towards.
+            .disabled(state.scene.fractal.scale == 1 || scaleDoesNothing)
         }
     }
+
+    /// No iterations: the picture is the bare base shape.
+    private var isBaseShapeOnly: Bool { state.scene.fractal.iterations == 0 }
+
+    /// Scale and Center change nothing with no iterations, so their tiles dim. Not while the
+    /// clip has keys or the Mixer a scene B: a key or a scene A at 0 iterations still gives
+    /// the frames on the way to the next one their Scale and Center.
+    private var scaleDoesNothing: Bool {
+        isBaseShapeOnly && state.timeline.isEmpty && state.mixer.b == nil
+    }
+
+    /// Center's speeds (step 69a-2, from a sheet of Center Y in steps of 0.025, each a visible
+    /// change): a quarter of what the ±2 bar would give a scrub, and an arrow key one such step.
+    private static let centrePerPoint = 0.005, centreNudge = 0.025
 
     /// Symmetry and Form side by side (step 69a-1; one menu with a submenu per symmetry in
     /// Fold Planes before). Symmetry names the mirrors, worked out from the planes ("Custom"
@@ -115,7 +134,8 @@ extension Inspector {
         return scrubField(label, centre.appending(path: axis), range: Fractal.centreRange,
                    bar: SliderTravel(range: Fractal.centreRange),
                    defaultValue: state.scene.fractal.defaultCentre[keyPath: axis],
-                   help: "The point every copy shrinks towards. Moving it makes the shape uneven and can change it completely. Does nothing at Scale 1.")
+                   scrubPerPoint: Self.centrePerPoint, nudgeAmount: Self.centreNudge,
+                   help: "The point every copy shrinks towards. Moving it makes the shape uneven and can change it completely. Does nothing at Scale 1 or at 0 iterations.")
             .marked(axis: index, of: mark)
     }
 

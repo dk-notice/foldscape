@@ -43,8 +43,10 @@ how the number rows, color swatches and checkboxes behave. In short:
   in a row: drag sideways on a tile to change the value from where it is (Option: ten times finer),
   click it to type, press Up or Down while typing to nudge, Option-click to reset that one number.
   Fractal starts with two menus side by side, **Symmetry** (the mirrors) and **Form** (where the
-  center sits among them); Base Shape shows only the chosen shape's numbers. The other sections
-  still have number rows; each tab's step of the inspector redesign moves it to tiles.
+  center sits among them). At 0 iterations its Iterations tile reads "Base shape" and Scale and
+  Center dim, as Center does at Scale 1: they change nothing there (they stay live while the clip
+  has keys or the Mixer a scene B, where they shape the frames on the way to the next key or scene). Base Shape shows only the chosen
+  shape's numbers. The other sections still have number rows; each tab's step of the inspector redesign moves it to tiles.
 - A number row is one strip: drag the bar, or click the number to type. Resting bars stay in neutral
   graphite and light up with the accent tint only on hover or drag; non-default values carry a subtle
   neutral dot beside the label (kept apart from the red timeline dot in the left margin), and
@@ -106,7 +108,11 @@ pointer is given back at mouse-up, when the gesture is cancelled, when the tile 
 when another app comes forward. The undo step of a scrub is opened and closed by `EditDrag`, as a
 bar's is. Up and Down in the box go through `SliderTravel.nudged`: a stepped value moves whole
 steps, any other a hundredth of the bar (so a curved bar is nudged finely among its small
-values) and never less than 0.001, the box's last decimal. The nudge runs a turn of the run loop
+values) and never less than 0.001, the box's last decimal. A tile can have speeds of its own
+(`ScrubField.scrubPerPoint` and `nudgeAmount`): Center's three scrub 0.005 a point, where a
+200-point crossing of their ±2 would be 0.02, and an arrow key moves them 0.025. A tile can also
+show a name in place of its number while it isn't being typed in (`valueName`): Iterations 0
+reads "Base shape", and a click opens the box on the 0. The nudge runs a turn of the run loop
 after a typed number is sent: in the same turn the binding still reads the old value. Tiles sit in a `ScrubFieldRow`, which shares the width evenly and tells `SettingMark`
 to draw a tile's timeline marks inside it: the red dot in the tile's top right corner, since the
 panel's left margin belongs to the first tile only.
@@ -206,6 +212,11 @@ All in `Foldscape/UI/`:
   does nothing. Under a named symmetry the dot and the section's "Modified" pill measure against
   its Vertex form, so a symmetry picked with another form shows Center as changed.
 - Holding Up or Down on a tile makes one undo step per repeat.
+- A tile with a speed of its own needs a straight bar (`SliderTravel.scrubDistance(perPoint:)`):
+  on a curved one a point has no single amount.
+- Scale and Center dim at 0 iterations whatever else is on in the scene (but not with keys or a
+  Mixer scene B). Center at Scale 1 dims even then. That they do nothing there was
+  measured on two scenes without a Hybrid Schedule or a Space Warp.
 - A tile shows no unit after its number yet, so the morph's is in its name ("Morph %").
 - Base Shape's Size, Height and Thickness are the stored numbers, half the shape's extent: a
   cylinder's Height 0.25 is a cylinder 0.5 tall.
@@ -224,6 +235,10 @@ Not verified:
   scrub starting from the limit on *Undertow* (stored 0.17 on a 0.051 slab, back after one undo),
   the Morph % tile ending a morph at 0 and at 100, and Only Animated. Clicking the two menus open
   with a mouse waits in [hand-checks.md](../hand-checks.md).
+- No test draws "Base shape" on the Iterations tile or dims Scale and Center. Tried on the
+  built app through the control channel (step 69a-2): at 0 iterations the label shows and the
+  four tiles refuse a `set`; at 1 they are back. How the new speeds feel under a real mouse
+  waits in [hand-checks.md](../hand-checks.md).
 - No test covers a number tile's view either: telling a click from a scrub, opening the box,
   the arrow keys and Escape, Option, and the pointer's shape over it. Tried on the built app
   (step 68b, by computer use and the control channel): a scrub, a click to type, Up, Up,
@@ -410,7 +425,7 @@ Not verified:
   ruler would make every value three times as touchy as on a bar. The bar's slow-down by moving
   the pointer away isn't on a tile: Option does that, and a tile has no "away" in a row of three.
 - **The pointer is hidden and held still from the press to the release** (owner, 2026-12-25,
-  after Smoothness took three strokes to cross its range beside the window's edge; Blender's
+  after Softness, then named Smoothness, took three strokes to cross its range beside the window's edge; Blender's
   number fields are the owner's reference: the pointer vanishes at the click and comes back in
   the same place). Nothing gives it back mid-drag: a rule that did so for a device reporting no
   movement (a pen tablet) was removed, a mouse matters more (owner, 2026-12-25).
@@ -431,6 +446,26 @@ Not verified:
   default scene changes nothing. **With mirrors edited by hand it leaves Center alone** (owner,
   2026-12-25): no form is theirs, Brain Coral's three planes among them, and (1, 1, 1) or the
   dodecahedron's center would be as arbitrary as each other.
+- **Fractal's ranges were chosen on render sheets** (step 69a-2; UI-005 to UI-008 of the review;
+  recommended, owner OK'd, 2026-12-25), on the default shape and Brain Coral:
+  - **Softness is the name on screen** of what was Smoothness, which read as a render quality
+    setting; the saved key stays `foldSmoothness`. **Its tile scrubs straight over 0 to 0.3**
+    (typed 0 to 2). Four bars were compared, seven tiles evenly spaced along each: curved to
+    0.6 (the bar before; the first three tiles looked alike and the last three were featureless
+    blobs), curved to 0.3 and a cubic curve to 0.6 (the first four alike in both), and straight
+    to 0.3, the most even on both scenes. The 84 gallery stills the review counted went no
+    higher than 0.166.
+  - **Center scrubs 0.005 a point and an arrow key moves it 0.025.** A step of 0.025 in
+    Center Y is a visible change on both scenes, and the ±2 range crossed in 200 points gave
+    0.02 a point and 0.04 a key press. The range and the signed bar stay ±2.
+  - **Scale keeps its speed** (0.01 a point, 0.001 with Option): on Brain Coral from 1.75 to
+    1.85, steps of 0.02 changed the picture gently and steps of 0.002 not visibly.
+  - **At 0 iterations the Iterations tile reads "Base shape", and Scale and Center dim.**
+    Rendered there at 300 × 200, changing Scale changed no pixel and Center Y one at most;
+    Softness changed 6 to 42 of 60,000, so it stays live, and so does everything else (Radial
+    color changed 3,265 on the default shape). The tiles don't dim while the timeline has keys
+    or the Mixer a scene B: a key at 0 iterations still gives the in-between frames its Scale
+    and Center (found in the step's review).
 - **Symmetry and Form are two menus, in Fractal** (step 69a-1; UI-013 and UI-014 of the review;
   recommended, owner OK'd, 2026-12-24). Before, one Symmetry menu in Fold Planes held a submenu
   per symmetry with the four forms in each, so changing the form meant choosing the symmetry

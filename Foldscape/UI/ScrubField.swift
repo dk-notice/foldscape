@@ -28,6 +28,15 @@ struct ScrubField: View {
     /// A reset of its own (an undo step named "Reset …"). Nil: `defaultValue` through `onDrag`.
     var onReset: (() -> Void)? = nil
     var onDrag: (Bool) -> Void = { _ in }
+    /// How far one point of a scrub moves the value, for a number too touchy at the usual
+    /// share of its range (Center: its ±2 crossed in 200 points is 0.02 a point, and 0.025
+    /// is already a visible change). Nil: the whole range in `SliderTravel.scrubDistance`.
+    var scrubPerPoint: Double? = nil
+    /// How far one arrow-key press moves the value. Nil: `SliderTravel.nudgeShare` of the bar.
+    var nudgeAmount: Double? = nil
+    /// A name shown in place of the number while it isn't being typed (Iterations 0: "Base
+    /// shape"). Nil: the number.
+    var valueName: String? = nil
 
     /// A press that moves less than this far sideways is a click.
     private static let clickSlop = 3.0
@@ -101,6 +110,15 @@ struct ScrubField: View {
                         alignment: .leading, focus: $isTyping, onNudge: nudge)
                 .textFieldStyle(.plain)
                 .monospacedDigit()
+                // Under a name the box keeps its place with its number unseen, an ordinary
+                // box still, to take the keyboard at a click or a Tab as any tile's does.
+                .foregroundStyle(shownName == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear))
+                .overlay(alignment: .leading) {
+                    if let shownName {
+                        Text(shownName).lineLimit(1).minimumScaleFactor(0.7)
+                            .accessibilityHidden(true)
+                    }
+                }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
@@ -150,6 +168,9 @@ struct ScrubField: View {
             }
         }))
     }
+
+    /// The value's name, while the number isn't being typed.
+    private var shownName: String? { isTyping ? nil : valueName }
 
     /// The faint bar behind the name and number: from zero when the range goes both ways.
     private func rangeFill(isActive: Bool) -> some View {
@@ -243,7 +264,8 @@ struct ScrubField: View {
             break
         }
         let moved = SliderTravel.fraction(press.fraction, scrubbedBy: points,
-                                          fineKey: NSEvent.modifierFlags.contains(.option))
+                                          fineKey: NSEvent.modifierFlags.contains(.option),
+                                          distance: scrubPerPoint.map(travel.scrubDistance) ?? SliderTravel.scrubDistance)
         guard moved != press.fraction else { return }
         press.fraction = moved
         if press.edit.isOpen { value = travel.value(at: moved) }
@@ -288,7 +310,7 @@ struct ScrubField: View {
     }
 
     private func nudge(_ presses: Double) {
-        let nudged = travel.nudged(value, by: presses)
+        let nudged = travel.nudged(value, by: presses, amount: nudgeAmount)
         guard nudged != value else { return }
         onDrag(true)
         value = nudged

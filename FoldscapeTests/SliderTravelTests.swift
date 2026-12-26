@@ -156,6 +156,25 @@ struct SliderTravelTests {
         #expect(curved.nudged(1.5, by: -1) < 0.6)
     }
 
+    /// Center's tiles (step 69a-2): a point of a scrub and an arrow key each move the value
+    /// by an amount of the tile's own, not by a share of its ±2.
+    @Test func aTileWithSpeedsOfItsOwnScrubsAndNudgesByThem() {
+        let centre = SliderTravel(range: -2...2)
+        let distance = centre.scrubDistance(perPoint: 0.005)
+        #expect(distance == 800)
+        let moved = SliderTravel.fraction(centre.fraction(of: 0), scrubbedBy: 10, fineKey: false, distance: distance)
+        #expect(abs(centre.value(at: moved) - 0.05) < 1e-12)
+        let fine = SliderTravel.fraction(centre.fraction(of: 0), scrubbedBy: 10, fineKey: true, distance: distance)
+        #expect(abs(centre.value(at: fine) - 0.005) < 1e-12)
+        #expect(abs(centre.nudged(0, by: 1, amount: 0.025) - 0.025) < 1e-12)
+        #expect(abs(centre.nudged(0, by: -10, amount: 0.025) + 0.25) < 1e-12)
+        #expect(abs(centre.nudged(0, by: 0.1, amount: 0.025) - 0.0025) < 1e-12)
+        #expect(centre.nudged(1.99, by: 1, amount: 0.025) == 2)
+        // Past the bar's end, as without an amount: further out stays, inward comes back.
+        #expect(centre.nudged(5, by: 1, amount: 0.025) == 5)
+        #expect(centre.nudged(5, by: -1, amount: 0.025) == 2)
+    }
+
     @Test func modifiedDetectionIgnoresTinyFloatNoise() {
         #expect(SliderTravel.isModified(2.0, from: 2.0) == false)
         #expect(SliderTravel.isModified(2.0 + 1e-9, from: 2.0) == false)

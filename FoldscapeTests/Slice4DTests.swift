@@ -7,7 +7,7 @@ import Testing
 /// `(u, w)` unfold angle, and 4D hyperplane slice tilt (`Fractal.slice4D`).
 /// Guards decoding defaults, clamping, 0°/360° loop closure, Reset isolation, Mutation preservation,
 /// Swap-symmetric straight-angle and 3D↔4D blending, pipeline gating, bit-identity when off, and
-/// GPU rendering across a full 360° loop and combined with Smoothness + Cutout.
+/// GPU rendering across a full 360° loop and combined with Softness + Cutout.
 struct Slice4DTests {
     // MARK: Model & helpers
 

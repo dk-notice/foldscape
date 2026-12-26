@@ -254,7 +254,7 @@ struct SafeDistanceTests {
     /// Off-center sphere inversion (exact conformal lower bound + empty hole ball), global Twist
     /// & Bend (exact local Lipschitz factor), and seamless Mirror domain repetition (1-Lipschitz
     /// triangle-wave fold at any spacing, even overlapping) must never overshoot on random shapes
-    /// without a sphere fold (including combined with 4D Slice, Menger fold, Smoothness, and Cutout).
+    /// without a sphere fold (including combined with 4D Slice, Menger fold, Softness, and Cutout).
     @Test func randomSpaceWarpsNeverOvershoot() throws {
         let gpu = try TestGPU()
         var random = SplitMix64(seed: 60)

@@ -282,7 +282,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         whole("fractal.iterations", .shape, "Iterations", range: Fractal.iterationRange, \.fractal.iterations),
         scalar("fractal.scale", .shape, "Scale", range: Fractal.scaleRange, \.fractal.scale),
     ] + xyz("fractal.centre", .shape, "Center", range: Fractal.centreRange, \.fractal.centre) + [
-        scalar("fractal.foldSmoothness", .shape, "Smoothness",
+        scalar("fractal.foldSmoothness", .shape, "Softness",
                range: Fractal.foldSmoothnessRange, display: 0...0.6, \.fractal.foldSmoothness),
         scalar("fractal.shape.size", .shape, "Base shape size", range: BaseShape.sizeRange, \.fractal.shape.size),
         scalar("fractal.shape.thickness", .shape, "Thickness", range: BaseShape.thicknessRange, \.fractal.shape.thickness),

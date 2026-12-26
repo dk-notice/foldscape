@@ -61,6 +61,7 @@ extension Inspector {
     /// default scene's value (a center that follows the symmetry).
     func scrubField(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
                     range: ClosedRange<Double>, bar: SliderTravel, defaultValue: Double? = nil,
+                    scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
                     actionName: String? = nil, help: String) -> ScrubField {
         let actionName = actionName ?? "Change \(label)"
         let defaultValue = defaultValue ?? Self.defaultScene[keyPath: keyPath]
@@ -68,7 +69,8 @@ extension Inspector {
                           value: sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) },
                           travel: bar, help: help, defaultValue: defaultValue,
                           onReset: { state.set(keyPath, to: defaultValue, actionName: "Reset \(label)") },
-                          onDrag: drag(actionName))
+                          onDrag: drag(actionName),
+                          scrubPerPoint: scrubPerPoint, nudgeAmount: nudgeAmount)
     }
 
     /// Three rows, "<label> x", "<label> y", "<label> z", for one vector's components, sharing

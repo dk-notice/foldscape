@@ -115,16 +115,30 @@ nonisolated struct SliderTravel: Equatable {
     static let smallestNudge = 0.001
 
     /// The place in the range after a scrub moved `points` sideways. `fineKey`: Option is held.
-    static func fraction(_ fraction: Double, scrubbedBy points: Double, fineKey: Bool) -> Double {
-        (fraction + points / scrubDistance * (fineKey ? fineKeySpeed : 1)).clamped(to: 0...1)
+    /// `distance`: the points that cross the whole range, for a tile with a speed of its own.
+    static func fraction(_ fraction: Double, scrubbedBy points: Double, fineKey: Bool,
+                         distance: Double = scrubDistance) -> Double {
+        (fraction + points / distance * (fineKey ? fineKeySpeed : 1)).clamped(to: 0...1)
+    }
+
+    /// The points a scrub takes to cross the whole range when one point is to move the value
+    /// by `perPoint` (a straight bar: on a curved one a point has no one amount).
+    func scrubDistance(perPoint: Double) -> Double {
+        (range.upperBound - range.lowerBound) / perPoint
     }
 
     /// `value` after `presses` arrow-key presses (negative: down; 10 with Shift, 0.1 with
     /// Option). A stepped value moves whole steps, at least one. Any other moves along the bar,
     /// so a curved or logarithmic one is nudged finely where the bar is fine, but by no less
     /// than `smallestNudge`. A value past the bar's end (typed: the box may allow more) stays
-    /// where it is at a press further out.
-    func nudged(_ value: Double, by presses: Double) -> Double {
+    /// where it is at a press further out. `amount`: what one press moves the value by, for a
+    /// tile with a nudge of its own, in place of the share of the bar.
+    func nudged(_ value: Double, by presses: Double, amount: Double? = nil) -> Double {
+        if let amount {
+            // Past the bar's end a press further out leaves the value alone, as below.
+            if presses > 0 ? value >= range.upperBound : value <= range.lowerBound { return value }
+            return (value + presses * amount).clamped(to: range)
+        }
         if let step {
             let steps = presses.magnitude < 1 ? (presses < 0 ? -1 : 1) : presses.rounded()
             return (((value / step).rounded() + steps) * step).clamped(to: range)

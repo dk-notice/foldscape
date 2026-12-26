@@ -162,7 +162,7 @@ In each iteration, after the 3D pre-transform and 3D mirror planes sort `p.xyz` 
 wedge, **Unfold** rotates `(p·u, w)` in the 2D plane spanned by `(u, 0)` and `(0, 1)` where
 `u = normalize(c)` (falling back to `(0, 0, 1)` near the origin), then re-folds `p.xyz` through the
 3D planes. Two 4D mirror hyperplanes follow: `w ≥ 0` (normal `(0, 0, 0, 1)`) and
-`(p·u − w)/√2 ≥ 0` (unit normal `(u, −1)/√2`), then re-folding `p.xyz`; when Smoothness
+`(p·u − w)/√2 ≥ 0` (unit normal `(u, −1)/√2`), then re-folding `p.xyz`; when Softness
 `k > 0`, both use the same strictly contractive C² cubic fillet. Box fold (`clamp(p₄, −L, L)·2 − p₄`),
 sphere fold (`r² = |p₄|²`), and scaling `p₄ ← s·p₄ − (s − 1)·(c, c_w)` all run in 4D. After the last
 iteration, `extrude4D()` extrudes the 3D base-shape distance `d₃` along `[−a, a]` in `w`:
@@ -224,7 +224,7 @@ Applied in fractal space before `iterate()` / `iterate4D()` in three stages:
 
 The marcher only looks inside a ball of radius R around the shape's middle: the origin in the fractal's own space (Placement moves the ball and scales it by its size). Rotations, origin folds, and the hard Menger Z-mirror (`mengerOffset ∈ [0, 1]`) keep the bound's inequality; a fold plane at negative offset d < 0 can pull a point closer to the origin by at most 2|d| per fold pass (a positive offset only ever pushes points outward);
 the shifts in one iteration move it by at most T = |t₁| + |t_m| (Mid-fold only) + |t₂| + 2√3·L (Box
-fold only in 3D, or 4·L in 4D: it pulls each coordinate in by at most 2L) + (passes × (∑ 2·max(0, −dⱼ) + planes × k/3 when Smoothness k > 0), multiplied by the worst-case fold calls per iteration: 1 or 2 in 3D, 3 or 4 in 4D, where Split planes runs each plane once so it uses 1 in 3D / 3 in 4D, plus 2k/3 for the two 4D mirrors and k/3 for a smoothed Menger Z-mirror when Smoothness k > 0); the sphere fold only ever pushes points outward, so
+fold only in 3D, or 4·L in 4D: it pulls each coordinate in by at most 2L) + (passes × (∑ 2·max(0, −dⱼ) + planes × k/3 when Softness k > 0), multiplied by the worst-case fold calls per iteration: 1 or 2 in 3D, 3 or 4 in 4D, where Split planes runs each plane once so it uses 1 in 3D / 3 in 4D, plus 2k/3 for the two 4D mirrors and k/3 for a smoothed Menger Z-mirror when Softness k > 0); the sphere fold only ever pushes points outward, so
 it adds nothing; scaling gives
 |s·q − (s−1)c| ≥ s|q| − (s−1)|c| (using `|(c, c_w)|` and 4D base-shape reach `√(ρ₃² + (1.04·a)²)` in 4D, where `|p₄(0)| = √(|p|² + w₀²) ≥ |p|` guarantees the 3D ball contains every 3D slice). So one iteration takes radius r to at least s(r − T) − (s−1)|c|.
 

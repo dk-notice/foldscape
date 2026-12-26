@@ -67,7 +67,7 @@ struct SmoothFoldingTests {
         #expect(PipelineKey(for: tiny.fractal).smoothFolds == true)
         #expect(PipelineKey(for: smooth.fractal).smoothFolds == true)
 
-        // (b) Smoothness 0 renders bit-identical to default sharp folding AND even with the
+        // (b) Softness 0 renders bit-identical to default sharp folding AND even with the
         // `smoothFolds` function constant forced on at `foldSmoothness == 0`, the shader's
         // `if (smoothness > 0.0)` guard returns bit-identical distances across all 16,384 shell points.
         let sharpImage = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(

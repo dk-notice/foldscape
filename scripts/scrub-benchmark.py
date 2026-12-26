@@ -42,6 +42,7 @@ import xml.etree.ElementTree as ElementTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RATE = 5  # events a second, unless --rate says otherwise
+WINDOW = "1440 930"  # the window's size in points, the same every run
 
 
 def fail(message):
@@ -66,7 +67,7 @@ def send(path, command, timeout=30):
 
 def build_clip(path):
     """Ten keys a second apart, each changing a value of every track."""
-    for command in ("window-size 1440 930", "mode animate", "inspector on", "browser off",
+    for command in (f"window-size {WINDOW}", "mode animate", "inspector on", "browser off",
                     "timeline on", "tab shape", "denoise off", "length 10"):
         send(path, command)
     for i in range(10):
@@ -84,6 +85,14 @@ def build_clip(path):
     short = [name for name, track in keys.items() if track["keys"] != 10]
     if short:
         fail(f"the clip wasn't built: tracks without 10 keys: {', '.join(short)}")
+    # A window still opening can take back the size it was given: a bigger one lays out more,
+    # and a run on it can't be compared with the others.
+    for _ in range(20):
+        if send(path, "window-size") == WINDOW.replace(" ", "x"):
+            return
+        send(path, f"window-size {WINDOW}")
+        time.sleep(0.25)
+    fail(f"the window didn't keep the size {WINDOW}")
 
 
 def scrub_commands(count, rate):

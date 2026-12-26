@@ -402,6 +402,7 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("mode edit").get() == .mode(.edit))
         #expect(try ControlCommand.parse("appearance system").get() == .appearance(.system))
         #expect(try ControlCommand.parse("tab camera").get() == .tab(.camera))
+        #expect(try ControlCommand.parse("inspector-width 300").get() == .inspectorWidth(300))
         #expect(try ControlCommand.parse("tab world").get() == .tab(.world))
         #expect(try ControlCommand.parse("tab post").get() == .tab(.post))
         #expect(try ControlCommand.parse("inspector off").get() == .inspector(false))
@@ -449,6 +450,7 @@ struct ControlCommandTests {
         "help extra",
         "window-id bogus",
         "window-size 100 100",
+        "inspector-width 279", "inspector-width 421", "inspector-width wide",
         "wait-samples 0",
         "wait-samples 32 0",
         "capture",
@@ -546,6 +548,10 @@ struct ControlDispatchTests {
 
         #expect(await state.respondToControl("inspector off") == "ok inspector off")
         #expect(state.workspace.showsInspector == false)
+
+        #expect(await state.respondToControl("inspector off") == "ok inspector off")
+        #expect(await state.respondToControl("inspector-width 300") == "ok inspector-width 300")
+        #expect(state.workspace.inspectorWidth == 300 && state.workspace.showsInspector)
 
         #expect(await state.respondToControl("tab light") == "ok tab light")
         #expect(state.workspace.inspectorTab == .light && state.workspace.showsInspector)

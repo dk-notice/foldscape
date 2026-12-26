@@ -385,6 +385,12 @@ extension AppState {
             workspace.showsInspector = on
             return "ok inspector \(onOff(on))"
 
+        // What dragging the panel's divider does: a compact window still caps what is shown.
+        case .inspectorWidth(let width):
+            workspace.inspectorWidth = CGFloat(width)
+            workspace.showsInspector = true
+            return "ok inspector-width \(width)"
+
         case .browser(let on, let tab):
             if let tab { workspace.studioBrowserTab = tab }
             workspace.showsStudioBrowser = on

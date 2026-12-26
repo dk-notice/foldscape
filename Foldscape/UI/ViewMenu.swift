@@ -94,7 +94,7 @@ struct ViewMenu: Commands {
                 ))
                 .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
             }
-            // Step 40b: also the switch at the right of the inspector's tabs.
+            // Step 40b: also Only Animated in the inspector's footer.
             let onlyAnimated = state.filtersInspector
             Toggle("Show Only Animated Settings", isOn: Binding(get: { onlyAnimated },
                                                                 set: { on in FileMenu.afterEditing { state.workspace.showsOnlyAnimated = on } }))

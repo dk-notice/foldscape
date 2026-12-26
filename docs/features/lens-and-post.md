@@ -22,8 +22,9 @@ Grain 2 %, Grade Red gain 1.03 and Blue gain 0.95.
 
 ## How to use it
 
-Inspector → Camera tab, **Lens** and **Post** sections; **HDR Highlights** in the
-toolbar's **Viewport Quality** popover. Every row: [controls.md, Camera tab](../controls.md#camera-tab).
+Inspector → Camera tab for the **Lens** section, Post tab for **Post**; **HDR Highlights** in the
+toolbar's **Viewport Quality** popover. Every row: [controls.md, Camera tab](../controls.md#camera-tab)
+and [Post tab](../controls.md#post-tab).
 
 - **Lens:** **Aperture** (0 = everything sharp; slider 0–2 %, typed up to 50 %) and **Focus** (a
   multiple of the camera's distance to its target: 1 keeps the target sharp; log slider 0.1–10).

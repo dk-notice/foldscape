@@ -88,8 +88,10 @@ and [Timeline menu](../controls.md#timeline).
   tints only its lane's rows, an All keys key every track's, a first key nothing; nothing is
   tinted while playing. A section heading carries the marks of everything in it, so a mark on a
   closed section, another light or a coloring not shown still shows. A vector's rows are marked
-  axis by axis (`Position y`). Clicking a lane's key opens that lane's inspector tab (Look opens
-  Camera); clicking an All keys key leaves the tab as it is.
+  axis by axis (`Position y`). Clicking a lane's or track's key opens its inspector tab, or the tab of what
+  the key changes when none of that is on its own: a Sky key that only changes fog or the ground
+  opens World, a Look key that only changes Post settings opens Post. Clicking an All keys key
+  leaves the tab as it is.
 - **◀ ◆ ▶ on a section heading** step through that section's track: ◀ and ▶ move the cursor to
   its key before or after (greyed out where there is none, and while playing), and the key is
   selected in the strip, so the tint and Delete Key, easing and Turns act on that track alone. If
@@ -100,12 +102,12 @@ and [Timeline menu](../controls.md#timeline).
   where no key can be added. A filled ◆ does nothing. The
   three show only while the track has keys, so on the Shape tab every Shape-track heading
   (Fractal, Base Shape, Fold Planes, the transforms) steps through the same keys.
-- **Only the animated settings.** The filter button at the right of the inspector's tabs (or View
+- **Only the animated settings.** **Only Animated** in the footer under the inspector's sections (or View
   → Show Only Animated Settings) shows only the rows with a red dot. A section with nothing
   animated goes, one with something animated shows open even if it was closed (and is closed
   again after), notes and button rows go, and a tab with nothing animated says `Nothing on this
   tab changes in the clip.` The Lights section shows one light's rows at a time, so when the
-  picked light doesn't change but another does, it switches to that one. A red dot on a tab pill
+  picked light doesn't change but another does, it switches to that one. A red dot beside a tab's symbol
   says something on it changes. The switch is
   greyed out while nothing changes, and it is off at each launch.
 - **Play** (Space or ⌥Space) plays from the cursor in real time (from the beginning when the cursor is at the end). **Loop** (on by default) starts

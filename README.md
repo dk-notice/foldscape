@@ -126,21 +126,23 @@ The floating **Move** pill at the top center of the picture makes a drag move a 
 
 ### The inspector
 
-Four tabs (View menu, ⌥⌘1–4):
+Six tabs (View menu, ⌥⌘1–6):
 
-- **Shape:** Fractal (iterations, scale, smoothness), Base Shape, Cutout (Slice or Sphere cavity),
-  4D Slice (Unfold, Slice W, Center w, Slice XW/YW/ZW), Fold Planes (symmetry, Menger fold,
-  interleaved Mid-fold, and collapsible Mirror planes), Hybrid Schedule (macro vs. detail recipes),
-  Space Warp (off-center sphere inversion, global Twist & Bend, and infinite Mirror repetition),
-  Box & Sphere, Pre- and Post-transform, and Placement (where the fractal stands).
+- **Shape:** Fractal (iterations, scale, smoothness), Base Shape, Fold Planes (symmetry, Menger
+  fold, interleaved Mid-fold, and collapsible Mirror planes), Box & Sphere, Pre- and
+  Post-transform, Hybrid Schedule (macro vs. detail recipes), Space Warp (off-center sphere
+  inversion, global Twist & Bend, and infinite Mirror repetition), 4D Slice (Unfold, Slice W,
+  Center w, Slice XW/YW/ZW), Cutout (Slice or Sphere cavity), and Placement (where the fractal
+  stands).
 - **Surface:** Color (coloring by planes or gradient, colors, slope and top color) and Finish
   (Material quick chips and **More finishes…**, Roughness, Metal (for the whole surface or per
   color), a clear coat, and Glitter smoothing under **Advanced**).
 - **Light:** Lights (the sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and
   collapsible **Angles**, Solo to see one alone), Sky (camera-relative **Mood** chips, Warm /
-  Neutral / Cool colors, halo and bounces), Fog, Ground.
-- **Camera:** Camera (Field of view and collapsible **Coordinates**), Lens (aperture and focus),
-  Post (exposure, tone, grade), Glow.
+  Neutral / Cool colors, halo and bounces).
+- **World:** Fog, Ground.
+- **Camera:** Camera (Field of view and collapsible **Coordinates**), Lens (aperture and focus).
+- **Post:** exposure, tone map, bloom, grade and film effects.
 
 Every section has a Reset button. Every change can be undone (⌘Z) except camera moves (one that adds a timeline Camera key can be); one drag,
 typed value or click is one undo step. Rest the pointer on any row

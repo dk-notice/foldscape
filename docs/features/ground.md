@@ -31,7 +31,7 @@ The dark polished ground again with Ripples 0.1 at the starting size (0.3), in e
 
 ## How to use it
 
-Inspector → Light tab, **Ground** section. Every row: [controls.md, Light tab](../controls.md#light-tab).
+Inspector → World tab, **Ground** section. Every row: [controls.md, World tab](../controls.md#world-tab).
 
 - **Header switch (Show ground):** flipping the **Ground** header switch on puts the ground at the shape's lowest point (measured on the picture
   shown). If no shape is in sight, or it keeps changing while it is measured (more than three
@@ -269,7 +269,7 @@ Not verified:
   as it is and needs no path of its own (step 24b).
 - **The dissolve amount is saved,** like a shape morph, so Keep Mix part-way through a dissolve
   keeps the picture (step 24b).
-- **The ground goes with the light in the mixer.** It sits in the Light tab, and the mixer's B
+- **The ground goes with the light in the mixer.** It is saved with the sky and fog (the Sky track), and the mixer's B
   holds shape, material and light; a B without a ground dissolves A's out as the mix moves
   (step 24b).
 - **Views that take one look show a dissolving ground once it is half in** (`groundSeen`: the

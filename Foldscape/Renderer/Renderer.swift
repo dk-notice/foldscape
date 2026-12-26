@@ -248,9 +248,27 @@ final class Renderer {
                                                  device: MTLDevice,
                                                  cache: PipelineCache?) -> MTLComputePipelineState {
         do {
-            return try compile(key, kernel: kernel, library: library, device: device, cache: cache)
+            return try tryingTwice {
+                try compile(key, kernel: kernel, library: library, device: device, cache: cache)
+            }
         } catch {
-            fatalError("Could not build the \(kernel) pipeline for \(key): \(error)")
+            fatalError("Could not build the \(kernel) pipeline for \(key), tried twice: \(error)")
+        }
+    }
+
+    /// `attempt`'s result, from a second try when the first throws. For a kernel's compile:
+    /// Apple's compiler runs in a process of its own (`MTLCompilerService`), which can die
+    /// mid-compile (seen under Metal shader validation, where it ran out of memory 15 times in
+    /// one run, 2026-12-24) and is started afresh for the next compile, so one more try is
+    /// likely to work where stopping the app would lose up to 15 s of edits. A kernel that
+    /// can't compile at all throws again, and the app still stops: every caller needs a
+    /// kernel, and none has a picture to show without one.
+    nonisolated static func tryingTwice<Result>(_ attempt: () throws -> Result) throws -> Result {
+        do {
+            return try attempt()
+        } catch {
+            FileHandle.standardError.write(Data("Foldscape: a kernel compile failed, trying once more: \(error)\n".utf8))
+            return try attempt()
         }
     }
 

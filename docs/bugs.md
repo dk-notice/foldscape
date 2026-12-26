@@ -8,9 +8,3 @@ fixed bug is deleted from here in the commit that fixes it. Limits accepted on p
 bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
-
-- **A kernel the system can't compile quits the app** (Batch D end checks, 2026-12-24; seen only
-  under Metal shader validation): when Apple's compiler process (`MTLCompilerService`) dies
-  mid-compile, `Renderer.makePipeline` stops the app with a `fatalError`. Under validation the
-  compiler ran out of memory 15 times in one run; never seen in a plain run. A gentler end
-  (retry once, then a notice) would need a decision on what the viewport shows meanwhile.

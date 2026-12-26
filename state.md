@@ -33,8 +33,8 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
   68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1, 69b-2, 69c, 69d,
   70a (eight tabs). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 70, Color and Surface, after its walkthrough (`docs/plan.md`).
-  Steps 70c and 70d follow.
+- **Next:** Step 70-1, Color tab (`docs/plan.md`), then Step 70b (gradient ramp editor),
+  Step 70-2 (Surface tab, after its walkthrough), Step 70c, and Step 70d.
 
 ## Where things are
 

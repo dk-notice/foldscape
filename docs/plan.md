@@ -66,28 +66,14 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70: Color and Surface
+#### Step 70-1: Color tab
 
-Follows the review's order of work: the Color tab, the gradient ramp editor (Step 70b), then
-the Surface tab. Starts with the walkthrough (UI-027's proposed order, UI-001 and UI-028's color placement),
-which is where the colors are reworked. Read the [Surface review](research/surface-review.md)
-for the tile layout and material trials (UI-030–032). Shared masks and further rendering
-ideas (UI-033–034) are parked ([ideas.md](ideas.md)). Cut Face gets the link back to Transform → Cutout that
-Step 69c's **Edit Cut Face Material →** has no partner for. It may split in two if that turns out large. Ideas to
-weigh there, none agreed ([ideas.md](ideas.md)): soft fold-color edges, color by face, finer gradient bands,
-surface weathering.
-- The new layout should fit 265 points: with macOS set to always show scroll bars, today's
-  Colors row loses its stepper at the panel's narrowest ([inspector.md](features/inspector.md),
-  Known limits; seen 2026-12-26).
-- Already chosen for the Color tab (the review, UI-030): the Palette, Color Mapping and Upward
-  Tint groups; three Essentials palettes, 24 in all; the palette grid on the tab in place of
-  the `Palettes…` popover. The default Slope amount goes from 0.45 to 0, which changes the
-  launch look: show the owner the launch scene before and after.
-- Already chosen for the Surface tab (the review, UI-030 and UI-031): a Reset per group, a
-  curved bar for Translucency and Glitter smoothing, a muted-glow note on the emission rows,
-  and tooltips for Transmission and Subsurface on full metal.
-- Built first, as shared pieces the two tabs then use (recommended, owner OK'd, 2026-12-26;
-  the [Batch E foundation review](research/batch-e-foundation-review.md), findings 4 and 5):
+First half of the Color and Surface work, following the [Surface review](research/surface-review.md)'s
+chosen order (`Color → Gradient ramp editor → Surface → Colors Only / Finish Only → Custom palettes`).
+Read the [Surface review](research/surface-review.md) (UI-030) and the [inspector review](research/inspector-review.md)
+(UI-001, UI-027, UI-028).
+- Built first, as shared pieces the Color and Surface tabs both use (recommended, owner OK'd,
+  2026-12-26; the [Batch E foundation review](research/batch-e-foundation-review.md), findings 4 and 5):
   - **A group's heading stays under "only animated" while something in the group changes in
     the clip**, and a row with no tile left takes no room. Today Fold Transforms drops After
     and Before there, so two animated tiles both read "Rotation X". Fold Transforms gets it
@@ -101,11 +87,58 @@ surface weathering.
 - At most three tiles in a row. Detail Iterations puts four in one with all three detail
   folds on; look at it at the panel's narrowest and wrap it if the numbers are cut (the same
   review, finding 9).
+- The new layout should fit 265 points: with macOS set to always show scroll bars, today's
+  Colors row loses its stepper at the panel's narrowest ([inspector.md](features/inspector.md),
+  Known limits; seen 2026-12-26).
+- Already chosen for the Color tab (the review, UI-030): the Palette, Color Mapping and Upward
+  Tint groups; three Essentials palettes, 24 in all; the 3 × 8 palette grid on the tab in place
+  of the `Palettes…` popover (leaving header/row places for Step 70c's Colors Only switch and
+  Step 70d's My Palettes). The default Slope amount goes from 0.45 to 0, which changes the
+  launch look: show the owner the launch scene before and after.
+- Ideas to weigh there, none agreed ([ideas.md](ideas.md)): soft fold-color edges, color by
+  face, finer gradient bands.
+
+#### Step 70b: The gradient ramp editor
+
+Owner asked 2026-12-24; a step of its own (owner, 2026-12-24). Follows Step 70-1 directly so
+the Color tab's ramp format is settled before Surface, Colors Only/Finish Only, and Custom
+palettes build on it. The points under "Still to settle" are its proposal's open questions.
+
+Replace the passive Gradient strip and `Colors` swatch row/stepper with a direct-manipulation
+ramp: click the bar to add a stop, drag a pin off to remove it, movable stop positions,
+midpoint diamonds for band width, a `Smooth`/`Linear`/`Step` curve, whole-palette `Tune`
+folded in (`surface-review.md`, UI-030), a surface-value histogram above the bar, a viewport
+hover/click probe to drop or select a stop at a clicked fractal spot, and a stop-hover band
+highlight in post without restarting accumulation. Photo Palette Drop and the swatch
+color/emission popovers are kept.
+- Still to settle: the maximum stop count (e.g. 8), the Mixer/Timeline blend rule for stops at
+  different positions, whether viewport probing uses a modifier key or an eyedropper toggle,
+  and whether it splits into the ramp and shader first, then the histogram, probe and
+  highlight.
+
+#### Step 70-2: Surface tab
+
+Second half of the Color and Surface work. Starts with the Surface walkthrough (Finish and Cut
+Face; UI-027 and the [Surface review](research/surface-review.md), UI-030–032). Shared Material
+Masks and further rendering ideas (UI-033–034) remain parked ([ideas.md](ideas.md)); the
+Material Mask design in UI-033 is slated as a separate step after Step 70b, ideally after Batch
+E, reusing 70b's histogram and viewport probe.
+- Already chosen for the Surface tab (the review, UI-030 and UI-031): a Reset per group, a
+  curved bar for Translucency and Glitter smoothing (judged on a render sheet first), a
+  muted-glow note on the emission rows, and tooltips for Transmission and Subsurface on full
+  metal.
+- Cut Face gets the link back to Transform → Cutout that Step 69c's **Edit Cut Face Material →**
+  has no partner for.
+- Open from the [Surface review](research/surface-review.md) to settle at the walkthrough:
+  the Finish/Texture/Light-through/Emission group layout (UI-030), trimming material presets to
+  the seven starting points and separating Gold/Copper/Brushed Steel metal colors (UI-032),
+  judging Micro-bump `Grooves` on a folded shape (UI-031), and keeping `Material drivers` light
+  if Material Mask later supersedes its Roughness/Metal/Coat rows (UI-033).
 
 #### Step 70c: Colors Only and Finish Only
 
 Chosen 2026-12-26 (recommended, owner OK'd; the review, UI-030 and UI-032); a step of its own,
-after the Surface tab. "Change one half, keep the other", both ways.
+after both the Color and Surface tabs are laid out. "Change one half, keep the other", both ways.
 
 - **Colors Only:** a switch in the palette grid's header. On, applying a palette changes the
   colors alone and keeps the mapping, finish, stop glow and drivers. Today a plain palette
@@ -118,28 +151,13 @@ after the Surface tab. "Change one half, keep the other", both ways.
 
 #### Step 70d: Custom palettes
 
-Chosen 2026-12-26 (recommended, owner OK'd; the review, UI-030); a step of its own. Save the
-current gradient as a named palette and reuse it in other scenes, from a My Palettes row at
-the top of the palette grid.
+Chosen 2026-12-26 (recommended, owner OK'd; the review, UI-030); a step of its own, after Step
+70b (so saved palettes use the gradient ramp editor's stop/midpoint/curve format directly with
+no migration) and Step 70c. Save the current gradient as a named palette and reuse it in other
+scenes, from a My Palettes row at the top of the palette grid.
 - Still to settle: where saved palettes are kept, whether one stores colors alone or also
   glow and drivers, renaming and deleting, and whether palettes can be shared as files (new
   exposure, the owner's call).
-
-#### Step 70b: The gradient ramp editor
-
-Owner asked 2026-12-24; a step of its own (owner, 2026-12-24). The points under "Still to
-settle" are its proposal's open questions.
-
-Replace the passive Gradient strip and `Colors` swatch row/stepper with a direct-manipulation
-ramp: click the bar to add a stop, drag a pin off to remove it, movable stop positions,
-midpoint diamonds for band width, a `Smooth`/`Linear`/`Step` curve, a surface-value histogram
-above the bar, a viewport hover/click probe to drop or select a stop at a clicked fractal
-spot, and a stop-hover band highlight in post without restarting accumulation. Photo Palette
-Drop and the swatch color/emission popovers are kept.
-- Still to settle: the maximum stop count (e.g. 8), the Mixer/Timeline blend rule for stops at
-  different positions, whether viewport probing uses a modifier key or an eyedropper toggle,
-  and whether it splits into the ramp and shader first, then the histogram, probe and
-  highlight.
 
 #### Step 71: Light and World
 

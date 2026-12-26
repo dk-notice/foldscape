@@ -331,6 +331,13 @@ Not verified:
   number fields in place of the tactile instruments first planned). Three numbers fit across the
   280-point inspector where a row holds one. Fractal is first; a section keeps its rows until its
   tab's step.
+- **A tile with a bar scrubs by a share of its range, as Blender's sliders do** (checked in
+  Blender's source, its interface handlers file, 2026-12-25). Blender has two rules: a slider
+  (`numedit_but_SLI`) crosses its range in its own width; a plain number field
+  (`numedit_but_NUM`) moves 0.01 × a step picked by hand for each setting per pixel, whatever
+  the range (location 0.01, focal length 1, bevel width 0.001), and a whole number 1 per 16, 2
+  or 1 pixels by the size of its range. Tiles for settings with no natural range are planned as
+  the second kind ([plan.md](../plan.md)); there are none yet.
 - **A scrub is measured in points, not tile widths:** 200 points for the whole range
   (`SliderTravel.scrubDistance`). A tile is about 83 points wide at 280, so its own width as the
   ruler would make every value three times as touchy as on a bar. The bar's slow-down by moving

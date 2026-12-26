@@ -70,6 +70,13 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
   tab step rearranges what exists. The Sphere primitive (69d), the gradient ramp editor (70b)
   and the lights rework (71b) each follow the step that lays out their tab. An idea picked at a
   walkthrough becomes a step the same way; the rest stay in [ideas.md](ideas.md).
+- **Two kinds of number tile, as Blender has** (recommended after reading Blender's source,
+  2026-12-25; [inspector.md](features/inspector.md), "Decisions"). A setting with a natural
+  range keeps the tile with a fill bar, scrubbed by a share of its range. A setting with none
+  (Position, the ground's Height, fog's Distance: bars that are partly dead today) gets a tile
+  without a bar, scrubbed by a fixed amount per point chosen for that setting. Those amounts
+  are guesses when a tab's step lays them out, and are tuned one by one later (owner,
+  2026-12-25). Still to settle at each tab's step: which of its settings are of the second kind.
 
 The steps, each building on the one before:
 

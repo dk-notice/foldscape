@@ -104,14 +104,16 @@ in the setting's range. The rules:
   directions during a crossfade. When counts differ, each extra plane in the longer list pairs with
   its nearest plane in the shorter list; normals are averaged and rescaled to length 1, and plane
   offsets blend straight. The output keeps the longer list's order; with as many planes at each
-  end it takes A's order up to 50 % and B's from there, and Swap A and B gives the same planes. When both ends place their scaling center
+  end it takes A's order up to 50 % and B's from there (exactly at 50 %, the same one of the
+  two whichever end is A), and Swap A and B gives the same planes. When both ends place their scaling center
   inside their own folded wedge, the blended center is folded through the blended planes so linear
   interpolation never drags it behind a tilted mirror. Fold passes take the larger. **Mid-fold**
   (`foldsTwice`) is on if either end has it, with the off end's Between **Shift** and
   **Rotation** starting at 0 (angles blend the short way round) and **Split After** keeping the
-  value of the end that splits, against an end with Mid-fold off or on Repeat all (two ends that
-  both split, or neither, blend it as a rounded whole number; always clamped to
-  `0…(blended plane count − 1)`). **Menger fold** is on if either end has
+  value of the end that splits, against an end with Mid-fold off or on Repeat all. Two ends that
+  both split blend it as a rounded whole number; Repeat all against Mid-fold off stays Repeat
+  all; with Mid-fold off at both ends the stored numbers blend. It is always clamped to
+  `0…(blended plane count − 1)`. **Menger fold** is on if either end has
   it, keeping the active
   end's **Split** when only one end uses Menger fold (in main or active detail
   iterations), or blending straight when both use it or neither does, matching Box fold.
@@ -238,14 +240,15 @@ Not verified:
 ## Decisions
 
 - **A fold's switch comes on as the mix leaves the end without it; plane order flips at 50 %**
-  (step 69b-2; owner chose both from render sheets of each rule beside a flip at 50 %,
+  (step 69b-2; recommended, owner OK'd from render sheets of each rule beside a flip at 50 %,
   2026-12-25). Box fold, Menger fold and a one-sided Detail Iterations have no setting that
   does nothing, so the shape jumps once under either rule. On as soon as the mix leaves the
   other end puts the jump at that end, where a clip reads it as a cut at the key, and leaves
   the whole blend for the morph; a flip at 50 % left the first half still, or changing only
   A's own settings, and put the jump in the middle. Mid-fold off against Split planes is smooth
-  already (a split with no shift or rotation folds as no split does) and a flip at 50 % would
-  add a jump. Split planes against Repeat all stepped through one shape per plane; the end that
+  already at one pass (a split with no shift or rotation then folds exactly as no split does;
+  with more passes each group is repeated on its own, so the two can differ) and a flip at
+  50 % would add a jump. Split planes against Repeat all stepped through one shape per plane; the end that
   splits now keeps its number. Plane order is another case: neither end is "off", and one
   end's order for the whole blend made only the other end jump, so the nearer end's order is
   used. On the sheets the order hardly showed between built-in symmetries, whose passes sort

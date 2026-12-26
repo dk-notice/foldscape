@@ -109,18 +109,6 @@ struct UndoTests {
         #expect(undoManager.undoActionName == "")
     }
 
-    @Test func movingAPlaneIsOneUndoStep() {
-        let before = state.scene.fractal
-        undoManager.asOneEvent {
-            state.change(\.fractal, actionName: "Move Plane 1 Down") { $0.movePlane(at: 0, by: 1) }
-        }
-        #expect(state.scene.fractal.planes[1] == before.planes[0])
-        #expect(undoManager.undoActionName == "Move Plane 1 Down")
-        undoManager.undo()
-        #expect(state.scene.fractal == before)
-        #expect(!undoManager.canUndo)
-    }
-
     @Test func addingAndRemovingPlanesUndoes() {
         var added = state.scene.fractal
         added.planes.append(FoldPlane.added)

@@ -435,6 +435,8 @@ lighter than the PNGs.
   plane's offset, so it can step away from the held dot. A curve is named by a plane's place in
   the list ("Fold plane 2 offset"), so at a key whose planes were moved (Folds' arrows) it shows
   whichever mirror is second there; playback pairs the planes by direction, not by place.
+  Between two keys with as many planes in a different order, the played curve steps halfway,
+  where the blend changes from one key's order to the other's.
 - Full turns: a shape spins only about the world's up axis, and only the Camera and Shape lanes
   take turns (not All keys). Between two differently tilted Placement keys, a key added inside a
   spin keeps its direction but the new stretches follow a slightly different path, since each turns

@@ -112,8 +112,6 @@ struct SymmetryTests {
         #expect(Symmetry.matching(icosahedral) == nil)
     }
 
-    /// Fractal's Reset puts the centre on the Vertex form of the symmetry the planes have (step
-    /// 68b). Before, a cube's planes got the dodecahedron's centre and a lopsided shape.
     /// Step 69b-2: a plane moves one place at a time. The planes fold in order, so a built-in
     /// symmetry's planes in another order are no longer that symmetry's; Split After counts
     /// planes and stays.
@@ -143,6 +141,8 @@ struct SymmetryTests {
         #expect(fractal == before)
     }
 
+    /// Fractal's Reset puts the centre on the Vertex form of the symmetry the planes have (step
+    /// 68b). Before, a cube's planes got the dodecahedron's centre and a lopsided shape.
     @Test func resetPutsTheCentreOnTheActiveSymmetrysVertex() {
         for symmetry in Symmetry.allCases {
             var fractal = Fractal().withSymmetry(symmetry, centreAt: .face)

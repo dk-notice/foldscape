@@ -120,7 +120,7 @@ struct MixerTests {
         }
     }
 
-    /// Step 69b-2 (owner, 2026-12-25): two ends with as many planes each give the blend A's
+    /// Step 69b-2 (recommended, owner OK'd, 2026-12-25): two ends with as many planes each give the blend A's
     /// order up to halfway and B's from there, so neither end's order jumps as the mix leaves
     /// it. Before, one end's order held for the whole blend and the other end jumped.
     @Test(.tags(.model)) func equalCountsTakeTheNearerEndsPlaneOrder() {
@@ -134,6 +134,8 @@ struct MixerTests {
             for t in [0.001, 0.25, 0.49] { #expect(Fractal.blend(first, second, t).planes == first.planes) }
             for t in [0.51, 0.75, 0.999] { #expect(Fractal.blend(first, second, t).planes == second.planes) }
         }
+        // Exactly halfway neither end is nearer, and Swap A and B must keep the picture.
+        #expect(Fractal.blend(a, b, 0.5).planes == Fractal.blend(b, a, 0.5).planes)
         // More planes at one end: the longer list's order throughout, as before.
         var longer = a
         longer.planes.append(FoldPlane.added)
@@ -144,7 +146,7 @@ struct MixerTests {
         }
     }
 
-    /// Step 69b-2 (owner, 2026-12-25): Split After against Repeat all is one change of shape,
+    /// Step 69b-2 (recommended, owner OK'd, 2026-12-25): Split After against Repeat all is one change of shape,
     /// not one per plane on the way. The end that splits keeps its number for the whole blend,
     /// as it does against an end with Mid-fold off; two ends that both split still step.
     @Test(.tags(.model)) func splitPlanesAgainstRepeatAllKeepsTheSplit() {

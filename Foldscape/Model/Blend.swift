@@ -250,8 +250,8 @@ nonisolated extension Fractal {
     /// plane in the shorter list. Output follows the longer list's order. On equal length the
     /// pairing starts from a canonical choice between the two lists, so Swap A and B
     /// (`blend(b, a, 1 − t)`) pairs the same planes, and the output takes the nearer end's order
-    /// (`Blend.choice`; owner, 2026-12-25): order has no in-between, and one end's order for the
-    /// whole blend made the other end jump as the mix left it.
+    /// (recommended, owner OK'd from render sheets, 2026-12-25): order has no in-between, and
+    /// one end's order for the whole blend made the other end jump as the mix left it.
     private static func blendPlanes(_ a: [FoldPlane], _ b: [FoldPlane], _ t: Double) -> [FoldPlane] {
         guard !a.isEmpty, !b.isEmpty else { return t < 0.5 ? a : b }
         // Choose (first, second) symmetrically so swapping A and B runs the same assignment.
@@ -286,7 +286,9 @@ nonisolated extension Fractal {
             return plane
         }
         // Equal counts pair one to one, so the same planes can come out in either end's order.
-        let wantsShortOrder = aIsFirst == (t < 0.5)
+        // Exactly halfway neither end is nearer: the canonical list's order, so that Swap A
+        // and B, which changes which end is B, keeps the picture there too.
+        let wantsShortOrder = t != 0.5 && aIsFirst == (t < 0.5)
         return a.count == b.count && wantsShortOrder ? assignment.map { inLongOrder[$0] } : inLongOrder
     }
 
@@ -404,7 +406,8 @@ nonisolated extension Cutout {
     /// - Both the same kind (including both off): every field blends smoothly.
     /// - Off ↔ Sphere: stays `.sphere` and grows `radius` from 0 to the active end's radius.
     /// - Off ↔ Slice: stays `.slice` and sweeps `offset` from where it removes nothing
-    ///   (`Fractal.sliceClearance`, the larger of the two ends') to the active end's offset.
+    ///   (`Fractal.sliceClearance`, the largest of the two ends' and the blend's own) to the
+    ///   active end's offset.
     /// - Slice ↔ Sphere: retracts A smoothly to intact at t = 0.5, then opens B from t = 0.5 to 1.
     static func blend(_ a: Cutout, _ b: Cutout, _ t: Double, sliceClearance: Double) -> Cutout {
         if t <= 0 { return a }

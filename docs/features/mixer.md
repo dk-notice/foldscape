@@ -142,7 +142,7 @@ in the setting's range. The rules:
   sphere fold in the main iterations at one end and only in the detail ones at the other, the radii
   blend between the two ends' values and each stage's fold comes on at full size as soon as the mix
   leaves the end without it.
-- **Base shapes:** the same kind and cut axis (or a cut on one end only) blend setting by setting;
+- **Base shapes:** the same kind blend setting by setting;
   otherwise the shape morphs from A's towards B's (below). An end that is already a morph merges
   with matching shapes; with more than two shapes that don't blend with each other, the two heaviest
   are kept.
@@ -187,7 +187,7 @@ in the setting's range. The rules:
   path is a monotone cubic through all of them instead of a straight blend (a light that follows the
   camera on one key and not the next is placed again after the path's turn).
 
-**Two different base shapes morph** (a box towards a ring, or cuts along different axes): the shader
+**Two different base shapes morph** (a box towards a ring, or towards a sphere): the shader
 works out both shapes' distances and blends them, `d = (1 − t)·d₁ + t·d₂`, so one shape melts into the
 other. Keep Mix part-way leaves a morph in the scene; the Base Shape section then shows a **Morph %**
 tile ("towards Ring"); scrubbing it to 0 or 100, or choosing another shape, ends the morph. A morph uses the slower extended shader

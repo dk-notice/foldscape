@@ -73,8 +73,6 @@ struct SceneFileTests {
         #expect(try fractal(#"{ "amount": -1, "shape": { "kind": "ring" } }"#).shapeMorph == nil)
         let damaged = try fractal(#"{ "amount": "half" }"#)
         #expect(damaged.shapeMorph == nil && damaged.scale == 2.5)
-        // A kind's name in a file is its name for good: renamed, old files would open as boxes.
-        #expect(try fractal(#"{ "amount": 0.4, "shape": { "kind": "sphere" } }"#).shapeMorph?.shape.kind == .sphere)
         let fine = try fractal(#"{ "amount": 0.4, "shape": { "kind": "ring" } }"#)
         #expect(fine.shapeMorph == ShapeMorph(shape: BaseShape(kind: .ring), amount: 0.4))
     }
@@ -305,6 +303,16 @@ struct SceneFileTests {
         """#
         let scene = try SceneFile.scene(from: Data(legacy.utf8))
         #expect(scene.fractal.shape == BaseShape(kind: .box, size: 0.5))
+        // A kind's name in a file is its name for good (the sphere's, step 69d, as the first
+        // shape and as a morph's): renamed, a saved scene would open as a box, as an unknown
+        // kind does.
+        func shapes(kind: String) throws -> Fractal {
+            let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "fractal": { "shape": { "kind": ""#
+                + kind + #"" }, "shapeMorph": { "amount": 0.4, "shape": { "kind": ""# + kind + #"" } } } } }"#
+            return try SceneFile.scene(from: Data(json.utf8)).fractal
+        }
+        #expect(try shapes(kind: "sphere").shape.kind == .sphere && shapes(kind: "sphere").shapeMorph?.shape.kind == .sphere)
+        #expect(try shapes(kind: "blob").shape.kind == .box)
         #expect(scene.fractal.warp.repeatMode == .off)
         #expect(scene.material.gradientSource == .orbit)
         #expect(!scene.material.metalDriver.isEnabled)

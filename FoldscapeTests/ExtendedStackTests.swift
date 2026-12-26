@@ -82,7 +82,8 @@ struct ExtendedStackTests {
             let estimates = try Self.estimates(for: fractal, key: PipelineKey(for: fractal), gpu)
             let off = zip(Self.points, estimates).count { point, estimate in
                 let ball = simd_length(SIMD3(point.x, point.y, point.z) * reach) - Float(radius)
-                return abs(estimate - ball) > 1e-5
+                // The shader's own rounding grows with the distance, as in the test above.
+                return abs(estimate - ball) > 1e-5 * max(1, abs(ball))
             }
             #expect(off == 0, "radius \(radius): \(off) of \(estimates.count) points are not a ball's distance")
         }

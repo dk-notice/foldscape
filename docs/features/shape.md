@@ -192,9 +192,10 @@ corner's polyhedron. Icosahedral mirrors meet at 36°, so one pass through them 
 of directions; five passes reach all (the group's longest chain of mirrorings is 15). A pass that
 mirrors nothing stops the loop early.
 
-**Base shapes** have their own distance functions (rounded box, beveled box, cylinder, ring, slab).
-The sphere has none: it is sent to the GPU as a box rounded by its whole half-side, which the
-rounded box's function measures as `|p| − radius` (`BaseShapeUniforms.init`).
+**Base shapes** are measured by four distance functions: the rounded box's (box and slab), the
+beveled box's, the cylinder's and the ring's. The sphere uses the rounded box's too, and has no
+shader kind of its own: it is sent to the GPU as a box rounded by its whole half-side, which
+that function measures as `|p| − radius` (`BaseShapeUniforms.init`).
 
 **Cutout** runs once after `iterate()` in fractal space (`applyCutout()` in `DistanceEstimate.h`),
 intersecting the finished fractal distance with either a flat half-space (`max(d, dot(p, n) − offset)`)

@@ -286,10 +286,15 @@ struct ScrubField: View {
     }
 
     /// The undo step has just opened. What the pointer moved while a typed number was landing
-    /// is applied now; an unmoved value is left as it is, even one outside the range.
+    /// is applied now; an unmoved value is left as it is, even one outside the range. The
+    /// typed number may have moved this tile's own value, so the scrub starts from the value
+    /// as it is now (`SliderTravel.fraction(_:startedAt:landedAt:)`).
     private func beginScrub() {
         isScrubbing = true
         onDrag(true)
+        let landed = travel.fraction(of: value)
+        press.fraction = SliderTravel.fraction(press.fraction, startedAt: press.startFraction, landedAt: landed)
+        press.startFraction = landed
         if press.fraction != press.startFraction { value = travel.value(at: press.fraction) }
     }
 

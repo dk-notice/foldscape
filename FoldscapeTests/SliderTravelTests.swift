@@ -156,6 +156,22 @@ struct SliderTravelTests {
         #expect(curved.nudged(1.5, by: -1) < 0.6)
     }
 
+    /// A scrub that waited for a number typed in another box: if that number moved this tile's
+    /// own value (the two Split tiles), the scrub goes on from the typed value with what the
+    /// pointer moved meanwhile, not from the value at the press.
+    @Test func aScrubThatWaitedForTypingGoesOnFromTheValueThatLanded() {
+        let split = SliderTravel(range: 0...1)
+        // Pressed at 0.5, the pointer moved a tenth of the bar, and 0.2 landed.
+        let moved = SliderTravel.fraction(0.6, startedAt: 0.5, landedAt: split.fraction(of: 0.2))
+        #expect(abs(split.value(at: moved) - 0.3) < 1e-12)
+        // The pointer hadn't moved: the scrub stands exactly on the typed value.
+        #expect(SliderTravel.fraction(0.5, startedAt: 0.5, landedAt: 0.2) == 0.2)
+        // Nothing landed on this tile: the scrub is where it was, to the last bit.
+        #expect(SliderTravel.fraction(0.5, startedAt: 0.5, landedAt: 0.5) == 0.5)
+        #expect(SliderTravel.fraction(0.9, startedAt: 0.5, landedAt: 0) == 0.4)
+        #expect(SliderTravel.fraction(0.9, startedAt: 0.5, landedAt: 0.8) == 1)
+    }
+
     /// Center's tiles (step 69a-2): a point of a scrub and an arrow key each move the value
     /// by an amount of the tile's own, not by a share of its ±2.
     @Test func aTileWithSpeedsOfItsOwnScrubsAndNudgesByThem() {

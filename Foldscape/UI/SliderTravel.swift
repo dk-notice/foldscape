@@ -121,10 +121,22 @@ nonisolated struct SliderTravel: Equatable {
         (fraction + points / distance * (fineKey ? fineKeySpeed : 1)).clamped(to: 0...1)
     }
 
+    /// The place a scrub is at once its undo step opens. The scrub read its `start` from the
+    /// value at the press and has moved to `fraction` since; `landed` is where the value sits
+    /// now. The two differ when a number typed in another box landed in between and moved this
+    /// tile's own value (the two Split tiles show one setting; Sphere's Outer pushes Inner):
+    /// the scrub then goes on from the landed value, keeping what the pointer has moved, and
+    /// doesn't write the older value back over the typed one.
+    static func fraction(_ fraction: Double, startedAt start: Double, landedAt landed: Double) -> Double {
+        (landed + (fraction - start)).clamped(to: 0...1)
+    }
+
     /// The points a scrub takes to cross the whole range when one point is to move the value
     /// by `perPoint` (a straight bar: on a curved one a point has no one amount).
     func scrubDistance(perPoint: Double) -> Double {
-        (range.upperBound - range.lowerBound) / perPoint
+        precondition(scale == .linear, "a scrub by an amount per point needs a straight bar")
+        precondition(perPoint > 0, "a scrub's amount per point must be above zero")
+        return (range.upperBound - range.lowerBound) / perPoint
     }
 
     /// `value` after `presses` arrow-key presses (negative: down; 10 with Shift, 0.1 with

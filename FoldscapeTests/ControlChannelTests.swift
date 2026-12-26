@@ -1051,6 +1051,28 @@ struct ControlDispatchTests {
         #expect(interactiveState.userDefaults === standardDefaults)
     }
 
+    /// Only `Inspector` is given the launch's own store, so an `@AppStorage` anywhere else
+    /// would write the owner's real preferences during a `--control` run. A new preference
+    /// goes on one of `AppState`'s area objects instead (`docs/how-it-works.md`, "Viewing
+    /// choices").
+    @Test(.tags(.model)) func onlyTheInspectorKeepsValuesInAppStorage() throws {
+        let sources = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Foldscape")
+        let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+            .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+        #expect(files.count > 50, "found the app's sources")
+        var inspectorHasSome = false
+        for file in files {
+            let uses = try String(contentsOf: file, encoding: .utf8).contains("@AppStorage(")
+            if file.lastPathComponent == "Inspector.swift" {
+                inspectorHasSome = uses
+            } else {
+                #expect(!uses, "\(file.lastPathComponent) uses @AppStorage: keep the value on an AppState area object")
+            }
+        }
+        #expect(inspectorHasSome, "the check still finds the inspector's own")
+    }
+
     @Test(.tags(.model)) func openRejectsUnsupportedExtensionsAndDirectories() async throws {
         let dir = try makeControlTempDir(prefix: "fc-open-guard-")
         defer { try? FileManager.default.removeItem(at: dir) }

@@ -202,6 +202,38 @@ Colors Only: [Step 70c](../plan.md#step-70c-colors-only-and-finish-only).
 **Brushed highlight · Parked** (recommended, owner OK’d, 2026-12-26;
 [ideas.md](../ideas.md#look)).
 
+### Which finishes survive at 12–16 iterations?
+
+**Observation** (owner, 2026-12-26). Many materials look very similar on a
+high-iteration fractal. In [*The Substance of Infinity* comparison sheets](https://dk-notice.github.io/lumen/galleries/the-substance-of-infinity/sheets/),
+I tried four finishes on each of ten scenes. Each row keeps the geometry,
+camera, palette, lighting, exposure and sample count fixed. The third sheet
+isolates one control at a time.
+
+**Seven starting points · Open** (Lumen, 2026-12-26). I’d simplify the preset
+browser and keep the individual controls. I’d judge a preset by what it helps
+me see in the folds at normal viewing size.
+
+| Starting point | What I’d change and why |
+| --- | --- |
+| Chalk | Keep it. The fine spirals in *The Salt Monastery* read best to me in Chalk. Drop Satin and Polished Stone as separate tiles. Roughness at 0.5 and 0.2 gives those finishes from Chalk. |
+| Glazed Ceramic | Keep it and drop Lacquer. I could barely tell the two apart on the fine bridges in *Porcelain Reef*. |
+| Brushed Metal | Keep it and fold Polished Metal into it. Lowering Roughness from 0.45 to 0.15 gives the polished finish. |
+| Coated Metal | Rename Car Paint. At 16 iterations, switching Coat on in *The Obsidian Engine* made the sky visible across the wall while the small windows stayed distinct. |
+| Glass | Offer clear and frosted variants together. I preferred Frosted Glass in *A City Made of Glass*. Keep both recipes since they differ in absorption depth as well as roughness. |
+| Wax | Keep it. In *Amber Anatomy* I preferred a gentler subsurface effect than the preset gives. |
+| Velvet | Add a starting point using Sheen. In *The Velvet Garden* it picked out the soft edges of the red strands. |
+
+I’d offer **Gold, Copper and Brushed Steel** as optional metal colors. Let me
+try a metal finish on my own gradient and choose explicitly when to replace it.
+The Copper row used the copper palette throughout. The Gold trial kept the
+scene’s own colors. Brushed Steel wasn’t in these sheets.
+
+**Where the finish lands.** In *The Gilded Depths*, driving Roughness and Metal
+with the same Cavity range let me keep the stone visible between flecks of gold.
+I’d prioritize that kind of selective placement over adding more whole-surface
+presets. The shared mask idea below remains parked.
+
 ## UI-033 · Shared material masks
 
 **Parked** (recommended, owner OK’d, 2026-12-26), merged with Surface weathering

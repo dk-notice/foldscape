@@ -78,7 +78,9 @@ The steps, each building on the one before:
 
 - **Step 70: Surface**
   Starts with the walkthrough (UI-027's proposed order, UI-001 and UI-028's color placement),
-  which is where the colors are reworked. Cut Face gets the link back to Shape → Cutout that
+  which is where the colors are reworked. Read the [Surface review](research/surface-review.md)
+  for the tile layout and material trials (UI-030–032). Shared masks and further rendering
+  ideas (UI-033–034) are open proposals for separate steps. Cut Face gets the link back to Shape → Cutout that
   Step 69c's **Edit Cut Face Material →** has no partner for. It may split in two if that turns out large. Ideas to
   weigh there, none agreed ([ideas.md](ideas.md)): soft fold-color edges, color by face, finer gradient bands,
   surface weathering.

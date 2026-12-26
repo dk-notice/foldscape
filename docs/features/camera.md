@@ -229,7 +229,7 @@ Not verified:
   around the camera (a cap of half-angle asin(1/1.1)), so the view is mostly sky wherever the orbit
   goes (step 22b).
 - **The middle is the placement's position, not a measured centre.** A shape pushed off its own
-  middle by the Shape tab's Center or shifts turns about an empty point after Frame Shape or Get
+  middle by the Fractal tab's Center or shifts turns about an empty point after Frame Shape or Get
   Out. Accepted: the presets are centred (steps 22b, 23c).
 - **Both commands pause playback first and drop the answer if the camera or the placement changed
   while they measured.** During playback the camera changes every frame, so no answer would still

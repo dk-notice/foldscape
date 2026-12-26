@@ -80,8 +80,8 @@ above each visible name, in this order. The last column is a proposed division o
 | Post | How do I finish the picture? | Exposure, tone mapping, curves, grading, bloom and other image effects |
 
 **Replaced by eight tabs in two rows** (owner, 2026-12-26):
-[Surface review](surface-review.md#start-with-eight-tabs), built in
-[Step 70a](../plan.md#step-70a-eight-tabs). The six tabs below are what the app has until then.
+[Surface review](surface-review.md#start-with-eight-tabs), built in Step 70a
+([Inspector](../features/inspector.md), Decisions). The six tabs below are what Step 68c built.
 
 **Built in Step 68c**, with the dots beside the symbols, Only Animated in a footer while a
 clip has animated settings, and the minimum width kept at 280 pt. Keyboard access to the tabs

@@ -100,7 +100,7 @@ and [Timeline menu](../controls.md#timeline).
   every track there. ◆ is filled while the cursor is on one of the track's keys; hollow, a click
   adds a key to that track at the cursor (`Add Sky Key` in Undo), greyed out while playing or
   where no key can be added. A filled ◆ does nothing. The
-  three show only while the track has keys, so on the Shape tab every Shape-track heading
+  three show only while the track has keys, so on the Fractal and Transform tabs every Shape-track heading
   (Fractal, Base Shape, Folds, Fold Transforms) steps through the same keys.
 - **Only the animated settings.** **Only Animated** in the footer under the inspector's sections (or View
   → Show Only Animated Settings) shows only the rows with a red dot. A section with nothing
@@ -660,7 +660,7 @@ Not verified:
 - **◀ ◆ ▶ on every section heading, only while its track has keys** (step 40b, after
   Premiere's and After Effects' key navigator, put on headings rather than every row as the
   design said, since a key holds its whole track). Hidden for a track without keys, so the
-  repeated arrows on the Shape tab's five sections appear only once the shape is animated, and the
+  repeated arrows on the Shape track's sections appear only once the shape is animated, and the
   headings show at a glance which tracks move. A filled ◆ does nothing: After Effects deletes the
   key there, but one misclick would lose a key, and Delete Key already does it (owner,
   2026-12-05). A jump selects the track's key and opens a closed two-track lane, since that lane's

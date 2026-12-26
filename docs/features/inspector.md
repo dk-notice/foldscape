@@ -2,11 +2,11 @@
 
 ## What it does
 
-The inspector is the panel on the right of the window that holds the scene's settings, on six
-tabs: Shape, Surface, Light, World, Camera and Post. This page is about the panel itself: its rows, its slider
+The inspector is the panel on the right of the window that holds the scene's settings, on eight
+tabs: Fractal, Transform, Color, Surface, Light, World, Camera and Post. This page is about the panel itself: its rows, its slider
 and why it is laid out as it is. What each setting does is on its feature's page.
 
-![The window in Darkroom mode: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, and right Inspector on the Shape tab](../images/window.jpg)
+![The window in Darkroom mode: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, and right Inspector on the Fractal tab](../images/window.jpg)
 
 ## How to use it
 
@@ -15,10 +15,11 @@ how the number rows, color swatches and checkboxes behave. In short:
 
 - Drag the Inspector's leading divider (`280–420 pt`, default `310 pt`, remembered across launches)
   to resize the panel, or double-click the divider to reset its width.
-- Click a tab in the row at the top (**Shape**, **Surface**, **Light**, **World**, **Camera**,
-  **Post**, each a symbol above its name), or press ⌥⌘1–⌥⌘6. The tabs run from the object out to
-  the finished picture: what is built, what it is made of, how it is lit, what surrounds it, how
-  it is photographed, how the picture is finished. A section's
+- Click a tab in the two rows at the top (**Fractal**, **Transform**, **Color**, **Surface**
+  over **Light**, **World**, **Camera**, **Post**, each a symbol above its name), or press
+  ⌥⌘1–⌥⌘8, which count along the top row and then the bottom. The tabs run from the object out
+  to the finished picture: what is built, how it is bent, cut and placed, its colors, what it is
+  made of, how it is lit, what surrounds it, how it is photographed, how the picture is finished. A section's
   heading opens and closes it; optional sections (**4D Slice**, **Detail Iterations**, **Fog**,
   **Ground**, **Cut Face**) carry an inline enable switch right in the heading (flipping it on expands
   the section; flipping it off collapses it), and collapsed sections show a short monochrome status
@@ -36,10 +37,12 @@ how the number rows, color swatches and checkboxes behave. In short:
   collapsed disclosure under **Folds**. Inactive secondary rows (**Ripple size** / **Pattern**
   at `Ripples = 0`, **Halo size** at `Halo = 0`, **Top color** / **Slope angle** at `Slope amount = 0`)
   stay hidden until their parent control is above zero.
-- At the top of the **Shape**, **Surface** and **Light** tabs sits a **Mutate** bar (Gentle / Medium /
-  Wild strength, plus a 3×3 Variations button) for exploring that tab's settings visually in one
-  undo step ([Visual hunting studio](studio.md)).
-- The Shape tab's sections show their numbers as tiles, up to three
+- At the top of five tabs sits a **Mutate** bar (Gentle / Medium / Wild strength, plus a 3×3
+  Variations button) for exploring visually in one undo step ([Visual hunting studio](studio.md)):
+  **Mutate Shape** on Fractal and Transform, **Mutate Surface** on Color and Surface, **Mutate
+  Light** on Light. Each varies its whole scope, so Mutate Shape on Fractal also moves settings
+  that are on Transform.
+- The Fractal and Transform tabs' sections show their numbers as tiles, up to three
   in a row (four for Detail Iterations' fold numbers): drag sideways on a tile to change the value from where it is (Option: ten times finer),
   click it to type, press Up or Down while typing to nudge, Option-click to reset that one number.
   Fractal starts with two menus side by side, **Symmetry** (the mirrors) and **Form** (where the
@@ -65,11 +68,15 @@ how the number rows, color swatches and checkboxes behave. In short:
 ## How it works
 
 Which tab a setting's row is on is `InspectorTab.showing(_:)`, by the setting and not by its
-timeline track: the Sky track holds the sky (Light) and also fog and the ground (World). The tabs'
+timeline track: the Sky track holds the sky (Light) and also fog and the ground (World), the
+Shape track is on Fractal and Transform (Placement's on Transform), and the Surface track on Color
+and Surface. For the fractal and the material, two lists of their parts' names in `InspectorTab`
+say which are on Transform and on Color. The tabs'
 red dots and the "Nothing on this tab changes in the clip" line go by it, and so does the tab a
 click on a timeline key opens (`InspectorTab.opened(byKeyChanging:own:)`): the row's own tab,
 unless everything the key changes is on another. A lane's key on one of its tracks alone goes
-by that track's tab, so the Look lane's first Post key opens Post.
+by that track's tab, so the Look lane's first Post key opens Post. A Surface key that changes
+only the gradient opens Color, and a Shape key that changes only Space Warp opens Transform.
 
 Each section is an `InspectorSection` whose rows are built only while it is open. Which sections
 are open and which tab shows are viewing choices: remembered across launches in the app's
@@ -197,7 +204,7 @@ All in `Foldscape/UI/`:
 
 - `Inspector.swift`: the panel (its width, which sections are open, which sections each tab shows, the
   Mutate bar) and the timeline marks it passes to the rows.
-- `InspectorTabBar.swift`: the row of tabs and the Only Animated footer.
+- `InspectorTabBar.swift`: the two rows of tabs and the Only Animated footer.
 - `InspectorRows.swift`: the row functions (`row`, `numberRow`, and for tiles `scrubField`,
   `wholeNumberField`, `xyzTiles`, `groupHeading`), `note`, `tileNote`, `colourSwatch`, `toggleRow`, `checkbox` and `drag`.
 - `EditDrag.swift` (one drag is one undo step), `PanelResizeHandle.swift` (the resize handle, shared with
@@ -211,7 +218,7 @@ All in `Foldscape/UI/`:
 - In the model, which settings each section's Reset puts back: `Material.withDefaultColours()` /
   `withDefaultFinish()` / `withDefaultCutFace()` (`Material.swift`), `Fractal.withDefaults(_:)` (`Fractal+Sections.swift`),
   `Lighting.withDefaults(_:)` (`Lighting+Sections.swift`).
-- `InspectorTab.swift` (the six tabs, the remembered one, and which tab a setting is on), `InspectorSection.swift` (a heading
+- `InspectorTab.swift` (the eight tabs, the remembered one, which tab a setting is on, and which Mutate scope a tab has), `InspectorSection.swift` (a heading
   with its inline `SectionSwitch`, collapsed status pill, Reset, and shared `InspectorDisclosure`
   sub-group), `InspectorStatus.swift` (pure-Swift collapsed status summaries), `InspectorRow.swift` (the label column).
 - `WorkspaceMode.swift`, `ViewportQualityPopover.swift`, `UndoHistory.swift`, `UndoHistoryPopover.swift`, `ViewportHUD.swift`, `ContentView.swift`: four distinct independent toolbar panel toggles (`Studio`, `Mix`, `Edit`, `Animate`), Clean Canvas (`Tab`), Darkroom/System appearance, the collapsed Viewport Quality popover (with Preview resolution presets and adaptive Target fps floor), the collapsible Undo History popover (`⌥⌘Z`), floating Move and Pin HUD pills, and compact-window (`< 1050 pt`) side-panel mutual exclusion (keeping whichever side panel was opened or chosen more recently).
@@ -259,7 +266,7 @@ All in `Foldscape/UI/`:
 - The speeds of Space Warp's, 4D Slice's, Cutout's and Placement's tiles (Position's 0.01 a
   point among them) are first guesses, not yet tuned by hand. An angle tile over 0° to 360° or
   ±180° moves 1.8° a point, 0.18° with Option.
-- Edit Cut Face Material opens the Surface tab with Cut Face open but doesn't scroll to it,
+- Edit Cut Face Material (on Transform → Cutout) opens the Surface tab with Cut Face open but doesn't scroll to it,
   and nothing on Surface leads back.
 - Number rows don't line up with the label column of the menus and checkboxes.
 - A tile whose value is past its bar's range (typed, or from an older scene) comes back inside
@@ -285,7 +292,7 @@ All in `Foldscape/UI/`:
   that stay, and Detail Iterations doesn't repeat the fold numbers: Folds shows them.
 - At 280 points Detail Iterations' four fold numbers are about 61 points each: a number of four
   digits fits, a longer one is cut.
-- The scrub speeds of the Shape tab's new tiles (a plane's angles, Passes, the shifts at Center's
+- The scrub speeds of the Fractal and Transform tabs' tiles (a plane's angles, Passes, the shifts at Center's
   0.005 a point, Split After) are first guesses, not yet tuned by hand.
 - Base Shape's Size, Height and Thickness are the stored numbers, half the shape's extent: a
   cylinder's Height 0.25 is a cylinder 0.5 tall.
@@ -293,7 +300,7 @@ All in `Foldscape/UI/`:
 - The Morph % tile has no default, so no modified dot and no Option-click.
 - With Show Only Animated Settings on, the tiles that aren't animated go and the rest of their
   row widen.
-- After all the Shape tab's Resets, Center is the default scene's only if Fractal's Reset comes
+- After all the Fractal and Transform tabs' Resets, Center is the default scene's only if Fractal's Reset comes
   after Folds': it follows the planes it finds.
 
 Not verified:
@@ -339,12 +346,13 @@ Not verified:
   checked only where it moves the timeline's cursor, opens a Render dialog, or calls a
   scene-changing `AppState` method on the test's list.
 - Writing the shown tab and the open sections to the preferences.
-- No test draws the tab row or the footer and looks at them: the six names fitting, the red dot
-  beside a symbol, the footer coming and going. Tried on the built app through the control
-  channel (step 68c): each tab listing its own sections, the six names at 280, 300, 310 and 420
-  points, a fog key putting the dot on World alone, the footer there only with keys, the empty
-  tab's line under Only Animated, and View → World. Pressing ⌥⌘5 and ⌥⌘6 and clicking a key
-  in the timeline wait in [hand-checks.md](../hand-checks.md).
+- No test draws the tab rows or the footer and looks at them: the eight names fitting, the red
+  dot beside a symbol, the footer coming and going. Tried on the built app through the control
+  channel (step 70a, as step 68c did for six tabs): each tab listing its own sections and Mutate
+  bar, the names at 280, 310 and 420 points, keys that change only Rotation Step and only the
+  gradient's Offset putting dots on Transform and Color alone, the empty tab's line under Only
+  Animated, and the View menu's eight items. Pressing ⌥⌘1–⌥⌘8 and clicking a key in the
+  timeline wait in [hand-checks.md](../hand-checks.md).
 - That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
   its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
   the app. Checked by hand (step 34c).
@@ -386,33 +394,56 @@ Not verified:
 - **The tooltip is a required argument, not a modifier,** so a new row can't be built without one;
   a source test covers the way around it, a bare `LabeledContent` (step 34c). Since step 34c-2
   it can't be nil either: with no row left waiting, an optional was only a way to forget one.
-- **Six tabs, one row, a symbol above each name: Shape, Surface, Light, World, Camera, Post**
-  (step 68c; UI-010 and UI-011 of the [inspector review](../research/inspector-review.md)). Each
-  answers one question: what am I building, what is it made of, how is it lit, what surrounds
-  it, how do I photograph it, how do I finish the picture. Step 68c moved whole sections and
-  redesigned none: Fog and Ground to World, Post to its own tab (it was on Camera since step
-  22c, when Camera was the shortest tab). New light and sky-light settings go on Light, what
-  surrounds the shape on World, material settings on Surface, lens settings on Camera, and what
+- **Eight tabs in two rows of four, a symbol above each name: Fractal, Transform, Color, Surface
+  over Light, World, Camera, Post** (step 70a; the
+  [Surface review](../research/surface-review.md#start-with-eight-tabs)). Six in one row came
+  first (step 68c; UI-010 and UI-011 of the [inspector review](../research/inspector-review.md)):
+  Shape, Surface, Light, World, Camera, Post, each answering one question, from what am I
+  building to how do I finish the picture. Step 70a split Shape into Fractal (Fractal, Base
+  Shape, Folds, Detail Iterations) and Transform (Fold Transforms, Space Warp, 4D Slice, Cutout,
+  Placement) and took Color out of Surface, which keeps Finish and Cut Face. It came before the
+  other tabs' redesigns so each is judged on the real layout, and Color gets a tab to itself for
+  the gradient ramp editor. Both steps moved whole sections and redesigned none: in step 68c Fog
+  and Ground went to World and Post to its own tab (it was on Camera since step 22c, when Camera
+  was the shortest tab). New light and sky-light settings go on Light, what
+  surrounds the shape on World, color and gradient settings on Color, other material settings on Surface, lens settings on Camera, and what
   is done to the finished picture (bloom among it) on Post.
 - **The Sky section stays whole on Light until the Light and World step** (step 68c). It holds
   the sky as a light (moods, colors, halo, bounces) and the visible backdrop, which belongs on
   World; splitting it waits for that step's walkthrough, which also settles how a backdrop
   links to the sky.
 - **A tab goes by setting, not by timeline track** (step 68c): the Sky track is on Light and on
-  World, so a dot per track would light both. Tracks and saved files are as they were: where a
+  World, and since step 70a the Shape track on Fractal and Transform and the Surface track on
+  Color and Surface, so a dot per track would light both. A key that changes something on its
+  lane's own tab opens that one (Fractal for the Shape lane, Surface for the Surface lane);
+  otherwise the tab of what it changes. Tracks and saved files are as they were: where a
   control appears changes neither.
-- **The Shape tab's sections are in the redesign's order** (UI-012; step 68c): Fractal, Base
+- **The shape's sections are in the redesign's order** (UI-012; step 68c): Fractal, Base
   Shape, Folds, Fold Transforms, Detail Iterations, Space Warp, 4D Slice, Cutout, Placement
-  (the three in the middle were five until step 69b-1 merged and renamed them).
-- **Only Animated is a footer, there only while the clip animates something** (step 68c): six
-  tabs need the whole row, and a switch that can do nothing takes no room.
+  (the three in the middle were five until step 69b-1 merged and renamed them). Step 70a kept
+  the order within each of its two tabs and moved Fold Transforms to the head of Transform.
+- **Only Animated is a footer, there only while the clip animates something** (step 68c): the
+  tabs need the whole width, and a switch that can do nothing takes no room.
 - **The minimum width stays 280 points** (owner, 2026-12-25, from pictures of the six tabs at
-  280, 300, 310 and 420 points): every name fits at 280, where each tab gets about 42 points
-  and "Surface" and "Camera" nearly fill theirs. A tab's name is 10-point text for that reason.
-- **The Mutate bar is on Shape, Surface and Light only** (step 68c): Mutate Light leaves fog and
-  the ground alone, so World has nothing for it to vary.
+  280, 300, 310 and 420 points, where each got about 42 points and its name was 10-point text).
+  With four to a row each tab gets about 63 points at 280, so a name is 11-point text under a
+  15-point symbol (step 70a; sizes left to Claude, owner, 2026-12-26): "Transform", the widest,
+  nearly fills its tab there in the selected tab's heavier weight. The second row makes the tab
+  bar about 50 points taller than the one row was.
+- **The Mutate bar keeps its three scopes, Shape, Surface and Light** (step 68c): Mutate Light
+  leaves fog and the ground alone, so World has nothing for it to vary. Both halves of a split
+  tab show their scope's bar, Mutate Shape on Fractal and Transform and Mutate Surface on Color
+  and Surface (recommended, owner OK'd, 2026-12-26; step 70a): a narrower scope, colors only or
+  finish only, would be a new feature and waits for the Color and Surface steps.
 - **A remembered tab named "look" opens Surface** (`InspectorTab(remembered:)`): the Look tab was
   split into Surface and Light, and the old name is still in people's preferences (step 22c).
+  **"shape" opens Fractal** the same way (step 70a), and the control channel's `tab shape` too,
+  so older scripts keep working (recommended, owner OK'd, 2026-12-26). The Color tab's word
+  there is `color`, as on screen.
+- **⌥⌘1–⌥⌘8 count in reading order**, the top row and then the bottom (recommended, owner OK'd,
+  2026-12-26; step 70a). ⌥⌘8 is also macOS's Accessibility Zoom toggle, which is off unless
+  someone turns its shortcuts on; then macOS takes the key and Post is reached by a click or
+  the View menu.
 - **Number rows are one strip with the name on the bar,** drawn by Foldscape instead of the system
   slider. Before, each was two lines (label and box, then a slider), which made every tab about
   twice as long. Three looks were compared on screen: the two-line rows, this strip, and a strip

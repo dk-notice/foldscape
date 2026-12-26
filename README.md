@@ -126,15 +126,17 @@ The floating **Move** pill at the top center of the picture makes a drag move a 
 
 ### The inspector
 
-Six tabs (View menu, ⌥⌘1–6):
+Eight tabs in two rows (View menu, ⌥⌘1–8):
 
-- **Shape:** Fractal (symmetry and form, iterations, scale, softness), Base Shape, Folds (Menger,
-  Box and Sphere folds, and collapsible Mirror Planes), Fold Transforms (After, Rotation Step,
-  Between, which is the Mid-fold, and Before), Detail Iterations (macro vs. detail recipes), Space Warp (off-center sphere
-  inversion, global Twist & Bend, and infinite Mirror repetition), 4D Slice (Unfold, Slice W,
-  Center W, Slice XW/YW/ZW), Cutout (Slice or Sphere cavity), and Placement (where the fractal
-  stands).
-- **Surface:** Color (coloring by planes or gradient, colors, slope and top color), Finish
+- **Fractal:** Fractal (symmetry and form, iterations, scale, softness), Base Shape, Folds (Menger,
+  Box and Sphere folds, and collapsible Mirror Planes), and Detail Iterations (macro vs. detail
+  recipes).
+- **Transform:** Fold Transforms (After, Rotation Step, Between, which is the Mid-fold, and
+  Before), Space Warp (off-center sphere inversion, global Twist & Bend, and infinite Mirror
+  repetition), 4D Slice (Unfold, Slice W, Center W, Slice XW/YW/ZW), Cutout (Slice or Sphere
+  cavity), and Placement (where the fractal stands).
+- **Color:** coloring by planes or gradient, colors, slope and top color.
+- **Surface:** Finish
   (Material quick chips and **More finishes…**, Roughness, Metal (for the whole surface or per
   color), a clear coat, and Glitter smoothing under **Advanced**), and Cut Face (the look of a
   cutout's exposed faces).

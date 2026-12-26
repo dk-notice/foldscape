@@ -49,6 +49,15 @@ explore and compare hundreds of studies.
   convex edges stay polished. Try dust on sheltered upward faces, lichen in recesses,
   worn gold leaf or a salt line near water level. One Age slider could spread the mask
   across a fixed pattern, changing color and roughness together without flicker.
+  - **Shared material masks** (the [Surface review](research/surface-review.md), UI-033
+    and UI-034; merged here, recommended, owner OK'd, 2026-12-26): one boundary that
+    Roughness, Metal, Coat and the gradient all follow, each in its own way, while a
+    property such as glow stays independent. Today the same Veining or Curvature range is
+    typed into each driver by hand. Wanted with it: a grayscale view of the mask, an edge
+    that can be softened or broken into flecks, and taking one property back without
+    changing the picture. It should also allow mineral bands showing through a thin
+    patina, and two patterns combined (Curvature with Veining for worn gold leaf).
+    A cheap first version: link one pattern and range to Roughness, Metal and Coat.
 - **Studio flags and black cards.** Give glossy black objects a readable outline against
   black. Place a rectangular flag between a lamp and the subject to cut part of its beam,
   or position a black card to draw a dark stripe in a reflection. Keep the card out of
@@ -213,6 +222,15 @@ Use these gallery concepts to judge the ideas above alongside the planned
   Revisit only if refractive glass (Step 67) or chrome specimens want sharp studio reflections—a
   lightweight procedural studio dome (math softbox panels in `sky()`, zero external files, smoothly
   blendable) is the cleaner mechanism since mirror bounce rays already sample `sky()` cleanly.
+- **A brushed highlight** (the [Surface review](research/surface-review.md), UI-032; parked,
+  recommended, owner OK'd, 2026-12-26): the Brushed Steel preset is Metal 1 with Roughness
+  0.45, with no highlight stretched along a grain. That needs a grain direction at every
+  point, which a fractal surface doesn't have, so one would have to be invented first → if
+  wanted.
+- **Height and thickness as material drivers** (the Surface review, UI-034; parked,
+  recommended, owner OK'd, 2026-12-26): moss in low pockets or an uneven snow line (height,
+  cheap), porcelain that glows where the wall is thin (thickness: a guess, an extra march
+  through the shape at each hit, so slower) → materials pass.
 
 ## Shapes and formulas
 

@@ -72,13 +72,43 @@ Follows the review's order of work: the Color tab, the gradient ramp editor (Ste
 the Surface tab. Starts with the walkthrough (UI-027's proposed order, UI-001 and UI-028's color placement),
 which is where the colors are reworked. Read the [Surface review](research/surface-review.md)
 for the tile layout and material trials (UI-030–032). Shared masks and further rendering
-ideas (UI-033–034) are open proposals for separate steps. Cut Face gets the link back to Transform → Cutout that
+ideas (UI-033–034) are parked ([ideas.md](ideas.md)). Cut Face gets the link back to Transform → Cutout that
 Step 69c's **Edit Cut Face Material →** has no partner for. It may split in two if that turns out large. Ideas to
 weigh there, none agreed ([ideas.md](ideas.md)): soft fold-color edges, color by face, finer gradient bands,
 surface weathering.
 - The new layout should fit 265 points: with macOS set to always show scroll bars, today's
   Colors row loses its stepper at the panel's narrowest ([inspector.md](features/inspector.md),
   Known limits; seen 2026-12-26).
+- Already chosen for the Color tab (the review, UI-030): the Palette, Color Mapping and Upward
+  Tint groups; three Essentials palettes, 24 in all; the palette grid on the tab in place of
+  the `Palettes…` popover. The default Slope amount goes from 0.45 to 0, which changes the
+  launch look: show the owner the launch scene before and after.
+- Already chosen for the Surface tab (the review, UI-030 and UI-031): a Reset per group, a
+  curved bar for Translucency and Glitter smoothing, a muted-glow note on the emission rows,
+  and tooltips for Transmission and Subsurface on full metal.
+
+#### Step 70c: Colors Only and Finish Only
+
+Chosen 2026-12-26 (recommended, owner OK'd; the review, UI-030 and UI-032); a step of its own,
+after the Surface tab. "Change one half, keep the other", both ways.
+
+- **Colors Only:** a switch in the palette grid's header. On, applying a palette changes the
+  colors alone and keeps the mapping, finish, stop glow and drivers. Today a plain palette
+  also clears stop emission and resets the Roughness driver.
+- **Finish Only:** Mutate, Variations and the material presets can change the finish while
+  keeping the palette and where its colors land. Today Gold, Copper and Brushed Steel replace
+  the palette, and Gentle, Medium and Wild all change it.
+- Still to settle: where Finish Only sits (a scope beside Mutate Surface, a switch on the
+  presets, or both), and whether Colors Only is remembered between launches.
+
+#### Step 70d: Custom palettes
+
+Chosen 2026-12-26 (recommended, owner OK'd; the review, UI-030); a step of its own. Save the
+current gradient as a named palette and reuse it in other scenes, from a My Palettes row at
+the top of the palette grid.
+- Still to settle: where saved palettes are kept, whether one stores colors alone or also
+  glow and drivers, renaming and deleting, and whether palettes can be shared as files (new
+  exposure, the owner's call).
 
 #### Step 70b: The gradient ramp editor
 

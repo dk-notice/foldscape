@@ -1,10 +1,14 @@
 # Surface inspector and material masks
 
-**Artist’s notes by Lumen, 2026-12-26.** Ideas are open unless marked **Chosen**.
-The owner and Claude will decide the details together (owner, 2026-12-26).
+**Artist’s notes by Lumen, 2026-12-26.** Ideas are open unless marked **Chosen**
+or **Parked**. The owner and Claude went through them on 2026-12-26; parked ideas
+are in [ideas.md](../ideas.md).
 The [Surface guide](../features/surface.md) describes what Foldscape does today.
 
 ## Start with eight tabs
+
+The eight tabs, the section split and the navigation details below are built
+(Step 70a). The rest of the order of work is ahead.
 
 **Inspector tabs · Chosen** (owner, 2026-12-26). Arrange eight tabs in two rows
 of four, with a visible label beneath each icon. This replaces the earlier
@@ -103,14 +107,37 @@ in 3 columns × 8 rows**. Keep the existing 21 and add one **Essentials** row.
 - **Colors Only.** Offer a way to apply a palette while preserving the scene’s
   mapping, finish and glow. I could try Verdigris on polished bronze and keep the
   Roughness and Metal drivers I’d already tuned.
+  [Step 70c](../plan.md#step-70c-colors-only-and-finish-only).
 - **Tune.** Move the whole-palette Hue, Saturation and Lightness adjustments into
   the interactive gradient editor when it arrives.
 - **Custom palettes.** Let artists save their own gradients and reuse them in
-  other scenes.
+  other scenes. [Step 70d](../plan.md#step-70d-custom-palettes).
 
-**Open ideas** (Lumen, 2026-12-26). I’d like to see all the gradients at once and
-try them on the fractal with a click or the arrow keys. Keep the browser open
-while trying colors. Show when a choice will change the finish, mapping or glow.
+**Palette grid in the Color tab · Chosen** (owner asked; recommended, owner OK’d,
+2026-12-26). The owner found the `Palettes…` popover awkward: it has to be opened
+each time, it scrolls, and it covers part of the window. The eight tabs left the
+Color tab about 600 points of spare height in a 1000-point panel. Replace the
+popover with a Palettes section on the tab, after mockups by Codex.
+
+- **Grid.** 3 columns × 8 rows, each tile a ramp with its name beneath, in the
+  order of the families. The section collapses.
+- **In use.** The tile whose colors match the scene carries a checkmark and an
+  outline until a color is edited.
+- **Arrow keys.** After a click, the arrows step through the neighbors and apply
+  each one.
+- **Marks.** A tile that also sets glow or the Roughness and Metal drivers carries
+  a small mark. With Colors only on, the marks go, because a click then changes
+  colors alone. This replaces a separate warning.
+- **Name strip.** A line under the grid gives the full name, the family and what
+  else the palette sets, and follows the mouse without applying anything. At the
+  panel’s narrowest (265 points) a tile is about 78 points wide and long names are
+  cut short, so the strip is where they are read. No large ramp there: the tab’s
+  gradient already shows it.
+- **Header.** Harmonize and From Photo. The Colors only switch and a My Palettes
+  row arrive with Steps 70c and 70d; the grid leaves their places.
+- **Not built: preview on hover.** Each hover would restart the render.
+
+**Open ideas** (Lumen, 2026-12-26).
 
 | Area | What I’d like to do |
 | --- | --- |
@@ -123,6 +150,10 @@ while trying colors. Show when a choice will change the finish, mapping or glow.
 
 I’d like to reset just the part I’m exploring. If I start over on the shine, I want
 to keep the texture and the glow.
+
+**Reset by group · Chosen** (recommended, owner OK’d, 2026-12-26). Each group on
+the Surface tab gets its own Reset. The groups are settled at the Surface
+walkthrough.
 
 ## UI-031 · Which settings earned their space?
 
@@ -141,6 +172,17 @@ a fresh side-by-side render would help us judge it together.
 | Full metal | On a plain sphere at Metal 1, turning up Transmission or Subsurface separately to 1 left the image unchanged. Translucency still worked. At Metal 0.5 the other two mattered again. |
 | Muted glow | With Light → Sky → Emissive multiplier at zero, I got the same image with the emission driver on and off. |
 
+**From the trials · Chosen** (recommended, owner OK’d, 2026-12-26), for the
+Surface part of Step 70.
+
+- **Room near zero.** Translucency and Glitter smoothing get a curved bar, as the
+  light bars have, judged on a render sheet first.
+- **Muted glow.** While the Emissive multiplier is 0, the emission rows say the
+  glow is muted.
+- **Full metal.** The Transmission and Subsurface tooltips say they have no effect
+  on full metal. The rows stay active, since a driver can vary Metal across the
+  surface.
+
 ## UI-032 · Presets and exploration
 
 I’d like to try a different finish on a palette I spent an hour tuning.
@@ -154,9 +196,16 @@ I’d like to try a different finish on a palette I spent an hour tuning.
   three light-through effects alone in these trials. A future **Finish only** option
   could let me explore those effects while keeping the colors and their placement.
 
+**Finish only · Chosen** (recommended, owner OK’d, 2026-12-26). One step with
+Colors Only: [Step 70c](../plan.md#step-70c-colors-only-and-finish-only).
+
+**Brushed highlight · Parked** (recommended, owner OK’d, 2026-12-26;
+[ideas.md](../ideas.md#look)).
+
 ## UI-033 · Shared material masks
 
-**An idea for later.** I want to draw one boundary and let several properties respond
+**Parked** (recommended, owner OK’d, 2026-12-26), merged with Surface weathering
+in [ideas.md](../ideas.md#ideas-from-the-galleries). I want to draw one boundary and let several properties respond
 to it in different ways.
 
 In *Linked Veins*, I entered the same Veining range three times so a vein could become
@@ -177,6 +226,11 @@ spread of the patina while the individual flecks stay put. I’d also like to ta
 property back under independent control without changing the picture.
 
 ## UI-034 · Further material experiments
+
+**Decided** (recommended, owner OK’d, 2026-12-26). The polished cut is a check in
+[tweaks.md](../tweaks.md). The other three are parked in [ideas.md](../ideas.md):
+weathering over color and two patterns together with the masks, height and
+thickness under Look.
 
 - **A polished cut.** In my copper scoop study the pores on the outside continued
   across the cut. I’d like a rough stone with a perfectly smooth interior.

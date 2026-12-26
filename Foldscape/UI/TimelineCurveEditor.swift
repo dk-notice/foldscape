@@ -760,7 +760,8 @@ struct TimelineCurveEditor: View {
         FileMenu.afterEditing {
             state.currentTime = key.time
             state.selectedRow = .track(track)
-            if let tab = KeyRow.track(track).inspectorTab {
+            let changed = state.timeline.changedPaths(at: key.time, in: [track])
+            if let tab = KeyRow.track(track).inspectorTab(forKeyChanging: changed) {
                 state.workspace.inspectorTab = tab
             }
         }

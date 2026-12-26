@@ -402,6 +402,8 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("mode edit").get() == .mode(.edit))
         #expect(try ControlCommand.parse("appearance system").get() == .appearance(.system))
         #expect(try ControlCommand.parse("tab camera").get() == .tab(.camera))
+        #expect(try ControlCommand.parse("tab world").get() == .tab(.world))
+        #expect(try ControlCommand.parse("tab post").get() == .tab(.post))
         #expect(try ControlCommand.parse("inspector off").get() == .inspector(false))
         #expect(try ControlCommand.parse("browser on forms").get() == .browser(true, tab: .forms))
         #expect(try ControlCommand.parse("browser on symmetries").get() == .browser(true, tab: .forms))

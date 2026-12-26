@@ -29,14 +29,21 @@ extension KeyRow {
         }
     }
 
-    /// The inspector tab a click on one of its keys opens: the lane's own, nothing
-    /// for All keys, which leaves the tab alone.
+    /// The inspector tab most of its settings are on: the lane's or track's own, nothing for
+    /// All keys.
     var inspectorTab: InspectorTab? {
         switch self {
         case .allKeys: nil
         case .lane(let lane): lane.inspectorTab
+        case .track(.post): .post
         case .track(let name): Lane.showing(name).inspectorTab
         }
+    }
+
+    /// The inspector tab a click on one of its keys opens, given what that key changes
+    /// (`InspectorTab.opened`): nothing for All keys, which leaves the tab alone.
+    func inspectorTab(forKeyChanging paths: Set<String>) -> InspectorTab? {
+        inspectorTab.map { InspectorTab.opened(byKeyChanging: paths, own: $0) }
     }
 
     /// What its keys hold, for tooltips.
@@ -61,8 +68,8 @@ extension Lane {
         }
     }
 
-    /// The inspector tab a click on one of its keys opens: its own, and Camera for
-    /// Look, whose lens and post settings are on the Camera tab.
+    /// The inspector tab most of its settings are on: its own, and Camera for Look, whose
+    /// lens settings are there (its post settings are on Post).
     var inspectorTab: InspectorTab {
         switch self {
         case .camera, .look: .camera

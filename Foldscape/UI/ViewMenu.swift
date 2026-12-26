@@ -82,7 +82,7 @@ struct ViewMenu: Commands {
                 FileMenu.afterEditing { state.workspace.toggleCleanCanvas() }
             }
             Divider()
-            // ⌥⌘1–4 like Xcode's inspector tabs; they open the inspector if it's hidden.
+            // ⌥⌘1–6 like Xcode's inspector tabs; they open the inspector if it's hidden.
             let tab = state.workspace.inspectorTab
             ForEach(Array(InspectorTab.allCases.enumerated()), id: \.offset) { index, choice in
                 Toggle(choice.name, isOn: Binding(

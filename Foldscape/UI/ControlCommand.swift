@@ -504,7 +504,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
         case "tab":
             guard words.count == 1, let tab = InspectorTab(rawValue: words[0]) else {
-                return .failure(ControlError("usage: tab shape|surface|light|camera"))
+                return .failure(ControlError("usage: tab shape|surface|light|world|camera|post"))
             }
             return .success(.tab(tab))
 

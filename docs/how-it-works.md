@@ -191,7 +191,7 @@ through these; the marcher also reads the placement's position, to center the bo
 
 Ten settings are function constants, because each was measured to make the shader faster when
 compiled in: plane count, folds repeat, the extended stack (any base shape but the
-plain box, a rotation step, Fold twice / Mid-fold, or a shape morph), the box and sphere folds (either on, main or detail),
+plain box, a rotation step, Mid-fold (Repeat all), or a shape morph), the box and sphere folds (either on, main or detail),
 smooth folding (`foldSmoothness > 0`), the post-iteration cutout (`cutout.kind != .off`), 4D Slice (`slice4D.isEnabled`),
 Menger fold (main or detail), Detail Iterations / interleaved mid-fold split or rotation (`usesSchedule`), and Space Warp (`warp.isActive`). One
 pipeline per combination: the 6 plain plane-count kernels (plus the launch scene's key when it uses options) are built in the background at launch, any other

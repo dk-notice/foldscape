@@ -5,8 +5,8 @@ import simd
 // lists its settings here, so a new setting left out of all of them is reset by none:
 // `EverySettingTests` catches that, and a setting listed twice. Placement is a part of its own.
 // One setting's reset depends on another section's: the centre's on the planes (`defaultCentre`).
-// A section resets what it shows (step 69b-1). Three numbers show in two sections, the Menger
-// split, the box fold's limit and the sphere fold's radii, which Detail Iterations shares with
+// A section resets what it shows (step 69b-1). Four numbers show in two sections, the Menger
+// split, the box fold's limit and the sphere fold's two radii, which Detail Iterations shares with
 // Folds: they are Folds' to reset, where the folds themselves are.
 
 nonisolated extension Fractal {

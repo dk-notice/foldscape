@@ -115,8 +115,8 @@ in the setting's range. The rules:
   end's **Split** when only one end uses Menger fold (in main or active detail
   iterations), or blending straight when both use it or neither does, matching Box fold.
 - **Detail Iterations:** when both ends are on (or both off, preserving stored settings for Keep Mix),
-  every field blends directly (scale and center straight, switch iteration rounded, detail fold and
-  detail toggles at 50 %). When one end is off and the other is on, the schedule stays enabled
+  every field blends directly (scale and center straight, **After** rounded, the detail **Mirrors** and
+  the detail switches at 50 %). When one end is off and the other is on, the schedule stays enabled
   strictly between the ends and eases detail scale and detail center from the off end's main scale
   and center so `.same`-fold hybrids enter continuously and Swap A and B stays symmetric.
   The Menger Split, the box fold's Limit and the sphere fold's radii check whether each end uses that fold in either

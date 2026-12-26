@@ -130,7 +130,7 @@ Six tabs (View menu, ⌥⌘1–6):
 
 - **Shape:** Fractal (symmetry and form, iterations, scale, softness), Base Shape, Folds (Menger,
   Box and Sphere folds, and collapsible Mirror Planes), Fold Transforms (After, Rotation Step,
-  Mid-fold and Before), Detail Iterations (macro vs. detail recipes), Space Warp (off-center sphere
+  Between, which is the Mid-fold, and Before), Detail Iterations (macro vs. detail recipes), Space Warp (off-center sphere
   inversion, global Twist & Bend, and infinite Mirror repetition), 4D Slice (Unfold, Slice W,
   Center w, Slice XW/YW/ZW), Cutout (Slice or Sphere cavity), and Placement (where the fractal
   stands).

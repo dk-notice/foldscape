@@ -124,12 +124,12 @@ number's tile (Iterations, Passes, After) is `wholeNumberField`, and a vector's 
 (Fold Transforms' After, Between and Before each have Rotation and Shift; every plane has
 Azimuth) set `controlSection`, so the control channel calls them `Fold Transforms/After/Shift X`.
 
-Three numbers are shown by two sections (UI-022 of the
+Four numbers, of three folds, are shown by two sections (UI-022 of the
 [inspector review](../research/inspector-review.md)): the Menger fold's Split, the box fold's
 Limit and the sphere fold's radii are single stored values that the main folds and Detail
 Iterations' folds both read. Their tiles are made once (`Inspector+Folds.swift`) and placed in
 Folds while the main fold is on and in Detail Iterations while the detail fold is on; when both
-are, each section adds a line naming the other.
+are, each section adds a line saying so ("Split is shared with Detail", "… shared with Main").
 
 The Fractal section's Reset puts the center on `Fractal.defaultCentre`, and Option-click on a
 Center tile puts that one axis back to it: the Vertex form of the symmetry the planes have, at the default center's
@@ -232,6 +232,8 @@ All in `Foldscape/UI/`:
   Mixer scene B). Center at Scale 1 dims even then. That they do nothing there was
   measured on two scenes without Detail Iterations or a Space Warp.
 - The morph's unit is in its tile's name ("Morph %"); only an angle's tile shows a unit after its number.
+- Folds' Reset also lowers Fold Transforms' Split After when it is past the last of the planes
+  put back: it counts planes.
 - Folds' Reset puts back the Menger Split, the box fold's Limit and the sphere fold's radii even
   while only Detail Iterations shows them (its own Reset leaves them): each is in one Reset list,
   and Folds has the folds.
@@ -536,6 +538,8 @@ Not verified:
     main" and "Cubic (abs)").
   - **Shifts scrub at Center's speed** (0.005 a point, 0.025 an arrow key), since both move the
     copies; a guess until tuned by hand, as the other new tiles' speeds are.
-  - **The timeline names these settings by the new words**: "Rotation after folds", "Shift
-    before folds", "Rotation between folds", "Detail iterations", "Detail after iteration",
-    "Detail mirrors". Saved keys and tracks are unchanged.
+  - **The timeline names the renamed groups' settings by the new words**: "Rotation after
+    folds", "Shift before folds", "Rotation between folds", "Detail iterations", "Detail after
+    iteration", "Detail mirrors". The folds' numbers keep their full names there ("Fold
+    passes", "Menger split", "Box fold limit", "Detail scale"): a bare "Split" or "Scale"
+    would be ambiguous in a list. Saved keys and tracks are unchanged.

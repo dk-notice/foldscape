@@ -25,9 +25,9 @@ import simd
 @Observable
 final class AppState {
     /// The scene while the timeline is empty. With keys, they hold the scenes and this waits.
-    private(set) var liveScene = SceneModel()
+    private(set) var liveScene = SceneModel() { didSet { keptEditedScene = nil } }
     /// The animation: eight tracks of keys (steps 12d, 37a).
-    private(set) var timeline = Timeline()
+    private(set) var timeline = Timeline() { didSet { keptEditedScene = nil } }
     /// The crossfader towards a stored B (step 12a).
     private(set) var mixer = Mixer()
     /// Four saved camera viewpoints (`[1–4]`, step 56), saved beside the scene.
@@ -71,7 +71,7 @@ final class AppState {
     /// All keys when the cursor reached a key any other way. A viewing choice.
     var selectedRow = KeyRow.allKeys
     // (A `didSet` that clamps would call itself forever under @Observable.)
-    private var cursorTime: Double = 0
+    private var cursorTime: Double = 0 { didSet { keptEditedScene = nil } }
     /// Set while the timeline plays (`AppState+Timeline`). A viewing choice, like the cursor.
     var playback: Playback?
     /// Whether playback starts again at the end. A viewing choice.
@@ -87,7 +87,7 @@ final class AppState {
     }
     /// Transient per-track scene tweaks made while `autoKey` is off and the cursor is off a key
     /// for those tracks. Cleared when moving the cursor, starting playback, loading, or keying.
-    private(set) var unkeyedPreview: [Track.Name: SceneModel] = [:]
+    private(set) var unkeyedPreview: [Track.Name: SceneModel] = [:] { didSet { keptEditedScene = nil } }
     var hasUnkeyedPreview: Bool { !unkeyedPreview.isEmpty }
     /// Free-camera preview override (step 57a): orbit/pan/zoom freely during playback or paused
     /// inspection without pausing or touching the animated Camera track. Viewing choice only.
@@ -196,13 +196,27 @@ final class AppState {
 
     /// The scene the inspector edits as stored, with any transient unkeyed preview tweaks overlaid
     /// (without a camera still being moved).
+    ///
+    /// Kept until one of the four things it is made from changes. Every inspector row asks for
+    /// it at every redraw, and between keys each answer was a blend of the whole scene: over half
+    /// of the main thread's time while scrubbing (step 68b-2, `scripts/scrub-benchmark.py`).
     private var editedScene: SceneModel {
-        var scene = document.scene(at: currentTime)
+        // Told to SwiftUI even when the kept scene answers: a view redraws for what it read.
+        access(keyPath: \.liveScene)
+        access(keyPath: \.timeline)
+        access(keyPath: \.cursorTime)
+        access(keyPath: \.unkeyedPreview)
+        if let keptEditedScene { return keptEditedScene }
+        var scene = SceneDocument(liveScene: liveScene, timeline: timeline).scene(at: cursorTime)
         for (track, preview) in unkeyedPreview {
             track.copy(from: preview, into: &scene)
         }
+        keptEditedScene = scene
         return scene
     }
+    /// `editedScene` as last worked out; nil once the live scene, the timeline, the cursor or
+    /// the tweaks not keyed change (each one's `didSet`).
+    @ObservationIgnored private var keptEditedScene: SceneModel?
 
     /// Updates `unkeyedPreview` for an edit made while Auto-Key is off: tracks keyed elsewhere
     /// stage the edited value as a transient preview, while tracks no longer differing from the

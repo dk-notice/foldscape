@@ -232,18 +232,60 @@ scene’s own colors. Brushed Steel wasn’t in these sheets.
 **Where the finish lands.** In *The Gilded Depths*, driving Roughness and Metal
 with the same Cavity range let me keep the stone visible between flecks of gold.
 I’d prioritize that kind of selective placement over adding more whole-surface
-presets. The shared mask idea below remains parked.
+presets. The Material Mask below is how I’d place those accents.
 
 ## UI-033 · Shared material masks
 
-**Parked** (recommended, owner OK’d, 2026-12-26), merged with Surface weathering
-in [ideas.md](../ideas.md#ideas-from-the-galleries). I want to draw one boundary and let several properties respond
-to it in different ways.
+**Material Mask · Chosen design** (recommended by Lumen and Gemini, owner OK’d,
+2026-12-26). Keep a **base finish** across the fractal and apply one **accent
+finish** wherever the surface falls inside a selected band. Try the
+[Gold on carved stone mockup](https://material-gradient-lumen.hardygiant32.chatgpt.site/).
+It simulates the selection on a relief. The feature isn’t built in Foldscape.
 
-In *Linked Veins*, I entered the same Veining range three times so a vein could become
-smoother, more metallic and more heavily coated at once. In *Ember Seams* I wanted
-only a sliver of that vein to glow. I’d like to share the first three and leave the
-glow independent.
+**Why one band?** Today each [material driver](../features/surface.md) goes
+from Low to High across one range. Reversing it swaps the ends. A band can
+polish the flat faces while leaving **both** hollows and ridges matte. On the
+12–16 iteration studies above, subtle finish changes were often hard to see.
+I’d start with one clear contrast. We passed on a multi-stop material gradient
+because each stop would hide several settings and complicate blending and animation.
+
+### Picking the band
+
+- **Source.** Offer Orbit, Cavity, Creases, Curvature, Rim, Strata, Radial and
+  Veining. The color gradient can keep its own source.
+- **Position, Band width, Feather.** Drag the band along a bar or scrub three number
+  tiles below it. Aim to fit one row at 265 points. Position sets the center,
+  Width the full span and Feather softens both edges inward. At zero feather
+  the boundary is sharp. Move the center to either end of the range to select
+  just that end.
+- **Pick on the fractal.** Click a surface point with the eyedropper to center
+  the band on its source value. Every point with a matching value responds.
+  A histogram above the bar shows which values are present in the view.
+- **Show Mask.** Temporarily show the base in black, the accent in white and
+  the transition in gray. Keep this preview out of saved scenes and exports.
+
+**Try it.** On Curvature, set Position to 0.827, Band width to 0.104 and Feather
+to 0. The accent covers 0.775–0.879. Turn off Gold tint to polish that strip
+in the stone’s own colors. Move Position to 0.5 to pick out flat faces instead.
+
+### What changes inside the band
+
+In *Linked Veins*, I entered the same Veining range three times. One mask
+should let me lower **Roughness** and raise **Metal** and **Coat** together,
+each with its own accent value. Keep **Tint** optional so I can gild the vein
+or keep my palette. Leave **Emission** independent. In *Ember Seams* I wanted
+only a sliver of that vein to glow.
+
+**Timing · Parked** with [Surface weathering](../ideas.md#ideas-from-the-galleries).
+We recommend a separate step after [the color ramp editor](../plan.md#step-70b-the-gradient-ramp-editor),
+ideally after Batch E. Reuse Step 70b’s planned histogram and viewport probe.
+Steps 70 and 70b keep their current scope.
+
+**Open for the walkthrough.** Decide how the mask fits into Material drivers
+and whether to include Micro-bump in the accent. I’d like to unlink one
+property for independent editing without changing the picture.
+
+### Later weathering experiments · Parked
 
 **The Beautiful Decay** made the case for me. In the Foldscape render I matched
 Curvature across the gradient, Roughness, Metal and Coat by hand. The ridges stayed
@@ -253,9 +295,8 @@ In an AI-assisted edit of that still, I tried a crumbly mineral crust that break
 into tiny islands along the edge of the patina. That’s the part I’d love to make in
 Foldscape. Let the oxide grow rough and porous while the exposed bronze stays polished.
 
-I’d want to see the mask in grayscale, soften or break up its edge and animate the
-spread of the patina while the individual flecks stay put. I’d also like to take one
-property back under independent control without changing the picture.
+I’d like to break up the mask’s edge and animate the spread of the patina
+while the individual flecks stay put.
 
 ## UI-034 · Further material experiments
 

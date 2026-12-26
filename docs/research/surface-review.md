@@ -40,9 +40,13 @@ keep their current contents for now.
 | Surface | Color | Color |
 | Surface | Surface | Finish, Cut Face |
 
-For example, selecting a key that changes only the gradient should open Color.
-A key that changes only Roughness should open Surface. Both still belong to the
-Surface track.
+On the Surface track, selecting a key that changes only the gradient should open
+Color. A key that changes only Roughness should open Surface. Both still belong
+to the same track.
+
+**Open navigation questions.** Where should Mutate and Variations appear after
+the split, and which settings should they affect? How should a remembered Shape
+tab and the control channel’s `tab shape` command map to the new tabs?
 
 ## UI-030 · A compact Surface tab
 

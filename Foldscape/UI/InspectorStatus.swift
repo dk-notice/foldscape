@@ -8,7 +8,7 @@ nonisolated enum InspectorStatus {
 
     static func fractal(_ fractal: Fractal) -> String? {
         guard fractal.withDefaults(.fractal) != fractal else { return nil }
-        if fractal.foldSmoothness > 0 { return "Smooth" }
+        if fractal.foldSmoothness > 0 { return "Soft" }
         if abs(fractal.scale - defaultScene.fractal.scale) > 1e-6 {
             return "×\(format(fractal.scale, decimals: 2))"
         }

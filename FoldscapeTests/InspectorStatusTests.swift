@@ -33,7 +33,7 @@ struct InspectorStatusTests {
     @Test func activeAndModifiedSectionsReportStatus() throws {
         var scene = SceneModel()
         scene.fractal.foldSmoothness = 0.2
-        #expect(InspectorStatus.fractal(scene.fractal) == "Smooth")
+        #expect(InspectorStatus.fractal(scene.fractal) == "Soft")
 
         scene.fractal.shape.kind = .ring
         #expect(InspectorStatus.baseShape(scene.fractal) == "Ring")

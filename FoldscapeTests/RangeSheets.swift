@@ -243,7 +243,7 @@ struct RangeSheets {
             set: { scene, value in
                 for i in scene.fractal.planes.indices { scene.fractal.planes[i].offset = value }
             }),
-        Row(name: "Smoothness", bar: .foldSmoothness,
+        Row(name: "Softness", bar: .foldSmoothness,
             set: { $0.fractal.foldSmoothness = $1 }),
         // Geode cutout (step 54): flat slice sweep and spherical cavity scoop on both scenes.
         Row(name: "Cutout offset", bar: .cutoutOffset,

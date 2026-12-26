@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 68c done; Step 69a next)
+Updated: 2026-12-25 (Step 69a-1 done; Step 69a-2 next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -32,9 +32,9 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
   the system can't compile quitting the app).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a, 68b (number tiles, on Fractal only), 68b-2, 68c (six tabs). Hand checks:
-  `docs/hand-checks.md`.
-- **Next:** Step 69a (`docs/plan.md`).
+  68a, 68b (number tiles), 68b-2, 68c (six tabs), 69a-1 (Fractal's Symmetry and Form menus,
+  Base Shape as tiles). Hand checks: `docs/hand-checks.md`.
+- **Next:** Step 69a-2, the Fractal range trials on render sheets (`docs/plan.md`).
 
 ## Where things are
 
@@ -126,6 +126,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
     `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
   - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
     and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
+    A control moved to another section takes its mark's path into that heading's `marks:`, or
+    the filter hides it with its section (no test holds this; step 69a-1's review found it).
 - **A new viewing choice the renderer reads is a field of `ViewportOptions`**; any other input
   it pulls each frame joins `MetalViewport`'s `readRenderInputs`, or a paused view won't wake
   for it (`docs/features/rendering.md`, Decisions).

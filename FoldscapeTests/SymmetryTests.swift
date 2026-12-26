@@ -140,6 +140,35 @@ struct SymmetryTests {
         #expect(custom.withDefaults(.fractal).scale == Fractal().scale)
     }
 
+    /// The Form menu (step 69a-1) names the centre's place by its direction, says Custom (nil)
+    /// for any other, and its pick moves the centre alone.
+    @Test func theCentresFormIsNamedByItsDirectionAndPickedAlone() {
+        for symmetry in Symmetry.allCases {
+            for place in Symmetry.CentrePlace.allCases {
+                var fractal = Fractal().withSymmetry(symmetry, centreAt: place)
+                #expect(symmetry.place(of: fractal.centre) == place)
+                // A longer or shorter centre is the same form; one saved to six decimals too.
+                #expect(symmetry.place(of: fractal.centre * 0.4) == place)
+                let rounded = SIMD3<Double>((0..<3).map { (fractal.centre[$0] * 1e6).rounded() / 1e6 })
+                #expect(symmetry.place(of: rounded) == place)
+                // Picking a form keeps the planes and extra fold passes; picking a symmetry doesn't.
+                fractal.foldPasses = Fractal.foldPassRange.upperBound
+                let other = Symmetry.CentrePlace.allCases.first { $0 != place }!
+                var moved = fractal.withCentre(at: other, of: symmetry)
+                #expect(symmetry.place(of: moved.centre) == other)
+                #expect(abs(simd_length(moved.centre) - simd_length(fractal.centre)) < 1e-12)
+                moved.centre = fractal.centre
+                #expect(moved == fractal)
+            }
+            #expect(symmetry.place(of: .zero) == nil)
+        }
+        // The default scene is the dodecahedron: icosahedral, Vertex.
+        #expect(Symmetry.icosahedral.place(of: Fractal().centre) == .vertex)
+        var nudged = Fractal()
+        nudged.centre.y += 0.025
+        #expect(Symmetry.icosahedral.place(of: nudged.centre) == nil)
+    }
+
     @Test func pickingKeepsEverythingButPlanesPassesAndCentreDirection() {
         var fractal = Fractal()
         fractal.scale = 2.4

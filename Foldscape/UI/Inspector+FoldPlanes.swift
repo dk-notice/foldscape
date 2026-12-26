@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The fold planes: the Symmetry menu (fills in the planes for a Platonic symmetry) and Fold
-/// passes, then one group per plane (its direction as two angles, and a remove button), then
+/// The fold planes: Fold passes, then one group per plane (its direction as two angles, and a remove button), then
 /// Add Plane, then Fold twice with its shift. The count stays within `Fractal.planeCountRange`. Order matters (each fold sees
 /// the previous one's result), and new planes go at the end.
 extension Inspector {
@@ -12,8 +11,6 @@ extension Inspector {
                          marks: ["fractal.planes", "fractal.foldPasses", "fractal.mengerFold", "fractal.mengerOffset",
                                  "fractal.foldsTwice", "fractal.midFoldSplit", "fractal.rotateBetweenFolds",
                                  "fractal.shiftBetweenFolds"]) {
-            symmetryRow
-                .marked("fractal.planes")
             foldPassesRow
                 .marked("fractal.foldPasses")
             mengerFoldRows
@@ -29,32 +26,11 @@ extension Inspector {
                 ForEach(planes.indices, id: \.self) { index in
                     planeRows(index)
                 }
-                row("", help: "Adds another mirror, up to 7. Each one changes the whole shape; the Symmetry menu then says Custom.") {
+                row("", help: "Adds another mirror, up to 7. Each one changes the whole shape; Fractal's Symmetry menu then says Custom.") {
                     ControlButton("Add Plane", systemImage: "plus") { FileMenu.afterEditing { addPlane() } }
                         .disabled(planes.count >= Fractal.planeCountRange.upperBound)
                 }
             }
-        }
-    }
-
-    /// The menu names the current symmetry, worked out from the planes ("Custom" once a plane
-    /// is edited by hand). Picking a symmetry and a centre place is one undo step.
-    private var symmetryRow: some View {
-        let current = Symmetry.matching(state.scene.fractal)?.name ?? "Custom"
-        return row("Symmetry", help: "The quickest way to a new shape: sets the mirrors to the symmetry of a regular solid and puts the center on its corner, edge, face or in between.") {
-            ControlMenu(name: "Symmetry", title: current, current: current,
-                        items: Symmetry.allCases.map { symmetry in
-                .submenu(symmetry.name, Symmetry.CentrePlace.allCases.map { place in
-                    ControlOption(title: "\(place.name): \(symmetry.shapeName(place))") {
-                        FileMenu.afterEditing {
-                            state.change(\.fractal, actionName: "Set \(symmetry.name) Symmetry") {
-                                $0 = $0.withSymmetry(symmetry, centreAt: place)
-                            }
-                        }
-                    }
-                })
-            })
-            .fixedSize()
         }
     }
 

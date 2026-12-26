@@ -45,6 +45,26 @@ struct ExtendedStackTests {
             """)
     }
 
+    /// The Rounding tile scrubs only up to `BaseShape.roundingLimit` (step 69a-1): the shader
+    /// must give the same shape for any rounding past it, and another just under it. A limit
+    /// that drifts from the shader's caps would leave part of the tile dead, or cut it short.
+    @Test func roundingPastItsLimitChangesNothing() throws {
+        let gpu = try TestGPU()
+        for kind in BaseShape.Kind.allCases where kind.usesRounding {
+            var fractal = Fractal()
+            fractal.iterations = 0
+            fractal.shape = BaseShape(kind: kind, size: 0.6, thickness: 0.2, rounding: 0)
+            let limit = fractal.shape.roundingLimit
+            func estimates(rounding: Double) throws -> [Float] {
+                fractal.shape.rounding = rounding
+                return try Self.estimates(for: fractal, key: PipelineKey(for: fractal), gpu)
+            }
+            let atLimit = try estimates(rounding: limit)
+            #expect(try estimates(rounding: limit + 0.3) == atLimit, "\(kind): rounding past the limit changed the shape")
+            #expect(try estimates(rounding: limit * 0.7) != atLimit, "\(kind): rounding under the limit changed nothing")
+        }
+    }
+
     /// The distance estimate at `points`, from the kernel compiled for `key`.
     static func estimates(for fractal: Fractal, key: PipelineKey, _ gpu: TestGPU) throws -> [Float] {
         let kernel = try gpu.kernel("extendedStackCheck", constants: key.constantValues)

@@ -120,7 +120,7 @@ extension Inspector {
     /// One axis of the center. Option-click puts back what the section's Reset does: the
     /// Vertex form of the symmetry the planes have (`Fractal.defaultCentre`).
     /// `mark` is the vector's `SettingName` path; the tile is marked by its own axis
-    /// (`marked(axis:of:)`), as `xyzRows` marks its rows.
+    /// (`marked(axis:of:)`), as `xyzTiles` marks its tiles.
     private func centreField(_ label: String, _ axis: WritableKeyPath<SIMD3<Double>, Double>,
                              mark: String, index: Int) -> some View {
         let centre: WritableKeyPath<SceneModel, SIMD3<Double>> = \.fractal.centre

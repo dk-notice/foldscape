@@ -132,7 +132,7 @@ Six tabs (View menu, ⌥⌘1–6):
   Box and Sphere folds, and collapsible Mirror Planes), Fold Transforms (After, Rotation Step,
   Between, which is the Mid-fold, and Before), Detail Iterations (macro vs. detail recipes), Space Warp (off-center sphere
   inversion, global Twist & Bend, and infinite Mirror repetition), 4D Slice (Unfold, Slice W,
-  Center w, Slice XW/YW/ZW), Cutout (Slice or Sphere cavity), and Placement (where the fractal
+  Center W, Slice XW/YW/ZW), Cutout (Slice or Sphere cavity), and Placement (where the fractal
   stands).
 - **Surface:** Color (coloring by planes or gradient, colors, slope and top color), Finish
   (Material quick chips and **More finishes…**, Roughness, Metal (for the whole surface or per

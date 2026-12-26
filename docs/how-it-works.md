@@ -25,7 +25,7 @@ happens each time the picture is drawn. The maths of the fractals and the render
   distance estimate each time, until the distance is tiny. Each step is a **march step**.
 - **Bounding ball:** a sphere known to contain the whole fractal. Rays jump straight to it and stop
   marching once they leave it. An endless shape (Space Warp's Mirror repeat, or a sphere inversion
-  that no useful ball holds) has none: rays run from 0 to the Max distance.
+  that no useful ball holds) has none: rays run from 0 to the Max Distance.
 - **Path tracing:** drawing a picture by following light backwards from the camera: a ray hits the
   surface, bounces off in a random direction, maybe hits it again, and finally reaches the sky or a
   light. Averaging many such paths gives soft shadows and light bounced between surfaces, as in a

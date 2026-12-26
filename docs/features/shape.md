@@ -27,13 +27,15 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   edges.
 
   ![Default shape with Softness 0.2](../images/feature-shape-smooth-folding.jpg)
-- **Cutout:** cracks the finished fractal open without altering its folds or shading. **Mode** picks
+- **Cutout:** cracks the finished fractal open without altering its folds or shading. Three buttons pick
   **Off**, **Slice** (a flat cutting plane), or **Sphere** (a concave spherical cavity scoop).
-  **Slice** sets **Offset** (bar −2…2, typed −20…20; 0 cuts through the middle) and the plane's
-  **Azimuth** and **Elevation**, with **Face Camera** (aims the cut at your view in fractal space)
-  and **Flip** (swaps which half is kept). **Sphere** sets **Radius** (bar 0…2.5, typed 0…30) and
-  **Center x, y, z** (bar −2…2, typed −20…20), with **Scoop Front** (places the bowl on the
-  camera-facing side) and **Center** (moves it to the origin). Because color sources evaluate right
+  **Slice** sets the plane's **Azimuth** and **Elevation** and its **Offset** (bar −2…2, typed
+  −20…20; 0 cuts through the middle), with **Face Camera** (aims the cut at your view in fractal
+  space, keeping Offset) and **Flip Side** (the same plane with the other half kept). **Sphere**
+  sets **Center X, Y, Z** (bar −2…2, typed −20…20) and **Radius** (bar 0…2.5, typed 0…30), with
+  **Scoop Front** (places the bowl on the camera-facing side) and **To Origin** (moves it back to
+  the middle); both keep Radius. **Edit Cut Face Material →** opens the cut's own color and shine
+  on the Surface tab. Because color sources evaluate right
   on the exposed cut face, slicing open a solid specimen reveals its banded mineral layers and
   emissive interior chambers automatically.
 
@@ -48,7 +50,7 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
     Timeline makes a seamless loop in two keys.
   - **Slice W** (bar −1.5…1.5, typed −4…4): slides the 3D slice along the fourth dimension, changing
     the cross-section while keeping full 3D symmetry.
-  - **Center w** (bar 0…2, typed 0…2, default 0.5; dimmed at Scale 1): sets the 4th coordinate of
+  - **Center W** (bar 0…2, typed 0…2, default 0.5; dimmed at Scale 1): sets the 4th coordinate of
     the scaling center, giving the 4D fractal solid thickness along `w`.
   - **Slice XW**, **Slice YW**, **Slice ZW** (bars 0°…360°, typed −3600°…3600°): tilt the 3D slice
     hyperplane across the three 4D rotation planes for classic 4D tumbling loops.
@@ -107,19 +109,19 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   when both are. Editing either moves the other: one stored value, one undo step.
 - **Space Warp:** pre-iteration deformations in fractal space (collapsed by default; composes with
   Softness, the Menger, box and sphere folds, Detail Iterations, 4D Slice and Cutout):
-  - **Sphere inversion** (checkbox, off by default): turns space inside out around a movable
-    **Center** x, y, z (bar −3…3, typed −20…20, default `(0, −2, 0)`) and **Radius** (bar 0.5…3.5,
+  - **Sphere Inversion** (checkbox, off by default): turns space inside out around a movable
+    **Center X, Y, Z** (bar −3…3, typed −20…20, default `(0, −2, 0)`) and **Radius** (bar 0.5…3.5,
     typed 0.05…20, default `1.5`), curling rigid KIFS and Menger lattices into sweeping arches,
     ribs, shells, and coral spires.
   - **Twist** (bar −90°…90°/unit, typed ±360°) and **Bend** (bar −45°…45°/unit, typed ±180°) around
-    a selectable **Warp axis** (`X`, `Y`, `Z`, shown once either is non-zero): spirals or curves
+    a selectable **Warp Axis** (`X`, `Y`, `Z`; it does nothing while both are 0): spirals or curves
     the shape smoothly from `0` with no pop during Mixer or Timeline blends.
-  - **Repeat** (`Off` / `Mirror`): repeats space infinitely along any combination of
-    **Axes** (`X`, `Y`, `Z`, defaulting to `X` and `Z` for an instant horizontal landscape) with
-    per-axis **Spacing x, y, z** (bar 1…10, typed 0.5…40, default `(4, 4, 4)`) and a **Max distance**
-    horizon cutoff (logarithmic bar 10…200, typed 5…1000, default `60`, also shown when Sphere
-    inversion is on). **Mirror** uses a seamless triangle-wave fold so adjacent cells meet
-    continuously even when overlapping. Pair with Fog for a smooth horizon; **Frame Shape**,
+  - **Mirror Repeat:** the **X**, **Y** and **Z** buttons repeat space infinitely along any one,
+    two or three axes (X and Z make a horizontal landscape; all three off is no repetition), with
+    a **Spacing** under each (bar 1…10, typed 0.5…40, default 4; dimmed and kept while its axis
+    is off) and a **Max Distance** horizon cutoff (logarithmic bar 10…200, typed 5…1000, default
+    `60`, also shown when Sphere Inversion is on). Each cell is a mirror image of its neighbor (a
+    seamless triangle-wave fold), so adjacent cells meet continuously even when overlapping. Pair with Fog for a smooth horizon; **Frame Shape**,
     **Get Out**, and **Touch Shape** measure the central tile so they never back off to the horizon.
 
   | Off-center Sphere Inversion (`R = 1.5`) | Global Twist (`50°`) & Bend (`25°`) | Infinite Mirror XZ landscape + Fog |
@@ -438,7 +440,7 @@ Not verified:
   action button (reversing normal and offset) rather than a boolean so blends rotate smoothly instead
   of popping.
 - **4D Slice uses two 4D mirrors (`w ≥ 0` and `p·u ≥ w`), straight 0°…360° angle blending, a 0…2
-  Center w bar, and `FunctionConstantSlice4D`** (step 55). Mirroring only `w ≥ 0` lets `w` escape at
+  Center W bar, and `FunctionConstantSlice4D`** (step 55). Mirroring only `w ≥ 0` lets `w` escape at
   scales above 2 whenever `centreW > 0` (collapsing presets to empty sky at 0°/180°); adding the
   diagonal mirror `p·u ≥ w` along `u = normalize(centre)` extends every Platonic and custom 3D
   symmetry into a bounded 4D wedge so all presets stay solid across the entire 360° loop. Putting
@@ -447,8 +449,8 @@ Not verified:
   hyperplane tumbling and slicing. Angles blend straight (`Blend.value`, matching `Gradient offset`,
   with exact identity at multiples of 360°) so keying 0° → 360° in two Timeline keys makes a
   bit-identical seamless loop instead of standing still under short-way wrapping. `RangeSheets`
-  (`4D unfold`, `Slice W`, `Center w`, `Slice XW`) confirmed `Slice W` (−1.5…1.5) and showed that
-  negative `Center w` values empty the slice under `w ≥ 0`, narrowing `Center w` to `0…2` (default
+  (`4D unfold`, `Slice W`, `Center W`, `Slice XW`) confirmed `Slice W` (−1.5…1.5) and showed that
+  negative `Center W` values empty the slice under `w ≥ 0`, narrowing `Center W` to `0…2` (default
   0.5). Leaving `iterate4D()` compiled behind a uniform branch slowed the Megastructure fixture by
   5.2–5.6 % (`6.84–6.90 → 7.22–7.26 ms/sample` at 1600 × 1000, 64 samples, best of 5 on M4 Max);
   gating it behind `FunctionConstantSlice4D` (eighth function constant; launch prewarm stays 126

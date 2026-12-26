@@ -178,7 +178,7 @@ the yaw actually played there (`Timeline.smoothYawTurned`), since a smooth curve
 bends differently. Removing a middle key adds its turns to the key
 before (`Track.removeKey`); removing the first drops them; and a track's last key always has 0, so
 removing the last drops the spin into it. The inspector's red dot and tint
-count a spin (`Timeline.turnedPaths`): Yaw, or Turn about y, or all three of a tilted shape's
+count a spin (`Timeline.turnedPaths`): Yaw, or Rotation y, or all three of a tilted shape's
 angles, since a spin about up moves every angle then.
 
 **Rows and the selected key.** The strip's rows of keys are `KeyRow`s (in the model): All keys,
@@ -204,7 +204,7 @@ moves, since a ruler at 1000 points a second can be wider than one layer may be 
 compared without a line of new code (until it is named it shows as its saved path, `fractal.foo
 changed`, at the end of the list). Each value's on-screen name, unit and order come from one
 table, `SettingName.all` (`camera.yaw` → "Yaw", degrees; `lights[1].brightness` → "Light 2
-brightness"); a list of numbers is one value, shown per axis (`Turn about y`) or, for a color or a fold plane's direction,
+brightness"); a list of numbers is one value, shown per axis (`Rotation y`) or, for a color or a fold plane's direction,
 as "changed"; a list of items (lights, fold planes) also gives its length (`Extra lights 1 → 2`).
 Numbers are rounded as the inspector shows them, and a change that rounds away is left out
 ("Changes too small to show" if nothing is left). The strip keeps each key's list between

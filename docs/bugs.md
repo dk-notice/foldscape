@@ -23,6 +23,13 @@ bugs: they are under "Known limits" on the feature's page in
   heading or a full-width row (drawn 10 points left of it) is no longer visible; dots inside
   tiles still show. A guess: the scroller takes its width from the scroll view, and the rows,
   laid out at the panel's full width, are centered in what is left (`Inspector.swift`).
+- **Under `--control`, opening or closing an inspector section changes the real preferences**
+  (seen in step 69c, 2026-12-26: `defaults read io.github.dk-notice.Foldscape` listed
+  `section.spaceWarp` and the rest after a `--control` run had pressed their headings). The
+  sections' open states are `@AppStorage` in `Inspector.swift`, which writes the standard
+  preferences whatever suite `AppState.forLaunch()` set aside, so a check through the control
+  channel leaves the owner's sections open or closed as it left them. Not tried: whether other
+  `@AppStorage` values do the same.
 - **A kernel the system can't compile quits the app** (Batch D end checks, 2026-12-24; seen only
   under Metal shader validation): when Apple's compiler process (`MTLCompilerService`) dies
   mid-compile, `Renderer.makePipeline` stops the app with a `fatalError`. Under validation the

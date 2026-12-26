@@ -128,6 +128,30 @@ struct CutoutTests {
 
     // MARK: Blending & Swap symmetry
 
+    /// Step 69b-2: a Slice going out parks where it cuts nothing of the *blend's* shape. A shape
+    /// with a slice against an endless (Repeat) one is endless itself from halfway on, with a
+    /// Max distance between the two ends', so the ends' own clearances can both fall short: the
+    /// slice then cut the far copies on one side for the rest of the blend.
+    @Test(.tags(.model)) func aSliceLeavingForAnEndlessShapeParksPastItsReach() {
+        var sliced = Fractal()
+        sliced.warp.maxMarchDistance = 200       // stored, unused: the shape has an end
+        sliced.cutout = Cutout(kind: .slice, azimuth: 30, elevation: 15, offset: 0)
+        var endless = Fractal()
+        endless.warp.repeatMode = .mirror
+        endless.warp.maxMarchDistance = 20
+        #expect(endless.isUnbounded && !sliced.isUnbounded)
+
+        for t in [0.51, 0.75, 0.95] {
+            let mix = Fractal.blend(sliced, endless, t)
+            let swapped = Fractal.blend(endless, sliced, 1 - t)
+            #expect(mix.isUnbounded)
+            // Half way out or more, the plane is past what a ray from the middle can reach.
+            #expect(mix.cutout.offset >= mix.warp.maxMarchDistance,
+                    "at \(t) the slice at \(mix.cutout.offset) still cuts copies within \(mix.warp.maxMarchDistance)")
+            #expect(abs(mix.cutout.offset - swapped.cutout.offset) < 1e-9)
+        }
+    }
+
     @Test(.tags(.model)) func offToSphereGrowsRadiusWithoutPoppingAndSwapsSymmetrically() {
         let a = Fractal()
         var b = Fractal()

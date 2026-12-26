@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 69b-1 done; Step 69b-2 next)
+Updated: 2026-12-25 (Step 69b-2 done; Step 69c next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -32,9 +32,9 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
   the system can't compile quitting the app).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1 (Folds, Fold Transforms and Detail Iterations
-  on tiles). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 69b-2 (`docs/plan.md`).
+  68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1, 69b-2 (a mirror plane's arrows; blend rules).
+  Hand checks: `docs/hand-checks.md`.
+- **Next:** Step 69c (`docs/plan.md`).
 
 ## Where things are
 

@@ -14,6 +14,13 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 69b-2 — a mirror plane's arrows, by mouse**: in **Inspector → Shape → Folds**, open
+  **Mirror Planes** and rest the pointer on a plane's **↑** and **↓** — each should say which
+  way it moves the mirror; click one on a preset with one pass (**Sierpinski Octahedron**) —
+  the plane's numbers should change places with its neighbour's, and ⌘Z should put them back.
+  *(The move, its undo and redo, Split After and Symmetry reading Custom were checked by an agent
+  via `--control`; tooltips and ⌘Z can't be reached that way.)* Records in
+  [inspector.md](features/inspector.md).
 - [ ] **Step 69b-1 — Folds, Fold Transforms and Detail Iterations, by mouse**: in **Inspector →
   Shape**: (1) in **Folds**, tick **Menger**, **Box** and **Sphere** — each should show its
   numbers beside it; drag **Limit** and **Outer** — the shape should follow without a jump;

@@ -531,6 +531,13 @@ Not verified:
     fold numbers are Folds' to reset (Known limits).
   - **Passes is inside the Mirror Planes disclosure**, whose heading shows both counts: picking
     a Symmetry sets it, so it matters mostly with mirrors edited by hand.
+  - **A mirror plane moves by arrow buttons, not by a drag** (step 69b-2; recommended, owner
+    OK'd, 2026-12-25, in place of the drag agreed on 2026-12-24). A plane's tiles take every
+    press for scrubbing, so a drag would need a handle and gesture code of its own; the list
+    holds seven planes at most, gradient colors already move by buttons, and a button is one the
+    control channel can press. A move changes the scene at the cursor only, as Add Plane and
+    Remove Plane do: planes have no identity beyond their place in the list and keys can hold
+    different numbers of them, so "the same mirror in every key" has no meaning to apply.
   - **Detail Iterations counts main iterations** ("3 main · 9 detail"; `IterationSchedule.split`):
     After is kept when Iterations goes below it. The line is in the open section and the
     collapsed heading's pill; in the open heading it wouldn't fit beside the key arrows, Reset

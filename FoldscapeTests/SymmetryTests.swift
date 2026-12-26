@@ -112,6 +112,35 @@ struct SymmetryTests {
         #expect(Symmetry.matching(icosahedral) == nil)
     }
 
+    /// Step 69b-2: a plane moves one place at a time. The planes fold in order, so a built-in
+    /// symmetry's planes in another order are no longer that symmetry's; Split After counts
+    /// planes and stays.
+    @Test func movingAPlaneSwapsItWithItsNeighbourOnly() {
+        var fractal = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
+        fractal.foldsTwice = true
+        fractal.midFoldSplit = 3
+        let before = fractal
+
+        fractal.movePlane(at: 1, by: 1)
+        var expected = before.planes
+        expected.swapAt(1, 2)
+        #expect(fractal.planes == expected)
+        #expect(fractal.midFoldSplit == 3)
+        #expect(Symmetry.matching(fractal) == nil)
+        var others = fractal
+        others.planes = before.planes
+        #expect(others == before)
+
+        fractal.movePlane(at: 2, by: -1)
+        #expect(fractal == before)
+
+        // Past either end there is no neighbour.
+        fractal.movePlane(at: 0, by: -1)
+        fractal.movePlane(at: before.planes.count - 1, by: 1)
+        fractal.movePlane(at: 9, by: -1)
+        #expect(fractal == before)
+    }
+
     /// Fractal's Reset puts the centre on the Vertex form of the symmetry the planes have (step
     /// 68b). Before, a cube's planes got the dodecahedron's centre and a lopsided shape.
     @Test func resetPutsTheCentreOnTheActiveSymmetrysVertex() {

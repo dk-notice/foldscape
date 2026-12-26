@@ -149,7 +149,7 @@ extension Inspector {
 
     /// Passes, then one group per plane (its direction as two angles, its offset, and a remove
     /// button). The count stays within `Fractal.planeCountRange`. Order matters (each fold sees
-    /// the previous one's result), and new planes go at the end.
+    /// the previous one's result): new planes go at the end, and a plane's arrows move it.
     private var mirrorPlanes: some View {
         let fractal = state.scene.fractal
         let planes = fractal.planes
@@ -188,6 +188,8 @@ extension Inspector {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 4)
+                moveButton(index, by: -1)
+                moveButton(index, by: 1)
                 ControlButton("Remove \(name)", systemImage: "minus.circle") { FileMenu.afterEditing { removePlane(index) } }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -214,6 +216,25 @@ extension Inspector {
         }
         // Every plane has the same tiles, so the control channel names them by plane too.
         .environment(\.controlSection, "Folds/\(name)")
+    }
+
+    /// The arrow that swaps plane `index` with the one before it (`step` −1) or after it (1).
+    /// Arrows, not a drag: the tiles below take every press for scrubbing, the list holds seven
+    /// planes at most, and a button is one the control channel can press (step 69b-2).
+    private func moveButton(_ index: Int, by step: Int) -> some View {
+        let name = "Plane \(index + 1)"
+        let direction = step < 0 ? "Up" : "Down"
+        return ControlButton("Move \(name) \(direction)", systemImage: step < 0 ? "chevron.up" : "chevron.down") {
+            FileMenu.afterEditing {
+                state.change(\.fractal, actionName: "Move \(name) \(direction)") { $0.movePlane(at: index, by: step) }
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .disabled(!state.scene.fractal.planes.indices.contains(index + step))
+        .help(step < 0
+              ? "Moves this mirror one place earlier. The mirrors fold in order, so the shape changes."
+              : "Moves this mirror one place later. The mirrors fold in order, so the shape changes.")
     }
 
     /// One number of plane `index`: an angle or its offset (signed distance from the origin).

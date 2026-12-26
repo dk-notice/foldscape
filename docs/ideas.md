@@ -315,8 +315,7 @@ If a client needs MCP, wrap the existing tools externally.
   (Batch D end review, 2026-12-24): surface light, subsurface exit light and fog light each
   write out the bulb sampling, beam edge and falloff (`PathTracer.h`), and `extraLightWeight()`
   repeats the falloff and beam a fourth time, so a change to one leaves the others behind and no
-  test compares them. Parked with the light fall-off entry in [tweaks.md](tweaks.md) (Step 67c's
-  riders): it needs a timing run and the check that no picture changes.
+  test compares them. Parked: it needs a timing run and the check that no picture changes.
 
 - **One call site each for the path tracer's big once-per-hit pieces** (2026-12-24, step 67c-1,
   suggested by a second reader, not tried): `subsurfaceRandomWalk()` is called from two places in

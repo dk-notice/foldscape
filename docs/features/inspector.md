@@ -232,6 +232,9 @@ All in `Foldscape/UI/`:
 
 ## Known limits
 
+- With macOS set to always show scroll bars, the rows are narrower by the scroller's width
+  (about 15 points); at the panel's narrowest, 280 points, the Mutate button's name is cut
+  short ("Mutate S…").
 - The bar takes no keyboard focus (Tab goes to the number); VoiceOver gets a standard slider in
   its place.
 - An Option-drag on a value past the bar's range brings it back inside the range at the first

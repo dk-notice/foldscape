@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-26 (Step 69d done; Step 70 next)
+Updated: 2026-12-26 (Batch D's housekeeping done; Step 70 next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -28,9 +28,8 @@ Keeping it short without losing anything:
 
 **Batch D — 3D Color, Materials, Studio Lighting & Optics** (Steps 63–67b) is finished and its end
 checks are done (`docs/finished.md`; no release: last public release `v2.2`, after Step 66b).
-- **Housekeeping is done** but for two entries in `docs/bugs.md`, each a `/next-step` bug session
-  that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
-  the system can't compile quitting the app).
+- **Its housekeeping is done** (2026-12-26): `docs/bugs.md` and `docs/tweaks.md` are empty. The
+  tweaks set aside moved to `docs/plan.md` (Step 73's rider; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
   68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1, 69b-2, 69c (Shape is all number tiles),
   69d (Sphere). Hand checks: `docs/hand-checks.md`.
@@ -198,7 +197,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   kernels", with the later measurements). Asked again on 2026-12-25
   (recommended, owner OK'd): `Slice4DTests`' unfold loop keeps every built-in preset, no render
   is made smaller, and the lean pass's list of tests to remove was dropped; what was left
-  untaken is in `docs/tweaks.md` and `docs/ideas.md` ("Profiling and code cleanup").
+  untaken is in `docs/plan.md` (the Polish batch's known inputs) and `docs/ideas.md`
+  ("Profiling and code cleanup").
 
 ## Owner's direction
 

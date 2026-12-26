@@ -114,6 +114,16 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Timeline and video
 
+- [ ] **Housekeeping, 2026-12-26 — a stretch to a kept video's movie**: render a short clip as
+  a movie with **Keep frames** on. Then **Render Video…** again with **Seconds** set to part of
+  it, choose the same movie in the Save panel and agree to replace it. You should see the
+  "All N frames are already rendered" question end with "The movie will hold only frames a–b
+  (… s): it replaces “name.mp4”, which is most likely longer…"; after **Make Movie**, the strip
+  should say "Frames kept in …" and the frames folder still hold every frame. *(The refusal,
+  the note, the shorter movie and the frames staying verified by `agent via --control`,
+  2026-12-26; the dialog's wording can't be reached: a Save panel can't be driven.)* →
+  `docs/features/timeline-and-video.md`
+
 - [ ] **Step 68b-2 — Scrubbing and dragging on a keyed scene feel smoother, and nothing looks
   different**: open a scene with a dozen keys (or run **Quick Loops → Turntable 360°** and add
   keys on a few tracks), then (1) drag the cursor along the ruler, (2) drag **Scale** on a key,

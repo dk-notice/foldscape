@@ -12,7 +12,7 @@ nonisolated struct BaseShape: Codable, Equatable {
         var name: String {
             switch self {
             case .box: "Box"
-            case .bevelledBox: "Bevelled box"
+            case .bevelledBox: "Beveled box"
             case .cylinder: "Cylinder"
             case .ring: "Ring"
             case .slab: "Slab"
@@ -35,6 +35,17 @@ nonisolated struct BaseShape: Codable, Equatable {
     /// Never grows the shape (the shader takes it from the inside) and is capped there at the
     /// shape's smallest half-size.
     var rounding: Double = 0
+
+    /// The rounding past which more changes nothing: the shader caps it at the shape's smallest
+    /// half-size (`baseShapeDistance()`'s `min`s). The inspector's tile scrubs up to here; a
+    /// larger stored value is kept as it is (`BaseShapeTests`).
+    var roundingLimit: Double {
+        switch kind {
+        case .box, .bevelledBox: size
+        case .cylinder, .slab: min(size, thickness)
+        case .ring: 0
+        }
+    }
 
     static let sizeRange: ClosedRange<Double> = 0.1...2
     static let thicknessRange: ClosedRange<Double> = 0.01...2

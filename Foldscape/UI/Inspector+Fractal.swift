@@ -1,13 +1,18 @@
 import SwiftUI
 
-/// The Shape tab's Fractal section: how many times the folds repeat, how much each repeat
-/// shrinks, and the point it shrinks about.
+/// The Shape tab's Fractal section: which regular solid it is built on (the Symmetry and Form
+/// menus), how many times the folds repeat, how much each repeat shrinks, and the point it
+/// shrinks about.
 extension Inspector {
     var fractalSection: some View {
         InspectorSection(title: "Fractal", isExpanded: $showsFractal,
                          reset: { resetFractal(.fractal, actionName: "Reset Fractal") },
                          status: InspectorStatus.fractal(state.scene.fractal),
-                         marks: ["fractal.iterations", "fractal.scale", "fractal.centre", "fractal.foldSmoothness"]) {
+                         // The planes too, for the Symmetry menu: a clip that animates only
+                         // the mirrors must still show it under "only animated".
+                         marks: ["fractal.planes", "fractal.iterations", "fractal.scale", "fractal.centre",
+                                 "fractal.foldSmoothness"]) {
+            symmetryAndFormMenus
             // Two rows of three number tiles (step 68b, the first section laid out this way).
             ScrubFieldRow {
                 ScrubField(label: "Iterations", value: iterationsNumber,
@@ -33,6 +38,71 @@ extension Inspector {
             // Scaling by 1 about any point changes nothing.
             .disabled(state.scene.fractal.scale == 1)
         }
+    }
+
+    /// Symmetry and Form side by side (step 69a-1; one menu with a submenu per symmetry in
+    /// Fold Planes before). Symmetry names the mirrors, worked out from the planes ("Custom"
+    /// once one is edited by hand); Form names where the center sits among them, worked out
+    /// from its direction ("Custom" once it is moved off a named place).
+    private var symmetryAndFormMenus: some View {
+        let fractal = state.scene.fractal
+        let symmetry = Symmetry.matching(fractal)
+        let place = symmetry?.place(of: fractal.centre)
+        return HStack(alignment: .top, spacing: 4) {
+            // Picking a symmetry keeps the form: a Face stays a Face. A Custom center has
+            // none to keep and goes to the Vertex, where Reset puts it.
+            menuTile("Symmetry", title: symmetry?.name ?? "Custom", current: symmetry?.name ?? "Custom",
+                     help: "The quickest way to a new shape: sets the mirrors to the symmetry of a regular solid. Custom: the mirrors were edited by hand in Fold Planes.",
+                     items: Symmetry.allCases.map { picked in
+                         .option(ControlOption(title: picked.name) {
+                             FileMenu.afterEditing {
+                                 state.change(\.fractal, actionName: "Set \(picked.name) Symmetry") {
+                                     $0 = $0.withSymmetry(picked, centreAt: place ?? .vertex)
+                                 }
+                             }
+                         })
+                     })
+                .marked("fractal.planes")
+            // The button shows the short name: "Truncated icosahedron (football)" is wider
+            // than half a 280-point panel. The menu's items name the solid.
+            menuTile("Form", title: place?.name ?? "Custom",
+                     current: place.map { formTitle($0, in: symmetry) } ?? "Custom",
+                     help: "Which solid of that symmetry the shape is built on: puts the center on its corner, edge, face or in between. Custom: the center was moved by hand.",
+                     items: Symmetry.CentrePlace.allCases.map { picked in
+                         .option(ControlOption(title: formTitle(picked, in: symmetry)) {
+                             FileMenu.afterEditing {
+                                 guard let symmetry else { return }
+                                 state.change(\.fractal, actionName: "Set \(symmetry.shapeName(picked)) Form") {
+                                     $0 = $0.withCentre(at: picked, of: symmetry)
+                                 }
+                             }
+                         })
+                     })
+                // Mirrors edited by hand have no named places for a center to be on.
+                .disabled(symmetry == nil)
+                .marked("fractal.centre")
+        }
+        .environment(\.marksInsideTile, true)
+    }
+
+    /// A Form menu item: the place and the solid it gives, "Face: Icosahedron".
+    private func formTitle(_ place: Symmetry.CentrePlace, in symmetry: Symmetry?) -> String {
+        symmetry.map { "\(place.name): \($0.shapeName(place))" } ?? place.name
+    }
+
+    /// A menu laid out as a number tile is: its name small above, the current choice below,
+    /// half the panel wide.
+    /// `current` is the chosen item's own title, for the control channel.
+    private func menuTile(_ name: String, title: String, current: String, help: String,
+                          items: [ControlMenu.Item]) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(name).font(.caption).foregroundStyle(.secondary)
+            ControlMenu(name: name, title: title, current: current, items: items)
+                .controlSize(.small)
+                .labelsHidden()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .help(help)
     }
 
     /// One axis of the center. Option-click puts back what the section's Reset does: the

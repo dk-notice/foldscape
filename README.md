@@ -23,7 +23,7 @@ renders from older versions keep opening.
 
 - **Shape:** a stack of fold planes (mirrors), a scale, smooth crease rounding (**Smoothness**), conditional-Z **Menger fold**, interleaved **Mid-fold** rotations and plane splits, two-stage **Hybrid Schedule** recipes (one macro silhouette, a second fine filigree), pre-iteration **Space Warp** (off-center sphere inversion, global Twist & Bend, and infinite Mirror domain repetition), optional geode **Cutout** (flat Slice or concave Sphere cavity to look inside solid specimens), optional **4D Slice** (extends the fold stack into a fourth dimension so animating one angle 0° → 360° unfolds shapes continuously inside-out without losing symmetry), and a few turns, repeated up to 20 times, make
   the fractal. Symmetry choices (tetrahedral, octahedral or icosahedral; cube, dodecahedron, football and others)
-  set up the mirrors in one click; a base shape (box, bevelled box, cylinder, ring, slab) is what gets copied. Options from a "folded megastructure" shader turn
+  set up the mirrors in one click; a base shape (box, beveled box, cylinder, ring, slab) is what gets copied. Options from a "folded megastructure" shader turn
   the same formula into architecture-like structures. The whole fractal can be moved, turned and sized.
 - **Surface:** a structural Oklab gradient read from the fractal's own form; matte
   like chalk, or with a shine, from satin to polished stone and metal, a clear coat like lacquer or glaze,
@@ -128,7 +128,7 @@ The floating **Move** pill at the top center of the picture makes a drag move a 
 
 Six tabs (View menu, ⌥⌘1–6):
 
-- **Shape:** Fractal (iterations, scale, smoothness), Base Shape, Fold Planes (symmetry, Menger
+- **Shape:** Fractal (symmetry and form, iterations, scale, smoothness), Base Shape, Fold Planes (Menger
   fold, interleaved Mid-fold, and collapsible Mirror planes), Box & Sphere, Pre- and
   Post-transform, Hybrid Schedule (macro vs. detail recipes), Space Warp (off-center sphere
   inversion, global Twist & Bend, and infinite Mirror repetition), 4D Slice (Unfold, Slice W,

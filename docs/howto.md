@@ -255,7 +255,7 @@ access below in its proposal, so one OK covers the plan and the check.
   `video start <path> …`, `video wait`, then read the report and look at a frame.
 - Works in the background: drags, scrolling, menus (`app_menu`), focusing an inspector box with
   `app_focus` and typing into it, saving (type a plain name, expand the panel first).
-- Doesn't work in the background: pop-up menus (Tone map, Symmetry, Shape: need full-screen control
+- Doesn't work in the background: pop-up menus (Tone map, Symmetry, Form, Shape: need full-screen control
   for that step), choosing a file in an Open panel, ⌘-shortcuts and reading menu checkmarks, Escape to
   close a popover, Shift/right-drag pan, Option-scroll, pinch. The owner checked those by hand.
 - Two menu presses sent back to back sometimes lose the second; repeat it.

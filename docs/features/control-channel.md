@@ -365,7 +365,8 @@ scripts/control.sh quit
 While a modal alert or file panel is open, non-modal commands fail immediately with `error: an alert is open ("…"): read it with 'alert' or answer it with 'answer'` instead of blocking; `alert`, `answer`, `notice`, `window-id`, `quit`, and `help` keep responding normally.
 
 ```bash
-scripts/control.sh choose Symmetry = Octahedral ">" Face: Octahedron
+scripts/control.sh choose Symmetry = Octahedral
+scripts/control.sh choose Form = Face: Octahedron
 scripts/control.sh set Enable Fog = on
 scripts/control.sh press Fog/Reset
 ```

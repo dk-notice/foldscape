@@ -129,15 +129,34 @@ nonisolated enum Symmetry: CaseIterable {
     }
 }
 
+nonisolated extension Symmetry {
+    /// The named place `centre` sits at in this symmetry's wedge, by its direction alone; nil
+    /// for any other centre (the inspector's Form menu then says Custom) and for one at the
+    /// origin. The tolerance takes a centre saved to six decimals, as the presets are.
+    func place(of centre: SIMD3<Double>) -> CentrePlace? {
+        let length = simd_length(centre)
+        guard length > 1e-6 else { return nil }
+        return CentrePlace.allCases.first { simd_distance(centreDirection($0), centre / length) < 1e-4 }
+    }
+}
+
 nonisolated extension Fractal {
     /// This fractal with `symmetry`'s planes and fold passes, and the centre moved to `place`,
-    /// keeping its distance from the origin so the shape stays about the same size. (A
-    /// centre at the origin, or one too far out for the ±2 range, takes length √3, the
-    /// presets' (1, 1, 1).) Scale, iterations, shape size and both transforms are kept.
+    /// keeping its distance from the origin so the shape stays about the same size. Scale,
+    /// iterations, shape size and both transforms are kept.
     func withSymmetry(_ symmetry: Symmetry, centreAt place: Symmetry.CentrePlace) -> Fractal {
         var fractal = self
         fractal.planes = symmetry.planes
         fractal.foldPasses = symmetry.foldPasses
+        return fractal.withCentre(at: place, of: symmetry)
+    }
+
+    /// This fractal with only the centre moved, to `place` in `symmetry`'s wedge, keeping its
+    /// distance from the origin. (A centre at the origin, or one too far out for the ±2 range,
+    /// takes length √3, the presets' (1, 1, 1).) The Form menu's pick: the planes and the fold
+    /// passes stay, more passes than the symmetry needs among them.
+    func withCentre(at place: Symmetry.CentrePlace, of symmetry: Symmetry) -> Fractal {
+        var fractal = self
         var length = simd_length(centre)
         if !(0.1...2).contains(length) { length = 3.0.squareRoot() }
         fractal.centre = symmetry.centreDirection(place) * length

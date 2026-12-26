@@ -668,6 +668,9 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   `321 s`; the tests asked for 52 different `renderSample` kernels, `381 s` of compiling in all,
   and 33 of them compiled one after another on the main thread for `273 s`. Two other such runs
   took `287 s` and `226 s`; a run with nothing to compile, `44 s`.
+- **Later full runs after a shader edit:** `88` and `93 s` after step 67c-1, against `155` and
+  `182 s` with the shaders before it; `96`–`105 s` on 2026-12-25 (step 67c-3), `37 s` with
+  nothing to compile; `92` and `94 s` with step 67c-4b's change.
 - **How:** `KernelList` keeps the kernels a full test run asked for in a file beside the built
   app (`test-kernels.txt`, in the build folder), with how long each took: every `renderSample`
   and `beamPrepass` kernel a test compiled, and the ones the test host's own window compiles at

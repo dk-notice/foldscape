@@ -14,6 +14,17 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 69a-1 — The Symmetry and Form menus, by mouse**: in **Inspector → Shape →
+  Fractal**, with the panel dragged to its narrowest: (1) click **Symmetry** — the menu should
+  open with Tetrahedral, Octahedral and Icosahedral, and picking one should change the shape;
+  (2) click **Form** — its four items should each name a solid ("Face: Icosahedron"), and the
+  button should show only the short name; (3) rest the pointer on each menu — a tooltip should
+  come up; (4) in **Base Shape**, Option-drag **Rounding** — it should move ten times more
+  slowly. *(Each menu's choices and Custom, Form off under hand-edited mirrors, the undo steps,
+  every shape's tiles at 280 pt, a Rounding scrub from its limit on Undertow, the Morph % tile
+  and Only Animated verified by `agent via --control` and `agent via computer use`,
+  2026-12-25.)* → `docs/features/inspector.md`
+
 - [ ] **Step 68c — The six tabs**: (1) press **⌥⌘5** and **⌥⌘6** — the inspector should show
   **World** (Fog, Ground) and **Post**; ⌥⌘1–⌥⌘4 should still show Shape, Surface, Light and
   Camera; (2) rest the pointer on a tab — a tooltip should say what it holds; (3) with fog keyed

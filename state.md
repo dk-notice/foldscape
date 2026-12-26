@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 68c done; Step 69a next)
+Updated: 2026-12-25 (Step 69a-1 done; Step 69a-2 next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -32,9 +32,9 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
   the system can't compile quitting the app).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a, 68b (number tiles, on Fractal only), 68b-2, 68c (six tabs). Hand checks:
-  `docs/hand-checks.md`.
-- **Next:** Step 69a (`docs/plan.md`).
+  68a, 68b (number tiles), 68b-2, 68c (six tabs), 69a-1 (Fractal and Base Shape layout).
+  Hand checks: `docs/hand-checks.md`.
+- **Next:** Step 69a-2 (`docs/plan.md`).
 
 ## Where things are
 
@@ -126,6 +126,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
     `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
   - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
     and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
+    A control moved to another section takes its mark into that heading's `marks:` (untested).
 - **A new viewing choice the renderer reads is a field of `ViewportOptions`**; any other input
   it pulls each frame joins `MetalViewport`'s `readRenderInputs`, or a paused view won't wake
   for it (`docs/features/rendering.md`, Decisions).
@@ -194,9 +195,7 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   `scripts/test.sh` run took 15–33 s). Reopened for the cold run only (owner, 2026-12-23): a full
   run after a shader edit had grown to about 5 minutes and now warms its kernels first, 76–93 s
   measured then, 36 s with nothing to compile (`docs/features/rendering.md`, "Warming the tests'
-  kernels"); after step 67c-1, 88 and 93 s against 155 and 182 s with the shaders before it;
-  96–105 s on 2026-12-25 (step 67c-3), 37 s with nothing to compile; 92 and 94 s with step
-  67c-4b's change. Asked again on 2026-12-25
+  kernels", with the later measurements). Asked again on 2026-12-25
   (recommended, owner OK'd): `Slice4DTests`' unfold loop keeps every built-in preset, no render
   is made smaller, and the lean pass's list of tests to remove was dropped; what was left
   untaken is in `docs/tweaks.md` and `docs/ideas.md` ("Profiling and code cleanup").

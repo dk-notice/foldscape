@@ -12,14 +12,21 @@ extension Inspector {
             // The mode is the whole first row, with no label of its own (step 69c; UI-025 of
             // the inspector review). Off shows it alone; Slice and Sphere each add two rows,
             // so switching between them doesn't move what is below.
-            ControlPicker("Mode", selection: sceneValue(\.fractal.cutout.kind, actionName: "Change Cutout"),
-                          Cutout.Kind.allCases, title: \.name)
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.small)
-                .frame(maxWidth: .infinity)
-                .help("Cuts away part of the finished fractal to look inside it. Off keeps the whole shape; Slice cuts it flat; Sphere scoops out a round bowl.")
-                .marked("fractal.cutout.kind")
+            // Three buttons, since the system's segmented control keeps its own width.
+            ScrubFieldRow {
+                ForEach(Cutout.Kind.allCases, id: \.self) { kind in
+                    ControlButton(kind.name, value: cutout.kind == kind ? "selected" : nil, action: {
+                        FileMenu.afterEditing { state.set(\.fractal.cutout.kind, to: kind, actionName: "Change Cutout") }
+                    }) {
+                        quickChipLabel(kind.name, isSelected: cutout.kind == kind)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Cutout \(kind.name)")
+                    .accessibilityAddTraits(cutout.kind == kind ? .isSelected : [])
+                }
+            }
+            .help("Cuts away part of the finished fractal to look inside it. Off keeps the whole shape; Slice cuts it flat; Sphere scoops out a round bowl.")
+            .marked("fractal.cutout.kind")
 
             if cutout.kind == .slice || state.filtersInspector {
                 ScrubFieldRow {
@@ -39,7 +46,7 @@ extension Inspector {
                                actionName: "Change Cutout Offset",
                                help: "Slides the cutting plane forward or back along its facing direction. 0 slices right through the middle; higher leaves more of the front.")
                         .marked("fractal.cutout.offset")
-                    if cutout.kind == .slice {
+                    if cutout.kind == .slice, !state.filtersInspector {
                         tileButton("Face Camera", help: "Aims the slice toward your current view, keeping its Offset.") {
                             state.change(\.fractal.cutout, actionName: "Aim Cutout at Camera") {
                                 $0 = $0.facingCamera(state.activeViewportCamera, placement: state.scene.placement)
@@ -60,7 +67,7 @@ extension Inspector {
                                actionName: "Change Cutout Radius",
                                help: "How wide a spherical cavity to scoop out of the fractal. 0 removes nothing.")
                         .marked("fractal.cutout.radius")
-                    if cutout.kind == .sphere {
+                    if cutout.kind == .sphere, !state.filtersInspector {
                         tileButton("Scoop Front", help: "Places the bowl on the camera-facing side of the shape, keeping its Radius.") {
                             state.change(\.fractal.cutout, actionName: "Scoop Front") {
                                 $0 = $0.scoopingFront(of: state.scene.fractal, camera: state.activeViewportCamera,

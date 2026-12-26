@@ -15,7 +15,7 @@ extension Inspector {
         ) {
             // Three groups, in an order where showing one never parts another's switch from
             // its numbers (step 69c; UI-023 of the inspector review).
-            ScrubFieldRow {
+            ScrubFieldRow(marks: ["fractal.warp.twist", "fractal.warp.bend", "fractal.warp.warpAxis"]) {
                 scrubField("Twist", \.fractal.warp.twist, range: SpaceWarp.twistRange, bar: .warpTwist,
                            unit: "°", actionName: "Change Global Twist",
                            help: "Spirals the fractal around the warp axis (degrees per unit). 0 leaves the shape untwisted. The tile scrubs to ±90°; type a number for more.")
@@ -35,7 +35,7 @@ extension Inspector {
                 .marked("fractal.warp.warpAxis")
             }
 
-            ScrubFieldRow {
+            ScrubFieldRow(marks: ["fractal.warp.inversionEnabled", "fractal.warp.inversionRadius"]) {
                 foldSwitch("Sphere Inversion", isOn: warp.inversionEnabled,
                            help: "Turns space inside out around a movable sphere, bending rigid lattices into sweeping arches, ribs, shells, and coral spires.") {
                     state.set(\.fractal.warp.inversionEnabled, to: $0,
@@ -59,27 +59,33 @@ extension Inspector {
                          help: "Center of the inversion sphere in fractal space. Moving it closer to the fractal curls nearby faces into tall arches and coral spires.")
             }
 
-            if !state.filtersInspector { groupHeading("Mirror Repeat") }
-            groupRows {
+            groupHeading("Mirror Repeat", marks: ["fractal.warp.repeatMode", "fractal.warp.repeatX",
+                                                  "fractal.warp.repeatY", "fractal.warp.repeatZ",
+                                                  "fractal.warp.repeatSpacing"])
+            groupRows(marks: ["fractal.warp.repeatMode", "fractal.warp.repeatX",
+                              "fractal.warp.repeatY", "fractal.warp.repeatZ",
+                              "fractal.warp.repeatSpacing"]) {
                 // The three buttons are the switch: none on is no repetition (the Off / Mirror
                 // row before step 69c). Files still keep a mode beside the three flags, so the
                 // mode's mark is on each button.
-                ScrubFieldRow {
+                ScrubFieldRow(marks: ["fractal.warp.repeatMode", "fractal.warp.repeatX",
+                                      "fractal.warp.repeatY", "fractal.warp.repeatZ"]) {
                     repeatAxisButton(.x, mark: "fractal.warp.repeatX")
                     repeatAxisButton(.y, mark: "fractal.warp.repeatY")
                     repeatAxisButton(.z, mark: "fractal.warp.repeatZ")
                 }
-                // An axis that doesn't repeat keeps its spacing, dimmed.
+                // An axis that doesn't repeat keeps its spacing, dimmed (`dimsInertControls` keeps
+                // it live when the clip has keys or the Mixer a scene B).
                 xyzTiles("Spacing", \.fractal.warp.repeatSpacing,
                          range: SpaceWarp.repeatSpacingRange, bar: .repeatSpacing,
                          actionName: "Change Repeat Spacing", mark: "fractal.warp.repeatSpacing",
                          help: "Distance between repeated cells along this axis. Smaller values fuse neighbors into continuous arches and columns; larger values space copies apart. Dimmed while its axis doesn't repeat.",
-                         disabled: SpaceWarp.Axis.allCases.map { !warp.repeats($0) && !state.filtersInspector })
+                         disabled: SpaceWarp.Axis.allCases.map { !warp.repeats($0) && dimsInertControls })
             }
 
             // One limit for both of the warps that make the shape endless.
             if warp.isTiled || warp.inversionEnabled || state.filtersInspector {
-                ScrubFieldRow {
+                ScrubFieldRow(marks: ["fractal.warp.maxMarchDistance"]) {
                     scrubField("Max Distance", \.fractal.warp.maxMarchDistance,
                                range: SpaceWarp.maxMarchDistanceRange, bar: .maxMarchDistance,
                                actionName: "Change Max March Distance",

@@ -37,19 +37,19 @@ extension Inspector {
             }
             numberRow("Roughness", \.material.roughness, range: Material.amountRange, bar: .roughness,
                       help: Self.roughnessHelp)
-                .disabled(material.roughnessDriver.isEnabled)
+                .disabled(material.roughnessDriver.isEnabled && dimsInertControls)
                 .marked("material.roughness")
             numberRow("Metal", \.material.metal, range: Material.amountRange, bar: .metal,
                       help: Self.metalHelp)
-                .disabled(material.metalDriver.isEnabled)
+                .disabled(material.metalDriver.isEnabled && dimsInertControls)
                 .marked("material.metal")
             numberRow("Coat", \.material.coat, range: Material.amountRange, bar: .coat,
                       help: "A clear glossy layer over the surface, like lacquer or glaze; the color under it looks deeper. 0: none.")
-                .disabled(material.coatDriver.isEnabled)
+                .disabled(material.coatDriver.isEnabled && dimsInertControls)
                 .marked("material.coat")
             numberRow("Coat roughness", \.material.coatRoughness, range: Material.amountRange, bar: .coatRoughness,
                       help: "How sharp the coat's reflections are: 0 is polished. The surface under it keeps its own Roughness. Grayed out while nothing has a coat.")
-                .disabled(!material.coatRoughnessShows)
+                .disabled(!material.coatRoughnessShows && dimsInertControls)
                 .marked("material.coatRoughness")
             numberRow("Micro-bump", \.material.bump, range: Material.amountRange, bar: .bump,
                       actionName: "Change Micro-Bump",
@@ -188,7 +188,7 @@ extension Inspector {
             ) {
                 numberRow("Glitter smoothing", \.material.glitterSmoothing, range: Material.amountRange, bar: .glitterSmoothing,
                           help: "Calms the sparkle of fine shiny detail, so the picture settles sooner. Higher: calmer, slightly darker and softer. Grayed out while nothing shines.")
-                    .disabled(!material.hasShine)
+                    .disabled(!material.hasShine && dimsInertControls)
                     .marked("material.glitterSmoothing")
             }
         }

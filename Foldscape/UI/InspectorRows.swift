@@ -96,6 +96,13 @@ extension Inspector {
                           onDrag: drag(actionName))
     }
 
+    /// Whether a control whose value changes nothing in the current scene should dim. False while
+    /// the clip has keys, the Mixer holds a scene B, or "Only Animated" is on: a setting that
+    /// does nothing on this frame still shapes the frames on the way to the next key or scene.
+    var dimsInertControls: Bool {
+        state.timeline.isEmpty && state.mixer.b == nil && !state.filtersInspector
+    }
+
     /// One row of three tiles, "<label> X", "<label> Y", "<label> Z", for one vector's
     /// components, sharing one tooltip. `mark` is the vector's `SettingName` path; each tile is
     /// marked by its own axis. The control channel calls them by `label` and axis, so two
@@ -107,7 +114,7 @@ extension Inspector {
                   actionName: String, mark: String, help: String,
                   disabled: [Bool] = [false, false, false]) -> some View {
         let axes: [(String, WritableKeyPath<SIMD3<Double>, Double>)] = [("X", \.x), ("Y", \.y), ("Z", \.z)]
-        return ScrubFieldRow {
+        return ScrubFieldRow(marks: [mark]) {
             ForEach(axes.indices, id: \.self) { index in
                 scrubField("\(label) \(axes[index].0)", vector.appending(path: axes[index].1),
                            range: range, bar: bar, unit: unit, showsBar: showsBar, scrubPerPoint: scrubPerPoint,
@@ -118,18 +125,25 @@ extension Inspector {
         }
     }
 
-    /// The rows of one group, closer together than a section's rows are.
-    func groupRows<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 4, content: content)
+    /// The rows of one group, closer together than a section's rows are. Pass `marks` so the
+    /// group collapses completely under "Only Animated" when none of its rows change in the clip.
+    @ViewBuilder func groupRows<Content: View>(marks: [String]? = nil,
+                                               @ViewBuilder _ content: () -> Content) -> some View {
+        if let marks {
+            VStack(alignment: .leading, spacing: 4, content: content)
+                .shownWhenAnimated(marks)
+        } else {
+            VStack(alignment: .leading, spacing: 4, content: content)
+        }
     }
 
     /// The small name over a group of rows inside a section (Fold Transforms' After, Between,
-    /// Before), with room on its right for the group's own control. A heading with no control
-    /// is left out by its section with "only animated" on, where the group may have no row
-    /// left under it.
-    func groupHeading<Trailing: View>(_ title: String,
-                                      @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
-        HStack(spacing: 6) {
+    /// Before; Space Warp's Mirror Repeat), with room on its right for the group's own control.
+    /// Pass `marks` so the heading stays visible under "Only Animated" whenever something inside
+    /// its group changes in the clip, and hides when nothing does.
+    @ViewBuilder func groupHeading<Trailing: View>(_ title: String, marks: [String]? = nil,
+                                                   @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
+        let heading = HStack(spacing: 6) {
             Text(title)
                 .font(.callout.weight(.medium))
                 .foregroundStyle(.secondary)
@@ -137,6 +151,11 @@ extension Inspector {
             trailing()
         }
         .padding(.top, 2)
+        if let marks {
+            heading.shownWhenAnimated(marks)
+        } else {
+            heading
+        }
     }
 
     /// A row with its label in the left column (`InspectorRow`) and `help` as the tooltip of the

@@ -70,6 +70,25 @@ extension View {
     func marked(axis index: Int, of vector: String) -> some View {
         marked("\(vector)[\(index)]")
     }
+
+    /// Shows this container or heading under "Only Animated" only when at least one of `paths`
+    /// changes in the clip, without drawing a timeline dot or tint (the controls inside draw
+    /// their own marks).
+    func shownWhenAnimated(_ paths: [String]) -> some View {
+        modifier(ShownWhenAnimated(paths: paths))
+    }
+}
+
+private struct ShownWhenAnimated: ViewModifier {
+    let paths: [String]
+    @Environment(\.settingMarks) private var marks
+    @Environment(\.filtersInspector) private var filters
+
+    func body(content: Content) -> some View {
+        if !filters || SettingMarks.covers(marks.animated, any: paths) {
+            content
+        }
+    }
 }
 
 extension EnvironmentValues {

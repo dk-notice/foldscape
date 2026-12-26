@@ -24,16 +24,14 @@ extension Inspector {
                            unit: "°", actionName: "Change Global Bend",
                            help: "Curves the fractal into a sweeping arch along the warp axis (degrees per unit). 0 leaves the shape straight. The tile scrubs to ±45°; type a number for more.")
                     .marked("fractal.warp.bend")
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Warp Axis").font(.caption).foregroundStyle(.secondary)
+                controlTile("Warp Axis", help: "Axis that Twist spirals around and Bend curves along. Does nothing while both are 0.") {
                     ControlPicker("Warp Axis", selection: sceneValue(\.fractal.warp.warpAxis, actionName: "Change Warp Axis"),
                                   SpaceWarp.Axis.allCases, title: \.name)
                         .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .controlSize(.small)
+                        // The buttons are taller than a tile's number: taken back here, so
+                        // the tile is no taller than Twist's and Bend's beside it.
+                        .padding(.vertical, -2)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .help("Axis that Twist spirals around and Bend curves along. Does nothing while both are 0.")
                 .marked("fractal.warp.warpAxis")
             }
 

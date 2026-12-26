@@ -52,7 +52,7 @@ extension Inspector {
                         .marked("fractal.slice4D.zw")
                 }
             } else {
-                note("Turn on above to unfold and slice the fractal in 4D.")
+                tileNote("Turn on above to unfold and slice the fractal in 4D.")
             }
         }
     }

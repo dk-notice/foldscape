@@ -73,7 +73,9 @@ by that track's tab, so the Look lane's first Post key opens Post.
 
 Each section is an `InspectorSection` whose rows are built only while it is open. Which sections
 are open and which tab shows are viewing choices: remembered across launches in the app's
-preferences, not saved in scene files and not undone.
+preferences, not saved in scene files and not undone. The open sections are `@AppStorage` values
+in `Inspector.swift`; the inspector is given the launch's own preferences
+(`defaultAppStorage` in `ContentView`), so a `--control` run keeps them in its throwaway set.
 
 A number row is a `SliderRow`: a `SliderBar` (the bar, drawn by Foldscape, with the setting's name
 on it) and beside it a `NumberField` for typing (clicking into the box selects its value, as Tab
@@ -108,7 +110,14 @@ pointer is given back at mouse-up, when the gesture is cancelled, when the tile 
 when another app comes forward. The undo step of a scrub is opened and closed by `EditDrag`, as a
 bar's is. Up and Down in the box go through `SliderTravel.nudged`: a stepped value moves whole
 steps, any other a hundredth of the bar (so a curved bar is nudged finely among its small
-values) and never less than 0.001, the box's last decimal. A tile can have speeds of its own
+values) and never less than 0.001, the box's last decimal. A menu or picker in a row of tiles is a `controlTile` (`menuTile` for a menu): its name above
+the control, with a number tile's padding, background and border, so a mixed row reads as one
+(Symmetry and Form, Base Shape's Shape, Mirrors, Warp Axis). A menu in it has no button outline
+of its own: with one the tile was taller than a number's, and Mirrors' "Use Main" was cut to
+"Use…" in a third of a 280-point panel. A `ScrubFieldRow` is as tall as its tallest tile wants
+and a `controlTile` fills that height. The menu's title is never shortened, so a long one
+widens its tile: at 280 points Mirrors set to Icosahedral takes about 5 points from each of
+After and Scale. A tile can have speeds of its own
 (`ScrubField.scrubPerPoint` and `nudgeAmount`): Center's three scrub 0.005 a point, where a
 200-point crossing of their ±2 would be 0.02, and an arrow key moves them 0.025. A tile can also
 show a name in place of its number while it isn't being typed in (`valueName`): Iterations 0
@@ -172,7 +181,8 @@ button) shows that one instead. Every color swatch has its own, so `colourSwatch
 `help:` too: on a row of two (Sky, Banding) each says which it is, then the row's text ("Horizon:
 the sky's color low down. …"). The plane and gradient swatches show their name ("Plane 2 Color"). A tile whose label changes with the base shape changes
 its tooltip too (Size, Radius; Thickness, Height, Tube Radius; Rounding, Bevel). A line of
-explanation that sets nothing is a `note`, with no tooltip. The same setting has the same words
+explanation that sets nothing is a `note`, with no tooltip (`tileNote` in a section laid out in
+tiles, where it starts at the panel's left edge instead of the right column). The same setting has the same words
 everywhere: `Inspector.roughnessHelp` and `metalHelp` serve the surface, each color's swatch and
 the ground's Roughness.
 
@@ -189,7 +199,7 @@ All in `Foldscape/UI/`:
   Mutate bar) and the timeline marks it passes to the rows.
 - `InspectorTabBar.swift`: the row of tabs and the Only Animated footer.
 - `InspectorRows.swift`: the row functions (`row`, `numberRow`, and for tiles `scrubField`,
-  `wholeNumberField`, `xyzTiles`, `groupHeading`), `note`, `colourSwatch`, `toggleRow`, `checkbox` and `drag`.
+  `wholeNumberField`, `xyzTiles`, `groupHeading`), `note`, `tileNote`, `colourSwatch`, `toggleRow`, `checkbox` and `drag`.
 - `EditDrag.swift` (one drag is one undo step), `PanelResizeHandle.swift` (the resize handle, shared with
   the Studio Drawer), `PillSegment.swift` (a pill tab's label).
 - `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a

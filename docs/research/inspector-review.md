@@ -29,7 +29,8 @@ two menus; the Form button shows the short name and says Custom off a named plac
 shows the chosen primitive's tiles; Rounding and Bevel scrub to their effective limit and keep
 a stored excess; a morph has a Morph % tile (owner). The tiles show stored half-sizes, with
 no half-height conversion (owner). The range trials (UI-005 to UI-008, UI-015) are Step 69a-2; the
-Sphere primitive is Step 69d.
+Sphere primitive was built in Step 69d (2026-12-26), drawn as a fully rounded box:
+[shape.md](../features/shape.md), "Decisions".
 
 **Settled in Step 69a-2 (2026-12-25).** The Fractal range trials (UI-005 to UI-008, UI-015),
 from render sheets on the Fractal Dodecahedron and Brain Coral:

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 69a-1 done; Step 69a-2 next)
+Updated: 2026-12-25 (Step 69a-2 done; Step 69b next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -32,9 +32,10 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
   the system can't compile quitting the app).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a, 68b (number tiles), 68b-2, 68c (six tabs), 69a-1 (Fractal and Base Shape layout).
+  68a, 68b (number tiles), 68b-2, 68c (six tabs), 69a-1 (Fractal and Base Shape layout),
+  69a-2 (the Fractal range trials).
   Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 69a-2 (`docs/plan.md`).
+- **Next:** Step 69b (`docs/plan.md`).
 
 ## Where things are
 

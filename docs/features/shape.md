@@ -543,3 +543,8 @@ Not verified:
   camera distance 2.3) start from `Fractal.reference`, `OrbitCamera.reference` and
   `SceneModel.reference` in `FoldscapeTests/ReferenceShape.swift`, so a new default doesn't move
   them (step 17b).
+- **No second formula family** (owner, 2026-12-15). Mandelbulb was dropped from the plan as a
+  narrow fit for the visual target. A true Mandelbox mode (`+ p₀` per iteration and negative
+  scale, the optional step 47b) was evaluated side by side on a render sheet in Step 49 and
+  skipped: it leans cubic and mechanical with floating edge dust and adds a second formula
+  mode, where per-plane offsets already give organic craters, hollow cages and webs inside KIFS.

@@ -37,13 +37,13 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 
 ## Where things are
 
-- Rules: `AGENTS.md`, read by every coding agent (`CLAUDE.md` only imports it; what differs for Antigravity: `.agents/rules/foldscape.md`). The plan, visual target, backlog and dropped list: `docs/plan.md`. Finished
+- Rules: `AGENTS.md`, read by every coding agent (`CLAUDE.md` only imports it; what differs for Antigravity: `.agents/rules/foldscape.md`). The plan, visual target and backlog: `docs/plan.md`. Finished
   steps (the key to "step N") and batch-end checks: `docs/finished.md`. How each feature works now and why: `docs/features/`. Terms, layers and one frame:
   `docs/how-it-works.md`. Every control: `docs/controls.md`. What is tested: `docs/testing.md`.
   Maths: `docs/math.md`; sources: `docs/references.md`; research write-ups: `docs/research/`.
 - Recipes and checklists: `docs/howto.md` ("Docs for a step", "Choosing a look from render sheets",
   "Batch-end checks").
-- Parked and not-wanted ideas: `docs/ideas.md`. Known bugs: `docs/bugs.md`. Checks only a person can
+- Parked, not-wanted and dropped ideas: `docs/ideas.md`. Known bugs: `docs/bugs.md`. Checks only a person can
   do in the app: `docs/hand-checks.md`. Tiny changes waiting for `/light-step`: `docs/tweaks.md`.
   Going through all three lists between batches: `/triage`.
 
@@ -197,8 +197,7 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   kernels", with the later measurements). Asked again on 2026-12-25
   (recommended, owner OK'd): `Slice4DTests`' unfold loop keeps every built-in preset, no render
   is made smaller, and the lean pass's list of tests to remove was dropped; what was left
-  untaken is in `docs/plan.md` (the Polish batch's known inputs) and `docs/ideas.md`
-  ("Profiling and code cleanup").
+  untaken is in `docs/ideas.md` ("Profiling and code cleanup").
 
 ## Owner's direction
 

@@ -631,3 +631,9 @@ Not verified:
     is "Center W" in both places. Saved keys and tracks are unchanged.
   - **The link to the cut face goes one way.** Surface → Cut Face has no link back yet: that
     tab is laid out in its own step.
+- **The tactile instruments first planned for Batch E were dropped for number tiles** (owner,
+  2026-12-24): the Symmetry Triangle, the 4D Unfold rotary dial and Tilt Pad, the Cutout
+  Orientation Sphere, the on-canvas ghost Cutout plane and ViewCube, the Neutral Material Pad,
+  the Interactive Gradient Strip, the Kelvin Temperature Strip, the Focus & Depth-of-Field
+  Scale and the 3-Zone Color Grading Wheel. The exposure histogram and focus peaking that came
+  with them are not built either: they are readouts, so they can come back as ideas if missed.

@@ -21,7 +21,7 @@ Option-click to reset a value. Keep the main picture visible while working.
 | Texture | Pattern, Amount, Size | Try Off in Pattern. Preserve the previous size and amount when toggled off. |
 | Light Through Material | Thin Edges, Glass, Subsurface | Edge depth and tint, IOR and Glass depth, Scatter depth and tint. Show which Roughness controls frosting. |
 | Emission | Driver, intensity and glow color | Show emitting stops, cut face and the Light multiplier. Link to the controls that own them. |
-| Cut Face | Enable switch, color mix, Roughness, Metal, Coat, Emission | Link back to Shape → Cutout. Point to shared Coat Roughness when the cut alone uses it. |
+| Cut Face | Enable switch, Color swatch, Color mix, Roughness, Metal, Coat, Emission | Link back to Shape → Cutout. Point to shared Coat Roughness when the cut alone uses it. |
 
 “Thin Edges” and “Glass” are trial names for Translucency and Transmission. Keep all three
 effects independently adjustable. Try “Sheen Width” for Sheen roughness. Retain the saved
@@ -106,8 +106,8 @@ so patina grows out of hollows while the high ridges stay polished. Try these en
 
 **Order to consider.** These are effort estimates from reading the current implementation.
 
-1. **Lower effort.** Move the existing driver controls alongside their properties. Keep
-   independent output pairs. A constant glow shortcut could set Low and High equal.
+1. **Lower effort.** Start from the existing drivers in UI-030’s layout. A separate
+   constant glow shortcut could set Low and High equal.
 2. **Moderate.** Share source and input interval across existing drivers and the clamped
    gradient. Keep links explicit when saving. Old scenes with equal numbers should stay
    independent. Check undo, section resets, presets, mutation, Mixer, Timeline and control
@@ -115,7 +115,9 @@ so patina grows out of hollows while the high ridges stay polished. Try these en
 3. **Moderate to substantial.** Add grayscale preview and driven Micro-bump. In
    `PathTracer.h`, bump currently changes the normal before driver evaluation. Sample a
    shared mask on the original surface before applying bump so Rim cannot depend on its
-   own result. Reuse that value across linked properties. Preserve unlinked scene behavior.
+   own result. Reuse that value across linked properties. Check Make Independent with
+   Rim and visible bump. A copy should keep the shared mask’s sampling point and normal.
+   Older scenes with independent Rim drivers should keep using the bumped normal.
 4. **Substantial.** Consider Sheen, Coat Roughness and Translucency, then Transmission and
    Subsurface. Decide how a surface mask affects scattering inside the solid. Measure
    preview cost, especially with Curvature or thickness probes.

@@ -26,7 +26,7 @@ When a step leaves something that only a person can check, it adds an item here,
   (5) rest the pointer on a mode button and on **Flip Side** for their tooltips. *(The layout
   at 280 pt, every axis selection, Max Distance, the wrap of a typed Azimuth, Flip Side twice,
   To Origin and Scoop Front keeping Radius, the link, Placement's Reset and Only Animated
-  verified by `agent via --control`, 2026-12-26.)* → `docs/features/inspector.md`
+  verified by `agent via --control`, 2026-12-25.)* → `docs/features/inspector.md`
 - [ ] **Step 69b-2 — a mirror plane's arrows, by mouse**: in **Inspector → Shape → Folds**, open
   **Mirror Planes** and rest the pointer on a plane's **↑** and **↓** — each should say which
   way it moves the mirror; click one on a preset with one pass (**Sierpinski Octahedron**) —

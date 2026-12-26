@@ -24,7 +24,7 @@ bugs: they are under "Known limits" on the feature's page in
   tiles still show. A guess: the scroller takes its width from the scroll view, and the rows,
   laid out at the panel's full width, are centered in what is left (`Inspector.swift`).
 - **Under `--control`, opening or closing an inspector section changes the real preferences**
-  (seen in step 69c, 2026-12-26: `defaults read io.github.dk-notice.Foldscape` listed
+  (seen in step 69c, 2026-12-25: `defaults read io.github.dk-notice.Foldscape` listed
   `section.spaceWarp` and the rest after a `--control` run had pressed their headings). The
   sections' open states are `@AppStorage` in `Inspector.swift`, which writes the standard
   preferences whatever suite `AppState.forLaunch()` set aside, so a check through the control

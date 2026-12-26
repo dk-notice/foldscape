@@ -47,7 +47,7 @@ number carries a line under it ("Split is shared with Detail") where the tile's 
 no room for the words; the count is a line in the open section and the collapsed heading's
 pill; the detail mirrors read Use Main and Cubic.
 
-**Settled in Step 69c (2026-12-26).** The Space Warp, 4D Slice, Cutout and Placement layout
+**Settled in Step 69c (2026-12-25).** The Space Warp, 4D Slice, Cutout and Placement layout
 (UI-023 to UI-026): [inspector.md](../features/inspector.md), "Decisions". Mirror Repeat's
 buttons leave the saved mode and flags as they were; Cutout's selector is three buttons, the
 system's segmented control not stretching; Position has a tile without a bar (owner). The link

@@ -590,14 +590,14 @@ Not verified:
     passes", "Menger split", "Box fold limit", "Detail scale"): a bare "Split" or "Scale"
     would be ambiguous in a list. Saved keys and tracks are unchanged.
 - **Space Warp, 4D Slice, Cutout and Placement** (step 69c; UI-023 to UI-026 of the review;
-  recommended, owner OK'd, 2026-12-24 and 2026-12-26). The last four Shape sections on tiles:
+  recommended, owner OK'd, 2026-12-24 and 2026-12-25). The last four Shape sections on tiles:
   - **Mirror Repeat is three axis buttons, and the file keeps its mode and three flags**
-    (recommended, owner OK'd, 2026-12-26). Dropping the mode from the model would have changed
+    (recommended, owner OK'd, 2026-12-25). Dropping the mode from the model would have changed
     a saved key, a timeline track, a blend rule and every built-in preset for something only
     the buttons needed; Batch E moves controls and leaves keys and tracks alone. Turning the
     last axis off puts the mode and flags back as a new scene has them, where leaving "Mirror,
     no axes" would have marked the section Modified after on and off again.
-  - **Position is the first tile without a bar** (owner, 2026-12-26: Position only): 0.01 a
+  - **Position is the first tile without a bar** (owner, 2026-12-25: Position only): 0.01 a
     point, Blender's speed for a location, and 0.05 an arrow key. The other candidates (Cutout's
     Offset and Center, the inversion's Center, Spacing, Max Distance) keep the bars chosen on
     range sheets.

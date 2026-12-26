@@ -313,7 +313,7 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   Unfold loop, but a preset whose camera starts inside an interior hollow (such as `Bioluminescent
   Cavern`) can have the unfolding wall sweep across the camera at intermediate angles (e.g. 90° and
   270°), showing the red inside-shape screen until you pull back with **Get Out** or **Frame Shape**.
-- **Interior sphere inversion center:** placing Sphere inversion's **Center** inside the solid fractal itself
+- **Interior sphere inversion center:** placing Sphere Inversion's **Center** inside the solid fractal itself
   inverts its exterior into the cavity around the center (turning distant space solid); move the
   camera inside the cavity or move the center outside the solid (the default `(0, −2, 0)` sits just
   outside the default dodecahedron).
@@ -435,8 +435,8 @@ Not verified:
   64 samples, best of 5 on M4 Max); gating it with `FunctionConstantCutout` (seventh function constant;
   launch prewarm stays 126 plain pipelines, lazy ceiling 4032) restored Megastructure to `6.88 ms/sample`
   and kept `Off` bit-identical across all 77 existing `docs-pictures.sh` renders (one-off, step 54).
-  The slider bars (`Offset` −2…2, `Radius` 0…2.5, `Center` −2…2; typed up to ±20 / 30 for large
-  scale-1 megastructures) were chosen on `RangeSheets` (`Cutout offset`, `Cutout radius`). Flip is an
+  The bars (`Offset` −2…2, `Radius` 0…2.5, `Center` −2…2; typed up to ±20 / 30 for large
+  scale-1 megastructures) were chosen on `RangeSheets` (`Cutout offset`, `Cutout radius`). Flip Side is an
   action button (reversing normal and offset) rather than a boolean so blends rotate smoothly instead
   of popping.
 - **4D Slice uses two 4D mirrors (`w ≥ 0` and `p·u ≥ w`), straight 0°…360° angle blending, a 0…2
@@ -514,9 +514,9 @@ Not verified:
   5.7 % (`9.854 → 10.420 ms/sample`), `Brain Coral` by 8.4 % (`23.983 → 25.998 ms/sample`), and
   `Megastructure` by 34.9 % (`6.863 → 9.255 ms/sample`); gating them behind `FunctionConstantSpaceWarp`
   (eleventh function constant; launch prewarm stays 126 plain pipelines, lazy ceiling 64,512) restores
-  full speed and keeps untouched scenes at full accuracy. Slider bars (`Inversion radius` 0.5…3.5 with
+  full speed and keeps untouched scenes at full accuracy. The bars (`Inversion radius` 0.5…3.5 with
   default 1.5, `Inversion center` −3…3, `Twist` −90°…90°, `Bend` −45°…45°, `Repeat spacing` 1…10,
-  `Max distance` 10…200 logarithmic) were chosen on `RangeSheets`.
+  `Max Distance` 10…200 logarithmic) were chosen on `RangeSheets`.
 - **CPU-precomputed bounding ball** (step 61a; `Tile` mode and its cell-wall clamping pruned 2026-12-22).
   `FractalUniforms` carries `unwarpedBoundingRadius`, `boundingRadius`, and `isUnbounded` computed
   once per frame by `Fractal.swift`, deleting the ~135-line duplicated Metal calculation in

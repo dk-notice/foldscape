@@ -73,7 +73,7 @@ reference picture stayed the same. Cost: about 0.5% on the default scene, 4% on 
 
 ## Known limits
 
-- The Turn boxes show one of the equivalent sets of angles: after a drag or a blend y is kept within
+- The Rotation tiles show one of the equivalent sets of angles: after a drag or a blend y is kept within
   ±90°, so a typed y of 120 can come back as x 180, y 60, z 180 (the same turn).
 - While mixing, a Fractal drag edits end A's placement through end A's camera.
 - Float precision drops a little far from the origin; that is why position stops at ±5.

@@ -102,7 +102,7 @@ reviewer, who agreed but for the weight of findings 4 and 5. Nothing blocks Step
 | 4 | Real, and Step 70's driver groups would repeat it. | In [Step 70's plan](../plan.md). |
 | 5 | Real. Rare at Scale 1; Surface's dimmed rows are the likelier case. | In [Step 70's plan](../plan.md). |
 | 6 | Measured before and left on purpose (step 68b-2: [timeline-and-video.md](../features/timeline-and-video.md), Decisions). `animatesAnything` stops at the first moving key, and `scripts/scrub-benchmark.py` times the slower redraw, not a faster one. | Nothing. |
-| 7 | A trap, not a fault today. | A test: `onlyTheInspectorKeepsValuesInAppStorage`. |
+| 7 | A trap, not a fault today. | A test: `ControlDispatchTests.onlyTheInspectorKeepsValuesInAppStorage`. |
 | 8 | The guard is cheap; the Center reset needs animated mirrors or a half-typed plane. | The guard is in; the reset is in [bugs.md](../bugs.md). |
 | 9 | The four-tile row is in the code; not looked at on screen. | In [Step 70's plan](../plan.md). |
-| 10 | Real. | A test: `everyControlHasANameOfItsOwnInTheOtherModes`. |
+| 10 | Real. | A test: `ControlRegisterViewTests.everyControlHasANameOfItsOwnInTheOtherModes`. |

@@ -93,11 +93,11 @@ surface weathering.
     and Before there, so two animated tiles both read "Rotation X". Fold Transforms gets it
     too. Still to settle in the proposal: the heading kept, or the group written into the
     tile's name.
-  - **One rule for dimming a tile whose number does nothing now**: not while the clip has keys
+  - **One rule for dimming a tile or row whose number does nothing now**: not while the clip has keys
     or the Mixer a scene B, as Scale already does at 0 iterations (step 69a-2). It replaces
     the plain conditions on Center at Scale 1, detail Center and Center W, and on Surface's
-    Roughness, Metal and Coat under a driver, Coat roughness with no coat and Glitter
-    smoothing with no shine. Check first which of those a key can actually lock out.
+    Roughness, Metal and Coat rows under a driver, Coat roughness with nothing coated
+    (`Material.coatRoughnessShows`) and Glitter smoothing with no shine (`Material.hasShine`). Check first which of those a key can actually lock out.
 - At most three tiles in a row. Detail Iterations puts four in one with all three detail
   folds on; look at it at the panel's narrowest and wrap it if the numbers are cut (the same
   review, finding 9).

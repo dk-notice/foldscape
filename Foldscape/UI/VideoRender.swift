@@ -5,7 +5,8 @@ import Observation
 enum VideoRenderOutcome: Equatable {
     /// Every frame of the chosen stretch is in the folder.
     case finished(URL, frames: Int)
-    /// The movie is saved (and checked); `framesKept` is the frames folder when Keep frames was on.
+    /// The movie is saved (and checked); `framesKept` is the frames folder when its frames are
+    /// still there: Keep frames was on, or the folder holds more frames than the stretch's.
     case movieSaved(URL, frames: Int, bytes: Int64, framesKept: URL?)
     /// Stopped early; the finished frames stay, and rendering into the folder again resumes.
     case stopped(URL, framesDone: Int, frames: Int)
@@ -22,7 +23,8 @@ enum VideoRenderOutcome: Equatable {
 /// number only, a resumed video is identical to one rendered in one go (tested).
 ///
 /// For a movie format (step 14b) it then makes the movie from the frames (`MovieWriter`, off
-/// the main thread), checks it, puts it in place and, unless Keep frames, removes the frames.
+/// the main thread), checks it, puts it in place and, unless Keep frames, removes the frames
+/// (not when the folder holds frames outside the stretch: `makeMovie`).
 ///
 /// It lives in the UI layer, beside `AppState`, because it holds the timeline; the GPU work is
 /// all `FinalRender`'s.
@@ -56,6 +58,9 @@ final class VideoRender {
     private(set) var framesEncoded: Int?
     /// True once the movie is written, checked and in place.
     private(set) var movieSaved = false
+    /// True when the movie's frames were left in the folder although Keep frames was off,
+    /// because the folder holds frames outside the stretch (`makeMovie`).
+    private(set) var framesLeftWithTheRest = false
     @ObservationIgnored private var encodingStarted = Date()
     /// Time the rendered frames took, not counting pauses, for the time-left estimate: their
     /// rendering, plus any wait for a free save (the rest of saving runs alongside the next frame).
@@ -208,7 +213,7 @@ final class VideoRender {
         }
         if let movie, movieSaved {
             let bytes = (try? movie.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
-            return .movieSaved(movie, frames: total, bytes: bytes, framesKept: keepFrames ? folder.url : nil)
+            return .movieSaved(movie, frames: total, bytes: bytes, framesKept: keepFrames || framesLeftWithTheRest ? folder.url : nil)
         }
         let done = folder.finishedFrames(in: frames.range).count
         // Every file being there isn't enough: this run must also have rendered all it set out to.
@@ -245,7 +250,15 @@ final class VideoRender {
             throw error
         }
         movieSaved = true
-        // The movie is safe: a frame that can't be removed just stays.
-        if !keepFrames, !Task.isCancelled { try? folder.removeFrames(frames.range) }
+        // The movie is safe: a frame that can't be removed just stays. Frames outside the
+        // stretch mean the folder is a longer video's kept frames (a full render with Keep
+        // frames, then a movie of seconds 2–4 without): removing the stretch's would cut a
+        // hole in that set, so they all stay.
+        guard !keepFrames, !Task.isCancelled else { return }
+        if folder.finishedFrameCount() > frames.count {
+            framesLeftWithTheRest = true
+        } else {
+            try? folder.removeFrames(frames.range)
+        }
     }
 }

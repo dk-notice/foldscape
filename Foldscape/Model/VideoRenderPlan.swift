@@ -39,6 +39,20 @@ nonisolated struct VideoRenderPlan {
         freeBytes = self.folder.availableBytes()
     }
 
+    /// A movie is already at the path and the folder holds frames of this same video outside
+    /// the stretch: that movie is most likely of more than the stretch, and this render would
+    /// put the stretch's shorter movie in its place. (The record doesn't hold the stretch a
+    /// folder's frames were rendered for, so the frames themselves are the sign.)
+    var replacesALongerMovie: Bool {
+        movieExists && contents == .sameVideo && framesOutsideStretch > 0
+    }
+
+    /// "frames 8–15 (2 s)", for the texts that say what the stretch's movie would hold.
+    var stretchText: String {
+        let seconds = (Double(frames.count) / Double(frames.frameRate)).formatted(.number.precision(.fractionLength(0...2)))
+        return "frames \(frames.range.lowerBound)–\(frames.range.upperBound - 1) (\(seconds) s)"
+    }
+
     /// The frames left to render when the finished ones are kept, or all of them.
     func framesToRender(keepFinished: Bool) -> Int {
         keepFinished ? frames.count - framesDone : frames.count
@@ -60,6 +74,11 @@ nonisolated struct VideoRenderPlan {
     /// those frames pass for this video's, so a later resume of a longer stretch would keep
     /// them.
     var notes: [String] {
+        if replacesALongerMovie {
+            return ["the movie at \(movie?.path ?? "") is replaced by one of \(stretchText) only; the "
+                        + "\(framesOutsideStretch) other frames of this video stay in “\(folder.url.lastPathComponent)”, "
+                        + "and so do the stretch's, whatever keep-frames says"]
+        }
         guard contents == .otherVideo, framesOutsideStretch > 0 else { return [] }
         return ["\(framesOutsideStretch) frames of another video outside frames \(frames.range.lowerBound)–"
                     + "\(frames.range.upperBound - 1) stay in “\(folder.url.lastPathComponent)” and count as this "
@@ -100,6 +119,14 @@ nonisolated struct VideoRenderPlan {
                                         + "on-existing=restart renders it again and replaces it"))
         case (.empty, _):
             keepFinished = false
+        case (.sameVideo, nil) where replacesALongerMovie, (.sameVideo, .resume) where replacesALongerMovie:
+            // Resume is no answer to this: it says "carry on", not "replace my movie with a
+            // shorter one". Only the answer that already replaces a saved movie lets it through.
+            return .failure(Refusal(description: "a movie is already at \(movie?.path ?? "") and \(place) holds "
+                                        + "\(framesOutsideStretch) frames of this video outside the stretch, so that movie is "
+                                        + "most likely longer: this render would replace it with one of \(stretchText) only. "
+                                        + "Give the stretch a movie path of its own, or on-existing=restart renders the "
+                                        + "stretch again and replaces the movie"))
         case (.sameVideo, nil):
             return .failure(Refusal(description: "\(framesDone) of \(total) frames of this video are already in \(place): "
                                         + "on-existing=resume renders only the missing ones, on-existing=restart all again"))

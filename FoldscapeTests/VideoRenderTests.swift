@@ -332,6 +332,22 @@ struct VideoRenderTests {
         }
         let names = try FileManager.default.contentsOfDirectory(atPath: video.folder.url.path)
         #expect(names.contains { $0.contains("partial") } == false)
+
+        // A movie of the second half to the same path, Keep frames off: the kept set stays
+        // whole (removing the stretch's frames would cut a hole in it), and the report says
+        // the frames are still there.
+        var half = Self.settings(.hevc10)
+        half.start = 0.5
+        let stretch = VideoRender(timeline: Self.timeline, settings: half, pixelSize: SIMD2(48, 32),
+                                  folder: video.folder.url, movie: movie, keepFinished: true)
+        #expect(stretch.frames.range == 2..<4 && stretch.framesToRender.isEmpty)
+        try await stretch.run(makeFrame: Self.makeFrame)
+        try await MovieWriter.check(movie, frames: 2, frameRate: 4)
+        #expect(video.folder.finishedFrames(in: 0..<4).count == 4)
+        guard case .movieSaved(movie, 2, _, video.folder.url) = stretch.outcome(error: nil) else {
+            Issue.record("the stretch's frames are not reported as kept: \(stretch.outcome(error: nil))")
+            return
+        }
     }
 
     /// Frames already rendered (here as a PNG 16-bit sequence, the same frames ProRes uses)

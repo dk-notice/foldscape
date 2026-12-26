@@ -92,6 +92,41 @@ nonisolated struct SpaceWarp: Codable, Equatable {
         inversionEnabled || twist != 0 || bend != 0 || isTiled
     }
 
+    /// Whether the shape repeats along `axis`: its flag, and repetition on at all. What the
+    /// inspector's X, Y and Z buttons show (step 69c).
+    func repeats(_ axis: Axis) -> Bool {
+        repeatMode != .off && self[keyPath: Self.repeatFlag(axis)]
+    }
+
+    /// One press of the inspector's X, Y or Z button: that axis on or off, the others as they
+    /// show. Files keep a mode beside the three flags, and a scene with the mode off still
+    /// holds flags from before (X and Z in a new scene), so the first axis turned on clears
+    /// the ones that weren't showing, and turning the last one off puts the mode and flags
+    /// back as a new scene has them: on and off again leaves no trace. Spacing is untouched.
+    func togglingRepeat(_ axis: Axis) -> SpaceWarp {
+        var copy = self
+        let turnsOn = !repeats(axis)
+        if repeatMode == .off {
+            copy.repeatMode = .mirror
+            (copy.repeatX, copy.repeatY, copy.repeatZ) = (false, false, false)
+        }
+        copy[keyPath: Self.repeatFlag(axis)] = turnsOn
+        if !copy.isTiled {
+            let resting = SpaceWarp()
+            copy.repeatMode = .off
+            (copy.repeatX, copy.repeatY, copy.repeatZ) = (resting.repeatX, resting.repeatY, resting.repeatZ)
+        }
+        return copy
+    }
+
+    private static func repeatFlag(_ axis: Axis) -> WritableKeyPath<SpaceWarp, Bool> {
+        switch axis {
+        case .x: \.repeatX
+        case .y: \.repeatY
+        case .z: \.repeatZ
+        }
+    }
+
     /// Bitmask of repeated axes (`bit 0 = x`, `bit 1 = y`, `bit 2 = z`).
     var repeatAxisMask: UInt32 {
         (repeatX ? 1 : 0) | (repeatY ? 2 : 0) | (repeatZ ? 4 : 0)

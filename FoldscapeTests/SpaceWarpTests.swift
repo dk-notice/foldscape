@@ -60,6 +60,36 @@ struct SpaceWarpModelTests {
         #expect(!fractal.isUnbounded)
     }
 
+    /// The inspector's X, Y and Z buttons (step 69c) stand for a saved mode and three flags.
+    /// A press must change the one axis the user sees change, from any of the eight
+    /// selections, whatever flags a scene with repetition off still holds.
+    @Test func anAxisButtonChangesOnlyItsOwnAxisAndOffAgainLeavesNoTrace() {
+        let axes = SpaceWarp.Axis.allCases
+        var mismatches: [String] = []
+        for selection in 0..<8 {
+            var warp = SpaceWarp()
+            warp.repeatMode = .mirror
+            (warp.repeatX, warp.repeatY, warp.repeatZ) = (selection & 1 != 0, selection & 2 != 0, selection & 4 != 0)
+            warp.repeatSpacing = [10, 7.174, 3]
+            for axis in axes {
+                let pressed = warp.togglingRepeat(axis)
+                for other in axes where pressed.repeats(other) != (other == axis ? !warp.repeats(other) : warp.repeats(other)) {
+                    mismatches.append("selection \(selection), pressed \(axis), \(other) shows wrong")
+                }
+                if pressed.repeatSpacing != warp.repeatSpacing { mismatches.append("spacing changed") }
+                if pressed.isTiled != axes.contains(where: pressed.repeats) { mismatches.append("tiled disagrees") }
+            }
+        }
+        #expect(mismatches.isEmpty, "\(mismatches)")
+
+        // A new scene has repetition off and still holds X and Z: Y turns on alone.
+        let onlyY = SpaceWarp().togglingRepeat(.y)
+        #expect(axes.map(onlyY.repeats) == [false, true, false])
+        #expect(onlyY.isTiled)
+        // On and off again is a new scene's warp again: no "Modified" on the heading.
+        #expect(onlyY.togglingRepeat(.y) == SpaceWarp())
+    }
+
     @Test func blendingIsSymmetricAndRetainsActiveAxisWhenBlendingFromZero() {
         let off = SpaceWarp()
         var active = SpaceWarp()

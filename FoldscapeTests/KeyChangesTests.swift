@@ -67,7 +67,7 @@ struct KeyChangesTests {
 
         after = SceneModel()
         after.placement.rotation.y = 30
-        #expect(Self.changes(.placement, SceneModel(), after) == ["Turn about y 0° → 30°"])
+        #expect(Self.changes(.placement, SceneModel(), after) == ["Rotation y 0° → 30°"])
     }
 
     @Test func lightsAreNumberedAndCounted() {

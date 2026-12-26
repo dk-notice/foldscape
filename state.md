@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 68b-2 done: scrubbing speed; Step 68c next)
+Updated: 2026-12-25 (Step 68c done: the six tabs; Step 69a next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -33,8 +33,9 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   the system can't compile quitting the app).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
   68a (structure cleanup), 68b (the number tile, on Fractal only), 68b-2 (scrubbing speed on a
-  keyed scene). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 68c, the six tabs.
+  keyed scene), 68c (the six tabs; the Sky section stays whole on Light until Step 71). Hand
+  checks: `docs/hand-checks.md`.
+- **Next:** Step 69a, Shape: Fractal and Base Shape.
 
 ## Where things are
 
@@ -73,7 +74,10 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new setting needs a timeline track:** a line in `TrackSetting.all`
   (`TrackTests.everySettingIsInExactlyOneTrack`), and an on-screen name in `SettingName.all`
   (`KeyChangesTests.everySavedValueHasAName`), and its inspector row tagged with that name
-  (`.marked(…)`; `InspectorMarkTests.everySavedValueHasATaggedRow`).
+  (`.marked(…)`; `InspectorMarkTests.everySavedValueHasATaggedRow`). A row on another tab than
+  the rest of its track (fog and the ground: Sky track, World tab) gets a case in
+  `InspectorTab.showing`, which the tabs' dots and a key click go by
+  (`SectionKeysTests.everySettingIsOnExactlyOneTab` covers only that every setting has a tab).
 - **A new setting must reach the GPU:** changed alone, it must change the uniforms or the kernel
   (`SettingReachesGPUTests`; one that rightly doesn't goes in its `staysOnTheCPU` with the
   reason). A setting `DistanceEstimate.h` reads only under `extendedStack` goes in

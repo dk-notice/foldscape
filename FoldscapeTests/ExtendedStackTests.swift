@@ -1,4 +1,5 @@
 import Metal
+import simd
 import Testing
 @testable import Foldscape
 
@@ -62,6 +63,28 @@ struct ExtendedStackTests {
             let atLimit = try estimates(rounding: limit)
             #expect(try estimates(rounding: limit + 0.3) == atLimit, "\(kind): rounding past the limit changed the shape")
             #expect(try estimates(rounding: limit * 0.7) != atLimit, "\(kind): rounding under the limit changed nothing")
+        }
+    }
+
+    /// The sphere has no shader code of its own: the renderer sends it as a box rounded by its
+    /// whole half-side (step 69d). The kernel the renderer picks must then measure a true ball,
+    /// every point's distance from the middle less the radius. A change to that hand-off, to
+    /// the rounded box's cap, or a sphere left on the plain kernel (which measures a sharp
+    /// box) would show here.
+    @Test func aSphereIsMeasuredAsATrueBall() throws {
+        let gpu = try TestGPU()
+        var fractal = Fractal()
+        fractal.iterations = 0
+        for radius in [BaseShape.sizeRange.lowerBound, 0.6, BaseShape.sizeRange.upperBound] {
+            // A stored rounding is not the sphere's: it must not reach the shader.
+            fractal.shape = BaseShape(kind: .sphere, size: radius, rounding: 0.05)
+            let reach = FractalUniforms(fractal).boundingRadius
+            let estimates = try Self.estimates(for: fractal, key: PipelineKey(for: fractal), gpu)
+            let off = zip(Self.points, estimates).count { point, estimate in
+                let ball = simd_length(SIMD3(point.x, point.y, point.z) * reach) - Float(radius)
+                return abs(estimate - ball) > 1e-5
+            }
+            #expect(off == 0, "radius \(radius): \(off) of \(estimates.count) points are not a ball's distance")
         }
     }
 

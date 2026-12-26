@@ -202,6 +202,7 @@ nonisolated extension Fractal {
             case .box, .bevelledBox: return 1.8 * a
             case .cylinder: return 1.04 * (a * a + h * h).squareRoot()
             case .ring: return 1.04 * (a + h)
+            case .sphere: return 1.04 * a
             case .slab: return 1.04 * (2 * a * a + h * h).squareRoot()
             }
         }

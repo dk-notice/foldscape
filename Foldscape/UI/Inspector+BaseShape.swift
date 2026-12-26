@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The base shape the fold stack is carved from: its kind, then one row of number tiles with
 /// only that kind's numbers (step 69a-1): its size, its thickness (cylinder, ring and slab) and
-/// its rounding (called Bevel for the beveled box; none for the ring).
+/// its rounding (called Bevel for the beveled box; none for the ring or the sphere).
 extension Inspector {
     var baseShapeSection: some View {
         let shape = state.scene.fractal.shape
@@ -19,9 +19,10 @@ extension Inspector {
             // With "only animated" on, every number shows that changes in the clip, the
             // ones this kind doesn't use among them.
             ScrubFieldRow {
-                scrubField(shape.kind == .cylinder || shape.kind == .ring ? "Radius" : "Size", \.fractal.shape.size,
+                scrubField(shape.kind == .cylinder || shape.kind == .ring || shape.kind == .sphere ? "Radius" : "Size", \.fractal.shape.size,
                            range: BaseShape.sizeRange, bar: SliderTravel(range: BaseShape.sizeRange),
                            help: shape.kind == .ring ? "How wide the ring is, from its middle to the middle of its tube."
+                               : shape.kind == .sphere ? "How big the ball is, from its middle to its surface. Bigger balls overlap and merge into a heavier shape; smaller ones leave more gaps."
                                : "How big the base solid is. Bigger copies overlap and merge into a heavier shape; smaller ones leave more gaps.")
                     .marked("fractal.shape.size")
                 if shape.kind.usesThickness || state.filtersInspector {

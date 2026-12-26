@@ -1,13 +1,15 @@
 /// The solid the fold stack is carved from: after the last iteration the point is measured
 /// against this shape (`baseShapeDistance()` in DistanceEstimate.h, docs/math.md "Base shapes").
 /// The box is the KIFS's; the slab, cylinder and ring are the folded megastructure's pieces.
+/// The sphere (step 69d) is a box rounded all the way, under a name of its own: the renderer
+/// draws it as one (`BaseShapeUniforms.init`), so it needed no shader code.
 ///
 /// Self-contained on purpose: step 12 morphs between two shapes by blending two of these.
 ///
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct BaseShape: Codable, Equatable {
     enum Kind: String, Codable, CaseIterable {
-        case box, bevelledBox, cylinder, ring, slab
+        case box, bevelledBox, cylinder, ring, slab, sphere
 
         var name: String {
             switch self {
@@ -16,18 +18,19 @@ nonisolated struct BaseShape: Codable, Equatable {
             case .cylinder: "Cylinder"
             case .ring: "Ring"
             case .slab: "Slab"
+            case .sphere: "Sphere"
             }
         }
 
         /// The cylinder's height, the ring's tube and the slab's thickness; the boxes have none.
         var usesThickness: Bool { self == .cylinder || self == .ring || self == .slab }
-        /// A ring is already round all over.
-        var usesRounding: Bool { self != .ring }
+        /// A ring and a sphere are already round all over.
+        var usesRounding: Bool { self != .ring && self != .sphere }
     }
 
     var kind = Kind.box
-    /// Box and bevelled box: half the side. Cylinder: radius. Ring: radius to the tube's centre.
-    /// Slab: half the width and depth.
+    /// Box and bevelled box: half the side. Cylinder and sphere: radius. Ring: radius to the
+    /// tube's centre. Slab: half the width and depth.
     var size: Double = 1
     /// Cylinder: half the height. Ring: the tube's radius. Slab: half the thickness. All along y.
     var thickness: Double = 0.25
@@ -43,7 +46,7 @@ nonisolated struct BaseShape: Codable, Equatable {
         switch kind {
         case .box, .bevelledBox: size
         case .cylinder, .slab: min(size, thickness)
-        case .ring: 0
+        case .ring, .sphere: 0
         }
     }
 

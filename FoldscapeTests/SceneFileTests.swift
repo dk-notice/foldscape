@@ -73,6 +73,8 @@ struct SceneFileTests {
         #expect(try fractal(#"{ "amount": -1, "shape": { "kind": "ring" } }"#).shapeMorph == nil)
         let damaged = try fractal(#"{ "amount": "half" }"#)
         #expect(damaged.shapeMorph == nil && damaged.scale == 2.5)
+        // A kind's name in a file is its name for good: renamed, old files would open as boxes.
+        #expect(try fractal(#"{ "amount": 0.4, "shape": { "kind": "sphere" } }"#).shapeMorph?.shape.kind == .sphere)
         let fine = try fractal(#"{ "amount": 0.4, "shape": { "kind": "ring" } }"#)
         #expect(fine.shapeMorph == ShapeMorph(shape: BaseShape(kind: .ring), amount: 0.4))
     }

@@ -68,7 +68,7 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
   and tabs and not on sketches (recommended, owner OK'd, 2026-12-24).
 
 - **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24): a
-  tab step rearranges what exists. The Sphere primitive (69d), the gradient ramp editor (70b)
+  tab step rearranges what exists. The Sphere primitive (69d, built), the gradient ramp editor (70b)
   and the lights rework (71b) each follow the step that lays out their tab. An idea picked at a
   walkthrough becomes a step the same way; the rest stay in [ideas.md](ideas.md).
 - **Two kinds of number tile, as Blender has** (recommended after reading Blender's source,
@@ -82,10 +82,6 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 
 The steps, each building on the one before:
 
-- **Step 69d: The Sphere primitive** (UI-015; a step of its own, owner, 2026-12-24)
-  A new Base Shape primitive with one number, Radius, in the layout Step 69a-1 made. A shader
-  change inside `distanceEstimate()`'s base shape, so it needs the timing run and the check
-  that no existing picture changes.
 - **Step 70: Surface**
   Starts with the walkthrough (UI-027's proposed order, UI-001 and UI-028's color placement),
   which is where the colors are reworked. Cut Face gets the link back to Shape → Cutout that

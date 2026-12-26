@@ -545,7 +545,8 @@ Not verified:
   needs. The Form button shows the short name ("Truncated"), the menu the solid's: "Truncated
   icosahedron (football)" is wider than half a 280-point panel.
 - **Base Shape shows only the chosen shape's numbers, as tiles, under that shape's names** (step
-  69a-1; UI-016): Radius for a cylinder's and a ring's Size, Height, Thickness or Tube Radius.
+  69a-1; UI-016): Radius for a cylinder's, a ring's and a sphere's Size, Height, Thickness or Tube Radius.
+  A sphere (step 69d) has the Radius tile alone.
   **The tile shows the stored number, half the extent** (recommended, owner OK'd, 2026-12-25),
   not the full height: timeline keys and the Mixer show the stored one, and a tile that doubled
   it would disagree with them.

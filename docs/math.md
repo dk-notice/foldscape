@@ -186,11 +186,16 @@ h the thickness, r the rounding (taken from the inside, so the outline doesn't g
 | Cylinder (along y) | `d = (|p.xz| − (a−r), |y| − (h−r))`, `min(max(d), 0) + |max(d, 0)| − r` | 1.04·√(a² + h²) |
 | Ring (in x/z) | `|(|p.xz| − a, y)| − h` | 1.04·(a + h) |
 | Slab | `box(p, (a, h, a) − r) − r` | 1.04·√(2a² + h²) |
+| Sphere | `box(p, a − r) − r` with r = a, which is `|p| − a` | 1.04·a |
 
 **Morph** (step 12b): between two shapes the distance is `(1 − t)·d₁ + t·d₂`. Each dᵢ changes no faster
 than the point moves (it is "1-Lipschitz"), so neither does their weighted average: it is a safe estimate
 of its own solid, which melts from one shape into the other as t goes 0 → 1. Where both are positive so
 is the blend, so the solid lies inside the two shapes together: the reach is the larger ρ.
+
+The sphere uses the rounded box's code: with r = a the box shrinks to a point, `box(p, 0)` is `|p|`,
+and the distance is exact. The CPU sets r = a when it packs the uniforms; the stored Rounding is
+not read.
 
 The beveled box is the cube cut by 12 edge planes, each taking k (the Bevel setting, at most a) off both faces. The distance to an
 intersection of solids is at most the largest of their distances (exact inside), so `max` is safe.

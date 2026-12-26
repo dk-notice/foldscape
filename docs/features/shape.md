@@ -127,9 +127,10 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   | Off-center Sphere Inversion (`R = 1.5`) | Global Twist (`50°`) & Bend (`25°`) | Infinite Mirror XZ landscape + Fog |
   |---|---|---|
   | ![Default dodecahedron curled into a sweeping shell by off-center sphere inversion](../images/feature-shape-sphere-inversion.jpg) | ![Default dodecahedron spiraled and arched by global Twist and Bend](../images/feature-shape-twist-bend.jpg) | ![Seamless infinite mirrored dodecahedral landscape receding into mist](../images/feature-shape-mirror-tiling.jpg) |
-- **Base Shape:** Box, Beveled box, Cylinder, Ring or Slab, with only that shape's numbers: Size
-  (Radius for the cylinder and the ring), Height (cylinder), Thickness (slab) or Tube Radius (ring),
-  and Rounding (Bevel for the beveled box; the ring has none). Rounding scrubs up to the shape's
+- **Base Shape:** Box, Beveled box, Cylinder, Ring, Slab or Sphere, with only that shape's numbers: Size
+  (Radius for the cylinder, the ring and the sphere), Height (cylinder), Thickness (slab) or Tube Radius (ring),
+  and Rounding (Bevel for the beveled box; the ring and the sphere have none). A sphere's one
+  number is its Radius, 0.1 to 2. Rounding scrubs up to the shape's
   smallest number, where more changes nothing (and to 1 at most). At 12 iterations the base shape is far too small to see; set Iterations to 2
   to watch it.
 - **Fold Transforms' Before and After:** a rotation and a shift applied before or after the folds in
@@ -191,7 +192,10 @@ corner's polyhedron. Icosahedral mirrors meet at 36°, so one pass through them 
 of directions; five passes reach all (the group's longest chain of mirrorings is 15). A pass that
 mirrors nothing stops the loop early.
 
-**Base shapes** have their own distance functions (rounded box, beveled box, cylinder, ring, slab).
+**Base shapes** are measured by four distance functions: the rounded box's (box and slab), the
+beveled box's, the cylinder's and the ring's. The sphere uses the rounded box's too, and has no
+shader kind of its own: it is sent to the GPU as a box rounded by its whole half-side, which
+that function measures as `|p| − radius` (`BaseShapeUniforms.init`).
 
 **Cutout** runs once after `iterate()` in fractal space (`applyCutout()` in `DistanceEstimate.h`),
 intersecting the finished fractal distance with either a flat half-space (`max(d, dot(p, n) − offset)`)
@@ -524,6 +528,13 @@ Not verified:
   Twist & Bend and eliminating any CPU/GPU edge mismatch at tiny inversion radii). Removing `Tile`
   repeat mode in favor of seamless 1-Lipschitz `Mirror` repeat also dropped all cell-wall step
   clamping and open-air clipping from `DistanceEstimate.h`, `Placement.h`, and `Marcher.h`.
+- **The sphere is a kind in the model and a fully rounded box on the GPU** (step 69d;
+  recommended, owner OK'd, 2026-12-26). A box with Rounding equal to Size already measured
+  `|p| − size`, so a shader case of its own would have drawn the same picture, and rebuilt
+  every kernel that reads the base shape for it. The model keeps Sphere apart from Box: its own
+  name in the menu and in files, one Radius tile, a tighter bounding ball (1.04 × radius against
+  a box's 1.8 × size), and a blend with a box is a morph. A box saved with full rounding stays a
+  box. `BaseShapeKind` in `SharedTypes.h` therefore has no sphere.
 - **BaseShape cylinder cut (`cutRadius` / `cutAxis`) removed (2026-12-22).** Post-iteration
   `Cutout` (Slice and Sphere) handles cutting cleanly at the whole-fractal level without extra
   base-shape morph combinations.

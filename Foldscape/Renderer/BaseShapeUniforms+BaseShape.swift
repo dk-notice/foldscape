@@ -9,8 +9,12 @@ extension BaseShapeUniforms {
         case .cylinder: .cylinder
         case .ring: .ring
         case .slab: .slab
+        // A box rounded by its whole half-side is exactly a sphere: `roundedBoxDistance()`
+        // shrinks the box to a point and measures `length(p) − size` (step 69d). So the sphere
+        // has no shader case of its own, and adding it changed no kernel.
+        case .sphere: .box
         }
         self.init(kind: kind, size: Float(shape.size), thickness: Float(shape.thickness),
-                  rounding: Float(shape.rounding))
+                  rounding: Float(shape.kind == .sphere ? shape.size : shape.rounding))
     }
 }

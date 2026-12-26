@@ -215,7 +215,9 @@ typedef struct {
 // The most iterations a fractal can have (Fractal.iterationRange must agree): one pre-rotation each.
 #define MaxIterations 20
 
-// The base shape's kinds (Model/BaseShape.Kind), in the same order.
+// The base shape's kinds (Model/BaseShape.Kind), in the same order. The model's sphere has no
+// value here: it arrives as a box with rounding equal to size, which is a sphere
+// (BaseShapeUniforms.init, step 69d).
 typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     BaseShapeBox = 0,
     BaseShapeBevelledBox,
@@ -242,7 +244,7 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
 // plain box of `size`, exactly as before step 11b.
 typedef struct {
     BaseShapeKind kind;
-    float size;       // box half-side, cylinder radius, ring radius, slab half-width
+    float size;       // box half-side, cylinder radius, ring radius, slab half-width, sphere radius
     float thickness;  // cylinder half-height, ring tube radius, slab half-thickness
     float rounding;   // edge rounding (bevelled box: the flat cut), capped by the shader
 } BaseShapeUniforms;

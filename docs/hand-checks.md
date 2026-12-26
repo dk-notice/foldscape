@@ -56,6 +56,12 @@ When a step leaves something that only a person can check, it adds an item here,
   dim; click the tile — the box should open showing 0. *(The label, the dimming, the names
   and each tile's range verified by `agent via --control`, 2026-12-25; the speeds by
   `SliderTravelTests`.)* → `docs/features/inspector.md`
+- [ ] **Step 69d — The Sphere, by mouse**: in **Inspector → Shape → Base Shape**, choose
+  **Sphere** with Iterations at 0: (1) a round ball should show, with one tile, **Radius**;
+  (2) rest the pointer on **Radius** — a tooltip should come up; (3) Option-drag **Radius** —
+  it should move ten times more slowly; (4) Undo — the shape before should come back.
+  *(The menu item, the single tile, the ball at 0, 3 and 12 iterations, Reset, and a save
+  and reopen verified by `agent via --control`, 2026-12-26.)* → `docs/features/shape.md`
 - [ ] **Step 69a-1 — The Symmetry and Form menus, by mouse**: in **Inspector → Shape →
   Fractal**, with the panel dragged to its narrowest: (1) click **Symmetry** — the menu should
   open with Tetrahedral, Octahedral and Icosahedral, and picking one should change the shape;

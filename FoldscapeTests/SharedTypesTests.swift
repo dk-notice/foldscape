@@ -295,10 +295,15 @@ struct FractalUniformsLayoutTests {
         #expect(Fractal.iterationRange.upperBound == Int(MaxIterations))
     }
 
-    /// The model's shape kinds reach the GPU as the matching enum values, in order.
+    /// The model's shape kinds reach the GPU as the matching enum values, in order. The sphere
+    /// is the one kind without a value of its own: it is sent as a box rounded by its whole
+    /// half-side, which is a sphere (step 69d; `ExtendedStackTests.aSphereIsMeasuredAsATrueBall`).
     @Test func shapeKindsMatchSharedTypes() {
-        let kinds = BaseShape.Kind.allCases.map { BaseShapeUniforms(BaseShape(kind: $0)).kind.rawValue }
-        #expect(kinds == Array(0..<UInt32(BaseShape.Kind.allCases.count)))
+        let ownKinds = BaseShape.Kind.allCases.filter { $0 != .sphere }
+        let kinds = ownKinds.map { BaseShapeUniforms(BaseShape(kind: $0)).kind.rawValue }
+        #expect(kinds == Array(0..<UInt32(ownKinds.count)))
+        let sphere = BaseShapeUniforms(BaseShape(kind: .sphere, size: 0.7, rounding: 0.1))
+        #expect(sphere.kind == .box && sphere.rounding == sphere.size)
     }
 
     /// The model's cutout kinds reach the GPU as the matching enum values, in order.

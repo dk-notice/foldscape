@@ -99,7 +99,8 @@ nonisolated extension Timeline {
     /// +1 s after the key, or halfway to the next key; falling back before the key when right at
     /// the end). Returns nil if there is no room at least `minimumGap` away.
     func duplicateTargetTime(forMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) -> Double? {
-        let rowMoments = moments(in: names)
+        // Times only, on the cheap list: this runs for every mark at every redraw of the strip.
+        let rowMoments = moments(in: names, comparingKeys: false)
         guard rowMoments.indices.contains(index) else { return nil }
         let sourceTime = rowMoments[index].time
 
@@ -150,7 +151,7 @@ nonisolated extension Timeline {
 
         // Snap onto an existing moment from another track if within `minimumGap`, so the All keys
         // row never ends up with two marks closer than `minimumGap`.
-        let others = self.moments.map(\.time).filter { !Self.isSameMoment($0, sourceTime) }
+        let others = moments(in: Track.Name.allCases, comparingKeys: false).map(\.time).filter { !Self.isSameMoment($0, sourceTime) }
         if let near = others.min(by: { abs($0 - target) < abs($1 - target) }),
            abs(near - target) < Self.minimumGap,
            (lowerBound...upperBound).contains(near) {

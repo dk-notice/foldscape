@@ -285,6 +285,32 @@ struct TimelineTests {
         #expect(Timeline().nextKeyTime(after: 0) == 10 && Timeline().previousKeyTime(before: 5) == 0)
     }
 
+    /// The lookups take a list of moments made without comparing keys (step 68b-2): they must
+    /// find what the strip's full list shows, `changes` included, on every row.
+    @Test func lookingUpAMomentAgreesWithTheStripsList() {
+        var timeline = Timeline()
+        timeline.addKey(Self.a, at: 1)
+        timeline.addKey(Self.b, at: 3)
+        timeline.addKey(Self.b, at: 5)                    // changes nothing from the key before
+        timeline.addKey(Self.a, at: 5, in: [.camera])     // but for the camera
+        timeline.addKey(Self.a, at: 7, in: [.shape, .lens])
+        let rows = [Track.Name.allCases] + Track.Name.allCases.map { [$0] } + Lane.allCases.map(\.tracks)
+        var changes = Set<Bool>()
+        for row in rows {
+            let moments = timeline.moments(in: row)
+            for (i, moment) in moments.enumerated() {
+                changes.insert(moment.changes)
+                for time in [moment.time, moment.time + 0.004, moment.time - 0.004] {
+                    #expect(timeline.moment(at: time, in: row) == moment)
+                    #expect(timeline.momentIndex(at: time, in: row) == i)
+                }
+                #expect(timeline.index(of: moment.id, in: row) == i)
+            }
+            #expect(timeline.moment(at: 2, in: row) == nil && timeline.momentIndex(at: 2, in: row) == nil)
+        }
+        #expect(changes == [true, false])  // the clip has both kinds of mark
+    }
+
     @Test func playbackKeepsToTheClockAndLoopsOrStops() {
         let start = ContinuousClock.now
         let run = Playback(startTime: 1, startInstant: start)

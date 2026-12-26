@@ -300,14 +300,22 @@ half-written `frame_….partial.png` or `movie.partial.…` left by an earlier r
 with no `video-render.json` beside it isn't a render's own, so that folder counts as holding
 another video (`other-video`) and only `on-existing=replace` writes over it. A movie is made only
 when every frame of the stretch is there, checked by reading it back, and only then put at its
-path, in place of whatever file was there (and its frames removed, unless `keep-frames=on`).
+path, in place of whatever file was there (and its frames removed, unless `keep-frames=on` or
+the folder holds frames outside the stretch, below).
 
 A stretch (`from=`, `to=`) rendered to the path of a movie whose frames were kept would put a
 shorter movie in its place, and `resume` doesn't agree to that: the refusal says which frames
 the new movie would hold. Give the stretch a movie path of its own, or `on-existing=restart`.
-Whichever way it is made, the stretch's frames then stay in the folder with the rest, even with
-`keep-frames=off`: removing them would cut a hole in the kept set. `video check` says so under
+A stretch stopped part-way there is carried on with `restart` too, which renders its frames again.
+
+Whenever the folder holds frames outside the stretch, whichever video they were rendered for,
+the stretch's frames stay in the folder with them after the movie is made, even with
+`keep-frames=off`: removing them would cut a hole in a kept set. `video check` says so under
 `notes`, and the report's `framesFolder` names the folder.
+
+A stretch to the path of a movie whose frames are gone needs `restart` like any movie there;
+what the old movie held isn't known, so the refusal and the note say which frames the new one
+will hold.
 
 `replace` with `from=` or `to=` deletes only that stretch's frames. Another video's frames
 outside it stay, and from then on count as this video's, so a later `resume` of a longer stretch

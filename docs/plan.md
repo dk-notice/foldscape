@@ -82,6 +82,9 @@ The steps, each building on the one before:
   Step 69c's **Edit Cut Face Material →** has no partner for. It may split in two if that turns out large. Ideas to
   weigh there, none agreed ([ideas.md](ideas.md)): soft fold-color edges, color by face, finer gradient bands,
   surface weathering.
+  - The new layout should fit 265 points: with macOS set to always show scroll bars, today's
+    Colors row loses its stepper at the panel's narrowest ([inspector.md](features/inspector.md),
+    Known limits; seen 2026-12-26).
 - **Step 70b: The gradient ramp editor** (owner asked 2026-12-24; a step of its own, owner,
   2026-12-24; the points under "Still to settle" are its proposal's open questions)
   Replace the passive Gradient strip and `Colors` swatch row/stepper with a direct-manipulation
@@ -118,8 +121,9 @@ The steps, each building on the one before:
   Starts with the walkthrough of the Studio, Mixer, Timeline, menus, dialogs and export, which
   the review hasn't covered. Ideas to weigh there, none agreed: a one-line description
   under each section heading, and the timeline extras ("Timeline lanes, later").
-  - Rider (whole-project simplify, 2026-12-22; found by a read-only reviewer, not applied
-    because it needs a look on screen): the Curve Editor's `TimeScale`, `Follow`, snapping,
+  - Rider (whole-project simplify, 2026-12-22; one of the candidates six read-only reviewers
+    found, not applied because each needs a look on screen, a timing run, or touches many
+    docs): the Curve Editor's `TimeScale`, `Follow`, snapping,
     tick loop and zoom buttons copy `TimelineRuler`'s (already drifted: minor-tick opacity 0.4
     against 0.35); one shared scale type would save about 65 lines. Its handle geometry is
     also worked out twice (stems and knobs).
@@ -135,13 +139,15 @@ Starts when the owner says building is done. Steps are written then, from the au
   other agent (Claude Code or Antigravity). Nothing is fixed during the audit.
 - **Known inputs to the audit:** the parked guards and cleanups in [ideas.md](ideas.md),
   "Profiling and code cleanup", and these two, moved here from the tweaks list (2026-12-26):
-  - A simplify candidate (whole-project simplify, 2026-12-22; not applied): `Fractal`'s
+  - A simplify candidate (the same whole-project simplify, 2026-12-22; not applied): `Fractal`'s
     bounding radius repeats its main-stage sums for the detail stage (about 20 lines). Left
     alone because the number goes to the GPU and the order of additions is its last digit.
-  - **Declined by the owner (2026-12-25), not to be reopened without a new reason:** what the
-    tests-still-lean pass (Step 67c-3) left. Found by read-only helpers, not checked against
-    the code, every saving an estimate; the tests run on kernels already compiled, where none
-    takes over `3.5 s`, and each change gives something up.
+  - What the tests-still-lean pass (Step 67c-3, 2026-12-25) left, listed so the audit doesn't
+    raise it as new: found by read-only helpers, not checked against the code, every saving an
+    estimate. The owner took the changes that keep the same protection (Step 67c-4a) and not
+    these (2026-12-25): they run on kernels that are already compiled, where no test takes
+    over `3.5 s`, and each gives something up. The pass's list of tests to remove was dropped
+    (owner, 2026-12-25).
     - Smaller renders, against the rule that no GPU test is shrunk to save time (`state.md`):
       `GlossRenderTests`' three 1,024-sample "settled" renders (try 256);
       `ThumbnailRendererTests`' queue tests at 32 × 24 and one sample, and its 896 × 672

@@ -263,7 +263,7 @@ final class Renderer {
     /// likely to work where stopping the app would lose up to 15 s of edits. A kernel that
     /// can't compile at all throws again, and the app still stops: every caller needs a
     /// kernel, and none has a picture to show without one.
-    nonisolated static func tryingTwice<Result>(_ attempt: () throws -> Result) throws -> Result {
+    nonisolated static func tryingTwice<Value>(_ attempt: () throws -> Value) throws -> Value {
         do {
             return try attempt()
         } catch {

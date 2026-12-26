@@ -156,10 +156,11 @@ flight were measured and dropped: the numbers are under Decisions, below.
 
 Not verified:
 
-- A kernel that fails to compile twice in a row stops the app (with the crash backup, at most
+- A shape's kernel that fails to compile twice in a row stops the app (with the crash backup, at most
   15 s of edits are lost). Seen only under Metal shader validation, where Apple's compiler
   process (`MTLCompilerService`) ran out of memory mid-compile; never in a plain run. The retry
-  itself is tested, not a real compiler failure, which no test can cause.
+  itself is tested, not a real compiler failure, which no test can cause. The few fixed kernels
+  built at launch (present, bloom, adaptive sampling) are tried once.
 - No stored picture of the denoiser's output: MetalFX is Apple's code and may change with macOS, so
   the tests only check that it beats raw.
 
@@ -718,7 +719,7 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   after `PipelineKey` gains an option (a new function constant): the stored lines no longer
   decode, and that run lists the kernels again. The test-only check
   kernels (`FoldscapeTests/*Check.metal`) are compiled by the tests themselves and are not warmed.
-- **A failed kernel compile is tried once more, then the app stops** (recommended, owner OK'd,
+- **A shape's kernel that fails to compile is tried once more, then the app stops** (recommended, owner OK'd,
   2026-12-26; `Renderer.tryingTwice`). macOS starts a fresh compiler process for the next compile,
   so a second try is likely to work. Rejected for now: carrying on without the kernel (the last
   picture and a notice), because the viewport, final renders, videos, thumbnails and probes all

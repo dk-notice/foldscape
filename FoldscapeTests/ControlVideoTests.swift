@@ -158,6 +158,14 @@ struct VideoRenderPlanTests {
         #expect(Self.refusal(plan.decision(onExisting: .resume, allowsLowDisk: false))?.contains("on-existing=restart") == true)
         #expect(try plan.decision(onExisting: .restart, allowsLowDisk: false).get() == false)
         #expect(plan.neededBytes(keepFinished: false) > 4 * 48 * 32 * 3)  // the frames, and the movie
+        // Part of the clip to that path: what the old movie held isn't known, so the refusal
+        // and the note say what the new one will.
+        #expect(plan.isWholeClip && plan.notes.isEmpty)
+        var partSettings = movieSettings
+        partSettings.start = 0.5
+        let part = Self.plan(partSettings, in: VideoFolder.framesFolder(forMovie: movie), movie: movie)
+        #expect(!part.isWholeClip && part.notes.count == 1)
+        #expect(Self.refusal(part.decision(onExisting: nil, allowsLowDisk: false))?.contains("with one of frames 2–3 (0.5 s) only") == true)
 
         // A saved movie whose frames were kept, then its second half to the same path: the
         // 4-frame movie would be replaced by a 2-frame one, which Resume doesn't agree to.

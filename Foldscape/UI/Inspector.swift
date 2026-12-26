@@ -144,8 +144,11 @@ struct Inspector: View {
                     // The width the scroll view offers, not the panel's: with the Mac's "Show
                     // scroll bars" set to Always the scroller takes its width from the scroll
                     // view, and rows as wide as the panel were centered in what was left, which
-                    // cut the left margin and a heading's timeline dot with it.
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // cut the left margin and a heading's timeline dot with it. `minWidth: 0`:
+                    // where a row can't shrink that far (Surface at 280 points), the frame
+                    // still takes the offered width and the row's right end runs under the
+                    // scroller, instead of the whole content growing and being centered again.
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(width: shownWidth)
                 if state.timeline.animatesAnything {

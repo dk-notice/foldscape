@@ -2,8 +2,8 @@
 
 ## What it does
 
-The inspector is the panel on the right of the window that holds the scene's settings, on four
-tabs: Shape, Surface, Light and Camera. This page is about the panel itself: its rows, its slider
+The inspector is the panel on the right of the window that holds the scene's settings, on six
+tabs: Shape, Surface, Light, World, Camera and Post. This page is about the panel itself: its rows, its slider
 and why it is laid out as it is. What each setting does is on its feature's page.
 
 ![The window in Darkroom mode: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, and right Inspector on the Shape tab](../images/window.jpg)
@@ -15,7 +15,10 @@ how the number rows, color swatches and checkboxes behave. In short:
 
 - Drag the Inspector's leading divider (`280–420 pt`, default `310 pt`, remembered across launches)
   to resize the panel, or double-click the divider to reset its width.
-- Click a tab pill (**Shape**, **Surface**, **Light**, **Camera**), or press ⌥⌘1–⌥⌘4. A section's
+- Click a tab in the row at the top (**Shape**, **Surface**, **Light**, **World**, **Camera**,
+  **Post**, each a symbol above its name), or press ⌥⌘1–⌥⌘6. The tabs run from the object out to
+  the finished picture: what is built, what it is made of, how it is lit, what surrounds it, how
+  it is photographed, how the picture is finished. A section's
   heading opens and closes it; optional sections (**4D Slice**, **Hybrid Schedule**, **Box & Sphere**, **Fog**,
   **Ground**, **Cut Face**) carry an inline enable switch right in the heading (flipping it on expands
   the section; flipping it off collapses it), and collapsed sections show a short monochrome status
@@ -47,14 +50,22 @@ how the number rows, color swatches and checkboxes behave. In short:
   above or below the bar while dragging, or hold Option, for fine control. Touching any slider while
   the timeline is playing automatically pauses playback at the shown frame and edits from there.
 - With a timeline, a red dot left of a row means it changes in the clip, and a tint means the
-  selected key changes it. A heading's ◀ ◆ ▶ step through its track's keys, and the filter
-  button at the right of the tabs shows only what changes in the clip
+  selected key changes it. A heading's ◀ ◆ ▶ step through its track's keys. A red dot beside a
+  tab's symbol means something on that tab changes in the clip, and **Only Animated**, in a
+  footer under the sections while something changes, shows only what changes in the clip
   ([Timeline and video](timeline-and-video.md), How to use it).
 - Rest the pointer on any row for a tooltip: what the setting
   does and, where it helps, which way to move it ("0: all sharp. A little makes the fractal look
   small, like a macro photo").
 
 ## How it works
+
+Which tab a setting's row is on is `InspectorTab.showing(_:)`, by the setting and not by its
+timeline track: the Sky track holds the sky (Light) and also fog and the ground (World). The tabs'
+red dots and the "Nothing on this tab changes in the clip" line go by it, and so does the tab a
+click on a timeline key opens (`InspectorTab.opened(byKeyChanging:own:)`): the row's own tab,
+unless everything the key changes is on another. A lane's key on one of its tracks alone goes
+by that track's tab, so the Look lane's first Post key opens Post.
 
 Each section is an `InspectorSection` whose rows are built only while it is open. Which sections
 are open and which tab shows are viewing choices: remembered across launches in the app's
@@ -125,7 +136,7 @@ All in `Foldscape/UI/`:
 
 - `Inspector.swift`: the panel (its width, which sections are open, which sections each tab shows, the
   Mutate bar) and the timeline marks it passes to the rows.
-- `InspectorTabBar.swift`: the tabs and the Only Animated switch.
+- `InspectorTabBar.swift`: the row of tabs and the Only Animated footer.
 - `InspectorRows.swift`: the row functions (`row`, `numberRow`, `xyzRows`), `note`, `colourSwatch`,
   `toggleRow` and `drag`.
 - `EditDrag.swift` (one drag is one undo step), `PanelResizeHandle.swift` (the resize handle, shared with
@@ -139,7 +150,7 @@ All in `Foldscape/UI/`:
 - In the model, which settings each section's Reset puts back: `Material.withDefaultColours()` /
   `withDefaultFinish()` / `withDefaultCutFace()` (`Material.swift`), `Fractal.withDefaults(_:)` (`Fractal+Sections.swift`),
   `Lighting.withDefaults(_:)` (`Lighting+Sections.swift`).
-- `InspectorTab.swift` (the four tabs and the remembered one), `InspectorSection.swift` (a heading
+- `InspectorTab.swift` (the six tabs, the remembered one, and which tab a setting is on), `InspectorSection.swift` (a heading
   with its inline `SectionSwitch`, collapsed status pill, Reset, and shared `InspectorDisclosure`
   sub-group), `InspectorStatus.swift` (pure-Swift collapsed status summaries), `InspectorRow.swift` (the label column).
 - `WorkspaceMode.swift`, `ViewportQualityPopover.swift`, `UndoHistory.swift`, `UndoHistoryPopover.swift`, `ViewportHUD.swift`, `ContentView.swift`: four distinct independent toolbar panel toggles (`Studio`, `Mix`, `Edit`, `Animate`), Clean Canvas (`Tab`), Darkroom/System appearance, the collapsed Viewport Quality popover (with Preview resolution presets and adaptive Target fps floor), the collapsible Undo History popover (`⌥⌘Z`), floating Move and Pin HUD pills, and compact-window (`< 1050 pt`) side-panel mutual exclusion (keeping whichever side panel was opened or chosen more recently).
@@ -150,7 +161,7 @@ All in `Foldscape/UI/`:
   curve of each bar the range sheets render.
 - Tests: `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `EditDragTests` (when a drag
   opens and closes its undo step), `UndoTests` (a drag is one step),
-  `InspectorTabTests`, `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
+  `InspectorTabTests`, `SectionKeysTests` (every setting is on one tab; which tab a key opens), `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
   `MenuObservationTests` (a scene edit doesn't rebuild the menus),
   `WorkspaceModeTests` (panel modes, appearance, widths), `RangeSheets` (opt-in: seven tiles along
@@ -200,6 +211,12 @@ Not verified:
   checked only where it moves the timeline's cursor, opens a Render dialog, or calls a
   scene-changing `AppState` method on the test's list.
 - Writing the shown tab and the open sections to the preferences.
+- No test draws the tab row or the footer and looks at them: the six names fitting, the red dot
+  beside a symbol, the footer coming and going. Tried on the built app through the control
+  channel (step 68c): each tab listing its own sections, the six names at 280, 300, 310 and 420
+  points, a fog key putting the dot on World alone, the footer there only with keys, the empty
+  tab's line under Only Animated, and View → World. Pressing ⌥⌘5 and ⌥⌘6 and clicking a key
+  in the timeline wait in [hand-checks.md](../hand-checks.md).
 - That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
   its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
   the app. Checked by hand (step 34c).
@@ -213,7 +230,7 @@ Not verified:
 - **De-segmented toolbar pills, Clean Canvas (`Tab`), and `UndoManager`-synced Undo History popover (`⌥⌘Z`)** (step 58b). Dropping macOS 26's shared outer Liquid Glass toolbar capsule (`.sharedBackgroundVisibility(.hidden)`) turns `Studio`, `Mix`, `Edit`, and `Animate` into four visibly independent toggle pills. Bare `Tab` (handled in `AppDelegate`'s local key monitor only when no text field, sheet, or toolbar popover is active, alongside **View → Clean Canvas**) hides all docked panels and floating viewport HUD pills without overwriting persisted `UserDefaults` panel flags, auto-exiting if any panel is manually reopened. `UndoHistory` stores only lightweight action labels synchronized with `NotificationCenter` `UndoManager` notifications (`.NSUndoManagerDidUndoChange`, `.NSUndoManagerDidRedoChange`, `.NSUndoManagerDidCloseUndoGroup`) and jumps to any row via repeated `undo()`/`redo()` inside the toolbar's `UndoHistoryPopover`, keeping zero duplicate `SceneDocument` copies in memory and staying 100% consistent with `⌘Z`, `⇧⌘Z`, `fileURL`, and camera-fallback undo.
 - **Darkroom calm sliders, inline section switches, status pills, and pruned/disclosed rows** (step 58a). Keeping resting `SliderBar` fills in neutral graphite (`.primary.opacity(0.16)`) and lighting the accent tint only on hover or drag removes the wall of saturated bars while keeping hover/drag state local (`@State`) so zero window-wide invalidations happen at mouse rate; a `4 pt` neutral dot beside modified labels stays distinct from the `6 pt` red timeline dot in the left margin, and double-clicking (`TapGesture(count: 2)` exclusively before `SpatialTapGesture(count: 1)`, paired with `DragGesture(minimumDistance: 2)` through `FileMenu.afterEditing`) resets that single parameter cleanly without a click-1 jump or stray undo step. Optional sections (`4D Slice`, `Box & Sphere`, `Fog`, `Ground`) carry an inline `SectionSwitch` in the heading (implemented as a capsule `Button` through `FileMenu.afterEditing`, keeping `InspectorCheckboxTests`'s `toggleRow` guarantee intact, with `Box & Sphere` toggling both Mandelbox folds together while keeping individual checkboxes inside) and default collapsed on fresh launch. Collapsed status pills (`InspectorStatus`) compare against the model's `withDefaults` helpers so new settings never drift. **Field of view** stays at the top of `Camera` above a collapsed `Coordinates` `InspectorDisclosure` (owner OK'd, 2026-12-19) rather than moving into `Lens`, keeping it on the `Camera` timeline track, under `Reset Camera`, and under `InspectorMarkTests.everySectionBelongsToOneTrack`. Inactive secondary rows (`Ripple size`/`Pattern` at `Ripples = 0`, `Halo size` at `Halo = 0`, `Top color`/`Slope angle` under `Slope amount = 0`) hide while zero unless `Show Only Animated Settings` is active, and `Glitter smoothing` and individual `Mirror planes` tuck into `InspectorDisclosure` sub-groups that auto-open when animated.
 - **Docked, drag-resizable trailing Inspector, ScrollView width lock, and small segmented pickers** (bug fix, 2026-12-18). `Inspector+Colour`'s `gradientSourcePicker` (`Orbit | Cavity | Creases`) was missing `.controlSize(.small)`, so its uncompressed `.regular` width (`344 pt` including label and padding) overflowed the `310 pt` Inspector; during native `ColourSwatch` Brightness slider drags, `ScrollView` and macOS 27's `.inspector(isPresented:)` oscillated by `30 pt` (`314 ↔ 344 pt`), shifting the anchored color popover under the pointer. Adding `.controlSize(.small)` to `colouringPicker` and `gradientSourcePicker`, locking `ScrollView` and its content to `shownWidth` (with `.clipped()`), and hosting `Inspector` as a docked trailing pane in `ContentView`'s `HStack` (`280–420 pt`, default `310 pt`, capped at `340 pt` on compact windows `< 1050 pt`, remembered in `UserDefaults`, local drag state with zero per-pixel `@Observable` writes, double-click leading divider to reset) eliminates the oscillation completely and matches the left Studio Drawer's flush Darkroom chrome.
-- **Darkroom Inspector tab pills, quick chips, and slider contrast** (step 52c). Replacing the icon-only tab strip with a Darkroom segmented pill bar (`Shape | Surface | Light | Camera`) matches the left Studio Drawer's visual language and removes icon guesswork while staying unclipped at the 280 pt minimum inspector width. Material Finish (`Chalk`, `Satin`, `Stone`, `Glazed`, `Gold`, `Copper`) and Lighting Mood (`Pure Black`, `Charcoal`, `Rim Lit`, `Golden Hour`) chips use plain `HStack` rows instead of `LazyVGrid` so `InspectorRow`'s `.firstTextBaseline` keeps row labels flush with the top row of chips, and subtle borders on `SliderBar` and the top `Mutate` strip keep contrast crisp in both Darkroom and System Light mode.
+- **Quick chips and slider contrast** (step 52c; its text-only tab pills were replaced by step 68c's symbol-and-name tabs, which keep the names that removed the icon guesswork). Material Finish (`Chalk`, `Satin`, `Stone`, `Glazed`, `Gold`, `Copper`) and Lighting Mood (`Pure Black`, `Charcoal`, `Rim Lit`, `Golden Hour`) chips use plain `HStack` rows instead of `LazyVGrid` so `InspectorRow`'s `.firstTextBaseline` keeps row labels flush with the top row of chips, and subtle borders on `SliderBar` and the top `Mutate` strip keep contrast crisp in both Darkroom and System Light mode.
 - **Darkroom chrome, independent `Studio | Mix | Edit | Animate` toolbar toggles, collapsed Viewport Quality popover, and floating HUD** (step 52a, refined 2026-12-18; owner, 2026-12-18). The window defaults to Darkroom dark chrome (`.preferredColorScheme(.dark)`, reversible via **View → Follow System Appearance**) so mineral colors and dark-backdrop specimens read accurately. One centered 4-pill independent toggle bar (`Studio | Mix | Edit | Animate`) replaces both the radio-style mode switcher and separate left/right sidebar icons—each pill lights up when open, toggles only its own panel (`⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`), never closes other panels on wide windows, and remembers the layout across launches. Collapsing View, Samples, Denoise, and HDR into one Viewport Quality popover pill and moving Move (`Camera | Light | Fractal`) and Pin (`⌘B`) onto translucent canvas HUD pills trims the toolbar to five controls (panel toggles, Viewport Quality, Render, Undo History, and Shortcuts); below 1050 pt wide, opening Studio or Inspector auto-closes the opposite side panel and shrinking into compact width keeps whichever side panel was opened or chosen more recently so the viewport stays unobstructed.
 - **One inspector, on the right; sections before tabs.** By step 34a the Surface tab held one
   section of about twenty rows, colors and shine mixed. It fitted on one screen, so it became two
@@ -221,7 +238,8 @@ Not verified:
   left was weighed and not taken: it would take about 300 points from the picture, and the Mac's
   habit is choosing things on the left, editing them on the right. A left sidebar is still open
   for things to browse and pick from (presets, step 45's strip of random results). The Light tab
-  (about one and a half screens with the ground on) stays whole: the sky lights the scene and
+  (about one and a half screens with the ground on) stayed whole then; step 68c gave fog and
+  the ground the World tab and kept the sky with the lights: the sky lights the scene and
   Warm / Neutral / Cool set the sun and sky together. The Shape tab, the longest, waits for the
   shape review (steps 41–42).
 - **A section's Reset is listed in the model, one list per section** (`Fractal.Section`,
@@ -240,9 +258,31 @@ Not verified:
 - **The tooltip is a required argument, not a modifier,** so a new row can't be built without one;
   a source test covers the way around it, a bare `LabeledContent` (step 34c). Since step 34c-2
   it can't be nil either: with no row left waiting, an optional was only a way to forget one.
-- **Post is on the Camera tab, not Light.** Exposure, vignette, grain and chromatic aberration are
-  camera and film effects, and Camera was the shortest tab. New light, ground and fog settings go
-  on Light, new material settings on Surface, glow with Post (step 22c).
+- **Six tabs, one row, a symbol above each name: Shape, Surface, Light, World, Camera, Post**
+  (step 68c; UI-010 and UI-011 of the [inspector review](../research/inspector-review.md)). Each
+  answers one question: what am I building, what is it made of, how is it lit, what surrounds
+  it, how do I photograph it, how do I finish the picture. Step 68c moved whole sections and
+  redesigned none: Fog and Ground to World, Post to its own tab (it was on Camera since step
+  22c, when Camera was the shortest tab). New light and sky-light settings go on Light, what
+  surrounds the shape on World, material settings on Surface, lens settings on Camera, and what
+  is done to the finished picture (bloom among it) on Post.
+- **The Sky section stays whole on Light until the Light and World step** (step 68c). It holds
+  the sky as a light (moods, colors, halo, bounces) and the visible backdrop, which belongs on
+  World; splitting it waits for that step's walkthrough, which also settles how a backdrop
+  links to the sky.
+- **A tab goes by setting, not by timeline track** (step 68c): the Sky track is on Light and on
+  World, so a dot per track would light both. Tracks and saved files are as they were: where a
+  control appears changes neither.
+- **The Shape tab's sections are in the redesign's order** (UI-012; step 68c): Fractal, Base
+  Shape, Fold Planes, Box & Sphere, the transforms, Hybrid Schedule, Space Warp, 4D Slice,
+  Cutout, Placement. Their merging and renaming are the Shape steps'.
+- **Only Animated is a footer, there only while the clip animates something** (step 68c): six
+  tabs need the whole row, and a switch that can do nothing takes no room.
+- **The minimum width stays 280 points** (owner, 2026-12-25, from pictures of the six tabs at
+  280, 300, 310 and 420 points): every name fits at 280, where each tab gets about 42 points
+  and "Surface" and "Camera" nearly fill theirs. A tab's name is 10-point text for that reason.
+- **The Mutate bar is on Shape, Surface and Light only** (step 68c): Mutate Light leaves fog and
+  the ground alone, so World has nothing for it to vary.
 - **A remembered tab named "look" opens Surface** (`InspectorTab(remembered:)`): the Look tab was
   split into Surface and Light, and the old name is still in people's preferences (step 22c).
 - **Number rows are one strip with the name on the bar,** drawn by Foldscape instead of the system
@@ -323,8 +363,8 @@ Not verified:
 - **Value drags are built on `EditDrag`** (step 68a-2). It holds the open-once, close-once and
   wait-for-typing rules that each fixed a real bug, as a value with tests. A new draggable number
   uses it rather than its own flags.
-- **The tab bar and the row functions have files of their own** (step 68a-2): `InspectorTabBar.swift` is what step 68c's
-  tabs replace and `InspectorRows.swift` holds the number rows step 68b replaces, so each change
+- **The tab bar and the row functions have files of their own** (step 68a-2): `InspectorTabBar.swift` holds the tabs (step 68c
+  rewrote them there) and `InspectorRows.swift` holds the number rows step 68b replaces, so each change
   stays out of `Inspector.swift`.
 - **The pill segment label and the panel resize handle are written once** (step 68a-2): change `pillSegment` or `PanelResizeHandle`, not one user of it.
 - **Number tiles replace number rows, a section at a time** (step 68b; owner, 2026-12-24: scrubbable

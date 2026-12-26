@@ -14,6 +14,18 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 68c — The six tabs**: (1) press **⌥⌘5** and **⌥⌘6** — the inspector should show
+  **World** (Fog, Ground) and **Post**; ⌥⌘1–⌥⌘4 should still show Shape, Surface, Light and
+  Camera; (2) rest the pointer on a tab — a tooltip should say what it holds; (3) with fog keyed
+  on the Sky track (turn Fog on, add a Sky key, move the cursor, change Fog Distance, add
+  another), click that key in the timeline — the inspector should open **World**; a Sky key that
+  changes Sky brightness should open **Light**; a Look-lane key that only changes Exposure should
+  open **Post**; (4) Tab through the window with Full Keyboard Access on — the six tabs should
+  each take the focus and Space should choose one. *(Each tab's sections, the names at 280, 300,
+  310 and 420 pt, the red dot on World alone for a fog key, the Only Animated footer appearing
+  with keys and going without, the empty-tab line, and View → World verified by `agent via
+  --control`, 2026-12-25.)* → `docs/features/inspector.md`
+
 - [ ] **Step 68b — Number tiles: Option, the pointer and a held key**:
   In **Inspector → Shape → Fractal**: (0) with the window against the right edge of the screen, drag **Smoothness** from 0 to the right with a real mouse or trackpad — the pointer should vanish as soon as you press and stay gone until you let go, one drag should reach 0.6, dragging back left should lower it, and the pointer should reappear where you pressed; (1) hold **Option** and drag on **Scale** — it should move ten times more slowly than a plain drag, from where it was; (2) change **Center Y**, then **Option-click** it — it should go back to its default as one `⌘Z` step named "Reset Center Y", and the dot beside its name should go; (3) rest the pointer on a tile — it should become the left-right resize arrow, and a tooltip should come up; (4) click **Iterations** and hold **Up** — it should climb a step at a time and stop at 20; (5) drag a tile, switch apps mid-drag (`⌘Tab`) and come back — one `⌘Z` should undo the drag; (6) click **Scale**, press **Up**, type `2`, press **Up** again — it should read 2.02, and `⌘Z` should go back to 2, then to the nudged value before it. *(A scrub from the value with no jump, click to type with the value selected, Up, Up, Shift-Down, Escape cancelling a typed number, each change as one undo step, a number typed and then nudged (and one typed past the range left alone by Up), a dimmed tile taking no drag or click, a scrub with the app in front and the pointer free afterwards (scripted mouse events, which can't show the held pointer still reporting movement), Center dimmed at Scale 1, Reset on Brain Coral, an Octahedral form and the default scene, and the six tiles at 280 pt verified by `agent via computer use` and `agent via --control`, 2026-12-25.)* → `docs/features/inspector.md`
 - [ ] **Step 68a-2 — A slider drag cancelled by switching apps (nothing should have changed)**:

@@ -161,7 +161,7 @@ extension AppState {
             case .shape: studio.variationsScope = .shape
             case .surface: studio.variationsScope = .surface
             case .light: studio.variationsScope = .light
-            case .camera: break
+            case .world, .camera, .post: break
             }
         }
         studio.rerollVariations()

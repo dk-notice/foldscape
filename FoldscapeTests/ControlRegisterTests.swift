@@ -208,7 +208,7 @@ struct ControlRegisterViewTests {
     /// cutout, the warps), every section open and switched on, and keys on every track, no two
     /// controls on a tab share a full name, so each can be reached. Rows that repeat (a fold
     /// plane's, a driver's) carry their group in the name.
-    @Test(arguments: ["shape", "surface", "light", "camera"])
+    @Test(arguments: InspectorTab.allCases.map(\.rawValue))
     func everyControlOnATabHasANameOfItsOwn(tab: String) async throws {
         let (state, window) = await Self.makeInspector(tab: tab)
         defer { window.close() }
@@ -236,6 +236,12 @@ struct ControlRegisterViewTests {
         #expect(repeated.isEmpty, "controls sharing one name on the \(tab) tab: \(repeated)")
         if tab == "surface" {
             #expect(names.contains("Finish/Metal driver/Min"), "the scene shows the material drivers' rows")
+        }
+        if tab == "world" {
+            #expect(names.contains("Fog/Reset") && names.contains("Ground/Reset"), "fog and the ground are on World")
+        }
+        if tab == "post" {
+            #expect(names.contains("Post/Reset"), "the Post section is on Post")
         }
         if tab == "camera" {
             #expect(names.contains("Camera/Next Camera key"), "a keyed track's heading shows its key buttons")

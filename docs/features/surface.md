@@ -129,7 +129,7 @@ only its own settings. Every row: [controls.md, Surface tab](../controls.md#surf
   Glitter smoothing is never changed.
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
   metal's color as the surface color. A metal takes about three to four times the samples of a matte surface to settle; a non-metal's shine costs almost nothing.
-  The [ground](ground.md) has its own Roughness and Metal (Light tab).
+  The [ground](ground.md) has its own Roughness and Metal (World tab).
 - **Coat** (0–1, default 0): how much of a clear coat lies over the surface. **Coat roughness**
   (0–1, default 0.1; greyed out while nothing has a coat): 0 is a polished coat. A coat costs 1 to 3 %
   more time per sample. How many samples it needs was not measured (a guess: about as many

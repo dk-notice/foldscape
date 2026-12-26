@@ -1,8 +1,7 @@
 import SwiftUI
 
 extension View {
-    /// The label of one segment in a Darkroom pill bar: the inspector's and the Studio Drawer's
-    /// tabs, the Vary scope and strength rows, a light's Front / Rim choice. Caption text, bolder
+    /// The label of one segment in a Darkroom pill bar: the Studio Drawer's tabs, the Vary scope and strength rows, a light's Front / Rim choice. Caption text, bolder
     /// and on a lighter plate when selected, as wide as its share of the bar. The bar itself
     /// (spacing, padding, the track behind) is each caller's, since they differ.
     func pillSegment(isSelected: Bool, verticalPadding: CGFloat = 5, cornerRadius: CGFloat = 6) -> some View {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The docked, drag-resizable panel on the right of the window, in four tabs (`InspectorTab`):
+/// The docked, drag-resizable panel on the right of the window, in six tabs (`InspectorTab`):
 /// every fractal, look and camera value, editable. This file is the panel itself: its width, which
 /// sections are open, and which sections each tab shows. The tabs are in `InspectorTabBar.swift`,
 /// the row functions every section uses in `InspectorRows.swift`, and each section in its own
@@ -81,37 +81,39 @@ struct Inspector: View {
 
     var body: some View {
         let marks = marks, filters = state.filtersInspector
-        // The tracks something changes in, for the tabs' dots and an empty tab's line.
-        let animatedTracks = Set(marks.animated.compactMap(TrackSetting.track(of:)))
+        // The tabs something changes on, for their dots and an empty tab's line.
+        let animatedTabs = InspectorTab.showing(anyOf: marks.animated)
         HStack(spacing: 0) {
             resizeHandle
                 .zIndex(1)
             VStack(spacing: 0) {
-                tabBar(animatedTracks: animatedTracks)
+                tabBar(animatedTabs: animatedTabs)
                     .environment(\.controlRegister, state.controlRegister)
                 Divider()
                 ScrollView {
                     // Xcode's inspector look: labels right-aligned in a left column, controls on the right.
                     VStack(alignment: .leading, spacing: 8) {
-                        if filters, animatedTracks.isDisjoint(with: state.workspace.inspectorTab.tracks) {
+                        if filters, !animatedTabs.contains(state.workspace.inspectorTab) {
                             Text("Nothing on this tab changes in the clip.")
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .padding(.top, 8)
                         }
                         switch state.workspace.inspectorTab {
+                        // Shape's sections are in the redesign's order (UI-012 of the inspector
+                        // review); steps 69a–c merge and rename them.
                         case .shape:
                             if !filters { mutateBar(for: .shape) }
                             fractalSection
                             baseShapeSection
-                            cutoutSection
-                            slice4DSection
                             foldPlanesSection
-                            hybridScheduleSection
-                            spaceWarpSection
                             boxAndSphereFoldsSection
                             transformSection("Pre-transform", \.preTransform, isExpanded: $showsPreTransform)
                             transformSection("Post-transform", \.postTransform, isExpanded: $showsPostTransform)
+                            hybridScheduleSection
+                            spaceWarpSection
+                            slice4DSection
+                            cutoutSection
                             placementSection
                         case .surface:
                             if !filters { mutateBar(for: .surface) }
@@ -122,12 +124,14 @@ struct Inspector: View {
                             if !filters { mutateBar(for: .light) }
                             lightsSection
                             skySection
+                        // No Mutate bar: Mutate Light leaves fog and the ground alone.
+                        case .world:
                             fogSection
                             groundSection
                         case .camera:
                             cameraSection
                             lensSection
-                            // Exposure, vignette, grain and fringes are camera and film effects.
+                        case .post:
                             postSection
                         }
                     }
@@ -144,6 +148,11 @@ struct Inspector: View {
                     .frame(width: shownWidth, alignment: .leading)
                 }
                 .frame(width: shownWidth)
+                if state.timeline.animatesAnything {
+                    Divider()
+                    onlyAnimatedFooter
+                        .environment(\.controlRegister, state.controlRegister)
+                }
             }
             .frame(width: shownWidth)
             .clipped()

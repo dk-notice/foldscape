@@ -82,7 +82,7 @@ struct ViewMenu: Commands {
                 FileMenu.afterEditing { state.workspace.toggleCleanCanvas() }
             }
             Divider()
-            // ⌥⌘1–4 like Xcode's inspector tabs; they open the inspector if it's hidden.
+            // ⌥⌘1–6 like Xcode's inspector tabs; they open the inspector if it's hidden.
             let tab = state.workspace.inspectorTab
             ForEach(Array(InspectorTab.allCases.enumerated()), id: \.offset) { index, choice in
                 Toggle(choice.name, isOn: Binding(
@@ -94,7 +94,7 @@ struct ViewMenu: Commands {
                 ))
                 .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
             }
-            // Step 40b: also the switch at the right of the inspector's tabs.
+            // Step 40b: also Only Animated in the inspector's footer.
             let onlyAnimated = state.filtersInspector
             Toggle("Show Only Animated Settings", isOn: Binding(get: { onlyAnimated },
                                                                 set: { on in FileMenu.afterEditing { state.workspace.showsOnlyAnimated = on } }))

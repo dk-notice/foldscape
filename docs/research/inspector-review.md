@@ -14,6 +14,15 @@ tested with native macOS controls. Keep Step 68a behavior-neutral.
 Fractal at 280 pt: [inspector.md](../features/inspector.md), "Decisions". Scroll to nudge was
 left out; Reset leaves Center alone under mirrors edited by hand (owner).
 
+**Settled in Step 68c (2026-12-25).** The six tabs, with existing sections moved whole and
+none redesigned: [inspector.md](../features/inspector.md), "Decisions". Fog and Ground are on
+World and the Sky section stays whole on Light, so the backdrop's move to World is Step 71's.
+Shape's sections are in UI-012's order. The dots sit beside the symbols, Only Animated is a
+footer, and the minimum width stays 280 pt (owner, from pictures at 280, 300, 310 and 420 pt).
+The integration check: ⌥⌘1–6; Mutate on Shape, Surface and Light; the Mixer untouched; a
+timeline key opens the tab of what it changes; the control channel's `tab` takes `world` and
+`post`, and no section or control was renamed.
+
 **Next discussion.** Review the proposed Surface order (UI-027) before starting
 Palette. Light, World, Camera and Post have individual observations only. The rest of the
 window, Studio, Mixer, Timeline, menus, dialogs and export still need a walkthrough.
@@ -38,20 +47,17 @@ above each visible name, in this order. The last column is a proposed division o
 | Camera | How do I photograph it? | Framing, lens, focus, aperture and bokeh |
 | Post | How do I finish the picture? | Exposure, tone mapping, curves, grading, bloom and other image effects |
 
-**Open.** Try animation dots beside the symbols and Only Animated in a fixed footer when a
-clip has animated settings. With 8 pt margins the six tabs get 44 pt each at 280 pt and 49 pt
-at 310 pt. Check names, targets, dots and keyboard access at 280, 300, 310 and 420 pt (and
-weigh raising the minimum inspector width from 280 to 300 pt if six tabs feel cramped at
-280 pt). Keep the active tab stable when filters change. Try alternating between Surface and Post.
+**Built in Step 68c**, with the dots beside the symbols, Only Animated in a footer while a
+clip has animated settings, and the minimum width kept at 280 pt. Keyboard access to the tabs
+themselves (Full Keyboard Access) waits in [hand-checks.md](../hand-checks.md).
 
-Try a Match Sky action in World with a link to the single sky lighting editor. Make it clear
+**Open, for Step 71.** Try a Match Sky action in World with a link to the single sky lighting editor. Make it clear
 when a mood relinks the backdrop. Ask someone to ripple the water, change just the background,
 dim all glowing surfaces and lift the shadows after rendering.
 
-**Integration check.** Decide how the existing shortcuts, Mutate, Mixer, Timeline marks,
-animated filtering and [control channel](../features/control-channel.md) map to the new tabs.
-Keep existing document keys and animation tracks independent of where controls appear.
-Check scripts that use tab names, section names and controls with the same label.
+**Integration check (done in Step 68c; the outcome is under "Settled in Step 68c" above).**
+Existing document keys and animation tracks stay independent of where controls appear: a later
+tab step keeps that.
 
 ### UI-022 · Put related controls together
 

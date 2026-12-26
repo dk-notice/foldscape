@@ -401,7 +401,7 @@ struct TimelineRuler: View {
         FileMenu.afterEditing {
             state.currentTime = key.time
             state.selectedRow = row
-            if let tab = row.inspectorTab { state.workspace.inspectorTab = tab }
+            if let tab = row.inspectorTab(forKeyAt: key.time, in: state.timeline) { state.workspace.inspectorTab = tab }
         }
     }
 

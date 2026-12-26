@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-25 (Step 68b-2 done: scrubbing speed; Step 68c next)
+Updated: 2026-12-25 (Step 68c done; Step 69a next)
 Last workflow retro: 2026-12-20 (`/workflow-retro`, after Step 60; Antigravity rules now point at the shared skills)
 
 <!-- template:start state-rules -->
@@ -32,9 +32,9 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   that starts with a choice for the owner (a short re-render replacing a whole movie; a kernel
   the system can't compile quitting the app).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a (structure cleanup), 68b (the number tile, on Fractal only), 68b-2 (scrubbing speed on a
-  keyed scene). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 68c, the six tabs.
+  68a, 68b (number tiles, on Fractal only), 68b-2, 68c (six tabs). Hand checks:
+  `docs/hand-checks.md`.
+- **Next:** Step 69a (`docs/plan.md`).
 
 ## Where things are
 
@@ -117,7 +117,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
     Camera, Fractal and Cutout rows define theirs in place).
   - Sections live in `Inspector+…` files: `InspectorHelpTests` and `InspectorMarkTests` read
     `Inspector+…`, `InspectorCheckboxTests` reads `Inspector*`. Which tab a
-    new control goes on: the Decisions.
+    new control goes on: the Decisions; a row off its track's tab: `InspectorTab.showing`.
   - Every button, picker, menu and stepper in an `Inspector*.swift` file, `SectionKeys.swift`, or
     `GradientPopovers.swift` is one of `RegisteredControls.swift`'s registering types, so the control
     channel can work it (`InspectorControlTests`); rows that repeat in one section (a fold plane's,

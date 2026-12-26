@@ -76,7 +76,8 @@ and `2` on bad invocation):
 | | `undo` / `redo` | Runs one undo or redo step (`error:` when empty) |
 | UI & viewing | `mode explore\|edit\|animate` | Switches workspace mode and applies its panel preset |
 | | `appearance darkroom\|system` | Switches between Darkroom dark chrome and following macOS appearance |
-| | `tab shape\|surface\|light\|camera` | Switches inspector tab and ensures the inspector is open |
+| | `tab shape\|surface\|light\|world\|camera\|post` | Switches inspector tab and ensures the inspector is open |
+| | `inspector-width <280..420>` | Sets the inspector panel's width in points, as dragging its divider does, and ensures the inspector is open (a window under 1050 pt wide still shows at most 340 pt) |
 | | `inspector on\|off` | Shows or hides the inspector |
 | | `browser on\|off [presets\|forms\|vary]` | Shows or hides the Studio Drawer (and optionally switches tab; `symmetries` is accepted as an alias for `forms`) |
 | | `pins on\|off` | Shows or hides the collapsible bottom Pins filmstrip |
@@ -369,7 +370,7 @@ scripts/control.sh set Enable Fog = on
 scripts/control.sh press Fog/Reset
 ```
 
-- **Only what is showing is listed:** the current tab (`tab light`), open sections (`press Fog
+- **Only what is showing is listed:** the current tab (`tab world`), open sections (`press Fog
   section`), rows not hidden by another setting. A section's header is `<Title> section`
   (value `open` or `closed`), its switch `Enable <Title>`, a sub-group `<Title> group`.
 - **Undo:** an edit to the scene is one undo step, as the click or drag would be. The camera's

@@ -58,8 +58,9 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
   tile, `ScrubField`, on the Fractal section: [inspector.md](features/inspector.md)) wherever a
   single number is edited, in place of the tactile instruments first planned (owner, 2026-12-24; the list is
   under "Dropped from the plan"). The light balls, color swatches and gradient ramp stay.
-- One row of six named tabs (Shape, Surface, Light, World, Camera, Post) and the nine Shape
-  sections in UI-012 (recommended, owner OK'd, 2026-12-23).
+- One row of six named tabs (Shape, Surface, Light, World, Camera, Post; built in Step 68c with
+  the existing sections moved whole) and the nine Shape sections in UI-012 (recommended, owner
+  OK'd, 2026-12-23).
 - Every step keeps precise entry, live preview, Undo and Timeline marks, and leaves document
   keys and animation tracks independent of where a control appears.
 - **Only Shape has been reviewed.** Each other tab's step starts with a walkthrough with the
@@ -80,13 +81,6 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 
 The steps, each building on the one before:
 
-- **Step 68c: The six tabs**
-  The existing sections moved under Shape, Surface, Light, World, Camera and Post (UI-010,
-  UI-011), none redesigned yet, so control channel names change once. Settles the review's
-  integration check (shortcuts, Mutate, Mixer, Timeline marks, the animated filter and the
-  [control channel](features/control-channel.md)) and its open points (animation dots, Only
-  Animated in a footer, widths of 280, 300, 310 and 420 pt, and whether minimum width should
-  move from 280 to 300 pt).
 - **Step 69a: Shape — Fractal and Base Shape** (UI-013 to UI-017, UI-005 to UI-009, UI-015)
   Symmetry and Form menus above two rows of scrubbable numbers; the layout omits Reach. Each
   primitive shows only its own numbers. Rounding scrubs within its effective range. The range
@@ -134,7 +128,9 @@ The steps, each building on the one before:
     highlight.
 - **Step 71: Light and World**
   Starts with the walkthrough. The Sun Size range trial (UI-002) and the review's Match Sky
-  note. Ideas to weigh there, none agreed: click to light a spot, a headlight off to one side,
+  note. Splits the Sky section, which Step 68c left whole on Light: the backdrop rows belong on
+  World (the owner asked on 2026-12-25 whether Sky belongs there; kept whole until this
+  walkthrough, recommended, owner OK'd). Ideas to weigh there, none agreed: click to light a spot, a headlight off to one side,
   a procedural studio dome, studio flags and black cards.
 - **Step 71b: Sun toggle, a dedicated headlight and Local by default** (owner asked
   2026-12-24; a step of its own, owner, 2026-12-24; the points under "Still to settle" are its

@@ -29,14 +29,32 @@ extension KeyRow {
         }
     }
 
-    /// The inspector tab a click on one of its keys opens: the lane's own, nothing
-    /// for All keys, which leaves the tab alone.
+    /// The inspector tab most of its settings are on: the lane's or track's own, nothing for
+    /// All keys.
     var inspectorTab: InspectorTab? {
         switch self {
         case .allKeys: nil
         case .lane(let lane): lane.inspectorTab
+        case .track(.post): .post
         case .track(let name): Lane.showing(name).inspectorTab
         }
+    }
+
+    /// The inspector tab a click on one of its keys opens, given which of its tracks have a key
+    /// there and what those keys change (`InspectorTab.opened`): nothing for All keys, which
+    /// leaves the tab alone. A lane's key on one track alone goes by that track's tab, so the
+    /// Look lane's first Post key opens Post though it changes nothing yet.
+    func inspectorTab(forKeyOn keyed: [Track.Name], changing paths: Set<String>) -> InspectorTab? {
+        guard let rowTab = inspectorTab else { return nil }
+        let own = keyed.count == 1 ? KeyRow.track(keyed[0]).inspectorTab ?? rowTab : rowTab
+        return InspectorTab.opened(byKeyChanging: paths, own: own)
+    }
+
+    /// The inspector tab a click on its key at `time` opens.
+    func inspectorTab(forKeyAt time: Double, in timeline: Timeline) -> InspectorTab? {
+        guard inspectorTab != nil else { return nil }
+        let keyed = tracks.filter { timeline.track($0).keyIndex(at: time) != nil }
+        return inspectorTab(forKeyOn: keyed, changing: timeline.changedPaths(at: time, in: tracks))
     }
 
     /// What its keys hold, for tooltips.
@@ -61,8 +79,8 @@ extension Lane {
         }
     }
 
-    /// The inspector tab a click on one of its keys opens: its own, and Camera for
-    /// Look, whose lens and post settings are on the Camera tab.
+    /// The inspector tab most of its settings are on: its own, and Camera for Look, whose
+    /// lens settings are there (its post settings are on Post).
     var inspectorTab: InspectorTab {
         switch self {
         case .camera, .look: .camera

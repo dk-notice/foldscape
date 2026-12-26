@@ -34,7 +34,7 @@ the side, outside the picture, so the halo doesn't show.
 
 ## How to use it
 
-Inspector → Light tab. Every row: [controls.md, Light tab](../controls.md#light-tab).
+Inspector → Light tab for the **Sky** section, World tab for **Fog**. Every row: [controls.md, Light tab](../controls.md#light-tab) and [World tab](../controls.md#world-tab).
 
 - **Sky** section: **Warm / Neutral / Cool** set the sun's color and both sky colors together (one
   undo step). Sky brightness, the horizon and zenith colors, **Separate backdrop** (off by default;

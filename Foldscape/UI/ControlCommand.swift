@@ -53,6 +53,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case appearance(WindowAppearance)
     case tab(InspectorTab)
     case inspector(Bool)
+    case inspectorWidth(Int)
     case browser(Bool, tab: StudioBrowserTab?)
     case pins(Bool)
     case mixer(Bool, amount: Double?)
@@ -150,6 +151,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       state
       window-id [main|sheet|alert]
       window-size [<width> <height>]
+      inspector-width <280..420>
       wait-samples [<n> [<timeout-s>]]
       capture <path>
       render <path.png> <width> <height> <samples> [adaptive|uniform]
@@ -172,7 +174,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       redo
       mode explore|edit|animate
       appearance darkroom|system
-      tab shape|surface|light|camera
+      tab shape|surface|light|world|camera|post
       inspector on|off
       browser on|off [presets|forms|vary]
       pins on|off
@@ -317,6 +319,13 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: window-size [<width 400..4096> <height 300..4096>]"))
             }
             return .success(.windowSize(width: width, height: height))
+
+        case "inspector-width":
+            let range = Inspector.widthRange
+            guard words.count == 1, let width = Int(words[0]), range.contains(CGFloat(width)) else {
+                return .failure(ControlError("usage: inspector-width <\(Int(range.lowerBound))..\(Int(range.upperBound))>"))
+            }
+            return .success(.inspectorWidth(width))
 
         case "wait-samples":
             if words.isEmpty {
@@ -504,7 +513,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
         case "tab":
             guard words.count == 1, let tab = InspectorTab(rawValue: words[0]) else {
-                return .failure(ControlError("usage: tab shape|surface|light|camera"))
+                return .failure(ControlError("usage: tab shape|surface|light|world|camera|post"))
             }
             return .success(.tab(tab))
 

@@ -29,12 +29,45 @@ struct SectionKeysTests {
         #expect(Track.Name.holding([]) == nil)
     }
 
-    /// The tabs' dots and an empty tab's line go by the tracks a tab shows: each track on one tab,
-    /// the tab its lane opens.
-    @Test func everyTrackIsOnExactlyOneTab() {
-        let shown = InspectorTab.allCases.flatMap(\.tracks)
-        #expect(shown.count == Track.Name.allCases.count && Set(shown) == Set(Track.Name.allCases))
-        #expect(InspectorTab.camera.tracks == [.camera, .lens, .post])
+    /// The tabs' dots and an empty tab's line go by the tab each setting's row is on: every
+    /// setting on one tab, every tab holding some. It goes by setting, not track, since the Sky
+    /// track is on two tabs: the sky on Light, fog and the ground on World (step 68c).
+    @Test func everySettingIsOnExactlyOneTab() {
+        let tabs = TrackSetting.all.map { InspectorTab.showing($0.name) }
+        #expect(!tabs.contains(nil), "every setting's row is on a tab")
+        #expect(Set(tabs.compactMap(\.self)) == Set(InspectorTab.allCases), "no tab is left without a dot")
+        #expect(InspectorTab.showing("fog.density") == .world)
+        #expect(InspectorTab.showing("ground") == .world)
+        #expect(InspectorTab.showing("skyBrightness") == .light)
+        #expect(InspectorTab.showing("lights[1].colour") == .light)
+        #expect(InspectorTab.showing("lens") == .camera)
+        #expect(InspectorTab.showing("post.grade") == .post)
+        #expect(InspectorTab.showing("placement.position[0]") == .shape)
+        #expect(InspectorTab.showing("cameraman") == nil)
+        #expect(InspectorTab.showing(anyOf: ["fog", "bounces", "nothing"]) == [.world, .light])
+    }
+
+    /// A click on a key opens the row's own tab unless all the key changes is on another. A
+    /// lane's key on one of its tracks alone goes by that track's tab.
+    @Test func aKeyOpensTheTabOfWhatItChanges() {
+        let sky = KeyRow.track(.sky), look = KeyRow.lane(.look)
+        #expect(sky.inspectorTab(forKeyOn: [.sky], changing: ["fog"]) == .world)
+        #expect(sky.inspectorTab(forKeyOn: [.sky], changing: ["fog", "skyBrightness"]) == .light)
+        #expect(sky.inspectorTab(forKeyOn: [.sky], changing: []) == .light, "a track's first key changes nothing")
+        #expect(look.inspectorTab(forKeyOn: [.lens, .post], changing: ["post.exposure"]) == .post)
+        #expect(look.inspectorTab(forKeyOn: [.lens, .post], changing: ["lens", "post.exposure"]) == .camera)
+        #expect(look.inspectorTab(forKeyOn: [.lens, .post], changing: []) == .camera)
+        #expect(look.inspectorTab(forKeyOn: [.post], changing: []) == .post, "the lane's first Post key")
+        #expect(KeyRow.track(.post).inspectorTab(forKeyOn: [.post], changing: []) == .post)
+        #expect(KeyRow.allKeys.inspectorTab(forKeyOn: [.sky], changing: ["fog"]) == nil, "All keys leaves the tab alone")
+    }
+
+    /// The same through a real timeline: a Post key alone on the closed Look lane.
+    @Test func aLanesFirstPostKeyOpensPost() {
+        var timeline = Timeline()
+        timeline.addKey(SceneModel(), at: 0, in: [.post])
+        #expect(KeyRow.lane(.look).inspectorTab(forKeyAt: 0, in: timeline) == .post)
+        #expect(KeyRow.allKeys.inspectorTab(forKeyAt: 0, in: timeline) == nil)
     }
 
     // MARK: ◀ ▶

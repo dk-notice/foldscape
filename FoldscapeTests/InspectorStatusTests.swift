@@ -17,6 +17,9 @@ struct InspectorStatusTests {
         #expect(InspectorStatus.foldTransforms(scene.fractal) == nil)
         #expect(InspectorStatus.schedule(scene.fractal) == nil)
         #expect(InspectorStatus.placement(scene.placement) == nil)
+        #expect(InspectorStatus.palette(scene.material) == nil)
+        #expect(InspectorStatus.colorMapping(scene.material) == nil)
+        #expect(InspectorStatus.upwardTint(scene.material) == nil)
         #expect(InspectorStatus.colour(scene.material) == nil)
         #expect(InspectorStatus.finish(scene.material) == nil)
         #expect(InspectorStatus.lights(scene.lighting) == nil)
@@ -78,8 +81,13 @@ struct InspectorStatusTests {
         scene.placement.size = 1.5
         #expect(InspectorStatus.placement(scene.placement) == "Modified")
 
+        scene.material.applyGradientSet(.carmine)
+        #expect(InspectorStatus.palette(scene.material) == "Carmine")
         scene.material.gradientSource = .crease
+        #expect(InspectorStatus.colorMapping(scene.material) == "Creases")
         #expect(InspectorStatus.colour(scene.material) == "Creases")
+        scene.material.slopeAmount = 0.45
+        #expect(InspectorStatus.upwardTint(scene.material) == "45%")
 
         // Glitter smoothing alone on Chalk reports "Modified" (never "Chalk"), and Brushed Steel
         // matches before Brushed Metal.

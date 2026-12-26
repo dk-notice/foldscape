@@ -102,7 +102,7 @@ Tests: `scripts/test.sh` builds the app and runs every test, printing a short su
 
 The window opens in **Darkroom** chrome (with **View → Follow System Appearance** to follow macOS Light/Dark mode). Four independent toolbar pills (**Studio**, **Mix**, **Edit**, **Animate**) toggle the left 3-tab **Studio Drawer**, bottom **Mixer**, right **Inspector**, and bottom **Timeline** individually without closing other panels, and the layout is remembered across launches.
 
-![The Darkroom window: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, right Inspector on Shape, and the Darkroom toolbar along the top](docs/images/window.jpg)
+![The Darkroom window: left Studio Drawer on Presets, default Fractal Dodecahedron viewport with floating HUD, right Inspector on the Fractal tab, and the Darkroom toolbar along the top](docs/images/window.jpg)
 
 Toolbar, left to right: four independent panel toggle pills (**Studio**, **Mix**, **Edit**, **Animate**: `⌥⌘B`, `⌥⌘M`, `⌃⌘I`, `⌃⌘T`), the **Viewport Quality** popover pill (View, Samples, Preview resolution, Target fps, Denoise, HDR), **Render…** (`⌘R`), **Undo History** (`⌥⌘Z`), and **Shortcuts & Gestures (`?`)** (`⌘/`). Press **Tab** anytime (when not typing) for **Clean Canvas** to hide all panels and floating HUD overlays and press **Tab** again to restore them. Over the picture sit the floating **Move** pill (Camera, Light, or Fractal) paired beside the **Camera Memory Slots** (`[1–4]`) capsule at top center, a status/debug key at bottom left, and a **Pin** pill (`⌘B`, plus a one-click `Pins` strip toggle once pins exist) at bottom right.
 

@@ -35,7 +35,7 @@ Inspector → Fractal tab (⌥⌘1) and Transform tab (⌥⌘2). Every row: [con
   sets **Center X, Y, Z** (bar −2…2, typed −20…20) and **Radius** (bar 0…2.5, typed 0…30), with
   **Scoop Front** (places the bowl on the camera-facing side) and **To Origin** (moves it back to
   the middle); both keep Radius. **Edit Cut Face Material →** opens the cut's own color and shine
-  on the Color tab. Because color sources evaluate right
+  on the Surface tab. Because color sources evaluate right
   on the exposed cut face, slicing open a solid specimen reveals its banded mineral layers and
   emissive interior chambers automatically.
 

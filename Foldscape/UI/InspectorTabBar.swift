@@ -62,7 +62,7 @@ extension Inspector {
             .contentShape(.rect(cornerRadius: 6))
         }
         .buttonStyle(.plain)
-        .help("\(tab.name): \(tab.contents.lowercased())" + (animated ? ". Some of it changes in the clip." : ""))
+        .help("\(tab.name): \(tab.contents)" + (animated ? ". Some of it changes in the clip." : ""))
         .accessibilityLabel(tab.name)
         .accessibilityValue(animated ? "Animated" : "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])

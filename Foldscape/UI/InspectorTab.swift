@@ -55,17 +55,17 @@ nonisolated enum InspectorTab: String, CaseIterable, Sendable {
         }
     }
 
-    /// What the tab holds, for its tooltip.
+    /// What the tab holds, for its tooltip, as it reads after the tab's name and a colon.
     var contents: String {
         switch self {
-        case .fractal: "Fractal, base shape, folds, detail iterations"
-        case .transform: "Fold transforms, warps, 4D slice, cutout, placement"
-        case .colour: "Gradient, color mapping, upward tint"
-        case .surface: "Finish, cut face"
-        case .light: "Lights, sky"
-        case .world: "Fog, ground"
-        case .camera: "Camera, lens"
-        case .post: "Exposure, tone, grading, bloom, film effects"
+        case .fractal: "fractal, base shape, folds, detail iterations"
+        case .transform: "fold transforms, warps, 4D slice, cutout, placement"
+        case .colour: "gradient, palettes, color source and range, top color"
+        case .surface: "finish, cut face"
+        case .light: "lights, sky"
+        case .world: "fog, ground"
+        case .camera: "camera, lens"
+        case .post: "exposure, tone, grading, bloom, film effects"
         }
     }
 

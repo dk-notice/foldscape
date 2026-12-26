@@ -241,7 +241,7 @@ All in `Foldscape/UI/`:
 
 - With macOS set to always show scroll bars, the rows are narrower by the scroller's width
   (about 15 points). At the panel's narrowest, 280 points, the Mutate button's name is cut
-  short ("Mutate S…"), and Surface's widest row doesn't shrink that far: the Colors row's
+  short ("Mutate S…"), and the Color tab's widest row doesn't shrink that far: the Colors row's
   stepper is hidden under the scroller. From about 295 points everything fits (seen at the
   default 310).
 - The bar takes no keyboard focus (Tab goes to the number); VoiceOver gets a standard slider in
@@ -510,7 +510,7 @@ Not verified:
     0.2–5), Gain (0.5–1.5 of 0–4).
   - No reason found; each was set when its row was first added and may be chosen again on a
     sheet: the camera's Distance (0.01–20), Focus (0.1–10), the low ends of Fog Distance (1)
-    and the ground's Radius (0.5), and on the Shape tab Thickness
+    and the ground's Radius (0.5), and among the shape's settings Thickness
     (0.01–1 of 2), Rounding (0–0.5 of 1) and Cut radius (0–1 of 2), which wait for steps 41–42.
 - **The Shape tab's bars were left alone in step 28b:** a range that is right for one shape is
   wrong for another, so they need sheets across the presets (the shape review, steps 41–42).

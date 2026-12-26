@@ -97,33 +97,31 @@ struct Inspector: View {
                                 .foregroundStyle(.secondary)
                                 .padding(.top, 8)
                         }
+                        // A split tab's halves share a scope, so both carry its Mutate bar.
+                        if !filters, let scope = state.workspace.inspectorTab.mutationScope {
+                            mutateBar(for: scope)
+                        }
                         switch state.workspace.inspectorTab {
                         // Fractal's and Transform's sections are in the redesign's order
                         // (UI-012 of the inspector review; steps 69a–c laid them out), split
-                        // over two tabs in step 70a. Both halves of a split tab carry its
-                        // Mutate bar: the scope is the whole shape, or the whole surface.
+                        // over two tabs in step 70a.
                         case .fractal:
-                            if !filters { mutateBar(for: .shape) }
                             fractalSection
                             baseShapeSection
                             foldsSection
                             detailIterationsSection
                         case .transform:
-                            if !filters { mutateBar(for: .shape) }
                             foldTransformsSection
                             spaceWarpSection
                             slice4DSection
                             cutoutSection
                             placementSection
                         case .colour:
-                            if !filters { mutateBar(for: .surface) }
                             colourSection
                         case .surface:
-                            if !filters { mutateBar(for: .surface) }
                             finishSection
                             cutFaceSection
                         case .light:
-                            if !filters { mutateBar(for: .light) }
                             lightsSection
                             skySection
                         // No Mutate bar: Mutate Light leaves fog and the ground alone.
@@ -151,7 +149,7 @@ struct Inspector: View {
                     // scroll bars" set to Always the scroller takes its width from the scroll
                     // view, and rows as wide as the panel were centered in what was left, which
                     // cut the left margin and a heading's timeline dot with it. `minWidth: 0`:
-                    // where a row can't shrink that far (Surface at 280 points), the frame
+                    // where a row can't shrink that far (Color at 280 points), the frame
                     // still takes the offered width and the row's right end runs under the
                     // scroller, instead of the whole content growing and being centered again.
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)

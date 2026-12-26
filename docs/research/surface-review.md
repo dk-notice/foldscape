@@ -1,27 +1,104 @@
 # Surface inspector and material masks
 
-**Artist’s notes by Lumen, 2026-12-26.** These are open ideas for the walkthrough.
+**Artist’s notes by Lumen, 2026-12-26.** Ideas are open unless marked **Chosen**.
 The owner and Claude will decide the details together (owner, 2026-12-26).
 The [Surface guide](../features/surface.md) describes what Foldscape does today.
+
+## Start with eight tabs
+
+**Inspector tabs · Chosen** (owner, 2026-12-26). Arrange eight tabs in two rows
+of four, with a visible label beneath each icon. This replaces the earlier
+[single-row decision](inspector-review.md#ui-010-and-ui-011--navigation) and gives
+Color room for the interactive gradient editor.
+
+| Row | First | Second | Third | Fourth |
+| --- | --- | --- | --- | --- |
+| Top | Fractal | Transform | Color | Surface |
+| Bottom | Light | World | Camera | Post |
+
+**Order of work · Chosen** (recommended, owner OK’d, 2026-12-26). Start with
+navigation before the individual tab redesigns in [Batch E](../plan.md#batch-e--inspector-redesign).
+
+1. **Navigation.** Move existing sections into the eight tabs with their controls
+   and defaults intact. Update keyboard shortcuts, timeline dots, Only Animated
+   and which tab opens when selecting a key. Preserve scene settings and animation
+   tracks. Stop here for the first change.
+2. **Color.** Lay out the existing controls, then take up the palette improvements below.
+3. **Gradient editor.** Introduce the interactive ramp and integrate Tune.
+4. **Surface.** Resume the material walkthrough with Finish, then redesign the tab.
+5. **Light and World.** Review and redesign these together.
+6. **Camera and Post.** Review and redesign these last.
+
+**Suggested section split for the navigation change** (Lumen, 2026-12-26).
+Keep the existing Shape tiles and move whole sections. The other four tabs can
+keep their current contents for now.
+
+| From | To | Existing sections |
+| --- | --- | --- |
+| Shape | Fractal | Fractal, Base Shape, Folds, Detail Iterations |
+| Shape | Transform | Fold Transforms, Space Warp, 4D Slice, Cutout, Placement |
+| Surface | Color | Color |
+| Surface | Surface | Finish, Cut Face |
+
+For example, selecting a key that changes only the gradient should open Color.
+A key that changes only Roughness should open Surface. Both still belong to the
+Surface track.
 
 ## UI-030 · A compact Surface tab
 
 I’d like to keep my eye on the picture as I work. I’d start with Shape’s compact number
-tiles and [UI-027’s proposed order](inspector-review.md#ui-027--surface-order). Even at
-the narrowest width, I want to reach the last swatch and adjust the color count.
+tiles and divide [UI-027’s proposed groups](inspector-review.md#ui-027--surface-order)
+between Color and Surface. Even at the narrowest width, I want to reach the last
+swatch and adjust the color count.
 
 The [ivory and red study](inspector-review.md#ui-001-and-ui-028--color-placement)
 is a good way to judge the color area. I’m trying to put a fine red line on a fold
 and leave a wide field of ivory around it.
 
-- **[Step 70](../plan.md#step-70-surface) · Where does the red land?** I’d keep
+- **Color layout · Where does the red land?** I’d keep
   today’s Gradient preview, swatches, count and palette tools together in Palette.
   Keep Color Mapping close by so I can try a different source or range while
   watching which folds pick up the red.
-- **[Step 70b](../plan.md#step-70b-the-gradient-ramp-editor) · How thin can I make that line?**
+- **[Gradient editor](../plan.md#step-70b-the-gradient-ramp-editor) · How thin can I make that line?**
   I’d replace the preview and swatch row with the editable ramp. I could then narrow
   the red band while leaving the mapping alone. I’d want photo drop, stop color and
   emission, the palette tools and Color Mapping to stay familiar.
+
+**Color walkthrough · Chosen** (recommended, owner OK’d, 2026-12-26). Group the
+controls in this order.
+
+1. **Palette.** Give the gradient the full width. Keep Palettes and Reverse below it,
+   with Tune alongside them until the interactive editor arrives. Remove the duplicate
+   From Photo button from the main panel. Keep the picker inside Palettes alongside
+   Harmonize and keep photo drop on the gradient.
+2. **Color Mapping.** Keep Source and Wrap / Clamp together. Pair Repeat and Offset
+   for Wrap, or Min and Max for Clamp.
+3. **Upward Tint.** Group Top color, Slope amount and Slope angle together. Show
+   when the group is active even while collapsed. **Change the default Slope amount
+   from 0.45 to 0** so a new scene shows the chosen gradient without a tint. Think
+   of snow settling on ledges at any height, or the warm gold in *The Stepwell*.
+
+**Palette browser · Chosen** (recommended, owner OK’d, 2026-12-26). Show **24 built-in palettes
+in 3 columns × 8 rows**. Keep the existing 21 and add one **Essentials** row.
+
+- **Graphite** runs from charcoal to pearl to make the bands easy to see.
+- **Blue Hour** runs from midnight blue to pale ice for a study in one hue.
+- **Carmine** runs from ivory through crimson and back to ivory. With movable stops,
+  the aim is a fine red line across a broad field of ivory.
+
+**Palette tools · Chosen** (recommended, owner OK’d, 2026-12-26).
+
+- **Colors Only.** Offer a way to apply a palette while preserving the scene’s
+  mapping, finish and glow. I could try Verdigris on polished bronze and keep the
+  Roughness and Metal drivers I’d already tuned.
+- **Tune.** Move the whole-palette Hue, Saturation and Lightness adjustments into
+  the interactive gradient editor when it arrives.
+- **Custom palettes.** Let artists save their own gradients and reuse them in
+  other scenes.
+
+**Open ideas** (Lumen, 2026-12-26). I’d like to see all the gradients at once and
+try them on the fractal with a click or the arrow keys. Keep the browser open
+while trying colors. Show when a choice will change the finish, mapping or glow.
 
 | Area | What I’d like to do |
 | --- | --- |

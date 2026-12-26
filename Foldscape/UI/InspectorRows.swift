@@ -200,7 +200,7 @@ extension Inspector {
         { began in began ? state.beginEditDrag() : state.endEditDrag(actionName: actionName) }
     }
 
-    /// A Shape tab section's Reset: its own part of the fractal back to the defaults (`Fractal.Section`).
+    /// A Fractal or Transform tab section's Reset: its own part of the fractal back to the defaults (`Fractal.Section`).
     func resetFractal(_ section: Fractal.Section, actionName: String) {
         state.change(\.fractal, actionName: actionName) { $0 = $0.withDefaults(section) }
     }

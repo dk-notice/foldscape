@@ -174,7 +174,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       redo
       mode explore|edit|animate
       appearance darkroom|system
-      tab shape|surface|light|world|camera|post
+      tab fractal|transform|color|surface|light|world|camera|post
       inspector on|off
       browser on|off [presets|forms|vary]
       pins on|off
@@ -512,8 +512,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             return .success(.notice(clear: true))
 
         case "tab":
-            guard words.count == 1, let tab = InspectorTab(rawValue: words[0]) else {
-                return .failure(ControlError("usage: tab shape|surface|light|world|camera|post"))
+            guard words.count == 1, let tab = InspectorTab(named: words[0]) else {
+                return .failure(ControlError("usage: tab fractal|transform|color|surface|light|world|camera|post"))
             }
             return .success(.tab(tab))
 

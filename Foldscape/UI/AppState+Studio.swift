@@ -156,13 +156,8 @@ extension AppState {
         pause()
         if let scope {
             studio.variationsScope = scope
-        } else {
-            switch workspace.inspectorTab {
-            case .shape: studio.variationsScope = .shape
-            case .surface: studio.variationsScope = .surface
-            case .light: studio.variationsScope = .light
-            case .world, .camera, .post: break
-            }
+        } else if let scope = workspace.inspectorTab.mutationScope {
+            studio.variationsScope = scope
         }
         studio.rerollVariations()
         workspace.openVariationsTab()

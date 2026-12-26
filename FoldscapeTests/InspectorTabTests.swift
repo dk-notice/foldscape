@@ -1,7 +1,8 @@
 import Testing
 @testable import Foldscape
 
-/// The remembered inspector tab (step 22c split Look into Surface and Light).
+/// The remembered inspector tab and the old names it still answers to (step 22c split Look
+/// into Surface and Light; step 70a split Shape into Fractal and Transform).
 @Suite(.tags(.model))
 @MainActor struct InspectorTabTests {
     @Test(arguments: InspectorTab.allCases)
@@ -13,8 +14,36 @@ import Testing
         #expect(InspectorTab(remembered: "look") == .surface)
     }
 
-    @Test func nothingOrUnknownOpensShape() {
-        #expect(InspectorTab(remembered: nil) == .shape)
-        #expect(InspectorTab(remembered: "nonsense") == .shape)
+    /// Step 70a split Shape into Fractal and Transform: the old name, remembered or sent
+    /// through the control channel, is Fractal.
+    @Test func oldShapeTabOpensFractal() {
+        #expect(InspectorTab(remembered: "shape") == .fractal)
+        #expect(InspectorTab(named: "shape") == .fractal)
+    }
+
+    @Test func theColorTabIsNamedInUSSpelling() {
+        #expect(InspectorTab(named: "color") == .colour)
+        #expect(InspectorTab(named: "colour") == nil)
+    }
+
+    @Test func nothingOrUnknownOpensFractal() {
+        #expect(InspectorTab(remembered: nil) == .fractal)
+        #expect(InspectorTab(remembered: "nonsense") == .fractal)
+        #expect(InspectorTab(named: "nonsense") == nil)
+    }
+
+    /// Both halves of a split tab mutate the same scope; the tabs without a Mutate bar, none.
+    @Test func bothHalvesOfASplitTabShareAMutationScope() {
+        #expect(InspectorTab.fractal.mutationScope == .shape)
+        #expect(InspectorTab.transform.mutationScope == .shape)
+        #expect(InspectorTab.colour.mutationScope == .surface)
+        #expect(InspectorTab.surface.mutationScope == .surface)
+        #expect(InspectorTab.light.mutationScope == .light)
+        #expect(InspectorTab.world.mutationScope == nil)
+    }
+
+    /// The tab bar's two rows are full, so ⌥⌘1–8 read left to right, top row first.
+    @Test func theTabsFillWholeRows() {
+        #expect(InspectorTab.allCases.count % InspectorTab.perRow == 0)
     }
 }

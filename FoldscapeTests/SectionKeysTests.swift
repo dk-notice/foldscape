@@ -31,18 +31,41 @@ struct SectionKeysTests {
 
     /// The tabs' dots and an empty tab's line go by the tab each setting's row is on: every
     /// setting on one tab, every tab holding some. It goes by setting, not track, since the Sky
-    /// track is on two tabs: the sky on Light, fog and the ground on World (step 68c).
+    /// track is on two tabs: the sky on Light, fog and the ground on World (step 68c). Since
+    /// step 70a the fractal and the material are each on two tabs, by lists of their parts'
+    /// names: every saved value is asked, and every listed name must be a part that exists, or
+    /// a renamed one would move to the other tab unseen.
     @Test func everySettingIsOnExactlyOneTab() {
-        let tabs = TrackSetting.all.map { InspectorTab.showing($0.name) }
+        let tabs = (TrackSetting.all.map(\.name) + SettingName.all.map(\.path)).map(InspectorTab.showing)
         #expect(!tabs.contains(nil), "every setting's row is on a tab")
         #expect(Set(tabs.compactMap(\.self)) == Set(InspectorTab.allCases), "no tab is left without a dot")
+        func parts(of setting: String) -> Set<Substring> {
+            Set(SettingName.all.map { $0.path.split(whereSeparator: { $0 == "." || $0 == "[" }) }
+                .filter { $0.first == setting[...] }.compactMap { $0.dropFirst().first })
+        }
+        #expect(InspectorTab.fractalSettingsOnTransform.isSubset(of: parts(of: "fractal")))
+        #expect(InspectorTab.materialSettingsOnColour.isSubset(of: parts(of: "material")))
         #expect(InspectorTab.showing("fog.density") == .world)
         #expect(InspectorTab.showing("ground") == .world)
         #expect(InspectorTab.showing("skyBrightness") == .light)
         #expect(InspectorTab.showing("lights[1].colour") == .light)
         #expect(InspectorTab.showing("lens") == .camera)
         #expect(InspectorTab.showing("post.grade") == .post)
-        #expect(InspectorTab.showing("placement.position[0]") == .shape)
+        #expect(InspectorTab.showing("placement.position[0]") == .transform)
+        // One path from each section of the tabs step 70a split.
+        #expect(InspectorTab.showing("fractal.scale") == .fractal)
+        #expect(InspectorTab.showing("fractal.shapeMorph") == .fractal)
+        #expect(InspectorTab.showing("fractal.planes[1].offset") == .fractal)
+        #expect(InspectorTab.showing("fractal.schedule") == .fractal)
+        #expect(InspectorTab.showing("fractal.preTransform") == .transform)
+        #expect(InspectorTab.showing("fractal.warp") == .transform)
+        #expect(InspectorTab.showing("fractal.slice4D") == .transform)
+        #expect(InspectorTab.showing("fractal.cutout") == .transform)
+        #expect(InspectorTab.showing("material.gradientColours[2]") == .colour)
+        #expect(InspectorTab.showing("material.slopeAmount") == .colour)
+        #expect(InspectorTab.showing("material.roughness") == .surface)
+        #expect(InspectorTab.showing("material.cutFace.roughness") == .surface)
+        #expect(InspectorTab.showing("fractal") == .fractal, "the whole fractal: the first of its two tabs")
         #expect(InspectorTab.showing("cameraman") == nil)
         #expect(InspectorTab.showing(anyOf: ["fog", "bounces", "nothing"]) == [.world, .light])
     }
@@ -60,6 +83,15 @@ struct SectionKeysTests {
         #expect(look.inspectorTab(forKeyOn: [.post], changing: []) == .post, "the lane's first Post key")
         #expect(KeyRow.track(.post).inspectorTab(forKeyOn: [.post], changing: []) == .post)
         #expect(KeyRow.allKeys.inspectorTab(forKeyOn: [.sky], changing: ["fog"]) == nil, "All keys leaves the tab alone")
+        // Step 70a: the Shape and Surface tracks are each on two tabs.
+        let shape = KeyRow.lane(.shape), surface = KeyRow.lane(.surface)
+        #expect(shape.inspectorTab(forKeyOn: [.shape], changing: ["fractal.warp"]) == .transform)
+        #expect(shape.inspectorTab(forKeyOn: [.shape], changing: ["fractal.warp", "fractal.scale"]) == .fractal)
+        #expect(shape.inspectorTab(forKeyOn: [.shape], changing: []) == .fractal)
+        #expect(KeyRow.track(.placement).inspectorTab(forKeyOn: [.placement], changing: []) == .transform)
+        #expect(surface.inspectorTab(forKeyOn: [.surface], changing: ["material.gradientColours[0]"]) == .colour)
+        #expect(surface.inspectorTab(forKeyOn: [.surface], changing: ["material.roughness"]) == .surface)
+        #expect(surface.inspectorTab(forKeyOn: [.surface], changing: []) == .surface)
     }
 
     /// The same through a real timeline: a Post key alone on the closed Look lane.

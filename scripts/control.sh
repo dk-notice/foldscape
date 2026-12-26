@@ -12,7 +12,7 @@
 #   scripts/control.sh open scene.foldscape
 #   scripts/control.sh save copy.foldscape
 #   scripts/control.sh inspector-width 280            the inspector panel's width in points (280..420)
-#   scripts/control.sh tab shape|surface|light|world|camera|post
+#   scripts/control.sh tab fractal|transform|color|surface|light|world|camera|post
 #   scripts/control.sh browser on|off [presets|forms|vary]
 #   scripts/control.sh mutate shape|surface|light [gentle|medium|wild]
 #   scripts/control.sh probe-center                  distance to the surface at the picture's middle

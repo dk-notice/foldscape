@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Shape tab's Folds section (step 69b-1; Fold Planes and Box & Sphere before): the three
+/// The Fractal tab's Folds section (step 69b-1; Fold Planes and Box & Sphere before): the three
 /// optional folds, each a switch with its numbers beside it, then the mirror planes in a
 /// disclosure, with how many times each copy passes through them. The mirrors run first in
 /// every iteration, then the box fold and the sphere fold (step 47a, the Mandelbox's own two),

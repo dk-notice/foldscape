@@ -40,6 +40,16 @@ struct InspectorMarkTests {
         #expect(mixed.isEmpty, "sections whose marks name no single track: \(mixed)")
     }
 
+    /// A section is shown on one tab, so every setting its heading marks must be on one tab
+    /// too (`InspectorTab.showing`), or a tab's dot and a key's click would point at a tab
+    /// without the row. Step 70a put the Shape and Surface tracks on two tabs each, by lists
+    /// of names in `InspectorTab` that this holds against the headings.
+    @Test func everySectionIsOnOneTab() throws {
+        let sections = try Self.tags().sectionGroups
+        let split = sections.filter { InspectorTab.showing(anyOf: Set($0)).count != 1 }
+        #expect(split.isEmpty, "sections whose marks are on no tab or on several: \(split)")
+    }
+
     // MARK: Reading the source
 
     /// Whether a path is what `tag` names or something it holds. In a tag, `#` stands for any

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The docked, drag-resizable panel on the right of the window, in six tabs (`InspectorTab`):
+/// The docked, drag-resizable panel on the right of the window, in eight tabs (`InspectorTab`):
 /// every fractal, look and camera value, editable. This file is the panel itself: its width, which
 /// sections are open, and which sections each tab shows. The tabs are in `InspectorTabBar.swift`,
 /// the row functions every section uses in `InspectorRows.swift`, and each section in its own
@@ -98,22 +98,28 @@ struct Inspector: View {
                                 .padding(.top, 8)
                         }
                         switch state.workspace.inspectorTab {
-                        // Shape's sections are in the redesign's order (UI-012 of the inspector
-                        // review); steps 69a–c lay them out.
-                        case .shape:
+                        // Fractal's and Transform's sections are in the redesign's order
+                        // (UI-012 of the inspector review; steps 69a–c laid them out), split
+                        // over two tabs in step 70a. Both halves of a split tab carry its
+                        // Mutate bar: the scope is the whole shape, or the whole surface.
+                        case .fractal:
                             if !filters { mutateBar(for: .shape) }
                             fractalSection
                             baseShapeSection
                             foldsSection
-                            foldTransformsSection
                             detailIterationsSection
+                        case .transform:
+                            if !filters { mutateBar(for: .shape) }
+                            foldTransformsSection
                             spaceWarpSection
                             slice4DSection
                             cutoutSection
                             placementSection
-                        case .surface:
+                        case .colour:
                             if !filters { mutateBar(for: .surface) }
                             colourSection
+                        case .surface:
+                            if !filters { mutateBar(for: .surface) }
                             finishSection
                             cutFaceSection
                         case .light:

@@ -92,32 +92,32 @@ nonisolated extension SliderTravel {
     static let emission = SliderTravel(range: 0...12, scale: .curved)
     static let position = SliderTravel(range: Placement.positionRange)
 
-    // Shape tab, Box and Sphere Folds (step 47a), judged with both folds on: below a limit of 0.5
+    // Fractal tab, Box and Sphere Folds (step 47a), judged with both folds on: below a limit of 0.5
     // the default shape is gone, above 1.5 it swells past the camera; the inner radius does
     // nothing at or above the outer one and most below 0.7.
     static let boxFoldLimit = SliderTravel(range: 0.25...2)
     static let sphereOuterRadius = SliderTravel(range: 0...2)
     static let sphereInnerRadius = SliderTravel(range: 0...1)
-    // Shape tab, Fold Planes: per-plane offset (range and curve checked on RangeSheets).
+    // Fractal tab, Fold Planes: per-plane offset (range and curve checked on RangeSheets).
     static let planeOffset = SliderTravel(range: -0.6...0.6)
-    // Shape tab, Fractal: Softness, the smooth mirror creases. Straight to 0.3 (step 69a-2):
+    // Fractal tab, Fractal: Softness, the smooth mirror creases. Straight to 0.3 (step 69a-2):
     // of four bars tried on sheets it had the most even steps on the default shape and on
     // Brain Coral. Curved to 0.6 before, where the first three of seven tiles looked
     // alike and the last three were featureless blobs.
     static let foldSmoothness = SliderTravel(range: 0...0.3)
-    // Shape tab, Cutout: flat slice offset and spherical cavity radius/center (step 54; checked on RangeSheets).
+    // Transform tab, Cutout: flat slice offset and spherical cavity radius/center (step 54; checked on RangeSheets).
     static let cutoutOffset = SliderTravel(range: -2...2)
     static let cutoutRadius = SliderTravel(range: 0...2.5)
     static let cutoutCenter = SliderTravel(range: -2...2)
-    // Shape tab, 4D Slice: 0…360° seamless loop angles, slice W offset, and 4th-axis center (step 55; checked on RangeSheets).
+    // Transform tab, 4D Slice: 0…360° seamless loop angles, slice W offset, and 4th-axis center (step 55; checked on RangeSheets).
     static let slice4DAngle = SliderTravel(range: 0...360)
     static let slice4DW = SliderTravel(range: -1.5...1.5)
     static let slice4DCentreW = SliderTravel(range: Slice4D.centreWRange)
-    // Shape tab, Menger fold, interleaved mid-fold, and Hybrid Schedule (step 59; checked on RangeSheets).
+    // Fractal tab, Menger fold, interleaved mid-fold, and Hybrid Schedule (step 59; checked on RangeSheets).
     static let mengerOffset = SliderTravel(range: Fractal.mengerOffsetRange)
     static let midFoldRotation = SliderTravel(range: -45...45)
     static let scheduleScale = SliderTravel(range: Fractal.scaleRange)
-    // Shape tab, Space Warp (step 60; checked on RangeSheets).
+    // Transform tab, Space Warp (step 60; checked on RangeSheets).
     static let inversionRadius = SliderTravel(range: 0.5...3.5)
     static let inversionCenter = SliderTravel(range: -3...3)
     static let warpTwist = SliderTravel(range: -90...90)

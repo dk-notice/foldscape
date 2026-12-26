@@ -29,13 +29,14 @@ extension KeyRow {
         }
     }
 
-    /// The inspector tab most of its settings are on: the lane's or track's own, nothing for
-    /// All keys.
+    /// The inspector tab most of its settings are on: the lane's or track's own (Post and
+    /// Placement are on another tab than their lane's), nothing for All keys.
     var inspectorTab: InspectorTab? {
         switch self {
         case .allKeys: nil
         case .lane(let lane): lane.inspectorTab
         case .track(.post): .post
+        case .track(.placement): .transform
         case .track(let name): Lane.showing(name).inspectorTab
         }
     }
@@ -79,12 +80,13 @@ extension Lane {
         }
     }
 
-    /// The inspector tab most of its settings are on: its own, and Camera for Look, whose
-    /// lens settings are there (its post settings are on Post).
+    /// The inspector tab its keys open first: its own, Fractal for Shape (its other settings
+    /// are on Transform), Surface for Surface (its colors are on Color), and Camera for Look,
+    /// whose lens settings are there (its post settings are on Post).
     var inspectorTab: InspectorTab {
         switch self {
         case .camera, .look: .camera
-        case .shape: .shape
+        case .shape: .fractal
         case .surface: .surface
         case .light: .light
         }

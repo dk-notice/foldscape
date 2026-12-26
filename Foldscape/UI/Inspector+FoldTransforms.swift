@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Shape tab's Fold Transforms section (step 69b-1; Pre-transform, Post-transform and Fold
+/// The Transform tab's Fold Transforms section (step 69b-1; Pre-transform, Post-transform and Fold
 /// Planes' Mid-fold rows before): the turns and shifts applied to every copy around its
 /// folding, each one row of X, Y and Z tiles. In the order they matter most, not the order
 /// they run in (UI-020 of the inspector review): After (after the mirrors, before the copy

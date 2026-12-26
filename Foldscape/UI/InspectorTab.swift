@@ -1,19 +1,38 @@
-/// The inspector's six tabs, one row at the top of the panel, ordered from the object out to the
-/// finished picture (step 12c; four from step 22c; six since step 68c, which gave the surroundings
-/// and the picture's finishing tabs of their own). Which one is showing is a viewing choice,
-/// remembered across launches (`WorkspaceState.inspectorTab`).
+/// The inspector's eight tabs, two rows of four at the top of the panel, ordered from the object
+/// out to the finished picture (step 12c; four from step 22c; six since step 68c, which gave the
+/// surroundings and the picture's finishing tabs of their own; eight since step 70a, which split
+/// Shape into Fractal and Transform and took Color out of Surface, to make room for the tab
+/// redesigns that follow). Which one is showing is a viewing choice, remembered across launches
+/// (`WorkspaceState.inspectorTab`).
 nonisolated enum InspectorTab: String, CaseIterable, Sendable {
-    case shape, surface, light, world, camera, post
+    /// "color", not "colour": the raw value is the control channel's word for the tab, which
+    /// follows what the tab says on screen.
+    case fractal, transform, colour = "color", surface, light, world, camera, post
 
-    /// The tab a remembered choice names. "look" is the tab before step 22c split it into
-    /// Surface and Light: it comes back as Surface, the tab that kept its first section.
+    /// How many tabs share a row of the tab bar.
+    static let perRow = 4
+
+    /// The tab a remembered choice or a control command names. "shape" is the tab step 70a
+    /// split into Fractal and Transform: it comes back as Fractal, the tab that kept its first
+    /// section. "look" is the tab before step 22c split it into Surface and Light: Surface.
+    init?(named name: String) {
+        switch name {
+        case "shape": self = .fractal
+        case "look": self = .surface
+        default: self.init(rawValue: name)
+        }
+    }
+
+    /// The tab a remembered choice names: Fractal when there is none or it names no tab.
     init(remembered: String?) {
-        self = remembered == "look" ? .surface : InspectorTab(rawValue: remembered ?? "") ?? .shape
+        self = InspectorTab(named: remembered ?? "") ?? .fractal
     }
 
     var name: String {
         switch self {
-        case .shape: "Shape"
+        case .fractal: "Fractal"
+        case .transform: "Transform"
+        case .colour: "Color"
         case .surface: "Surface"
         case .light: "Light"
         case .world: "World"
@@ -25,8 +44,10 @@ nonisolated enum InspectorTab: String, CaseIterable, Sendable {
     /// The SF Symbol drawn above the name.
     var symbol: String {
         switch self {
-        case .shape: "cube"
-        case .surface: "paintpalette"
+        case .fractal: "cube"
+        case .transform: "arrow.up.and.down.and.arrow.left.and.right"
+        case .colour: "paintpalette"
+        case .surface: "square.3.layers.3d"
         case .light: "sun.max"
         case .world: "mountain.2"
         case .camera: "camera"
@@ -37,8 +58,10 @@ nonisolated enum InspectorTab: String, CaseIterable, Sendable {
     /// What the tab holds, for its tooltip.
     var contents: String {
         switch self {
-        case .shape: "Fractal, base shape, folds, transforms, warps, cuts, placement"
-        case .surface: "Color, finish, cut face"
+        case .fractal: "Fractal, base shape, folds, detail iterations"
+        case .transform: "Fold transforms, warps, 4D slice, cutout, placement"
+        case .colour: "Gradient, color mapping, upward tint"
+        case .surface: "Finish, cut face"
         case .light: "Lights, sky"
         case .world: "Fog, ground"
         case .camera: "Camera, lens"
@@ -46,16 +69,49 @@ nonisolated enum InspectorTab: String, CaseIterable, Sendable {
         }
     }
 
+    /// What Mutate and Variations change from this tab: the scope its settings belong to, both
+    /// halves of a split tab sharing one (step 70a). Nil where there is no Mutate bar: Mutate
+    /// Light leaves fog and the ground alone, and nothing mutates the camera or the picture.
+    var mutationScope: Mutation.Scope? {
+        switch self {
+        case .fractal, .transform: .shape
+        case .colour, .surface: .surface
+        case .light: .light
+        case .world, .camera, .post: nil
+        }
+    }
+
+    /// The fractal's settings whose rows are on Transform (Fold Transforms, Space Warp, 4D
+    /// Slice, Cutout); its others are on Fractal. A section's heading lists the same names in
+    /// its `marks:`, and `InspectorMarkTests.everySectionIsOnOneTab` fails when a section's
+    /// marks fall on both sides.
+    static let fractalSettingsOnTransform: Set<Substring> = [
+        "postTransform", "rotationStep", "foldsTwice", "midFoldSplit", "rotateBetweenFolds",
+        "shiftBetweenFolds", "preTransform", "warp", "slice4D", "cutout",
+    ]
+
+    /// The material's settings whose rows are on Color (the Color section's); its others,
+    /// Finish's and Cut Face's, are on Surface.
+    static let materialSettingsOnColour: Set<Substring> = [
+        "gradientColours", "gradientEmissions", "gradientCount", "gradientSource",
+        "gradientSourceMorph", "gradientClamp", "gradientMin", "gradientMax", "gradientRepeat",
+        "gradientOffset", "top", "slopeAmount", "slopeAngle",
+    ]
+
     /// The tab holding the row of a saved-value path in `SettingName`'s form ("camera.yaw",
     /// "lights[1].colour", "fog"). It goes by the setting, not its timeline track: the Sky track
-    /// holds the sky (Light) and also fog and the ground (World). Nil for a path that names no
+    /// holds the sky (Light) and also fog and the ground (World), the Shape track both Fractal
+    /// and Transform, the Surface track both Color and Surface. A path that names the whole
+    /// fractal or material goes to the first of its two tabs. Nil for a path that names no
     /// setting.
     static func showing(_ path: String) -> InspectorTab? {
         guard let track = TrackSetting.track(of: path) else { return nil }
-        let setting = path.prefix { $0 != "." && $0 != "[" }
+        let names = path.split(whereSeparator: { $0 == "." || $0 == "[" })
+        let setting = names.first ?? "", part = names.dropFirst().first ?? ""
         return switch track {
-        case .placement, .shape: .shape
-        case .surface: .surface
+        case .placement: .transform
+        case .shape: fractalSettingsOnTransform.contains(part) ? .transform : .fractal
+        case .surface: materialSettingsOnColour.contains(part) ? .colour : .surface
         case .lights: .light
         case .sky: setting == "fog" || setting == "ground" ? .world : .light
         case .camera, .lens: .camera

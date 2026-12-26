@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-// The Shape tab's sections each reset their own part of the fractal (step 34d). Each section
+// The Fractal and Transform tabs' sections each reset their own part of the fractal (step 34d). Each section
 // lists its settings here, so a new setting left out of all of them is reset by none:
 // `EverySettingTests` catches that, and a setting listed twice. Placement is a part of its own.
 // One setting's reset depends on another section's: the centre's on the planes (`defaultCentre`).
@@ -10,7 +10,7 @@ import simd
 // Folds: they are Folds' to reset, where the folds themselves are.
 
 nonisolated extension Fractal {
-    /// The Shape tab's sections that reset a part of the fractal.
+    /// The Fractal and Transform tabs' sections that reset a part of the fractal.
     enum Section: CaseIterable {
         case fractal, baseShape, cutout, slice4D, folds, foldTransforms, schedule, spaceWarp
     }

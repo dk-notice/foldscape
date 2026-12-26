@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Retakes docs/images/window.jpg, the README's picture of the whole window: Darkroom chrome at
 # 1440 × 930 showing the default scene converged to 256 samples, the left Studio Drawer (Presets),
-# the right Inspector (Shape tab with fresh-launch section states), the Mixer hidden, toolbar and
+# the right Inspector (Fractal tab with fresh-launch section states), the Mixer hidden, toolbar and
 # title bar included, no shadow, scaled to 1440 pixels wide.
 #
 #     scripts/window-picture.sh
@@ -60,7 +60,7 @@ done
 "$control" appearance darkroom >/dev/null
 "$control" mixer off >/dev/null
 "$control" browser on presets >/dev/null
-"$control" tab shape >/dev/null
+"$control" tab fractal >/dev/null
 "$control" samples 256 >/dev/null
 "$control" wait-samples 256 >/dev/null
 # Give Studio Drawer thumbnails a brief moment to settle alongside the converged viewport.

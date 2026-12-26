@@ -555,6 +555,11 @@ struct ControlDispatchTests {
 
         #expect(await state.respondToControl("tab light") == "ok tab light")
         #expect(state.workspace.inspectorTab == .light && state.workspace.showsInspector)
+        // Step 70a: the Color tab's word, and the old Shape tab's, which answers as Fractal.
+        #expect(await state.respondToControl("tab color") == "ok tab color")
+        #expect(state.workspace.inspectorTab == .colour)
+        #expect(await state.respondToControl("tab shape") == "ok tab fractal")
+        #expect(state.workspace.inspectorTab == .fractal)
 
         #expect(await state.respondToControl("browser on symmetries") == "ok browser on forms")
         #expect(state.workspace.showsStudioBrowser && state.workspace.studioBrowserTab == .forms)

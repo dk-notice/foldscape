@@ -120,6 +120,51 @@ struct MixerTests {
         }
     }
 
+    /// Step 69b-2 (owner, 2026-12-25): two ends with as many planes each give the blend A's
+    /// order up to halfway and B's from there, so neither end's order jumps as the mix leaves
+    /// it. Before, one end's order held for the whole blend and the other end jumped.
+    @Test(.tags(.model)) func equalCountsTakeTheNearerEndsPlaneOrder() {
+        var a = Fractal.reference, b = Fractal.reference
+        a.planes[0].offset = -0.3
+        b.planes = a.planes
+        b.movePlane(at: 0, by: 1)
+        b.movePlane(at: 3, by: 1)
+        // The same planes at both ends, so every blend is exactly one end's list.
+        for (first, second) in [(a, b), (b, a)] {
+            for t in [0.001, 0.25, 0.49] { #expect(Fractal.blend(first, second, t).planes == first.planes) }
+            for t in [0.51, 0.75, 0.999] { #expect(Fractal.blend(first, second, t).planes == second.planes) }
+        }
+        // More planes at one end: the longer list's order throughout, as before.
+        var longer = a
+        longer.planes.append(FoldPlane.added)
+        for t in [0.25, 0.75] {
+            let mix = Fractal.blend(b, longer, t).planes
+            #expect(mix.count == longer.planes.count)
+            #expect(zip(mix, longer.planes).dropLast().allSatisfy { simd_distance($0.normal, $1.normal) < 1e-12 })
+        }
+    }
+
+    /// Step 69b-2 (owner, 2026-12-25): Split After against Repeat all is one change of shape,
+    /// not one per plane on the way. The end that splits keeps its number for the whole blend,
+    /// as it does against an end with Mid-fold off; two ends that both split still step.
+    @Test(.tags(.model)) func splitPlanesAgainstRepeatAllKeepsTheSplit() {
+        var repeatAll = Fractal.reference, split = Fractal.reference
+        repeatAll.foldsTwice = true
+        split.foldsTwice = true
+        split.midFoldSplit = 3
+        for t in [0.001, 0.25, 0.5, 0.75, 0.999] {
+            #expect(Fractal.blend(repeatAll, split, t).midFoldSplit == 3)
+            #expect(Fractal.blend(split, repeatAll, t).midFoldSplit == 3)
+        }
+        var splitLater = split
+        splitLater.midFoldSplit = 5
+        #expect(Fractal.blend(split, splitLater, 0.5).midFoldSplit == 4)
+        // Repeat all against Mid-fold off (whose stored number shows nowhere) stays Repeat all.
+        var off = Fractal.reference
+        off.midFoldSplit = 3
+        #expect(Fractal.blend(repeatAll, off, 0.5).midFoldSplit == 0)
+    }
+
     /// When both ends place their scaling centre inside their own folded wedge (e.g. Default
     /// Icosahedral → Sierpinski Octahedron), the blended centre stays inside the blended wedge,
     /// remains continuous near both ends, and stays symmetric under Swap A and B.

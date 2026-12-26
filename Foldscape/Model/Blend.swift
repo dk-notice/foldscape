@@ -129,8 +129,14 @@ nonisolated extension Fractal {
                                             aOn: a.foldsTwice, bOn: b.foldsTwice, off: .zero, with: Blend.vector)
         mix.rotateBetweenFolds = Blend.gated(a.rotateBetweenFolds, b.rotateBetweenFolds, t,
                                              aOn: a.foldsTwice, bOn: b.foldsTwice, off: .zero, with: Blend.angles)
-        let rawSplit = Blend.activeSide(a.midFoldSplit, b.midFoldSplit, t,
-                                        aOn: a.foldsTwice, bOn: b.foldsTwice, with: Blend.whole)
+        // An end that splits against one that doesn't (Mid-fold off, or Repeat all, whose 0
+        // means "no split") keeps its number: one change of shape as the mix leaves the other
+        // end, not one per plane on the way (step 69b-2).
+        let aSplits = a.foldsTwice && a.midFoldSplit > 0, bSplits = b.foldsTwice && b.midFoldSplit > 0
+        let rawSplit = aSplits != bSplits
+            ? (aSplits ? a.midFoldSplit : b.midFoldSplit)
+            : Blend.activeSide(a.midFoldSplit, b.midFoldSplit, t,
+                               aOn: a.foldsTwice, bOn: b.foldsTwice, with: Blend.whole)
         mix.midFoldSplit = rawSplit.clamped(to: 0...max(mix.planes.count - 1, 0))
         // Shared Menger/Box/Sphere parameters also serve active Hybrid Schedule detail iterations,
         // so check whether each end actually runs each fold in either stage.
@@ -172,8 +178,6 @@ nonisolated extension Fractal {
                 .clampedComponents(to: Fractal.centreRange)
         }
         (mix.shape, mix.shapeMorph) = blendShapes(a, b, t)
-        mix.cutout = Cutout.blend(a.cutout, b.cutout, t,
-                                  sliceClearance: max(a.sliceClearance, b.sliceClearance))
         mix.slice4D = Slice4D.blend(a.slice4D, b.slice4D, t)
         mix.schedule = IterationSchedule.blend(a.schedule, b.schedule, t, mainA: a, mainB: b)
         // Detail iterations on the main planes scale about their own centre, which needs the same
@@ -184,6 +188,10 @@ nonisolated extension Fractal {
                 .clampedComponents(to: Fractal.centreRange)
         }
         mix.warp = SpaceWarp.blend(a.warp, b.warp, t)
+        // Last, because where a Slice parks depends on the blend's own shape too: a blend can
+        // be endless where one end isn't, with a Max distance neither end has (step 69b-2).
+        mix.cutout = Cutout.blend(a.cutout, b.cutout, t,
+                                  sliceClearance: max(a.sliceClearance, b.sliceClearance, mix.sliceClearance))
         return mix
     }
 
@@ -239,9 +247,11 @@ nonisolated extension Fractal {
     ///
     /// Every plane of the shorter list matches a distinct plane of the longer list to maximize
     /// total normal alignment (`dot`); any extra planes in the longer list pair with their nearest
-    /// plane in the shorter list. Output follows the longer list's order (or, on equal length, a
-    /// canonical choice between the two lists) so Swap A and B (`blend(b, a, 1 − t)`) produces the
-    /// exact same blended planes in the same order.
+    /// plane in the shorter list. Output follows the longer list's order. On equal length the
+    /// pairing starts from a canonical choice between the two lists, so Swap A and B
+    /// (`blend(b, a, 1 − t)`) pairs the same planes, and the output takes the nearer end's order
+    /// (`Blend.choice`; owner, 2026-12-25): order has no in-between, and one end's order for the
+    /// whole blend made the other end jump as the mix left it.
     private static func blendPlanes(_ a: [FoldPlane], _ b: [FoldPlane], _ t: Double) -> [FoldPlane] {
         guard !a.isEmpty, !b.isEmpty else { return t < 0.5 ? a : b }
         // Choose (first, second) symmetrically so swapping A and B runs the same assignment.
@@ -266,7 +276,7 @@ nonisolated extension Fractal {
             partnerForLong[longIndex] = nearestIndex(to: long[longIndex], in: short)
         }
 
-        return long.indices.map { longIndex in
+        let inLongOrder = long.indices.map { longIndex in
             let shortIndex = partnerForLong[longIndex]
             let pShort = short[shortIndex]
             let pLong = long[longIndex]
@@ -275,6 +285,9 @@ nonisolated extension Fractal {
             plane.offset = Blend.value(pShort.offset, pLong.offset, tForward)
             return plane
         }
+        // Equal counts pair one to one, so the same planes can come out in either end's order.
+        let wantsShortOrder = aIsFirst == (t < 0.5)
+        return a.count == b.count && wantsShortOrder ? assignment.map { inLongOrder[$0] } : inLongOrder
     }
 
     /// Alignment score for pairing two fold planes: dot product of unit normals dominates, with

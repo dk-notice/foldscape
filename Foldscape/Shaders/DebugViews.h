@@ -12,13 +12,6 @@
 using namespace metal;
 
 
-// The normal at the point where the march stopped.
-static float3 normalAtEnd(Ray ray, March marched, constant FractalUniforms& fractal, float pixelAngle)
-{
-    float3 p = ray.origin + marched.t * ray.direction;
-    return surfaceNormal(p, fractal, normalOffset(marched.t, p, pixelAngle));
-}
-
 // The ground's distance along the ray where it comes before the marched surface (step 24b),
 // else noGround. Debug views and the surface probe take one look, so a ground still dissolving
 // in counts once at least half there (groundSeen).

@@ -100,9 +100,9 @@ nonisolated extension SliderTravel {
     static let sphereInnerRadius = SliderTravel(range: 0...1)
     // Shape tab, Fold Planes: per-plane offset (range and curve checked on RangeSheets).
     static let planeOffset = SliderTravel(range: -0.6...0.6)
-    // Shape tab, Fractal: Softness, the smooth mirror creases. Straight to 0.3 (step 69a-2, on
-    // FractalRangeSheets): of four bars tried it had the most even steps on the default shape
-    // and on Brain Coral. Curved to 0.6 before, where the first three of seven tiles looked
+    // Shape tab, Fractal: Softness, the smooth mirror creases. Straight to 0.3 (step 69a-2):
+    // of four bars tried on sheets it had the most even steps on the default shape and on
+    // Brain Coral. Curved to 0.6 before, where the first three of seven tiles looked
     // alike and the last three were featureless blobs.
     static let foldSmoothness = SliderTravel(range: 0...0.3)
     // Shape tab, Cutout: flat slice offset and spherical cavity radius/center (step 54; checked on RangeSheets).

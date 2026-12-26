@@ -21,11 +21,12 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
 - **Fractal:** Iterations (0–20) adds detail. Scale (1–3) is how much each copy shrinks: about 2–3
   gives a fractal, 1.5 a nearly solid polyhedron, 1 no shrinking at all. Center X, Y, Z is the point
   each copy shrinks towards; it is what makes the shape uneven (greyed out at scale 1, where it does
-  nothing). **Smoothness** (curved bar 0…0.6, typed 0…2, default 0) rounds the sharp V-creases where
+  nothing). At 0 iterations the picture is the bare base shape: the tile says so, and Scale and
+  Center are greyed out. **Softness** (bar 0…0.3, typed 0…2, default 0) rounds the sharp V-creases where
   mirror fold planes meet into soft, organic coral, bone and eroded-stone curves; 0 keeps razor-sharp
   edges.
 
-  ![Default shape with Smoothness 0.2](../images/feature-shape-smooth-folding.jpg)
+  ![Default shape with Softness 0.2](../images/feature-shape-smooth-folding.jpg)
 - **Cutout:** cracks the finished fractal open without altering its folds or shading. **Mode** picks
   **Off**, **Slice** (a flat cutting plane), or **Sphere** (a concave spherical cavity scoop).
   **Slice** sets **Offset** (bar −2…2, typed −20…20; 0 cuts through the middle) and the plane's
@@ -64,7 +65,7 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   cross-cut cube, bone, and open lattice structures. With Octahedral symmetry, Scale 3, Center
   (1, 1, 1), and Box size 1, **Menger split** at 0.5 builds the classic Menger sponge; lower values
   (0…0.4) widen windows into airy ribs, higher ones (0.6…1) thicken beams. Works with any symmetry,
-  rotations, Smoothness, and 4D Slice.
+  rotations, Softness, and 4D Slice.
 - **Mid-fold** (inside Fold Planes): inserts a 3D rotation (**Rotate between** x, y, z, bar −45°…+45°,
   typed ±180°) and translation (**Shift between** x, y, z) between mirrors:
   - **Off** (default): folds through the plane list once per iteration.
@@ -95,7 +96,7 @@ Inspector → Shape tab (⌥⌘1). Every row: [controls.md, Shape tab](../contro
   (1, 1, 1)), and independent **Detail Menger**, **Detail Box**, and **Detail Sphere** toggles
   (reusing Menger split, Box fold limit, and Sphere radii).
 - **Space Warp:** pre-iteration deformations in fractal space (collapsed by default; composes with
-  Smoothness, Menger fold, Hybrid Schedule, 4D Slice, Box & Sphere, and Cutout):
+  Softness, Menger fold, Hybrid Schedule, 4D Slice, Box & Sphere, and Cutout):
   - **Sphere inversion** (checkbox, off by default): turns space inside out around a movable
     **Center** x, y, z (bar −3…3, typed −20…20, default `(0, −2, 0)`) and **Radius** (bar 0.5…3.5,
     typed 0.05…20, default `1.5`), curling rigid KIFS and Menger lattices into sweeping arches,
@@ -150,15 +151,15 @@ copies of the shape, the point is moved. In each iteration it is:
 2. folded through the active iteration's mirror planes: either the main planes (optionally split
    around **Rotate between** + **Shift between** in **Split planes** mode, or repeated after them in
    **Repeat all** mode) or, once **Hybrid Schedule** reaches `Switch at`, the chosen detail symmetry
-   (`Tetrahedral`, `Octahedral`, `Icosahedral`, `Cubic`, or main planes); when **Smoothness** is
-   above 0, points within `Smoothness` of a plane follow a C² cubic fillet instead of a sharp V-bend,
+   (`Tetrahedral`, `Octahedral`, `Icosahedral`, `Cubic`, or main planes); when **Softness** is
+   above 0, points within `Softness` of a plane follow a C² cubic fillet instead of a sharp V-bend,
 3. optionally box-folded, then sphere-folded (each independently selectable for main vs. detail
    iterations),
 4. turned and shifted again (post-transform),
 5. pushed away from the active iteration's center at its scale: `p ← sᵢ·p − (sᵢ − 1)·cᵢ`, multiplying
    the running scale product `stretch` by `sᵢ`,
 6. optionally **Menger-folded** (`mengerFoldZ()`): mirrors `p.z` across `−m` where
-   `m = mengerOffset · (sᵢ − 1) · cᵢ.z` (using the same C² fillet when Smoothness is above 0).
+   `m = mengerOffset · (sᵢ − 1) · cᵢ.z` (using the same C² fillet when Softness is above 0).
 
 After the last iteration the point is measured against the base shape, and that distance is divided
 by the running product `stretch` (equal to `sⁿ` for uniform scales without sphere fold) to undo the
@@ -193,7 +194,7 @@ outside the solid.
 `R₄(xw, yw, zw) · (p, sliceW)` before iterating. In every iteration, after the 3D pre-transform and
 3D mirror folds sort `p` into the symmetry wedge, **Unfold** rotates `(p·u, w)` in the 2D plane
 linking the 3D symmetry axis `u = normalize(centre)` with `w`, then two 4D mirrors (`w ≥ 0` and
-`p·u ≥ w`, using the same C² cubic fillet when Smoothness is above 0) fold `w` back into the 4D
+`p·u ≥ w`, using the same C² cubic fillet when Softness is above 0) fold `w` back into the 4D
 wedge so presets stay solid across every angle instead of escaping at scales above 2. Box and sphere
 folds (when on) and scaling about `(centre, centreW)` operate in 4D, and `extrude4D()` extrudes any
 base shape (or morph) along `[-size, +size]` in `w` (a plain Box becomes an exact 4D hypercube).
@@ -408,9 +409,10 @@ Not verified:
   1600 × 1000, 64 samples, best of 5 on M4 Max, an un-gated uniform branch slowed the default scene
   by 19 % (`10.82 → 12.89 ms/sample`), `Brain Coral` by 5.5 % (`26.52 → 27.97 ms`), and the
   Megastructure fixture by 35 % (`8.46 → 11.44 ms`); with the constant off, `foldSmoothness == 0`
-  runs at full speed and renders bit-identical (one-off, step 53). The curved 0…0.6 bar (typed 0…2)
-  was chosen on `RangeSheets` (`Smoothness`): 0.07–0.15 carves bone/coral, 0.27–0.42 erodes stone,
-  and 0.6 rounds into a smooth orb.
+  runs at full speed and renders bit-identical (one-off, step 53). On `RangeSheets` (`Softness`), 0.07–0.15 carves bone/coral, 0.27–0.42 erodes stone, and 0.6
+  rounds into a smooth orb. The setting is named Softness on screen and its bar runs straight
+  over 0…0.3 since step 69a-2 (typed 0…2; the reasons: [Inspector](inspector.md), Decisions);
+  the saved key is still `foldSmoothness`.
 - **Geode cutout lives in fractal space, uses `FunctionConstantCutout`, and retracts smoothly in
   blends** (step 54). Applying `max(d, cut)` once after `iterate()` in `DistanceEstimate.h` keeps
   cuts locked to the specimen under Placement rotations/moves, lets `onSurface()` + `colourSources()`

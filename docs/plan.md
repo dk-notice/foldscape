@@ -81,12 +81,6 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 
 The steps, each building on the one before:
 
-- **Step 69a-2: Shape — the Fractal range trials** (UI-005 to UI-008, UI-015; split from Step 69a,
-  recommended, owner OK'd, 2026-12-25: the layout was built as Step 69a-1)
-  Each judged on render sheets with the owner: Iterations 0 labeled "Base shape"; the Scale
-  hint and fine adjustment near 1.8; Center's signed travel and small nudges near zero;
-  Smoothness renamed Softness, and its bar's midpoint (0.15 against 0.075). The table and the
-  evidence are in the review.
 - **Step 69b: Shape — Folds, Fold Transforms and Detail Iterations** (UI-018 to UI-022)
   Drag reordering of mirror planes, one undo step per move. Independent Menger, Box and Sphere
   switches (dropping the combined Box & Sphere master switch); Menger reveals Split, and a

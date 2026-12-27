@@ -24,7 +24,12 @@ extension AppState {
                 .appending(path: "\(suiteName).Palettes", directoryHint: .isDirectory)
             state = AppState(
                 presetLibrary: presetLibrary,
-                paletteLibrary: PaletteLibrary(folder: palettesFolder),
+                // Its Move to Trash deletes: nothing of a throwaway folder belongs in the
+                // user's Trash.
+                paletteLibrary: PaletteLibrary(folder: palettesFolder, trashItem: { url in
+                    try FileManager.default.removeItem(at: url)
+                    return nil
+                }),
                 userDefaults: defaults,
                 recordsRecentFiles: false,
                 ephemeralDefaultsSuiteName: suiteName,

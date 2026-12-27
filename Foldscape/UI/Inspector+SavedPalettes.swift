@@ -31,7 +31,7 @@ extension Inspector {
             try state.palettes.save(material, named: field.stringValue)
         } catch PaletteLibrary.LibraryError.alreadyExists(let existingName) {
             guard confirmsReplacing(existingName) else { return }
-            savePalette(material, named: existingName, replace: true)
+            replacePalette(existingName, with: material)
         } catch {
             FileMenu.showError("Couldn't save the palette.", error)
         }
@@ -58,7 +58,7 @@ extension Inspector {
     /// Overwrites a saved palette with the gradient in use, after asking: a file has no Undo.
     func replaceSavedPalette(_ name: String) {
         guard confirmsReplacing(name) else { return }
-        savePalette(state.scene.material, named: name, replace: true)
+        replacePalette(name, with: state.scene.material)
     }
 
     func deleteSavedPalette(_ name: String) {
@@ -101,9 +101,9 @@ extension Inspector {
         return ControlAlert.run(confirm) == .alertSecondButtonReturn
     }
 
-    private func savePalette(_ material: Material, named name: String, replace: Bool) {
+    private func replacePalette(_ name: String, with material: Material) {
         do {
-            try state.palettes.save(material, named: name, replace: replace)
+            try state.palettes.replace(name, with: material)
         } catch {
             FileMenu.showError("Couldn't save the palette.", error)
         }

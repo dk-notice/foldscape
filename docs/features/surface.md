@@ -155,18 +155,21 @@ and [Surface tab](../controls.md#surface-tab).
   has **Save Current Gradient…**, which asks for a name and saves the gradient as it is: its
   colors, the stops' places, the midpoints, the Curve and each stop's glow. Not the color
   Source, the Wrap or Clamp range, or the Roughness and Metal drivers, which stay the scene's
-  own (a preset keeps those). Saved palettes appear in every scene in rows of their own above
-  the built-in grid (then headed **Built In**), each tile drawing the ramp as it was saved.
+  own (a preset keeps those). In the name, a slash or colon becomes a dash and dots and spaces
+  at the ends go, since it is the file's name. If the name is already taken, whatever its
+  capitals, Save asks before replacing that palette. Saved palettes appear in every scene in rows of their own above
+  the built-in grid (then headed **Built In**), sorted by name, each tile drawing the ramp as
+  it was saved, with the glow mark (`☀`) when a stop glows.
   A click applies one as one undo step; **Colors only** governs it like any tile. Stops that
   were evenly spaced are spaced evenly for the scene's own Wrap or Clamp; moved stops keep
   their places. The arrow keys step from the saved rows into the built-in grid and back. Each
   saved palette has a submenu in the menu, and the same items on a right-click of its tile:
-  **Rename…**, **Replace with Current Gradient…** (asks first: a file has no Undo) and
-  **Move to Trash…** (asks first; Finder can put it back). A name already taken, whatever its
-  capitals, asks before replacing. **Show Palettes Folder** opens
+  **Rename…** (a name another palette has is refused), **Replace with Current Gradient…**
+  (asks first: a file has no Undo) and **Move to Trash…** (asks first; Finder can put it
+  back). **Show Palettes Folder** opens
   `~/Library/Application Support/Foldscape/Palettes/`: each palette is a small `.json` file
   named after it, so copying a file in or out shares one. A file added in Finder shows when
-  Foldscape next comes to the front.
+  Foldscape next comes to the front; one that isn't a palette is passed over without a word.
 - **Color Mapping:** **Source** chooses what drives the ramp from the eight modes above
   (**Mixed** appears part-way through a Mixer or Timeline crossfade between two different
   sources). **Range** switches between **Wrap** (the default: loops seamlessly using **Repeat**
@@ -913,9 +916,14 @@ Not verified:
   stop glow, the things the ramp editor edits. It leaves out the color Source and the Roughness
   and Metal drivers: Step 70e turns the drivers into a mask, and a format saved with them now
   would need converting. The file holds `gradientColours`, `gradientPositions` and the rest
-  under a `"format": "foldscape-palette"` marker, only the stops in use, and is read by
+  under a `"format": "foldscape-palette"` marker, only the stops in use, and whether it was
+  saved in Wrap or Clamp (`gradientClamp`: read only to tell evenly spaced stops, never
+  applied to a scene). It is read by
   `Material`'s own decoder and clamped (`SavedPalette`), so there is no second format to keep
-  in step and no decoder of our own. A file over 64 KB or without the marker is not a palette.
+  in step and no decoder of our own. A file over 64 KB or without the marker is not a palette,
+  and a link or anything else that isn't an ordinary file is not read.
+  **Replace** writes the palette's own file under its name as it is (`PaletteLibrary.replace`):
+  through Save, a name Finder allowed but Save cleans ("Misc.") would get a twin instead.
 - **Saved palettes are files in a folder, shareable by copying** (step 70d; recommended, owner
   OK'd, 2026-12-26; `PaletteLibrary`): `~/Library/Application Support/Foldscape/Palettes/`,
   beside the Presets folder and by its file-name rules. The alternative, the app's preferences,
@@ -923,7 +931,8 @@ Not verified:
   listed in `AGENTS.md`. The folder is read on launch, after each change and when the app comes
   to the front, not watched as the Presets folder is: a second watcher wasn't worth it for a
   folder rarely edited by hand. A `--control` or benchmark launch keeps its palettes in a
-  temporary folder, removed on quit, never among the user's.
+  temporary folder, removed on quit, never among the user's; its Move to Trash deletes the
+  file there and puts nothing in the user's Trash.
 - **Save, Rename, Replace and Move to Trash are a menu as well as a right-click** (step 70d):
   the control channel can't open a right-click menu, and a menu registers its items
   ([control channel](control-channel.md)). Save is the menu's first item and not a third

@@ -37,9 +37,11 @@ nonisolated struct PaletteLibrary {
         var palettes: [SavedPalette] = []
         for url in files where url.lastPathComponent.hasSuffix(Self.fileSuffix) {
             let name = String(url.lastPathComponent.dropLast(Self.fileSuffix.count))
-            // The size is asked first, so a huge file is never read into memory.
-            guard let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize,
-                  size <= SavedPalette.largestFile,
+            // An ordinary file only, and its size asked first: a link or a pipe would say little
+            // about what reading it brings, and a huge file is never read into memory.
+            guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                  values.isRegularFile == true,
+                  let size = values.fileSize, size <= SavedPalette.largestFile,
                   let data = try? Data(contentsOf: url),
                   let palette = try? SavedPalette(name: name, fileData: data) else { continue }
             palettes.append(palette)
@@ -72,6 +74,13 @@ nonisolated struct PaletteLibrary {
             }
         }
         return safeName
+    }
+
+    /// Overwrites an existing palette with `material`'s gradient, in its own file: the name is
+    /// used as it is, so one named in Finder ("Misc.") is the file replaced, not a cleaned twin.
+    func replace(_ name: String, with material: Material) throws {
+        let url = try existingURL(named: name)
+        try SavedPalette(name: name, from: material).fileData().write(to: url, options: .atomic)
     }
 
     /// Renames a saved palette's file, refusing a blank name or another palette's name. Returns

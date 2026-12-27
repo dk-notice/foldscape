@@ -166,7 +166,19 @@ struct SavedPaletteTests {
         try Data("not json".utf8).write(to: library.folder.appending(component: "Broken.json"))
         try SceneFile.data(for: SceneModel()).write(to: library.folder.appending(component: "A Scene.json"))
         try Data("notes".utf8).write(to: library.folder.appending(component: "Notes.txt"))
+        // A link is not read, whatever it points at: its own size says nothing of the target's.
+        try FileManager.default.createSymbolicLink(
+            at: library.folder.appending(component: "Linked.json"),
+            withDestinationURL: library.folder.appending(component: "Ash-Bone.json"))
         #expect(library.palettes().map(\.name) == ["Ash-Bone"])
+
+        // Replacing writes the palette's own file, even one named as Save never would.
+        let odd = library.folder.appending(component: "Misc..json")
+        try SavedPalette(name: "Misc.", from: Material()).fileData().write(to: odd)
+        try library.replace("Misc.", with: Self.edited)
+        #expect(library.palettes().map(\.name) == ["Ash-Bone", "Misc."])
+        #expect(library.palettes()[1] == SavedPalette(name: "Misc.", from: Self.edited))
+        #expect(throws: PaletteLibrary.LibraryError.notFound("Gone")) { try library.replace("Gone", with: Material()) }
     }
 
     @MainActor

@@ -21,10 +21,16 @@ final class SavedPalettesState {
     }
 
     /// Saves `material`'s gradient under `name`. Throws `PaletteLibrary.LibraryError.alreadyExists`
-    /// unless `replace` is set, leaving the list as it was.
-    func save(_ material: Material, named name: String, replace: Bool = false) throws {
-        try library.save(material, named: name, replace: replace)
+    /// for a name already taken, leaving the list as it was.
+    func save(_ material: Material, named name: String) throws {
+        try library.save(material, named: name)
         reload()
+    }
+
+    /// Overwrites the palette called `name` with `material`'s gradient.
+    func replace(_ name: String, with material: Material) throws {
+        defer { reload() }
+        try library.replace(name, with: material)
     }
 
     /// Renames a palette; the list is read again even on an error, so one deleted in Finder goes.

@@ -230,19 +230,26 @@ extension Inspector {
 
     // MARK: Palette actions (shared with Inspector+PaletteLibrary.swift)
 
-    /// Writes a curated 3D palette's colours, emissions, and optional metallic veins as one undo step.
+    /// Writes a curated 3D palette as one undo step: its colours, emissions and optional metallic
+    /// veins, or with Colors Only on its colours alone.
     func applyGradientSet(_ set: GradientSet) {
-        state.change(\.material, actionName: "\(set.name) Gradient") { $0.applyGradientSet(set) }
+        let coloursOnly = state.workspace.appliesColoursOnly
+        state.change(\.material, actionName: "\(set.name) Gradient") {
+            $0.applyGradientSet(set, coloursOnly: coloursOnly)
+        }
     }
 
     func applyHarmonizedGradient() {
         applyPlainGradient(Material.harmonizedGradient(), actionName: "Harmonize Gradient")
     }
 
-    /// Replaces the gradient's colours and clears any active stop emissions or palette metallic drivers.
+    /// Replaces the gradient's colours and clears any active stop emissions or palette metallic
+    /// drivers; with Colors Only on, both stay.
     private func applyPlainGradient(_ colours: [SIMD3<Double>], actionName: String) {
+        let coloursOnly = state.workspace.appliesColoursOnly
         state.change(\.material, actionName: actionName) {
             $0 = $0.clamped()
+            guard !coloursOnly else { return $0.recolourGradient(colours) }
             $0.applyGradient(colours)
             $0.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
             $0.roughnessDriver = .defaultRoughness

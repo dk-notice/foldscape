@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The Color tab's inline Palette Library section (step 70-1; replaces the old `Palettes…`
 /// popover): a collapsible 3 × 8 grid of all 24 curated 3D-native Oklab palettes (Essentials +
-/// five mood families), with Harmonize and From Photo… in the header (leaving room for Step 70c's
-/// Colors Only switch and Step 70d's My Palettes row), active-palette outline and checkmark,
+/// five mood families), with Harmonize, From Photo… and the Colors Only switch (step 70c) in the
+/// header (leaving room for Step 70d's My Palettes row), active-palette outline and checkmark,
 /// keyboard arrow stepping after clicking a tile, and a live hover name strip below without
 /// restarting the render on hover.
 extension Inspector {
@@ -17,6 +17,11 @@ extension Inspector {
         ) {
             PaletteLibraryView(
                 material: material,
+                coloursOnly: state.workspace.appliesColoursOnly,
+                coloursOnlySwitch: checkbox(
+                    "Colors only", isOn: state.workspace.appliesColoursOnly,
+                    help: "On: a palette, Harmonize or a photo replaces the colors alone. Stop glow, the color source, the curve and the Roughness and Metal drivers stay as they are, and the stops stay in place when the palette has as many. Off: a palette also sets or clears them.",
+                    set: { state.workspace.appliesColoursOnly = $0 }),
                 onApplySet: { applyGradientSet($0) },
                 onHarmonize: { applyHarmonizedGradient() },
                 onFromPhoto: { pickPhotoForPalette() }
@@ -27,25 +32,30 @@ extension Inspector {
 
 /// Isolated subview for the Palette Library grid and hover strip so hover-state updates redraw
 /// only this view and never invalidate the rest of `Inspector` or restart rendering.
-struct PaletteLibraryView: View {
+struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
     let material: Material
+    /// Colors Only is on: a tile then changes colors alone, so no tile says what else it sets.
+    let coloursOnly: Bool
+    /// Made by `Inspector.checkbox`, the one place a checkbox is made.
+    let coloursOnlySwitch: ColoursOnlySwitch
     let onApplySet: (GradientSet) -> Void
     let onHarmonize: () -> Void
     let onFromPhoto: () -> Void
 
-    static let columns = 3
+    static var columns: Int { 3 }
 
     @State private var hoveredSet: GradientSet?
     @State private var lastClickedIndex: Int?
     @FocusState private var gridFocused: Bool
 
-    private static let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 4), count: columns)
+    private var gridColumns: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: 4), count: Self.columns) }
 
     var body: some View {
         let activeSet = GradientSet.matching(material)
         VStack(alignment: .leading, spacing: 6) {
-            // Header row: Harmonize and From Photo…, leaving room for Step 70c's Colors Only
-            // switch (and Step 70d's My Palettes row directly below).
+            // Header: Harmonize and From Photo…, then Colors Only on a line of its own (the three
+            // don't fit one row at the panel's narrowest), leaving room for Step 70d's My Palettes
+            // row directly below.
             HStack(spacing: 6) {
                 ControlButton("Harmonize", systemImage: "sparkles") {
                     FileMenu.afterEditing {
@@ -69,8 +79,15 @@ struct PaletteLibraryView: View {
             }
             .controlSize(.small)
 
+            coloursOnlySwitch
+                // Outside a labelled row a checkbox would take the inspector's row style
+                // itself, its title right-aligned in the label column (as `foldSwitch`).
+                .toggleStyle(.checkbox)
+                .labeledContentStyle(.automatic)
+                .controlSize(.small)
+
             // 3 × 8 grid of all 24 built-in palettes in family order.
-            LazyVGrid(columns: Self.gridColumns, spacing: 4) {
+            LazyVGrid(columns: gridColumns, spacing: 4) {
                 ForEach(Array(GradientSet.all.enumerated()), id: \.element.name) { index, set in
                     paletteTile(set, index: index, isSelected: activeSet == set)
                 }
@@ -108,7 +125,7 @@ struct PaletteLibraryView: View {
                         }
                     }
                     .overlay(alignment: .topLeading) {
-                        if set.hasEmission || set.hasMetallicVeins {
+                        if !coloursOnly, set.hasEmission || set.hasMetallicVeins {
                             HStack(spacing: 2) {
                                 if set.hasEmission {
                                     Image(systemName: "sun.max.fill")
@@ -160,10 +177,15 @@ struct PaletteLibraryView: View {
     }
 
     private func tileHelp(for set: GradientSet) -> String {
-        if let extras = set.extrasSummary {
+        if let extras = extras(of: set) {
             return "\(set.name) (\(set.mood.name)). \(extras)."
         }
         return "\(set.name) (\(set.mood.name)). Click to apply; use arrow keys to step through neighbors."
+    }
+
+    /// What else a click on `set` would set: nothing while Colors Only is on.
+    private func extras(of set: GradientSet) -> String? {
+        coloursOnly ? nil : set.extrasSummary
     }
 
     private func nameStrip(for set: GradientSet?) -> some View {
@@ -179,9 +201,9 @@ struct PaletteLibraryView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Text(set.extrasSummary ?? "Click a tile, then use arrow keys to step")
+                Text(extras(of: set) ?? "Click a tile, then use arrow keys to step")
                     .font(.caption2)
-                    .foregroundStyle(set.extrasSummary != nil ? .secondary : .tertiary)
+                    .foregroundStyle(extras(of: set) != nil ? .secondary : .tertiary)
                     .lineLimit(1)
             } else {
                 Text("Custom palette")

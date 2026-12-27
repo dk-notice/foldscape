@@ -22,7 +22,7 @@ extension AppState {
         mixerApplies && mixer.isMixing ? mixer : nil
     }
 
-    /// Mutates one scope (Shape, Surface, or Light) at the chosen strength as one undo step.
+    /// Mutates one scope (Shape, Surface or one of its halves, or Light) at the chosen strength as one undo step.
     /// When the renderer's GPU probe is wired, re-rolls candidates that engulf the camera (red),
     /// vanish at Retina detail, or extinguish the rendered frame to near-black—probing the mixed
     /// `shownScene` at the viewport's aspect ratio while still editing End A (falling back to
@@ -57,7 +57,7 @@ extension AppState {
                 case .shape:
                     guard scene.fractal == base.fractal, scene.placement == base.placement,
                           activeViewportCamera == base.camera, scene.lens == base.lens else { return }
-                case .surface:
+                case .surface, .colours, .finish:
                     guard scene.material == base.material, scene.fractal == base.fractal else { return }
                 case .light:
                     guard scene.lighting == base.lighting, scene.fractal == base.fractal else { return }
@@ -107,7 +107,7 @@ extension AppState {
                     edited.camera = mutated.camera
                 }
             }
-        case .surface:
+        case .surface, .colours, .finish:
             edited.material = mutated.material
         case .light:
             edited.lighting = mutated.lighting
@@ -149,6 +149,13 @@ extension AppState {
         }
     }
 
+    /// What the current tab's Mutate bar changes: the tab's scope, narrowed on Color and Surface
+    /// to the half chosen there. Nil on a tab without a bar.
+    var inspectorMutationScope: Mutation.Scope? {
+        let scope = workspace.inspectorTab.mutationScope
+        return scope == .surface ? studio.surfaceMutationScope : scope
+    }
+
     /// Opens the docked 3×3 Variations grid inside the Studio Drawer (`Vary` tab), scoped to
     /// `scope` (or the current inspector tab's scope). Pauses playback first so thumbnails render
     /// immediately from the paused frame instead of yielding.
@@ -156,7 +163,7 @@ extension AppState {
         pause()
         if let scope {
             studio.variationsScope = scope
-        } else if let scope = workspace.inspectorTab.mutationScope {
+        } else if let scope = inspectorMutationScope {
             studio.variationsScope = scope
         }
         studio.rerollVariations()

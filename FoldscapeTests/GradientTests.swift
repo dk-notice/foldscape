@@ -118,6 +118,76 @@ struct GradientTests {
         material.applyGradientSet(.jadeite)
         #expect(!material.metalDriver.isEnabled)
         #expect(!material.roughnessDriver.isEnabled)
+
+        // Colors Only (step 70c): a palette replaces the colors and leaves the glow, the source
+        // and the drivers of the scene alone, whether it would have set them or cleared them.
+        // Where the colors land stays too: the Curve, and the stops' places when the palette
+        // has as many stops (with another number they are spaced evenly, as for any palette).
+        material.applyGradientSet(.basaltGold)
+        material.gradientEmissions[1] = 3
+        material.gradientCurve = .step
+        material.gradientPositions[1] = 0.31
+        material.gradientMidpoints[0] = 0.7
+        material = material.clamped()
+        #expect(GradientSet.jadeite.colours.count == material.gradientCount)
+        #expect(GradientSet.carmine.colours.count != material.gradientCount)
+        for set in [GradientSet.jadeite, .magmaCore, .carmine] {
+            var recoloured = material
+            recoloured.applyGradientSet(set, coloursOnly: true)
+            #expect(recoloured.matchesGradient(set))
+            #expect(recoloured.gradientCurve == .step)
+            var expected = material
+            expected.applyGradient(set.colours)
+            expected.gradientCurve = .step
+            if set.colours.count == material.gradientCount {
+                expected.gradientPositions = material.gradientPositions
+                expected.gradientMidpoints = material.gradientMidpoints
+                #expect(recoloured.gradientPositions[1] == 0.31)
+            }
+            #expect(recoloured == expected)
+            #expect(recoloured.gradientEmissions == material.gradientEmissions)
+            #expect(recoloured.gradientSource == .crease)
+            #expect(recoloured.metalDriver == material.metalDriver)
+            #expect(recoloured.roughnessDriver == material.roughnessDriver)
+        }
+    }
+
+    /// The Palette Library's Colors Only switch (step 70c) governs all three ways it brings in a
+    /// palette, each still one undo step, and is remembered for the next launch.
+    @MainActor
+    @Test func coloursOnlyKeepsGlowAndDriversForATileAndHarmonizeAndIsRemembered() {
+        let defaults = UserDefaults.ephemeral()
+        let state = AppState.forTests(userDefaults: defaults)
+        let undoManager = UndoManager.groupedByHand()
+        state.undoManager = undoManager
+        let inspector = Inspector(state: state)
+        inspector.applyGradientSet(.basaltGold)
+        state.set(\.material.gradientEmissions, to: [0, 3, 0, 0, 0, 0, 0, 0], actionName: "Change Glow")
+        let tuned = state.scene.material
+        #expect(tuned.metalDriver.isEnabled)
+
+        state.workspace.appliesColoursOnly = true
+        undoManager.asOneEvent { inspector.applyGradientSet(.jadeite) }
+        var recoloured = state.scene.material
+        #expect(recoloured.matchesGradient(.jadeite))
+        #expect(recoloured.gradientEmissions == tuned.gradientEmissions)
+        #expect(recoloured.metalDriver == tuned.metalDriver && recoloured.roughnessDriver == tuned.roughnessDriver)
+        undoManager.undo()
+        #expect(state.scene.material == tuned)
+
+        undoManager.asOneEvent { inspector.applyHarmonizedGradient() }
+        recoloured = state.scene.material
+        #expect(recoloured.gradientColours != tuned.gradientColours)
+        #expect(recoloured.gradientEmissions == tuned.gradientEmissions)
+        #expect(recoloured.metalDriver == tuned.metalDriver && recoloured.roughnessDriver == tuned.roughnessDriver)
+
+        // Off again, a plain palette clears them as it always did.
+        #expect(AppState.forTests(userDefaults: defaults).workspace.appliesColoursOnly)
+        state.workspace.appliesColoursOnly = false
+        inspector.applyGradientSet(.jadeite)
+        #expect(!state.scene.material.metalDriver.isEnabled)
+        #expect(state.scene.material.gradientEmissions.allSatisfy { $0 == 0 })
+        #expect(!AppState.forTests(userDefaults: defaults).workspace.appliesColoursOnly)
     }
 
     /// The 3×8 Palette Library holds 24 distinct built-in palettes (including Essentials),

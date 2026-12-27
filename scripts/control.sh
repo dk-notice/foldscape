@@ -14,7 +14,7 @@
 #   scripts/control.sh inspector-width 280            the inspector panel's width in points (280..420)
 #   scripts/control.sh tab fractal|transform|color|surface|light|world|camera|post
 #   scripts/control.sh browser on|off [presets|forms|vary]
-#   scripts/control.sh mutate shape|surface|light [gentle|medium|wild]
+#   scripts/control.sh mutate shape|surface|colors|finish|light [gentle|medium|wild]
 #   scripts/control.sh probe-center                  distance to the surface at the picture's middle
 #   scripts/control.sh eyedropper at 0.5 0.5         where a point of the picture gets its gradient color
 #   scripts/control.sh patch '{"material":{"roughness":0.2}}'   a partial scene edit, one undo step

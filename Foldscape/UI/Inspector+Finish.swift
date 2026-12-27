@@ -31,8 +31,8 @@ extension Inspector {
                         .padding(.leading, 4)
                     ForEach(MaterialPreset.glasses, id: \.name) { materialButton($0, material) }
                 }
-                // Until Finish Only (step 70c) separates a metal's color from its finish, these
-                // three still replace the palette, so they sit apart from the seven.
+                // These three replace the palette, which is what they are for (without its
+                // color Brushed Steel is Metal), so they sit apart from the seven.
                 ControlMenu(name: "Metal colors", title: "Metal Colors",
                             items: MaterialPreset.metals.map { preset in
                                 .option(ControlOption(title: preset.name) {

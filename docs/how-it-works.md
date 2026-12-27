@@ -114,7 +114,7 @@ curve), `Playback` (the playing clock), `Blend` (how every setting blends betwee
 `.foldscape` JSON and the scene inside PNG and HEIC renders), `PresetLibrary`, `FinalRenderSettings`,
 `VideoRenderSettings` and `VideoFolder` (a video's frames and resuming), `RenderFileName`
 (a final render's dated name), `Autosave` (the crash backup's files), `Mutation` (deterministic
-scoped Shape / Surface / Light mutations for visual exploration), `Snapshot` (ephemeral session
+scoped Shape / Surface / Colors / Finish / Light mutations for visual exploration), `Snapshot` (ephemeral session
 bookmarks), `MutationSearch` (which mutation to try next when one isn't usable; the renderer supplies the
 probe pictures), `PreviewResolution` and `PreviewFrameRateFloor` (viewing preferences), `Thumbnail`
 (a thumbnail request's size, sample counts and priority), `OrbitBenchmarkRequest` (the launch settings

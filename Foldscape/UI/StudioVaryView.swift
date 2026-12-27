@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Docked 3×3 visual exploration grid inside the Studio Drawer (`Vary` tab, `⌥⌘V`): shows the
-/// current scene in the center surrounded by 8 camera-safe mutations (Shape, Surface, or Light at
+/// current scene in the center surrounded by 8 camera-safe mutations (Shape, Surface, Colors, Finish or Light at
 /// Gentle / Medium / Wild strength) right beside the live canvas. Clicking any surrounding tile
 /// applies it as one undo step and rolls 8 fresh neighbors around the new center.
 struct StudioVaryView: View {

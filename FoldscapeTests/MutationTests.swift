@@ -64,6 +64,97 @@ struct MutationTests {
         }
     }
 
+    /// Colors and Finish are the two halves of Surface (step 70c): each keeps what the other moves.
+    /// The base has every finish effect on, so a half that leaked would show.
+    @Test(.tags(.model)) func coloursAndFinishMutationsEachKeepTheOtherHalf() {
+        var base = SceneModel()
+        base.material.gradientEmissions[1] = 4
+        base.material.roughnessDriver.source = .curvature
+        base.material.metal = 0.6
+        base.material.coat = 0.5
+        base.material.sheen = 0.4
+        base.material.bump = 0.3
+        base.material.translucency = 0.3
+        base.material.transmission = 0.8
+        base.material.subsurface = 0.5
+        base = base.clamped()
+
+        /// `material` with every colour setting put back to the base's.
+        func withBaseColours(_ material: Material) -> Material {
+            var m = material
+            let b = base.material
+            m.gradientColours = b.gradientColours
+            m.gradientCount = b.gradientCount
+            m.gradientPositions = b.gradientPositions
+            m.gradientMidpoints = b.gradientMidpoints
+            m.gradientCurve = b.gradientCurve
+            m.gradientRepeat = b.gradientRepeat
+            m.gradientOffset = b.gradientOffset
+            m.gradientSource = b.gradientSource
+            m.gradientSourceMorph = b.gradientSourceMorph
+            m.gradientClamp = b.gradientClamp
+            m.gradientMin = b.gradientMin
+            m.gradientMax = b.gradientMax
+            m.top = b.top
+            m.slopeAmount = b.slopeAmount
+            m.slopeAngle = b.slopeAngle
+            return m
+        }
+
+        for strength in Mutation.Strength.allCases {
+            for seed: UInt64 in 1...12 {
+                let colours = Mutation.apply(.colours, strength: strength, to: base, seed: seed)
+                let finish = Mutation.apply(.finish, strength: strength, to: base, seed: seed)
+                var expected = base
+                expected.material = colours.material
+                #expect(colours == expected, "Colors changed something outside the material")
+                expected.material = finish.material
+                #expect(finish == expected, "Finish changed something outside the material")
+
+                #expect(colours.material != base.material)
+                #expect(withBaseColours(colours.material) == base.material,
+                        "\(strength) seed \(seed): Colors changed a finish setting")
+                #expect(finish.material != base.material)
+                #expect(withBaseColours(finish.material) == finish.material,
+                        "\(strength) seed \(seed): Finish changed a colour setting")
+                #expect(finish.clamped() == finish)
+            }
+        }
+    }
+
+    /// Finish also explores sheen, micro-bump and the light-through effects, which Surface leaves
+    /// alone, but only where they are already on, and never switches one off.
+    @Test(.tags(.model)) func finishMutationVariesOnlyTheEffectsThatAreOn() {
+        let effects: [WritableKeyPath<Material, Double>] = [\.sheen, \.bump, \.translucency, \.transmission, \.subsurface]
+        var lit = SceneModel()
+        for effect in effects { lit.material[keyPath: effect] = 0.5 }
+        for strength in Mutation.Strength.allCases {
+            let on = Mutation.variations(of: lit, scope: .finish, strength: strength, baseSeed: 7).map(\.material)
+            let off = Mutation.variations(of: SceneModel(), scope: .finish, strength: strength, baseSeed: 7).map(\.material)
+            for effect in effects {
+                #expect(Set(on.map { $0[keyPath: effect] }).count > 4)
+                #expect(on.allSatisfy { $0[keyPath: effect] > 0 })
+                #expect(off.allSatisfy { $0[keyPath: effect] == 0 })
+            }
+        }
+    }
+
+    /// A matte scene has little for Finish to vary: Roughness sits at the end of its band, where
+    /// half the nudges are lost. Mutate Finish must still change it, or a click does nothing.
+    @Test(.tags(.model)) func finishMutationAlwaysChangesAMatteScene() {
+        let base = SceneModel()
+        var shiny = base
+        shiny.material.roughness = 0
+        for strength in Mutation.Strength.allCases {
+            for seed: UInt64 in 1...40 {
+                #expect(Mutation.apply(.finish, strength: strength, to: base, seed: seed).material.roughness < 1,
+                        "\(strength) seed \(seed) left a matte scene as it was")
+                #expect(Mutation.apply(.finish, strength: strength, to: shiny, seed: seed).material.roughness > 0,
+                        "\(strength) seed \(seed) left a polished scene as it was")
+            }
+        }
+    }
+
     @Test(.tags(.model)) func lightMutationOnlyChangesLighting() {
         let base = SceneModel()
         for strength in Mutation.Strength.allCases {

@@ -313,6 +313,8 @@ struct ControlRegisterViewTests {
         paletteWindow.contentView = NSHostingView(
             rootView: PaletteLibraryView(
                 material: state.scene.material,
+                coloursOnly: false,
+                coloursOnlySwitch: EmptyView(),
                 onApplySet: { appliedSet = $0 },
                 onHarmonize: { harmonized += 1 },
                 onFromPhoto: {}

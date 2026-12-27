@@ -5,20 +5,33 @@ import simd
 /// per-tab Mutate buttons). Pure model logic: no SwiftUI, no Metal, always returns a clamped
 /// `SceneModel`, and preserves camera framing and unaffected sections.
 nonisolated enum Mutation {
+    /// What a mutation may change. Colors and Finish are Surface's two halves (step 70c): Colors
+    /// moves the palette and where it lands and keeps the finish, Finish does the reverse.
     enum Scope: String, CaseIterable, Equatable, Sendable {
         case shape
         case surface
+        /// Spelled as on screen: the raw value is the control channel's word.
+        case colours = "colors"
+        case finish
         case light
 
         var name: String {
             switch self {
             case .shape: "Shape"
             case .surface: "Surface"
+            case .colours: "Colors"
+            case .finish: "Finish"
             case .light: "Light"
             }
         }
 
         var actionName: String { "Mutate \(name)" }
+
+        /// Whether it changes the material: Surface or one of its halves.
+        var isSurface: Bool { Self.surfaceScopes.contains(self) }
+
+        /// Surface and its two halves, in the order the Mutate bar offers them.
+        static let surfaceScopes: [Scope] = [.surface, .colours, .finish]
     }
 
     enum Strength: String, CaseIterable, Equatable, Sendable {
@@ -78,6 +91,15 @@ nonisolated enum Mutation {
             result.fractal = mutateFractal(scene.fractal, strength: strength, rng: &rng)
         case .surface:
             result.material = mutateMaterial(scene.material, strength: strength, rng: &rng)
+        case .colours:
+            // The colour half of the Surface mutation this seed gives.
+            let mutated = mutateMaterial(scene.material, strength: strength, rng: &rng)
+            result.material = colourPlacement(of: mutated, in: scene.material.clamped())
+        case .finish:
+            // The other half, and then the finish effects a Surface mutation leaves alone.
+            let mutated = mutateMaterial(scene.material, strength: strength, rng: &rng)
+            result.material = mutateFinishExtras(colourPlacement(of: scene.material.clamped(), in: mutated),
+                                                 from: scene.material.clamped(), strength: strength, rng: &rng)
         case .light:
             result.lighting = mutateLighting(scene.lighting, strength: strength, rng: &rng)
         }
@@ -294,6 +316,72 @@ nonisolated enum Mutation {
             m.gradientSourceMorph = nil
         }
 
+        return m.clamped()
+    }
+
+    /// `material` with the palette and where it lands taken from `other`: every colour setting a
+    /// Surface mutation moves. The rest of a Surface mutation is its finish half.
+    private static func colourPlacement(of other: Material, in material: Material) -> Material {
+        var m = material
+        m.gradientColours = other.gradientColours
+        m.top = other.top
+        m.gradientOffset = other.gradientOffset
+        m.gradientRepeat = other.gradientRepeat
+        m.gradientSource = other.gradientSource
+        m.gradientSourceMorph = other.gradientSourceMorph
+        return m
+    }
+
+    /// Sheen, micro-bump and the three light-through effects, each only where it is already on:
+    /// a Surface mutation never touches them (the Surface review, UI-032), and a scene without
+    /// them keeps none. The lower end of each band is above zero, so a nudge never switches an
+    /// effect off.
+    private static func mutateFinishExtras(_ material: Material, from original: Material,
+                                           strength: Strength, rng: inout SplitMix64) -> Material {
+        var m = material
+        let k = strength.factor
+        let on = 0.01
+
+        // A Surface mutation's Roughness nudge is lost when it pushes against the end of its band:
+        // on a matte scene (Roughness 1) half the time. There the colors still changed; here
+        // nothing else may, and Mutate Finish would hand back the scene as it was. So a lost
+        // nudge turns inward, by at least a quarter of the step.
+        if !m.roughnessDriver.isEnabled, m.roughness == original.roughness {
+            let step = max(abs(rng.signed()), 0.25) * 0.22 * k
+            m.roughness = (m.roughness >= 0.5 ? m.roughness - step : m.roughness + step)
+                .clamped(to: Material.amountRange)
+        }
+
+        func nudge(_ value: inout Double, by step: Double, band: ClosedRange<Double>) {
+            value = clampNudge(value + rng.signed() * step * k, from: value, band: band)
+        }
+        func scale(_ value: inout Double, by step: Double, band: ClosedRange<Double>) {
+            value = clampNudge(value * exp(rng.signed() * step * k), from: value, band: band)
+        }
+
+        if m.coat > on || m.coatDriver.isEnabled {
+            nudge(&m.coatRoughness, by: 0.2, band: Material.amountRange)
+        }
+        if m.sheen > on {
+            nudge(&m.sheen, by: 0.25, band: 0.05...1)
+            nudge(&m.sheenRoughness, by: 0.2, band: Material.amountRange)
+        }
+        if m.bump > on {
+            scale(&m.bump, by: 0.45, band: 0.05...1)
+            scale(&m.bumpSize, by: 0.35, band: Material.bumpSizeRange)
+        }
+        if m.translucency > on {
+            nudge(&m.translucency, by: 0.25, band: 0.05...1)
+            scale(&m.translucencyDepth, by: 0.4, band: Material.translucencyDepthRange)
+        }
+        if m.transmission > on {
+            nudge(&m.transmission, by: 0.2, band: 0.3...1)
+            scale(&m.absorptionDepth, by: 0.4, band: Material.absorptionDepthRange)
+        }
+        if m.subsurface > on {
+            nudge(&m.subsurface, by: 0.25, band: 0.05...1)
+            scale(&m.subsurfaceDepth, by: 0.4, band: Material.subsurfaceDepthRange)
+        }
         return m.clamped()
     }
 

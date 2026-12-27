@@ -10,9 +10,10 @@ import os
 ///   exception, like the screen's HDR headroom: they only change the present pass, so they
 ///   never restart (`presentAgain`).
 /// - Preview: the shaded view at half the resolution in each direction (a quarter of the
-///   pixels, so about four times the frame rate), or smaller when that's too slow for 60 fps
-///   (`PreviewSize`), stretched to fill the window. While the camera or a slider keeps moving,
-///   every frame is a fresh one-sample preview.
+///   pixels, so about four times the frame rate), or smaller when that's too slow for the
+///   Target fps, or at the size the preview resolution fixes (`PreviewSize`), stretched to fill
+///   the window. While the camera or a slider keeps moving, every frame is a fresh one-sample
+///   preview.
 /// - Refine: once nothing has changed for `stillDelay`, start again at full resolution and
 ///   add one sample per frame. Once the sample target is reached it stops drawing, the
 ///   window keeps showing the last frame, and the GPU rests.
@@ -640,8 +641,6 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         commandBuffer.commit()
     }
 
-    /// The GPU didn't finish a frame that `draw` had already counted: whatever the samples hold now
-    /// is not a sum of `sampleCount` samples, so start the picture again (or give it up).
     /// The kernels the window is waiting for a background compile of, and since when.
     private var preparing: (key: PipelineKey, beam: Bool, since: CFTimeInterval)?
     /// How long a compile may take before the key says so: one answered by the binary archive
@@ -677,6 +676,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         return false
     }
 
+    /// The GPU didn't finish a frame that `draw` had already counted: whatever the samples hold now
+    /// is not a sum of `sampleCount` samples, so start the picture again (or give it up).
     private func frameFailed(_ reason: String) {
         failedFrames += 1
         Self.log.error("The GPU failed to draw a frame (\(self.failedFrames) for this picture): \(reason, privacy: .public)")

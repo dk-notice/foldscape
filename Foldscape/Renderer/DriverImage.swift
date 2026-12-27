@@ -29,11 +29,11 @@ struct DriverImage {
         self.texture = texture
     }
 
-    /// Pixels at points spread evenly over the image: at most `rows` rows of at most
-    /// `columns` each. Enough for a histogram, at a small fraction of the image's bytes.
-    func spreadSamples(rows: Int = 96, columns: Int = 256) -> [Pixel] {
+    /// Pixels at points spread evenly over the image: at most 96 rows of at most 256 each.
+    /// Enough for a histogram, at a small fraction of the image's bytes.
+    func spreadSamples() -> [Pixel] {
         let width = texture.width, height = texture.height
-        let rowCount = min(rows, height), columnCount = min(columns, width)
+        let rowCount = min(96, height), columnCount = min(256, width)
         var row = [Pixel](repeating: .zero, count: width)
         var samples: [Pixel] = []
         samples.reserveCapacity(rowCount * columnCount)

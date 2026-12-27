@@ -566,8 +566,12 @@ One line per check: when, what it covered, how many points came back and where e
   registered controls on four scenes identical through `--control`; the model's numbers
   (4,847 results over the default scene, `EverySettingTests`' two and the 20 presets)
   byte-identical as JSON; two fresh reviewers reading each change against `main` for a
-  difference, finding none. Not run: the orbit benchmark (another copy of the app held the
-  GPU; no shader or per-frame behavior changed, default arguments and comments only). Four test set-ups that built an `AppState` by
+  difference, finding none. The orbit benchmark, run after the merge with no other copy of the app open
+  (`scripts/benchmark.sh --preview full --denoise off`, the build before against the build
+  after, in turn, twice, 2366×1680): GPU time per frame 30.3 and 30.6 ms before, 29.9 and
+  30.7 after on Default; 73.1 and 73.1 against 75.4 and 73.3 on Gossamer Cage; 108.1 and
+  107.6 against 109.0 and 108.4 on Bioluminescent Cavern; 164.3 and 163.6 against 163.7 and
+  163.7 on Fossil Reliquary: no difference beyond the spread between two runs of one build. Four test set-ups that built an `AppState` by
   hand now use `AppState.forTests`, so they no longer read the user's Palettes folder. What
   was found and left is in [ideas.md](ideas.md), "Profiling and code cleanup"; one fault
   noticed and not fixed is in `docs/bugs.md` (a typed number and a curve or wheel drag).

@@ -17,6 +17,8 @@ nonisolated enum KeyReference: Equatable {
         /// The moment's time (its first key's; the others are within half a gap).
         var time: Double
         var keys: [Place]
+
+        var tracks: [Track.Name] { keys.map(\.track) }
     }
 
     /// One key: its track and its place among that track's keys.

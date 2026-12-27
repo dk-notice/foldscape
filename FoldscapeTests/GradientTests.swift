@@ -346,6 +346,11 @@ struct GradientTests {
         #expect(InspectorStatus.palette(clampedDefault) == nil)
         #expect(clampedDefault.withDefaultColorMapping() == Material())
 
+        // Patching gradientClamp or gradientCount without gradientPositions keeps uniform spacing.
+        let patchedClamp = try? ScenePatch.apply(Data(#"{"material":{"gradientClamp":true,"gradientCount":3}}"#.utf8), to: SceneModel())
+        #expect(patchedClamp?.material.gradientPositions.prefix(3).elementsEqual([0.0, 0.5, 1.0]) == true)
+        #expect(patchedClamp?.material.isUniformGradientRamp == true)
+
         // Non-finite inputs never trap.
         #expect(GradientRamp(Material()).segment(at: .nan) == (0, 0, 0))
         #expect(GradientRamp(Material()).segment(at: .infinity) == (0, 0, 0))

@@ -86,9 +86,9 @@ struct GradientAgreementTests {
             material.applyGradientSet(.carmine)
             material.gradientClamp = isClamped
             material.gradientCurve = curve
+            material.gradientCount = 5
             material.gradientPositions = [0.12, 0.48, 0.56, 0.72, 0.85, 0.90, 0.95, 1.0]
             material.gradientMidpoints = [0.22, 0.78, 0.35, 0.65, 0.5, 0.5, 0.5, 0.5]
-            material.gradientCount = 5
             material.gradientColours[3] = ScreenColour.linear([0.2, 0.45, 0.62])
             material.gradientColours[4] = ScreenColour.linear([0.75, 0.65, 0.30])
             let gpu = try Self.gpuColours(material)

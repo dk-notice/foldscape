@@ -30,7 +30,7 @@ renders from older versions keep opening.
   micro-surface bump, velvet/mineral sheen, thin-edge translucency, refractive glass / crystal, and
   volumetric subsurface scattering; seven named **Materials** (Chalk, Glazed Ceramic, Velvet, Metal, Coated Metal, Wax, Glass)
   and three metal colors (Gold, Copper, Brushed Steel) set them in one click;
-  decoupled material drivers and geode Cut Face overrides vary Roughness, Metal, Coat, and Emission across the shape.
+  a Material Mask gives a band of the surface a second finish (gold along the creases of a stone), and material drivers and geode Cut Face overrides vary Roughness, Metal, Coat, and Emission across the shape.
 - **Light:** a sun with soft shadows, up to three extra lights (directional, free-standing local
   3D sphere/point bulbs with **Place at Camera** for cavity lighting and close wrap, or a headlight
   at the camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), a sky with a
@@ -140,8 +140,8 @@ Eight tabs in two rows (View menu, ⌥⌘1–8):
   of the shape drives it, and an upward tint.
 - **Surface:** Material (seven named materials and three metal colors), Finish (Roughness,
   Metal, a clear coat, Sheen, Glitter smoothing), Texture (Micro-bump), Light Through
-  (Backlight, Glass, Subsurface), Material Drivers (Roughness, Metal or Coat varied across the
-  shape), Emission, and Cut Face (the look of a cutout's exposed faces).
+  (Backlight, Glass, Subsurface), Material Mask (an accent finish inside a band of a pattern),
+  Emission, and Cut Face (the look of a cutout's exposed faces).
 - **Light:** Lights (the sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and
   collapsible **Angles**, Solo to see one alone), Sky (camera-relative **Mood** chips, Warm /
   Neutral / Cool colors, halo and bounces).
@@ -156,7 +156,7 @@ for a sentence on what it does. What each row does: [docs/controls.md](docs/cont
 ### Menus and keys
 
 The everyday ones: Open ⌘O, Save ⌘S, Render Final Image ⌘R, Render Video ⇧⌘R, Undo ⌘Z, Reset
-Camera ⌘0, the debug views ⌘1–⌘7, Denoise ⌘D, Space to play the timeline. Every menu command and key,
+Camera ⌘0, the debug views ⌘1–⌘8, Denoise ⌘D, Space to play the timeline. Every menu command and key,
 the toolbar, the mixer and timeline strip and the render dialogs: [docs/controls.md](docs/controls.md).
 
 The debug views show what the renderer sees (surface directions, march effort, depth, the distance

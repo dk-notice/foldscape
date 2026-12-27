@@ -293,6 +293,19 @@ nonisolated enum Mutation {
         nudgeOutputs(of: &m.roughnessDriver, by: 0.22 * k, band: 0.08...1.0)
         nudgeOutputs(of: &m.metalDriver, by: 0.25 * k, band: Material.amountRange)
         nudgeOutputs(of: &m.coatDriver, by: 0.25 * k, band: Material.amountRange)
+        // The mask's accent finish moves like the base finish it stands beside. Drawn only while
+        // the mask is on, for the same reason.
+        if m.mask.isEnabled {
+            m.mask.roughness = clampNudge(m.mask.roughness + rng.signed() * 0.22 * k, from: m.mask.roughness, band: 0.08...1.0)
+            // As for the base: no metal or coat where the accent has none, but on the strengths
+            // that add them to the base too.
+            if m.mask.metal > 0.01 || strength == .wild {
+                m.mask.metal = (m.mask.metal + rng.signed() * 0.25 * k).clamped(to: Material.amountRange)
+            }
+            if m.mask.coat > 0.01 || strength != .gentle {
+                m.mask.coat = (m.mask.coat + rng.signed() * 0.25 * k).clamped(to: Material.amountRange)
+            }
+        }
 
         // Preserve emissive scenes' glow character by gently scaling active emissions.
         if m.hasActiveEmission {
@@ -359,7 +372,7 @@ nonisolated enum Mutation {
             value = clampNudge(value * exp(rng.signed() * step * k), from: value, band: band)
         }
 
-        if m.coat > on || m.coatDriver.isEnabled {
+        if m.coat > on || m.coatDriver.isEnabled || (m.mask.isEnabled && m.mask.coat > on) {
             nudge(&m.coatRoughness, by: 0.2, band: Material.amountRange)
         }
         if m.sheen > on {

@@ -99,7 +99,7 @@ and `2` on bad invocation):
 | | `clean-canvas on\|off` | Enters or exits Clean Canvas (`Tab`) without overwriting saved panel preferences |
 | | `history on\|off` / `history-jump <index>` | Shows or hides the Undo History popover (`⌥⌘Z`), or jumps directly to a recorded history state index |
 | | `preview-res auto\|full\|720p\|540p\|360p\|180p` / `fps-floor 30\|60\|120` | Sets the moving-preview resolution preset or adaptive Auto frame-rate floor |
-| | `view shaded\|normals\|steps\|depth\|distance\|albedo\|motion` | Switches the viewport debug view |
+| | `view shaded\|normals\|steps\|depth\|distance\|albedo\|motion\|mask` | Switches the viewport debug view |
 | | `samples 16\|32\|64\|128\|256\|512\|1024` | Sets the viewport sample target to one of the Viewport Quality picker's choices |
 | | `denoise on\|off` / `hdr on\|off` | Toggles MetalFX denoising or HDR highlights |
 
@@ -402,13 +402,13 @@ scripts/control.sh press Fog/Reset
   (`Reset`, `Radius`), give the section too: `Fog/Reset`. A bare shared label is refused with
   the list of matches. Fold planes are `Folds/Plane 2/Azimuth`, a fold transform's tiles
   `Fold Transforms/After/Rotation X`, a material driver's tiles
-  `Material Drivers/Metal/Min`, an effect's own tiles `Light Through/Backlight/Depth`, and a heading's ◀ ◆ ▶ (shown while its track has keys)
+  `Material Mask/Metal/Min`, an effect's own tiles `Light Through/Backlight/Depth`, and a heading's ◀ ◆ ▶ (shown while its track has keys)
   `Lights/Previous Light key`, `Add Light key`, `Next Light key`. The rows of the picked
   light are the only light rows showing: pick another with `choose Light = 2`.
 - **A name from before a control was relabelled or moved still finds it** (`ControlRegister.olderNames`):
   step 70-2a split Surface's Finish section and relabelled rows of it, so `set Translucency = 0.2`
-  answers `ok set Light Through/Backlight = 0.2`, and `Finish/Metal driver/Min` is
-  `Material Drivers/Metal/Min`. A name now in use always wins over an older one. A control
+  answers `ok set Light Through/Backlight = 0.2`, and `Finish/Metal driver/Min` or `Material Drivers/Metal/Min` (the section the Material
+  Mask replaced in step 70e-1) is `Material Mask/Metal/Min`. A name now in use always wins over an older one. A control
   that is gone has no older name: the Satin and Polished Stone buttons and the `More finishes…`
   menu; and Gold and Copper, once buttons, are items of a menu (`choose Metal colors = Gold`).
   The Metal and Glass materials' buttons are `Material/Metal material` and

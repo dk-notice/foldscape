@@ -98,7 +98,8 @@ nonisolated extension Material {
         if preset.subsurface > 0 {
             material.subsurfaceDepth = preset.subsurfaceDepth
         }
-        // A preset is a material for the whole surface: finish drivers go off.
+        // A preset is a material for the whole surface: the mask and finish drivers go off.
+        material.mask.source = nil
         material.roughnessDriver.source = nil
         material.metalDriver.source = nil
         material.coatDriver.source = nil
@@ -122,7 +123,8 @@ nonisolated extension Material {
 
     /// Whether this material matches `preset`'s values closely enough to highlight its button.
     func matches(_ preset: MaterialPreset) -> Bool {
-        guard !roughnessDriver.isEnabled,
+        guard !mask.isEnabled,
+              !roughnessDriver.isEnabled,
               !metalDriver.isEnabled,
               !coatDriver.isEnabled,
               abs(roughness - preset.roughness) < 1e-4,

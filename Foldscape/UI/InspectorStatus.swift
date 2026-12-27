@@ -159,11 +159,13 @@ nonisolated enum InspectorStatus {
         return material.withDefaultLightThrough() != material ? "Modified" : nil
     }
 
-    static func materialDrivers(_ material: Material) -> String? {
+    /// The mask's source; without a mask, the values with a pattern of their own.
+    static func materialMask(_ material: Material) -> String? {
+        if let source = material.mask.source { return source.name }
         let on = [(material.roughnessDriver, "Roughness"), (material.metalDriver, "Metal"),
                   (material.coatDriver, "Coat")].filter(\.0.isEnabled).map(\.1)
         if !on.isEmpty { return on.joined(separator: " · ") }
-        return material.withDefaultMaterialDrivers() != material ? "Modified" : nil
+        return material.withDefaultMaterialMask() != material ? "Modified" : nil
     }
 
     /// The Emission driver's source, or "Muted" while Light → Sky's Emissive multiplier is 0

@@ -61,11 +61,17 @@ The **Material** section sets the finish in one click, from seven named material
 - **Metal Colors** (a menu: Gold, Copper, Brushed Steel) also give the whole surface a 2-stop
   metallic gradient in their own color (with Slope amount 0), since a metal's reflection is its color.
 
-Four drivers decouple **Roughness**, **Metal**, **Coat**, and **Emission** from base
-Color (the first three in the **Material Drivers** section, Emission in its own): each channel can read any of the eight structural drivers with its own clamped `Min`–`Max`
-window (invertible by setting `Max` below `Min`) and `Low`–`High` output range, plus a separate
-**Glow color** for driven emission — e.g. `Orbit` or `Strata` driving color while `Curvature`
-polishes convex edges, `Creases` adds metallic veins, or `Cavity` adds a wet glaze or crevice glow.
+A **Material Mask** gives the surface a second, accent finish inside a band of a pattern: the
+Finish section sets Roughness, Metal, Coat and Micro-bump everywhere, and where one of the eight
+structural drivers (`Curvature`, `Creases`, `Cavity`…) falls inside the band, the surface takes
+the accent's own values and, optionally, a tint. A band can polish the flat faces to metal while
+hollows and ridges both stay matte, or run gold along the creases of a stone.
+
+Drivers still decouple single values from base Color. **Roughness**, **Metal** and **Coat** can
+each leave the mask for a pattern and range of its own (**Own Pattern**, in the Material Mask
+section), and **Emission** has a driver in its own section: each reads any of the eight
+structural drivers with its own clamped `Min`–`Max` window (invertible by setting `Max` below
+`Min`) and `Low`–`High` output range, plus a separate **Glow color** for driven emission.
 
 **Micro-bump** (the Texture section), **Sheen**, **Backlight**, **Glass**, and **Subsurface** add physical
 surface realism and volumetric light transport on top of the base finish without changing the
@@ -92,10 +98,10 @@ palettes with **Harmonize**, **From Photo…** and **Colors only**), **Color Map
 and paired **Repeat / Offset** or **Min / Max** number tiles), and **Upward Tint** (collapsible,
 defaulting closed with **Slope amount** `0`, showing an active status pill when raised).
 Inspector → Surface tab (⌥⌘4), on number tiles: **Material** and **Finish** (open at first),
-then **Texture**, **Light Through**, **Material Drivers**, **Emission**, and **Cut Face** (off by default,
+then **Texture**, **Light Through**, **Material Mask**, **Emission**, and **Cut Face** (off by default,
 with a header switch while there is a cutout), which start collapsed and show a summary of what is on in their
 headings. Each setting section's **Reset** puts back only its own settings (**Palette**, **Color
-Mapping**, **Upward Tint**, **Finish**, **Texture**, **Light Through**, **Material Drivers**,
+Mapping**, **Upward Tint**, **Finish**, **Texture**, **Light Through**, **Material Mask**,
 **Emission**, and **Cut Face** while it is switched on); Material has none, since a material only writes values into the
 other sections (Undo reverses a pick). Every row: [controls.md, Color tab](../controls.md#color-tab)
 and [Surface tab](../controls.md#surface-tab).
@@ -142,11 +148,14 @@ and [Surface tab](../controls.md#surface-tab).
   *Ceramic & Patina*, *Organic & Reef*, *Luminous / Emissive*, and *Vivid* — with **Harmonize**,
   **From Photo…** and the **Colors only** checkbox in its header. With **Colors only** on, a
   tile, Harmonize or a photo replaces the colors alone: stop glow, the color Source, the Curve
-  and the Roughness and Metal drivers stay as they are (try Verdigris over a scene whose drivers
-  are already tuned), the stops stay where you put them when the palette has as many stops
+  and the Material Mask stay as they are (try Verdigris over a scene whose mask
+  is already tuned), the stops stay where you put them when the palette has as many stops
   (with another number they are spaced evenly), and the tiles lose their marks, since a click then sets nothing else. Off, a
-  palette also sets or clears those. The switch is remembered between launches. Each tile shows a live mini ramp and its name, carries a
-  top-left mark when it also sets glow (`☀`) or Roughness/Metal drivers (`✦`), and highlights
+  palette also sets or clears those: a palette with metallic veins (`✦`: Basalt & Gold,
+  Kintsugi, Verdigris) sets the color Source and a Material Mask for the metal (the accent
+  only: the surface around the veins keeps your Finish), and a plain palette takes such veins
+  away again but leaves a mask or an own pattern you made yourself. The switch is remembered between launches. Each tile shows a live mini ramp and its name, carries a
+  top-left mark when it also sets glow (`☀`) or metallic veins (`✦`), and highlights
   with an accent outline and top-right checkmark while its colors match the scene (clearing once
   any stop is edited). After clicking a tile, arrow keys (`←`/`→`/`↑`/`↓`) step through
   neighbors and apply each one as one undo step. A fixed-height name strip under the grid shows
@@ -154,7 +163,7 @@ and [Surface tab](../controls.md#surface-tab).
 - **My Palettes** (in the Palette Library): the **My Palettes** menu beside **Colors only**
   has **Save Current Gradient…**, which asks for a name and saves the gradient as it is: its
   colors, the stops' places, the midpoints, the Curve and each stop's glow. Not the color
-  Source, the Wrap or Clamp range, or the Roughness and Metal drivers, which stay the scene's
+  Source, the Wrap or Clamp range, or the Material Mask, which stay the scene's
   own (a preset keeps those). In the name, a slash or colon becomes a dash and dots and spaces
   at the ends go, since it is the file's name. If the name is already taken, whatever its
   capitals, Save asks before replacing that palette. Saved palettes appear in every scene in rows of their own above
@@ -191,8 +200,8 @@ and [Surface tab](../controls.md#surface-tab).
   match is highlighted), as one undo step. A material fills in the numbers and the file stores
   the numbers, so they can be changed afterwards. Each sets Roughness, Metal, Coat, Coat
   roughness, Sheen (with its width and color when on), Glass (with IOR and Absorption depth when
-  on), and Subsurface (with its Depth when on), clears Backlight, and switches the Roughness,
-  Metal and Coat drivers off. Texture, the colors and Emission are kept. The **Metal Colors**
+  on), and Subsurface (with its Depth when on), clears Backlight, and switches the Material
+  Mask and any Roughness, Metal or Coat pattern of its own off. Texture, the colors and Emission are kept. The **Metal Colors**
   menu (Gold, Copper, Brushed Steel) also sets a 2-stop
   `Orbit` gradient from 0.7 of its color to its color with Slope amount 0.
   Glitter smoothing is never changed.
@@ -230,11 +239,32 @@ and [Surface tab](../controls.md#surface-tab).
     solid for wax, marble, jade, or opal; nothing on full metal. Beneath it: **Depth**
     (logarithmic `0.01–1.0` fractal units, default `0.15`: mean free path inside the volume) and
     **Color** (subsurface scatter tint).
-- **Material Drivers** (a section, collapsed at first): three menus (**Roughness**, **Metal**,
-  **Coat**), each `Off` or one of the eight structural drivers. Turning one on shows **Min** /
-  **Max** beside it (`0–1.5` bar / `−2…4` typed; `Max < Min` inverts) and **Low** / **High**
-  (`0–1`) beneath. An active driver dims its tile in Finish and is turned off when a material is
-  applied.
+- **Material Mask** (a section, collapsed at first; its heading shows the mask's Source):
+  - **Source**: `Off`, or the pattern the band selects along, one of the eight structural
+    drivers. The Color tab's gradient keeps a source of its own.
+  - **Show mask** (beside Source while the mask is on): shows where the mask lands instead of
+    the picture, the base finish black, the accent white and the feather gray; what isn't the
+    fractal is dark blue. It is the **Material Mask** view of View → and the Viewport Quality
+    popover (`⌘8`), so it is never saved with a scene and never in a final render or a video.
+    Switching the mask off or resetting the section goes back to the picture.
+  - **Band**: **Position** (the middle of the band, as a value of the pattern), **Band width**
+    (edge to edge) and **Feather** (how far in from each edge the accent fades up, in a
+    straight line; `0` is a sharp edge). The bars run `0–1` (Feather `0–0.5`); most patterns'
+    values lie in `0–1`. Put Position near 0 or 1 to pick out that end of the pattern. Try
+    Curvature at Position `0.83`, Band width `0.1`, Feather `0`: a strip along the ridges.
+  - **Accent**: **Roughness**, **Metal** and **Coat** inside the band (each grayed out while
+    that value has a pattern of its own); **Micro-bump**, the amount inside the band, so a
+    polished vein can be smooth in grainy stone (Texture's Pattern and Size serve both); and
+    **Tint** with its **Tint color**: how much of that color replaces the surface's own inside
+    the band (`0`: the band keeps your palette).
+  - **Own Pattern** (a group, closed at first; its heading names the values that have one):
+    three menus (**Roughness**, **Metal**, **Coat**), each `Off` or one of the eight
+    structural drivers. Turning one on shows **Min** / **Max** beside it (`0–1.5` bar / `−2…4`
+    typed; `Max < Min` inverts) and **Low** / **High** (`0–1`) beneath. That value then follows
+    its own pattern everywhere: the mask and its Finish tile (dimmed) no longer set it.
+  - Applying a material switches the mask and the own patterns off. **Mutate Surface** nudges
+    the accent's Roughness, Metal and Coat while the mask is on.
+  - A scene saved before the mask opens looking as it did: see "Decisions".
 - **Emission** (a section, collapsed at first): the Emission driver's **Source** and **Glow
   color**, then **Where** (**Min** / **Max**, as above) and **Brightness** (**Low** / **High**,
   curved `0–12` / typed `0–100`, with the first 30% of the scrub for 0–0.1; High starts at
@@ -251,7 +281,7 @@ and [Surface tab](../controls.md#surface-tab).
   roughness); and **Emission** (curved `0–12` / typed `0–100`). Beneath them, the kind of cut
   beside **Edit Cutout in Transform**; Transform → Cutout's **Edit Cut Face in Surface** leads
   back. Neither link changes the scene.
-- **Glitter smoothing** (the last tile of **Finish**; 0–1 on a curved bar, default 0; grayed out while nothing in use shines and there is no coat; active finish drivers and shiny Cut Faces count too). A polished shape whose
+- **Glitter smoothing** (the last tile of **Finish**; 0–1 on a curved bar, default 0; grayed out while nothing in use shines and there is no coat; the mask's accent, active finish drivers and shiny Cut Faces count too). A polished shape whose
   detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
   the sun at the camera, and the picture takes thousands of samples to settle. Raising the
   slider calms that, and the picture comes out a little darker and softer. Flat polished faces
@@ -445,13 +475,26 @@ These are particular to Foldscape:
   When both `transmission` and `subsurface` are `0`, none of the volume code runs and existing
   renders stay bit-identical.
 
-**Material drivers** are read at the same surface point as the color (`surfaceColour()`): each
-channel that is on maps its driver through its Min–Max window onto Low–High
-(`sampleMaterialDriver()`), reusing the gradient's driver value when both read the same source.
-On the cut face, the Cut Face's own values are laid over the result. Each point then reflects
-with its own Roughness, Metal and Coat, and a point that comes out matte takes the matte code.
-With every driver and the Cut Face off, the shader reads the surface's own numbers and every
-picture keeps every bit.
+**The Material Mask and the material drivers** are read at the same surface point as the color
+(`surfaceColour()`), reusing the gradient's driver value when they read the same source.
+- The mask's weight at a point is 1 where its source's value lies inside the band, falling in
+  a straight line to 0 over the feather at each edge (`maskWeight()`; `MaterialMask.weight(at:)`
+  is the same sum on the CPU). Roughness, Metal and Coat are mixed from the base value to the
+  accent's by that weight, and the color towards the tint by weight × Tint.
+- Each driver that is on then maps its own source through its Min–Max window onto Low–High
+  (`sampleMaterialDriver()`) and replaces that value, the mask's included.
+- On the cut face, the Cut Face's own values are laid over the result. Each point then reflects
+  with its own Roughness, Metal and Coat, and a point that comes out matte takes the matte code.
+- **Micro-bump in the band.** The bump's pattern is worked out once per hit
+  (`microBumpSlope()`), without the amount. The normal is tilted by the base amount
+  (`bumpedNormal()`) before `surfaceColour()`, which reads it for Rim and Upward Tint; when the
+  accent's amount differs from the base's, the normal is tilted again afterwards by the amount
+  mixed with the mask's weight, and the light sees that one.
+- **Show mask** is a debug view (`DebugViewMask`): `radiance()` stops after the first hit, as
+  for the Albedo view, and the kernel writes the weight `surfaceColour()` found there.
+
+With the mask, every driver and the Cut Face off, the shader reads the surface's own numbers
+and every picture keeps every bit.
 
 The denoiser is told about the shine: its guide images carry each pixel's mirror color and
 roughness ([Rendering](rendering.md)). Under a full coat a matte surface is written with the
@@ -464,7 +507,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 ## Files
 
-- Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults, what counts as shiny, Surface section resets), `CutFace.swift` (Cutout cross-section material override), `MaterialDriver.swift` (decoupled Roughness/Metal/Coat/Emission drivers), `GradientSet.swift` (curated 3D-native palettes by mood and optional emissions), `GradientTools.swift` (Reverse, individual stop move/remove with paired emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the seven materials and the metal colors, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU: the strip, where a driver value lands on the bar, a stop's weight along the ramp, and tests), `Oklab.swift`,
+- Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults, what counts as shiny, Surface section resets), `CutFace.swift` (Cutout cross-section material override), `MaterialMask.swift` (the mask, its band, and how a scene saved with drivers opens), `MaterialDriver.swift` (decoupled Roughness/Metal/Coat/Emission drivers), `GradientSet.swift` (curated 3D-native palettes by mood and optional emissions), `GradientTools.swift` (Reverse, individual stop move/remove with paired emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the seven materials and the metal colors, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU: the strip, where a driver value lands on the bar, a stop's weight along the ramp, and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
 - Renderer: `DriverImage.swift`, `DriverHistogram.swift`, `DriverReadout.swift` and
   `BandHighlight.swift` (step 70b-2: the driver image and its three readers);
@@ -489,11 +532,12 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `PaletteLibrary.swift` (the Palettes folder), `SavedPalettesState.swift` (the list the window
   shows), `Inspector+Finish.swift`
   (the Material and Finish sections), `Inspector+LightThrough.swift` (Texture and Light Through),
-  `Inspector+MaterialDrivers.swift` (Material Drivers and Emission), `Inspector+CutFace.swift` (the Cut Face
+  `Inspector+MaterialMask.swift` (Material Mask and Emission), `Inspector+CutFace.swift` (the Cut Face
   section), `GradientStrip.swift` (mini ramps in Palette Library tiles), `ColourSwatch.swift`
   (`ColourSwatch` and shared `ColourEditorPopover`), `ColourWheel.swift`, `HSBColour.swift`.
 - Tests: `SavedPaletteTests` (what a palette file keeps and leaves out, Colors only, even stops respaced for Wrap or Clamp, a file from outside clamped or refused, the folder's save, list, rename, replace and trash, and the arrow keys across both grids), `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
+  `MaterialMaskTests` (the band's shape, every kind of driver ramp as a band with the same weights, old scenes opening, blending, materials, shine and Mutate) and `MaterialMaskRenderTests` (Show mask against the surface's color, a mask made from drivers giving their picture, the accent's Micro-bump, no light created),
   `SurfaceRealismTests` (all four micro-bump patterns in Normals view, Grooves as deep at a fine Size as a broad one, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
   `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, and backlit volumetric SSS transmission),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
@@ -508,6 +552,33 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 ## Known limits
 
+- **The Material Mask is one band of one pattern.** Two patterns combined, an edge broken into
+  flecks and an animated spread are parked ([ideas.md](../ideas.md), Surface weathering).
+- **The band is set by numbers only** so far: the bar to drag it along, the histogram of the
+  values in view and a click on the fractal to center it are [Step 70e-2](../plan.md).
+- **A band converted from a driver has numbers past the bar's ends.** A driver's ramp is one
+  feathered edge, so its band's other edge sits beyond the pattern's values (a ramp on Creases
+  from `0.2` down to `0.04` opens as Position `−0.06`, Band width `0.52`, Feather `0.16`).
+  The picture is the driver's; the tiles show the numbers and clamp a drag to the bar.
+- **Patterns with values outside what the conversion allows for** (Orbit, Cavity or Radial
+  above `4`, Strata below `−2` or above `4`) would show the far edge's fade. None was found in
+  the built-in presets; a scene is not checked for it when it opens.
+- **The accent's values are its own, not "same as the base".** After a scene saved with a
+  single driver opens as a mask, or a vein palette is applied, the accent holds a copy of the
+  base's other values (Coat, Micro-bump, and Roughness or Metal where no driver set them) as
+  they were at that moment. Changing Finish or Texture afterwards changes the surface outside
+  the band only; set the accent's tile to match.
+- **A clip saved before the mask whose keys' drivers agree at one key and not at the next**
+  (one key's Roughness and Metal drivers share a range, the next key's don't) opens with a
+  mask at the first and own patterns at the second, and the blend between them steps
+  ([bugs.md](../bugs.md)). Keys whose drivers all agree, or all disagree, blend as before.
+- **In a blend between a mask at one end and an own pattern for the same value at the other**,
+  that value steps at the masked end: the own pattern takes the value over for the whole
+  blend, starting from the base finish, not from the accent's.
+- **The Normals view shows the base Micro-bump everywhere**, not the accent's amount: it
+  doesn't run `surfaceColour()`, where the mask's weight is found.
+- **With an accent Micro-bump of its own, Rim and Upward Tint read the normal tilted by the
+  base amount**, not the band's: the mask's weight is known only after the color.
 - A saved palette's tile is checked while the scene's colors match it, as a built-in one's is:
   moving a stop or changing the Curve doesn't clear the check, and a saved copy of a built-in
   palette checks both tiles.
@@ -691,8 +762,8 @@ Not verified:
   the header, and a fixed-height hover name strip below without restarting renders on hover.
   Applying any palette writes its emissions (clearing stray glow on plain palettes); palettes with
   metallic veins or a patina (Basalt & Gold, Kintsugi, Verdigris) also set the gradient Source and
-  the Roughness and Metal drivers, while plain palettes put those two drivers back to their
-  defaults (off) so veins never leak across palettes. Photo Palette
+  a Material Mask for the metal (two drivers until step 70e-1), while plain palettes take a
+  palette's mask away again so veins never leak across palettes. Photo Palette
   Drop downsamples images to a 64 px thumbnail via Apple's ImageIO and clusters deterministically
   in Oklab, clamping reflectance to `0.01…0.82`.
 - **Default `Slope amount` is 0 (step 70-1; recommended, owner OK'd, 2026-12-26).** Was `0.45`,
@@ -864,7 +935,7 @@ Not verified:
   sets, files store the numbers, so older files and blends need nothing new. Glitter smoothing
   is left alone: it is about the picture's size, not the material.
 - **Per-section Material Resets: Palette, Color Mapping, Upward Tint, Finish, Texture, Light
-  Through, Material Drivers, Emission, and Cut Face**
+  Through, Material Mask (Material Drivers until step 70e-1), Emission, and Cut Face**
   (steps 34a, 64b, 70-1, 70-2a; recommended, owner OK'd, 2026-12-26). Every material setting is listed in
   exactly one reset (`Material.withDefaultPalette()` to `withDefaultCutFace()`), checked by
   `EverySettingTests`, so resetting Color Mapping keeps a tuned palette, resetting Finish keeps
@@ -914,8 +985,8 @@ Not verified:
 - **A saved palette is the ramp and its glow, in a file of the scene file's own keys** (step
   70d; recommended, owner OK'd, 2026-12-26). It keeps colors, stop places, midpoints, Curve and
   stop glow, the things the ramp editor edits. It leaves out the color Source and the Roughness
-  and Metal drivers: Step 70e turns the drivers into a mask, and a format saved with them now
-  would need converting. The file holds `gradientColours`, `gradientPositions` and the rest
+  and Metal drivers, which were about to become the Material Mask (step 70e-1); the mask is
+  left out as they were, the scene's own. The file holds `gradientColours`, `gradientPositions` and the rest
   under a `"format": "foldscape-palette"` marker, only the stops in use, and whether it was
   saved in Wrap or Clamp (`gradientClamp`: read only to tell evenly spaced stops, never
   applied to a scene). It is read by
@@ -947,6 +1018,56 @@ Not verified:
   red band narrowed on Carmine stays narrow under another three colors. With another number of
   stops there is no placement to keep, and they are spaced evenly. It sits on
   a line of its own because Harmonize, From Photo… and it don't fit one row at 265 points.
+- **The Material Mask: one band, a base and an accent** (step 70e-1; the
+  [Surface review](../research/surface-review.md), UI-033; recommended by two reviewers, owner
+  OK'd, 2026-12-26). It replaced the Material Drivers section.
+  - **A band, not a ramp or a multi-stop gradient.** A driver runs from Low to High across one
+    range, and reversing it only swaps the ends; a band can pick the middle (flat faces) and
+    leave both ends alone. A material gradient with several stops was passed on: each stop
+    would hide several settings and complicate blending and animation.
+  - **The feather is a straight line, inward from each edge.** Inward, so Band width is the
+    whole span. Straight, not an S-curve, because a driver's ramp is straight: only then is a
+    driver's ramp exactly a band, which is what lets old scenes open with the same picture.
+  - **Unlinking is the old drivers, kept** (owner, 2026-12-26). Roughness, Metal and Coat can
+    each have a pattern of its own (Own Pattern), which is `MaterialDriver` under the same
+    file keys as before, and wins over the mask for that value. The simpler choice, one mask
+    and the nearest match for scenes whose drivers disagree, was offered and passed on: a look
+    that needs two patterns could no longer be made.
+  - **A scene saved with drivers opens as it looked.** A file with no `mask` key is from
+    before the mask (`Material.replaceSharedDriversWithMask()`): Roughness, Metal and Coat
+    drivers that share a pattern and range become the mask, as does a driver that is the only
+    one on; each driver's Low becomes the base value (a driven value never showed its Finish
+    tile's own) and its High the accent's. A driver that disagrees with the others stays an
+    own pattern, and with no two alike all stay. A scene saved since holds a `mask` key and
+    is never converted again. `MaterialMaskRenderTests.aMaskMadeFromDriversGivesTheirPicture`
+    holds the pictures to within one 8-bit step: the band's edge reaches the GPU by another
+    sum than the driver's Min did, so the last bit of a float can differ.
+  - **The accent has a Micro-bump amount only** (recommended, owner OK'd, 2026-12-26): a
+    second pattern and size would mean a second texture at every hit.
+  - **Tint is an amount, not a switch,** so it fades in a blend instead of popping, as Cut
+    Face's Color mix does.
+  - **Show mask is a debug view** (`DebugViewMask`), not a setting of the scene: it is a
+    viewing choice like the others, so it can't be saved or reach a final render or a video,
+    and the View menu and `view mask` on the control channel reach it too.
+  - **No function constant.** With the mask off the shader skips it on one flag. Measured at
+    1600 × 1000, 16 samples, best of 5, two runs each of the old and new shaders on five
+    scenes (the default, the default with Micro-bump, Gossamer Cage, Fossil Reliquary, Spiral
+    Oculus): every scene within `1 %`, which is what two runs of one shader differ by.
+  - **The built-ins.** Fossil Reliquary and Porcelain 4D convert exactly (Fossil Reliquary is
+    stored the natural way round, stone as the base and metal in the creases as the accent,
+    the same picture). Shakudo Carapace and Spiral Oculus each had a Roughness and a Metal
+    driver with slightly different ranges and are stored as one mask at the Metal driver's
+    range (owner chose from a before/after sheet, 2026-12-26). The vein palettes (Basalt &
+    Gold, Kintsugi, Verdigris) each had a
+    Roughness and a Metal driver with slightly different ranges and are now one mask at the
+    Metal driver's range. The mask sets the accent only. The drivers' Lows had also overridden
+    the surface around the veins (Roughness 0.88, or 0.48 for Kintsugi, and Metal 0) without
+    touching the Finish tiles; a mask can't, and writing those into Finish would have left
+    them there after a plain palette took the veins away, so the surface around the veins is
+    now the scene's own finish (owner chose from the sheet, 2026-12-26: Kintsugi's stone
+    is a little more matte for it). A plain palette takes a palette's veins away again
+    (`Material.removePaletteVeins()`: its mask, or in a scene saved before the mask its two
+    drivers) and leaves a mask or an own pattern made by hand.
 - **Every material writes Sheen and clears Backlight; none touches Micro-bump** (step 70-2a;
   recommended, owner OK'd, 2026-12-26). Before Velvet no preset set Sheen, so Chalk after Velvet
   would have kept the velvet rim. Backlight is cleared as Glass and Subsurface already were, so
@@ -956,8 +1077,8 @@ Not verified:
   70-2a; the Surface review, UI-030; recommended, owner OK'd, 2026-12-26). One Finish section
   held about thirty rows. Split, a material can be chosen, the browser closed, and the
   reflections refined without the rest in view. Emission's four numbers are grouped as **Where**
-  (Min, Max) and **Brightness** (Low, High). Material Drivers is kept compact because a Material
-  Mask is planned to replace its three drivers (UI-033). The labels Backlight, Glass, Sheen
+  (Min, Max) and **Brightness** (Low, High). The Material Mask replaced Material Drivers in
+  step 70e-1 (below). The labels Backlight, Glass, Sheen
   width, Depth and Color are over the saved keys `translucency`, `transmission`,
   `sheenRoughness` and the rest: files, tracks and the scene's JSON names did not change.
 - **Glass and Subsurface say they do nothing on full metal, and stay live there** (step 70-2a;

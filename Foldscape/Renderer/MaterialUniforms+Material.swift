@@ -60,7 +60,7 @@ extension MaterialUniforms {
         cutFaceMetal = Float(material.cutFace.metal)
         cutFaceCoat = Float(material.cutFace.coat)
         cutFaceEmission = Float(material.cutFace.emission)
-        hasMaterialDrivers = material.hasMaterialDrivers ? 1 : 0
+        hasMaterialDrivers = material.hasMaterialDrivers || material.mask.isEnabled ? 1 : 0
         roughnessDriver = MaterialDriverUniforms(material.roughnessDriver)
         metalDriver = MaterialDriverUniforms(material.metalDriver)
         coatDriver = MaterialDriverUniforms(material.coatDriver)
@@ -94,6 +94,19 @@ extension MaterialUniforms {
         }
         gradientCurve = GradientCurve(material.gradientCurve)
         gradientIsUniform = material.isUniformGradientRamp ? 1 : 0
+        let mask = material.mask
+        maskEnabled = mask.isEnabled ? 1 : 0
+        maskSource = GradientDriver(mask.source ?? .orbit)
+        maskTint = simd_float3(mask.tint)
+        maskLow = Float(mask.lowEdge)
+        maskHigh = Float(mask.highEdge)
+        maskFeather = Float(mask.feather)
+        maskRoughness = Float(mask.roughness)
+        maskMetal = Float(mask.metal)
+        maskCoat = Float(mask.coat)
+        maskBump = Float(mask.bump)
+        maskTintAmount = Float(mask.tintAmount)
+        maskSetsBump = material.maskSetsBump ? 1 : 0
     }
 }
 

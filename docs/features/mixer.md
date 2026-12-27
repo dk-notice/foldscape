@@ -167,6 +167,10 @@ in the setting's range. The rules:
   keeping the two heaviest in canonical order (so Swap A and B keeps the exact mix and morphs
   never pop at 50 %; a part-way Keep Mix shows "Mixed"). Offset blends straight (it is not
   wrapped: 0 to 1 runs the colors one whole loop).
+- **Material Mask:** a mask on at one end only keeps that end's Source and band. Its accent
+  starts from the other end's base Roughness, Metal, Coat and Micro-bump, with no Tint, so the
+  band grows out of the surface around it. With a mask at both ends, the band and the accent
+  blend straight and the Source switches at 50 %; a Tint at one end only keeps that end's color.
 - **Material drivers:** a driver on at one end only keeps that end's source and Min–Max window. Its
   Low and High start from the other end's single value (no glow, for Emission). A driven glow keeps the driven end's Glow color. When both ends drive a
   channel from different sources, the source switches at 50 % while Min, Max, Low and High blend.

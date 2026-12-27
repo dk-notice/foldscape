@@ -102,6 +102,9 @@ is left out whole, keeping the scene. Either way an alert says what was left out
 2 timeline keys were damaged and left out. …`; the count includes keys with no room before 3600 s), and the window opens as Untitled, so Save asks
 where instead of writing over the file and losing that part for good (`SceneFile.LeftOut`). A file from a newer Foldscape is
 refused with a message naming its version. Any missing setting takes today's default (`init()`).
+The one conversion: a scene saved before the Material Mask (no `mask` key in its material)
+opens with its Roughness, Metal and Coat drivers as a mask where they share a pattern and
+range, looking as it did ([Surface](surface.md), "Decisions").
 
 **Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
 into the app when it is built; yours are `.json` files in the Presets folder. Every built-in preset
@@ -219,6 +222,8 @@ Not verified:
   `foldPasses` fallback, and pre-step-37a whole-scene timeline conversion) were removed with the
   owner's approval so model decoding stays simple and uniform. Every saved scene and preset holds
   today's key names (`sunColour`, `gradientColours`), and unknown or removed keys are ignored on load.
+  Since then one conversion was added, on the owner's word (2026-12-26): drivers saved before
+  the Material Mask open as a mask (step 70e-1; [Surface](surface.md), "Decisions").
 - **A file with no shape, or half of one, takes today's default for what is missing.** Accepted when
   the default became the dodecahedron: a section that lists planes but leaves out centre or scale
   mixes them with the new defaults. Only hand-made or very old files do that; anything the app

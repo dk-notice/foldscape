@@ -399,21 +399,37 @@
       "gradientRepeat" : 0.78,
       "gradientSource" : "crease",
       "ior" : 1.5,
+      "mask" : {
+        "bump" : 0,
+        "coat" : 0,
+        "feather" : 0.3,
+        "metal" : 0.9,
+        "position" : -0.15,
+        "roughness" : 0.3,
+        "source" : "crease",
+        "tint" : [
+          1,
+          0.5704815954749093,
+          0.09462962659456918
+        ],
+        "tintAmount" : 0,
+        "width" : 0.8999999999999999
+      },
       "metal" : 0,
       "metalDriver" : {
         "high" : 0,
         "low" : 0.9,
         "rangeMax" : 0.3,
         "rangeMin" : 0,
-        "source" : "crease"
+        "source" : "off"
       },
-      "roughness" : 0.95,
+      "roughness" : 1,
       "roughnessDriver" : {
         "high" : 1,
         "low" : 0.3,
         "rangeMax" : 0.3,
         "rangeMin" : 0,
-        "source" : "crease"
+        "source" : "off"
       },
       "sheen" : 0,
       "sheenColour" : [

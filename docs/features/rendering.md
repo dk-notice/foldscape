@@ -30,7 +30,7 @@ raw average by 128 samples.
 - **The line at the bottom left of the picture** (Shaded view) says what the window is doing: `312 / 1024
   samples · 18.4 ms per sample` while refining, `1024 samples · done · 18.4 ms per sample` when finished, and `preview
   (40 % size) · 12.5 ms per frame · 60 fps` (or `preview (Full)` / `preview (360p) · ...` when a non-Auto preview preset is active) while something moves.
-- **View → ⌘1–⌘7:** the shaded picture or a [debug view](../how-it-works.md#debug-views). Debug
+- **View → ⌘1–⌘8:** the shaded picture or a [debug view](../how-it-works.md#debug-views). Debug
   views have no noise: one sample is the finished picture, and they skip the preview.
 - Light bounces (Light tab → Sky → Bounces) set how many surfaces a light path may touch (1 is
   direct light only): [Sky and fog](sky-and-fog.md).

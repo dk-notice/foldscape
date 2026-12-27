@@ -56,7 +56,7 @@ extension Inspector {
             quickChipLabel(preset.buttonName, isSelected: isSelected)
         }
         .buttonStyle(.plain)
-        .help("Apply \(preset.name): sets the finish and what light passes through, and switches the material drivers off. Keeps your colors and texture.")
+        .help("Apply \(preset.name): sets the finish and what light passes through, and switches the Material Mask off. Keeps your colors and texture.")
         .accessibilityLabel(preset.name)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

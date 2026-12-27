@@ -59,7 +59,8 @@ struct Inspector: View {
     @AppStorage("section.finish") var showsFinish = true
     @AppStorage("section.texture") var showsTexture = false
     @AppStorage("section.lightThrough") var showsLightThrough = false
-    @AppStorage("section.finishDrivers") var showsMaterialDrivers = false  // the key from when it was a group in Finish
+    @AppStorage("section.materialMask") var showsMaterialMask = false
+    @AppStorage("section.ownPatterns") var showsOwnPatterns = false
     @AppStorage("section.emission") var showsEmission = false
     @AppStorage("section.cutFace") var showsCutFace = false
     @AppStorage("section.lighting") var showsLighting = true
@@ -129,12 +130,12 @@ struct Inspector: View {
                             upwardTintSection
                         case .surface:
                             // The Surface review's order (UI-030): choose a material, then
-                            // refine it. Material Mask, when built, replaces Material Drivers.
+                            // refine it. Material Mask replaced Material Drivers (step 70e-1).
                             surfaceMaterialSection
                             finishSection
                             textureSection
                             lightThroughSection
-                            materialDriversSection
+                            materialMaskSection
                             emissionSection
                             cutFaceSection
                         case .light:

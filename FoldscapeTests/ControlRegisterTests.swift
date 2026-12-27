@@ -215,7 +215,8 @@ struct ControlRegisterViewTests {
         let repeated = Dictionary(grouping: names, by: { $0.lowercased() }).filter { $0.value.count > 1 }.keys.sorted()
         #expect(repeated.isEmpty, "controls sharing one name on the \(tab) tab: \(repeated)")
         if tab == "surface" {
-            #expect(names.contains("Material Drivers/Metal/Min"), "the scene shows the material drivers' rows")
+            #expect(names.contains("Material Mask/Metal/Min"), "the scene shows the own patterns' rows")
+            #expect(names.contains("Material Mask/Position"), "and the mask's")
             // A material's button never takes the bare name of a number on the tab ("Metal",
             // "Glass"), or `set Glass = 0.5` would be refused as naming two controls.
             let bareNames = names.map { ($0.split(separator: "/").last.map(String.init) ?? $0).lowercased() }

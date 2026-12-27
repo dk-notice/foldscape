@@ -3,7 +3,7 @@ import simd
 
 /// A gradient the user saved under a name to reuse in other scenes (step 70d): the ramp itself
 /// (colours, how many, where the stops sit, their midpoints, the curve) and each stop's glow.
-/// Not the colour source or the Roughness and Metal drivers: those belong to the scene (a scene
+/// Not the colour source or the Material Mask: those belong to the scene (a scene
 /// preset keeps them).
 ///
 /// A palette file holds the same keys a scene file's material does (`gradientColours`,

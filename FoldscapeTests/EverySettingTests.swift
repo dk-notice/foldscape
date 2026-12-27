@@ -84,6 +84,8 @@ struct EverySettingTests {
         scene.material.coatDriver = MaterialDriver(source: .cavity, rangeMin: 0.15, rangeMax: 0.85, low: 0.1, high: 0.8)
         scene.material.emissionDriver = MaterialDriver(source: .radial, rangeMin: 0.3, rangeMax: 0.9, low: 0.5, high: 4.5)
         scene.material.emissionDriverColour = [0.2, 0.8, 0.9]
+        scene.material.mask = MaterialMask(source: .strata, position: 0.6, width: 0.3, feather: 0.1, roughness: 0.25,
+                                           metal: 0.7, coat: 0.45, bump: 0.3, tint: [0.7, 0.5, 0.2], tintAmount: 0.8)
         scene.material.bump = 0.65
         scene.material.bumpSize = 0.14
         scene.material.bumpPattern = .pores
@@ -164,6 +166,8 @@ struct EverySettingTests {
         scene.material.coatDriver = MaterialDriver(source: .veining, rangeMin: 0.3, rangeMax: 0.7, low: 0.25, high: 0.6)
         scene.material.emissionDriver = MaterialDriver(source: .orbit, rangeMin: 0.1, rangeMax: 0.6, low: 0.2, high: 2.0)
         scene.material.emissionDriverColour = [0.9, 0.3, 0.2]
+        scene.material.mask = MaterialMask(source: .rim, position: 0.35, width: 0.5, feather: 0.2, roughness: 0.55,
+                                           metal: 0.4, coat: 0.15, bump: 0.9, tint: [0.2, 0.3, 0.8], tintAmount: 0.3)
         scene.material.bump = 0.25
         scene.material.bumpSize = 0.05
         scene.material.bumpPattern = .strata
@@ -285,7 +289,7 @@ struct EverySettingTests {
     // MARK: The Color and Surface tabs' Resets
 
     /// Palette, Color Mapping and Upward Tint on Color, and Finish, Texture, Light Through,
-    /// Material Drivers, Emission and Cut Face on Surface, each put back their own part of the
+    /// Material Mask, Emission and Cut Face on Surface, each put back their own part of the
     /// material: every setting is in exactly one section, so a new one can't be missed or
     /// reset twice. `withDefaultColours()` stays the union of the three Color tab resets.
     @Test func theColorAndFinishResetsSplitEveryMaterialSetting() throws {
@@ -297,24 +301,25 @@ struct EverySettingTests {
         let finishReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultFinish())))
         let textureReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultTexture())))
         let lightThroughReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultLightThrough())))
-        let driversReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultMaterialDrivers())))
+        let maskReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultMaterialMask())))
         let emissionReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultEmission())))
         let cutFaceReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultCutFace())))
         Self.expectEachResetByExactlyOne(
             all: Set(all.keys),
             reset: [paletteReset, mappingReset, tintReset, finishReset, textureReset, lightThroughReset,
-                    driversReset, emissionReset, cutFaceReset],
+                    maskReset, emissionReset, cutFaceReset],
             where: "Material's section resets (withDefaultPalette … withDefaultCutFace)"
         )
         #expect(material.withDefaultPalette().withDefaultColorMapping().withDefaultUpwardTint() == material.withDefaultColours())
         #expect(material.withDefaultColours().withDefaultFinish().withDefaultTexture().withDefaultLightThrough()
-            .withDefaultMaterialDrivers().withDefaultEmission().withDefaultCutFace() == Material())
+            .withDefaultMaterialMask().withDefaultEmission().withDefaultCutFace() == Material())
         #expect(paletteReset.contains("gradientCount") && mappingReset.contains("gradientRepeat")
                 && tintReset.contains("slopeAmount") && finishReset.contains("roughness")
                 && cutFaceReset.contains("cutFace.colour"))
         // A Reset keeps to its own section: Finish leaves the texture and the glow alone.
         #expect(finishReset.contains("sheen") && textureReset.contains("bumpPattern")
-                && lightThroughReset.contains("ior") && driversReset.contains("coatDriver.source")
+                && lightThroughReset.contains("ior") && maskReset.contains("coatDriver.source")
+                && maskReset.contains("mask.position")
                 && emissionReset.contains("emissionDriverColour"))
     }
 

@@ -61,7 +61,7 @@ nonisolated enum InspectorTab: String, CaseIterable, Sendable {
         case .fractal: "fractal, base shape, folds, detail iterations"
         case .transform: "fold transforms, warps, 4D slice, cutout, placement"
         case .colour: "gradient, palettes, color source and range, top color"
-        case .surface: "material, finish, texture, light through, drivers, emission, cut face"
+        case .surface: "material, finish, texture, light through, mask, emission, cut face"
         case .light: "lights, sky"
         case .world: "fog, ground"
         case .camera: "camera, lens"

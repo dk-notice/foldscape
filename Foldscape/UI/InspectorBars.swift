@@ -88,6 +88,13 @@ nonisolated extension SliderTravel {
     static let subsurface = SliderTravel(range: Material.amountRange)
     static let subsurfaceDepth = SliderTravel(range: Material.subsurfaceDepthRange, scale: .logarithmic)
     static let cutFaceColourAmount = SliderTravel(range: Material.amountRange)
+    /// The Material Mask's band (step 70e-1). Most patterns run 0…1; a number past the bar's
+    /// ends can still be typed (a band converted from a driver reaches past them).
+    static let maskPosition = SliderTravel(range: 0...1)
+    static let maskWidth = SliderTravel(range: 0...1)
+    /// Half the Width's bar: a feather longer than half the band never reaches full strength.
+    static let maskFeather = SliderTravel(range: 0...0.5)
+    static let maskTintAmount = SliderTravel(range: Material.amountRange)
     /// Curved so 0 is off, subtle embers have room, and strong light-casting cores are reachable.
     static let emission = SliderTravel(range: 0...12, scale: .curved)
     /// The Emission driver's Low and High, steeper than `emission`: with a driver over the

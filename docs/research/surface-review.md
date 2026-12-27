@@ -158,7 +158,7 @@ controls even when an effect’s current amount is zero. Keep Reset hidden there
 | 1 | Material | Seven labeled sphere previews (UI-032). Show whether a choice changes my colors. No Reset. |
 | 2 | Finish | Reflections, clear coat, sheen and glitter smoothing. |
 | 3 | Texture | Micro-bump in one row. **Pattern** (Grain, Pores, Strata or Grooves), **Amount** and **Size**. Keep the chosen pattern and size when Amount is zero. |
-| 4 | Light Through | Adjust Thin Edges, Glass and Subsurface separately and combine them freely. |
+| 4 | Light Through | Adjust Backlight, Glass and Subsurface separately and combine them freely. |
 | 5 | Material Mask (later) | Place the accent finish here when UI-033 is built. |
 | 6 | Emission | The independent Emission driver and Glow Color. Show when the Emissive multiplier mutes the glow. Gradient stop emission stays in Color. |
 | 7 | Cut Face | Finish the exposed surface. Link back to Transform → Cutout. |
@@ -187,14 +187,34 @@ Texture or Light Through to start over in just that section.
 Use **Sheen Width** as the display label for Sheen roughness. A low value gives
 a tight velvet rim and a high value spreads the sheen across the surface.
 
-#### Light Through
+#### Texture ranges · Chosen
+
+Recommended by Lumen, owner OK’d, 2026-12-26. Keep all four patterns and try
+wider ranges first. Preserve the look of existing scenes.
+
+- **Amount** — double the maximum strength from 1 to 2 for Micro-bump alone.
+  Keep 0 off and leave the response from 0 to 1 unchanged.
+- **Size** — keep the 0.005 minimum, raise the maximum above 1 and choose a
+  starting size for each pattern. The new maximum and starting sizes are open.
+  Keep any size the artist has already chosen.
+
+Repeat the comparisons in UI-031 at normal viewing size before deciding
+whether any pattern needs more work. Can we tell Grain from Pores without
+zooming in?
+
+#### Light Through · Chosen
+
+Recommended by Lumen, owner OK’d, 2026-12-26. Keep all three effects.
+Label Translucency **Backlight**. I saw it light whole faces of the fractal,
+especially on *The Obsidian Engine*. Give the low end of its Amount bar
+more travel so it’s easy to dial in a subtle glow. Keep the full 0–1 range.
 
 Keep all three amounts visible when the section is open. Reveal each effect’s
 extra controls directly beneath its amount when it rises above zero.
 
 | Label | Existing setting | Extra controls |
 | --- | --- | --- |
-| Thin Edges | Translucency | Depth (Edge depth) · Color (Backlight) |
+| Backlight | Translucency | Depth (Edge depth) · Color (existing Backlight swatch) |
 | Glass | Transmission | IOR · Absorption Depth (Glass depth) |
 | Subsurface | Subsurface | Depth (Scatter depth) · Color (Scatter color) |
 
@@ -213,16 +233,18 @@ a fresh side-by-side render would help us judge it together.
 | --- | --- |
 | Coat and Sheen | On *The Hour Keepers*, Sheen lit rows of ridges. Coat deepened the blue and added glints. I’d keep both. |
 | Translucency | On backlit *Paperwhite*, I liked the delicate edges around 0.10–0.25 at Edge depth 0.13. At full strength one rear light lit almost the entire flower. I’d love finer control near zero. |
+| Light Through at 15–16 iterations | On *Amber Anatomy*, Backlight at 0.15 kept the shadows inside the large opening. At 0.65 it washed them out. Glass at 0.65 added bright glints, while Subsurface at 0.65 lit a crescent inside the dark chamber. I tested each effect separately with Metal at 0. |
 | Subsurface and Transmission | Subsurface kept a darker center in the flower. In a glass study, Transmission bent the horizon and raising Roughness from 0.04 to 0.24 frosted it. |
 | Glitter smoothing | On *Rime* at Metal 0.97 and Roughness 0.04, even 0.25 changed the brightness of the facets considerably. The first quarter of the range deserves room to explore. |
-| Micro-bump | I could distinguish Grain, Pores and Strata on a sphere at zero iterations. Grooves was almost invisible there. I’d judge it on a folded shape too. |
+| Micro-bump | I could distinguish Grain, Pores and Strata on a sphere at zero iterations. Grooves was almost invisible there. |
+| Texture at 13–16 iterations | At Amount 0.85 and Size 0.025, Strata broke the blue reflection on *The Obsidian Engine* into bands. Grain was subtle on *Porcelain Reef*. On *Fossil Bloom* I struggled to tell Grain from Pores even enlarged, and Grooves looked much like Off. |
 | Full metal | On a plain sphere at Metal 1, turning up Transmission or Subsurface separately to 1 left the image unchanged. Translucency still worked. At Metal 0.5 the other two mattered again. |
 | Muted glow | With Light → Sky → Emissive multiplier at zero, I got the same image with the emission driver on and off. |
 
 **From the trials · Chosen** (recommended, owner OK’d, 2026-12-26), for
 Step 70-2.
 
-- **Room near zero.** Translucency and Glitter smoothing get a curved bar, as the
+- **Room near zero.** Backlight (Translucency) and Glitter smoothing get a curved bar, as the
   light bars have, judged on a render sheet first.
 - **Muted glow.** While the Emissive multiplier is 0, the emission rows say the
   glow is muted.

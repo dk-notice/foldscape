@@ -1,10 +1,11 @@
 import SwiftUI
 
 /// The functions every inspector section builds its rows with: a scene value as a binding, a
-/// number row, a labelled row, a checkbox, a color swatch, a quick chip. Scene edits go through
-/// `AppState.set`, so they can be undone, and a drag is one undo step (`drag(_:)`); camera edits
-/// write the camera directly (the camera isn't undoable, see `AppState`). The number tile
-/// (`scrubField`, step 68b) replaces the number rows section by section through Batch E.
+/// number row or tile, a labelled row, a checkbox, a color swatch, a menu or swatch as a tile,
+/// a quick chip. Scene edits go through `AppState.set`, so they can be undone, and a drag is
+/// one undo step (`drag(_:)`); camera edits write the camera directly (the camera isn't
+/// undoable, see `AppState`). The number tile (`scrubField`, step 68b) replaces the number rows
+/// section by section through Batch E.
 extension Inspector {
     /// Cached default scene for slider modified-dot comparisons and double-click resets.
     static let defaultScene = SceneModel()

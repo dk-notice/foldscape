@@ -270,10 +270,7 @@ extension Inspector {
     }
 
     private func extractAndApplyPhotoPalette(from url: URL) {
-        guard url.isFileURL else {
-            state.viewport.showNotice("Could not read image for palette", duration: .seconds(2.2))
-            return
-        }
+        guard url.isFileURL else { return applyPhotoColours(nil) }
         Task.detached(priority: .userInitiated) {
             let colours = PhotoPaletteExtractor.extract(from: url)
             await MainActor.run {

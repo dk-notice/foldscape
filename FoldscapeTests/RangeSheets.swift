@@ -336,42 +336,12 @@ struct RangeSheets {
                 $0.material.gradientColours[2] = ScreenColour.linear([0.24, 0.25, 0.28])
             },
             set: { $0.material.gradientEmissions[0] = $1 }),
-        // STEP 70-2b CANDIDATES (temporary).
-        Row(name: "Cand backlight straight", bar: SliderTravel(range: 0...1),
-            prepare: { $0.lighting.sunAzimuth = $0.camera.yaw + 170; $0.lighting.sunElevation = 15 },
-            set: { $0.material.translucency = $1 }),
-        Row(name: "Cand backlight curved", bar: .translucency,
-            prepare: { $0.lighting.sunAzimuth = $0.camera.yaw + 170; $0.lighting.sunElevation = 15 },
-            set: { $0.material.translucency = $1 }),
-        Row(name: "Cand glitter straight", bar: SliderTravel(range: 0...1),
-            prepare: { $0.material.roughness = 0.04; $0.material.metal = 0.97 }, set: { $0.material.glitterSmoothing = $1 }),
-        Row(name: "Cand glitter curved", bar: .glitterSmoothing,
-            prepare: { $0.material.roughness = 0.04; $0.material.metal = 0.97 }, set: { $0.material.glitterSmoothing = $1 }),
-        Row(name: "Cand glow power 2", bar: .emission, prepare: glowing, set: { $0.material.emissionDriver.high = $1 }),
-        Row(name: "Cand glow power 3", bar: SliderTravel(range: 0...12, scale: .curved, power: 3),
-            prepare: glowing, set: { $0.material.emissionDriver.high = $1 }),
-        Row(name: "Cand glow power 4", bar: .emissionDriver, prepare: glowing, set: { $0.material.emissionDriver.high = $1 }),
-        Row(name: "Cand cut glow power 4", bar: .emissionDriver, prepare: cut, set: { $0.material.cutFace.emission = $1 }),
-        Row(name: "Cand cut glow power 3", bar: SliderTravel(range: 0...12, scale: .curved, power: 3),
-            prepare: cut, set: { $0.material.cutFace.emission = $1 }),
-    ] + Material.BumpPattern.allCases.flatMap { pattern in [
-        Row(name: "Cand amount \(pattern.name)", bar: .bump,
-            prepare: { close(&$0); $0.material = $0.material.withBumpPattern(pattern) },
-            set: { $0.material.bump = $1 }),
-        Row(name: "Cand size \(pattern.name)", bar: .bumpSize,
-            prepare: { close(&$0); $0.material.bumpPattern = pattern; $0.material.bump = 0.85 },
-            set: { $0.material.bumpSize = $1 }),
-    ] } + [
-        // What Grooves did before the fix: its strength was Size × 1.5 where it is now 0.75.
-        Row(name: "Cand size Grooves before", bar: .bumpSize,
-            prepare: { close(&$0); $0.material.bumpPattern = .grooves },
-            set: { $0.material.bumpSize = $1; $0.material.bump = 0.85 * 2 * $1 }),
+        // A glow in dim light (step 70-2b): a driver over the whole surface, and a cut face.
+        Row(name: "Emission driver high", bar: .emissionDriver, prepare: glowing,
+            set: { $0.material.emissionDriver.high = $1 }),
+        Row(name: "Cut face emission", bar: .cutFaceEmission, prepare: cut,
+            set: { $0.material.cutFace.emission = $1 }),
     ]
-
-    nonisolated static func close(_ scene: inout SceneModel) {
-        scene.camera.distance *= 0.45
-        scene.material.roughness = 0.3
-    }
 
     nonisolated static func glowing(_ scene: inout SceneModel) {
         scene.lighting.sunBrightness = 0.25

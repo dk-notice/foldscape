@@ -441,19 +441,26 @@ each with its own accent value. Keep **Tint** optional so I can gild the vein
 or keep my palette. Leave **Emission** independent. In *Ember Seams* I wanted
 only a sliver of that vein to glow.
 
-**Timing · Parked** with [Surface weathering](../ideas.md#ideas-from-the-galleries).
-We recommend a separate step, ideally after Batch E. Reuse Step 70b-2’s driver image,
-histogram and eyedropper ([Surface](../features/surface.md), "Decisions").
-Steps 70-1, 70b and 70-2 keep their current scope.
+**Timing · Chosen** (owner asked; recommended, owner OK’d, 2026-12-26).
+[Step 70e](../plan.md#step-70e-material-mask), after Custom palettes and before
+Light and World. Reuse Step 70b-2’s driver image, histogram and eyedropper
+([Surface](../features/surface.md), "Decisions"). First recommended for after
+Batch E; moved up so the Surface tab is finished once.
 
 **Replacing Material drivers · Chosen** (recommended, owner OK’d, 2026-12-26).
 When Material Mask ships, replace the Roughness, Metal and Coat driver
 controls with the mask. Keep the base Finish controls and independent Emission.
 
-**Open for the mask step.** Decide whether to include Micro-bump in the
-accent and how to handle existing scenes with separate driver settings.
-I’d like to unlink one property for independent editing without changing
-the picture.
+**Micro-bump in the accent · Chosen** (recommended, owner OK’d, 2026-12-26).
+The accent gets its own Micro-bump amount, so a polished vein can be smooth in
+grainy stone. Pattern and size stay shared: a second texture at every hit would
+cost render time.
+
+**Unlink and existing scenes · Chosen** (owner, 2026-12-26). Any of Roughness,
+Metal and Coat can leave the mask and keep its own pattern and range. A scene
+with separate driver settings opens looking exactly as it did. The simpler
+choice, one mask and the nearest match for scenes whose drivers disagree, was
+offered and passed on: a look that needs two patterns could no longer be made.
 
 ### Later weathering experiments · Parked
 

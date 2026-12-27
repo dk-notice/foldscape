@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-26 (Step 70c done; Step 70d next)
+Updated: 2026-12-26 (Step 70c done; Step 70d next; Step 70e, Material Mask, added)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -42,7 +42,9 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   70c (Colors Only in the Palette Library; Colors and Finish scopes for Mutate and Variations;
   the owner hasn't yet judged the dice-only Mutate button on Color and Surface, or whether
   Finish variations differ enough). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 70d (Custom palettes, `docs/plan.md`), then Step 71 (Light and World).
+- **Next:** Step 70d (Custom palettes, `docs/plan.md`), then Step 70e (Material Mask, added
+  2026-12-26 on the owner's request; its choices are in the Surface review, UI-033), then
+  Step 71 (Light and World).
 
 ## Where things are
 

@@ -30,8 +30,8 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 ## Upcoming steps (recommended, owner OK'd, 2026-12-24)
 
 Batches A to D are built ([finished.md](finished.md)). What is left before the Polish batch
-is Batch E. No new rendering or shape feature is scheduled before the release; the parked
-candidates are in [ideas.md](ideas.md).
+is Batch E. No new rendering or shape feature is scheduled before the release but the
+Material Mask (Step 70e, owner, 2026-12-26); the parked candidates are in [ideas.md](ideas.md).
 
 ### Batch E — Inspector redesign
 
@@ -73,8 +73,37 @@ Chosen 2026-12-26 (recommended, owner OK'd; the review, UI-030); a step of its o
 no migration) and Step 70c. Save the current gradient as a named palette and reuse it in other
 scenes, from a My Palettes row at the top of the palette grid.
 - Still to settle: where saved palettes are kept, whether one stores colors alone or also
-  glow and drivers, renaming and deleting, and whether palettes can be shared as files (new
+  glow and drivers (drivers that Step 70e turns into a mask or an unlinked property),
+  renaming and deleting, and whether palettes can be shared as files (new
   exposure, the owner's call).
+
+#### Step 70e: Material Mask
+
+Owner asked 2026-12-26; placed here, after Step 70d and before Light and World (recommended,
+owner OK'd, 2026-12-26), so the Surface tab is finished once, while its code and Step 70b-2's
+histogram, eyedropper and highlight are fresh. A new feature, so a step of its own. The design
+is the [Surface review's](research/surface-review.md#ui-033--shared-material-masks) (UI-033):
+a base finish across the fractal and one accent finish inside a band of a pattern. It replaces
+the Material Drivers section; Emission stays independent.
+
+- **The band:** Source, Position, Band width and Feather on tiles, and **Show Mask** (base
+  black, accent white, never in a saved scene or an export).
+- **The accent:** its own Roughness, Metal, Coat and Micro-bump amount (amount only: pattern
+  and size stay shared; owner, 2026-12-26), and an optional Tint.
+- **Unlink** (owner, 2026-12-26): any of Roughness, Metal and Coat can leave the mask and keep
+  a pattern and range of its own, so a scene that uses today's separate drivers opens looking
+  exactly as it did, and nothing that can be made today is lost. Drivers that share a pattern
+  and range open as one mask.
+- **The band bar:** drag the band along a bar under a histogram of the values in view, and
+  click the fractal to center it there.
+- Bigger than one session: its proposal splits it, the mask with unlink and the converted
+  scenes first, the band bar after.
+- Still to settle: how unlinking looks in the section at 265 points; whether a driver's ramp
+  becomes a band exactly (the feather's shape); whether the band costs render time on scenes
+  without one (measure before adding a function constant); which built-in presets and vein
+  palettes change, shown on a sheet.
+- Not part of it (parked in [ideas.md](ideas.md), Surface weathering): an edge broken into
+  flecks, two patterns combined, an animated spread.
 
 #### Step 71: Light and World
 

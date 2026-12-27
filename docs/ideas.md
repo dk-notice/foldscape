@@ -49,15 +49,12 @@ explore and compare hundreds of studies.
   convex edges stay polished. Try dust on sheltered upward faces, lichen in recesses,
   worn gold leaf or a salt line near water level. One Age slider could spread the mask
   across a fixed pattern, changing color and roughness together without flicker.
-  - **Shared material masks** (the [Surface review](research/surface-review.md), UI-033
-    and UI-034; merged here, recommended, owner OK'd, 2026-12-26): one boundary that
-    Roughness, Metal, Coat and the gradient all follow, each in its own way, while a
-    property such as glow stays independent. Today the same Veining or Curvature range is
-    typed into each driver by hand. Wanted with it: a grayscale view of the mask, an edge
-    that can be softened or broken into flecks, and taking one property back without
-    changing the picture. It should also allow mineral bands showing through a thin
-    patina, and two patterns combined (Curvature with Veining for worn gold leaf).
-    A cheap first version: link one pattern and range to Roughness, Metal and Coat.
+  - **Beyond the Material Mask** (the [Surface review](research/surface-review.md), UI-033
+    and UI-034; recommended, owner OK'd, 2026-12-26). The mask itself, one band that
+    Roughness, Metal and Coat follow, with a grayscale view, a soft edge and unlinking, is
+    [Step 70e](plan.md#step-70e-material-mask). Still parked: an edge broken into flecks,
+    the gradient following the same boundary, mineral bands showing through a thin patina,
+    and two patterns combined (Curvature with Veining for worn gold leaf).
 - **Studio flags and black cards.** Give glossy black objects a readable outline against
   black. Place a rectangular flag between a lamp and the subject to cut part of its beam,
   or position a black card to draw a dark stripe in a reflection. Keep the card out of

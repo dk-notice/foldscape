@@ -80,6 +80,10 @@ struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
             .controlSize(.small)
 
             coloursOnlySwitch
+                // Outside a labelled row a checkbox would take the inspector's row style
+                // itself, its title right-aligned in the label column (as `foldSwitch`).
+                .toggleStyle(.checkbox)
+                .labeledContentStyle(.automatic)
                 .controlSize(.small)
 
             // 3 × 8 grid of all 24 built-in palettes in family order.

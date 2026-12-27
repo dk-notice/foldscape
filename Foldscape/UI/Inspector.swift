@@ -228,13 +228,18 @@ struct Inspector: View {
 
     /// Compact per-tab Mutate bar (Shape, Surface or one of its halves, or Light) with Gentle / Medium / Wild strength
     /// and a quick link to the 3×3 Variations grid. On Color and Surface a menu narrows Surface to
-    /// its colors or its finish (step 70c), and the button reads "Mutate" beside it: its name with
-    /// the scope didn't fit the panel at its narrowest even before the menu. Every scene edit runs
-    /// through `afterEditing`.
+    /// its colors or its finish (step 70c), and the button is the dice alone beside it: the menu
+    /// names what it mutates, and button, two menus and the grid button don't fit the panel with
+    /// a title as well (measured: about 320 points, the panel's default being 310). Every scene
+    /// edit runs through `afterEditing`.
     private func mutateBar(for scope: Mutation.Scope) -> some View {
         HStack(spacing: 6) {
             ControlButton("Mutate \(scope.name)", action: { FileMenu.afterEditing { state.mutate(scope) } }) {
-                Label(scope.isSurface ? "Mutate" : "Mutate \(scope.name)", systemImage: "dice")
+                if scope.isSurface {
+                    Label("Mutate \(scope.name)", systemImage: "dice").labelStyle(.iconOnly)
+                } else {
+                    Label("Mutate \(scope.name)", systemImage: "dice")
+                }
             }
             .help(Self.mutateHelp(scope))
             if scope.isSurface {
@@ -266,9 +271,10 @@ struct Inspector: View {
 
     private static func mutateHelp(_ scope: Mutation.Scope) -> String {
         switch scope {
-        case .colours: "Vary the palette and where its colors land at the chosen strength, keeping the finish (one undo step)."
-        case .finish: "Vary the finish at the chosen strength (reflections, texture, light through and glow), keeping the palette and where its colors land (one undo step)."
-        case .shape, .surface, .light: "Vary \(scope.name.lowercased()) settings at the chosen strength while keeping the rest of the scene intact (one undo step)."
+        case .colours: "Mutate Colors: vary the palette and where its colors land at the chosen strength, keeping the finish (one undo step)."
+        case .finish: "Mutate Finish: vary the finish at the chosen strength (reflections, texture, light through and glow), keeping the palette and where its colors land (one undo step)."
+        case .surface: "Mutate Surface: vary colors and finish together at the chosen strength while keeping the rest of the scene intact (one undo step)."
+        case .shape, .light: "Vary \(scope.name.lowercased()) settings at the chosen strength while keeping the rest of the scene intact (one undo step)."
         }
     }
 }

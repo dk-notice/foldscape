@@ -66,25 +66,26 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70-2: Surface tab
+#### Step 70-2b: Cut Face and the Surface ranges
 
-Second half of the Color and Surface work. Starts with the Surface walkthrough (Finish and Cut
-Face; UI-027 and the [Surface review](research/surface-review.md), UI-030–032). Shared Material
-Masks and further rendering ideas (UI-033–034) remain parked ([ideas.md](ideas.md)); the
-Material Mask design in UI-033 is slated as a separate step, ideally after Batch E, reusing
+Second half of the Surface tab (Step 70-2a laid out its other sections; the
+[Surface review](research/surface-review.md), UI-030 and UI-031). Shared
+Material Masks and further rendering ideas (UI-033–034) remain parked ([ideas.md](ideas.md));
+the Material Mask design in UI-033 is slated as a separate step, ideally after Batch E, reusing
 Step 70b-2's driver image, histogram and eyedropper ([surface.md](features/surface.md),
 "Decisions").
-- Already chosen for the Surface tab (the review, UI-030 and UI-031): a Reset per group, a
-  curved bar for Translucency and Glitter smoothing (judged on a render sheet first), a
-  muted-glow note on the emission rows, and tooltips for Transmission and Subsurface on full
-  metal.
-- Cut Face gets the link back to Transform → Cutout that Step 69c's **Edit Cut Face Material →**
-  has no partner for.
-- Open from the [Surface review](research/surface-review.md) to settle at the walkthrough:
-  the Finish/Texture/Light-through/Emission group layout (UI-030), trimming material presets to
-  the seven starting points and separating Gold/Copper/Brushed Steel metal colors (UI-032),
-  judging Micro-bump `Grooves` on a folded shape (UI-031), and keeping `Material drivers` light
-  if Material Mask later supersedes its Roughness/Metal/Coat rows (UI-033).
+
+- Cut Face's three rows, its one-row form while Cutout is off, and the links both ways
+  (**Edit Cutout in Transform**, **Edit Cut Face in Surface**).
+- Chosen ranges and defaults: Micro-bump Amount up to 2 and Size 0.005–2.0 with a starting size
+  per pattern; the Emission driver's High starting at 0.025, with extra scrub travel from 0 to
+  0.1.
+- Curved bars for Backlight, Glitter smoothing and Cut Face Emission, judged on a render sheet
+  first.
+- Still to settle in its proposal: the Grooves fix (Size changes the strength as well as the
+  spacing) and whether saved Grooves scenes keep their look; the rule for "the pattern's
+  starting size until Size is edited"; Amount above 1 and Size 2 for Grooves, untested in the
+  renderer.
 
 #### Step 70c: Colors Only and Finish Only
 

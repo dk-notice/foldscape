@@ -97,18 +97,44 @@ struct InspectorStatusTests {
         scene.material.slopeAmount = 0.45
         #expect(InspectorStatus.upwardTint(scene.material) == "45%")
 
-        // Glitter smoothing alone on Chalk reports "Modified" (never "Chalk"), and Brushed Steel
-        // matches before Brushed Metal.
+        // Glitter smoothing alone on Chalk reports "Modified" on Finish and nothing on Material
+        // (never "Chalk"), and Brushed Steel matches before Metal, whose finish it shares.
         var glitterOnly = SceneModel().material
         glitterOnly.glitterSmoothing = 0.4
         #expect(InspectorStatus.finish(glitterOnly) == "Modified")
+        #expect(InspectorStatus.material(glitterOnly) == nil)
 
-        let brushedSteel = try #require(MaterialPreset.metals.first { $0.name == "Brushed Steel" })
-        let steelMaterial = SceneModel().material.applying(brushedSteel)
-        #expect(InspectorStatus.finish(steelMaterial) == "Brushed Steel")
+        let steelMaterial = SceneModel().material.applying(.brushedSteel)
+        #expect(InspectorStatus.material(steelMaterial) == "Brushed Steel")
+        #expect(InspectorStatus.material(SceneModel().material.applying(.metal)) == "Metal")
+        #expect(InspectorStatus.material(SceneModel().material.applying(.frostedGlass)) == "Frosted Glass")
 
         scene.material.coat = 0.4
         #expect(InspectorStatus.finish(scene.material) == "Coated")
+
+        // The sections split from Finish in step 70-2a each speak for their own settings.
+        var surface = SceneModel().material
+        #expect(InspectorStatus.texture(surface) == nil && InspectorStatus.lightThrough(surface) == nil)
+        #expect(InspectorStatus.materialDrivers(surface) == nil)
+        #expect(InspectorStatus.emission(surface, emissiveMultiplier: 1) == nil)
+        surface.bumpPattern = .strata
+        #expect(InspectorStatus.texture(surface) == "Modified")
+        surface.bump = 0.5
+        #expect(InspectorStatus.texture(surface) == "Strata")
+        #expect(InspectorStatus.finish(surface) == nil, "a texture is not a finish")
+        surface.translucency = 0.2
+        surface.subsurface = 0.5
+        #expect(InspectorStatus.lightThrough(surface) == "Backlight · Subsurface")
+        var everyEffect = surface
+        everyEffect.transmission = 0.1
+        #expect(InspectorStatus.lightThrough(everyEffect) == "All three")
+        surface.metalDriver.source = .cavity
+        surface.coatDriver.source = .curvature
+        #expect(InspectorStatus.materialDrivers(surface) == "Metal · Coat")
+        surface.emissionDriver.source = .crease
+        #expect(InspectorStatus.emission(surface, emissiveMultiplier: 1) == "Creases")
+        #expect(InspectorStatus.emission(surface, emissiveMultiplier: 0) == "Muted")
+        #expect(InspectorStatus.materialDrivers(surface) == "Metal · Coat", "Emission has its own section")
 
         scene.lighting.lights.append(Light.headlight)
         #expect(InspectorStatus.lights(scene.lighting) == "2 lights")

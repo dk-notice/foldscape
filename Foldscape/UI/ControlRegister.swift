@@ -111,11 +111,17 @@ import SwiftUI
     /// The one control called `name`: "Section/Name", or the name alone when only one control
     /// showing has it. Case doesn't matter.
     func find(_ name: String) throws -> Entry {
-        let wanted = name.lowercased()
         let all = showing
-        let matches = wanted.contains("/")
-            ? all.filter { $0.fullName.lowercased() == wanted }
-            : all.filter { $0.name.lowercased() == wanted }
+        func matching(_ wanted: String) -> [Entry] {
+            wanted.contains("/")
+                ? all.filter { $0.fullName.lowercased() == wanted }
+                : all.filter { $0.name.lowercased() == wanted }
+        }
+        var matches = matching(name.lowercased())
+        // A name from before a control was relabelled or moved still finds it.
+        if matches.isEmpty, let renamed = Self.olderNames[name.lowercased()] {
+            matches = matching(renamed)
+        }
         switch matches.count {
         case 1:
             return matches[0]
@@ -126,6 +132,49 @@ import SwiftUI
             throw ControlError("'\(name)' names \(matches.count) controls: \(names)")
         }
     }
+
+    /// Names scripts may still use, each with the control's name now, both in lower case.
+    /// Step 70-2a split the Surface tab's Finish section in five and relabelled rows of it
+    /// (the saved keys didn't change), so every name a Finish row had is here, with and without
+    /// its section. A control that is gone (the Satin button) has no entry.
+    static let olderNames: [String: String] = {
+        var names: [String: String] = [:]
+        /// A row that was "Finish/<old>", and alone under that name.
+        func moved(_ old: String, to new: String) {
+            names["finish/\(old)"] = new
+            names[old] = new
+        }
+        moved("micro-bump", to: "texture/amount")
+        moved("bump size", to: "texture/size")
+        moved("bump pattern", to: "texture/pattern")
+        moved("sheen roughness", to: "finish/sheen width")
+        moved("translucency", to: "light through/backlight")
+        moved("edge depth", to: "light through/backlight/depth")
+        moved("translucency color", to: "light through/backlight/backlight color")
+        moved("transmission", to: "light through/glass")
+        moved("glass depth", to: "light through/glass/absorption depth")
+        moved("scatter depth", to: "light through/subsurface/depth")
+        moved("emission driver color", to: "emission/glow color")
+        moved("brushed metal", to: "material/metal material")
+        moved("car paint", to: "material/coated metal")
+        // These kept their labels and changed section only, so the bare name still finds them.
+        names["finish/ior"] = "light through/glass/ior"
+        names["finish/subsurface"] = "light through/subsurface"
+        names["finish/subsurface color"] = "light through/subsurface/subsurface color"
+        names["finish/chalk"] = "material/chalk"
+        names["finish/glazed ceramic"] = "material/glazed ceramic"
+        names["finish/emission driver"] = "emission/emission driver"
+        for part in ["min", "max", "low", "high"] {
+            names["finish/emission driver/\(part)"] = "emission/\(part)"
+            for driver in ["roughness", "metal", "coat"] {
+                names["finish/\(driver) driver/\(part)"] = "material drivers/\(driver)/\(part)"
+            }
+        }
+        for driver in ["roughness", "metal", "coat"] {
+            names["finish/\(driver) driver"] = "material drivers/\(driver) driver"
+        }
+        return names
+    }()
 
     /// One line per control: `Section/Name<TAB>kind<TAB>value<TAB>enabled|disabled`, a menu's
     /// items after its value.

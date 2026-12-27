@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-26 (Step 70b-2 done; Step 70-2 next)
+Updated: 2026-12-26 (Step 70-2a done; Step 70-2b next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -35,9 +35,13 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   70a (eight tabs), 70-1 (Color tab & inline Palette Library),
   70b-1 (8-stop gradient ramp editor & inline Tune),
   70b-2 (ramp histogram, eyedropper & band highlight; its mouse feel and the highlight's
-  dimming wait in `docs/hand-checks.md`). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 70-2 (Surface tab, after its walkthrough, `docs/plan.md`), then Step 70c
-  (Colors Only / Finish Only), and Step 70d (Custom palettes).
+  dimming wait in `docs/hand-checks.md`),
+  70-2a (Surface's six sections on tiles and the seven materials; Cut Face is untouched, and
+  the owner hasn't yet judged the tab in the app: `docs/hand-checks.md`). Hand checks:
+  `docs/hand-checks.md`.
+- **Next:** Step 70-2b (Cut Face and the Surface ranges, `docs/plan.md`: its proposal still has
+  the Grooves fix and the starting-size rule to settle), then Step 70c (Colors Only / Finish
+  Only), and Step 70d (Custom palettes).
 
 ## Where things are
 

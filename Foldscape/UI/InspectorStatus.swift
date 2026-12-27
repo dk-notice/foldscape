@@ -127,32 +127,50 @@ nonisolated enum InspectorStatus {
         return "Modified"
     }
 
+    /// The Material section's pill: the named material the surface matches, but for Chalk (the
+    /// default). Metal colors first, so Brushed Steel matches before Metal.
+    static func material(_ material: Material) -> String? {
+        let named = MaterialPreset.metals + MaterialPreset.finishes.filter { $0.name != "Chalk" }
+        return named.first(where: { material.matches($0) })?.name
+    }
+
     static func finish(_ material: Material) -> String? {
         guard material.withDefaultFinish() != material else { return nil }
-        // Check metals before finishes so Brushed Steel matches before Brushed Metal, and skip
-        // Chalk (the default) so tweaking Glitter smoothing alone reports "Modified".
-        let nonDefaultPresets = MaterialPreset.metals + MaterialPreset.finishes.filter { $0.name != "Chalk" }
-        if let preset = nonDefaultPresets.first(where: { material.matches($0) }) {
-            return preset.chipName
-        }
-        if material.hasMaterialDrivers { return "Driven" }
-        if material.transmission > 0 { return "Glass" }
-        if material.subsurface > 0 { return "Subsurface" }
-        if material.translucency > 0 { return "Translucent" }
         if material.sheen > 0 { return "Sheen" }
-        if material.bump > 0 { return "Textured" }
         if material.coat > 0 { return "Coated" }
         if material.metal >= 0.5 { return "Metal" }
         return "Modified"
     }
 
+    static func texture(_ material: Material) -> String? {
+        if material.bump > 0 { return material.bumpPattern.name }
+        return material.withDefaultTexture() != material ? "Modified" : nil
+    }
+
+    /// The effects that are on, by their labels: "Backlight · Glass". All three by name don't
+    /// fit the heading at the panel's narrowest.
+    static func lightThrough(_ material: Material) -> String? {
+        let on = [(material.translucency, "Backlight"), (material.transmission, "Glass"),
+                  (material.subsurface, "Subsurface")].filter { $0.0 > 0 }.map(\.1)
+        if on.count == 3 { return "All three" }
+        if !on.isEmpty { return on.joined(separator: " · ") }
+        return material.withDefaultLightThrough() != material ? "Modified" : nil
+    }
+
     static func materialDrivers(_ material: Material) -> String? {
-        var active: [String] = []
-        if material.roughnessDriver.isEnabled { active.append("Roughness") }
-        if material.metalDriver.isEnabled { active.append("Metal") }
-        if material.coatDriver.isEnabled { active.append("Coat") }
-        if material.emissionDriver.isEnabled { active.append("Emission") }
-        return active.isEmpty ? nil : active.joined(separator: ", ")
+        let on = [(material.roughnessDriver, "Roughness"), (material.metalDriver, "Metal"),
+                  (material.coatDriver, "Coat")].filter(\.0.isEnabled).map(\.1)
+        if !on.isEmpty { return on.joined(separator: " · ") }
+        return material.withDefaultMaterialDrivers() != material ? "Modified" : nil
+    }
+
+    /// The Emission driver's source, or "Muted" while Light → Sky's Emissive multiplier is 0
+    /// and so nothing glows.
+    static func emission(_ material: Material, emissiveMultiplier: Double) -> String? {
+        if let source = material.emissionDriver.source {
+            return emissiveMultiplier <= 0 ? "Muted" : source.name
+        }
+        return material.withDefaultEmission() != material ? "Modified" : nil
     }
 
     static func cutFace(_ cutFace: CutFace) -> String? {

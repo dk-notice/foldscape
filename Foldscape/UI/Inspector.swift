@@ -54,9 +54,13 @@ struct Inspector: View {
     @AppStorage("section.paletteLibrary") var showsPaletteLibrary = true
     @AppStorage("section.colorMapping") var showsColorMapping = true
     @AppStorage("section.upwardTint") var showsUpwardTint = false
+    // Surface (step 70-2a): choosing a material and refining its finish start open.
+    @AppStorage("section.surfaceMaterial") var showsSurfaceMaterial = true
     @AppStorage("section.finish") var showsFinish = true
-    @AppStorage("section.finishDrivers") var showsFinishDrivers = false
-    @AppStorage("section.finishAdvanced") var showsFinishAdvanced = false
+    @AppStorage("section.texture") var showsTexture = false
+    @AppStorage("section.lightThrough") var showsLightThrough = false
+    @AppStorage("section.finishDrivers") var showsMaterialDrivers = false  // the key from when it was a group in Finish
+    @AppStorage("section.emission") var showsEmission = false
     @AppStorage("section.cutFace") var showsCutFace = false
     @AppStorage("section.lighting") var showsLighting = true
     @AppStorage("section.lightAngles") var showsLightAngles = false
@@ -124,7 +128,14 @@ struct Inspector: View {
                             colorMappingSection
                             upwardTintSection
                         case .surface:
+                            // The Surface review's order (UI-030): choose a material, then
+                            // refine it. Material Mask, when built, replaces Material Drivers.
+                            surfaceMaterialSection
                             finishSection
+                            textureSection
+                            lightThroughSection
+                            materialDriversSection
+                            emissionSection
                             cutFaceSection
                         case .light:
                             lightsSection

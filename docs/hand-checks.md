@@ -14,6 +14,24 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 70-2a — Surface sections, by mouse**: in **Inspector → Surface** (try at `280 pt`
+  with always-on scroll bars too): (1) scrub **Roughness**, **Sheen**, **Glitter smoothing**,
+  Texture's **Amount** and **Size**, and **Backlight** with the mouse (Option-drag for fine,
+  Option-click to reset) — say if any is hard to aim; (2) raise **Backlight**, **Glass** and
+  **Subsurface** one at a time — each effect's own tiles should appear directly beneath it and
+  go again at 0, without the rows below jumping more than that; (3) click **Velvet**, then
+  **Chalk** — the velvet rim should go; set a Texture first and it should stay through both;
+  (4) choose a **Metal Colors** item — the palette should be replaced, and one Undo should bring
+  it back; (5) in **Material Drivers**, pick a source for **Metal** — Min, Max, Low and High
+  should appear and Finish's Metal tile dim; (6) rest the pointer on **Glass** and
+  **Subsurface** for the full-metal line in their tooltips, and on a material button;
+  (7) say whether the order of the sections and what starts open suit you. *(Layout at `280 pt`
+  with always-on scroll bars, the seven buttons and Metal Colors menu, every section open and
+  collapsed with its summary pill, each effect's tiles appearing, a driver's and Emission's
+  tiles, the muted-glow note with Emissive multiplier 0, Reset Light Through and its undo name,
+  Only Animated showing only keyed tiles with their headings and no Reset, and the older
+  control names verified by `agent via --control`, 2026-12-26.)* →
+  `docs/features/surface.md`, `docs/features/inspector.md`
 - [ ] **Step 70b-2 — Histogram, band highlight and the eyedropper, by mouse**: in **Inspector →
   Color → Palette** (try at `280 pt` with always-on scroll bars too: Reverse, Tune, the
   eyedropper button and the stop count should fit on one row): (1) orbit the default scene —

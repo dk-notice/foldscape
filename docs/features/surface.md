@@ -180,8 +180,12 @@ and [Surface tab](../controls.md#surface-tab).
   more time per sample. How many samples it needs was not measured (a guess: about as many
   as the surface below, since a non-metal's shine cost almost nothing).
 - **Texture** is Micro-bump on one row: **Pattern** (**Grain**, **Pores**, **Strata**, or
-  **Grooves**), **Amount** (0–1, default 0: procedural micro-surface normal perturbation) and
-  **Size** (logarithmic `0.005–1.0` fractal units). All three stay in view, and the pattern and
+  **Grooves**), **Amount** (0–2, default 0: procedural micro-surface normal perturbation; above 1
+  the texture is exaggerated) and **Size** (logarithmic `0.005–2.0` fractal units). Each pattern
+  has a starting Size (Grain `0.025`, Pores `0.05`, Strata `0.08`, Grooves `0.5`): choosing
+  another pattern moves Size to that pattern's starting size while Size is still the old
+  pattern's, and keeps any other Size. Option-click on Size goes to the current pattern's
+  starting size. All three stay in view, and the pattern and
   size are kept while Amount is 0. Fades out smoothly as the pixel footprint nears
   the feature size so distant views stay clean, and shows in the Normals debug view (`⌘2`).
 - **Sheen** (0–1, default 0): soft grazing-angle velvet or powdery mineral sheen. Once above 0,
@@ -189,7 +193,7 @@ and [Surface tab](../controls.md#surface-tab).
   toward 1) and **Sheen color** appear underneath.
 - **Light Through** holds three effects, each an amount whose own tiles appear beneath it once it
   is above 0; they combine freely (Glass with Subsurface gives cloudy crystal or sea glass).
-  - **Backlight** (the saved `translucency`; 0–1, default 0): thin-edge backlighting from direct
+  - **Backlight** (the saved `translucency`; 0–1 on a curved bar, default 0): thin-edge backlighting from direct
     lights behind the shape. Beneath it: **Depth** (logarithmic `0.01–1.0` fractal units: how
     thick an edge can still transmit backlight) and **Color** (subsurface tint).
   - **Glass** (the saved `transmission`; 0–1, default 0): dielectric glass / crystal refraction
@@ -209,15 +213,21 @@ and [Surface tab](../controls.md#surface-tab).
   applied.
 - **Emission** (a section, collapsed at first): the Emission driver's **Source** and **Glow
   color**, then **Where** (**Min** / **Max**, as above) and **Brightness** (**Low** / **High**,
-  curved `0–12` / typed `0–100`). Applying a material keeps it. With a source chosen, while
+  curved `0–12` / typed `0–100`, with the first 30% of the scrub for 0–0.1; High starts at
+  `0.025`). Applying a material keeps it. With a source chosen, while
   Light → Sky's Emissive multiplier is 0 the section says the glow is muted, and its collapsed
   heading reads `Muted`.
-- **Cut Face** (inline header switch at the bottom of the Surface tab, off by default): overrides
-  the exposed cross-section of **Transform → Cutout** with **Color**, **Color mix** (`0`: banded agate
-  keeping interior fractal bands; `1`: solid core in the Cut Face color), **Roughness** (default
-  `0.15`), **Metal**, **Coat** (uses Finish's Coat roughness), and **Emission**. Shows a reminder
-  note when Transform → Cutout is Off.
-- **Glitter smoothing** (the last tile of **Finish**; 0–1, default 0; grayed out while nothing in use shines and there is no coat; active finish drivers and shiny Cut Faces count too). A polished shape whose
+- **Cut Face** (the last section of the Surface tab, off by default): the finish of the
+  cross-section that **Transform → Cutout** exposes. While Cutout is Off the section is one row
+  with a **Set Up Cutout** link to Transform → Cutout, and the saved finish is kept. With Slice
+  or Sphere on, the heading carries the switch (off: the cut stays and shows the fractal's own
+  finish) and the section has three rows: **Color** and **Color mix** (`0`: banded agate
+  keeping interior fractal bands, with the swatch dimmed; `1`: solid core in the Cut Face
+  color); **Roughness** (default `0.15`), **Metal** and **Coat** (uses Finish's Coat
+  roughness); and **Emission** (curved `0–12` / typed `0–100`). Beneath them, the kind of cut
+  beside **Edit Cutout in Transform**; Transform → Cutout's **Edit Cut Face in Surface** leads
+  back. Neither link changes the scene.
+- **Glitter smoothing** (the last tile of **Finish**; 0–1 on a curved bar, default 0; grayed out while nothing in use shines and there is no coat; active finish drivers and shiny Cut Faces count too). A polished shape whose
   detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
   the sun at the camera, and the picture takes thousands of samples to settle. Raising the
   slider calms that, and the picture comes out a little darker and softer. Flat polished faces
@@ -377,7 +387,8 @@ These are particular to Foldscape:
   also called by `normalsView()` in `DebugViews.h`). Evaluated in fractal space after `onSurface()`
   using analytic 3D noise/Worley/strata derivatives or 4-tap orbit-trap differences (`Grooves`),
   projected onto the geometric tangent plane and faded by the fractal-space pixel footprint
-  (`(tolerance / placement.size) / bumpSize`).
+  (`(tolerance / placement.size) / bumpSize`). Size sets a pattern's spacing and Amount alone
+  its depth, for all four patterns.
   Ray lift-off still uses the geometric normal and bounces that dip below it are reflected back
   into the geometric hemisphere, so zero ray-marching overshoot or self-shadowing occurs.
 - **Velvet / mineral sheen splits energy below the coat** (`sheenShare()` and `sheenReflected()`
@@ -456,7 +467,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   (`ColourSwatch` and shared `ColourEditorPopover`), `ColourWheel.swift`, `HSBColour.swift`.
 - Tests: `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
-  `SurfaceRealismTests` (all four micro-bump patterns in Normals view, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
+  `SurfaceRealismTests` (all four micro-bump patterns in Normals view, Grooves as deep at a fine Size as a broad one, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
   `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, and backlit volumetric SSS transmission),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
   (same colors at any size), `GradientDriverModelTests`, `GradientDriverImageTests`,
@@ -826,6 +837,27 @@ Not verified:
   the texture and the glow, and `withDefaultColours()` stays the union of the three Color tab
   resets. A Metal Color, chosen in Material, also changes Palette, Color Mapping, and Upward Tint
   settings; the Surface tab's Resets leave those.
+- **Grooves are as deep at any Size** (step 70-2b; owner, 2026-12-26). Grooves' tilt was
+  multiplied by `Size × 1.5`, so at Size 0.08 it was a sixth of what Size 0.5 gave and looked
+  like Off; the other three patterns never scaled with Size. It is now a fixed 0.75, what Size
+  0.5 gave. A scene saved with Grooves at a smaller Size shows deeper grooves than before
+  (lower Amount to match): keeping the old look needed a saved flag in every scene, and no
+  built-in preset uses Grooves (`SurfaceRealismTests.groovesAreAsDeepFineAsBroad`).
+- **A pattern's starting Size is followed, not saved** (step 70-2b; the Surface review,
+  "Texture ranges"; owner, 2026-12-26). `Material.withBumpPattern(_:)` moves Size to the new
+  pattern's starting size only while it equals the old pattern's; nothing in the file says
+  "automatic", so there is no new setting to blend or key. A scene saved before this step holds
+  the old default `0.08`, which counts as chosen unless the pattern is Strata. Amount's top is
+  2 for Micro-bump alone (`Material.bumpRange`; `FurnaceTests` renders each pattern at 2), and
+  0–1 behaves as before.
+- **The Emission driver's High starts at 0.025, not 3** (step 70-2b; the Surface review,
+  "Strength and placement"; recommended, owner OK'd, 2026-12-26): at 3 every source washed the
+  surface out. Saved scenes keep their stored value; the built-in presets, whose drivers are
+  off, store the new one. Gradient stops' and the Cut Face's emission were left alone.
+- **Cut Face follows the cutout** (step 70-2b; the Surface review, "Cut Face"; recommended,
+  owner OK'd, 2026-12-26). With Cutout off there is no face, so the section has no switch and
+  no Reset, only the way to Transform → Cutout, and the saved finish waits. Its tiles are in
+  Finish's order (Roughness, Metal, Coat).
 - **Seven materials, as text buttons** (step 70-2a; the [Surface review](../research/surface-review.md),
   UI-032; recommended, owner OK'd, 2026-12-26). Fourteen presets became Chalk, Glazed Ceramic,
   Velvet, Metal, Coated Metal, Wax and Glass (Clear or Frosted): on a fractal at 12–16 iterations

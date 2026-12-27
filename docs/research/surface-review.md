@@ -140,7 +140,7 @@ popover with a Palettes section on the tab, after mockups by Codex.
 ### Surface layout · Chosen
 
 Recommended by Lumen, owner OK’d, 2026-12-26. This settles the layout and
-interim driver questions. Built in Step 70-2a ([Surface](../features/surface.md), Decisions); Cut Face is [Step 70-2b](../plan.md#step-70-2b-cut-face-and-the-surface-ranges).
+interim driver questions. Built in Step 70-2a, and Cut Face and the ranges in Step 70-2b ([Surface](../features/surface.md), Decisions).
 Separate choosing a **Material** from refining its **Finish**. Once I find
 a preset I like, I can close the browser and keep adjusting the reflections.
 
@@ -205,9 +205,11 @@ Recommended by Lumen, owner OK’d, 2026-12-26. Keep all four patterns.
 | Strata | 0.08 | Clear layers across the reflections. |
 | Grooves | 0.50 | A soft bevel around the openings. |
 
-**Grooves follow-up.** Size currently changes the strength as well as the
-spacing. Separate those effects so Amount controls strength. Check the
-existing look on both *Fossil Bloom* and *The Obsidian Engine* (UI-031).
+**Grooves follow-up.** Size changed the strength as well as the
+spacing. Step 70-2b separated them, so Amount alone controls strength; saved
+Grooves scenes at a small Size show deeper grooves than before (owner,
+2026-12-26; [Surface](../features/surface.md), Decisions). Amount above 1 and
+Size 2 were rendered for all four patterns on that step's sheets.
 
 #### Light Through · Chosen
 
@@ -307,7 +309,8 @@ a fresh side-by-side render would help us judge it together.
 Step 70-2.
 
 - **Room near zero.** Backlight (Translucency) and Glitter smoothing get a curved bar, as the
-  light bars have, judged on a render sheet first.
+  light bars have, judged on a render sheet first. Built in Step 70-2b; what the sheets
+  showed is in [Inspector](../features/inspector.md), Decisions.
 - **Muted glow.** While the Emissive multiplier is 0, the emission rows say the
   glow is muted.
 - **Full metal.** The Transmission and Subsurface tooltips say they have no effect

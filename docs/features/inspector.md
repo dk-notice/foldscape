@@ -528,7 +528,17 @@ reasons are under Decisions, below.
   (step 28b).
 - **The curve is a square, not a cube or a logarithm.** A logarithmic bar can't reach zero, and
   zero is "off" for a brightness. With a cube the first three of seven tiles looked alike; with
-  a square none did (`SliderTravel.curvePower`, step 28b).
+  a square none did (`SliderTravel.curvePower`, step 28b). Two glow bars are steeper (step
+  70-2b's sheets; recommended, owner OK'd, 2026-12-26), because a glow's useful values are a
+  hundredth of its range: the Emission driver's Low and High use a fourth power (on the square
+  the second of seven tiles was already washed out; 0–0.1 now has the first 30% of the bar),
+  and Cut Face Emission a cube (with a fourth power its first two tiles matched). A gradient
+  stop's Emission keeps the square.
+- **Backlight and Glitter smoothing are curved, 0–1** (step 70-2b; the Surface review, UI-031).
+  Backlight's straight bar jumped at its first tile and then looked alike. Glitter smoothing
+  is curved by the owner's choice (2026-12-26), from *Rime* in the review, where 0.25 already
+  changed the facets a great deal; on the sheets' default scene the straight bar stepped more
+  evenly.
 - **A headlight's Brightness bar ends at 4, other lights' at 8.** A headlight is at or near the camera,
   and with fall-off 1 the default shape is nearly white at 1.5 and blank white at 4; a sun or a fill light gets there at about 8
   (step 28b).

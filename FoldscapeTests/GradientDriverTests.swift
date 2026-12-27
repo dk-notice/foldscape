@@ -1,3 +1,4 @@
+import AppKit
 import Metal
 import simd
 import Testing
@@ -175,6 +176,62 @@ struct EyedropperTests {
         #expect(state.pickGradientStop(atImageX: 0.5, y: 0.5, forcingNew: true) == .full)
         #expect(state.scene.material == full)
         #expect(!undoManager.canUndo)
+    }
+
+    /// The mouse in the picture, as `ViewportView` reads it: moving shows where the surface gets
+    /// its color, a press and release in one place is the eyedropper's click, a drag still
+    /// belongs to the camera, and Escape switches the eyedropper off.
+    @Test func theMouseInThePictureShowsClicksAndStillDrags() async throws {
+        let state = AppState.forTests()  // no hand-grouped undo: the click lands a main-queue turn later
+        state.readDriverValue = { [pointer] _, _ in pointer.value }
+        let view = ViewportView(state: state)
+        view.frame = CGRect(x: 0, y: 0, width: 400, height: 300)
+        func mouse(_ type: NSEvent.EventType, x: Double) throws -> NSEvent {
+            try #require(NSEvent.mouseEvent(with: type, location: CGPoint(x: x, y: 100), modifierFlags: [], timestamp: 0,
+                                            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        func aMainQueueTurn() async {
+            await withCheckedContinuation { turn in DispatchQueue.main.async { turn.resume() } }
+        }
+        let count = state.scene.material.clamped().gradientCount
+        pointer.value = 1.31
+
+        // Off: the pointer shows nothing and a click is no click of the eyedropper's.
+        view.mouseMoved(with: try mouse(.mouseMoved, x: 100))
+        #expect(state.viewport.probedRampPosition == nil)
+
+        state.viewport.eyedropperIsOn = true
+        view.eyedropperIsOn = true  // as `MetalViewport` mirrors it
+        view.mouseMoved(with: try mouse(.mouseMoved, x: 100))
+        #expect(try #require(state.viewport.probedRampPosition).isApproximately(0.31))
+
+        // A drag moves the camera and adds nothing.
+        let camera = state.shownScene.camera
+        view.mouseDown(with: try mouse(.leftMouseDown, x: 100))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, x: 140))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, x: 180))
+        view.mouseUp(with: try mouse(.leftMouseUp, x: 180))
+        await aMainQueueTurn()
+        #expect(state.shownScene.camera != camera)
+        #expect(state.scene.material.clamped().gradientCount == count)
+
+        // A press and release in one place (a hand's small tremor included) adds the stop.
+        view.mouseDown(with: try mouse(.leftMouseDown, x: 100))
+        view.mouseDragged(with: try mouse(.leftMouseDragged, x: 101))
+        view.mouseUp(with: try mouse(.leftMouseUp, x: 101))
+        await aMainQueueTurn()
+        #expect(state.scene.material.clamped().gradientCount == count + 1)
+        #expect(state.viewport.highlightedStop != nil)
+        // The lit stop goes dark again as soon as the pointer moves on.
+        view.mouseMoved(with: try mouse(.mouseMoved, x: 120))
+        #expect(state.viewport.highlightedStop == nil)
+
+        let escape = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                                   windowNumber: 0, context: nil, characters: "\u{1B}",
+                                                   charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53))
+        view.keyDown(with: escape)
+        #expect(!state.viewport.eyedropperIsOn)
+        #expect(state.viewport.probedRampPosition == nil)
     }
 
     @Test func theControlChannelReadsAndClicksLikeTheMouse() async {

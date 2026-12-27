@@ -234,9 +234,10 @@ struct GradientDriverImageTests {
     }
 
     /// The claim everything rests on: put through the mapping, a pixel's driver value lands on
-    /// the ramp at that pixel's color. `gradientDriverAt()` repeats the path tracer's choice of
-    /// driver and surface point instead of sharing it; if the two drift apart, the histogram,
-    /// the eyedropper and the highlight all point at the wrong color, and only this notices.
+    /// the ramp at that pixel's color. The shader's mapping and ramp (`gradientSample()`) and the
+    /// CPU's (`GradientRamp`) are two pieces of code, and the driver image carries a value from
+    /// one to the other; if they drift apart, the histogram, the eyedropper and the highlight
+    /// all point at the wrong color, and only this notices.
     @Test(arguments: [Material.GradientSource.orbit, .cavity, .curvature, .radial], [false, true])
     func aPixelsDriverValueLandsOnItsColor(source: Material.GradientSource, clamp: Bool) async throws {
         var scene = SceneModel.reference

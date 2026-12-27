@@ -73,23 +73,13 @@ static void writeGuides(uint2 pixel, uint2 resolution, FirstHit hit, Ray ray, co
     roughness.write(float4(hit.roughness), pixel);
 }
 
-// The gradient driver image for this pixel (gradientDriverAt() in PathTracer.h): the driver's
-// raw value and the gradient's share of the colour where the camera ray's first hit is the
-// fractal; (0, 0) on the sky, the ground and from inside the shape. The path tracer doesn't say
-// whether its first hit was the ground, so that is read from the distance: the fractal's hit is
-// where the march stopped.
-static void writeDriver(uint2 pixel, FirstHit hit, Ray ray, March marched, float pixelAngle,
-                        constant FractalUniforms& fractal, constant MaterialUniforms& material,
-                        texture2d<float, access::write> driverImage)
+// The gradient driver image for this pixel (step 70b-2, Renderer/DriverImage.swift): the
+// driver's raw value and the gradient's share of the colour at the camera ray's first hit, as
+// surfaceColour() worked them out for the picture; (0, 0) on the sky, the ground and from
+// inside the shape. A value that isn't a number colours nothing a stop could be placed on.
+static void writeDriver(uint2 pixel, FirstHit hit, texture2d<float, access::write> driverImage)
 {
-    float2 value = 0.0;
-    if (hit.hitSurface && marched.end != MarchEnd::leftBounds && marched.end != MarchEnd::startedInside) {
-        float t = dot(hit.position - ray.origin, ray.direction);
-        if (abs(t - marched.t) <= 1e-4 * max(marched.t, 1.0)) {
-            float tolerance = normalOffset(marched.t, hit.position, pixelAngle);
-            value = gradientDriverAt(hit.position, hit.normal, -ray.direction, tolerance, fractal, material);
-        }
-    }
+    float2 value = abs(hit.driver.x) < 1e30 ? float2(hit.driver.x, saturate(hit.driver.y)) : float2(0.0);
     driverImage.write(float4(value, 0.0, 0.0), pixel);
 }
 
@@ -282,7 +272,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
                                 specularGuide, roughnessGuide);
                 }
                 if (frame.writesDriver != 0u) {
-                    writeDriver(pixel, hit, ray, marched, pixelAngle, fractal, material, driverImage);
+                    writeDriver(pixel, hit, driverImage);
                 }
                 break;
             }

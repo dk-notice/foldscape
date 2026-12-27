@@ -3,7 +3,7 @@ import simd
 
 /// The gradient driver image (step 70b-2): for each pixel of an accumulation image, the raw value
 /// of the gradient's driver where the camera ray first met the fractal, and the share of the
-/// colour there that is the gradient's own (`writeDriver()` in Render.metal). The window's first
+/// colour there that is the gradient's own (`surfaceColour()` in PathTracer.h works both out). The window's first
 /// sample of a picture writes it; the gradient ramp's histogram and eyedropper read it here on
 /// the CPU, and the present pass reads it for the band highlight.
 ///

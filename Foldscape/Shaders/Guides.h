@@ -30,6 +30,8 @@ struct FirstHit {
                       // a coat over a matte surface: its strength (step 32)
     float roughness;  // the surface's, 0…1 (1 where there is no shine)
     float metal;      // Fog fades all three towards "no shine", as it fades the colour to its own.
+    float2 driver;    // the gradient driver's raw value and the gradient's share of the colour
+                      // (surfaceColour() in PathTracer.h); (0, 0) on the sky and the ground
 };
 
 // Where a point (w = 1) or a direction (w = 0, a point infinitely far away) lands in the

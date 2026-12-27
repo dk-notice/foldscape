@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 70e-2, the mask's band bar, done; then the art copy and a simplify of Batch E's code so far; Step 71, Light and World, next)
+Updated: 2026-12-27 (Step 70e-2, the mask's band bar, done; then the art copy, a simplify of Batch E's code so far, and the old-clip mask bug fixed; Step 71, Light and World, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -45,8 +45,7 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   70d (Custom palettes: My Palettes in the Palette Library; its right-click menu, arrow keys
   and Undo wait in `docs/hand-checks.md`),
   70e-1 (Material Mask: an accent finish inside a band of a pattern, replacing Material
-  Drivers; the owner hasn't yet judged the accent's look or the section in the app, and one
-  bug is open for old clips whose keys convert differently, `docs/bugs.md`),
+  Drivers; the owner hasn't yet judged the accent's look or the section in the app),
   70e-2 (the mask's band bar, histogram and eyedropper; no agent could make a real mouse
   drag on the bar, so the drag, the tick and the bar's look wait for the owner in
   `docs/hand-checks.md`).
@@ -114,7 +113,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   `MaterialMask`, a line in `MaterialMask.blend` and in `maskWeight()`'s caller in
   `surfaceColour()`; a `MaterialDriver` that is on still wins over the mask for its value
   (`docs/features/surface.md`, Decisions). The decoder turns drivers saved before the mask
-  into one (`Material.replaceSharedDriversWithMask()`): don't remove it as a legacy shim.
+  into one (`Material.replaceSharedDriversWithMask()`): don't remove it as a legacy shim. A
+  file is decided as a whole (`Material.blendWithoutAStep(_:)`): a new place in a scene file
+  that holds a `Material` joins `SceneFile.Envelope.materials`, or it escapes that check.
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices and `AppState`'s area objects** (what is saved or undone, where a new

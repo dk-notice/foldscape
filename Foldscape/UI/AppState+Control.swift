@@ -102,6 +102,9 @@ extension AppState {
         case .press(let name):
             return try await self.pressControlModalSafe(named: name)
 
+        case .choose(let name, let item):
+            return try await self.chooseControlModalSafe(named: name, item: item)
+
         default:
             return try await self.performControl(command)
         }

@@ -12,15 +12,7 @@ extension AppState {
     /// Presses a button, or flips a checkbox or switch. Uses modal-safe waiting so pressing a
     /// button that opens an `NSAlert` or file panel replies immediately instead of deadlocking.
     nonisolated func pressControlModalSafe(named name: String) async throws -> String {
-        await finishEditingAndSettleRegister()
-        let fullName = try await ControlAlert.performAndWaitForUI { () throws -> String in
-            guard let register = self.controlRegister else {
-                throw ControlError("no control register: launch with --control")
-            }
-            let entry = try register.find(name)
-            guard entry.isEnabled else {
-                throw ControlError("'\(entry.fullName)' is disabled")
-            }
+        try await actModalSafe("press", on: name) { entry in
             switch entry.kind {
             case .button(_, let press): press()
             case .toggle(let isOn, let set): set(!isOn)
@@ -32,18 +24,53 @@ extension AppState {
             case .number, .choice:
                 throw ControlError("'\(entry.fullName)' is a \(entry.kind.word), not a button: use '\(entry.kind.word == "menu" ? "choose" : "set")'")
             }
+        }
+    }
+
+    /// Picks a menu's item. Modal-safe like `press`: an item that opens an alert (the Palette
+    /// Library's My Palettes: Save, Rename, Move to Trash) replies at once, naming the alert.
+    nonisolated func chooseControlModalSafe(named name: String, item: String) async throws -> String {
+        try await actModalSafe("choose", on: name) { entry in
+            guard case .choice(let options, _) = entry.kind else {
+                throw ControlError("'\(entry.fullName)' is a \(entry.kind.word), not a menu")
+            }
+            guard let option = options.first(where: { $0.title.lowercased() == item.lowercased() }) else {
+                let titles = options.map { "'\($0.title)'" }.joined(separator: ", ")
+                throw ControlError("'\(entry.fullName)' has no item '\(item)': it has \(titles)")
+            }
+            option.pick()
+        }
+    }
+
+    /// Finds the enabled control called `name`, runs `act` on it, and replies once the views
+    /// have caught up or an alert, panel or dialog has opened (then named in the reply):
+    /// `ok <verb> <name> = <value>`, or without a value for a control that has none or went away.
+    private nonisolated func actModalSafe(
+        _ verb: String, on name: String,
+        _ act: @MainActor @escaping @Sendable (ControlRegister.Entry) throws -> Void
+    ) async throws -> String {
+        await finishEditingAndSettleRegister()
+        let fullName = try await ControlAlert.performAndWaitForUI { () throws -> String in
+            guard let register = self.controlRegister else {
+                throw ControlError("no control register: launch with --control")
+            }
+            let entry = try register.find(name)
+            guard entry.isEnabled else {
+                throw ControlError("'\(entry.fullName)' is disabled")
+            }
+            try act(entry)
             return entry.fullName
         }
         return try await ControlAlert.performOnMainRunLoop {
             let suffix = ControlAlert.postActionSuffix(in: self)
             if !suffix.isEmpty {
-                return "ok press \(fullName)\(suffix)"
+                return "ok \(verb) \(fullName)\(suffix)"
             }
             guard let now = try? self.controlRegister?.find(fullName) else {
-                return "ok press \(fullName) (no longer showing)"
+                return "ok \(verb) \(fullName) (no longer showing)"
             }
             let value = ControlRegister.valueText(now.kind)
-            return value == "-" ? "ok press \(now.fullName)" : "ok press \(now.fullName) = \(value)"
+            return value == "-" ? "ok \(verb) \(now.fullName)" : "ok \(verb) \(now.fullName) = \(value)"
         }
     }
 
@@ -84,16 +111,7 @@ extension AppState {
     }
 
     func chooseControl(named name: String, item: String) async throws -> String {
-        let entry = try await enabledControl(named: name)
-        guard case .choice(let options, _) = entry.kind else {
-            throw ControlError("'\(entry.fullName)' is a \(entry.kind.word), not a menu")
-        }
-        guard let option = options.first(where: { $0.title.lowercased() == item.lowercased() }) else {
-            let titles = options.map { "'\($0.title)'" }.joined(separator: ", ")
-            throw ControlError("'\(entry.fullName)' has no item '\(item)': it has \(titles)")
-        }
-        option.pick()
-        return try await reply("choose", after: entry)
+        try await chooseControlModalSafe(named: name, item: item)
     }
 
     // MARK: Pieces

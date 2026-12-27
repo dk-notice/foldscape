@@ -14,6 +14,24 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 70b-1 — Direct-manipulation gradient ramp & inline Tune, by mouse**: in **Inspector →
+  Color → Palette** (try at `280 pt` with always-on scroll bars too): (1) click **Carmine** in
+  Palette Library, switch Color Mapping to **Clamp**, and drag the left and right ivory pins
+  inward around crimson — the crimson band should narrow smoothly in the viewport and undo in one
+  `⌘Z` step; try **Option-drag** for 10× finer movement; (2) drag a pin past its neighbor — it
+  should cross cleanly carrying its color and glow; (3) click an empty spot on the ramp bar to
+  insert a stop (up to 8), then drag a pin downward off the bar — it should fade with a red `×`
+  and remove on release (down to 2 stops); (4) drag a **midpoint diamond** above the bar to widen
+  or narrow a band (try **Step** curve too, where the diamond moves the sharp cut) and
+  double-click a diamond to reset it to 50%; (5) right-click the bar (**Distribute Stops Evenly**,
+  **Reset Midpoints**, **Reverse Gradient**) and a pin (**Edit Color…**, **Duplicate Stop**,
+  **Remove Stop**); (6) drop an image file from Finder onto the ramp bar; (7) toggle **Tune** on
+  and scrub **Hue**, **Sat**, and **Light** tiles (plus **Option-click** reset). *(Layout at
+  `280 pt` with always-on scroll bars = `265 pt` and `310 pt`, default 5-stop and 8-stop ramps
+  with glow badge and midpoint diamonds, Curve switching Smooth/Linear/Step, Carmine thin-band
+  Clamp render, stop popover with Position % + Emission + Move/Duplicate/Remove, and inline Tune
+  Hue/Sat/Light + Reset verified by `agent via --control`, 2026-12-26.)* →
+  `docs/features/surface.md`, `docs/features/inspector.md`
 - [ ] **Step 70-1 — Color tab and Palette Library, by mouse & keyboard**: in **Inspector → Color**
   (try at `280 pt` with always-on scroll bars too): (1) move the mouse across several tiles in
   **Palette Library** (including `Bioluminescence` and `Basalt & Gold`) — the name strip under

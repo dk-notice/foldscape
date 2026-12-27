@@ -235,7 +235,7 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
 - **Control channel:** a local UNIX-domain socket, opened only when launched with `--control`,
   readable and writable by this user only (mode `0600`). No network listener
   (`docs/features/control-channel.md`). Through it a local program can do what a click in the
-  inspector, its popovers (`Tune…`, color swatch editors), the menu bar, or an alert
+  inspector, its popovers (color swatch editors), the menu bar, or an alert
   or dialog can: press buttons, set values, choose menu items, read and answer alerts and dialogs,
   and read on-screen notices (steps 65c-1, 65c-2; recommended, owner OK'd, 2026-12-22). Through
   it a local program can also render a video to a folder or movie path it names, without a file

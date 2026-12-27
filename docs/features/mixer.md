@@ -159,13 +159,14 @@ in the setting's range. The rules:
   the 3D end. Every case is exact at the ends and symmetric under Swap A and B (smooth at the 3D end
   for sharp-fold presets whose `foldPasses` cover the symmetry and whose `centre` lies inside the
   wedge; steps at the 3D boundary otherwise — see Known limits below).
-- **Coloring:** Gradient colors and per-color emissions blend one by one; with
-  different counts the shorter ramp is resampled at the longer one's steps, so no color or glow
-  pops in. Different **Gradient sources** (Orbit, Cavity, Creases) crossfade smoothly by blending
-  their `(orbit, cavity, crease)` weights and keeping the two heaviest in canonical order (so Swap
-  A and B keeps the exact mix and morphs never pop at 50 %; a part-way Keep Mix shows "Mixed").
-  Offset blends straight (it is not wrapped: 0 to 1 runs the colors one whole
-  loop).
+- **Coloring:** Gradient stops (colors, emissions, positions, and midpoints) pair in sorted order
+  and blend straight so bands glide smoothly across the fractal; with different stop counts, the
+  shorter ramp repeatedly subdivides its widest segment on its own curve until both counts match
+  (keeping narrow stripes intact and Swap A ↔ B symmetric), and the **Gradient curve** switches at
+  50 %. Different **Gradient sources** crossfade smoothly by blending their source weights and
+  keeping the two heaviest in canonical order (so Swap A and B keeps the exact mix and morphs
+  never pop at 50 %; a part-way Keep Mix shows "Mixed"). Offset blends straight (it is not
+  wrapped: 0 to 1 runs the colors one whole loop).
 - **Material drivers:** a driver on at one end only keeps that end's source and Min–Max window. Its
   Low and High start from the other end's single value (no glow, for Emission). A driven glow keeps the driven end's Glow color. When both ends drive a
   channel from different sources, the source switches at 50 % while Min, Max, Low and High blend.

@@ -66,23 +66,22 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70b: The gradient ramp editor
+#### Step 70b-2: Gradient ramp histogram, viewport probe, and stop-hover band highlight
 
-Owner asked 2026-12-24; a step of its own (owner, 2026-12-24). Follows Step 70-1 directly so
-the Color tab's ramp format is settled before Surface, Colors Only/Finish Only, and Custom
-palettes build on it. The points under "Still to settle" are its proposal's open questions.
+Second half of Step 70b (split from 70b-1, recommended, owner OK'd, 2026-12-26), building on
+70b-1's 8-stop ramp format and designed so UI-033's Shared Material Masks can reuse the
+histogram and viewport probe cleanly.
 
-Replace the passive Gradient strip and `Colors` swatch row/stepper with a direct-manipulation
-ramp: click the bar to add a stop, drag a pin off to remove it, movable stop positions,
-midpoint diamonds for band width, a `Smooth`/`Linear`/`Step` curve, whole-palette `Tune`
-folded in (`surface-review.md`, UI-030), a surface-value histogram above the bar, a viewport
-hover/click probe to drop or select a stop at a clicked fractal spot, and a stop-hover band
-highlight in post without restarting accumulation. Photo Palette Drop and the swatch
-color/emission popovers are kept.
-- Still to settle: the maximum stop count (e.g. 8), the Mixer/Timeline blend rule for stops at
-  different positions, whether viewport probing uses a modifier key or an eyedropper toggle,
-  and whether it splits into the ramp and shader first, then the histogram, probe and
-  highlight.
+- **Surface-value histogram above the ramp bar:** shows which values of the active color driver
+  occur across the visible fractal surface (plus the active Wrap/Clamp mapping window).
+- **Viewport eyedropper probe** (eyedropper toggle button beside the ramp, not a modifier key;
+  recommended, owner OK'd, 2026-12-26): hovering the fractal moves a live indicator tick along
+  the ramp and histogram; clicking drops a stop (or selects a nearby existing stop) at that spot's
+  driver value.
+- **Stop-hover band highlight in post:** hovering a stop pin highlights the fractal region colored
+  by that stop in the present pass without restarting accumulation.
+- Still to settle: how the per-pixel driver buffer updates alongside preview/refine and whether
+  clicking near an existing stop selects it or Shift-click forces a new stop.
 
 #### Step 70-2: Surface tab
 

@@ -9,9 +9,10 @@ built each point, and how it reflects, from matte like chalk to polished, and fr
 |---|---|
 | ![Gradient coloring](../images/feature-surface-gradient.jpg) | ![Gradient repeated four times as often](../images/feature-surface-gradient-repeat-4.jpg) |
 
-- **Gradient:** a ramp of 2–5 colors laid along the form (looping seamlessly in **Wrap** mode, or
-  pinned to a **Min**–**Max** window in **Clamp** mode), driven by one of eight structural and
-  spatial **Source** modes: **Orbit** (smooth bands following the form's layers, the default),
+- **Gradient:** a ramp of 2–8 colors with movable stop positions, per-segment midpoints, and a
+  **Smooth / Linear / Step** transition curve laid along the form (looping seamlessly in **Wrap**
+  mode, or pinned to a **Min**–**Max** window in **Clamp** mode), driven by one of eight structural
+  and spatial **Source** modes: **Orbit** (smooth bands following the form's layers, the default),
   **Cavity** (deep hollows/cores to outer tips), **Creases** (crisp veins along symmetry fold
   planes), **Curvature** (concave crevices through flat faces to convex worn edges), **Rim**
   (Fresnel grazing-angle iridescence), **Strata** (3D geological height layers with subtle noise
@@ -86,8 +87,9 @@ painting a solid geode core), **Roughness**, **Metal**, **Coat**, and **Emission
 ## How to use it
 
 Inspector → Color tab (⌥⌘3): four full-width sections fitting the narrowest inspector width
-(`265 pt` with always-on scroll bars): **Palette** (gradient preview, swatches + count stepper,
-**Reverse**, **Tune…**), **Palette Library** (inline collapsible **3 × 8** grid of 24 built-in
+(`265 pt` with always-on scroll bars): **Palette** (direct-manipulation 2–8 stop gradient ramp
+with movable pins, midpoint diamonds, **Smooth / Linear / Step** curve, **Reverse**, and inline
+**Tune**), **Palette Library** (inline collapsible **3 × 8** grid of 24 built-in
 palettes with **Harmonize** and **From Photo…**), **Color Mapping** (**Source**, **Wrap / Clamp**,
 and paired **Repeat / Offset** or **Min / Max** number tiles), and **Upward Tint** (collapsible,
 defaulting closed with **Slope amount** `0`, showing an active status pill when raised).
@@ -98,15 +100,23 @@ section's **Reset** puts back only its own settings (**Palette**, **Color Mappin
 Tint**, **Finish**, **Cut Face**). Every row: [controls.md, Color tab](../controls.md#color-tab)
 and [Surface tab](../controls.md#surface-tab).
 
-- **Palette:** the full-width gradient strip shows one loop of the ramp (or end-to-end in Clamp
-  mode) and doubles as a **Photo Palette Drop** target (drop any `.png`, `.jpg`, `.heic`, `.tiff`,
-  or `.webp` image onto it to extract an Oklab-balanced 3D palette via Apple's ImageIO). Click a
-  swatch to change its color, set its **Emission**, move it left/right (`←`/`→`), or remove it
-  (down to the 2-color minimum; right-click a swatch for the same move/remove actions, always
-  keeping its paired `Emission` attached); the stepper sets how many stops are used (`2–5`).
-  Below the swatches sit **Reverse** (flips active stops and paired emissions in one undo step)
-  and **Tune…** (popover with whole-palette **Hue**, **Saturation**, and **Lightness** bars in
-  Oklab LCH, previewing live on the fractal).
+- **Palette:** the full-width interactive gradient ramp shows one loop of the ramp (or end-to-end
+  in Clamp mode) and doubles as a **Photo Palette Drop** target (drop any `.png`, `.jpg`, `.heic`,
+  `.tiff`, or `.webp` image onto it to extract an Oklab-balanced 3D palette via Apple's ImageIO).
+  **Click anywhere on the bar** to insert a stop (up to 8, initialized to the ramp's color and
+  emission there); **drag a stop pin sideways** to move it along `0–100%` (Option-drag for 10×
+  fine control; pins cross neighbors cleanly while keeping paired `Emission` attached); **drag a
+  pin downward off the bar** to remove it (down to 2 stops). **Click a pin** to open its popover
+  for color, exact **Position** (`0–100%`), **Emission**, swap left/right (`←`/`→`), duplicate, or
+  remove (right-click a pin for the same actions, or right-click the bar to **Distribute Stops
+  Evenly**, **Reset Midpoints**, or **Reverse Gradient**). **Midpoint diamonds** above the bar
+  widen or narrow each band (`5–95%`, Option-drag for fine control, double-click to reset to
+  `50%`); in **Wrap** mode, an extra diamond governs the wrap segment from the last stop back to
+  the first. Below the ramp sit the **Curve** selector (**Smooth**, **Linear**, or **Step**, where
+  the midpoint sets the sharp cut between bands), **Reverse** (flips active stops, positions,
+  midpoints, and paired emissions in one undo step), the stop count (`5/8`), and **Tune** (toggles
+  inline **Hue**, **Sat**, and **Light** Oklab LCH tiles right below the ramp so you can watch
+  both the ramp and the fractal live without a popover covering the canvas).
 - **Palette Library:** collapsible **3 × 8** grid of 24 curated 3D-native Oklab palettes in
   family order — **Essentials** (`Graphite`, `Blue Hour`, `Carmine`), *Mineral & Stone*,
   *Ceramic & Patina*, *Organic & Reef*, *Luminous / Emissive*, and *Vivid* — with **Harmonize**
@@ -218,13 +228,18 @@ the surface color is read from that record at the point where a ray hits:
   - **Radial**: normalized fractal-space radius `|q| / max(R, 0.5)` from core (0) to tips (~1).
   - **Veining**: 3D domain-warped 4-octave FBM lattice noise in fractal space, independent of fold
     symmetry.
-  In **Wrap** mode (`gradientClamp == 0`), `driver · Repeat + Offset` picks a place on the looping
-  ramp; in **Clamp** mode (`gradientClamp != 0`), `(driver − Min) / (Max − Min)` is clamped to
-  `0…1` and mapped across the stops without looping back to stop 0. Neighbouring colors are blended
-  in **Oklab**, a color space where equal steps look equal, so teal to magenta stays bright halfway
-  instead of passing through grey. During a Mixer or Timeline blend between two different sources,
-  `gradientSourceA`, `gradientSourceB`, and `gradientSourceMix` crossfade the finished gradient
-  outputs smoothly (color and emission).
+  In **Wrap** mode (`gradientClamp == 0`), `fract(driver · Repeat + Offset)` runs around the
+  circle `[0, 1)` through the active stops and across the wrap segment from the last stop back to
+  the first; in **Clamp** mode (`gradientClamp != 0`), `(driver − Min) / (Max − Min)` is clamped
+  to `0…1` and holds the first stop below its position and the last stop above its position. Each
+  segment shapes its progress `t` through its midpoint bias (`pow(t, log(0.5) / log(m))`) and
+  curve (**Smooth**: smoothstep, **Linear**: straight, **Step**: hard cut at `m`), then blends
+  neighbouring colors in **Oklab**, a color space where equal steps look equal, so teal to magenta
+  stays bright halfway instead of passing through grey. When stops are evenly spaced with `0.5`
+  midpoints and **Smooth** curve (`gradientIsUniform == 1`), the shader takes the exact original
+  fast path so existing scenes and presets keep every bit. During a Mixer or Timeline blend
+  between two different sources, `gradientSourceA`, `gradientSourceB`, and `gradientSourceMix`
+  crossfade the finished gradient outputs smoothly (color and emission).
 - **Emission** is carried alongside reflectance (`gradientEmissions`): linear emitted radiance
   is eased between neighbouring stops by the same smoothstep `f`; top color masks emission by
   `slopeAmount · slope`. In `radiance()`, emitted light is added as `throughput · emission` right
@@ -378,11 +393,14 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `coatAt()` and `underCoat()`), used by
   `radiance()` in `PathTracer.h` for the fractal and for a shiny ground.
 - Interface: `Foldscape/UI/Inspector+Colour.swift` (the Palette, Color Mapping, and Upward Tint
-  sections, Photo Palette Drop, and the swatches' own Emission and stop move/remove),
+  sections and Photo Palette Drop), `GradientRampEditor.swift` (direct-manipulation 2–8 stop ramp,
+  midpoint diamonds, bar click to add, pin drag/tear-off, and stop color/position/emission
+  popover), `GradientTuneView.swift` (inline Oklab LCH `Hue` / `Sat` / `Light` tiles),
   `Inspector+PaletteLibrary.swift` (the inline 3 × 8 Palette Library grid, hover name strip, and
-  arrow-key stepping), `GradientPopovers.swift` (`GradientTunePopover`), `Inspector+Finish.swift`
+  arrow-key stepping), `Inspector+Finish.swift`
   (the Finish section and Material drivers disclosure), `Inspector+CutFace.swift` (the Cut Face
-  section), `GradientStrip.swift`, `ColourSwatch.swift`, `ColourWheel.swift`, `HSBColour.swift`.
+  section), `GradientStrip.swift` (mini ramps in Palette Library tiles), `ColourSwatch.swift`
+  (`ColourSwatch` and shared `ColourEditorPopover`), `ColourWheel.swift`, `HSBColour.swift`.
 - Tests: `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
   `SurfaceRealismTests` (all four micro-bump patterns in Normals view, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
@@ -476,9 +494,24 @@ Not verified:
 
 ## Decisions
 
-- **Always five gradient colors stored,** whatever the number in use, so lowering the count and
-  raising it again keeps the colors. Only those in use show a swatch; a list of the wrong length
-  in a file is cut or topped up from the defaults (step 13b).
+- **Always eight gradient stop slots stored (step 70b-1; was five in step 13b; recommended, owner
+  OK'd, 2026-12-26).** Whatever the number in use (`2–8`), `gradientColours`, `gradientEmissions`,
+  `gradientPositions`, and `gradientMidpoints` each store eight slots (tail slots kept when stops
+  are removed; lists of other lengths in older files are topped up from defaults). Eight stops give
+  room for fine accent bands while fitting the `265 pt` minimum inspector width without crowding
+  pins.
+- **Direct-manipulation gradient ramp editor, uniform fast path, and inline Tune (step 70b-1;
+  recommended, owner OK'd, 2026-12-26).** Replaced the passive strip and swatch row/stepper with
+  `GradientRampEditor` (click bar to add, drag pins to reposition or tear off downward to remove,
+  midpoint diamonds above the bar, `Smooth` / `Linear` / `Step` curve, exact `Position (%)` inside
+  the stop popover) and folded Oklab LCH `Tune` inline beneath the ramp (`GradientTuneView`) so
+  whole-palette adjustments never cover the viewport. Switching Wrap ↔ Clamp re-spaces stops when
+  they are still at the old mode's even spacing and preserves custom positions otherwise. When
+  stops are evenly spaced, midpoints are `0.5`, and the curve is `Smooth`, `MaterialUniforms.gradientIsUniform`
+  routes `gradientSample()` through the exact original arithmetic so every existing preset and
+  reference image stays bit-identical. Surface-value histogram, viewport eyedropper probe, and
+  post-pass stop-hover band highlight split into Step 70b-2 so UI-033's Material Mask can reuse
+  them cleanly.
 - **Our own color popover, not the system color picker.** The system picker sends a stream of
   changes with no start or end, so a drag could not be one undo step. The popover keeps its own hue
   while open: worked out again from the color each time, the hue is lost whenever saturation or
@@ -494,8 +527,12 @@ Not verified:
   later iterations more came out noisy, then flat (step 13b).
 - **Sets fill in colors; files store the colors, not the set's name.** So a set can be changed
   afterwards, and two scenes blend color by color (step 13b).
-- **When two ramps of different lengths blend, the shorter is resampled at the longer one's
-  steps;** rounding the count instead made colors pop in twice (step 13b).
+- **When two ramps blend, stops pair in sorted order; different counts pad the shorter ramp on
+  its own curve (step 70b-1; recommended, owner OK'd, 2026-12-26; updates step 13b).** Pairing
+  stops in sorted order lets an animated band glide smoothly across the fractal instead of
+  crossfading in place. When stop counts differ, the shorter ramp repeatedly subdivides its widest
+  segment on its own curve until both counts match (`Material.expandedGradientStops`), preserving
+  narrow stripes and keeping Swap A ↔ B symmetric; `gradientCurve` switches at 50 %.
 - **Curated 3D-native Oklab palettes in an inline 3 × 8 Palette Library (steps 63, 70-1).**
   `GradientSet` holds 24 palettes across six families (**Essentials**: `Graphite`, `Blue Hour`,
   `Carmine`; *Mineral & Stone*; *Ceramic & Patina*; *Organic & Reef*; *Luminous / Emissive*;
@@ -508,8 +545,7 @@ Not verified:
   Applying any palette writes its emissions (clearing stray glow on plain palettes); palettes with
   metallic veins or a patina (Basalt & Gold, Kintsugi, Verdigris) also set the gradient Source and
   the Roughness and Metal drivers, while plain palettes put those two drivers back to their
-  defaults (off) so veins never leak across palettes. `Tune…` stays a popover (Oklab LCH Hue,
-  Saturation, Lightness) until Step 70b folds it into the gradient ramp editor; Photo Palette
+  defaults (off) so veins never leak across palettes. Photo Palette
   Drop downsamples images to a 64 px thumbnail via Apple's ImageIO and clusters deterministically
   in Oklab, clamping reflectance to `0.01…0.82`.
 - **Default `Slope amount` is 0 (step 70-1; recommended, owner OK'd, 2026-12-26).** Was `0.45`,

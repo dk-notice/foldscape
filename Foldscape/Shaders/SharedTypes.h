@@ -91,7 +91,8 @@ typedef struct {
     // 0: standard uniform accumulation (viewport, offscreen tests, non-adaptive exports).
     uint32_t adaptiveBlockSize;
     // 1: write the gradient driver image at texture(10) (the ramp editor's histogram, eyedropper
-    // and band highlight read it; only the window asks for it, step 70b-2).
+    // and band highlight read it, and the Material Mask's band bar; only the window asks for
+    // it, steps 70b-2 and 70e-2).
     uint32_t writesDriver;
 } FrameUniforms;
 

@@ -643,7 +643,8 @@ extension AppState {
 
     private func onOff(_ on: Bool) -> String { on ? "on" : "off" }
 
-    /// `eyedropper …` (step 70b-2): the gradient ramp's readouts and its click, as the mouse gets them.
+    /// `eyedropper …` (step 70b-2): the gradient ramp's readouts and its click, as the mouse gets
+    /// them; `eyedropper mask …` (step 70e-2): the same for the Material Mask's band bar.
     private func eyedropperReply(_ command: ControlCommand.EyedropperCommand) throws -> String {
         switch command {
         case .at(let x, let y):

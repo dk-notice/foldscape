@@ -64,7 +64,8 @@ struct MaskBandBarView: View {
                 .gesture(dragGesture(bar: bar, inset: inset, width: width))
             }
             .frame(height: Self.barHeight)
-            .overlay { MaskBandTick(viewport: state.viewport, bar: bar) }
+            // Only drawn: presses and drags are the bar's.
+            .overlay { MaskBandTick(viewport: state.viewport, bar: bar).allowsHitTesting(false) }
             HStack {
                 Text(Self.endLabel(bar.span.lowerBound))
                 Spacer()
@@ -81,7 +82,7 @@ struct MaskBandBarView: View {
             // The eyedropper works on the bar in view: it goes off with it.
             state.viewport.maskEyedropperIsOn = false
             isHovering = false
-            if drag.edit.viewWentAway() { state.endEditDrag(actionName: drag.actionName) }
+            if drag.edit.viewWentAway() { endDrag() }
             drag.isDown = false
         }
         .onChange(of: gestureIsLive) { _, live in
@@ -194,7 +195,9 @@ struct MaskBandBarView: View {
                         drag.start = state.scene.material.mask.clamped()
                         beginDrag()
                         apply()
-                        if after == .openThenEnd { endDrag() }
+                        // Released during the wait: the step just opened is closed again, here
+                        // and in `drag.edit`, or the next drag would find it open.
+                        if after == .openThenEnd, drag.edit.viewWentAway() { endDrag() }
                     }
                 case .underway:
                     if drag.edit.isOpen { apply() }

@@ -428,8 +428,10 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// apart from `lastPresented`, which a restart clears at once: the screen goes on showing
     /// the last picture until the next frame is drawn, often a frame or two later, and the
     /// histogram and the eyedropper must go on answering for it. Nil outside the Shaded and
-    /// Material Mask views.
-    private var shownDriver: (image: DriverImage, material: Material, lensDistortion: Double)?
+    /// Material Mask views. `isShaded`: the gradient ramp's readers answer for the Shaded view
+    /// only, as before the mask's band bar (step 70e-2) had the image written in its view too:
+    /// a click on the black-and-white mask must not add a gradient stop.
+    private var shownDriver: (image: DriverImage, material: Material, lensDistortion: Double, isShaded: Bool)?
     /// The span the mask's histogram was last counted along, and for which pattern. A moving
     /// picture keeps it, so the band bar's ends hold still under a drag; a settled one fits anew.
     private var maskSpan: (source: Material.GradientSource, span: ClosedRange<Double>)?
@@ -449,9 +451,12 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         guard driverReadout.accepts(settled: settled) else { return }
         histogramIsDue = false
         let samples = shown.image.spreadSamples()
-        let histogram = driverReadout.isWanted
-            ? DriverHistogram(samples: samples.lazy.map { SIMD2($0.x, $0.y) }, material: shown.material)
-            : driverReadout.histogram
+        var histogram = driverReadout.histogram
+        if driverReadout.isWanted {
+            histogram = shown.isShaded
+                ? DriverHistogram(samples: samples.lazy.map { SIMD2($0.x, $0.y) }, material: shown.material)
+                : nil
+        }
         var mask = driverReadout.maskHistogram
         if driverReadout.maskIsWanted {
             if let source = shown.material.mask.source {
@@ -471,7 +476,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// each pixel read is then the last picture's or the next one's, either a fair answer.
     /// Nil where the gradient colours nothing: the sky, the ground, a debug view, no picture yet.
     func driverValue(atImageX x: Double, y: Double) -> Double? {
-        guard let shown = shownDriver else { return nil }
+        guard let shown = shownDriver, shown.isShaded else { return nil }
         // The present pass bends the picture for lens distortion; the image is read where it reads.
         let aspect = Double(shown.image.texture.width) / Double(max(shown.image.texture.height, 1))
         let at = Self.distorted(SIMD2(x, y), aspect: aspect, amount: shown.lensDistortion)
@@ -508,8 +513,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         lastPresented = presented
         // Only the Shaded view is bent for lens distortion (`presentImage`): a pointer over the
         // Material Mask view reads the image where it points.
-        let bend = presented.debugView == .shaded ? presented.look.post.lensDistortion : 0
-        shownDriver = presented.driver.map { ($0, presented.material, bend) }
+        let isShaded = presented.debugView == .shaded
+        let bend = isShaded ? presented.look.post.lensDistortion : 0
+        shownDriver = presented.driver.map { ($0, presented.material, bend, isShaded) }
     }
 
     /// How the samples are shown: the post settings and the screen's HDR headroom.

@@ -149,8 +149,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
 ## Known limits
 
 - The gradient driver image takes 16 bytes a pixel at the window's full size (about 86 MB in a
-  2366 × 2280 window; 8 until step 70e-2 added the mask's pattern) and as much again per preview pixel, from the first Shaded picture on
-  (a debug view shown later doesn't free it), whether or not the Color tab is open: written
+  2366 × 2280 window; 8 until step 70e-2 added the mask's pattern) and as much again per preview pixel, from the first Shaded or Material Mask picture on
+  (another debug view shown later doesn't free it), whether or not the Color tab is open: written
   with the first sample, it can't be made later without drawing the picture again.
 
 - With a wide aperture the denoiser does badly at first (its guides are a single ray per pixel

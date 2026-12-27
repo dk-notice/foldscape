@@ -218,7 +218,7 @@ final class ViewportView: MTKView {
         pivotReticleLayer?.sublayers?.forEach { $0.contentsScale = scale }
     }
 
-    // MARK: The gradient ramp's eyedropper (step 70b-2)
+    // MARK: The eyedroppers: the gradient ramp's (step 70b-2) and the Material Mask's (step 70e-2)
 
     /// True while either eyedropper is on, the gradient ramp's or the Material Mask's (step
     /// 70e-2): mirrors `ViewportState` (`MetalViewport.updateNSView`), for the cursor.

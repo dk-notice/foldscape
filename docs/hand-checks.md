@@ -85,12 +85,14 @@ When a step leaves something that only a person can check, it adds an item here,
   Mask**, with a **Source** chosen (try Curvature): (1) **drag the band** along the bar: it
   should slide with the pointer, the accent moving across the shape, and Position follow;
   (2) **drag one edge**: only that edge should move (Position and Band width both change),
-  and it should stop at the other edge; (3) **press on the bar away from the band**: its
+  and it should stop at the other edge; a click near an edge without moving should change
+  nothing; (3) **press on the bar away from the band**: its
   middle should jump to the pointer; (4) **⌘Z** after each: one drag, one undo step, named
   Move Mask Band or Resize Mask Band; (5) press the **eyedropper** in the Band heading: over
   the picture the pointer should be a crosshair and a tick on the bar follow the value under
-  it; **click** a spot: the band should center there; a drag should still orbit; Escape should
-  switch it off, and so should the Color tab's eyedropper; (6) tick **Show mask** and repeat
+  it; **click** a spot: the band should center there; a drag should still orbit; Escape
+  (after a click in the picture) should switch it off, and so should closing the section or
+  switching tabs; (6) tick **Show mask** and repeat
   (1) and (5); (7) choose Source **Radial**: the numbers under the bar's ends should fit the
   shape, and stay put while you drag the band; (8) judge whether the bar's height, the band's
   blue over the gray histogram and the edge's 5-point grab suit you. *(The histogram on

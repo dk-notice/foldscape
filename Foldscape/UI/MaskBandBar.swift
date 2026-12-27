@@ -5,8 +5,8 @@ import Foundation
 /// (`MaskBandBarView`) so that where a press lands and what a drag does can be tested without
 /// a mouse.
 ///
-/// A drag on the band's body slides the whole band; a drag on one edge moves that edge and
-/// leaves the other where it is (Position and Band width change together); a press off the band
+/// A drag on the band's body slides the whole band; a drag on one edge moves that edge by as
+/// much and leaves the other where it is (Position and Band width change together); a press off the band
 /// brings its middle to the pointer first. Feather is not dragged: it has its tile.
 nonisolated struct MaskBandBar: Equatable {
     /// The pattern values at the bar's two ends.
@@ -52,14 +52,17 @@ nonisolated struct MaskBandBar: Equatable {
         case .outside:
             mask.position = to
         case .lowEdge:
-            // Not past the other edge: the band closes to nothing there.
-            let low = min(to, start.highEdge)
-            mask.position = (low + start.highEdge) / 2
-            mask.width = start.highEdge - low
+            // By how far the pointer went, not to the pointer: an edge is held from a few
+            // points away, and a press alone must move nothing (worked out from the movement,
+            // so that none is exactly no change). Not past the other edge: the band closes
+            // to nothing there.
+            let moved = min(to - from, start.width)
+            mask.position = start.position + moved / 2
+            mask.width = start.width - moved
         case .highEdge:
-            let high = max(to, start.lowEdge)
-            mask.position = (start.lowEdge + high) / 2
-            mask.width = high - start.lowEdge
+            let moved = max(to - from, -start.width)
+            mask.position = start.position + moved / 2
+            mask.width = start.width + moved
         }
         mask.position = mask.position.clamped(to: MaterialMask.positionRange)
         mask.width = mask.width.clamped(to: MaterialMask.widthRange)

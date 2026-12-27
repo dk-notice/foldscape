@@ -221,7 +221,7 @@ All in `Foldscape/UI/`:
 - `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a
   saved value is tagged with its `SettingName` path (`InspectorMarkTests`).
 - `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+Folds.swift`, `Inspector+FoldTransforms.swift`, `Inspector+DetailIterations.swift`,
-  `Inspector+Colour.swift`, `Inspector+PaletteLibrary.swift`, `GradientRampEditor.swift`, `GradientHistogramView.swift`, `GradientTuneView.swift`, `Inspector+Finish.swift`, `Inspector+LightThrough.swift`, `Inspector+MaterialMask.swift`, `Inspector+Lights.swift`,
+  `Inspector+Colour.swift`, `Inspector+PaletteLibrary.swift`, `GradientRampEditor.swift`, `GradientHistogramView.swift`, `GradientTuneView.swift`, `Inspector+Finish.swift`, `Inspector+LightThrough.swift`, `Inspector+MaterialMask.swift`, `MaskBandBar.swift`, `MaskBandBarView.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
   `Inspector+Post.swift`: the other sections.
 - In the model, which settings each section's Reset puts back: `Material.withDefaultPalette()` /

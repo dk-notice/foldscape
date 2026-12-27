@@ -214,6 +214,10 @@ struct MaskBandBarTests {
         #expect(widened.lowEdge.isClose(to: 0.1) && widened.highEdge.isClose(to: band.highEdge))
         let narrowed = bar.dragged(band, by: .highEdge, from: 0.6, to: 0.5)
         #expect(narrowed.lowEdge.isClose(to: band.lowEdge) && narrowed.highEdge.isClose(to: 0.5))
+        // An edge is held from a few points away: a press there that doesn't move changes
+        // nothing, and the edge then moves by as much as the pointer, not to it.
+        #expect(bar.dragged(band, by: .lowEdge, from: 0.39, to: 0.39) == band)
+        #expect(bar.dragged(band, by: .highEdge, from: 0.61, to: 0.71).highEdge.isClose(to: 0.7))
         // An edge dragged past the other closes the band there; it doesn't turn inside out.
         let closed = bar.dragged(band, by: .lowEdge, from: 0.4, to: 0.9)
         #expect(closed.width == 0 && closed.position.isClose(to: band.highEdge))

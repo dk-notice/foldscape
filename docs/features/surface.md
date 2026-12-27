@@ -252,21 +252,25 @@ and [Surface tab](../controls.md#surface-tab).
     straight line; `0` is a sharp edge). The bars run `0–1` (Feather `0–0.5`); most patterns'
     values lie in `0–1`. Put Position near 0 or 1 to pick out that end of the pattern. Try
     Curvature at Position `0.83`, Band width `0.1`, Feather `0`: a strip along the ridges.
-  - **The band bar** (above the three tiles while the mask is on): a histogram of the
-    pattern's values in the picture, with the band drawn over it, as tall at each value as the
+  - **The band bar** (above the three tiles while the mask is on; hidden, with its
+    eyedropper, while Show Only Animated Settings filters the inspector): a histogram of the
+    pattern's values in the picture, with the band drawn on it, as tall at each value as the
     accent is strong there (sloping over the feather). A peak is a value much of the fractal
     in view has. **Drag the band** to slide it, **drag an edge** to move that edge alone
     (Position and Band width change together), or **press off the band** to bring its middle
-    to the pointer. One drag is one undo step. The numbers under the bar's ends are the
+    to the pointer. An edge moves by as much as the pointer does, so a press alone moves
+    nothing. One drag is one undo step. The numbers under the bar's ends are the
     pattern values there: `0` and `1` for Creases, Curvature, Rim and Veining; for Orbit,
     Cavity, Strata and Radial the values in view, which a new view may change (never during a
     drag). A band that reaches past an end is cut off there, with an arrow beside the bar.
   - **The eyedropper** (the button in the Band heading): while on, the pointer over the
     picture shows as a tick on the bar which value the pattern has under it, and a **click
     centers the band** on that value, so every point with a like value joins it (one undo
-    step; the width stays). Drags still move the camera. Escape or the button switches it
-    off, and so does the Color tab's eyedropper: only one is on at a time. The bar and the
-    eyedropper work with **Show mask** on as well.
+    step; the width stays). Drags still move the camera. The button switches it off, and
+    so does Escape with the keyboard in the picture, or the bar leaving the screen (another
+    tab, the section closed, Source `Off`). It and the gradient ramp's eyedropper are never
+    on together. The bar and the eyedropper work with **Show mask** on as well, and read
+    nothing in the other debug views (Normals, Depth…): the bar is then empty.
   - **Accent**: **Roughness**, **Metal** and **Coat** inside the band (each grayed out while
     that value has a pattern of its own); **Micro-bump**, the amount inside the band, so a
     polished vein can be smooth in grainy stone (Texture's Pattern and Size serve both); and
@@ -354,7 +358,8 @@ the surface color is read from that record at the point where a ray hits:
   for more. The window's first sample of a picture writes both for each pixel into the driver
   image (`DriverImage`, zero on the sky and the ground). Beside them it holds the raw value of
   the Material Mask's pattern there and a 1 where the first hit is the fractal (step 70e-2):
-  four 32-bit floats a pixel in all. It is written in the Shaded and Material Mask views.
+  four 32-bit floats a pixel in all. It is written in the Shaded and Material Mask views; the
+  gradient's three readers answer in the Shaded view only.
   Three readers for the gradient, and the mask's band bar:
   - the **histogram** (`DriverHistogram`): the CPU reads about 24,000 pixels spread over the
     image, puts each through the material's mapping (`GradientRamp.barPosition`) and counts it,
@@ -570,13 +575,14 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   (`ColourSwatch` and shared `ColourEditorPopover`), `ColourWheel.swift`, `HSBColour.swift`.
 - Tests: `SavedPaletteTests` (what a palette file keeps and leaves out, Colors only, even stops respaced for Wrap or Clamp, a file from outside clamped or refused, the folder's save, list, rename, replace and trash, and the arrow keys across both grids), `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
-  `MaterialMaskTests` (the band's shape, every kind of driver ramp as a band with the same weights, old scenes opening, blending, materials, shine and Mutate) and `MaterialMaskRenderTests` (Show mask against the surface's color, a mask made from drivers giving their picture, the accent's Micro-bump, no light created),
+  `MaterialMaskTests` (the band's shape, every kind of driver ramp as a band with the same weights, old scenes opening, blending, materials, shine and Mutate), `MaskBandBarTests` (the band bar: what a press takes hold of, what a drag does, the band's outline, the histogram and its span) and `MaterialMaskRenderTests` (Show mask against the surface's color, a mask made from drivers giving their picture, the accent's Micro-bump, no light created),
   `SurfaceRealismTests` (all four micro-bump patterns in Normals view, Grooves as deep at a fine Size as a broad one, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
   `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, and backlit volumetric SSS transmission),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
   (same colors at any size), `GradientDriverModelTests`, `GradientDriverImageTests`,
   `GradientDriverViewportTests` and `EyedropperTests` (the driver image, histogram, band
-  highlight and eyedropper), `HSBColourTests`, `FurnaceTests` (energy), `EverySettingTests`,
+  highlight and eyedropper, and for the mask's band bar the value the image holds, the mask
+  view's readouts and the mask eyedropper's click), `HSBColourTests`, `FurnaceTests` (energy), `EverySettingTests`,
   `SceneFileTests`, `SceneModelTests`, `UndoTests`, `GlossTests` and `GlossRenderTests` (shine energy,
   highlights, speckles, Glitter smoothing, coat), `GuideImageTests` (denoiser guides), `FinishTests`
   (what counts as shiny for Glitter smoothing), `MaterialPresetTests`, `GalleryTests` and `ReferenceImageTests` (every preset's
@@ -759,7 +765,7 @@ Not verified:
     reads under a tint and on a cut face). One image keeps one write and one set of sample
     reads for both histograms, at twice the bytes a pixel ([Rendering](rendering.md), Known
     limits).
-- **The mask's band bar (step 70e-2; recommended, owner OK'd, 2026-12-26).**
+- **The mask's band bar (step 70e-2; recommended, owner OK'd, 2026-12-27).**
   - **On the pattern's raw values, not on a ramp.** Position, Band width and Feather are
     values of the pattern, so the bar is that axis, with the pattern values at its ends
     written under it.
@@ -770,14 +776,17 @@ Not verified:
     Veining keep `0…1` always.
   - **An edge moves alone.** Dragging one edge leaves the other where it is, changing Position
     and Band width together, which is what widening a band towards a peak asks for; a
-    symmetric widening about the middle is the Band width tile. An edge is held from just
-    outside the band to a quarter of the way in, so a hairline band can still be slid.
+    symmetric widening about the middle is the Band width tile. An edge is held from 5
+    points outside the band to 5 points inside it, or a quarter of the band's width where
+    that is less, so a hairline band can still be slid; it moves by how far the pointer
+    goes, not to the pointer, so a click near an edge changes nothing.
   - **A band past the bar's end is cut off with an arrow**, and that edge can't be held. The
     other choice, stretching the bar to the band, would shrink every pattern's values into a
     sliver for a band converted from a driver (its far edge can sit at `12`).
   - **It works in the Material Mask view**: the driver image is written there too, since the
     band is most often placed with Show mask on. That view isn't bent for lens distortion,
-    so the pointer is read unbent there.
+    so the pointer is read unbent there. The gradient ramp's histogram and eyedropper still
+    answer in the Shaded view only: a click on the black-and-white mask adds no stop.
   - **One eyedropper at a time.** The mask's and the gradient ramp's share the pointer over
     the picture; switching one on switches the other off.
 - **The histogram sits on the ramp's own axis, with Clamp's overflow apart.** Each value is drawn

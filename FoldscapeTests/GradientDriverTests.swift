@@ -521,4 +521,24 @@ struct GradientDriverViewportTests {
         #expect(histogram.total > 0)
         #expect(histogram.bins.count { $0 > 0 } > 8, "the shape's colors land in only a few places")
     }
+
+    /// With Show mask on (step 70e-2) the mask's band bar has its histogram and its value under
+    /// the pointer, along a span fitted to the view, and the gradient ramp's readers stay
+    /// silent as in every debug view: a click on the black-and-white mask adds no gradient stop.
+    @Test func inTheMaskViewTheBandBarReadsThePictureAndTheRampDoesNot() async throws {
+        var scene = SceneModel.reference
+        scene.material.mask = MaterialMask(source: .radial)
+        let viewport = await Viewport.compiled(debugView: .mask, sampleTarget: 2, scene: scene)
+        defer { viewport.close() }
+        _ = try await viewport.drawUntilSettled().get()
+        viewport.driverReadout.isWanted = true
+        viewport.driverReadout.maskIsWanted = true
+        let histogram = try #require(viewport.driverReadout.maskHistogram)
+        #expect(histogram.total > 0)
+        #expect(histogram.below + histogram.above <= histogram.total / 50, "the span doesn't fit the values in view")
+        let value = try #require(viewport.renderer.maskValue(atImageX: 0.5, y: 0.5))
+        #expect(histogram.span.contains(value))
+        #expect(viewport.driverReadout.histogram == nil)
+        #expect(viewport.renderer.driverValue(atImageX: 0.5, y: 0.5) == nil)
+    }
 }

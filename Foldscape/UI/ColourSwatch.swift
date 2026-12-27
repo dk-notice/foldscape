@@ -18,10 +18,6 @@ struct ColourSwatch: View {
     let set: (SIMD3<Double>) -> Void
     /// `true` when a slider drag starts and `false` when it ends, for one undo step per drag.
     var onDrag: (Bool) -> Void = { _ in }
-    /// Optional stop position editing (0…100%) shown for gradient stops.
-    var position: PositionEditing? = nil
-    /// This color's own Emission brightness (step 50), shown under the color when given.
-    var emission: EmissionEditing? = nil
     /// Reorder, duplicate, and remove actions for a gradient stop (shown in the popover header and context menu).
     var stopActions: StopActions? = nil
     /// The swatch's tooltip; nil shows its label ("Gradient Color 2"), to tell apart the swatches
@@ -40,14 +36,15 @@ struct ColourSwatch: View {
         let remove: () -> Void
     }
 
-    /// A gradient stop's normalized position (`0…1`) and how to edit it.
+    /// A gradient stop's normalized position (`0…1`) and how to edit it, for the editor of a
+    /// stop on the ramp (`GradientRampEditor`).
     struct PositionEditing {
         let value: Double
         let set: (Double) -> Void
         let onDrag: (Bool) -> Void
     }
 
-    /// A color's emission brightness and how to change it.
+    /// A gradient stop's emission brightness (step 50) and how to change it.
     struct EmissionEditing {
         let value: Double
         let set: (Double) -> Void
@@ -64,13 +61,6 @@ struct ColourSwatch: View {
                 .fill(Color(.sRGBLinear, red: colour.x, green: colour.y, blue: colour.z))
                 .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(.secondary.opacity(0.5)) }
                 .frame(width: 26, height: 16)
-                .overlay(alignment: .bottomTrailing) {
-                    // A color that emits light carries a small glow badge.
-                    if let emission, emission.value > 0 {
-                        Image(systemName: "sun.max.fill").font(.system(size: 7, weight: .bold))
-                            .foregroundStyle(.white).shadow(radius: 1).padding(1)
-                    }
-                }
         }
         .buttonStyle(.plain)
         .help(help ?? label)
@@ -92,8 +82,6 @@ struct ColourSwatch: View {
                 colour: colour,
                 set: set,
                 onDrag: onDrag,
-                position: position,
-                emission: emission,
                 stopActions: stopActions,
                 close: { isEditing = false }
             )

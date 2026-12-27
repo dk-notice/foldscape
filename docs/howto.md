@@ -24,6 +24,30 @@ these.
 - macOS restores the window's last size. To see a new default size: `defaults delete io.github.dk-notice.Foldscape`.
 - Opening the project in the Xcode app doesn't change the hand-made project file.
 
+## The art copy
+
+A second Foldscape, built from `main`, for making pictures while a step is being built in the
+project's own folder.
+
+- `scripts/art-copy.sh` keeps a built copy of `main` (this clone's branch, not GitHub's) in
+  `~/Library/Caches/Foldscape/Art/`: when `main` has moved on since its last build it copies
+  the latest commit there and builds it. Then it launches the copy with `--control` and prints
+  its socket. `scripts/art-copy.sh build` stops before launching.
+- Talk to it with `scripts/control.sh --socket <that socket> …`: its socket is
+  `foldscape-art.sock`, beside the default `foldscape.sock`, which stays the step's own window's.
+- Its bundle ID is `io.github.dk-notice.Foldscape.Art`, so computer use, which finds an app by
+  bundle ID, is given the step's build and not the art copy. It is signed by the same team.
+  (Tried 2026-12-27: built, launched, answered `state` on its socket and quit, with another
+  Foldscape open. Not tried: computer use with both open.) A copy built by hand before that
+  day has the app's own bundle ID until the script rebuilds it.
+- It is never rebuilt while it runs. Started when `main` has moved on, the script says which
+  commit the running copy is from and how to update it (quit it, then run the script again),
+  and ends with exit code 2.
+- It shares the GPU with every other copy: a timing test can run slow, or a GPU test time
+  out, while it renders (`scripts/test.sh` says when another copy is open).
+- Under `--control` it keeps no preferences and writes no crash backup, as any `--control`
+  launch.
+
 ## Tests
 
 - Run them with `scripts/test.sh` (all), `scripts/test.sh SuiteName` or `scripts/test.sh SuiteName/testName`;
@@ -266,9 +290,11 @@ access below in its proposal, so one OK covers the plan and the check.
 - A **Save panel** (a movie, step 14b) can't be driven at all: computer use refuses ⇧⌘G, paths in the
   name box, and every click or Return in it ("could not read the save sheet's target folder"). Fill the
   dialog, open the panel, then ask the owner to click its button. Background screenshots work again after.
-- **Only one Foldscape may run.** Computer use finds apps by bundle ID, so with the owner's copy (from
+- **Only one Foldscape with the app's own bundle ID may run.** Computer use finds apps by bundle ID, so with the owner's copy (from
   `main`) open it reaches that one, not the branch build. Quit theirs first, with the owner's OK
   (`/next-step` asks for it in the proposal): through its menu; if it asks to save, stop and ask.
+  Look at which copies are open before quitting one (`pgrep -lf Foldscape.app`): the art copy
+  ("The art copy", above) has a bundle ID of its own and belongs to another session, so leave it running.
 - Computer use clicks an element by pressing it through accessibility when it can. A SwiftUI view placed
   with `.position` gets an accessibility frame as big as its parent, so clicks anywhere there pressed it
   (step 12d's keys): place small views with `.offset`, and give a clickable background its own element.

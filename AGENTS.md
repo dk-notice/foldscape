@@ -288,5 +288,9 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
   `ci-attempt-2026-12-05`.
 - One suite: `scripts/test.sh SceneFileTests`; one test:
   `scripts/test.sh SceneFileTests/roundTripKeepsEveryValue`.
+- **Making pictures while a step is being built:** run the art copy, `scripts/art-copy.sh`
+  (`main`'s app in a folder, socket and bundle ID of its own: `docs/howto.md`, "The art copy"),
+  never the app in `build/`: that one is the step's unfinished branch, and `scripts/test.sh`
+  refuses to run while it is open. Quit only a copy your own session started.
 - The stored references are pictures: how to look at a failed one and re-approve it is in
   `docs/howto.md`, "Reference images".

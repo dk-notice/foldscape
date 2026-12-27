@@ -437,16 +437,66 @@ nonisolated extension Material {
         return gradientEmits || material.cutFace.hasEmission || material.emissionDriver.reachesAboveZero
     }
 
-    // MARK: Section resets (Color tab sections, Finish, Cut Face)
+    // MARK: Section resets (the Color and Surface tabs' sections)
 
     // Each section resets only its own part of the material: Palette, Color Mapping, and Upward
-    // Tint on the Color tab (together making `withDefaultColours()`), plus Finish and Cut Face on
-    // Surface. `EverySettingTests` checks that every setting is reset by exactly one section.
+    // Tint on the Color tab (together making `withDefaultColours()`), plus Finish, Texture, Light
+    // Through, Material Drivers, Emission and Cut Face on Surface (step 70-2a split the first
+    // five out of one Finish). `EverySettingTests` checks that every setting is reset by exactly
+    // one section.
 
-    /// This material with the Finish section's settings at their defaults and the rest kept.
+    /// This material with the Finish section's settings (reflections, coat, sheen, glitter
+    /// smoothing) at their defaults and the rest kept.
     func withDefaultFinish() -> Material {
         var material = self
         material.takeFinish(from: Material())
+        return material
+    }
+
+    /// This material with the Texture section's settings (Micro-bump) at their defaults.
+    func withDefaultTexture() -> Material {
+        var material = self
+        let other = Material()
+        material.bump = other.bump
+        material.bumpSize = other.bumpSize
+        material.bumpPattern = other.bumpPattern
+        return material
+    }
+
+    /// This material with the Light Through section's settings (Backlight, Glass, Subsurface)
+    /// at their defaults.
+    func withDefaultLightThrough() -> Material {
+        var material = self
+        let other = Material()
+        material.translucency = other.translucency
+        material.translucencyDepth = other.translucencyDepth
+        material.translucencyColour = other.translucencyColour
+        material.transmission = other.transmission
+        material.ior = other.ior
+        material.absorptionDepth = other.absorptionDepth
+        material.subsurface = other.subsurface
+        material.subsurfaceDepth = other.subsurfaceDepth
+        material.subsurfaceColour = other.subsurfaceColour
+        return material
+    }
+
+    /// This material with the Roughness, Metal and Coat drivers at their defaults (off).
+    func withDefaultMaterialDrivers() -> Material {
+        var material = self
+        let other = Material()
+        material.roughnessDriver = other.roughnessDriver
+        material.metalDriver = other.metalDriver
+        material.coatDriver = other.coatDriver
+        return material
+    }
+
+    /// This material with the Emission section's settings (the Emission driver and its glow
+    /// color) at their defaults. A gradient stop's own emission is the Palette's.
+    func withDefaultEmission() -> Material {
+        var material = self
+        let other = Material()
+        material.emissionDriver = other.emissionDriver
+        material.emissionDriverColour = other.emissionDriverColour
         return material
     }
 
@@ -494,26 +544,9 @@ nonisolated extension Material {
         glitterSmoothing = other.glitterSmoothing
         coat = other.coat
         coatRoughness = other.coatRoughness
-        roughnessDriver = other.roughnessDriver
-        metalDriver = other.metalDriver
-        coatDriver = other.coatDriver
-        emissionDriver = other.emissionDriver
-        emissionDriverColour = other.emissionDriverColour
-        bump = other.bump
-        bumpSize = other.bumpSize
-        bumpPattern = other.bumpPattern
         sheen = other.sheen
         sheenRoughness = other.sheenRoughness
         sheenColour = other.sheenColour
-        translucency = other.translucency
-        translucencyDepth = other.translucencyDepth
-        translucencyColour = other.translucencyColour
-        transmission = other.transmission
-        ior = other.ior
-        absorptionDepth = other.absorptionDepth
-        subsurface = other.subsurface
-        subsurfaceDepth = other.subsurfaceDepth
-        subsurfaceColour = other.subsurfaceColour
     }
 
     private mutating func takeCutFace(from other: Material) {

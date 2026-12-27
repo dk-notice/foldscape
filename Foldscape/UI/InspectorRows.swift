@@ -61,10 +61,13 @@ extension Inspector {
     /// default scene's value (a center that follows the symmetry). `showsBar: false` is the
     /// tile for a setting with no natural range, which needs a `scrubPerPoint`. `clamp` is
     /// for a number that isn't simply kept inside `range` (an angle that wraps round).
+    /// `resetName` is the undo name of an Option-click where "Reset <label>" wouldn't say which
+    /// number (a tile labelled just "Depth").
     func scrubField(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
                     range: ClosedRange<Double>, bar: SliderTravel, unit: String = "", defaultValue: Double? = nil,
                     showsBar: Bool = true, scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
-                    actionName: String? = nil, clamp: ((Double) -> Double)? = nil, help: String) -> ScrubField {
+                    actionName: String? = nil, resetName: String? = nil,
+                    clamp: ((Double) -> Double)? = nil, help: String) -> ScrubField {
         let actionName = actionName ?? "Change \(label)"
         let defaultValue = defaultValue ?? Self.defaultScene[keyPath: keyPath]
         return ScrubField(label: label,
@@ -73,7 +76,7 @@ extension Inspector {
                           // Two decimals for an angle, as a number row shows one.
                           format: .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)),
                           defaultValue: defaultValue,
-                          onReset: { state.set(keyPath, to: defaultValue, actionName: "Reset \(label)") },
+                          onReset: { state.set(keyPath, to: defaultValue, actionName: resetName ?? "Reset \(label)") },
                           onDrag: drag(actionName),
                           scrubPerPoint: scrubPerPoint, nudgeAmount: nudgeAmount, unit: unit,
                           showsBar: showsBar)
@@ -224,7 +227,7 @@ extension Inspector {
         state.change(\.fractal, actionName: actionName) { $0 = $0.withDefaults(section) }
     }
 
-    /// Shared Darkroom quick-chip label used by Finish presets and Sky moods/colors.
+    /// Shared Darkroom quick-chip label used by the Material buttons and Sky moods/colors.
     func quickChipLabel(_ title: String, isSelected: Bool) -> some View {
         Text(title)
             .lineLimit(1)

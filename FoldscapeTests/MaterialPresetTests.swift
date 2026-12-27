@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Foldscape
 
-/// The Material menu's presets (step 33a): what applying one changes and keeps, undo, and
+/// The Material section's presets (step 33a; seven since step 70-2a): what applying one changes and keeps, undo, and
 /// blending between two of them in the mixer (the timeline blends through the same
 /// `Material.blend`).
 @Suite(.tags(.model))
@@ -18,17 +18,22 @@ struct MaterialPresetTests {
         #expect(Set(MaterialPreset.all.map(\.name)).count == MaterialPreset.all.count)
     }
 
-    /// A finish changes only how the surface reflects; every color and coloring setting stays,
-    /// while finish drivers turn off so the preset's Roughness, Metal and Coat take effect.
+    /// A finish changes only how the surface reflects and lets light through; every color and
+    /// coloring setting stays, and so does the texture, while finish drivers turn off so the
+    /// preset's Roughness, Metal and Coat take effect.
     @Test(arguments: MaterialPreset.finishes)
     func aFinishKeepsTheColors(_ preset: MaterialPreset) {
         var before = SceneModelTests.edited.material
         before.glitterSmoothing = 0.3
         before.roughnessDriver.source = .curvature
+        before.bump = 0.6
+        before.translucency = 0.3
         let after = before.applying(preset)
         #expect(after.roughness == preset.roughness && after.metal == preset.metal)
         #expect(after.coat == preset.coat && after.coatRoughness == preset.coatRoughness)
         #expect(after.transmission == preset.transmission && after.subsurface == preset.subsurface)
+        #expect(after.sheen == preset.sheen && after.translucency == 0)
+        #expect(after.bump == 0.6)
         #expect(!after.roughnessDriver.isEnabled && !after.metalDriver.isEnabled && !after.coatDriver.isEnabled)
         var reflectionPutBack = after
         reflectionPutBack.roughness = before.roughness
@@ -40,6 +45,10 @@ struct MaterialPresetTests {
         reflectionPutBack.absorptionDepth = before.absorptionDepth
         reflectionPutBack.subsurface = before.subsurface
         reflectionPutBack.subsurfaceDepth = before.subsurfaceDepth
+        reflectionPutBack.sheen = before.sheen
+        reflectionPutBack.sheenRoughness = before.sheenRoughness
+        reflectionPutBack.sheenColour = before.sheenColour
+        reflectionPutBack.translucency = before.translucency
         reflectionPutBack.roughnessDriver.source = before.roughnessDriver.source
         #expect(reflectionPutBack == before)
     }
@@ -74,18 +83,33 @@ struct MaterialPresetTests {
         #expect(undoManager.canUndo == false)
     }
 
-    /// Half-way in the mixer from a matte default to gold lacquer, every number of the material is half-way.
+    /// Half-way in the mixer from a matte default to coated gold, every number of the material is half-way.
     @Test func theMixerBlendsTwoPresets() {
         let a = SceneModel()
         var b = SceneModel()
-        b.material = b.material.applying(.gold).applying(.lacquer)
+        b.material = b.material.applying(.gold).applying(.coatedMetal)
         let mixed = MixerTests.mixer(towards: b, 0.5).applied(to: a).material
-        #expect(mixed.roughness == 0.75 && mixed.metal == 0 && mixed.coat == 0.5)
+        #expect(mixed.roughness == 0.75 && mixed.metal == 0.5 && mixed.coat == 0.5)
         #expect(isClose(mixed.gradientColours[0], Blend.vector(a.material.gradientColours[0], b.material.gradientColours[0], 0.5), within: 1e-6))
     }
 
-    @Test(arguments: MaterialPreset.quickChips)
-    func matchesDetectsAppliedQuickChipsAndRejectsEdits(_ preset: MaterialPreset) {
+    /// Chalk after Velvet is Chalk again: every material writes Sheen, so none leaves the
+    /// velvet rim behind, and only Velvet sets the sheen's width and color.
+    @Test func velvetIsTheOnlyMaterialWithSheen() {
+        let velvet = Material().applying(.velvet)
+        #expect(velvet.sheen == 0.48 && velvet.sheenRoughness == 0.29 && velvet.roughness == 0.9)
+        // The owner's recipe gave the color as it shows on screen, #FFF1ED.
+        #expect(isClose(velvet.sheenColour, ScreenColour.linear([1, 241.0 / 255, 237.0 / 255]), within: 1e-9))
+        for preset in MaterialPreset.all where preset != .velvet {
+            let after = velvet.applying(preset)
+            #expect(after.sheen == 0 && !after.matches(.velvet), "\(preset.name) after Velvet")
+            #expect(after.sheenColour == velvet.sheenColour, "\(preset.name) leaves the sheen's color")
+        }
+        #expect(velvet.applying(.chalk).matches(.chalk))
+    }
+
+    @Test(arguments: MaterialPreset.all)
+    func matchesDetectsAnAppliedMaterialAndRejectsEdits(_ preset: MaterialPreset) {
         let applied = SceneModelTests.edited.material.applying(preset)
         #expect(applied.matches(preset) == true)
 

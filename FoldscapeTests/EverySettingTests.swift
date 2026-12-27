@@ -284,8 +284,9 @@ struct EverySettingTests {
 
     // MARK: The Color and Surface tabs' Resets
 
-    /// Palette, Color Mapping, Upward Tint, Finish, and Cut Face each put back their own part of
-    /// the material: every setting is in exactly one section, so a new one can't be missed or
+    /// Palette, Color Mapping and Upward Tint on Color, and Finish, Texture, Light Through,
+    /// Material Drivers, Emission and Cut Face on Surface, each put back their own part of the
+    /// material: every setting is in exactly one section, so a new one can't be missed or
     /// reset twice. `withDefaultColours()` stays the union of the three Color tab resets.
     @Test func theColorAndFinishResetsSplitEveryMaterialSetting() throws {
         let material = Self.changed.material
@@ -294,17 +295,27 @@ struct EverySettingTests {
         let mappingReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultColorMapping())))
         let tintReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultUpwardTint())))
         let finishReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultFinish())))
+        let textureReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultTexture())))
+        let lightThroughReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultLightThrough())))
+        let driversReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultMaterialDrivers())))
+        let emissionReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultEmission())))
         let cutFaceReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultCutFace())))
         Self.expectEachResetByExactlyOne(
             all: Set(all.keys),
-            reset: [paletteReset, mappingReset, tintReset, finishReset, cutFaceReset],
-            where: "Material.takePalette / takeColorMapping / takeUpwardTint / takeFinish / takeCutFace"
+            reset: [paletteReset, mappingReset, tintReset, finishReset, textureReset, lightThroughReset,
+                    driversReset, emissionReset, cutFaceReset],
+            where: "Material's section resets (withDefaultPalette … withDefaultCutFace)"
         )
         #expect(material.withDefaultPalette().withDefaultColorMapping().withDefaultUpwardTint() == material.withDefaultColours())
-        #expect(material.withDefaultColours().withDefaultFinish().withDefaultCutFace() == Material())
+        #expect(material.withDefaultColours().withDefaultFinish().withDefaultTexture().withDefaultLightThrough()
+            .withDefaultMaterialDrivers().withDefaultEmission().withDefaultCutFace() == Material())
         #expect(paletteReset.contains("gradientCount") && mappingReset.contains("gradientRepeat")
                 && tintReset.contains("slopeAmount") && finishReset.contains("roughness")
                 && cutFaceReset.contains("cutFace.colour"))
+        // A Reset keeps to its own section: Finish leaves the texture and the glow alone.
+        #expect(finishReset.contains("sheen") && textureReset.contains("bumpPattern")
+                && lightThroughReset.contains("ior") && driversReset.contains("coatDriver.source")
+                && emissionReset.contains("emissionDriverColour"))
     }
 
     /// The Fractal, Base Shape, Folds and Fold Transforms sections (step 34d; the

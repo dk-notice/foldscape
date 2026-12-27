@@ -215,7 +215,11 @@ struct ControlRegisterViewTests {
         let repeated = Dictionary(grouping: names, by: { $0.lowercased() }).filter { $0.value.count > 1 }.keys.sorted()
         #expect(repeated.isEmpty, "controls sharing one name on the \(tab) tab: \(repeated)")
         if tab == "surface" {
-            #expect(names.contains("Finish/Metal driver/Min"), "the scene shows the material drivers' rows")
+            #expect(names.contains("Material Drivers/Metal/Min"), "the scene shows the material drivers' rows")
+            // Every name a Finish row had before step 70-2a still leads to a control here.
+            let showing = Set(names.map { $0.lowercased() })
+            let lost = ControlRegister.olderNames.filter { !showing.contains($0.value) }.keys.sorted()
+            #expect(lost.isEmpty, "older names that lead to no control on the Surface tab: \(lost)")
         }
         if tab == "world" {
             #expect(names.contains("Fog/Reset") && names.contains("Ground/Reset"), "fog and the ground are on World")

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-26 (Step 70c done; Step 70d next; Step 70e, Material Mask, added)
+Updated: 2026-12-26 (Step 70d done; Step 70e, Material Mask, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -41,10 +41,11 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   the Surface tab or its new bars in the app),
   70c (Colors Only in the Palette Library; Colors and Finish scopes for Mutate and Variations;
   the owner hasn't yet judged the dice-only Mutate button on Color and Surface, or whether
-  Finish variations differ enough). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 70d (Custom palettes, `docs/plan.md`), then Step 70e (Material Mask, added
-  2026-12-26 on the owner's request; its choices are in the Surface review, UI-033), then
-  Step 71 (Light and World).
+  Finish variations differ enough),
+  70d (Custom palettes: My Palettes in the Palette Library; its right-click menu, arrow keys
+  and Undo wait in `docs/hand-checks.md`). Hand checks: `docs/hand-checks.md`.
+- **Next:** Step 70e (Material Mask, `docs/plan.md`, added 2026-12-26 on the owner's request;
+  its choices are in the Surface review, UI-033), then Step 71 (Light and World).
 
 ## Where things are
 
@@ -95,6 +96,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
   default (`init()`), unknown or removed keys/enums fall back to defaults, and everything loaded is
   clamped (`docs/features/files-and-presets.md`).
+- **A saved palette's file** (`SavedPalette`) holds the material's own gradient keys and is read
+  by `Material`'s decoder: a new gradient setting that belongs to the ramp joins
+  `Material.takePalette` and `SavedPalette`'s keys (`docs/features/surface.md`, Decisions).
 - **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
   they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices and `AppState`'s area objects** (what is saved or undone, where a new

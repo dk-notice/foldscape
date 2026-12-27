@@ -52,7 +52,7 @@ explore and compare hundreds of studies.
   - **Beyond the Material Mask** (the [Surface review](research/surface-review.md), UI-033
     and UI-034; recommended, owner OK'd, 2026-12-26). The mask itself, one band that
     Roughness, Metal and Coat follow, with a grayscale view, a soft edge and unlinking, is
-    [Step 70e-1](finished.md) (built) and [Step 70e-2](plan.md#step-70e-2-the-masks-band-bar). Still parked: an edge broken into flecks,
+    [Steps 70e-1 and 70e-2](finished.md) (built). Still parked: an edge broken into flecks,
     the gradient following the same boundary, mineral bands showing through a thin patina,
     and two patterns combined (Curvature with Veining for worn gold leaf).
 - **Studio flags and black cards.** Give glossy black objects a readable outline against

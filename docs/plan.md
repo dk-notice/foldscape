@@ -30,8 +30,8 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 ## Upcoming steps (recommended, owner OK'd, 2026-12-24)
 
 Batches A to D are built ([finished.md](finished.md)). What is left before the Polish batch
-is Batch E. No new rendering or shape feature is scheduled before the release but the
-Material Mask (Steps 70e-1 and 70e-2, owner, 2026-12-26); the parked candidates are in [ideas.md](ideas.md).
+is Batch E. No new rendering or shape feature is scheduled before the release (the Material
+Mask, the one exception, is built); the parked candidates are in [ideas.md](ideas.md).
 
 ### Batch E — Inspector redesign
 
@@ -65,22 +65,6 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 [finished.md](finished.md).
 
 The steps, each building on the one before.
-
-#### Step 70e-2: The mask's band bar
-
-The second half of the Material Mask (Step 70e, owner asked 2026-12-26; the first half, the
-mask itself, is built: [finished.md](finished.md), 70e-1). The design is the
-[Surface review's](research/surface-review.md#ui-033--shared-material-masks) (UI-033).
-
-- **The band bar:** drag the band along a bar under a histogram of the mask source's values
-  in view, and click the fractal to center the band there.
-- Reuses Step 70b-2's driver image, histogram and eyedropper
-  ([Surface](features/surface.md), "Decisions": one driver image, three readers). The image
-  holds the gradient source's value today; the mask's source needs its own.
-- Still to settle: how a band that reaches past the bar's ends is drawn (a band converted
-  from a driver does: [Surface](features/surface.md), "Known limits").
-- Not part of it (parked in [ideas.md](ideas.md), Surface weathering): an edge broken into
-  flecks, two patterns combined, an animated spread.
 
 #### Step 71: Light and World
 

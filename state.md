@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-26 (Step 70e-1, Material Mask, done; Step 70e-2, the mask's band bar, next)
+Updated: 2026-12-27 (Step 70e-2, the mask's band bar, done; Step 71, Light and World, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -46,10 +46,12 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   and Undo wait in `docs/hand-checks.md`),
   70e-1 (Material Mask: an accent finish inside a band of a pattern, replacing Material
   Drivers; the owner hasn't yet judged the accent's look or the section in the app, and one
-  bug is open for old clips whose keys convert differently, `docs/bugs.md`).
+  bug is open for old clips whose keys convert differently, `docs/bugs.md`),
+  70e-2 (the mask's band bar, histogram and eyedropper; no agent could make a real mouse
+  drag on the bar, so the drag, the tick and the bar's look wait for the owner in
+  `docs/hand-checks.md`).
   Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 70e-2 (the mask's band bar, histogram and click on the fractal,
-  `docs/plan.md`), then Step 71 (Light and World).
+- **Next:** Step 71 (Light and World, `docs/plan.md`), which starts with its walkthrough.
 
 ## Where things are
 
@@ -148,7 +150,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **What the window reads back about the first hit comes out of the path tracer's own
   functions** (the gradient driver image, step 70b-2: an output of `surfaceColour()`), never a
   second evaluation beside them: that puts another copy of the formula in every kernel
-  (`docs/features/surface.md`, Decisions). A new reader of the driver image reads `DriverImage`.
+  (`docs/features/surface.md`, Decisions). A new reader of the driver image reads `DriverImage`,
+  which also holds the Material Mask pattern's value (step 70e-2); the gradient ramp's readers
+  answer in the Shaded view only, the mask's band bar in the Material Mask view too.
 
 ### Owner decided: ask before changing
 The reasons are on the pages named; the feature pages don't say whose choice it was.

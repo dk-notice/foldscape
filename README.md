@@ -140,7 +140,8 @@ Eight tabs in two rows (View menu, ⌥⌘1–8):
   of the shape drives it, and an upward tint.
 - **Surface:** Material (seven named materials and three metal colors), Finish (Roughness,
   Metal, a clear coat, Sheen, Glitter smoothing), Texture (Micro-bump), Light Through
-  (Backlight, Glass, Subsurface), Material Mask (an accent finish inside a band of a pattern),
+  (Backlight, Glass, Subsurface), Material Mask (an accent finish inside a band of a pattern, placed by dragging the band over a
+  histogram of the pattern or by clicking the fractal),
   Emission, and Cut Face (the look of a cutout's exposed faces).
 - **Light:** Lights (the sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and
   collapsible **Angles**, Solo to see one alone), Sky (camera-relative **Mood** chips, Warm /

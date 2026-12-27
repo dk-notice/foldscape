@@ -34,7 +34,13 @@ extension Inspector {
             }
             if shows {
                 groupRows(marks: ["material.mask.position", "material.mask.width", "material.mask.feather"]) {
-                    groupHeading("Band", marks: ["material.mask.position", "material.mask.width", "material.mask.feather"])
+                    groupHeading("Band", marks: ["material.mask.position", "material.mask.width", "material.mask.feather"]) {
+                        if mask.isEnabled && !state.filtersInspector { maskEyedropperButton }
+                    }
+                    // The bar shows the picture's own values: nothing to show for a mask that is off.
+                    if mask.isEnabled && !state.filtersInspector {
+                        MaskBandBarView(state: state)
+                    }
                     ScrubFieldRow(marks: ["material.mask.position", "material.mask.width", "material.mask.feather"]) {
                         maskTile("Position", mark: "material.mask.position", \.material.mask.position,
                                  range: MaterialMask.positionRange, bar: .maskPosition,
@@ -83,6 +89,19 @@ extension Inspector {
             }
             ownPatterns
         }
+    }
+
+    /// The switch for the band bar's eyedropper: the icon alone, as under the gradient ramp.
+    private var maskEyedropperButton: some View {
+        ControlButton("Mask eyedropper", isOn: state.viewport.maskEyedropperIsOn, action: {
+            FileMenu.afterEditing { state.viewport.maskEyedropperIsOn.toggle() }
+        }) {
+            Image(systemName: "eyedropper")
+                .foregroundStyle(state.viewport.maskEyedropperIsOn ? Color.accentColor : Color.primary)
+                .accessibilityLabel("Mask eyedropper")
+        }
+        .controlSize(.small)
+        .help("Eyedropper: pick on the fractal. While on, the pointer over the picture shows on the bar which value of the pattern is under it. Click to center the band there: every point with a like value joins it. Drags still move the camera. Press Escape or click again to switch off.")
     }
 
     private static let showMaskHelp = "Shows where the mask lands instead of the picture: the base finish black, the accent white, the feather gray. Only a view: never saved with a scene or in a render."

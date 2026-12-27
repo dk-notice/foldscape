@@ -54,10 +54,11 @@ starts again at full size and adds one sample per frame up to the target, then p
 drag, resize or display change wakes it. The Motion view draws one more frame 0.15 s after the
 camera stops, so it goes back to gray.
 
-**The gradient driver image.** In the Shaded view the picture's first sample (every frame of a
-moving preview) also writes, per pixel, the gradient driver's value and the gradient's share of
-the color at the camera ray's first hit. The gradient ramp's histogram, eyedropper and band
-highlight read it ([Surface](surface.md), "How it works"). It is kept beside its accumulation
+**The gradient driver image.** In the Shaded and Material Mask views the picture's first sample
+(every frame of a moving preview) also writes, per pixel, the gradient driver's value and the
+gradient's share of the color at the camera ray's first hit, and the value of the Material
+Mask's pattern there. The gradient ramp's histogram, eyedropper and band highlight and the
+mask's band bar read it ([Surface](surface.md), "How it works"). It is kept beside its accumulation
 image until the next restart, one for the preview's size and one for the full size.
 
 **A frame the GPU fails to draw** isn't counted: the picture starts again, up to 3 retries, then
@@ -147,9 +148,9 @@ flight were measured and dropped: the numbers are under Decisions, below.
 
 ## Known limits
 
-- The gradient driver image takes 8 bytes a pixel at the window's full size (about 43 MB in a
-  2366 × 2280 window) and as much again per preview pixel, from the first Shaded picture on
-  (a debug view shown later doesn't free it), whether or not the Color tab is open: written
+- The gradient driver image takes 16 bytes a pixel at the window's full size (about 86 MB in a
+  2366 × 2280 window; 8 until step 70e-2 added the mask's pattern) and as much again per preview pixel, from the first Shaded or Material Mask picture on
+  (another debug view shown later doesn't free it), whether or not the Color tab is open: written
   with the first sample, it can't be made later without drawing the picture again.
 
 - With a wide aperture the denoiser does badly at first (its guides are a single ray per pixel

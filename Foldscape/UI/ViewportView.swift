@@ -20,6 +20,8 @@ import simd
 /// - with the gradient ramp's eyedropper on (step 70b-2): the pointer shows on the ramp where the
 ///   surface under it gets its color, a click adds a stop there or finds the one that is there
 ///   (Shift-click always adds), Escape switches it off; drags and scrolling move the camera as ever
+/// - with the Material Mask's eyedropper on instead (step 70e-2): the pointer shows on the mask's
+///   band bar which value its pattern has under it, and a click centers the band there
 final class ViewportView: MTKView {
     private let state: AppState
 
@@ -216,9 +218,10 @@ final class ViewportView: MTKView {
         pivotReticleLayer?.sublayers?.forEach { $0.contentsScale = scale }
     }
 
-    // MARK: The gradient ramp's eyedropper (step 70b-2)
+    // MARK: The eyedroppers: the gradient ramp's (step 70b-2) and the Material Mask's (step 70e-2)
 
-    /// Mirrors `ViewportState.eyedropperIsOn` (`MetalViewport.updateNSView`), for the cursor.
+    /// True while either eyedropper is on, the gradient ramp's or the Material Mask's (step
+    /// 70e-2): mirrors `ViewportState` (`MetalViewport.updateNSView`), for the cursor.
     var eyedropperIsOn = false {
         didSet {
             guard eyedropperIsOn != oldValue else { return }
@@ -255,7 +258,11 @@ final class ViewportView: MTKView {
             state.viewport.highlightedStop = nil
         }
         let at = imagePoint(point(of: event))
-        state.viewport.showProbedRampPosition(state.rampPosition(atImageX: at.x, y: at.y))
+        if state.viewport.maskEyedropperIsOn {
+            state.viewport.showProbedMaskValue(state.readMaskValue?(at.x, at.y))
+        } else {
+            state.viewport.showProbedRampPosition(state.rampPosition(atImageX: at.x, y: at.y))
+        }
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -265,11 +272,13 @@ final class ViewportView: MTKView {
             state.viewport.highlightedStop = nil
         }
         state.viewport.showProbedRampPosition(nil)
+        state.viewport.showProbedMaskValue(nil)
     }
 
     override func keyDown(with event: NSEvent) {
         if eyedropperIsOn, event.keyCode == 53 {  // Escape
             state.viewport.eyedropperIsOn = false
+            state.viewport.maskEyedropperIsOn = false
         } else {
             super.keyDown(with: event)
         }
@@ -351,6 +360,10 @@ final class ViewportView: MTKView {
             let at = imagePoint(press)
             let forcingNew = event.modifierFlags.contains(.shift)
             FileMenu.afterEditing { [state] in
+                if state.viewport.maskEyedropperIsOn {
+                    state.centerMaskBand(atImageX: at.x, y: at.y)
+                    return
+                }
                 let pick = state.pickGradientStop(atImageX: at.x, y: at.y, forcingNew: forcingNew)
                 if case .nothing = pick {} else if case .full = pick {} else { self.eyedropperLitAStop = true }
             }
@@ -376,6 +389,7 @@ final class ViewportView: MTKView {
             guard hypot(now.x - press.x, now.y - press.y) > Self.eyedropperClickSlop else { return }
             eyedropperPress = nil
             state.viewport.showProbedRampPosition(nil)  // the surface under the pointer is about to move
+            state.viewport.showProbedMaskValue(nil)
         }
         if blockedLightDrag {
             if !warnedBlockedLightDrag {

@@ -113,6 +113,9 @@ final class AppState {
     /// and down), for the gradient ramp's eyedropper (`AppState+Eyedropper`); nil where the
     /// gradient colors nothing. Set by `MetalViewport`; answers at once, from the driver image.
     @ObservationIgnored var readDriverValue: ((_ x: Double, _ y: Double) -> Double?)?
+    /// The same for the Material Mask's pattern, for the band bar's eyedropper; nil off the
+    /// fractal or with the mask off.
+    @ObservationIgnored var readMaskValue: ((_ x: Double, _ y: Double) -> Double?)?
     /// True while one of them is measuring, so a second press waits its turn instead of racing it.
     @ObservationIgnored var isMeasuringCamera = false
     /// Measures the shape's lowest point for Show Ground and Touch Shape (`AppState+Ground`), set

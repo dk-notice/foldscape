@@ -176,6 +176,114 @@ struct MaterialMaskTests {
     }
 }
 
+/// The Material Mask's band bar (step 70e-2): where a press lands, what a drag does, and the
+/// histogram the bar is drawn over.
+@Suite(.tags(.model))
+struct MaskBandBarTests {
+    let bar = MaskBandBar(span: 0...1)
+    let band = MaterialMask(source: .curvature, position: 0.5, width: 0.2, feather: 0.05)  // 0.4…0.6
+
+    @Test func aPressTakesAnEdgeTheBodyOrBringsTheBandOver() {
+        let reach = 0.02
+        #expect(bar.part(at: 0.5, of: band, reach: reach) == .body)
+        #expect(bar.part(at: 0.39, of: band, reach: reach) == .lowEdge)
+        #expect(bar.part(at: 0.41, of: band, reach: reach) == .lowEdge)
+        #expect(bar.part(at: 0.61, of: band, reach: reach) == .highEdge)
+        #expect(bar.part(at: 0.2, of: band, reach: reach) == .outside)
+        #expect(bar.part(at: 0.9, of: band, reach: reach) == .outside)
+
+        // A hairline band still has a body to slide it by, between its two edges.
+        var hairline = band
+        hairline.width = 0.004
+        #expect(bar.part(at: 0.5, of: hairline, reach: reach) == .body)
+        #expect(bar.part(at: 0.49, of: hairline, reach: reach) == .lowEdge)
+        #expect(bar.part(at: 0.51, of: hairline, reach: reach) == .highEdge)
+
+        // A band converted from a driver reaches past the bar's end: that edge can't be held,
+        // and a press at the bar's very end slides the band.
+        let converted = MaterialMask(source: .crease, position: -0.06, width: 0.52, feather: 0.16)  // −0.32…0.2
+        #expect(bar.part(at: 0, of: converted, reach: reach) == .body)
+        #expect(bar.part(at: 0.2, of: converted, reach: reach) == .highEdge)
+    }
+
+    @Test func aDragSlidesTheBandOrMovesOneEdgeAlone() {
+        let slid = bar.dragged(band, by: .body, from: 0.45, to: 0.65)
+        #expect(slid.position.isClose(to: 0.7) && slid.width == band.width)
+
+        let widened = bar.dragged(band, by: .lowEdge, from: 0.4, to: 0.1)
+        #expect(widened.lowEdge.isClose(to: 0.1) && widened.highEdge.isClose(to: band.highEdge))
+        let narrowed = bar.dragged(band, by: .highEdge, from: 0.6, to: 0.5)
+        #expect(narrowed.lowEdge.isClose(to: band.lowEdge) && narrowed.highEdge.isClose(to: 0.5))
+        // An edge is held from a few points away: a press there that doesn't move changes
+        // nothing, and the edge then moves by as much as the pointer, not to it.
+        #expect(bar.dragged(band, by: .lowEdge, from: 0.39, to: 0.39) == band)
+        #expect(bar.dragged(band, by: .highEdge, from: 0.61, to: 0.71).highEdge.isClose(to: 0.7))
+        // An edge dragged past the other closes the band there; it doesn't turn inside out.
+        let closed = bar.dragged(band, by: .lowEdge, from: 0.4, to: 0.9)
+        #expect(closed.width == 0 && closed.position.isClose(to: band.highEdge))
+
+        // A press off the band brings its middle to the pointer, at the width it had.
+        let brought = bar.dragged(band, by: .outside, from: 0.9, to: 0.9)
+        #expect(brought.position == 0.9 && brought.width == band.width)
+
+        // Nothing leaves its range, however far the pointer goes; only place and width change.
+        let far = bar.dragged(band, by: .highEdge, from: 0.6, to: 1000)
+        #expect(MaterialMask.widthRange.contains(far.width) && MaterialMask.positionRange.contains(far.position))
+        var same = far
+        (same.position, same.width) = (band.position, band.width)
+        #expect(same == band)
+
+        // On another span the same arithmetic holds: the bar's ends are just other values.
+        let wide = MaskBandBar(span: -1...3)
+        #expect(wide.fraction(of: 1) == 0.5 && wide.value(atFraction: 0.25) == 0)
+    }
+
+    @Test func theOutlineRisesOverTheFeatherAndStaysLowWhenTheFeatherIsWide() {
+        let outline = bar.outline(of: band)
+        #expect(outline[0].weight == 0 && outline[1].weight.isClose(to: 1) && outline[2].weight.isClose(to: 1)
+                && outline[3].weight == 0)
+        #expect(outline[1].fraction.isClose(to: 0.45) && outline[2].fraction.isClose(to: 0.55))
+        var sharp = band
+        sharp.feather = 0
+        #expect(bar.outline(of: sharp).map(\.weight) == [1, 1, 1, 1])
+        // A feather wider than half the band: the slopes meet at the middle, below full weight.
+        var soft = band
+        soft.feather = 0.4
+        let peak = bar.outline(of: soft)[1]
+        #expect(peak.fraction.isClose(to: 0.5) && peak.weight.isClose(to: 0.25))
+    }
+
+    /// The histogram counts the fractal's pixels only, along a span that is 0…1 for a pattern
+    /// that stays inside it and fitted to the values in view for the others; a span handed in
+    /// (the one a moving picture keeps) is used as it is.
+    @Test func theHistogramCountsTheFractalAlongASpanThatFitsWhatIsInView() {
+        func pixels(_ values: [Float], sky: Int = 0) -> [DriverImage.Pixel] {
+            values.map { DriverImage.Pixel(0, 0, $0, 1) } + Array(repeating: DriverImage.Pixel(0, 0, 0.5, 0), count: sky)
+        }
+        let unit = MaskHistogram(samples: pixels([0.1, 0.1, 0.9], sky: 50), source: .curvature)
+        #expect(unit.span == 0...1 && unit.total == 3)
+        #expect(unit.bins[12] == 2 && unit.bins[115] == 1)
+        #expect(unit.heights[12] == 1 && unit.heights[115] > 0.7)  // square roots: the thin one still shows
+
+        // Radial's values depend on the shape: the bar spans them, at round numbers.
+        let values = (0..<400).map { 0.31 + Float($0) / 400 * 1.06 }  // 0.31…1.37
+        let fitted = MaskHistogram(samples: pixels(values), source: .radial)
+        #expect(fitted.span == 0.2...1.4)
+        #expect(fitted.below == 0 && fitted.above == 0 && fitted.total == 400)
+        // A few stray pixels far out don't squeeze the rest into a corner; they are counted apart.
+        let strayed = MaskHistogram(samples: pixels(values + [40]), source: .radial)
+        #expect(strayed.span == 0.2...1.4 && strayed.above == 1)
+
+        let kept = MaskHistogram(samples: pixels([0.1, 0.5, 2.5]), source: .radial, span: 0...2)
+        #expect(kept.span == 0...2 && kept.above == 1 && kept.total == 3)
+        #expect(MaskHistogram(samples: pixels([], sky: 9), source: .radial).total == 0)
+    }
+}
+
+private extension Double {
+    func isClose(to other: Double) -> Bool { abs(self - other) < 1e-9 }
+}
+
 /// The Material Mask in the path tracer (step 70e-1): the accent lands inside the band and
 /// nowhere else, a mask made from drivers gives their picture, and no light is created.
 @Suite(.tags(.gpu))

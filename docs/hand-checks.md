@@ -81,6 +81,26 @@ When a step leaves something that only a person can check, it adds an item here,
   Clamp render, stop popover with Position % + Emission + Move/Duplicate/Remove, and inline Tune
   Hue/Sat/Light + Reset verified by `agent via --control`, 2026-12-26.)* →
   `docs/features/surface.md`, `docs/features/inspector.md`
+- [ ] **Step 70e-2 — The mask's band bar, by mouse**: in **Inspector → Surface → Material
+  Mask**, with a **Source** chosen (try Curvature): (1) **drag the band** along the bar: it
+  should slide with the pointer, the accent moving across the shape, and Position follow;
+  (2) **drag one edge**: only that edge should move (Position and Band width both change),
+  and it should stop at the other edge; a click near an edge without moving should change
+  nothing; (3) **press on the bar away from the band**: its
+  middle should jump to the pointer; (4) **⌘Z** after each: one drag, one undo step, named
+  Move Mask Band or Resize Mask Band; (5) press the **eyedropper** in the Band heading: over
+  the picture the pointer should be a crosshair and a tick on the bar follow the value under
+  it; **click** a spot: the band should center there; a drag should still orbit; Escape
+  (after a click in the picture) should switch it off, and so should closing the section or
+  switching tabs; (6) tick **Show mask** and repeat
+  (1) and (5); (7) choose Source **Radial**: the numbers under the bar's ends should fit the
+  shape, and stay put while you drag the band; (8) judge whether the bar's height, the band's
+  blue over the gray histogram and the edge's 5-point grab suit you. *(The histogram on
+  Curvature and on Radial's fitted span, the click centering the band, Show mask with the
+  bar, a band past both ends with its arrows, and the layout at `310 pt` verified by `agent
+  via --control`, 2026-12-27. No real drag on the bar was made by an agent: the drag's
+  arithmetic is tested, the gesture is not.)*
+  → `docs/features/surface.md`
 - [ ] **Step 70e-1 — Material Mask, by eye and mouse**: in **Inspector → Surface → Material
   Mask**: (1) choose a **Source** (try Curvature), then scrub **Position**, **Band width** and
   **Feather**: the accent (polished metal at first) should move across the shape with no

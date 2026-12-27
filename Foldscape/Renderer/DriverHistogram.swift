@@ -16,7 +16,7 @@ nonisolated struct DriverHistogram: Equatable {
     private(set) var above: Float = 0
 
     /// `samples`: (driver, share) pairs from the driver image; `material`: the gradient's mapping.
-    init(samples: [SIMD2<Float>], material: Material) {
+    init(samples: some Sequence<SIMD2<Float>>, material: Material) {
         let material = material.clamped()
         // A share is 0…1 by the shader's own clamp; anything else is memory no frame has
         // written yet (a new image, read before its first sample is done), and counts for nothing.

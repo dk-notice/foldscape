@@ -77,10 +77,14 @@ static void writeGuides(uint2 pixel, uint2 resolution, FirstHit hit, Ray ray, co
 // driver's raw value and the gradient's share of the colour at the camera ray's first hit, as
 // surfaceColour() worked them out for the picture; (0, 0) on the sky, the ground and from
 // inside the shape. A value that isn't a number colours nothing a stop could be placed on.
+// Beside them (step 70e-2, the Material Mask's band bar): the raw value of the mask's pattern
+// there, and 1 where the first hit is the fractal, the only place the mask reads (it does
+// under a tint or on a cut face, where the gradient's share is small).
 static void writeDriver(uint2 pixel, FirstHit hit, texture2d<float, access::write> driverImage)
 {
     float2 value = abs(hit.driver.x) < 1e30 ? float2(hit.driver.x, saturate(hit.driver.y)) : float2(0.0);
-    driverImage.write(float4(value, 0.0, 0.0), pixel);
+    bool masked = hit.hitSurface && hit.mask >= 0.0 && abs(hit.maskValue) < 1e30;
+    driverImage.write(float4(value, masked ? hit.maskValue : 0.0, masked ? 1.0 : 0.0), pixel);
 }
 
 // What the surface probe reads back (DebugViewFocusProbe): the distance along the ray to the

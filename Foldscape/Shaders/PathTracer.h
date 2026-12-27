@@ -565,16 +565,19 @@ static inline float evaluateMaterialDriver(MaterialDriverUniforms driver,
 // between two drivers, the one that counts for more), and the share of the colour that is the
 // gradient's own, 0…1: less under Upward Tint, a tinted mask and on a cut face with a colour of
 // its own.
-// `mask` goes out as how much of the Material Mask's accent is here, 0…1 (0 with the mask off).
+// `mask` goes out as how much of the Material Mask's accent is here, 0…1 (0 with the mask off),
+// and `maskValue` as the raw value of the mask's pattern the weight was found from (step 70e-2,
+// the band bar's histogram and eyedropper; 0 with the mask off).
 static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float tolerance,
                             constant FractalUniforms& fractal, constant MaterialUniforms& material,
                             thread float2& finish, thread float& coatAmount, thread float3& emission,
-                            thread float2& gradientDriver, thread float& mask)
+                            thread float2& gradientDriver, thread float& mask, thread float& maskValue)
 {
     const bool hasDrivers = material.hasMaterialDrivers != 0u;
     const bool hasMask = hasDrivers && material.maskEnabled != 0u;
     emission = 0.0;
     mask = 0.0;
+    maskValue = 0.0;
     // The gradient and material drivers need the point on the surface itself (onSurface()).
     // Measured from the plain hit point they followed the pixel size: small renders came out in
     // different colours from large ones.
@@ -615,6 +618,7 @@ static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float toler
             ? driverA
             : evaluateDriver(material.maskSource, sources, pSurf, normal, viewDir, fractal);
         mask = maskWeight(material, value);
+        maskValue = value;
         finish.x = saturate(mix(finish.x, material.maskRoughness, mask));
         finish.y = saturate(mix(finish.y, material.maskMetal, mask));
         coatAmount = saturate(mix(coatAmount, material.maskCoat, mask));
@@ -1261,7 +1265,8 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         float3 emission = 0.0;
         float2 gradientDriver = 0.0;
         float maskAmount = 0.0;
-        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, -ray.direction, tolerance, fractal, material, finish, coatAmount, emission, gradientDriver, maskAmount);
+        float maskValue = 0.0;
+        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, -ray.direction, tolerance, fractal, material, finish, coatAmount, emission, gradientDriver, maskAmount, maskValue);
         // The colour above was found with the base amount's normal (Rim and Upward Tint read
         // it); the light below sees the band's own.
         if (maskBumps && hasBumpSlope) {
@@ -1299,6 +1304,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                                 glossy ? metal : 0.0};
             firstHit.driver = gradientDriver;
             firstHit.mask = onGround ? -1.0 : maskAmount;
+            firstHit.maskValue = maskValue;
             if (!onGround && material.transmission > 0.0) {
                 firstHit.gloss = max(firstHit.gloss, (1.0 - metal) * material.transmission);
                 firstHit.roughness = min(firstHit.roughness, roughness);

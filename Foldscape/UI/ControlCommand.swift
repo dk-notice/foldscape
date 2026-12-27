@@ -127,6 +127,11 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         /// Lights up a stop's part of the fractal, as resting the pointer on its pin does; nil: off.
         case highlight(stop: Int?)
         case histogram
+        /// The Material Mask's band bar (step 70e-2): the value its pattern has at a point,
+        /// the mask eyedropper's click there, and the bar's histogram.
+        case maskAt(x: Double, y: Double)
+        case maskPick(x: Double, y: Double)
+        case maskHistogram
     }
 
     /// What `set` gives a control: on or off for a checkbox or switch, one number for a slider
@@ -182,6 +187,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       eyedropper pick <x 0..1> <y 0..1> [new]
       eyedropper highlight <stop number>|off
       eyedropper histogram
+      eyedropper mask at <x 0..1> <y 0..1>
+      eyedropper mask pick <x 0..1> <y 0..1>
+      eyedropper mask histogram
       patch <json>
       mutate shape|surface|colors|finish|light [gentle|medium|wild]
       variations open [shape|surface|colors|finish|light]
@@ -524,11 +532,31 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case "eyedropper":
             let usage = ControlError(
                 "usage: eyedropper at <x 0..1> <y 0..1>, eyedropper pick <x 0..1> <y 0..1> [new], "
-                    + "eyedropper highlight <stop number>|off, eyedropper histogram")
+                    + "eyedropper highlight <stop number>|off, eyedropper histogram, "
+                    + "eyedropper mask at <x 0..1> <y 0..1>, eyedropper mask pick <x 0..1> <y 0..1>, "
+                    + "eyedropper mask histogram")
+            // The same three for the Material Mask's band bar, one word further in.
+            let forMask = words.first == "mask"
+            let words = forMask ? Array(words.dropFirst()) : words
             func point() -> (x: Double, y: Double)? {
                 guard words.count >= 3, let x = Double(words[1]), let y = Double(words[2]),
                       (0...1).contains(x), (0...1).contains(y) else { return nil }
                 return (x, y)
+            }
+            if forMask {
+                switch words.first {
+                case "at":
+                    guard words.count == 3, let at = point() else { return .failure(usage) }
+                    return .success(.eyedropper(.maskAt(x: at.x, y: at.y)))
+                case "pick":
+                    guard words.count == 3, let at = point() else { return .failure(usage) }
+                    return .success(.eyedropper(.maskPick(x: at.x, y: at.y)))
+                case "histogram":
+                    guard words.count == 1 else { return .failure(usage) }
+                    return .success(.eyedropper(.maskHistogram))
+                default:
+                    return .failure(usage)
+                }
             }
             switch words.first {
             case "at":

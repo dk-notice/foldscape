@@ -62,6 +62,8 @@ final class ViewportState {
     /// the ramp which color is under it, and a click there adds or finds a stop (`AppState+Eyedropper`).
     var eyedropperIsOn = false {
         didSet {
+            // One pointer, one eyedropper: the mask's goes off.
+            if eyedropperIsOn { maskEyedropperIsOn = false }
             guard !eyedropperIsOn, oldValue else { return }
             showProbedRampPosition(nil)
             // A stop its last click lit up would otherwise stay lit: only the pointer's next
@@ -82,7 +84,27 @@ final class ViewportState {
         probedRampPosition = position
         onProbedRampPosition?(position)
     }
-    /// The histogram of the gradient's driver in the picture, as the renderer reports it.
+    /// Whether the Material Mask's eyedropper is on (step 70e-2): the pointer over the picture
+    /// then shows on the mask's band bar which value of the pattern is under it, and a click
+    /// centers the band there (`AppState+Eyedropper`). Never on together with the ramp's.
+    var maskEyedropperIsOn = false {
+        didSet {
+            if maskEyedropperIsOn { eyedropperIsOn = false }
+            if !maskEyedropperIsOn, oldValue { showProbedMaskValue(nil) }
+        }
+    }
+    /// The mask pattern's value under the mask eyedropper's pointer, or nil off the fractal.
+    /// Like `probedRampPosition`, it follows the mouse and SwiftUI doesn't watch it.
+    @ObservationIgnored private(set) var probedMaskValue: Double?
+    @ObservationIgnored var onProbedMaskValue: ((Double?) -> Void)?
+    @ObservationIgnored weak var probedMaskValueOwner: AnyObject?
+    func showProbedMaskValue(_ value: Double?) {
+        guard value != probedMaskValue else { return }
+        probedMaskValue = value
+        onProbedMaskValue?(value)
+    }
+    /// The histograms of the gradient's driver and the mask's pattern in the picture, as the
+    /// renderer reports them.
     let driverReadout = DriverReadout()
     /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
     /// Remembered across launches (viewing preference; not saved in scene files).

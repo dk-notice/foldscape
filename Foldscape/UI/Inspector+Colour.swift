@@ -2,179 +2,211 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The Surface tab's Color section: the Oklab gradient and upward-facing top slope colour of
-/// `Material`, each with its swatches (`ColourSwatch`) and controls. How the surface reflects is
-/// the Finish section's (`Inspector+Finish.swift`). Every change goes through `AppState.set`, so
-/// it can be undone.
+/// The Color tab's three setting sections (step 70-1): Palette (full-width Oklab gradient preview
+/// with Photo Palette Drop, swatches + count stepper, Reverse and Tune…), Color Mapping (Source,
+/// Wrap/Clamp, Repeat + Offset or Min + Max as number tiles), and Upward Tint (collapsible
+/// Slope amount, Top color and Slope angle). The inline Palette Library lives in
+/// `Inspector+PaletteLibrary.swift`. Every change goes through `AppState.set` / `change`, so it
+/// can be undone, and every row fits `265 pt` (280 pt minimum width with always-on scroll bars).
 extension Inspector {
-    var colourSection: some View {
-        let material = state.scene.material
-        return InspectorSection(title: "Color", isExpanded: $showsColour, reset: {
-            state.change(\.material, actionName: "Reset Color") { $0 = $0.withDefaultColours() }
-        }, status: InspectorStatus.colour(material),
-                                marks: ["material.gradientColours", "material.gradientEmissions",
-                   "material.gradientCount", "material.gradientSource", "material.gradientSourceMorph",
-                   "material.gradientClamp", "material.gradientMin", "material.gradientMax",
-                   "material.gradientRepeat", "material.gradientOffset",
-                   "material.top", "material.slopeAmount", "material.slopeAngle"]) {
-            gradientRows
-            numberRow("Slope amount", \.material.slopeAmount, range: Material.amountRange, bar: .slopeAmount,
-                      help: "How much of the top color covers surfaces that face up. 0: none.")
-                .marked("material.slopeAmount")
-            if material.slopeAmount > 0 || state.filtersInspector {
-                row("Top color", help: Self.topColourHelp) {
-                    colourSwatch("Top Color", \.material.top, range: Material.colourRange, help: Self.topColourHelp)
-                }
-                    .marked("material.top")
-                numberRow("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
-                          bar: .slopeAngle, unit: "°",
-                          help: "How far from level a surface may tilt and still get the top color. Higher: it creeps further down the sides.")
-                    .marked("material.slopeAngle")
-            }
-        }
-    }
+    // MARK: Palette
 
-    /// Which structural value drives the gradient (or Mixed part-way through a Mixer/Timeline
-    /// crossfade between two different sources).
-    private var gradientSourcePicker: some View {
-        let sources = Material.GradientSource.allCases.map {
-            ControlPicker<Material.GradientSource?>.Item(title: $0.name, value: $0)
-        }
-        let mixed = state.scene.material.gradientSourceMorph != nil
-        return ControlPicker("Gradient source", selection: Binding<Material.GradientSource?>(
-            get: { state.scene.material.gradientSourceMorph == nil ? state.scene.material.gradientSource : nil },
-            set: { newValue in
-                guard let newValue else { return }
-                state.change(\.material, actionName: "Change Gradient Source") {
-                    $0.gradientSource = newValue
-                    $0.gradientSourceMorph = nil
-                }
-            }), items: sources + (mixed ? [.init(title: "Mixed", value: nil)] : []))
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .controlSize(.small)
-    }
-
-    /// Wrap (looping ramp with Repeat & Offset) vs. Clamp (pinned Min…Max window without looping).
-    private var gradientRangePicker: some View {
-        ControlPicker("Gradient range", selection: Binding<Bool>(
-            get: { state.scene.material.gradientClamp },
-            set: { newValue in
-                state.set(\.material.gradientClamp, to: newValue, actionName: newValue ? "Clamp Gradient" : "Wrap Gradient")
-            }), ["Wrap": false, "Clamp": true])
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .controlSize(.small)
-    }
-
-    /// The gradient: a preview of the ramp (also a Photo Palette Drop target), its colours and
-    /// how many, the curated palette browser and gradient tools, source, repeat and offset.
-    @ViewBuilder private var gradientRows: some View {
+    var paletteSection: some View {
         let material = state.scene.material.clamped()
-        row("Gradient", help: "A preview of the gradient. Drop any image file onto this bar to extract a 3D-safe Oklab palette.") {
-            GradientStrip(material: material)
-                .overlay {
-                    if isDroppingPhoto {
-                        RoundedRectangle(cornerRadius: 4)
-                            .strokeBorder(Color.accentColor, lineWidth: 2)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(Color.accentColor.opacity(0.25)))
+        return InspectorSection(
+            title: "Palette",
+            isExpanded: $showsColour,
+            reset: {
+                state.change(\.material, actionName: "Reset Palette") { $0 = $0.withDefaultPalette() }
+            },
+            status: InspectorStatus.palette(material),
+            marks: ["material.gradientColours", "material.gradientEmissions", "material.gradientCount"]
+        ) {
+            VStack(alignment: .leading, spacing: 6) {
+                GradientStrip(material: material, height: 18)
+                    .overlay {
+                        if isDroppingPhoto {
+                            RoundedRectangle(cornerRadius: 4)
+                                .strokeBorder(Color.accentColor, lineWidth: 2)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(Color.accentColor.opacity(0.25)))
+                        }
                     }
-                }
-                .onDrop(of: [.fileURL, .image], isTargeted: $isDroppingPhoto) { providers in
-                    handlePhotoDrop(providers)
-                }
-        }
-        row("Colors", help: "The gradient's colors, in order. Click a swatch to edit, reorder, or remove it (or right-click); the arrows add or remove colors at the end.") {
-            HStack(spacing: 4) {
-                ForEach(0..<material.gradientCount, id: \.self) { index in
-                    gradientSwatch(index, colour: material.gradientColours[index], count: material.gradientCount)
-                }
-                Spacer(minLength: 0)
-                ControlStepper("Number of gradient colors", value: gradientCount, in: Material.gradientCountRange) {
-                    Text("Number of gradient colors")
-                }
-                    .labelsHidden()
-            }
-        }
-        .marked("material.gradientColours", "material.gradientEmissions", "material.gradientCount")
-        row("Palettes", help: "Curated 3D-native Oklab palettes by mood, Reverse stop order, Tune Hue/Saturation/Lightness in Oklab, or extract a palette from a photo.") {
-            VStack(alignment: .leading, spacing: 4) {
+                    .onDrop(of: [.fileURL, .image], isTargeted: $isDroppingPhoto) { providers in
+                        handlePhotoDrop(providers)
+                    }
+                    .help("A preview of the gradient. Drop any image file onto this bar to extract a 3D-safe Oklab palette.")
+
                 HStack(spacing: 4) {
-                    ControlButton("Palettes…", value: showsPalettes ? "open" : nil) {
-                        FileMenu.afterEditing { showsPalettes.toggle() }
-                    } label: {
-                        Text("Palettes…")
+                    ForEach(0..<material.gradientCount, id: \.self) { index in
+                        gradientSwatch(index, colour: material.gradientColours[index], count: material.gradientCount)
                     }
-                        .popover(isPresented: $showsPalettes, arrowEdge: .leading) {
-                            PaletteBrowserPopover(
-                                onApplySet: { applyGradientSet($0) },
-                                onHarmonize: { applyHarmonizedGradient() },
-                                onFromPhoto: { showsPalettes = false; pickPhotoForPalette() }
-                            )
+                    Spacer(minLength: 4)
+                    Text("\(material.gradientCount)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    ControlStepper("Number of gradient colors", value: gradientCount, in: Material.gradientCountRange) {
+                        Text("Number of gradient colors")
+                    }
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .help("How many colors are used in the gradient (2 to 5). Lowering keeps hidden colors if you raise it again.")
+                }
+                .help("The gradient's colors, in order. Click a swatch to edit, set its glow, reorder, or remove it (or right-click); the stepper adds or removes colors at the end.")
+            }
+            .marked("material.gradientColours", "material.gradientEmissions", "material.gradientCount")
+
+            if !state.filtersInspector {
+                HStack(spacing: 6) {
+                    ControlButton("Reverse", systemImage: "arrow.left.arrow.right") {
+                        FileMenu.afterEditing { reverseGradient() }
+                    }
+                    .help("Reverse the gradient stops, keeping each stop's emission paired.")
+
+                    ControlButton("Tune…", value: showsGradientTune ? "open" : nil, action: {
+                        FileMenu.afterEditing { showsGradientTune.toggle() }
+                    }) {
+                        Label("Tune…", systemImage: "slider.horizontal.3")
+                    }
+                    .popover(isPresented: $showsGradientTune, arrowEdge: .leading) {
+                        GradientTunePopover(state: state)
                             .environment(\.controlRegister, state.controlRegister)
-                            .environment(\.controlSection, "Palettes")
+                            .environment(\.controlSection, "Tune Gradient")
                             .environment(\.controlIsInRows, false)
                             .environment(\.controlIsInPopover, true)
-                        }
-                        .onChange(of: showsPalettes) { _, open in
-                            if !open { state.controlRegister?.removeSection("Palettes") }
-                        }
-                    ControlButton("Reverse") { FileMenu.afterEditing { reverseGradient() } }
-                        .help("Reverse the gradient stops, keeping each stop's emission paired.")
-                    ControlButton("Tune…", value: showsGradientTune ? "open" : nil) {
-                        FileMenu.afterEditing { showsGradientTune.toggle() }
-                    } label: {
-                        Text("Tune…")
                     }
-                        .popover(isPresented: $showsGradientTune, arrowEdge: .leading) {
-                            GradientTunePopover(state: state)
-                                .environment(\.controlRegister, state.controlRegister)
-                                .environment(\.controlSection, "Tune Gradient")
-                                .environment(\.controlIsInRows, false)
-                                .environment(\.controlIsInPopover, true)
-                        }
-                        .onChange(of: showsGradientTune) { _, open in
-                            if !open { state.controlRegister?.removeSection("Tune Gradient") }
-                        }
-                        .help("Nudge Hue, Saturation, and Lightness across all active gradient colors in Oklab.")
+                    .onChange(of: showsGradientTune) { _, open in
+                        if !open { state.controlRegister?.removeSection("Tune Gradient") }
+                    }
+                    .help("Nudge Hue, Saturation, and Lightness across all active gradient colors in Oklab.")
+
+                    Spacer(minLength: 0)
                 }
-                ControlButton("From Photo…") { FileMenu.afterEditing { pickPhotoForPalette() } }
-                    .help("Choose an image file to extract an Oklab-balanced 3D palette.")
+                .controlSize(.small)
             }
-            .controlSize(.small)
-        }
-        row("Source", help: "What part of the shape drives the gradient: Orbit, Cavity, Creases, Curvature (crevices to worn edges), Fresnel Rim, Strata, Radial, or 3D Veining.") {
-            gradientSourcePicker
-        }
-        .marked("material.gradientSource", "material.gradientSourceMorph")
-        row("Range", help: "Wrap loops the gradient seamlessly with Repeat and Offset. Clamp pins the first color at Min and the last at Max so outer faces stay solid without wrapping.") {
-            gradientRangePicker
-        }
-        .marked("material.gradientClamp")
-        if !material.gradientClamp || state.filtersInspector {
-            numberRow("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange, bar: .gradientRepeat,
-                      help: "How often the colors repeat. Higher: narrower, busier bands.")
-                .marked("material.gradientRepeat")
-            numberRow("Offset", \.material.gradientOffset, range: Material.gradientOffsetRange, slider: Material.gradientOffsetRange,
-                      help: "Slides the colors along the bands; 1 is a whole loop. Changed between timeline keys, it makes the colors flow over the shape.")
-                .marked("material.gradientOffset")
-        }
-        if material.gradientClamp || state.filtersInspector {
-            numberRow("Min", \.material.gradientMin, range: Material.gradientBoundRange, bar: .gradientBound,
-                      help: "Driver value where the first gradient color starts; values below it hold the first color solid.")
-                .marked("material.gradientMin")
-            numberRow("Max", \.material.gradientMax, range: Material.gradientBoundRange, bar: .gradientBound,
-                      help: "Driver value where the last gradient color ends; values above it hold the last color solid. Set below Min to invert.")
-                .marked("material.gradientMax")
         }
     }
 
+    // MARK: Color Mapping
+
+    var colorMappingSection: some View {
+        let material = state.scene.material.clamped()
+        let mixed = material.gradientSourceMorph != nil
+        let sourceTitle = mixed ? "Mixed" : material.gradientSource.name
+        return InspectorSection(
+            title: "Color Mapping",
+            isExpanded: $showsColorMapping,
+            reset: {
+                state.change(\.material, actionName: "Reset Color Mapping") { $0 = $0.withDefaultColorMapping() }
+            },
+            status: InspectorStatus.colorMapping(material),
+            marks: ["material.gradientSource", "material.gradientSourceMorph",
+                    "material.gradientClamp", "material.gradientMin", "material.gradientMax",
+                    "material.gradientRepeat", "material.gradientOffset"]
+        ) {
+            ScrubFieldRow(marks: ["material.gradientSource", "material.gradientSourceMorph", "material.gradientClamp"]) {
+                menuTile(
+                    "Source",
+                    title: sourceTitle,
+                    current: sourceTitle,
+                    help: "What part of the shape drives the gradient: Orbit, Cavity, Creases, Curvature (crevices to worn edges), Fresnel Rim, Strata, Radial, or 3D Veining.",
+                    items: Material.GradientSource.allCases.map { source in
+                        .option(ControlOption(title: source.name) {
+                            FileMenu.afterEditing {
+                                state.change(\.material, actionName: "Change Gradient Source") {
+                                    $0.gradientSource = source
+                                    $0.gradientSourceMorph = nil
+                                }
+                            }
+                        })
+                    }
+                )
+                .marked("material.gradientSource", "material.gradientSourceMorph")
+
+                controlTile(
+                    "Range",
+                    help: "Wrap loops the gradient seamlessly with Repeat and Offset. Clamp pins the first color at Min and the last at Max so outer faces stay solid without wrapping."
+                ) {
+                    ControlPicker("Gradient range", selection: Binding<Bool>(
+                        get: { state.scene.material.gradientClamp },
+                        set: { newValue in
+                            state.set(\.material.gradientClamp, to: newValue,
+                                      actionName: newValue ? "Clamp Gradient" : "Wrap Gradient")
+                        }), ["Wrap": false, "Clamp": true])
+                        .pickerStyle(.segmented)
+                        .padding(.vertical, -2)
+                }
+                .marked("material.gradientClamp")
+            }
+
+            if !material.gradientClamp || state.filtersInspector {
+                ScrubFieldRow(marks: ["material.gradientRepeat", "material.gradientOffset"]) {
+                    scrubField("Repeat", \.material.gradientRepeat, range: Material.gradientRepeatRange,
+                               bar: .gradientRepeat,
+                               help: "How often the colors repeat. Higher: narrower, busier bands.")
+                        .marked("material.gradientRepeat")
+                    scrubField("Offset", \.material.gradientOffset, range: Material.gradientOffsetRange,
+                               bar: SliderTravel(range: Material.gradientOffsetRange),
+                               help: "Slides the colors along the bands; 1 is a whole loop. Changed between timeline keys, it makes the colors flow over the shape.")
+                        .marked("material.gradientOffset")
+                }
+            }
+            if material.gradientClamp || state.filtersInspector {
+                ScrubFieldRow(marks: ["material.gradientMin", "material.gradientMax"]) {
+                    scrubField("Min", \.material.gradientMin, range: Material.gradientBoundRange,
+                               bar: .gradientBound,
+                               help: "Driver value where the first gradient color starts; values below it hold the first color solid.")
+                        .marked("material.gradientMin")
+                    scrubField("Max", \.material.gradientMax, range: Material.gradientBoundRange,
+                               bar: .gradientBound,
+                               help: "Driver value where the last gradient color ends; values above it hold the last color solid. Set below Min to invert.")
+                        .marked("material.gradientMax")
+                }
+            }
+        }
+    }
+
+    // MARK: Upward Tint
+
+    var upwardTintSection: some View {
+        let material = state.scene.material.clamped()
+        return InspectorSection(
+            title: "Upward Tint",
+            isExpanded: $showsUpwardTint,
+            reset: {
+                state.change(\.material, actionName: "Reset Upward Tint") { $0 = $0.withDefaultUpwardTint() }
+            },
+            status: InspectorStatus.upwardTint(material),
+            marks: ["material.top", "material.slopeAmount", "material.slopeAngle"]
+        ) {
+            ScrubFieldRow(marks: ["material.slopeAmount"]) {
+                scrubField("Slope amount", \.material.slopeAmount, range: Material.amountRange, bar: .slopeAmount,
+                           help: "How much of the top color covers surfaces that face up, like snow on ledges. 0: none.")
+                    .marked("material.slopeAmount")
+            }
+            if material.slopeAmount > 0 || state.filtersInspector {
+                ScrubFieldRow(marks: ["material.top", "material.slopeAngle"]) {
+                    controlTile("Top color", help: Self.topColourHelp) {
+                        colourSwatch("Top Color", \.material.top, range: Material.colourRange, help: Self.topColourHelp)
+                    }
+                    .marked("material.top")
+                    scrubField("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
+                               bar: .slopeAngle, unit: "°",
+                               help: "How far from level a surface may tilt and still get the top color. Higher: it creeps further down the sides.")
+                        .marked("material.slopeAngle")
+                }
+            }
+        }
+    }
+
+    // MARK: Palette actions (shared with Inspector+PaletteLibrary.swift)
+
     /// Writes a curated 3D palette's colours, emissions, and optional metallic veins as one undo step.
-    private func applyGradientSet(_ set: GradientSet) {
+    func applyGradientSet(_ set: GradientSet) {
         state.change(\.material, actionName: "\(set.name) Gradient") { $0.applyGradientSet(set) }
     }
 
-    private func applyHarmonizedGradient() {
+    func applyHarmonizedGradient() {
         applyPlainGradient(Material.harmonizedGradient(), actionName: "Harmonize Gradient")
     }
 
@@ -193,7 +225,7 @@ extension Inspector {
         state.change(\.material, actionName: "Reverse Gradient") { $0.reverseGradient() }
     }
 
-    private func pickPhotoForPalette() {
+    func pickPhotoForPalette() {
         let panel = NSOpenPanel()
         panel.title = "Choose Image for Palette"
         panel.allowedContentTypes = [.image]

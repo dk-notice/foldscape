@@ -231,7 +231,7 @@ struct ControlRegisterViewTests {
     /// The same in the modes that scene isn't in, on the tabs whose rows depend on one: a
     /// sphere for the base shape and for the cutout, and a gradient that repeats. A row only
     /// one mode shows could share a name unseen by the test above.
-    @Test(arguments: ["fractal", "transform", "colour"])
+    @Test(arguments: ["fractal", "transform", "color"])
     func everyControlHasANameOfItsOwnInTheOtherModes(tab: String) async throws {
         var scene = EverySettingTests.changed
         scene.fractal.shape.kind = .sphere
@@ -284,27 +284,27 @@ struct ControlRegisterViewTests {
         state.controlRegister = register
         state.undoManager = UndoManager()
 
-        // PaletteBrowserPopover: applying a curated metallic-vein palette updates material.
+        // PaletteLibraryView: applying a curated metallic-vein palette updates material.
         var appliedSet: GradientSet?
         var harmonized = 0
-        let paletteWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 320, height: 460),
+        let paletteWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 460),
                                      styleMask: [.borderless], backing: .buffered, defer: false)
         paletteWindow.isReleasedWhenClosed = false
         paletteWindow.contentView = NSHostingView(
-            rootView: PaletteBrowserPopover(
+            rootView: PaletteLibraryView(
+                material: state.scene.material,
                 onApplySet: { appliedSet = $0 },
                 onHarmonize: { harmonized += 1 },
                 onFromPhoto: {}
             )
             .environment(\.controlRegister, register)
-            .environment(\.controlSection, "Palettes")
-            .environment(\.controlIsInPopover, true)
+            .environment(\.controlSection, "Palette Library")
         )
         defer { paletteWindow.close() }
-        await Self.registered("Palettes/Basalt & Gold", in: register)
-        #expect(await state.respondToControl("press Palettes/Basalt & Gold") == "ok press Palettes/Basalt & Gold")
+        await Self.registered("Palette Library/Basalt & Gold", in: register)
+        #expect(await state.respondToControl("press Palette Library/Basalt & Gold") == "ok press Palette Library/Basalt & Gold")
         #expect(appliedSet?.name == "Basalt & Gold")
-        #expect(await state.respondToControl("press Palettes/Harmonize") == "ok press Palettes/Harmonize")
+        #expect(await state.respondToControl("press Palette Library/Harmonize") == "ok press Palette Library/Harmonize")
         #expect(harmonized == 1)
 
         // GradientTunePopover: setting Hue changes gradient colors and enables Reset.

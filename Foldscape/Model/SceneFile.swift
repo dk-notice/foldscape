@@ -113,7 +113,15 @@ nonisolated enum SceneFile {
         guard header.version <= currentVersion else { throw ReadError.newerVersion(header.version) }
         // Header is valid, so a decode failure now means the scene data itself is corrupted:
         // preserve `DecodingError` rather than misreporting the file as not a Foldscape scene.
-        let envelope = try decoder.decode(Envelope.self, from: data)
+        var envelope = try decoder.decode(Envelope.self, from: data)
+        // A file from before the Material Mask opens with its drivers as masks, each material
+        // converted by itself (`Material.replaceSharedDriversWithMask()`). Where the results
+        // wouldn't blend into each other smoothly, the whole file is read again with its
+        // drivers kept. A file saved since reads the same both times: it holds its masks.
+        if !Material.blendWithoutAStep(envelope.materials) {
+            decoder.userInfo[Material.keepsDriversAsSaved] = true
+            envelope = try decoder.decode(Envelope.self, from: data)
+        }
         let timeline = envelope.timeline?.clamped() ?? Timeline()
         // Keys clamping found no room for (crammed past the longest length) are lost like damaged ones.
         var leftOut = envelope.leftOut
@@ -140,6 +148,13 @@ nonisolated enum SceneFile {
         var leftOut = LeftOut()
 
         private enum CodingKeys: String, CodingKey { case format, version, scene, mixer, timeline, cameraSlots }
+
+        /// Every material the file holds: the scene's, Mixer B's and each timeline key's (a
+        /// key of another track than Surface holds the default material).
+        var materials: [Material] {
+            [scene.material] + (mixer?.b.map { [$0.material] } ?? [])
+                + (timeline?.tracks.flatMap { $0.keys.map(\.scene.material) } ?? [])
+        }
     }
 }
 

@@ -327,8 +327,11 @@ nonisolated extension Material {
         subsurfaceDepth = try c.decodeIfPresent(Double.self, forKey: .subsurfaceDepth) ?? d.subsurfaceDepth
         subsurfaceColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .subsurfaceColour) ?? d.subsurfaceColour
         // A file from before the mask: its drivers become one where they can (after every
-        // value is read: the accent starts from the base finish and Micro-bump).
-        if savedMask == nil { replaceSharedDriversWithMask() }
+        // value is read: the accent starts from the base finish and Micro-bump). Not when the
+        // file's materials would become masks that don't blend (`SceneFile.contents(from:)`).
+        if savedMask == nil, decoder.userInfo[Self.keepsDriversAsSaved] as? Bool != true {
+            replaceSharedDriversWithMask()
+        }
     }
 
     /// Every value inside what the renderer handles. A gradient colour list of the wrong length is

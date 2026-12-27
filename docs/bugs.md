@@ -8,14 +8,3 @@ fixed bug is deleted from here in the commit that fixes it. Limits accepted on p
 bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
-
-## Surface
-
-- **An old clip can step where one key's drivers became a mask and the next key's didn't.**
-  A scene saved before the Material Mask (step 70e-1) is converted one material at a time:
-  a timeline key or Mixer B whose Roughness, Metal and Coat drivers share a pattern and range
-  opens as a mask, one whose drivers differ keeps them as own patterns. Between two such
-  keys the own pattern takes the value over from the base finish, so the accent's finish
-  drops out in one frame where it used to move smoothly. Found by the step's code review
-  (2026-12-26), from reading the code, not reproduced with a real clip. A fix: decide per
-  file, converting only when every key and Mixer B convert the same values.

@@ -104,7 +104,9 @@ where instead of writing over the file and losing that part for good (`SceneFile
 refused with a message naming its version. Any missing setting takes today's default (`init()`).
 The one conversion: a scene saved before the Material Mask (no `mask` key in its material)
 opens with its Roughness, Metal and Coat drivers as a mask where they share a pattern and
-range, looking as it did ([Surface](surface.md), "Decisions").
+range, looking as it did. A file whose scene, Mixer B and timeline keys wouldn't all convert
+into masks that blend smoothly keeps its drivers throughout, so an old clip plays as it did
+([Surface](surface.md), "Decisions").
 
 **Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
 into the app when it is built; yours are `.json` files in the Presets folder. Every built-in preset

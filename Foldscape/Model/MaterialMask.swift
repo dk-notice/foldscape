@@ -159,7 +159,8 @@ nonisolated extension Material {
     /// be made before is lost (owner, 2026-12-26). With no two alike, all are left.
     ///
     /// Run by the decoder only for a file with no `mask` key, so a scene saved since is never
-    /// converted again.
+    /// converted again, and only when every material of the file can be converted without
+    /// adding a step between them (`blendWithoutAStep(_:)`).
     mutating func replaceSharedDriversWithMask() {
         let drivers: [(WritableKeyPath<Material, MaterialDriver>, base: WritableKeyPath<Material, Double>,
                        accent: WritableKeyPath<MaterialMask, Double>)] = [
@@ -191,5 +192,39 @@ nonisolated extension Material {
             self[keyPath: driverPath].source = nil
         }
         self.mask = mask
+    }
+
+    /// Set in a decoder's `userInfo` to read a file from before the mask with its drivers as
+    /// they were saved, none replaced by a mask.
+    static let keepsDriversAsSaved = CodingUserInfoKey(rawValue: "keepsDriversAsSaved")!
+
+    /// Whether a blend between any two of `materials` (a file's scene, Mixer B and timeline
+    /// keys) is free of the two steps a mask can add where drivers had none. Each driver blends
+    /// by itself, so drivers that differ from key to key still move smoothly; one mask per
+    /// material can't always follow:
+    ///
+    /// - A value the mask sets in one material has a pattern of its own in another. The driver
+    ///   wins over the mask from the first frame of the blend, starting from the base value,
+    ///   so the accent drops out at once.
+    /// - Two masks select along different patterns. The band changes pattern at the halfway
+    ///   point, where two drivers on different values each kept their own.
+    ///
+    /// A file from before the mask that fails this keeps its drivers, in every material: one
+    /// converted and one not is the first step again.
+    static func blendWithoutAStep(_ materials: [Material]) -> Bool {
+        let masked = materials.filter(\.mask.isEnabled)
+        guard Set(masked.map(\.mask.source)).count <= 1 else { return false }
+        let values: [(driver: KeyPath<Material, MaterialDriver>, base: KeyPath<Material, Double>,
+                      accent: KeyPath<MaterialMask, Double>)] = [
+            (\.roughnessDriver, \.roughness, \.roughness),
+            (\.metalDriver, \.metal, \.metal),
+            (\.coatDriver, \.coat, \.coat),
+        ]
+        return values.allSatisfy { value in
+            let maskSetsIt = masked.contains {
+                !$0[keyPath: value.driver].isEnabled && $0.mask[keyPath: value.accent] != $0[keyPath: value.base]
+            }
+            return !maskSetsIt || !materials.contains { $0[keyPath: value.driver].isEnabled }
+        }
     }
 }

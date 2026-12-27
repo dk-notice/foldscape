@@ -616,10 +616,14 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   base's other values (Coat, Micro-bump, and Roughness or Metal where no driver set them) as
   they were at that moment. Changing Finish or Texture afterwards changes the surface outside
   the band only; set the accent's tile to match.
-- **A clip saved before the mask whose keys' drivers agree at one key and not at the next**
-  (one key's Roughness and Metal drivers share a range, the next key's don't) opens with a
-  mask at the first and own patterns at the second, and the blend between them steps
-  ([bugs.md](../bugs.md)). Keys whose drivers all agree, or all disagree, blend as before.
+- **A file saved before the mask whose materials can't all become masks that blend keeps
+  its drivers**, as own patterns with the mask off, in the scene, Mixer B and every timeline
+  key ("Decisions", below). It looks and plays as it did; to use a mask there, set one up by
+  hand.
+- **Two separate files saved before the mask are each decided by themselves.** A preset whose
+  drivers became a mask, crossfaded in the Mixer with one from another old file that kept an
+  own pattern for the same value or became a mask on another pattern, steps as the next
+  limit says.
 - **In a blend between a mask at one end and an own pattern for the same value at the other**,
   that value steps at the masked end: the own pattern takes the value over for the whole
   blend, starting from the base finish, not from the accent's.
@@ -1118,7 +1122,15 @@ Not verified:
     one on; each driver's Low becomes the base value (a driven value never showed its Finish
     tile's own) and its High the accent's. A driver that disagrees with the others stays an
     own pattern, and with no two alike all stay. A scene saved since holds a `mask` key and
-    is never converted again. `MaterialMaskRenderTests.aMaskMadeFromDriversGivesTheirPicture`
+    is never converted again.
+    **The file is decided as a whole** (recommended, owner OK'd, 2026-12-27): the scene, Mixer
+    B and every timeline key are converted only if the results blend into each other as the
+    drivers did (`Material.blendWithoutAStep(_:)`, asked by `SceneFile.contents(from:)`).
+    Otherwise every material in the file keeps its drivers. Drivers blend one value at a
+    time, a mask as one band, so two things added a one-frame step to an old clip when each
+    material was converted by itself: a value the mask sets at one key with an own pattern
+    at the next (the own pattern wins from the first frame, starting from the base finish),
+    and two keys whose masks are on different patterns (the band changes pattern halfway). `MaterialMaskRenderTests.aMaskMadeFromDriversGivesTheirPicture`
     holds the pictures to within one 8-bit step: the band's edge reaches the GPU by another
     sum than the driver's Min did, so the last bit of a float can differ.
   - **The accent has a Micro-bump amount only** (recommended, owner OK'd, 2026-12-26): a

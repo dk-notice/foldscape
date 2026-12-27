@@ -140,7 +140,7 @@ popover with a Palettes section on the tab, after mockups by Codex.
 ### Surface layout · Chosen
 
 Recommended by Lumen, owner OK’d, 2026-12-26. This settles the layout and
-interim driver questions listed as open in [Step 70-2](../plan.md#step-70-2-surface-tab).
+interim driver questions for [Step 70-2a](../plan.md#step-70-2a-surface-sections-on-tiles).
 Separate choosing a **Material** from refining its **Finish**. Once I find
 a preset I like, I can close the browser and keep adjusting the reflections.
 
@@ -363,7 +363,7 @@ camera, palette, lighting, exposure and sample count fixed. The third sheet
 isolates one control at a time.
 
 **Seven materials · Chosen** (recommended, owner OK’d, 2026-12-26). This settles
-the preset list for [Step 70-2](../plan.md#step-70-2-surface-tab). Replace the
+the preset list for [Step 70-2a](../plan.md#step-70-2a-surface-sections-on-tiles). Replace the
 quick chips and More finishes menu with these seven. Keep the individual
 finish controls available.
 

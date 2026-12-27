@@ -11,6 +11,18 @@ bugs: they are under "Known limits" on the feature's page in
 
 ## Inspector
 
+- **Gradient stop popover controls vanish from `--control` when Position crosses a neighbor.**
+  Moving a stop past its neighbor via `set "Gradient Color N/Position" = …` updates the stop's
+  index in place while keeping the shared popover open (its color and emission travel together),
+  but the popover's controls disappear from `controls` until the popover is closed and reopened.
+  Reported via control channel (Codex/Astra, 2026-12-26) and traced in
+  `Foldscape/UI/GradientRampEditor.swift` (`onChange(of: editingStopIndex)`): calling
+  `controlRegister?.removeSection(old)` whenever `old != newSection` deletes the still-mounted
+  controls' UUIDs from `ControlRegister`, and `RegisteredControl` only calls `updateIfPresent`
+  on redraws (`onAppear` never fires again while the popover stays open). A one-line fix: call
+  `removeSection(old)` only when `newIndex == nil` (popover closing) so `updateIfPresent`
+  renames each mounted control's section in place from `"Gradient Color N"` to `"Gradient Color
+  M"` without deleting it or interrupting a mouse drag.
 - **Option-click on Center X/Y/Z can reset to an older symmetry's center.** The tile takes its
   default (`Fractal.defaultCentre`) when it is drawn, not when the reset runs. So an Option-click
   while a clip that animates the mirrors is playing, or straight after typing a plane's angle

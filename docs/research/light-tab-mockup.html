@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foldscape Light Tab — High-Impact Mockup</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f5f5f7;
+      --sidebar: #ececef;
+      --card: #ffffff;
+      --card-border: rgba(0, 0, 0, 0.08);
+      --border: rgba(0, 0, 0, 0.14);
+      --foreground: #1c1c1e;
+      --muted-foreground: #6e6e73;
+      --primary: #0a84ff;
+      --primary-foreground: #ffffff;
+      --secondary: rgba(0, 0, 0, 0.055);
+      --secondary-foreground: #1c1c1e;
+      --link: #0066cc;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #18181b;
+        --sidebar: #1f1f23;
+        --card: #242429;
+        --card-border: rgba(255, 255, 255, 0.08);
+        --border: rgba(255, 255, 255, 0.14);
+        --foreground: #f4f4f5;
+        --muted-foreground: #a1a1aa;
+        --primary: #0a84ff;
+        --primary-foreground: #ffffff;
+        --secondary: rgba(255, 255, 255, 0.07);
+        --secondary-foreground: #e4e4e7;
+        --link: #5ea3ff;
+        --warning: #f59e0b;
+        --error: #f87171;
+      }
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    }
+    .scrub-tile {
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: ew-resize;
+    }
+    .scrub-tile.is-disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .kelvin-bar {
+      background: linear-gradient(90deg, #ff9d47 0%, #ffd9b3 35%, #ffffff 55%, #cfe2ff 78%, #9cc2ff 100%);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-5xl mx-auto p-4 sm:p-6 space-y-4">
+
+    <!-- Top bar: title + inspector width tester -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-base font-semibold tracking-tight text-[var(--foreground)]">
+          Foldscape — Proposed Light Tab Mockup
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Interactive prototype of the Batch E Light tab with the high-impact lighting upgrades. Drag any tile sideways to scrub; click or drag dots on the Light Ball.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-[var(--muted-foreground)]">Inspector width:</span>
+        <div class="inline-flex rounded-md border border-[var(--border)] bg-[var(--card)] p-0.5">
+          <button id="w280" type="button" class="px-2.5 py-1 rounded text-xs font-medium transition-colors">280 pt (min)</button>
+          <button id="w310" type="button" class="px-2.5 py-1 rounded text-xs font-medium transition-colors">310 pt (default)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main 2-column workspace: Inspector on left, Design Map & Live Readout on right -->
+    <div class="flex flex-col lg:flex-row items-start gap-6">
+
+      <!-- Simulated Foldscape Inspector Column -->
+      <div id="inspectorFrame"
+           style="width: 310px;"
+           class="shrink-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--sidebar)] shadow-sm overflow-hidden transition-[width] duration-150">
+
+        <!-- 8-tab Bar (2 rows of 4, matching Batch E Step 70a) -->
+        <div class="p-2 border-b border-[var(--border)] bg-[var(--card)]">
+          <div class="grid grid-cols-4 gap-1 text-xs">
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Fractal</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Transform</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Color</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Surface</div>
+            <div class="px-1.5 py-1 rounded text-center font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Light</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">World</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Camera</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Post</div>
+          </div>
+        </div>
+
+        <!-- Inspector Scroll Area -->
+        <div class="p-2.5 space-y-3">
+
+          <!-- Mutate / Viewport Guides Quick Row -->
+          <div class="flex items-center justify-between gap-1.5" data-note="L14">
+            <div class="flex items-center gap-1.5">
+              <button id="btnMutate" type="button"
+                      class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] transition-colors"
+                      title="Mutate light positions and warmth">
+                Mutate
+              </button>
+              <button type="button" id="btnVary"
+                      class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] transition-colors"
+                      title="Explore 8 lighting variations">
+                Vary
+              </button>
+            </div>
+            <button id="btnGuides" type="button"
+                    class="px-2 py-1 rounded-md border text-xs font-medium transition-colors"
+                    title="Toggle depth-aware 3D Light Guides in the viewport (never in final renders)">
+              Guides: On
+            </button>
+          </div>
+
+          <!-- Quick Moods Bar -->
+          <div class="space-y-1.5" data-note="L6">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[var(--foreground)]">Mood</span>
+              <span class="text-xs text-[var(--muted-foreground)]">One-click rigs</span>
+            </div>
+            <div id="moodChips" class="flex flex-wrap gap-1"></div>
+          </div>
+
+          <!-- SECTION 1: LIGHTS -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+            <div class="px-2.5 py-2 border-b border-[var(--card-border)] flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold">Lights</span>
+                <span id="lightsSummary" class="text-xs text-[var(--muted-foreground)]"></span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button id="btnAddLight" type="button"
+                        class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium hover:border-[var(--primary)]"
+                        title="Add a new Softbox or Local light (up to 3 extra lights)">
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            <div class="p-2.5 space-y-2.5">
+
+              <!-- Compact Light Stack / Ratio Mixer (L1 + L21) -->
+              <div id="lightStack" class="space-y-1" data-note="L21"></div>
+
+              <!-- Live-lit LightBall + Aim controls (hidden for Headlight) -->
+              <div id="ballArea" class="pt-1 border-t border-[var(--card-border)] space-y-2" data-note="L13">
+                <div class="flex items-center gap-3">
+                  <div class="relative shrink-0">
+                    <canvas id="lightBall" width="112" height="112"
+                            class="w-24 h-24 rounded-full cursor-crosshair block border border-[var(--border)]"></canvas>
+                  </div>
+                  <div class="min-w-0 flex-1 space-y-1.5">
+                    <div id="selectedDescription" class="text-xs font-medium leading-snug text-[var(--foreground)]"></div>
+                    <div class="inline-flex rounded-md border border-[var(--border)] bg-[var(--secondary)] p-0.5 w-full">
+                      <button id="btnSideFront" type="button" class="flex-1 py-0.5 rounded text-xs font-medium transition-colors">Front</button>
+                      <button id="btnSideRim" type="button" class="flex-1 py-0.5 rounded text-xs font-medium transition-colors">Rim</button>
+                    </div>
+                    <button id="btnLightPaint" type="button"
+                            class="w-full py-1 px-2 rounded-md border text-xs font-medium transition-colors text-center"
+                            title="Click a ridge in the picture to place this light’s highlight there">
+                      Aim on Picture
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Collapsible Angles Disclosure -->
+                <div>
+                  <button id="btnToggleAngles" type="button"
+                          class="w-full flex items-center justify-between text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-0.5">
+                    <span>Angles</span>
+                    <span id="anglesSummary" class="font-mono tabular-nums"></span>
+                  </button>
+                  <div id="anglesTiles" class="hidden grid grid-cols-2 gap-1.5 mt-1"></div>
+                </div>
+              </div>
+
+              <!-- Selected Light Controls -->
+              <div id="selectedControls" class="pt-2 border-t border-[var(--card-border)] space-y-2"></div>
+
+            </div>
+          </div>
+
+          <!-- SECTION 2: ENVIRONMENT & SKY -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden" data-note="L8">
+            <div class="px-2.5 py-2 border-b border-[var(--card-border)] flex items-center justify-between">
+              <span class="text-xs font-semibold">Environment</span>
+              <div class="inline-flex rounded-md border border-[var(--border)] bg-[var(--secondary)] p-0.5 text-xs">
+                <button id="envModeSky" type="button" class="px-2 py-0.5 rounded font-medium transition-colors">Sky</button>
+                <button id="envModeDome" type="button" class="px-2 py-0.5 rounded font-medium transition-colors">Studio Dome</button>
+              </div>
+            </div>
+
+            <div class="p-2.5 space-y-2">
+              <div id="envControls" class="space-y-2"></div>
+
+              <!-- Global Transport Row: Emissive + Bounces -->
+              <div class="pt-2 border-t border-[var(--card-border)] grid grid-cols-2 gap-1.5" id="transportTiles"></div>
+
+              <!-- Cross-link to World tab (Step 71 split) -->
+              <div class="pt-1 flex items-center justify-between text-xs text-[var(--muted-foreground)]" data-note="L24">
+                <span>Backdrop, Cyclorama &amp; Fog</span>
+                <span class="text-[var(--link)] font-medium">World →</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right Column: Design Walkthrough & Idea Traceability -->
+      <div class="flex-1 min-w-0 space-y-4">
+
+        <!-- Live Focus Callout -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+              Active Control Mapping
+            </span>
+            <span id="calloutBadge" class="px-2 py-0.5 rounded-full text-xs font-mono bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+              L21 · Light Stack
+            </span>
+          </div>
+          <h2 id="calloutTitle" class="text-sm font-semibold text-[var(--foreground)]">
+            Balance every light ratio in one glance
+          </h2>
+          <p id="calloutBody" class="text-xs leading-relaxed text-[var(--muted-foreground)]">
+            Hover or click any section on the left to see which ideas from lighting-and-camera-ideas.md it satisfies and how it stays compact at 280 pt.
+          </p>
+        </div>
+
+        <!-- How the new layout stays clean despite the upgrades -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">
+            Why this stays lean even with all high-impact upgrades
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">1. One compact Light Stack (L1 + L21)</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">
+                Replaces the old segmented <span class="font-mono">Sun · 1 · 2 · 3</span> picker with a stacked ratio list: On/Off, Solo, color dot, and live EV scrub tile for Sun, up to 3 extra lights, and dedicated Headlight.
+              </p>
+            </div>
+            <div class="p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">2. Three Kinds = Blender’s Four (L2 + L3 + L20)</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">
+                <strong>Softbox</strong> (Area panel + Spread grid + Feather + Disk/Square/Strip), <strong>Local</strong> (3D bulb: 360° Point or &lt;360° Spot), and <strong>Directional</strong> (wide scrim up to 90°). Switching Kind reveals only its 3–5 tiles.
+              </p>
+            </div>
+            <div class="p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">3. Macro scaling without extra modes (L2)</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">
+                When <strong>Follows camera</strong> is on for a Softbox or Local light, Distance &amp; Size automatically scale to camera framing (<span class="font-mono">1.0×</span>) and orbit the target—so macro softboxes work identically at distance 6.0 or 0.02.
+              </p>
+            </div>
+            <div class="p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">4. Illumination here; Backdrop on World (L7 + L8 + L24)</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">
+                <strong>Environment</strong> flips cleanly between <strong>3-Band Sky</strong> (Zenith · Horizon · Ground bounce) and <strong>Studio Dome</strong> (softbox strips + negative fill). Visible backdrop, radial cyclorama, and macro fog move to the World tab.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Idea Coverage Checklist -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">
+            Ideas represented in this mockup
+          </h2>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L1 Sun/Headlight/Mute</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L2 Macro-scaled Local</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L3 Local Beam/Spot</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L5 Wide Dir Size (90°)</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L6 Macro Softbox Mood</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L7 3-Band Sky + Ground</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L8 Procedural Studio Dome</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L11 Kelvin Temp</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L12 EV Brightness</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L13 Aim on Picture</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L14 3D Light Guides</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L20 Softbox + Spread</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L21 Light Stack Mixer</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L22 Feathered Softbox</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L23 Shadowless / Refl-Only</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">L25 Visible to Camera</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Note: <strong>L18</strong> (Forward-scattering SSS) sits in Surface → Light Through, <strong>L19</strong> (Macro Fog) and <strong>L24</strong> (Radial Cyclorama) sit in World, and <strong>L15</strong> (Light MIS) / <strong>L16</strong> (Glass Shadows) improve rendering quality without adding Light-tab clutter.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Kelvin to sRGB hex approximation (Tanner Helland curve, clamped cleanly) ---
+    function kelvinToRGB(k) {
+      const temp = Math.max(1800, Math.min(12000, k)) / 100;
+      let r, g, b;
+      if (temp <= 66) {
+        r = 255;
+        g = Math.min(255, Math.max(0, 99.4708025861 * Math.log(temp) - 161.1195681661));
+        b = temp <= 19 ? 0 : Math.min(255, Math.max(0, 138.5177312231 * Math.log(temp - 10) - 305.0447927307));
+      } else {
+        r = Math.min(255, Math.max(0, 329.698727446 * Math.pow(temp - 60, -0.1332047592)));
+        g = Math.min(255, Math.max(0, 288.1221695283 * Math.pow(temp - 60, -0.0755148492)));
+        b = 255;
+      }
+      return [Math.round(r), Math.round(g), Math.round(b)];
+    }
+    function rgbCss(rgb) { return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`; }
+
+    // --- State ---
+    const NOTES = {
+      L6:  ['L6 · Moods', 'One-click studio & macro baselines', 'Adds Macro Softbox and Backlit Coral beside Pure Black, Charcoal, Rim Lit, and Golden Hour—setting the whole light stack and environment in one undo step.'],
+      L13: ['L13 · LightBall + Aim on Picture', 'Click a ridge to park the highlight there', 'Drag dots directly on the live-shaded Light Ball, flip Front ↔ Rim, or toggle Aim on Picture (LightPaint) to reflect the view ray across a clicked surface normal.'],
+      L14: ['L14 · 3D Light Guides', 'See exact bulb & softbox placement', 'Toggles a viewport-only depth-aware wireframe overlay (using primary depth in accumulation.a) so you immediately see size, aim, and whether a cavity bulb is poking into a wall.'],
+      L20: ['L20 + L22 · Area Softbox', 'Dramatic yet soft studio light', 'One-sided flat panel (Disk, Square, or Strip) with Spread (eggcrate grid) to kill background spill and Feather for smooth liquid reflections. Scales with zoom when Follows camera is on.'],
+      L2:  ['L2 + L3 · Macro Local (Point / Spot)', 'Close-up cavity & accent bulbs', 'When Follows camera is on, Distance and Radius scale to camera framing around your target. Beam 360° acts as a Point bulb; narrowing Beam turns it into a Spot.'],
+      L5:  ['L5 · Wide Directional Scrim', 'Soft distant wrap up to 90°', 'Expands directional Size past the old 15° slider cap up to 90° on a curved scrub bar, keeping crisp sun shadows easy at 0°–10° while unlocking overhead scrims.'],
+      L21: ['L1 + L21 · Compact Light Stack', 'Balance lighting ratios side by side', 'Every light source—Sun, up to 3 extra lights, and dedicated Headlight—sits in one compact ratio stack with On/Off, Solo, color dot, and EV scrub tile.'],
+      L23: ['L23 + L25 · Light Role & Visibility', 'Shadowless fill, catchlights & practical bulbs', 'Per-light toggles let a fill light skip shadows (like a reflector card), restrict a softbox to Reflections Only, or render Visible to Camera as a practical glowing orb/disc.'],
+      L8:  ['L7 + L8 · 3-Band Sky & Studio Dome', 'Grounded shadows & studio reflections', 'Sky adds a Ground bounce color so floating specimens gain underside shadow; Studio Dome puts rotatable, feathered math softboxes and negative fill directly into sky().'],
+      L24: ['Step 71 Split · World Tab', 'Illumination here; visible backdrop on World', 'Visible Separate Backdrop (plus Radial Studio Cyclorama L24) and macro-range Volumetric Fog (L19) live cleanly on World with a one-click jump link.'],
+    };
+
+    const MOODS = {
+      'Macro Softbox': {
+        sun: { on: false, ev: 0.0, kelvin: 5600, az: 45, el: 35, size: 12, follows: true, halo: 0, haloSize: 14 },
+        extras: [
+          { id: 'e1', kind: 'softbox', on: true, ev: 1.8, kelvin: 4800, az: -36, el: 38, follows: true,
+            shape: 'strip', aspect: 2.5, dist: 1.0, size: 1.2, spread: 72, feather: 0.55, falloff: 1.0,
+            radius: 0.35, beam: 360, beamEdge: 0.5, dirSize: 30, shadows: true, reflOnly: false, visible: false },
+          { id: 'e2', kind: 'local', on: true, ev: 0.4, kelvin: 8200, az: 142, el: 22, follows: true,
+            shape: 'disk', aspect: 1.0, dist: 1.4, size: 0.8, spread: 120, feather: 0.4, falloff: 0.8,
+            radius: 0.3, beam: 95, beamEdge: 0.65, dirSize: 20, shadows: true, reflOnly: false, visible: false },
+        ],
+        headlight: { on: false, ev: -2.0, kelvin: 5800, dist: 0.0, size: 30, beam: 360, beamEdge: 0.5, falloff: 0.0 },
+        env: { mode: 'dome', domePreset: 'Softbox Strip', brightness: 0.12, turn: 25, contrast: 0.85, feather: 0.5, follows: true,
+               skyBrightness: 0.0, skyZenith: '#0a0d14', skyHorizon: '#141821', skyGround: '#030406', keyContrast: 0.4 },
+        emissive: 1.0, bounces: 4
+      },
+      'Backlit Coral': {
+        sun: { on: true, ev: 1.3, kelvin: 4600, az: 52, el: 44, size: 28, follows: true, halo: 0, haloSize: 14 },
+        extras: [
+          { id: 'e1', kind: 'local', on: true, ev: 2.6, kelvin: 2300, az: -155, el: -8, follows: true,
+            shape: 'disk', aspect: 1.0, dist: 0.9, size: 1.0, spread: 140, feather: 0.5, falloff: 1.0,
+            radius: 0.45, beam: 160, beamEdge: 0.7, dirSize: 25, shadows: true, reflOnly: false, visible: false },
+        ],
+        headlight: { on: false, ev: -2.2, kelvin: 6200, dist: 0.0, size: 30, beam: 360, beamEdge: 0.5, falloff: 0.0 },
+        env: { mode: 'sky', domePreset: 'Twin Rim', brightness: 0.05, turn: 0, contrast: 0.9, feather: 0.5, follows: true,
+               skyBrightness: 0.02, skyZenith: '#1a0a10', skyHorizon: '#2a0e0c', skyGround: '#080305', keyContrast: 0.5 },
+        emissive: 1.4, bounces: 5
+      },
+      'Pure Black': {
+        sun: { on: true, ev: 1.5, kelvin: 5000, az: 42, el: 34, size: 18, follows: true, halo: 0, haloSize: 14 },
+        extras: [
+          { id: 'e1', kind: 'directional', on: true, ev: -0.2, kelvin: 7600, az: -135, el: 22, follows: true,
+            shape: 'disk', aspect: 1.0, dist: 1.5, size: 1.0, spread: 120, feather: 0.4, falloff: 1.0,
+            radius: 0.25, beam: 360, beamEdge: 0.5, dirSize: 24, shadows: true, reflOnly: false, visible: false },
+        ],
+        headlight: { on: false, ev: -2.0, kelvin: 5600, dist: 0.0, size: 30, beam: 360, beamEdge: 0.5, falloff: 0.0 },
+        env: { mode: 'sky', domePreset: 'Softbox Strip', brightness: 0.0, turn: 0, contrast: 0.8, feather: 0.5, follows: true,
+               skyBrightness: 0.0, skyZenith: '#000000', skyHorizon: '#000000', skyGround: '#000000', keyContrast: 0.0 },
+        emissive: 1.0, bounces: 3
+      },
+      'Golden Hour': {
+        sun: { on: true, ev: 1.7, kelvin: 3400, az: 62, el: 14, size: 6, follows: true, halo: 1.5, haloSize: 18 },
+        extras: [],
+        headlight: { on: false, ev: -2.0, kelvin: 5600, dist: 0.0, size: 30, beam: 360, beamEdge: 0.5, falloff: 0.0 },
+        env: { mode: 'sky', domePreset: 'Overhead Tent', brightness: 0.35, turn: 0, contrast: 0.4, feather: 0.6, follows: true,
+               skyBrightness: 0.35, skyZenith: '#5c759e', skyHorizon: '#c7b39e', skyGround: '#241e1a', keyContrast: 0.35 },
+        emissive: 1.0, bounces: 3
+      }
+    };
+
+    let state = {
+      width: 310,
+      activeMood: 'Macro Softbox',
+      selected: 'e1',
+      solo: null,
+      guides: true,
+      lightPaint: false,
+      anglesOpen: false,
+      roleOpen: false,
+      rig: structuredClone(MOODS['Macro Softbox'])
+    };
+
+    function setCallout(key) {
+      const info = NOTES[key];
+      if (!info) return;
+      document.getElementById('calloutBadge').textContent = info[0];
+      document.getElementById('calloutTitle').textContent = info[1];
+      document.getElementById('calloutBody').textContent = info[2];
+    }
+
+    function getSelectedLight() {
+      if (state.selected === 'sun') return { type: 'sun', obj: state.rig.sun };
+      if (state.selected === 'headlight') return { type: 'headlight', obj: state.rig.headlight };
+      const idx = state.rig.extras.findIndex(e => e.id === state.selected);
+      if (idx >= 0) return { type: 'extra', index: idx, obj: state.rig.extras[idx] };
+      state.selected = 'sun';
+      return { type: 'sun', obj: state.rig.sun };
+    }
+
+    function evToLinear(ev) { return Math.pow(2, ev); }
+    function formatEV(ev) {
+      const sign = ev > 0.05 ? '+' : '';
+      return `${sign}${ev.toFixed(1)} EV`;
+    }
+
+    function describeDirection(az, el) {
+      const radAz = az * Math.PI / 180;
+      const behind = Math.cos(radAz) < 0;
+      const horiz = Math.sin(radAz);
+      const lr = horiz > 0.32 ? 'right' : horiz < -0.32 ? 'left' : 'center';
+      const ud = el > 22 ? 'upper ' : el < -22 ? 'lower ' : '';
+      const side = Math.abs(Math.cos(radAz)) < 0.08 ? 'side-on' : (behind ? 'rim' : 'in front');
+      return `${ud}${lr}, ${side}`;
+    }
+
+    // --- Reusable Batch E ScrubField Tile ---
+    function createScrubTile({ label, value, min, max, step = 0.01, format, onChange, disabled = false, kelvinTrack = false, noteKey = null }) {
+      const el = document.createElement('div');
+      const frac = Math.max(0, Math.min(1, (value - min) / (max - min || 1)));
+      el.className = `scrub-tile relative rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 overflow-hidden transition-colors hover:border-[var(--primary)] ${disabled ? 'is-disabled' : ''}`;
+      if (noteKey) el.dataset.note = noteKey;
+
+      const fill = document.createElement('div');
+      fill.className = 'absolute inset-y-0 left-0 pointer-events-none';
+      fill.style.width = `${(frac * 100).toFixed(1)}%`;
+      fill.style.background = 'var(--primary)';
+      fill.style.opacity = '0.14';
+      el.appendChild(fill);
+
+      if (kelvinTrack) {
+        const kbar = document.createElement('div');
+        kbar.className = 'kelvin-bar absolute bottom-0 inset-x-0 h-0.5 pointer-events-none opacity-80';
+        el.appendChild(kbar);
+      }
+
+      const content = document.createElement('div');
+      content.className = 'relative z-10 flex flex-col';
+      content.innerHTML = `
+        <span class="text-xs text-[var(--muted-foreground)] leading-tight truncate">${label}</span>
+        <span class="text-xs font-mono tabular-nums font-medium text-[var(--foreground)] leading-tight">${format(value)}</span>
+      `;
+      el.appendChild(content);
+
+      el.addEventListener('pointerdown', (ev) => {
+        if (disabled) return;
+        ev.preventDefault();
+        if (noteKey) setCallout(noteKey);
+        const startX = ev.clientX;
+        const startVal = value;
+        const span = max - min;
+        el.setPointerCapture(ev.pointerId);
+        const onMove = (m) => {
+          const fine = m.altKey ? 0.1 : 1.0;
+          const dx = m.clientX - startX;
+          let next = startVal + (dx / 160) * span * fine;
+          next = Math.max(min, Math.min(max, Math.round(next / step) * step));
+          if (next !== value) {
+            value = next;
+            state.activeMood = null;
+            onChange(next);
+            const f = Math.max(0, Math.min(1, (next - min) / (max - min || 1)));
+            fill.style.width = `${(f * 100).toFixed(1)}%`;
+            content.children[1].textContent = format(next);
+            drawBall();
+            updateStackReadouts();
+          }
+        };
+        const onUp = () => {
+          el.removeEventListener('pointermove', onMove);
+          el.removeEventListener('pointerup', onUp);
+          renderAll();
+        };
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', onUp);
+      });
+
+      return el;
+    }
+
+    function updateStackReadouts() {
+      const sunBtn = document.querySelector('[data-ev-id="sun"]');
+      if (sunBtn) sunBtn.textContent = formatEV(state.rig.sun.ev);
+      const hlBtn = document.querySelector('[data-ev-id="headlight"]');
+      if (hlBtn) hlBtn.textContent = formatEV(state.rig.headlight.ev);
+      state.rig.extras.forEach(e => {
+        const b = document.querySelector(`[data-ev-id="${e.id}"]`);
+        if (b) b.textContent = formatEV(e.ev);
+      });
+    }
+
+    // --- Live-shaded 3D LightBall Canvas ---
+    function drawBall() {
+      const canvas = document.getElementById('lightBall');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const R = W * 0.46;
+      const cx = W / 2, cy = H / 2;
+      const img = ctx.createImageData(W, H);
+      const data = img.data;
+
+      const activeLights = [];
+      const addIfActive = (id, l, isHeadlight = false) => {
+        if (!l.on) return;
+        if (state.solo && state.solo !== id) return;
+        const rgb = kelvinToRGB(l.kelvin);
+        const power = evToLinear(l.ev) * 0.42;
+        if (isHeadlight) {
+          activeLights.push({ dx: 0, dy: 0, dz: 1, r: rgb[0]/255, g: rgb[1]/255, b: rgb[2]/255, power: power * 1.1, isHeadlight: true });
+        } else {
+          const az = l.az * Math.PI / 180;
+          const el = l.el * Math.PI / 180;
+          const ce = Math.cos(el);
+          const dx = ce * Math.sin(az);
+          const dy = Math.sin(el);
+          const dz = ce * Math.cos(az);
+          activeLights.push({ dx, dy, dz, r: rgb[0]/255, g: rgb[1]/255, b: rgb[2]/255, power, kind: l.kind || 'sun', id });
+        }
+      };
+      addIfActive('sun', state.rig.sun);
+      state.rig.extras.forEach(e => addIfActive(e.id, e));
+      addIfActive('headlight', state.rig.headlight, true);
+
+      const envB = state.solo ? 0 : (state.rig.env.mode === 'dome' ? state.rig.env.brightness : state.rig.env.skyBrightness);
+
+      for (let py = 0; py < H; py++) {
+        for (let px = 0; px < W; px++) {
+          const nx = (px - cx) / R;
+          const ny = -(py - cy) / R;
+          const d2 = nx * nx + ny * ny;
+          const idx = (py * W + px) * 4;
+          if (d2 > 1.0) {
+            data[idx + 3] = 0;
+            continue;
+          }
+          const nz = Math.sqrt(Math.max(0, 1 - d2));
+          let cr = 0.04 + envB * (ny > 0 ? 0.35 : 0.08);
+          let cg = 0.045 + envB * (ny > 0 ? 0.40 : 0.09);
+          let cb = 0.055 + envB * (ny > 0 ? 0.48 : 0.11);
+
+          if (!state.solo && state.rig.env.mode === 'dome' && envB > 0.01) {
+            const strip = Math.exp(-Math.pow(nx * 2.2 - Math.sin(state.rig.env.turn * Math.PI / 180) * 0.6, 2) * 3.5);
+            cr += envB * strip * 0.65;
+            cg += envB * strip * 0.68;
+            cb += envB * strip * 0.72;
+          }
+
+          for (const L of activeLights) {
+            const ndl = nx * L.dx + ny * L.dy + nz * L.dz;
+            if (ndl > 0) {
+              const hx = L.dx, hy = L.dy, hz = L.dz + 1;
+              const hlen = Math.hypot(hx, hy, hz) || 1;
+              const ndh = Math.max(0, (nx * hx + ny * hy + nz * hz) / hlen);
+              const spec = Math.pow(ndh, L.kind === 'softbox' ? 10 : 22) * 0.45;
+              const diff = ndl * 0.75;
+              cr += L.r * L.power * (diff + spec);
+              cg += L.g * L.power * (diff + spec);
+              cb += L.b * L.power * (diff + spec);
+            } else if (L.dz < 0) {
+              const rim = Math.pow(1 - nz, 2.8) * Math.max(0, nx * L.dx + ny * L.dy + 0.35);
+              cr += L.r * L.power * rim * 1.1;
+              cg += L.g * L.power * rim * 1.1;
+              cb += L.b * L.power * rim * 1.1;
+            }
+          }
+          cr = Math.pow(cr / (1 + cr), 1 / 2.2);
+          cg = Math.pow(cg / (1 + cg), 1 / 2.2);
+          cb = Math.pow(cb / (1 + cb), 1 / 2.2);
+          data[idx]     = Math.min(255, Math.round(cr * 255));
+          data[idx + 1] = Math.min(255, Math.round(cg * 255));
+          data[idx + 2] = Math.min(255, Math.round(cb * 255));
+          data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      const drawDot = (id, l, kind) => {
+        if (!l.on) return;
+        const rgb = kelvinToRGB(l.kelvin);
+        const isSel = state.selected === id;
+        const az = l.az * Math.PI / 180;
+        const el = l.el * Math.PI / 180;
+        const ce = Math.cos(el);
+        const x = cx + ce * Math.sin(az) * (R * 0.88);
+        const y = cy - Math.sin(el) * (R * 0.88);
+        const behind = Math.cos(az) < 0;
+
+        ctx.save();
+        if (isSel) {
+          ctx.beginPath();
+          ctx.arc(x, y, 8.5, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+          ctx.lineWidth = 3.2;
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        if (kind === 'softbox') {
+          ctx.translate(x, y);
+          ctx.fillStyle = rgbCss(rgb);
+          ctx.strokeStyle = rgbCss(rgb);
+          ctx.lineWidth = 2;
+          if (behind) {
+            ctx.strokeRect(-5, -3.5, 10, 7);
+          } else {
+            ctx.fillRect(-5, -3.5, 10, 7);
+          }
+        } else {
+          ctx.beginPath();
+          ctx.arc(x, y, behind ? 5 : 4.8, 0, Math.PI * 2);
+          if (behind) {
+            ctx.strokeStyle = rgbCss(rgb);
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = rgbCss(rgb);
+            ctx.fill();
+          }
+          if (kind === 'local') {
+            ctx.beginPath();
+            ctx.arc(x, y, 7.2, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.45)`;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      };
+
+      drawDot('sun', state.rig.sun, 'sun');
+      state.rig.extras.forEach(e => drawDot(e.id, e, e.kind));
+
+      if (state.rig.headlight.on) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = rgbCss(kelvinToRGB(state.rig.headlight.kelvin));
+        ctx.fillRect(-3.5, -3.5, 7, 7);
+        ctx.restore();
+      }
+    }
+
+    (() => {
+      const canvas = document.getElementById('lightBall');
+      let dragging = false;
+      let startBehind = false;
+      function aimFromEvent(ev) {
+        const sel = getSelectedLight();
+        if (sel.type === 'headlight') return;
+        const rect = canvas.getBoundingClientRect();
+        const R = rect.width * 0.44;
+        let nx = (ev.clientX - rect.left - rect.width / 2) / R;
+        let ny = -(ev.clientY - rect.top - rect.height / 2) / R;
+        const len = Math.hypot(nx, ny);
+        if (len > 0.995) { nx *= 0.995 / len; ny *= 0.995 / len; }
+        const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * (startBehind ? -1 : 1);
+        sel.obj.el = Math.round(Math.asin(Math.max(-1, Math.min(1, ny))) * 180 / Math.PI);
+        sel.obj.az = Math.round(Math.atan2(nx, nz) * 180 / Math.PI);
+        state.activeMood = null;
+        drawBall();
+        updateBallMeta();
+      }
+      canvas.addEventListener('pointerdown', (ev) => {
+        setCallout('L13');
+        const sel = getSelectedLight();
+        if (sel.type === 'headlight') return;
+        startBehind = Math.cos(sel.obj.az * Math.PI / 180) < 0;
+        dragging = true;
+        canvas.setPointerCapture(ev.pointerId);
+        aimFromEvent(ev);
+      });
+      canvas.addEventListener('pointermove', (ev) => { if (dragging) aimFromEvent(ev); });
+      canvas.addEventListener('pointerup', () => { if (dragging) { dragging = false; renderAll(); } });
+    })();
+
+    function updateBallMeta() {
+      const sel = getSelectedLight();
+      if (sel.type === 'headlight') return;
+      const name = sel.type === 'sun' ? 'Sun'
+        : `${sel.obj.kind === 'softbox' ? 'Softbox' : sel.obj.kind === 'local' ? 'Local' : 'Directional'} ${sel.index + 1}`;
+      document.getElementById('selectedDescription').textContent = `${name}: ${describeDirection(sel.obj.az, sel.obj.el)}`;
+      document.getElementById('anglesSummary').textContent = `${sel.obj.az}° · ${sel.obj.el}°`;
+      const behind = Math.cos(sel.obj.az * Math.PI / 180) < 0;
+      const fBtn = document.getElementById('btnSideFront');
+      const rBtn = document.getElementById('btnSideRim');
+      fBtn.className = `flex-1 py-0.5 rounded text-xs font-medium transition-colors ${!behind ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}`;
+      rBtn.className = `flex-1 py-0.5 rounded text-xs font-medium transition-colors ${behind ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}`;
+    }
+
+    function renderAll() {
+      document.getElementById('inspectorFrame').style.width = `${state.width}px`;
+      ['w280', 'w310'].forEach(id => {
+        const active = (id === 'w280' && state.width === 280) || (id === 'w310' && state.width === 310);
+        document.getElementById(id).className = `px-2.5 py-1 rounded text-xs font-medium transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+      });
+
+      const gBtn = document.getElementById('btnGuides');
+      gBtn.textContent = state.guides ? 'Guides: On' : 'Guides: Off';
+      gBtn.className = `px-2 py-1 rounded-md border text-xs font-medium transition-colors ${state.guides ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]'}`;
+
+      const moodBox = document.getElementById('moodChips');
+      moodBox.innerHTML = '';
+      Object.keys(MOODS).forEach(name => {
+        const b = document.createElement('button');
+        const active = state.activeMood === name;
+        b.type = 'button';
+        b.textContent = name;
+        b.className = `px-2 py-1 rounded-md border text-xs font-medium transition-colors ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)]'}`;
+        b.onclick = () => {
+          state.activeMood = name;
+          state.rig = structuredClone(MOODS[name]);
+          state.solo = null;
+          state.selected = state.rig.extras.length ? state.rig.extras[0].id : 'sun';
+          setCallout('L6');
+          renderAll();
+        };
+        moodBox.appendChild(b);
+      });
+
+      const activeCount = (state.rig.sun.on ? 1 : 0) + (state.rig.headlight.on ? 1 : 0) + state.rig.extras.filter(e => e.on).length;
+      document.getElementById('lightsSummary').textContent = `${activeCount} on`;
+      const addBtn = document.getElementById('btnAddLight');
+      addBtn.disabled = state.rig.extras.length >= 3;
+      addBtn.style.opacity = addBtn.disabled ? '0.45' : '1';
+
+      const stack = document.getElementById('lightStack');
+      stack.innerHTML = '';
+      const rows = [
+        { id: 'sun', label: 'Sun', tag: 'Dir', obj: state.rig.sun, removable: false },
+        ...state.rig.extras.map((e, i) => ({
+          id: e.id,
+          label: `${e.kind === 'softbox' ? 'Softbox' : e.kind === 'local' ? 'Local' : 'Dir'} ${i + 1}`,
+          tag: e.kind === 'softbox' ? 'Area' : e.kind === 'local' ? (e.beam < 360 ? 'Spot' : 'Bulb') : 'Far',
+          obj: e,
+          removable: true,
+          index: i
+        })),
+        { id: 'headlight', label: 'Headlight', tag: 'Cam', obj: state.rig.headlight, removable: false }
+      ];
+
+      rows.forEach(r => {
+        const isSel = state.selected === r.id;
+        const isSolo = state.solo === r.id;
+        const row = document.createElement('div');
+        row.className = `flex items-center gap-1.5 px-1.5 py-1 rounded-md border transition-colors cursor-pointer ${isSel ? 'border-[var(--primary)] bg-[var(--secondary)]' : 'border-transparent hover:bg-[var(--background)]'}`;
+        row.onclick = () => { state.selected = r.id; setCallout('L21'); renderAll(); };
+
+        const onBtn = document.createElement('button');
+        onBtn.type = 'button';
+        onBtn.title = r.obj.on ? 'Mute this light' : 'Turn this light on';
+        onBtn.className = `w-3.5 h-3.5 rounded-full border shrink-0 transition-colors ${r.obj.on ? 'border-[var(--primary)] bg-[var(--primary)]' : 'border-[var(--border)] bg-transparent'}`;
+        onBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          r.obj.on = !r.obj.on;
+          state.activeMood = null;
+          setCallout('L21');
+          renderAll();
+        };
+
+        const dot = document.createElement('span');
+        dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 border border-[var(--border)]';
+        dot.style.background = rgbCss(kelvinToRGB(r.obj.kelvin));
+        dot.style.opacity = r.obj.on ? '1' : '0.35';
+
+        const name = document.createElement('span');
+        name.className = `text-xs font-medium truncate flex-1 ${r.obj.on ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)] line-through'}`;
+        name.textContent = r.label;
+
+        const soloBtn = document.createElement('button');
+        soloBtn.type = 'button';
+        soloBtn.textContent = 'S';
+        soloBtn.title = 'Solo this light';
+        soloBtn.className = `w-5 h-5 rounded text-xs font-semibold shrink-0 border transition-colors ${isSolo ? 'border-[var(--warning)] bg-[var(--warning)] text-[var(--primary-foreground)]' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+        soloBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          state.solo = isSolo ? null : r.id;
+          setCallout('L21');
+          renderAll();
+        };
+
+        const evEl = document.createElement('span');
+        evEl.dataset.evId = r.id;
+        evEl.title = 'Drag sideways to rebalance brightness in stops';
+        evEl.className = `scrub-tile text-xs font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] shrink-0 ${r.obj.on ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}`;
+        evEl.textContent = formatEV(r.obj.ev);
+        evEl.addEventListener('pointerdown', (ev) => {
+          ev.stopPropagation();
+          ev.preventDefault();
+          const startX = ev.clientX;
+          const startEv = r.obj.ev;
+          evEl.setPointerCapture(ev.pointerId);
+          const onMove = (m) => {
+            const next = Math.max(-4, Math.min(4.5, Math.round((startEv + (m.clientX - startX) / 28) * 10) / 10));
+            if (next !== r.obj.ev) {
+              r.obj.ev = next;
+              if (!r.obj.on && next > -4) r.obj.on = true;
+              state.activeMood = null;
+              evEl.textContent = formatEV(next);
+              drawBall();
+            }
+          };
+          const onUp = () => {
+            evEl.removeEventListener('pointermove', onMove);
+            evEl.removeEventListener('pointerup', onUp);
+            renderAll();
+          };
+          evEl.addEventListener('pointermove', onMove);
+          evEl.addEventListener('pointerup', onUp);
+        });
+
+        row.append(onBtn, dot, name, soloBtn, evEl);
+        stack.appendChild(row);
+      });
+
+      const sel = getSelectedLight();
+      const ballArea = document.getElementById('ballArea');
+      if (sel.type === 'headlight') {
+        ballArea.classList.add('hidden');
+      } else {
+        ballArea.classList.remove('hidden');
+        updateBallMeta();
+        drawBall();
+        const lp = document.getElementById('btnLightPaint');
+        lp.textContent = state.lightPaint ? 'Aiming on Picture…' : 'Aim on Picture';
+        lp.className = `w-full py-1 px-2 rounded-md border text-xs font-medium transition-colors text-center ${state.lightPaint ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]'}`;
+
+        const anglesBox = document.getElementById('anglesTiles');
+        anglesBox.classList.toggle('hidden', !state.anglesOpen);
+        anglesBox.innerHTML = '';
+        if (state.anglesOpen) {
+          anglesBox.appendChild(createScrubTile({
+            label: 'Azimuth', value: sel.obj.az, min: -180, max: 180, step: 1,
+            format: v => `${v.toFixed(0)}°`, onChange: v => { sel.obj.az = v; updateBallMeta(); }
+          }));
+          anglesBox.appendChild(createScrubTile({
+            label: 'Elevation', value: sel.obj.el, min: -90, max: 90, step: 1,
+            format: v => `${v.toFixed(0)}°`, onChange: v => { sel.obj.el = v; updateBallMeta(); }
+          }));
+        }
+      }
+
+      const ctrl = document.getElementById('selectedControls');
+      ctrl.innerHTML = '';
+
+      if (sel.type === 'extra') {
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center gap-1.5';
+        const seg = document.createElement('div');
+        seg.className = 'flex-1 inline-flex rounded-md border border-[var(--border)] bg-[var(--secondary)] p-0.5 text-xs';
+        [
+          { k: 'softbox', label: 'Softbox', note: 'L20' },
+          { k: 'local', label: 'Local', note: 'L2' },
+          { k: 'directional', label: 'Dir', note: 'L5' }
+        ].forEach(item => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = item.label;
+          b.className = `flex-1 py-0.5 rounded font-medium transition-colors ${sel.obj.kind === item.k ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}`;
+          b.onclick = () => {
+            sel.obj.kind = item.k;
+            state.activeMood = null;
+            setCallout(item.note);
+            renderAll();
+          };
+          seg.appendChild(b);
+        });
+        const rem = document.createElement('button');
+        rem.type = 'button';
+        rem.textContent = '−';
+        rem.title = 'Remove this light';
+        rem.className = 'px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--error)]';
+        rem.onclick = () => {
+          state.rig.extras.splice(sel.index, 1);
+          state.selected = state.rig.extras[0]?.id || 'sun';
+          state.activeMood = null;
+          renderAll();
+        };
+        topRow.append(seg, rem);
+        ctrl.appendChild(topRow);
+      }
+
+      const row1 = document.createElement('div');
+      row1.className = 'grid grid-cols-2 gap-1.5';
+      row1.appendChild(createScrubTile({
+        label: 'Brightness', value: sel.obj.ev, min: -4, max: 4.5, step: 0.1,
+        format: v => formatEV(v), onChange: v => { sel.obj.ev = v; }, noteKey: 'L21'
+      }));
+      row1.appendChild(createScrubTile({
+        label: 'Color Temp', value: sel.obj.kelvin, min: 2000, max: 10000, step: 100,
+        format: v => `${Math.round(v)}K`, onChange: v => { sel.obj.kelvin = v; }, kelvinTrack: true, noteKey: 'L21'
+      }));
+      ctrl.appendChild(row1);
+
+      if (sel.type === 'sun') {
+        const g = document.createElement('div');
+        g.className = 'grid grid-cols-3 gap-1.5';
+        g.appendChild(createScrubTile({
+          label: 'Size', value: sel.obj.size, min: 0, max: 90, step: 1,
+          format: v => `${v.toFixed(0)}°`, onChange: v => { sel.obj.size = v; }, noteKey: 'L5'
+        }));
+        g.appendChild(createScrubTile({
+          label: 'Halo', value: sel.obj.halo, min: 0, max: 10, step: 0.1,
+          format: v => v.toFixed(1), onChange: v => { sel.obj.halo = v; }, noteKey: 'L5'
+        }));
+        g.appendChild(createScrubTile({
+          label: 'Halo Size', value: sel.obj.haloSize, min: 2, max: 60, step: 1,
+          disabled: sel.obj.halo <= 0,
+          format: v => `${v.toFixed(0)}°`, onChange: v => { sel.obj.haloSize = v; }, noteKey: 'L5'
+        }));
+        ctrl.appendChild(g);
+        ctrl.appendChild(makeToggleRow('Follows camera', sel.obj.follows, v => { sel.obj.follows = v; }, 'Turns with camera orbit'));
+      } else if (sel.type === 'headlight') {
+        const g1 = document.createElement('div');
+        g1.className = 'grid grid-cols-3 gap-1.5';
+        g1.appendChild(createScrubTile({
+          label: 'Ahead', value: sel.obj.dist, min: 0, max: 1.5, step: 0.05,
+          format: v => `${v.toFixed(2)}×`, onChange: v => { sel.obj.dist = v; }
+        }));
+        g1.appendChild(createScrubTile({
+          label: 'Size', value: sel.obj.size, min: 0, max: 90, step: 1,
+          format: v => `${v.toFixed(0)}°`, onChange: v => { sel.obj.size = v; }
+        }));
+        g1.appendChild(createScrubTile({
+          label: 'Fall-off', value: sel.obj.falloff, min: 0, max: 1, step: 0.05,
+          format: v => v.toFixed(2), onChange: v => { sel.obj.falloff = v; }
+        }));
+        const g2 = document.createElement('div');
+        g2.className = 'grid grid-cols-2 gap-1.5';
+        g2.appendChild(createScrubTile({
+          label: 'Beam', value: sel.obj.beam, min: 10, max: 360, step: 5,
+          format: v => v >= 360 ? '360°' : `${v.toFixed(0)}°`, onChange: v => { sel.obj.beam = v; }
+        }));
+        g2.appendChild(createScrubTile({
+          label: 'Soft Edge', value: sel.obj.beamEdge, min: 0, max: 1, step: 0.05,
+          disabled: sel.obj.beam >= 360,
+          format: v => v.toFixed(2), onChange: v => { sel.obj.beamEdge = v; }
+        }));
+        ctrl.append(g1, g2);
+      } else if (sel.obj.kind === 'softbox') {
+        const shapeRow = document.createElement('div');
+        shapeRow.className = 'flex items-center gap-1.5';
+        shapeRow.dataset.note = 'L20';
+        const seg = document.createElement('div');
+        seg.className = 'flex-1 inline-flex rounded-md border border-[var(--border)] bg-[var(--secondary)] p-0.5 text-xs';
+        ['disk', 'square', 'strip'].forEach(sh => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = sh[0].toUpperCase() + sh.slice(1);
+          b.className = `flex-1 py-0.5 rounded font-medium transition-colors ${sel.obj.shape === sh ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}`;
+          b.onclick = () => { sel.obj.shape = sh; state.activeMood = null; setCallout('L20'); renderAll(); };
+          seg.appendChild(b);
+        });
+        shapeRow.appendChild(seg);
+        if (sel.obj.shape === 'strip') {
+          const asp = createScrubTile({
+            label: 'Ratio', value: sel.obj.aspect, min: 1.2, max: 6, step: 0.1,
+            format: v => `${v.toFixed(1)}:1`, onChange: v => { sel.obj.aspect = v; }, noteKey: 'L20'
+          });
+          asp.classList.add('w-20', 'shrink-0');
+          shapeRow.appendChild(asp);
+        }
+        ctrl.appendChild(shapeRow);
+
+        const g1 = document.createElement('div');
+        g1.className = 'grid grid-cols-3 gap-1.5';
+        g1.appendChild(createScrubTile({
+          label: sel.obj.follows ? 'Distance' : 'World Dist', value: sel.obj.dist, min: 0.2, max: 6, step: 0.05,
+          format: v => sel.obj.follows ? `${v.toFixed(2)}×` : v.toFixed(2), onChange: v => { sel.obj.dist = v; }, noteKey: 'L20'
+        }));
+        g1.appendChild(createScrubTile({
+          label: 'Size', value: sel.obj.size, min: 0.1, max: 3.0, step: 0.05,
+          format: v => sel.obj.follows ? `${v.toFixed(2)}×` : v.toFixed(2), onChange: v => { sel.obj.size = v; }, noteKey: 'L20'
+        }));
+        g1.appendChild(createScrubTile({
+          label: 'Spread', value: sel.obj.spread, min: 10, max: 180, step: 2,
+          format: v => `${v.toFixed(0)}°`, onChange: v => { sel.obj.spread = v; }, noteKey: 'L20'
+        }));
+
+        const g2 = document.createElement('div');
+        g2.className = 'grid grid-cols-2 gap-1.5';
+        g2.appendChild(createScrubTile({
+          label: 'Feather', value: sel.obj.feather, min: 0, max: 1, step: 0.05,
+          format: v => `${Math.round(v * 100)}%`, onChange: v => { sel.obj.feather = v; }, noteKey: 'L20'
+        }));
+        g2.appendChild(createScrubTile({
+          label: 'Fall-off', value: sel.obj.falloff, min: 0, max: 1, step: 0.05,
+          format: v => v.toFixed(2), onChange: v => { sel.obj.falloff = v; }, noteKey: 'L20'
+        }));
+        ctrl.append(g1, g2);
+        ctrl.appendChild(makeToggleRow('Follows camera', sel.obj.follows, v => { sel.obj.follows = v; },
+          sel.obj.follows ? 'Orbits target & scales with zoom' : 'Pinned in world space'));
+        ctrl.appendChild(makeRoleChips(sel.obj));
+      } else if (sel.obj.kind === 'local') {
+        const g1 = document.createElement('div');
+        g1.className = 'grid grid-cols-3 gap-1.5';
+        g1.appendChild(createScrubTile({
+          label: sel.obj.follows ? 'Distance' : 'World Dist', value: sel.obj.dist, min: 0.05, max: 10, step: 0.05,
+          format: v => sel.obj.follows ? `${v.toFixed(2)}×` : v.toFixed(2), onChange: v => { sel.obj.dist = v; }, noteKey: 'L2'
+        }));
+        g1.appendChild(createScrubTile({
+          label: 'Radius', value: sel.obj.radius, min: 0, max: 2, step: 0.02,
+          format: v => sel.obj.follows ? `${v.toFixed(2)}×` : v.toFixed(2), onChange: v => { sel.obj.radius = v; }, noteKey: 'L2'
+        }));
+        g1.appendChild(createScrubTile({
+          label: 'Fall-off', value: sel.obj.falloff, min: 0, max: 1, step: 0.05,
+          format: v => v.toFixed(2), onChange: v => { sel.obj.falloff = v; }, noteKey: 'L2'
+        }));
+        const g2 = document.createElement('div');
+        g2.className = 'grid grid-cols-2 gap-1.5';
+        g2.appendChild(createScrubTile({
+          label: 'Beam', value: sel.obj.beam, min: 10, max: 360, step: 5,
+          format: v => v >= 360 ? 'Point (360°)' : `${v.toFixed(0)}°`, onChange: v => { sel.obj.beam = v; }, noteKey: 'L2'
+        }));
+        g2.appendChild(createScrubTile({
+          label: 'Soft Edge', value: sel.obj.beamEdge, min: 0, max: 1, step: 0.05,
+          disabled: sel.obj.beam >= 360,
+          format: v => v.toFixed(2), onChange: v => { sel.obj.beamEdge = v; }, noteKey: 'L2'
+        }));
+        ctrl.append(g1, g2);
+
+        const placeRow = document.createElement('div');
+        placeRow.className = 'flex items-center justify-between gap-2';
+        placeRow.appendChild(makeToggleRow('Follows camera', sel.obj.follows, v => { sel.obj.follows = v; }, ''));
+        const dropBtn = document.createElement('button');
+        dropBtn.type = 'button';
+        dropBtn.textContent = 'Drop Here';
+        dropBtn.title = 'Place bulb at camera position and pin in world space';
+        dropBtn.className = 'px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs font-medium shrink-0 hover:border-[var(--primary)]';
+        dropBtn.onclick = () => { sel.obj.follows = false; setCallout('L2'); renderAll(); };
+        placeRow.appendChild(dropBtn);
+        ctrl.appendChild(placeRow);
+        ctrl.appendChild(makeRoleChips(sel.obj));
+      } else {
+        const g = document.createElement('div');
+        g.className = 'grid grid-cols-1 gap-1.5';
+        g.appendChild(createScrubTile({
+          label: 'Size (Softness)', value: sel.obj.dirSize, min: 0, max: 90, step: 1,
+          format: v => `${v.toFixed(0)}°`, onChange: v => { sel.obj.dirSize = v; }, noteKey: 'L5'
+        }));
+        ctrl.appendChild(g);
+        ctrl.appendChild(makeToggleRow('Follows camera', sel.obj.follows, v => { sel.obj.follows = v; }, 'Turns with camera orbit'));
+        ctrl.appendChild(makeRoleChips(sel.obj));
+      }
+
+      const env = state.rig.env;
+      document.getElementById('envModeSky').className = `px-2 py-0.5 rounded font-medium transition-colors ${env.mode === 'sky' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}`;
+      document.getElementById('envModeDome').className = `px-2 py-0.5 rounded font-medium transition-colors ${env.mode === 'dome' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}`;
+
+      const envBox = document.getElementById('envControls');
+      envBox.innerHTML = '';
+      if (env.mode === 'dome') {
+        const presets = document.createElement('div');
+        presets.className = 'grid grid-cols-2 gap-1';
+        ['Softbox Strip', 'Overhead Tent', 'Twin Rim', 'Macro Ring'].forEach(p => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = p;
+          b.className = `py-1 px-1.5 rounded-md border text-xs font-medium truncate transition-colors ${env.domePreset === p ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+          b.onclick = () => { env.domePreset = p; state.activeMood = null; setCallout('L8'); renderAll(); };
+          presets.appendChild(b);
+        });
+        envBox.appendChild(presets);
+
+        const g1 = document.createElement('div');
+        g1.className = 'grid grid-cols-2 gap-1.5';
+        g1.appendChild(createScrubTile({
+          label: 'Brightness', value: env.brightness, min: 0, max: 3, step: 0.02,
+          format: v => v.toFixed(2), onChange: v => { env.brightness = v; }, noteKey: 'L8'
+        }));
+        g1.appendChild(createScrubTile({
+          label: 'Turn', value: env.turn, min: -180, max: 180, step: 2,
+          format: v => `${v.toFixed(0)}°`, onChange: v => { env.turn = v; }, noteKey: 'L8'
+        }));
+        const g2 = document.createElement('div');
+        g2.className = 'grid grid-cols-2 gap-1.5';
+        g2.appendChild(createScrubTile({
+          label: 'Neg. Fill', value: env.contrast, min: 0, max: 1, step: 0.05,
+          format: v => `${Math.round(v * 100)}%`, onChange: v => { env.contrast = v; }, noteKey: 'L8'
+        }));
+        g2.appendChild(createScrubTile({
+          label: 'Feather', value: env.feather, min: 0, max: 1, step: 0.05,
+          format: v => `${Math.round(v * 100)}%`, onChange: v => { env.feather = v; }, noteKey: 'L8'
+        }));
+        envBox.append(g1, g2, makeToggleRow('Follows camera', env.follows, v => { env.follows = v; }, ''));
+      } else {
+        const g = document.createElement('div');
+        g.className = 'grid grid-cols-2 gap-1.5';
+        g.appendChild(createScrubTile({
+          label: 'Sky Bright', value: env.skyBrightness, min: 0, max: 3, step: 0.02,
+          format: v => v.toFixed(2), onChange: v => { env.skyBrightness = v; }, noteKey: 'L8'
+        }));
+        g.appendChild(createScrubTile({
+          label: 'Key Wrap', value: env.keyContrast, min: 0, max: 1, step: 0.05,
+          format: v => `${Math.round(v * 100)}%`, onChange: v => { env.keyContrast = v; }, noteKey: 'L8'
+        }));
+        envBox.appendChild(g);
+
+        const sw = document.createElement('div');
+        sw.className = 'grid grid-cols-3 gap-1.5 text-xs';
+        [
+          { label: 'Zenith', key: 'skyZenith' },
+          { label: 'Horizon', key: 'skyHorizon' },
+          { label: 'Ground', key: 'skyGround' }
+        ].forEach(item => {
+          const wrap = document.createElement('label');
+          wrap.className = 'flex items-center gap-1.5 px-1.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] cursor-pointer';
+          wrap.innerHTML = `<span class="w-3.5 h-3.5 rounded-sm border border-[var(--border)] shrink-0" style="background:${env[item.key]}"></span><span class="truncate text-[var(--foreground)]">${item.label}</span>`;
+          const inp = document.createElement('input');
+          inp.type = 'color';
+          inp.value = env[item.key];
+          inp.className = 'sr-only';
+          inp.oninput = () => { env[item.key] = inp.value; state.activeMood = null; setCallout('L8'); renderAll(); };
+          wrap.appendChild(inp);
+          sw.appendChild(wrap);
+        });
+        envBox.appendChild(sw);
+      }
+
+      const tr = document.getElementById('transportTiles');
+      tr.innerHTML = '';
+      tr.appendChild(createScrubTile({
+        label: 'Emissive', value: state.rig.emissive, min: 0, max: 8, step: 0.1,
+        format: v => `${v.toFixed(1)}×`, onChange: v => { state.rig.emissive = v; }
+      }));
+      tr.appendChild(createScrubTile({
+        label: 'Bounces', value: state.rig.bounces, min: 1, max: 8, step: 1,
+        format: v => `${Math.round(v)}`, onChange: v => { state.rig.bounces = Math.round(v); }
+      }));
+    }
+
+    function makeToggleRow(label, checked, onChange, hint) {
+      const wrap = document.createElement('div');
+      wrap.className = 'space-y-0.5';
+      const row = document.createElement('label');
+      row.className = 'flex items-center justify-between gap-2 text-xs cursor-pointer';
+      row.innerHTML = `<span class="text-[var(--foreground)]">${label}</span>`;
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = checked;
+      box.className = 'accent-[var(--primary)]';
+      box.onchange = () => { state.activeMood = null; onChange(box.checked); renderAll(); };
+      row.appendChild(box);
+      wrap.appendChild(row);
+      if (hint) {
+        const sub = document.createElement('div');
+        sub.className = 'text-xs text-[var(--muted-foreground)]';
+        sub.textContent = hint;
+        wrap.appendChild(sub);
+      }
+      return wrap;
+    }
+
+    function makeRoleChips(obj) {
+      const box = document.createElement('div');
+      box.className = 'flex flex-wrap gap-1 pt-0.5';
+      box.dataset.note = 'L23';
+      const makeChip = (label, active, toggle) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.className = `px-2 py-0.5 rounded-md border text-xs font-medium transition-colors ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]'}`;
+        b.onclick = () => { toggle(); state.activeMood = null; setCallout('L23'); renderAll(); };
+        return b;
+      };
+      box.appendChild(makeChip(obj.shadows ? 'Shadows' : 'No Shadows', !obj.shadows, () => { obj.shadows = !obj.shadows; }));
+      box.appendChild(makeChip('Refl Only', obj.reflOnly, () => { obj.reflOnly = !obj.reflOnly; }));
+      if (obj.kind !== 'directional') {
+        box.appendChild(makeChip('In Camera', obj.visible, () => { obj.visible = !obj.visible; }));
+      }
+      return box;
+    }
+
+    document.getElementById('w280').onclick = () => { state.width = 280; renderAll(); };
+    document.getElementById('w310').onclick = () => { state.width = 310; renderAll(); };
+    document.getElementById('btnGuides').onclick = () => { state.guides = !state.guides; setCallout('L14'); renderAll(); };
+    document.getElementById('btnLightPaint').onclick = () => { state.lightPaint = !state.lightPaint; setCallout('L13'); renderAll(); };
+    document.getElementById('btnToggleAngles').onclick = () => { state.anglesOpen = !state.anglesOpen; renderAll(); };
+    document.getElementById('envModeSky').onclick = () => { state.rig.env.mode = 'sky'; setCallout('L8'); renderAll(); };
+    document.getElementById('envModeDome').onclick = () => { state.rig.env.mode = 'dome'; setCallout('L8'); renderAll(); };
+
+    document.getElementById('btnSideFront').onclick = () => {
+      const sel = getSelectedLight();
+      if (sel.type === 'headlight') return;
+      if (Math.cos(sel.obj.az * Math.PI / 180) < 0) {
+        sel.obj.az = Math.round(((sel.obj.az + 180 + 540) % 360) - 180);
+      }
+      state.activeMood = null;
+      renderAll();
+    };
+    document.getElementById('btnSideRim').onclick = () => {
+      const sel = getSelectedLight();
+      if (sel.type === 'headlight') return;
+      if (Math.cos(sel.obj.az * Math.PI / 180) >= 0) {
+        sel.obj.az = Math.round(((sel.obj.az + 180 + 540) % 360) - 180);
+      }
+      state.activeMood = null;
+      renderAll();
+    };
+
+    document.getElementById('btnAddLight').onclick = () => {
+      if (state.rig.extras.length >= 3) return;
+      const id = 'e' + (Date.now() % 10000);
+      state.rig.extras.push({
+        id, kind: 'softbox', on: true, ev: 0.5, kelvin: 6200, az: 110, el: 28, follows: true,
+        shape: 'disk', aspect: 2.0, dist: 1.2, size: 1.0, spread: 90, feather: 0.5, falloff: 1.0,
+        radius: 0.3, beam: 360, beamEdge: 0.5, dirSize: 25, shadows: true, reflOnly: false, visible: false
+      });
+      state.selected = id;
+      state.activeMood = null;
+      setCallout('L20');
+      renderAll();
+    };
+
+    document.getElementById('btnMutate').onclick = () => {
+      state.rig.extras.forEach(e => {
+        e.az = Math.round((Math.random() * 360) - 180);
+        e.el = Math.round((Math.random() * 110) - 25);
+        e.kelvin = Math.round((2400 + Math.random() * 6800) / 100) * 100;
+      });
+      state.activeMood = null;
+      renderAll();
+    };
+
+    document.addEventListener('mouseover', (ev) => {
+      const target = ev.target.closest('[data-note]');
+      if (target) setCallout(target.dataset.note);
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

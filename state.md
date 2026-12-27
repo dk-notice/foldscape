@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 70e-2, the mask's band bar, done; then the art copy, a simplify of Batch E's code so far, and the old-clip mask bug fixed; Step 71, Light and World, next)
+Updated: 2026-12-27 (Step 70e-2, the mask's band bar, done; then the art copy, a simplify of Batch E's code so far, and the old-clip mask bug fixed; Step 71-1, Light on tiles, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -53,9 +53,7 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
   `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 71 (Light and World, `docs/plan.md`), which starts with its walkthrough. Its
-  split into 71-1 (walkthrough and layout) and 71-2 (range trials) was proposed on 2026-12-27
-  and not yet agreed.
+- **Next:** Step 71-1 (Light, on tiles, `docs/plan.md`), which starts with its walkthrough.
 
 ## Where things are
 
@@ -209,7 +207,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   no third-party UI libraries; the layout and its reasons are in `docs/features/studio.md` and
   `docs/features/inspector.md`, Decisions.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
-  Click the surface to light that spot stays parked (`docs/ideas.md`).
+  Click to light a spot is Step 82 (owner, 2026-12-27).
+- **Batches F to L: all agreed, built before Polish, none dropped untried, sessions no
+  limit** (owner, 2026-12-27; `docs/plan.md`).
 - **The control channel should be as capable as agents need** to check their own work, instead
   of handing checks to the owner (owner, 2026-12-22): a gap an agent meets there is worth
   proposing as a step or an idea (`docs/features/control-channel.md`).

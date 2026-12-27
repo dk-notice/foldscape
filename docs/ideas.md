@@ -24,26 +24,6 @@ explore and compare hundreds of studies.
   color, finish or emission inside the mask, leaving geometry alone. Later, try selecting
   a whole branch by the first few fold decisions at the picked point. Check whether that
   selection stays meaningful as the shape morphs.
-- **Camera discovery in [Vary](features/studio.md).** Many of *Meridian*'s best views were
-  inside the form. Add Camera alongside Shape, Surface and Light. Keep the current view in
-  the center and show eight different framings of the same scene. Try a grazing macro,
-  a view through a gap, a chamber interior and a distant narrow-angle view. Use the existing
-  surface and visibility probes to reject views inside solid material or facing empty sky.
-  Let the user pin a view or adopt just its camera. Judge the grid by how different the
-  compositions are, even when all eight pass the probes.
-- **Photographic framing and focus.** Start with an aspect ratio lock shared by the
-  [camera](features/camera.md) preview and [final render](features/final-render.md).
-  A 4:5 portrait should keep its edges when a panel opens or the window changes size.
-  Add roll for diagonals, lens shift to frame a tall facade with a level camera, and
-  orthographic projection for architectural plates. For macros, try tilting the plane
-  of focus across a specimen, then focus stacking between two picked depths to keep
-  both the nearest ridges and the far side sharp. Check for halos around fine edges.
-- **Independent light mixing.** Once a still settles, let the artist rebalance the key,
-  fill and rim lights instantly. Try caching each light's contribution in linear light,
-  including its bounces, and recombining before tone mapping. Keep sky and surface emission
-  in the result. Start with intensity alone. Moving a lamp or changing geometry, materials
-  or camera requires a fresh render. Compare with a full rerender at the new intensities
-  and measure memory at 4K before extending this to more lights or color changes.
 - **Surface weathering.** Combine existing [material drivers](features/surface.md) into
   an animatable wear mask. On a copper specimen, let patina gather in cavities while
   convex edges stay polished. Try dust on sheltered upward faces, lichen in recesses,
@@ -55,11 +35,6 @@ explore and compare hundreds of studies.
     [Steps 70e-1 and 70e-2](finished.md) (built). Still parked: an edge broken into flecks,
     the gradient following the same boundary, mineral bands showing through a thin patina,
     and two patterns combined (Curvature with Veining for worn gold leaf).
-- **Studio flags and black cards.** Give glossy black objects a readable outline against
-  black. Place a rectangular flag between a lamp and the subject to cut part of its beam,
-  or position a black card to draw a dark stripe in a reflection. Keep the card out of
-  the camera's direct view. Test with a softbox reflected in polished gold. Both effects
-  come from blocking light, so the renderer needs no negative light intensity.
 - **Multiple independent fractals.** Suspend a small gold sphere inside a dark lattice,
   each with its own fold stack, placement and material. A shape editor (not wanted, below) would combine
   parts *before* folding. Here two complete specimens share one camera and lighting rig,
@@ -238,20 +213,12 @@ Use these gallery concepts to judge the ideas above alongside the planned
   16 (owner, 2026-11-30): a few seconds while settling. Measure with `SampleSheets` if it comes back.
 - **HDR video** (Claude suggested, owner agreed to park, 2026-11-30): HEVC 10-bit with the HDR highlights,
   as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → any time (video is built).
-- **Headlight off to one side** (parked with step 29's beam): a headlight held to one side of the
-  view or aimed away from it (step 29b carries it straight ahead only) → if wanted.
-- **Click to light a spot** (product renderers such as KeyShot; Claude suggested, owner parked
-  2026-12-01): click the surface and the selected light swings so that spot is lit (or its shadow falls
-  there). The focus probe already finds the clicked point. Left out of step 23 (owner agreed 2026-12-01): a later option for 23b's selected light.
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
-- **External HDRI environment maps (`.hdr`/`.exr`), procedural studio dome, and local studio softboxes** (dropped/deferred from Step
-  65, owner 2026-12-22): external HDRI files add 2D importance-sampling CDF/MIS complexity, a new
-  `AGENTS.md` Exposure boundary, external file-path management, and poor Mixer/Timeline morphing,
-  and NEE-only large local softboxes add highlight noise on mirrors without BSDF-to-light MIS.
-  Revisit only if refractive glass (Step 67) or chrome specimens want sharp studio reflections—a
-  lightweight procedural studio dome (math softbox panels in `sky()`, zero external files, smoothly
-  blendable) is the cleaner mechanism since mirror bounce rays already sample `sky()` cleanly.
+- **External HDRI environment maps (`.hdr`/`.exr`)** (dropped from Step 65, owner 2026-12-22): image
+  files add 2D importance-sampling CDF/MIS complexity, a new `AGENTS.md` Exposure boundary, external
+  file-path management, and poor Mixer/Timeline morphing. The studio dome and softboxes deferred
+  with them are now planned ([plan.md](plan.md), Steps 93–98 and 113–114).
 - **A brushed highlight** (the [Surface review](research/surface-review.md), UI-032; parked,
   recommended, owner OK'd, 2026-12-26): the Brushed Steel preset is Metal 1 with Roughness
   0.45, with no highlight stretched along a grain. That needs a grain direction at every

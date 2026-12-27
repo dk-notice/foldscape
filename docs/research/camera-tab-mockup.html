@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foldscape Camera Tab — Proposed Mockup</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f5f5f7;
+      --sidebar: #ececef;
+      --card: #ffffff;
+      --card-border: rgba(0, 0, 0, 0.08);
+      --border: rgba(0, 0, 0, 0.14);
+      --foreground: #1c1c1e;
+      --muted-foreground: #6e6e73;
+      --primary: #0a84ff;
+      --primary-foreground: #ffffff;
+      --secondary: rgba(0, 0, 0, 0.055);
+      --secondary-foreground: #1c1c1e;
+      --link: #0066cc;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #18181b;
+        --sidebar: #1f1f23;
+        --card: #242429;
+        --card-border: rgba(255, 255, 255, 0.08);
+        --border: rgba(255, 255, 255, 0.14);
+        --foreground: #f4f4f5;
+        --muted-foreground: #a1a1aa;
+        --primary: #0a84ff;
+        --primary-foreground: #ffffff;
+        --secondary: rgba(255, 255, 255, 0.07);
+        --secondary-foreground: #e4e4e7;
+        --link: #5ea3ff;
+        --warning: #f59e0b;
+        --error: #f87171;
+      }
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    }
+    .scrub-tile {
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: ew-resize;
+    }
+    .scrub-tile.is-disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-5xl mx-auto p-4 sm:p-6 space-y-4">
+
+    <!-- Top bar: title + inspector width tester -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-base font-semibold tracking-tight text-[var(--foreground)]">
+          Foldscape — Proposed Camera Tab Mockup
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Interactive prototype of the Batch E Camera tab with framing, macro focus, and optical bokeh upgrades. Drag any tile sideways to scrub (Option-drag for fine).
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-[var(--muted-foreground)]">Inspector width:</span>
+        <div class="inline-flex rounded-md border border-[var(--border)] bg-[var(--card)] p-0.5">
+          <button id="w280" type="button" class="px-2.5 py-1 rounded text-xs font-medium transition-colors">280 pt (min)</button>
+          <button id="w310" type="button" class="px-2.5 py-1 rounded text-xs font-medium transition-colors">310 pt (default)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main 2-column workspace: Inspector on left, Live Optical Preview & Design Map on right -->
+    <div class="flex flex-col lg:flex-row items-start gap-6">
+
+      <!-- Simulated Foldscape Inspector Column -->
+      <div id="inspectorFrame"
+           style="width: 310px;"
+           class="shrink-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--sidebar)] shadow-sm overflow-hidden transition-[width] duration-150">
+
+        <!-- 8-tab Bar (2 rows of 4, matching Batch E Step 70a) -->
+        <div class="p-2 border-b border-[var(--border)] bg-[var(--card)]">
+          <div class="grid grid-cols-4 gap-1 text-xs">
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Fractal</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Transform</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Color</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Surface</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Light</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">World</div>
+            <div class="px-1.5 py-1 rounded text-center font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Camera</div>
+            <div class="px-1.5 py-1 rounded text-center text-[var(--muted-foreground)]">Post</div>
+          </div>
+        </div>
+
+        <!-- Inspector Scroll Area -->
+        <div class="p-2.5 space-y-3">
+
+          <!-- Quick Framing Commands + Camera Vary -->
+          <div class="flex items-center justify-between gap-1.5" data-note="C17">
+            <div class="flex items-center gap-1">
+              <button id="btnFrameShape" type="button"
+                      class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] transition-colors"
+                      title="Fit the whole shape cleanly in the active aspect frame (⌘9)">
+                Frame
+              </button>
+              <button id="btnGetOut" type="button"
+                      class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] transition-colors"
+                      title="Back out beyond the shape's reach (⇧⌘0)">
+                Get Out
+              </button>
+              <button id="btnVaryCam" type="button"
+                      class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] transition-colors"
+                      title="Explore 8 probe-validated camera framings in Vary (C11)">
+                Vary
+              </button>
+            </div>
+            <button id="btnResetCam" type="button"
+                    class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors"
+                    title="Reset camera & framing (⌘0)">
+              Reset
+            </button>
+          </div>
+
+          <!-- SECTION 1: FRAMING & CAMERA -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+            <div class="px-2.5 py-2 border-b border-[var(--card-border)] flex items-center justify-between">
+              <span class="text-xs font-semibold">Camera &amp; Framing</span>
+              <span id="camSummary" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]"></span>
+            </div>
+
+            <div class="p-2.5 space-y-2.5">
+
+              <!-- Aspect Ratio / Export Destination Picker (C1) -->
+              <div class="space-y-1.5" data-note="C1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Frame</span>
+                  <span id="exportBadge" class="font-mono tabular-nums text-[var(--muted-foreground)]"></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <select id="aspectSelect"
+                          class="flex-1 min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs font-medium text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+                    <optgroup label="Destinations">
+                      <option value="iphone">iPhone Wallpaper (9:19.5)</option>
+                      <option value="ig45">Instagram Portrait (4:5)</option>
+                      <option value="reels">Reels / Stories (9:16)</option>
+                      <option value="macbook">MacBook Display (16:10)</option>
+                      <option value="ultrawide">Ultrawide (21:9)</option>
+                    </optgroup>
+                    <optgroup label="Photo &amp; Cinema">
+                      <option value="free">Free (Window)</option>
+                      <option value="1:1">1:1 Square</option>
+                      <option value="3:2">3:2 Photo</option>
+                      <option value="4:3">4:3 Medium Format</option>
+                      <option value="16:9">16:9 Widescreen</option>
+                      <option value="2.39:1">2.39:1 Cinema</option>
+                    </optgroup>
+                  </select>
+                  <button id="btnFlipAspect" type="button"
+                          class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] transition-colors shrink-0"
+                          title="Flip Portrait / Landscape">
+                    ⇄
+                  </button>
+                </div>
+              </div>
+
+              <!-- Composition Guides + Lock Screen Safe Zone (C2) -->
+              <div class="space-y-1.5" data-note="C2">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-xs text-[var(--muted-foreground)]">Guides</span>
+                  <div id="guidePills" class="inline-flex rounded-md border border-[var(--border)] bg-[var(--secondary)] p-0.5 text-xs"></div>
+                </div>
+                <div id="safeZoneRow" class="hidden flex items-center justify-between text-xs pt-0.5">
+                  <span class="text-[var(--muted-foreground)]">iOS Lock Screen clock zone</span>
+                  <button id="btnSafeZone" type="button" class="px-2 py-0.5 rounded border text-xs font-medium transition-colors"></button>
+                </div>
+              </div>
+
+              <!-- Focal Length (35mm + FOV) & Keep Framing Dolly Zoom (C4 + C12) + Roll (C3) -->
+              <div class="pt-1.5 border-t border-[var(--card-border)] space-y-1.5">
+                <div class="flex items-center justify-between text-xs" data-note="C12">
+                  <span class="text-[var(--muted-foreground)]">Focal length</span>
+                  <button id="btnKeepFraming" type="button"
+                          class="px-2 py-0.5 rounded border text-xs font-medium transition-colors"
+                          title="Dolly Zoom: adjust Distance automatically when changing focal length so the subject stays the same size in frame">
+                    Keep framing
+                  </button>
+                </div>
+                <div id="focalAndRollRow" class="grid grid-cols-2 gap-1.5"></div>
+                <div id="focalChips" class="flex items-center justify-between gap-1"></div>
+              </div>
+
+              <!-- Quick Angle Snaps (C17) -->
+              <div class="pt-1.5 border-t border-[var(--card-border)] flex items-center justify-between gap-1.5" data-note="C17">
+                <span class="text-xs text-[var(--muted-foreground)] shrink-0">Snap</span>
+                <div id="snapButtons" class="grid grid-cols-4 gap-1 flex-1"></div>
+              </div>
+
+              <!-- Collapsible Coordinates, Shift, Projection & Near Clip (C5, C6, C16, C18) -->
+              <div class="pt-1.5 border-t border-[var(--card-border)]">
+                <button id="btnToggleCoords" type="button"
+                        class="w-full flex items-center justify-between text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-0.5">
+                  <span>Optics, Shift &amp; Coordinates</span>
+                  <span id="coordsSummary" class="font-mono tabular-nums"></span>
+                </button>
+                <div id="coordsPanel" class="hidden space-y-2 mt-2">
+                  <div class="space-y-1" data-note="C6">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="text-[var(--muted-foreground)]">Projection</span>
+                      <div id="projPills" class="inline-flex rounded-md border border-[var(--border)] bg-[var(--secondary)] p-0.5"></div>
+                    </div>
+                  </div>
+                  <div id="shiftNearTiles" class="grid grid-cols-2 gap-1.5"></div>
+                  <div id="coordTiles" class="grid grid-cols-2 gap-1.5"></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- SECTION 2: LENS & MACRO FOCUS -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+            <div class="px-2.5 py-2 border-b border-[var(--card-border)] flex items-center justify-between">
+              <span class="text-xs font-semibold">Lens &amp; Focus</span>
+              <span id="lensSummary" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]"></span>
+            </div>
+
+            <div class="p-2.5 space-y-2.5">
+
+              <!-- Lens Look Presets (C15) -->
+              <div class="space-y-1" data-note="C15">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Lens look</span>
+                  <span class="text-[var(--muted-foreground)]">Optical presets</span>
+                </div>
+                <div id="lensPresetChips" class="flex flex-wrap gap-1"></div>
+              </div>
+
+              <!-- Stop-Spaced Aperture + Quick Chips (C14) -->
+              <div class="pt-1.5 border-t border-[var(--card-border)] space-y-1.5" data-note="C14">
+                <div id="apertureTileSlot"></div>
+                <div id="apertureChips" class="grid grid-cols-4 gap-1"></div>
+              </div>
+
+              <!-- Focus + Peaking (C7) + World Focus Lock AF-L (C13) -->
+              <div class="pt-1.5 border-t border-[var(--card-border)] space-y-1.5" data-note="C7">
+                <div id="focusTileSlot"></div>
+                <div class="flex items-center gap-1">
+                  <button id="btnPeaking" type="button"
+                          class="flex-1 py-1 px-2 rounded-md border text-xs font-medium transition-colors"
+                          title="Highlight surfaces on the sharp focus plane using accumulation.a depth (C7)">
+                    Focus Peaking
+                  </button>
+                  <button id="btnAFLock" type="button"
+                          class="py-1 px-2 rounded-md border text-xs font-medium transition-colors shrink-0"
+                          title="Pin the 3D world focus point so reframing doesn't pull focus off your ridge (C13)">
+                    AF-L
+                  </button>
+                  <button id="btnFocusTarget" type="button"
+                          class="py-1 px-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] transition-colors shrink-0"
+                          title="Snap Focus back to the orbit target (1.0×)">
+                    1×
+                  </button>
+                </div>
+                <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                  <span>Double-click picture to focus</span>
+                  <span id="focusWorldReadout" class="font-mono tabular-nums"></span>
+                </div>
+              </div>
+
+              <!-- Bokeh & Scheimpflug Controls (shown when Aperture > 0) -->
+              <div id="bokehSection" class="pt-2 border-t border-[var(--card-border)] space-y-2">
+                <div class="flex items-center justify-between gap-2" data-note="C9">
+                  <span class="text-xs text-[var(--muted-foreground)]">Bokeh</span>
+                  <select id="bladeSelect"
+                          class="rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 text-xs font-medium text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+                    <option value="0">Circle</option>
+                    <option value="5">5 blades</option>
+                    <option value="6">6 blades</option>
+                    <option value="7">7 blades</option>
+                    <option value="8">8 blades</option>
+                    <option value="9">9 blades</option>
+                  </select>
+                </div>
+                <div id="bokehTiles" class="grid grid-cols-2 gap-1.5" data-note="C9"></div>
+
+                <!-- Collapsible Scheimpflug Focus Tilt (C8) -->
+                <div class="pt-1 border-t border-[var(--card-border)]" data-note="C8">
+                  <button id="btnToggleTilt" type="button"
+                          class="w-full flex items-center justify-between text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-0.5">
+                    <span>Focus Plane Tilt (Scheimpflug)</span>
+                    <span id="tiltSummary" class="font-mono tabular-nums"></span>
+                  </button>
+                  <div id="tiltTiles" class="hidden grid grid-cols-2 gap-1.5 mt-1.5"></div>
+                </div>
+              </div>
+
+              <!-- Cross-link noting Open Question #6 (Lens traits on Post vs Camera) -->
+              <div class="pt-1.5 border-t border-[var(--card-border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]" data-note="Q6">
+                <span>Distortion, CA &amp; Vignette</span>
+                <span class="text-[var(--link)] font-medium">Post →</span>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right Column: Live Interactive Framing / Focus Peaking / Bokeh Simulator + Design Walkthrough -->
+      <div class="flex-1 min-w-0 space-y-4">
+
+        <!-- Live Viewport & Bokeh Simulator -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                Live Camera &amp; Optics Simulator
+              </span>
+              <p class="text-xs text-[var(--muted-foreground)]">
+                Try changing Aspect, Guides, Roll, Focal Length (+ Keep framing), Focus Peaking, Scheimpflug Tilt, or Bokeh character on the left.
+              </p>
+            </div>
+            <span id="simStatus" class="px-2 py-0.5 rounded-full text-xs font-mono tabular-nums bg-[var(--secondary)] text-[var(--secondary-foreground)]"></span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
+            <!-- Simulated Viewport with Passepartout + Guides + Focus Peaking -->
+            <div class="md:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 flex flex-col items-center justify-center">
+              <canvas id="viewportSim" width="420" height="260" class="w-full h-auto rounded block"></canvas>
+            </div>
+            <!-- Live Bokeh Disc Preview -->
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 flex flex-col items-center justify-between gap-2">
+              <div class="w-full flex items-center justify-between text-xs">
+                <span class="font-medium text-[var(--foreground)]">Bokeh Disc</span>
+                <span id="bokehCornerLabel" class="text-[var(--muted-foreground)]">Corner PSF</span>
+              </div>
+              <canvas id="bokehSim" width="150" height="150" class="w-32 h-32 rounded-lg block border border-[var(--card-border)]"></canvas>
+              <div id="bokehReadout" class="text-xs text-center text-[var(--muted-foreground)] leading-snug"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Focus Callout -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+              Active Control Mapping
+            </span>
+            <span id="calloutBadge" class="px-2 py-0.5 rounded-full text-xs font-mono bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+              C1 · Aspect &amp; Destinations
+            </span>
+          </div>
+          <h2 id="calloutTitle" class="text-sm font-semibold text-[var(--foreground)]">
+            Lock framing to real photo, cinema, and device destinations
+          </h2>
+          <p id="calloutBody" class="text-xs leading-relaxed text-[var(--muted-foreground)]">
+            Pick iPhone Wallpaper (with an optional Lock Screen clock safe-zone), Instagram 4:5, Reels 9:16, or classic 3:2 / 16:9 / 2.39:1. Resizing panels never shifts your crop, and Final Render defaults to the matched export resolution.
+          </p>
+        </div>
+
+        <!-- Why it stays clean -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">
+            Why this stays lean at 280–310 pt
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">1. Framing first, coordinates tucked away</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">
+                Everyday photographic controls (Aspect, Guides, 35mm Focal Length, Keep Framing, Roll, Snaps) sit right up front; Projection, Lens Shift, Near Clip, and raw XYZ coordinates stay tucked in one disclosure.
+              </p>
+            </div>
+            <div class="p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">2. Focus without guessing (C7 + C13 + C14)</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">
+                Stop-spaced Aperture + one-tap chips handle blur depth, while <strong>Focus Peaking</strong> (from <span class="font-mono">accumulation.a</span>) and <strong>AF-L</strong> let you nail and hold sharp macro ridges instantly.
+              </p>
+            </div>
+            <div class="p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">3. Zero clutter when Aperture is 0</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">
+                Bokeh blades, Softness/Apodization, Cat’s-Eye swirl, Anamorphic squeeze, and Scheimpflug Focus Tilt appear only when Aperture &gt; 0—keeping pinhole scenes minimal.
+              </p>
+            </div>
+            <div class="p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">4. One clean Post boundary (Open Q #6)</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">
+                Optical post traits (Distortion, CA, Depth CA, Vignette) can either stay on Post (linked at the bottom) or fold into a non-restarting Optics disclosure right here.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Idea Coverage Checklist -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">
+            Ideas represented in this mockup
+          </h2>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C1 Aspect + Destinations</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C2 Guides + Lock Safe Zone</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C3 Camera Roll</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C4 35mm Focal Length</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C5 Lens Shift</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C6 Orthographic</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C7 Focus Peaking</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C8 Scheimpflug Tilt</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C9a Bokeh Softness</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C9b Cat’s-Eye Swirl</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C9c Anamorphic Oval</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C11 Camera Vary</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C12 Keep-Framing Dolly</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C13 World Focus Lock</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C14 Stop-Spaced Aperture</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C15 Lens Look Presets</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C16 Camera Near Clip</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C17 View Snaps</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">C18 Fisheye</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ASPECTS = {
+      iphone:    { label: '9:19.5', w: 9,    h: 19.5, expW: 1320, expH: 2868, isPhone: true, flippable: true },
+      ig45:      { label: '4:5',    w: 4,    h: 5,    expW: 2160, expH: 2700, isPhone: false, flippable: true },
+      reels:     { label: '9:16',   w: 9,    h: 16,   expW: 2160, expH: 3840, isPhone: false, flippable: true },
+      macbook:   { label: '16:10',  w: 16,   h: 10,   expW: 3456, expH: 2160, isPhone: false, flippable: true },
+      ultrawide: { label: '21:9',   w: 21,   h: 9,    expW: 3440, expH: 1440, isPhone: false, flippable: true },
+      free:      { label: 'Window', w: 16,   h: 10,   expW: 2880, expH: 1800, isPhone: false, flippable: false },
+      '1:1':     { label: '1:1',    w: 1,    h: 1,    expW: 2400, expH: 2400, isPhone: false, flippable: false },
+      '3:2':     { label: '3:2',    w: 3,    h: 2,    expW: 3600, expH: 2400, isPhone: false, flippable: true },
+      '4:3':     { label: '4:3',    w: 4,    h: 3,    expW: 3200, expH: 2400, isPhone: false, flippable: true },
+      '16:9':    { label: '16:9',   w: 16,   h: 9,    expW: 3840, expH: 2160, isPhone: false, flippable: true },
+      '2.39:1':  { label: '2.39:1', w: 2.39, h: 1,    expW: 3840, expH: 1606, isPhone: false, flippable: true },
+    };
+
+    const LENS_PRESETS = {
+      'Macro 105 STF': { focalMm: 105, aperture: 1.4, blades: 0, bladeAngle: 0, softness: 0.75, catsEye: 0.15, anamorphic: 1.0, tiltH: 14, tiltV: 0 },
+      'Vintage 50':    { focalMm: 50,  aperture: 1.8, blades: 6, bladeAngle: 15, softness: -0.55, catsEye: 0.65, anamorphic: 1.0, tiltH: 0, tiltV: 0 },
+      'Anamorphic 40': { focalMm: 40,  aperture: 1.2, blades: 0, bladeAngle: 0, softness: 0.25, catsEye: 0.35, anamorphic: 1.8, tiltH: 0, tiltV: 0 },
+      'Tilt-Shift 90': { focalMm: 90,  aperture: 1.6, blades: 8, bladeAngle: 0, softness: 0.35, catsEye: 0.1, anamorphic: 1.0, tiltH: 28, tiltV: -8 },
+      'Sharp':         { focalMm: 50,  aperture: 0.0, blades: 0, bladeAngle: 0, softness: 0.0, catsEye: 0.0, anamorphic: 1.0, tiltH: 0, tiltV: 0 },
+    };
+
+    const NOTES = {
+      C1:  ['C1 · Aspect & Destinations', 'Lock framing to real photo, cinema, and device destinations', 'Pick iPhone Wallpaper (9:19.5), Instagram Portrait (4:5), Reels (9:16), or classic photo/cinema ratios with a one-click Portrait/Landscape flip. Dark passepartout matting keeps your frame steady when panels resize, and Final Render defaults to the matching export resolution.'],
+      C2:  ['C2 · Composition Guides', 'Rule of Thirds, Golden Ratio, Diagonals & iOS Safe Zone', 'Draws subtle guides strictly inside your locked crop frame (pure UI overlay, zero GPU cost). Choosing iPhone Wallpaper adds an optional Lock Screen clock safe-zone so hero ridges stay clear of the time display.'],
+      C3:  ['C3 · Camera Roll', 'Diagonal macro compositions & Dutch tilts', 'Rotates camera right/up around the view axis (−180°…+180°) so you can compose diagonal specimen shots directly with the camera instead of turning the fractal in Placement.'],
+      C4:  ['C4 · 35mm Focal Length', 'Familiar photographic lens scale backed by FOV', 'Scrub in 35mm-equivalent millimetres (24mm wide → 105mm macro → 200mm tele) while keeping vertical FOV as the stored camera field.'],
+      C5:  ['C5 · Lens Shift', 'Keep verticals straight or offset your subject cleanly', 'Vertical and horizontal sensor shift in CameraRay.h keeps tall architecture vertical without keystoning, or slides a specimen onto a rule-of-thirds line without breaking orbit symmetry.'],
+      C6:  ['C6 + C18 · Projection', 'Perspective, Orthographic & Fisheye', 'Perspective is the default; Orthographic produces parallel mineral/specimen plates; Fisheye (~10 lines in CameraRay.h) captures dramatic wide interiors without stretched rectilinear corners.'],
+      C7:  ['C7 · Live Focus Peaking', 'Nail tack-sharp macro ridges without waiting for DoF noise', 'Reuses primary hit depth already carried in accumulation.a (Present.metal) to highlight surfaces currently on the sharp focus plane while scrubbing Focus—just like a mirrorless EVF.'],
+      C8:  ['C8 · Scheimpflug Focus Tilt', 'Tilt the plane of sharp focus along a receding ridge', 'Tilting the focus plane in CameraRay.h (~5 lines of math) keeps a diagonal receding fractal ridge razor-sharp front-to-back while the background melts into bokeh—single pass, zero stacking halos.'],
+      C9:  ['C9a / C9b / C9c · Bokeh Character', 'Apodization, Cat’s-Eye Swirl & Anamorphic Oval', 'All inside lensOffset() with zero extra rays: +Softness melts nervous macro backgrounds (Sony STF style), −Softness adds vintage bubble rings, Cat’s-Eye adds subtle Petzval corner swirl, and Anamorphic stretches bokeh into cinema ovals.'],
+      C11: ['C11 · Camera Discovery in Vary', 'Explore 8 probe-validated angles of the same scene', 'Adds a Camera scope in Vary proposing macro, interior chamber, gap view, and telephoto framings without touching your shape or lighting.'],
+      C12: ['C12 · Keep-Framing Dolly Zoom', 'Compare 35mm vs. 105mm without losing your crop', 'Adjusts camera.distance automatically (distance ∝ 1 / tan(fov/2)) as you scrub Focal Length so the subject stays the exact same size in frame while perspective compression shifts live.'],
+      C13: ['C13 · World Focus Lock (AF-L)', 'Keep your double-clicked ridge sharp while reframing', 'Normally Focus is a multiple of camera.distance (1.0× = orbit target). Turning on AF-L pins the 3D world point you double-clicked so subtle dollying or orbiting holds sharp focus there.'],
+      C14: ['C14 · Stop-Spaced Aperture', 'Intuitive f-stop feel for delicate macro DoF', 'Logarithmic stop spacing gives fine room around subtle 0.1%–1% blur while widening the slider ceiling (UI-003), paired with one-click Sharp / Subtle / Portrait / Macro chips.'],
+      C15: ['C15 · Lens Look Presets', 'One-click optical character starting points', 'Combines focal length, bokeh shape/apodization, cat’s-eye, and tilt into reusable optical kits without altering the scene’s fractal or lights.'],
+      C16: ['C16 · Camera-Only Near Clip', 'Shoot inside hollows without leaking outside sky light', 'Skips stray foreground strands on primary camera rays only, while shadow and GI rays still see the unbroken fractal behind the camera—unlike Cutout, which opens holes to outside light.'],
+      C17: ['C17 · Quick View Snaps & Framing', 'Dead-symmetric specimen angles & framing shortcuts', 'One-click Front, Side, Top, and Iso snaps for Microsculpture-style symmetry alongside Frame Shape (⌘9) and Get Out (⇧⌘0).'],
+      Q6:  ['Open Question #6 · Lens vs. Post', 'Where should Distortion, CA, Depth CA & Vignette live?', 'They run in the non-restarting present pass, so they sit on Post today. Step 72 decides whether to keep them on Post or move them into a non-restarting Optics section right here on Camera.'],
+    };
+
+    function mmToFov(mm) {
+      return 2 * Math.atan(12 / Math.max(10, mm)) * 180 / Math.PI;
+    }
+
+    let state = {
+      width: 310,
+      aspectKey: 'iphone',
+      flipped: false,
+      guide: 'thirds',
+      safeZone: true,
+      focalMm: 105,
+      keepFraming: true,
+      distance: 1.85,
+      roll: 0,
+      yaw: -126,
+      pitch: 24,
+      proj: 'perspective',
+      shiftX: 0,
+      shiftY: 0,
+      nearClip: 0,
+      coordsOpen: false,
+      tiltOpen: false,
+      activePreset: 'Macro 105 STF',
+      aperture: 1.4,
+      focus: 0.72,
+      peaking: true,
+      afLock: false,
+      blades: 0,
+      bladeAngle: 0,
+      softness: 0.75,
+      catsEye: 0.15,
+      anamorphic: 1.0,
+      tiltH: 14,
+      tiltV: 0,
+    };
+
+    function setCallout(key) {
+      const info = NOTES[key];
+      if (!info) return;
+      document.getElementById('calloutBadge').textContent = info[0];
+      document.getElementById('calloutTitle').textContent = info[1];
+      document.getElementById('calloutBody').textContent = info[2];
+    }
+
+    function createScrubTile({ label, value, min, max, step = 0.01, log = false, format, onChange, disabled = false, noteKey = null }) {
+      const el = document.createElement('div');
+      const toFrac = (v) => {
+        if (!log || min <= 0) return Math.max(0, Math.min(1, (v - min) / (max - min || 1)));
+        return Math.max(0, Math.min(1, (Math.log(Math.max(v, min)) - Math.log(min)) / (Math.log(max) - Math.log(min))));
+      };
+      const fromFrac = (f) => {
+        const clamped = Math.max(0, Math.min(1, f));
+        if (!log || min <= 0) return min + clamped * (max - min);
+        return Math.exp(Math.log(min) + clamped * (Math.log(max) - Math.log(min)));
+      };
+
+      el.className = `scrub-tile relative rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 overflow-hidden transition-colors hover:border-[var(--primary)] ${disabled ? 'is-disabled' : ''}`;
+      if (noteKey) el.dataset.note = noteKey;
+
+      const fill = document.createElement('div');
+      fill.className = 'absolute inset-y-0 left-0 pointer-events-none';
+      fill.style.width = `${(toFrac(value) * 100).toFixed(1)}%`;
+      fill.style.background = 'var(--primary)';
+      fill.style.opacity = '0.14';
+      el.appendChild(fill);
+
+      const content = document.createElement('div');
+      content.className = 'relative z-10 flex flex-col';
+      content.innerHTML = `
+        <span class="text-xs text-[var(--muted-foreground)] leading-tight truncate">${label}</span>
+        <span class="text-xs font-mono tabular-nums font-medium text-[var(--foreground)] leading-tight">${format(value)}</span>
+      `;
+      el.appendChild(content);
+
+      el.addEventListener('pointerdown', (ev) => {
+        if (disabled) return;
+        ev.preventDefault();
+        if (noteKey) setCallout(noteKey);
+        const startX = ev.clientX;
+        const startFrac = toFrac(value);
+        el.setPointerCapture(ev.pointerId);
+        const onMove = (m) => {
+          const fine = m.altKey ? 0.15 : 1.0;
+          const dx = m.clientX - startX;
+          let next = fromFrac(startFrac + (dx / 160) * fine);
+          next = Math.max(min, Math.min(max, Math.round(next / step) * step));
+          if (Math.abs(next - value) > 1e-9) {
+            value = next;
+            onChange(next);
+            fill.style.width = `${(toFrac(next) * 100).toFixed(1)}%`;
+            content.children[1].textContent = format(next);
+            drawSimulators();
+            updateReadouts();
+          }
+        };
+        const onUp = () => {
+          el.removeEventListener('pointermove', onMove);
+          el.removeEventListener('pointerup', onUp);
+          renderAll();
+        };
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', onUp);
+      });
+
+      return el;
+    }
+
+    function activeAspectInfo() {
+      const base = ASPECTS[state.aspectKey];
+      const flip = state.flipped && base.flippable;
+      const w = flip ? base.h : base.w;
+      const h = flip ? base.w : base.h;
+      const expW = flip ? base.expH : base.expW;
+      const expH = flip ? base.expW : base.expH;
+      return { ...base, ratio: w / h, expW, expH, isPortraitPhone: base.isPhone && !flip };
+    }
+
+    function updateReadouts() {
+      const asp = activeAspectInfo();
+      const fov = mmToFov(state.focalMm);
+      document.getElementById('camSummary').textContent = `${Math.round(state.focalMm)}mm · ${fov.toFixed(0)}°`;
+      document.getElementById('exportBadge').textContent = `${asp.expW} × ${asp.expH}`;
+      document.getElementById('coordsSummary').textContent = `d ${state.distance.toFixed(2)} · ${Math.round(state.yaw)}°/${Math.round(state.pitch)}°`;
+      document.getElementById('lensSummary').textContent = state.aperture <= 0.001
+        ? 'Sharp (∞)'
+        : `${state.aperture.toFixed(2)}% · ${state.focus.toFixed(2)}×`;
+      document.getElementById('focusWorldReadout').textContent = `at ${(state.focus * state.distance).toFixed(2)} u`;
+      document.getElementById('tiltSummary').textContent = (state.tiltH === 0 && state.tiltV === 0)
+        ? 'Level'
+        : `${state.tiltH > 0 ? '+' : ''}${state.tiltH}° / ${state.tiltV > 0 ? '+' : ''}${state.tiltV}°`;
+      document.getElementById('simStatus').textContent = `${Math.round(state.focalMm)}mm · ${asp.expW}×${asp.expH}${state.peaking ? ' · Peaking' : ''}`;
+    }
+
+    function drawViewportSim() {
+      const canvas = document.getElementById('viewportSim');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const cs = getComputedStyle(document.documentElement);
+      const primary = cs.getPropertyValue('--primary').trim() || '#0a84ff';
+      const warning = cs.getPropertyValue('--warning').trim() || '#f59e0b';
+
+      ctx.fillStyle = '#09090c';
+      ctx.fillRect(0, 0, W, H);
+
+      const asp = activeAspectInfo();
+      const pad = 10;
+      const availW = W - pad * 2, availH = H - pad * 2;
+      let fw, fh;
+      if (state.aspectKey === 'free') {
+        fw = availW; fh = availH;
+      } else if (availW / availH > asp.ratio) {
+        fh = availH; fw = fh * asp.ratio;
+      } else {
+        fw = availW; fh = fw / asp.ratio;
+      }
+      const fx = (W - fw) / 2, fy = (H - fh) / 2;
+
+      function drawScene(dimmed) {
+        ctx.save();
+        const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.48, 8, W * 0.5, H * 0.5, Math.max(W, H) * 0.55);
+        bgGrad.addColorStop(0, dimmed ? '#12131a' : '#1b1d28');
+        bgGrad.addColorStop(1, '#060609');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        const baseScale = state.keepFraming ? 1.0 : (state.focalMm / 85);
+        const perspSpread = Math.max(0.45, Math.min(1.6, 85 / state.focalMm));
+
+        ctx.translate(W / 2 + state.shiftX * fw * 0.45, H / 2 - state.shiftY * fh * 0.45);
+        ctx.rotate((state.roll * Math.PI) / 180);
+
+        const nodes = [
+          { x: -72 * perspSpread, y: -38 * perspSpread, r: 34, d: 1.42, col: '#5a1e22' },
+          { x:  66 * perspSpread, y: -32 * perspSpread, r: 38, d: 1.38, col: '#69221d' },
+          { x:  12 * perspSpread, y: -56 * perspSpread, r: 30, d: 1.48, col: '#4a1820' },
+          { x: -46, y:  22, r: 30, d: 0.68, col: '#c97242' },
+          { x: -12, y:   4, r: 34, d: 0.85, col: '#e3965e' },
+          { x:  28, y: -10, r: 31, d: 1.04, col: '#c86b3f' },
+          { x:  58, y:  16, r: 26, d: 1.18, col: '#9e4730' },
+          { x: -34, y:  48, r: 22, d: 0.52, col: '#f2b880' },
+          { x:  16, y:  42, r: 24, d: 0.62, col: '#e69f68' },
+        ];
+
+        const tiltRadH = (state.tiltH * Math.PI) / 180;
+        const tiltRadV = (state.tiltV * Math.PI) / 180;
+
+        nodes.sort((a, b) => b.d - a.d);
+        for (const n of nodes) {
+          const sx = n.x * baseScale;
+          const sy = n.y * baseScale;
+          const sr = Math.max(4, n.r * baseScale);
+
+          const nx = sx / Math.max(fw * 0.5, 1);
+          const ny = -sy / Math.max(fh * 0.5, 1);
+          const localFocus = state.focus + nx * Math.tan(tiltRadH) * 0.45 + ny * Math.tan(tiltRadV) * 0.45;
+          const defocus = Math.abs(n.d - localFocus);
+          const blurPx = state.aperture <= 0.001 ? 0 : Math.min(14, defocus * state.aperture * 7.5);
+          const inFocusBand = defocus < 0.085;
+
+          ctx.save();
+          if (blurPx > 0.35) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+          const g = ctx.createRadialGradient(sx - sr * 0.28, sy - sr * 0.32, sr * 0.1, sx, sy, sr);
+          g.addColorStop(0, n.col);
+          g.addColorStop(1, '#180c0d');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(255,230,200,0.22)';
+          for (let k = 0; k < 5; k++) {
+            const a = k * 1.25 + n.d * 3;
+            ctx.beginPath();
+            ctx.arc(sx + Math.cos(a) * sr * 0.42, sy + Math.sin(a) * sr * 0.42, sr * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          if (!dimmed && state.peaking && inFocusBand) {
+            ctx.save();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.0;
+            ctx.globalAlpha = Math.max(0.25, 1 - defocus / 0.085);
+            ctx.beginPath();
+            ctx.arc(sx, sy, sr * 0.96, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+
+        if (dimmed) {
+          ctx.fillStyle = 'rgba(5, 5, 8, 0.72)';
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      drawScene(true);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(fx, fy, fw, fh);
+      ctx.clip();
+      drawScene(false);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      if (state.guide === 'thirds') {
+        for (const f of [1/3, 2/3]) {
+          ctx.beginPath(); ctx.moveTo(fx + fw * f, fy); ctx.lineTo(fx + fw * f, fy + fh); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(fx, fy + fh * f); ctx.lineTo(fx + fw, fy + fh * f); ctx.stroke();
+        }
+      } else if (state.guide === 'golden') {
+        for (const f of [0.382, 0.618]) {
+          ctx.beginPath(); ctx.moveTo(fx + fw * f, fy); ctx.lineTo(fx + fw * f, fy + fh); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(fx, fy + fh * f); ctx.lineTo(fx + fw, fy + fh * f); ctx.stroke();
+        }
+      } else if (state.guide === 'diagonals') {
+        ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + fw, fy + fh); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(fx + fw, fy); ctx.lineTo(fx, fy + fh); ctx.stroke();
+      } else if (state.guide === 'crosshair') {
+        ctx.beginPath(); ctx.moveTo(fx + fw / 2, fy + fh / 2 - 14); ctx.lineTo(fx + fw / 2, fy + fh / 2 + 14); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(fx + fw / 2 - 14, fy + fh / 2); ctx.lineTo(fx + fw / 2 + 14, fy + fh / 2); ctx.stroke();
+      }
+
+      if (asp.isPortraitPhone && state.safeZone) {
+        const zY = fy + fh * 0.11;
+        const zH = fh * 0.18;
+        ctx.fillStyle = 'rgba(255,255,255,0.09)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+        ctx.setLineDash([3, 3]);
+        ctx.fillRect(fx + fw * 0.14, zY, fw * 0.72, zH);
+        ctx.strokeRect(fx + fw * 0.14, zY, fw * 0.72, zH);
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        ctx.font = '600 13px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('9:41', fx + fw / 2, zY + zH * 0.68);
+      }
+
+      if (state.afLock) {
+        const px = fx + fw * 0.44, py = fy + fh * 0.56;
+        ctx.strokeStyle = warning;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px - 7, py - 7, 14, 14);
+      }
+
+      ctx.restore();
+
+      ctx.strokeStyle = state.aspectKey === 'free' ? 'rgba(255,255,255,0.18)' : primary;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(fx + 0.5, fy + 0.5, fw - 1, fh - 1);
+    }
+
+    function drawBokehSim() {
+      const canvas = document.getElementById('bokehSim');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const cx = W / 2, cy = H / 2;
+
+      ctx.fillStyle = '#0c0d11';
+      ctx.fillRect(0, 0, W, H);
+
+      if (state.aperture <= 0.001) {
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        document.getElementById('bokehReadout').textContent = 'Pinhole (Aperture 0%) — crisp point highlight';
+        return;
+      }
+
+      const R = Math.min(54, 16 + state.aperture * 13);
+      const blades = state.blades;
+      const rot = (state.bladeAngle * Math.PI) / 180;
+      const anam = state.anamorphic;
+      const cat = state.catsEye;
+
+      function traceAperturePath(offsetX = 0) {
+        ctx.beginPath();
+        if (blades < 5) {
+          ctx.ellipse(cx + offsetX, cy, R / anam, R, 0, 0, Math.PI * 2);
+        } else {
+          for (let i = 0; i < blades; i++) {
+            const a = rot + (i * 2 * Math.PI) / blades;
+            const px = cx + offsetX + (Math.cos(a) * R) / anam;
+            const py = cy + Math.sin(a) * R;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        }
+      }
+
+      ctx.save();
+      traceAperturePath(0);
+      ctx.clip();
+
+      if (cat > 0.01) {
+        ctx.beginPath();
+        ctx.ellipse(cx + (R * cat * 0.95) / anam, cy, R / anam, R, 0, 0, Math.PI * 2);
+        ctx.clip();
+      }
+
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+      if (state.softness > 0.02) {
+        const s = state.softness;
+        grad.addColorStop(0, 'rgba(255, 224, 178, 0.98)');
+        grad.addColorStop(Math.max(0.15, 0.72 - s * 0.45), `rgba(255, 198, 138, ${(0.85 - s * 0.25).toFixed(2)})`);
+        grad.addColorStop(1, `rgba(255, 165, 100, ${(0.82 * (1 - s)).toFixed(2)})`);
+      } else if (state.softness < -0.02) {
+        const b = -state.softness;
+        grad.addColorStop(0, `rgba(255, 200, 145, ${(0.72 - b * 0.45).toFixed(2)})`);
+        grad.addColorStop(0.76, `rgba(255, 205, 150, ${(0.78 - b * 0.35).toFixed(2)})`);
+        grad.addColorStop(0.94, 'rgba(255, 238, 205, 0.98)');
+        grad.addColorStop(1, 'rgba(255, 220, 170, 0.75)');
+      } else {
+        grad.addColorStop(0, 'rgba(255, 214, 165, 0.88)');
+        grad.addColorStop(0.94, 'rgba(255, 214, 165, 0.88)');
+        grad.addColorStop(1, 'rgba(255, 214, 165, 0.5)');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+
+      const parts = [];
+      parts.push(blades < 5 ? 'Circle' : `${blades}-blade`);
+      if (state.softness > 0.1) parts.push('Creamy STF');
+      else if (state.softness < -0.1) parts.push('Bubble ring');
+      if (cat > 0.05) parts.push(`Cat’s-Eye ${Math.round(cat * 100)}%`);
+      if (anam > 1.05) parts.push(`${anam.toFixed(1)}× Oval`);
+      document.getElementById('bokehReadout').textContent = parts.join(' · ');
+    }
+
+    function drawSimulators() {
+      drawViewportSim();
+      drawBokehSim();
+    }
+
+    function renderAll() {
+      document.getElementById('inspectorFrame').style.width = `${state.width}px`;
+      ['w280', 'w310'].forEach(id => {
+        const active = (id === 'w280' && state.width === 280) || (id === 'w310' && state.width === 310);
+        document.getElementById(id).className = `px-2.5 py-1 rounded text-xs font-medium transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+      });
+
+      document.getElementById('aspectSelect').value = state.aspectKey;
+      const asp = activeAspectInfo();
+      const flipBtn = document.getElementById('btnFlipAspect');
+      flipBtn.disabled = !asp.flippable;
+      flipBtn.style.opacity = asp.flippable ? '1' : '0.4';
+
+      const szRow = document.getElementById('safeZoneRow');
+      szRow.classList.toggle('hidden', !asp.isPortraitPhone);
+      const szBtn = document.getElementById('btnSafeZone');
+      szBtn.textContent = state.safeZone ? 'Shown' : 'Hidden';
+      szBtn.className = `px-2 py-0.5 rounded border text-xs font-medium transition-colors ${state.safeZone ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] text-[var(--muted-foreground)]'}`;
+
+      const gPills = document.getElementById('guidePills');
+      gPills.innerHTML = '';
+      [['off', 'Off'], ['thirds', 'Thirds'], ['golden', 'Gold'], ['diagonals', 'Diag'], ['crosshair', '+']].forEach(([val, lbl]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = lbl;
+        const active = state.guide === val;
+        b.className = `px-1.5 py-0.5 rounded text-xs font-medium transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+        b.onclick = () => { state.guide = val; setCallout('C2'); renderAll(); };
+        gPills.appendChild(b);
+      });
+
+      const kfBtn = document.getElementById('btnKeepFraming');
+      kfBtn.className = `px-2 py-0.5 rounded border text-xs font-medium transition-colors ${state.keepFraming ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+
+      const frRow = document.getElementById('focalAndRollRow');
+      frRow.innerHTML = '';
+      frRow.appendChild(createScrubTile({
+        label: '35mm / FOV',
+        value: state.focalMm, min: 14, max: 240, step: 1, log: true,
+        format: v => `${Math.round(v)}mm · ${mmToFov(v).toFixed(0)}°`,
+        onChange: v => {
+          if (state.keepFraming) {
+            const oldTan = Math.tan((mmToFov(state.focalMm) * Math.PI) / 360);
+            const newTan = Math.tan((mmToFov(v) * Math.PI) / 360);
+            state.distance = Math.max(0.05, Math.min(20, state.distance * (oldTan / newTan)));
+          }
+          state.focalMm = v;
+          state.activePreset = null;
+        },
+        noteKey: 'C4'
+      }));
+      frRow.appendChild(createScrubTile({
+        label: 'Roll',
+        value: state.roll, min: -180, max: 180, step: 1,
+        format: v => `${v > 0 ? '+' : ''}${Math.round(v)}°`,
+        onChange: v => { state.roll = v; },
+        noteKey: 'C3'
+      }));
+
+      const fChips = document.getElementById('focalChips');
+      fChips.innerHTML = '';
+      [24, 35, 50, 85, 105, 200].forEach(mm => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = `${mm}`;
+        const active = Math.abs(state.focalMm - mm) < 2;
+        b.className = `flex-1 py-0.5 rounded border text-xs font-mono transition-colors ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+        b.onclick = () => {
+          if (state.keepFraming) {
+            const oldTan = Math.tan((mmToFov(state.focalMm) * Math.PI) / 360);
+            const newTan = Math.tan((mmToFov(mm) * Math.PI) / 360);
+            state.distance = Math.max(0.05, Math.min(20, state.distance * (oldTan / newTan)));
+          }
+          state.focalMm = mm;
+          state.activePreset = null;
+          setCallout(state.keepFraming ? 'C12' : 'C4');
+          renderAll();
+        };
+        fChips.appendChild(b);
+      });
+
+      const sBox = document.getElementById('snapButtons');
+      sBox.innerHTML = '';
+      [['Front', 0, 0], ['Side', 90, 0], ['Top', 0, 89], ['Iso', -126, 24]].forEach(([lbl, y, p]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = lbl;
+        b.className = 'py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--foreground)] hover:border-[var(--primary)] transition-colors';
+        b.onclick = () => { state.yaw = y; state.pitch = p; state.roll = 0; setCallout('C17'); renderAll(); };
+        sBox.appendChild(b);
+      });
+
+      document.getElementById('coordsPanel').classList.toggle('hidden', !state.coordsOpen);
+      const pPills = document.getElementById('projPills');
+      pPills.innerHTML = '';
+      [['perspective', 'Persp'], ['ortho', 'Ortho'], ['fisheye', 'Fisheye']].forEach(([val, lbl]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = lbl;
+        const active = state.proj === val;
+        b.className = `px-2 py-0.5 rounded text-xs font-medium transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+        b.onclick = () => { state.proj = val; setCallout('C6'); renderAll(); };
+        pPills.appendChild(b);
+      });
+
+      const snTiles = document.getElementById('shiftNearTiles');
+      snTiles.innerHTML = '';
+      snTiles.appendChild(createScrubTile({
+        label: 'Shift H', value: state.shiftX, min: -0.5, max: 0.5, step: 0.01,
+        format: v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`,
+        onChange: v => { state.shiftX = v; }, noteKey: 'C5'
+      }));
+      snTiles.appendChild(createScrubTile({
+        label: 'Shift V', value: state.shiftY, min: -0.5, max: 0.5, step: 0.01,
+        format: v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`,
+        onChange: v => { state.shiftY = v; }, noteKey: 'C5'
+      }));
+
+      const cTiles = document.getElementById('coordTiles');
+      cTiles.innerHTML = '';
+      cTiles.appendChild(createScrubTile({
+        label: 'Near Clip', value: state.nearClip, min: 0, max: 2.0, step: 0.01,
+        format: v => v <= 0.001 ? 'Off' : `${v.toFixed(2)} u`,
+        onChange: v => { state.nearClip = v; }, noteKey: 'C16'
+      }));
+      cTiles.appendChild(createScrubTile({
+        label: 'Distance', value: state.distance, min: 0.05, max: 20, step: 0.01, log: true,
+        format: v => v.toFixed(2),
+        onChange: v => { state.distance = v; }, noteKey: 'C12'
+      }));
+      cTiles.appendChild(createScrubTile({
+        label: 'Yaw', value: state.yaw, min: -180, max: 180, step: 1,
+        format: v => `${Math.round(v)}°`,
+        onChange: v => { state.yaw = v; }, noteKey: 'C17'
+      }));
+      cTiles.appendChild(createScrubTile({
+        label: 'Pitch', value: state.pitch, min: -89, max: 89, step: 1,
+        format: v => `${Math.round(v)}°`,
+        onChange: v => { state.pitch = v; }, noteKey: 'C17'
+      }));
+
+      const lpBox = document.getElementById('lensPresetChips');
+      lpBox.innerHTML = '';
+      Object.entries(LENS_PRESETS).forEach(([name, p]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = name;
+        const active = state.activePreset === name;
+        b.className = `px-2 py-0.5 rounded-md border text-xs font-medium transition-colors ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]'}`;
+        b.onclick = () => {
+          Object.assign(state, p);
+          state.activePreset = name;
+          setCallout('C15');
+          renderAll();
+        };
+        lpBox.appendChild(b);
+      });
+
+      const apSlot = document.getElementById('apertureTileSlot');
+      apSlot.innerHTML = '';
+      apSlot.appendChild(createScrubTile({
+        label: 'Aperture (stop-spaced)',
+        value: state.aperture, min: 0, max: 6.0, step: 0.05,
+        format: v => v <= 0.001 ? '0% · Sharp (∞)' : `${v.toFixed(2)}%`,
+        onChange: v => { state.aperture = v; state.activePreset = null; },
+        noteKey: 'C14'
+      }));
+
+      const apChips = document.getElementById('apertureChips');
+      apChips.innerHTML = '';
+      [['Sharp', 0], ['Subtle', 0.4], ['Portrait', 1.1], ['Macro', 2.2]].forEach(([lbl, val]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = lbl;
+        const active = Math.abs(state.aperture - val) < 0.06;
+        b.className = `py-0.5 rounded border text-xs font-medium transition-colors ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+        b.onclick = () => { state.aperture = val; state.activePreset = null; setCallout('C14'); renderAll(); };
+        apChips.appendChild(b);
+      });
+
+      const focSlot = document.getElementById('focusTileSlot');
+      focSlot.innerHTML = '';
+      focSlot.appendChild(createScrubTile({
+        label: state.afLock ? 'Focus (Pinned in World)' : 'Focus (× Distance)',
+        value: state.focus, min: 0.3, max: 1.8, step: 0.01, log: true,
+        format: v => `${v.toFixed(2)}×`,
+        onChange: v => { state.focus = v; },
+        noteKey: 'C7'
+      }));
+
+      const pkBtn = document.getElementById('btnPeaking');
+      pkBtn.textContent = state.peaking ? 'Peaking: On' : 'Focus Peaking';
+      pkBtn.className = `flex-1 py-1 px-2 rounded-md border text-xs font-medium transition-colors ${state.peaking ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]'}`;
+
+      const afBtn = document.getElementById('btnAFLock');
+      afBtn.className = `py-1 px-2 rounded-md border text-xs font-medium transition-colors shrink-0 ${state.afLock ? 'border-[var(--warning)] bg-[var(--warning)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+
+      const bokehSec = document.getElementById('bokehSection');
+      bokehSec.classList.toggle('hidden', state.aperture <= 0.001);
+      if (state.aperture > 0.001) {
+        document.getElementById('bladeSelect').value = String(state.blades);
+        const bt = document.getElementById('bokehTiles');
+        bt.innerHTML = '';
+        if (state.blades >= 5) {
+          bt.appendChild(createScrubTile({
+            label: 'Blade Angle', value: state.bladeAngle, min: 0, max: 360, step: 1,
+            format: v => `${Math.round(v)}°`,
+            onChange: v => { state.bladeAngle = v; state.activePreset = null; }, noteKey: 'C9'
+          }));
+        }
+        bt.appendChild(createScrubTile({
+          label: 'Softness (Apod.)', value: state.softness, min: -1, max: 1, step: 0.05,
+          format: v => v > 0.05 ? `+${Math.round(v * 100)}% STF` : v < -0.05 ? `${Math.round(v * 100)}% Ring` : 'Flat',
+          onChange: v => { state.softness = v; state.activePreset = null; }, noteKey: 'C9'
+        }));
+        bt.appendChild(createScrubTile({
+          label: 'Cat’s-Eye Swirl', value: state.catsEye, min: 0, max: 1, step: 0.05,
+          format: v => `${Math.round(v * 100)}%`,
+          onChange: v => { state.catsEye = v; state.activePreset = null; }, noteKey: 'C9'
+        }));
+        bt.appendChild(createScrubTile({
+          label: 'Anamorphic', value: state.anamorphic, min: 1.0, max: 2.0, step: 0.05,
+          format: v => `${v.toFixed(2)}×`,
+          onChange: v => { state.anamorphic = v; state.activePreset = null; }, noteKey: 'C9'
+        }));
+
+        const tt = document.getElementById('tiltTiles');
+        tt.classList.toggle('hidden', !state.tiltOpen);
+        tt.innerHTML = '';
+        tt.appendChild(createScrubTile({
+          label: 'Tilt Horizontal', value: state.tiltH, min: -45, max: 45, step: 1,
+          format: v => `${v > 0 ? '+' : ''}${Math.round(v)}°`,
+          onChange: v => { state.tiltH = v; state.activePreset = null; }, noteKey: 'C8'
+        }));
+        tt.appendChild(createScrubTile({
+          label: 'Tilt Vertical', value: state.tiltV, min: -45, max: 45, step: 1,
+          format: v => `${v > 0 ? '+' : ''}${Math.round(v)}°`,
+          onChange: v => { state.tiltV = v; state.activePreset = null; }, noteKey: 'C8'
+        }));
+      }
+
+      updateReadouts();
+      drawSimulators();
+    }
+
+    document.getElementById('w280').onclick = () => { state.width = 280; renderAll(); };
+    document.getElementById('w310').onclick = () => { state.width = 310; renderAll(); };
+    document.getElementById('aspectSelect').onchange = (e) => {
+      state.aspectKey = e.target.value;
+      state.flipped = false;
+      setCallout('C1');
+      renderAll();
+    };
+    document.getElementById('btnFlipAspect').onclick = () => {
+      state.flipped = !state.flipped;
+      setCallout('C1');
+      renderAll();
+    };
+    document.getElementById('btnSafeZone').onclick = () => {
+      state.safeZone = !state.safeZone;
+      setCallout('C2');
+      renderAll();
+    };
+    document.getElementById('btnKeepFraming').onclick = () => {
+      state.keepFraming = !state.keepFraming;
+      setCallout('C12');
+      renderAll();
+    };
+    document.getElementById('btnToggleCoords').onclick = () => {
+      state.coordsOpen = !state.coordsOpen;
+      setCallout('C5');
+      renderAll();
+    };
+    document.getElementById('btnToggleTilt').onclick = () => {
+      state.tiltOpen = !state.tiltOpen;
+      setCallout('C8');
+      renderAll();
+    };
+    document.getElementById('btnPeaking').onclick = () => {
+      state.peaking = !state.peaking;
+      setCallout('C7');
+      renderAll();
+    };
+    document.getElementById('btnAFLock').onclick = () => {
+      state.afLock = !state.afLock;
+      setCallout('C13');
+      renderAll();
+    };
+    document.getElementById('btnFocusTarget').onclick = () => {
+      state.focus = 1.0;
+      setCallout('C13');
+      renderAll();
+    };
+    document.getElementById('bladeSelect').onchange = (e) => {
+      state.blades = Number(e.target.value);
+      state.activePreset = null;
+      setCallout('C9');
+      renderAll();
+    };
+    document.getElementById('btnFrameShape').onclick = () => { state.distance = 2.6; state.shiftX = 0; state.shiftY = 0; setCallout('C17'); renderAll(); };
+    document.getElementById('btnGetOut').onclick = () => { state.distance = 5.6; setCallout('C17'); renderAll(); };
+    document.getElementById('btnVaryCam').onclick = () => { setCallout('C11'); };
+    document.getElementById('btnResetCam').onclick = () => {
+      state.roll = 0; state.shiftX = 0; state.shiftY = 0; state.focalMm = 50; state.distance = 5.6;
+      state.tiltH = 0; state.tiltV = 0; state.proj = 'perspective'; state.nearClip = 0;
+      setCallout('C17');
+      renderAll();
+    };
+
+    document.addEventListener('mouseover', (ev) => {
+      const tagged = ev.target.closest('[data-note]');
+      if (tagged) setCallout(tagged.dataset.note);
+    });
+    window.addEventListener('themechange', drawSimulators);
+
+    renderAll();
+  </script>
+</body>
+</html>

@@ -64,8 +64,8 @@ nonisolated final class PipelineCache: @unchecked Sendable {
     }
 
     /// Stable invalidation key tied to the bundled `default.metallib`, GPU device name, and OS version.
-    static func defaultCacheKey(device: MTLDevice, bundle: Bundle = .main) -> String? {
-        let libraryURL = bundle.url(forResource: "default", withExtension: "metallib")
+    static func defaultCacheKey(device: MTLDevice) -> String? {
+        let libraryURL = Bundle.main.url(forResource: "default", withExtension: "metallib")
             ?? Bundle(for: Renderer.self).url(forResource: "default", withExtension: "metallib")
         guard let libraryURL, let metallib = try? Data(contentsOf: libraryURL, options: .mappedIfSafe) else {
             return nil
@@ -111,25 +111,19 @@ nonisolated final class PipelineCache: @unchecked Sendable {
         if storedBytes >= self.maxArchiveBytes { try? fileManager.removeItem(at: archiveURL) }
 
         let descriptor = MTLBinaryArchiveDescriptor()
-        if fileManager.fileExists(atPath: archiveURL.path) {
-            descriptor.url = archiveURL
-            if let reader = try? device.makeBinaryArchive(descriptor: descriptor),
-               let writer = try? device.makeBinaryArchive(descriptor: descriptor) {
-                self.loadedArchive = reader
-                self.mutableArchive = writer
-                self.loadedFromDisk = true
-                self.currentArchiveBytes = storedBytes
-            } else {
-                // Corrupt or incompatible with the current Metal driver: wipe and start fresh.
-                try? fileManager.removeItem(at: archiveURL)
-                descriptor.url = nil
-                guard let fresh = try? device.makeBinaryArchive(descriptor: descriptor) else { return nil }
-                self.loadedArchive = nil
-                self.mutableArchive = fresh
-                self.loadedFromDisk = false
-                self.currentArchiveBytes = 0
-            }
+        descriptor.url = archiveURL
+        if fileManager.fileExists(atPath: archiveURL.path),
+           let reader = try? device.makeBinaryArchive(descriptor: descriptor),
+           let writer = try? device.makeBinaryArchive(descriptor: descriptor) {
+            self.loadedArchive = reader
+            self.mutableArchive = writer
+            self.loadedFromDisk = true
+            self.currentArchiveBytes = storedBytes
         } else {
+            // No archive yet, or one that is corrupt or incompatible with the current Metal
+            // driver: wipe it and start fresh.
+            try? fileManager.removeItem(at: archiveURL)
+            descriptor.url = nil
             guard let fresh = try? device.makeBinaryArchive(descriptor: descriptor) else { return nil }
             self.loadedArchive = nil
             self.mutableArchive = fresh

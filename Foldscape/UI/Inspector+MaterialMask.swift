@@ -25,10 +25,9 @@ extension Inspector {
             ScrubFieldRow(marks: ["material.mask.source"]) {
                 maskSourceTile
                 if mask.isEnabled && !state.filtersInspector {
-                    controlTile("View", help: Self.showMaskHelp) {
-                        checkbox("Show mask", isOn: state.viewport.debugView == .mask, help: Self.showMaskHelp,
-                                 set: showMask)
-                    }
+                    checkbox("Show mask", isOn: state.viewport.debugView == .mask, help: Self.showMaskHelp,
+                             set: showMask)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             if shows {

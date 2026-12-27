@@ -24,7 +24,7 @@ works" is in [math.md](../math.md), and the terms (KIFS, distance estimate, samp
 |---|---|
 | [Shape](shape.md) | the fractal itself: iterations, scale, center, symmetry and fold planes, base shapes, transforms, the megastructure options |
 | [Placement](placement.md) | where the whole fractal stands in the world: position, turn, size, dragging it |
-| [Surface](surface.md) | what the surface is made of: gradient coloring with 8 structural drivers, top color, emission; Roughness, Metal, clear coat, Material drivers, Cut Face |
+| [Surface](surface.md) | what the surface is made of: gradient coloring with 8 structural drivers, top color, emission; Roughness, Metal, clear coat, Material Mask, Cut Face |
 | [Lights](lights.md) | the sun and up to three extra lights (directional or a headlight at the camera), the light ball, Follows camera, Solo |
 | [Sky and fog](sky-and-fog.md) | the sky, the sun's halo, fog |
 | [Ground](ground.md) | the ground plane: endless or a disc, Touch Shape; matte or shiny, up to a mirror; ripples |

@@ -35,7 +35,7 @@ When a step leaves something that only a person can check, it adds an item here,
   go again at 0, without the rows below jumping more than that; (3) click **Velvet**, then
   **Chalk** — the velvet rim should go; set a Texture first and it should stay through both;
   (4) choose a **Metal Colors** item — the palette should be replaced, and one Undo should bring
-  it back; (5) in **Material Drivers**, pick a source for **Metal** — Min, Max, Low and High
+  it back; (5) in **Material Mask → Own Pattern**, pick a source for **Metal** — Min, Max, Low and High
   should appear and Finish's Metal tile dim; (6) rest the pointer on **Glass** and
   **Subsurface** for the full-metal line in their tooltips, and on a material button;
   (7) say whether the order of the sections and what starts open suit you. *(Layout at `280 pt`
@@ -81,6 +81,22 @@ When a step leaves something that only a person can check, it adds an item here,
   Clamp render, stop popover with Position % + Emission + Move/Duplicate/Remove, and inline Tune
   Hue/Sat/Light + Reset verified by `agent via --control`, 2026-12-26.)* →
   `docs/features/surface.md`, `docs/features/inspector.md`
+- [ ] **Step 70e-1 — Material Mask, by eye and mouse**: in **Inspector → Surface → Material
+  Mask**: (1) choose a **Source** (try Curvature), then scrub **Position**, **Band width** and
+  **Feather**: the accent (polished metal at first) should move across the shape with no
+  jumps; (2) tick **Show mask**: black base, white accent, gray feather, dark blue around the
+  shape; untick it, or choose Source **Off**, and the picture should come back; (3) raise
+  **Tint** and pick a **Tint color**: only the band should take it; (4) with Texture's Amount
+  up, set the accent's **Micro-bump** to 0: the band should be smooth in grainy stone; (5) open
+  **Own Pattern** and give Metal a source: the accent's Metal tile and Finish's should dim;
+  (6) open a scene of yours saved with material drivers: it should look as it did, with the
+  drivers as a mask where they shared a pattern and range; (7) pick **Basalt & Gold**,
+  **Kintsugi** or **Verdigris** in Color → Palette Library, then a plain palette: the veins
+  should come and go; (8) judge whether the accent's starting values (Roughness 0.15, Metal 1)
+  and the section's layout suit you. *(A mask set, Show mask on and off, the View menu's item,
+  the layout at `280 pt`, an own pattern switched on, and a driver scene from before the step
+  opening as a mask verified by `agent via --control`, 2026-12-26.)*
+  → `docs/features/surface.md`
 - [ ] **Step 70d — My Palettes, by mouse and keyboard**: in **Inspector → Color → Palette
   Library**: (1) **My Palettes → Save Current Gradient…**, type a name: the tile should appear
   under a **My Palettes** heading above the grid, checked; (2) **right-click** the tile: Rename…,

@@ -22,7 +22,7 @@ extension DebugView {
     /// How to read the colours.
     var key: String {
         switch self {
-        case .shaded: "path traced: sun, sky, bounced light · ⌘2–⌘7 for debug views"
+        case .shaded: "path traced: sun, sky, bounced light · ⌘2–⌘8 for debug views"
         case .normals: "facing: red +x · green +y · blue +z"
         case .steps: "purple 1 → yellow 256 steps (log scale) · green: ran out"
         case .depth: "white: 0.7× the target distance → black: 1.4×"

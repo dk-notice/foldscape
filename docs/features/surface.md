@@ -552,6 +552,24 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 ## Known limits
 
+- **The Material Mask is one band of one pattern.** Two patterns combined, an edge broken into
+  flecks and an animated spread are parked ([ideas.md](../ideas.md), Surface weathering).
+- **The band is set by numbers only** so far: the bar to drag it along, the histogram of the
+  values in view and a click on the fractal to center it are [Step 70e-2](../plan.md).
+- **A band converted from a driver has numbers past the bar's ends.** A driver's ramp is one
+  feathered edge, so its band's other edge sits beyond the pattern's values (a ramp on Creases
+  from `0.2` down to `0.04` opens as Position `−0.06`, Band width `0.52`, Feather `0.16`).
+  The picture is the driver's; the tiles show the numbers and clamp a drag to the bar.
+- **Patterns with values outside what the conversion allows for** (Orbit, Cavity or Radial
+  above `4`, Strata below `−2` or above `4`) would show the far edge's fade. None was found in
+  the built-in presets; a scene is not checked for it when it opens.
+- **In a blend between a mask at one end and an own pattern for the same value at the other**,
+  that value steps at the masked end: the own pattern takes the value over for the whole
+  blend, starting from the base finish, not from the accent's.
+- **The Normals view shows the base Micro-bump everywhere**, not the accent's amount: it
+  doesn't run `surfaceColour()`, where the mask's weight is found.
+- **With an accent Micro-bump of its own, Rim and Upward Tint read the normal tilted by the
+  base amount**, not the band's: the mask's weight is known only after the color.
 - A saved palette's tile is checked while the scene's colors match it, as a built-in one's is:
   moving a stop or changing the Curve doesn't clear the check, and a saved copy of a built-in
   palette checks both tiles.
@@ -735,8 +753,8 @@ Not verified:
   the header, and a fixed-height hover name strip below without restarting renders on hover.
   Applying any palette writes its emissions (clearing stray glow on plain palettes); palettes with
   metallic veins or a patina (Basalt & Gold, Kintsugi, Verdigris) also set the gradient Source and
-  the Roughness and Metal drivers, while plain palettes put those two drivers back to their
-  defaults (off) so veins never leak across palettes. Photo Palette
+  a Material Mask for the metal (two drivers until step 70e-1), while plain palettes take a
+  palette's mask away again so veins never leak across palettes. Photo Palette
   Drop downsamples images to a 64 px thumbnail via Apple's ImageIO and clusters deterministically
   in Oklab, clamping reflectance to `0.01…0.82`.
 - **Default `Slope amount` is 0 (step 70-1; recommended, owner OK'd, 2026-12-26).** Was `0.45`,
@@ -991,6 +1009,48 @@ Not verified:
   red band narrowed on Carmine stays narrow under another three colors. With another number of
   stops there is no placement to keep, and they are spaced evenly. It sits on
   a line of its own because Harmonize, From Photo… and it don't fit one row at 265 points.
+- **The Material Mask: one band, a base and an accent** (step 70e-1; the
+  [Surface review](../research/surface-review.md), UI-033; recommended by two reviewers, owner
+  OK'd, 2026-12-26). It replaced the Material Drivers section.
+  - **A band, not a ramp or a multi-stop gradient.** A driver runs from Low to High across one
+    range, and reversing it only swaps the ends; a band can pick the middle (flat faces) and
+    leave both ends alone. A material gradient with several stops was passed on: each stop
+    would hide several settings and complicate blending and animation.
+  - **The feather is a straight line, inward from each edge.** Inward, so Band width is the
+    whole span. Straight, not an S-curve, because a driver's ramp is straight: only then is a
+    driver's ramp exactly a band, which is what lets old scenes open with the same picture.
+  - **Unlinking is the old drivers, kept** (owner, 2026-12-26). Roughness, Metal and Coat can
+    each have a pattern of its own (Own Pattern), which is `MaterialDriver` under the same
+    file keys as before, and wins over the mask for that value. The simpler choice, one mask
+    and the nearest match for scenes whose drivers disagree, was offered and passed on: a look
+    that needs two patterns could no longer be made.
+  - **A scene saved with drivers opens as it looked.** A file with no `mask` key is from
+    before the mask (`Material.replaceSharedDriversWithMask()`): Roughness, Metal and Coat
+    drivers that share a pattern and range become the mask, as does a driver that is the only
+    one on; each driver's Low becomes the base value (a driven value never showed its Finish
+    tile's own) and its High the accent's. A driver that disagrees with the others stays an
+    own pattern, and with no two alike all stay. A scene saved since holds a `mask` key and
+    is never converted again. `MaterialMaskRenderTests.aMaskMadeFromDriversGivesTheirPicture`
+    holds the pictures to within one 8-bit step: the band's edge reaches the GPU by another
+    sum than the driver's Min did, so the last bit of a float can differ.
+  - **The accent has a Micro-bump amount only** (recommended, owner OK'd, 2026-12-26): a
+    second pattern and size would mean a second texture at every hit.
+  - **Tint is an amount, not a switch,** so it fades in a blend instead of popping, as Cut
+    Face's Color mix does.
+  - **Show mask is a debug view** (`DebugViewMask`), not a setting of the scene: it is a
+    viewing choice like the others, so it can't be saved or reach a final render or a video,
+    and the View menu and `view mask` on the control channel reach it too.
+  - **No function constant.** With the mask off the shader skips it on one flag. Measured at
+    1600 × 1000, 16 samples, best of 5, two runs each of the old and new shaders on five
+    scenes (the default, the default with Micro-bump, Gossamer Cage, Fossil Reliquary, Spiral
+    Oculus): every scene within `1 %`, which is what two runs of one shader differ by.
+  - **The built-ins.** Fossil Reliquary and Porcelain 4D convert exactly (Fossil Reliquary is
+    stored the natural way round, stone as the base and metal in the creases as the accent,
+    the same picture). The vein palettes (Basalt & Gold, Kintsugi, Verdigris) each had a
+    Roughness and a Metal driver with slightly different ranges and are now one mask at the
+    Metal driver's range, with the palette also setting the base Roughness and Metal 0, as
+    its drivers' Lows did. A plain palette takes a palette's veins away again and leaves a
+    mask made by hand (`Material.hasPaletteVeins`); it no longer resets own patterns.
 - **Every material writes Sheen and clears Backlight; none touches Micro-bump** (step 70-2a;
   recommended, owner OK'd, 2026-12-26). Before Velvet no preset set Sheen, so Chalk after Velvet
   would have kept the velvet rim. Backlight is cleared as Glass and Subsurface already were, so

@@ -30,7 +30,7 @@ how the number rows, color swatches and checkboxes behave. In short:
 - On **Surface**, the **Material** section's buttons for its seven materials (**Chalk**, **Glazed Ceramic**,
   **Velvet**, **Metal**, **Coated Metal**, **Wax**, and **Glass** as **Clear** or **Frosted**)
   highlight when matched, above a **Metal Colors** menu; **Finish**, **Texture**, **Light
-  Through**, **Material Drivers** and **Emission** follow on number tiles, the last four closed
+  Through**, **Material Mask** and **Emission** follow on number tiles, the last four closed
   at first with a summary in their headings ([Surface](surface.md)). On
   **Light → Sky**, four camera-relative **Mood** chips (**Pure Black**, **Charcoal**, **Rim Lit**,
   **Golden Hour**) sit above the **Warm / Neutral / Cool** color chips. On **Camera**, **Field of
@@ -221,12 +221,12 @@ All in `Foldscape/UI/`:
 - `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a
   saved value is tagged with its `SettingName` path (`InspectorMarkTests`).
 - `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+Folds.swift`, `Inspector+FoldTransforms.swift`, `Inspector+DetailIterations.swift`,
-  `Inspector+Colour.swift`, `Inspector+PaletteLibrary.swift`, `GradientRampEditor.swift`, `GradientHistogramView.swift`, `GradientTuneView.swift`, `Inspector+Finish.swift`, `Inspector+LightThrough.swift`, `Inspector+MaterialDrivers.swift`, `Inspector+Lights.swift`,
+  `Inspector+Colour.swift`, `Inspector+PaletteLibrary.swift`, `GradientRampEditor.swift`, `GradientHistogramView.swift`, `GradientTuneView.swift`, `Inspector+Finish.swift`, `Inspector+LightThrough.swift`, `Inspector+MaterialMask.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
   `Inspector+Post.swift`: the other sections.
 - In the model, which settings each section's Reset puts back: `Material.withDefaultPalette()` /
   `withDefaultColorMapping()` / `withDefaultUpwardTint()` / `withDefaultFinish()` /
-  `withDefaultTexture()` / `withDefaultLightThrough()` / `withDefaultMaterialDrivers()` /
+  `withDefaultTexture()` / `withDefaultLightThrough()` / `withDefaultMaterialMask()` /
   `withDefaultEmission()` / `withDefaultCutFace()` (`Material.swift`), `Fractal.withDefaults(_:)` (`Fractal+Sections.swift`),
   `Lighting.withDefaults(_:)` (`Lighting+Sections.swift`).
 - `InspectorTab.swift` (the eight tabs, the remembered one, which tab a setting is on, and which Mutate scope a tab has), `InspectorSection.swift` (a heading
@@ -291,7 +291,7 @@ All in `Foldscape/UI/`:
 - Holding Up or Down on a tile makes one undo step per repeat.
 - A tile with a speed of its own needs a straight bar (`SliderTravel.scrubDistance(perPoint:)`):
   on a curved one a point has no single amount.
-- Scale, Center, Detail Center, Center W, Spacing, Roughness/Metal/Coat under drivers, Coat
+- Scale, Center, Detail Center, Center W, Spacing, Roughness/Metal/Coat under drivers, the mask's Roughness/Metal/Coat under drivers and its Tint color at Tint 0, Coat
   roughness, Glitter smoothing, and Headlight Size / Soft edge all dim when inert on the current
   frame and stay live while the timeline has keys, the Mixer has a scene B, or Only Animated is
   on (`dimsInertControls`). That Scale and Center do nothing at 0 iterations was measured on two

@@ -159,7 +159,7 @@ controls even when an effect’s current amount is zero. Keep Reset hidden there
 | 2 | Finish | Reflections, clear coat, sheen and glitter smoothing. |
 | 3 | Texture | Micro-bump in one row. **Pattern** (Grain, Pores, Strata or Grooves), **Amount** and **Size**. Keep the chosen pattern and size when Amount is zero. |
 | 4 | Light Through | Adjust Backlight, Glass and Subsurface separately and combine them freely. |
-| 5 | Material Mask (later) | Place the accent finish here when UI-033 is built. |
+| 5 | Material Mask | The accent finish (UI-033, built in Step 70e-1). |
 | 6 | Emission | The independent Emission driver and Glow Color. Show when the Emissive multiplier mutes the glow. Gradient stop emission stays in Color. |
 | 7 | Cut Face | Finish the exposed surface. Link back to Transform → Cutout. |
 
@@ -405,7 +405,7 @@ presets. The Material Mask below is how I’d place those accents.
 2026-12-26). Keep a **base finish** across the fractal and apply one **accent
 finish** wherever the surface falls inside a selected band. Try the
 [Gold on carved stone mockup](https://material-gradient-lumen.hardygiant32.chatgpt.site/).
-It simulates the selection on a relief. The feature isn’t built in Foldscape.
+It simulates the selection on a relief. Step 70e-1 built the mask ([Surface](../features/surface.md)); the band bar, histogram and pick on the fractal are Step 70e-2.
 
 **Why one band?** Today each [material driver](../features/surface.md) goes
 from Low to High across one range. Reversing it swaps the ends. A band can
@@ -442,7 +442,7 @@ or keep my palette. Leave **Emission** independent. In *Ember Seams* I wanted
 only a sliver of that vein to glow.
 
 **Timing · Chosen** (owner asked; recommended, owner OK’d, 2026-12-26).
-[Step 70e](../plan.md#step-70e-material-mask), after Custom palettes and before
+[Step 70e](../plan.md#step-70e-2-the-masks-band-bar), after Custom palettes and before
 Light and World. Reuse Step 70b-2’s driver image, histogram and eyedropper
 ([Surface](../features/surface.md), "Decisions"). First recommended for after
 Batch E; moved up so the Surface tab is finished once.

@@ -120,7 +120,7 @@ probe pictures), `PreviewResolution` and `PreviewFrameRateFloor` (viewing prefer
 (a thumbnail request's size, sample counts and priority), `OrbitBenchmarkRequest` (the launch settings
 of a frame-rate benchmark and its results file), `Direction` (degrees and the azimuth/elevation convention).
 
-Every part has `clamped()` and decodes missing fields as their defaults (a material driver as its own channel's), so older
+Every part has `clamped()` and decodes missing fields as their defaults (a material driver as its own channel's; drivers saved before the Material Mask open as one where they agree), so older
 files open. The exception is a fold plane with no `normal`: it doesn't decode. In the scene that
 refuses the file; in a timeline key or the mixer, that key or the mixer is left out.
 
@@ -257,7 +257,7 @@ about 60 frames a second on the default scene.
 
 ## Debug views
 
-View → ⌘2–⌘7 show what the renderer sees instead of the shaded picture. A key at the bottom left of the
+View → ⌘2–⌘8 show what the renderer sees instead of the shaded picture. A key at the bottom left of the
 picture explains the colors. Here is the default scene in each (made by `scripts/docs-pictures.sh`):
 
 | | | |
@@ -270,6 +270,11 @@ gray while nothing moves (one more frame is drawn 0.15 s after the camera stops)
 picture here. Dark red means the camera is inside
 the shape (not in the Distance Estimate view, which shows inside as blue, or in Motion).
 
+**Material Mask** (⌘8, and Surface → Material Mask's **Show mask**) shows where the
+[Material Mask](features/surface.md) lands: the base finish black, the accent white, the
+feather gray, and what isn't the fractal dark blue. Without a mask the fractal is all black,
+so it has no picture here either.
+
 Why they are built this way (step 1c):
 
 - **The view is a plain uniform (`FrameUniforms.debugView`), not a function constant.** It only picks
@@ -281,7 +286,7 @@ Why they are built this way (step 1c):
   `UI/DebugView+Names.swift`: a new view must be added there too.
 - **Normals, Steps and Depth only see what `march()` returns, the normal and (Normals and Depth)
   the ground,** so they work for any formula; the distance view evaluates the distance estimate itself (`placedDistance()`), and
-  Albedo and Motion read the path tracer's first hit and exit before shadow rays or bounces (`firstHitOnly` in `PathTracer.h`).
+  Albedo, Motion and Material Mask read the path tracer's first hit and exit before shadow rays or bounces (`firstHitOnly` in `PathTracer.h`).
 - **Inside is dark red (`MarchEnd::startedInside`).** Before, a camera inside the shape "hit" at
   distance 0 and shaded flat grey, which looked like a bug.
 - **Depth runs from 0.7 × to 1.4 × the target distance** because 0.5 × to 2 × left a sphere one flat

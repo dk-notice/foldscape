@@ -38,7 +38,7 @@ Mask, the one exception, is built); the parked candidates are in [ideas.md](idea
 Read the [inspector review](research/inspector-review.md) before proposing Batch E work. It
 holds the owner's choices (**Chosen**) and what each step's proposal still has to settle
 (**Open**). The [Surface walkthrough notes](research/surface-review.md) (2026-12-26) hold
-the eight-tab choice and the order of work that the Color and Surface steps followed.
+the eight-tab choice and the order of work the Color and Surface steps started from.
 
 What is built so far (the number tile, the eight tabs, and the Fractal, Transform, Color and
 Surface tabs with the Palette Library, the gradient ramp editor and the Material Mask) and

@@ -195,6 +195,22 @@ nonisolated struct GradientSet: Equatable {
         return (0..<count).contains(next) ? next : nil
     }
 
+    /// The same step in the Palette Library's whole list: the user's `savedCount` palettes in
+    /// rows of their own, then the built-in ones (step 70d). Indexes count the saved palettes
+    /// first. The saved palettes' last row may be short: a step that lands in its gap goes on to
+    /// the first built-in palette when it was a step right, and to the last saved one otherwise.
+    static func neighborIndex(from index: Int, by delta: Int, savedCount: Int, columns: Int,
+                              builtInCount: Int = all.count) -> Int? {
+        // Places in a grid where the saved palettes' last row is filled out with gaps.
+        let builtInStart = (savedCount + columns - 1) / columns * columns
+        let place = index < savedCount ? index : builtInStart + (index - savedCount)
+        guard var next = neighborIndex(from: place, by: delta, count: builtInStart + builtInCount) else { return nil }
+        if (savedCount..<builtInStart).contains(next) {
+            next = delta == 1 ? builtInStart : savedCount - 1
+        }
+        return next < savedCount ? next : savedCount + (next - builtInStart)
+    }
+
     init(name: String, mood: Mood, screen: [SIMD3<Double>],
          emissions: [Double]? = nil,
          gradientSource: Material.GradientSource? = nil,
@@ -270,9 +286,13 @@ nonisolated extension Material {
 
     /// Whether this material's active gradient colors match `set` (tolerating save/load rounding).
     func matchesGradient(_ set: GradientSet) -> Bool {
+        matchesGradient(colours: set.colours)
+    }
+
+    func matchesGradient(colours: [SIMD3<Double>]) -> Bool {
         let material = clamped()
-        guard material.gradientCount == set.colours.count else { return false }
-        return zip(material.gradientColours.prefix(material.gradientCount), set.colours).allSatisfy { a, b in
+        guard material.gradientCount == colours.count else { return false }
+        return zip(material.gradientColours.prefix(material.gradientCount), colours).allSatisfy { a, b in
             abs(a.x - b.x) < 1e-5 && abs(a.y - b.y) < 1e-5 && abs(a.z - b.z) < 1e-5
         }
     }

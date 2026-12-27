@@ -15,9 +15,10 @@ extension UserDefaults {
 }
 
 extension AppState {
-    /// An app state isolated from real user presets, real macOS preferences, and Open Recent.
+    /// An app state isolated from real user presets and palettes, real macOS preferences, and Open Recent.
     static func forTests(userDefaults: UserDefaults = .ephemeral()) -> AppState {
-        AppState(presetLibrary: .noPresets, userDefaults: userDefaults, recordsRecentFiles: false)
+        AppState(presetLibrary: .noPresets, paletteLibrary: .noPalettes, userDefaults: userDefaults,
+                 recordsRecentFiles: false)
     }
 
     /// The same with a hand-grouped undo manager attached (`UndoManager.groupedByHand`).
@@ -51,5 +52,12 @@ extension UndoManager {
         beginUndoGrouping()
         edit()
         endUndoGrouping()
+    }
+}
+
+extension PaletteLibrary {
+    /// A folder that is never made: tests never read the user's real palettes.
+    static var noPalettes: PaletteLibrary {
+        PaletteLibrary(folder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPalettes"))
     }
 }

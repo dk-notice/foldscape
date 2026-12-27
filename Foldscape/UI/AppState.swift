@@ -144,6 +144,9 @@ final class AppState {
     @ObservationIgnored let recordsRecentFiles: Bool
     /// Name of a temporary `UserDefaults` domain created for `--control` launches, cleared on exit.
     @ObservationIgnored private let ephemeralDefaultsSuiteName: String?
+    /// The throwaway Palettes folder such a launch saves into (`forLaunch` makes it, in the
+    /// temporary folder), removed on exit. Never the user's own folder.
+    @ObservationIgnored private let ephemeralPalettesFolder: URL?
     /// Flips to `true` once when `MetalViewport` wires `renderThumbnail` and safe mutation/variation
     /// probes, so any view mounted earlier retries cleanly instead of waiting forever.
     var isThumbnailRendererReady = false
@@ -344,6 +347,8 @@ final class AppState {
     let workspace: WorkspaceState
     /// The preset lists, this session's pins and the Variations grid's choices (`StudioState`).
     let studio: StudioState
+    /// The user's saved palettes (the Palette Library's My Palettes).
+    let palettes: SavedPalettesState
     /// How the picture is shown and what a drag in it acts on (`ViewportState`).
     let viewport: ViewportState
     /// How the timeline strip is laid out: lanes, the Curve Editor, the hover preview (`TimelineViewState`).
@@ -457,9 +462,13 @@ final class AppState {
     /// (`ContentView`).
     @ObservationIgnored let userDefaults: UserDefaults
 
-    init(presetLibrary: PresetLibrary = .standard, userDefaults: UserDefaults = .standard,
-         recordsRecentFiles: Bool = true, ephemeralDefaultsSuiteName: String? = nil) {
+    init(presetLibrary: PresetLibrary = .standard, paletteLibrary: PaletteLibrary = .standard,
+         userDefaults: UserDefaults = .standard,
+         recordsRecentFiles: Bool = true, ephemeralDefaultsSuiteName: String? = nil,
+         ephemeralPalettesFolder: URL? = nil) {
         studio = StudioState(presetLibrary: presetLibrary)
+        palettes = SavedPalettesState(library: paletteLibrary)
+        self.ephemeralPalettesFolder = ephemeralPalettesFolder
         self.userDefaults = userDefaults
         self.recordsRecentFiles = recordsRecentFiles
         self.ephemeralDefaultsSuiteName = ephemeralDefaultsSuiteName
@@ -483,11 +492,14 @@ final class AppState {
         }
     }
 
-    /// Removes the temporary `UserDefaults` domain created for a `--control` or
-    /// `FOLDSCAPE_ORBIT_BENCHMARK` launch, if any.
+    /// Removes the temporary `UserDefaults` domain and Palettes folder created for a `--control`
+    /// or `FOLDSCAPE_ORBIT_BENCHMARK` launch, if any.
     func cleanupEphemeralDefaults() {
         if let suiteName = ephemeralDefaultsSuiteName {
             userDefaults.removePersistentDomain(forName: suiteName)
+        }
+        if let ephemeralPalettesFolder {
+            try? FileManager.default.removeItem(at: ephemeralPalettesFolder)
         }
     }
 

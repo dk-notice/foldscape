@@ -298,6 +298,56 @@ struct ControlRegisterViewTests {
         while (try? register.find(name)) == nil && ContinuousClock.now < deadline
     }
 
+    /// My Palettes (step 70d): a saved tile is pressed under its own section, so one named like
+    /// a built-in palette is still told apart, and the menu's items reach each saved palette.
+    @Test func savedPalettesRegisterUnderMyPalettesAndTheirMenu() async throws {
+        let state = AppState.forTests()
+        let register = ControlRegister()
+        state.controlRegister = register
+        var reef = Material()
+        reef.applyGradient([[0.8, 0.1, 0.1], [0.1, 0.6, 0.2]])
+        let saved = [SavedPalette(name: "Carmine", from: reef), SavedPalette(name: "Reef", from: reef)]
+        var applied: [String] = []
+        var asked: [String] = []
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 560),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(
+            rootView: PaletteLibraryView(
+                material: state.scene.material,
+                coloursOnly: false,
+                coloursOnlySwitch: EmptyView(),
+                onApplySet: { applied.append("built-in \($0.name)") },
+                onHarmonize: {},
+                onFromPhoto: {},
+                saved: saved,
+                onApplySaved: { applied.append("saved \($0.name)") },
+                savedActions: SavedPaletteActions(
+                    save: { asked.append("save") },
+                    rename: { asked.append("rename \($0)") },
+                    replace: { asked.append("replace \($0)") },
+                    delete: { asked.append("delete \($0)") },
+                    showFolder: { asked.append("folder") })
+            )
+            .environment(\.controlRegister, register)
+            .environment(\.controlSection, "Palette Library")
+        )
+        defer { window.close() }
+        await Self.registered("My Palettes/Reef", in: register)
+        #expect(await state.respondToControl("press My Palettes/Carmine") == "ok press My Palettes/Carmine")
+        #expect(await state.respondToControl("press Palette Library/Carmine") == "ok press Palette Library/Carmine")
+        #expect(applied == ["saved Carmine", "built-in Carmine"])
+        // A menu of actions has no current choice to report back.
+        #expect(await state.respondToControl("choose Palette Library/My Palettes = Save Current Gradient…")
+                    .hasPrefix("ok choose Palette Library/My Palettes"))
+        #expect(await state.respondToControl("choose Palette Library/My Palettes = Nobody > Rename…")
+                    .hasPrefix("error: 'Palette Library/My Palettes' has no item"))
+        _ = await state.respondToControl("choose Palette Library/My Palettes = Reef > Rename…")
+        _ = await state.respondToControl("choose Palette Library/My Palettes = Reef > Replace with Current Gradient…")
+        _ = await state.respondToControl("choose Palette Library/My Palettes = Carmine > Move to Trash…")
+        #expect(asked == ["save", "rename Reef", "replace Reef", "delete Carmine"])
+    }
+
     @Test func inspectorPopoversRegisterUnderOwnSectionsAndRunActions() async throws {
         let state = AppState.forTests()
         let register = ControlRegister()

@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 
 /// The timeline's cursor and its whole-timeline actions. Moving the cursor is a viewing choice,
 /// neither saved nor undone; Quick Loops, Close Loop, Duplicate, Stretch and the Curve Editor's

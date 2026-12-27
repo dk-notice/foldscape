@@ -5,18 +5,15 @@ import SwiftUI
 /// Clamp mode the strip runs from the first color to the last without looping.
 struct GradientStrip: View {
     private let ramp: GradientRamp
-    private let height: CGFloat
     private let slices: Int
 
-    init(material: Material, height: CGFloat = 14) {
+    init(material: Material) {
         self.ramp = GradientRamp(material)
-        self.height = height
         self.slices = 96
     }
 
-    init(colours: [SIMD3<Double>], height: CGFloat = 12, slices: Int = 48) {
+    init(colours: [SIMD3<Double>], slices: Int) {
         self.ramp = GradientRamp(colours: colours)
-        self.height = height
         self.slices = slices
     }
 
@@ -30,7 +27,7 @@ struct GradientStrip: View {
                 context.fill(Path(rect), with: .color(Color(.sRGBLinear, red: c.x, green: c.y, blue: c.z)))
             }
         }
-        .frame(height: height)
+        .frame(height: 14)
         .clipShape(.rect(cornerRadius: 4))
         .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(.secondary.opacity(0.5)) }
         .accessibilityLabel("Gradient preview")

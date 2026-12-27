@@ -80,19 +80,15 @@ final class OrbitBenchmark {
     /// during measurement it increments `scaleChanges`.
     func recordFrameMetadata(_ next: Metadata, at now: CFTimeInterval) {
         guard !isFinished else { return }
-        let previousScale = metadata.previewScale
         metadata = next
         if measureStart == nil {
             if lastWarmUpScale != next.previewScale {
                 lastWarmUpScale = next.previewScale
                 lastScaleChangeAt = now
             }
-        } else {
-            let baseline = lastMeasuredScale ?? previousScale
-            if next.previewScale != baseline {
-                scaleChanges += 1
-                lastMeasuredScale = next.previewScale
-            }
+        } else if next.previewScale != lastMeasuredScale {  // set when measuring began (`camera(_:at:)`)
+            scaleChanges += 1
+            lastMeasuredScale = next.previewScale
         }
     }
 

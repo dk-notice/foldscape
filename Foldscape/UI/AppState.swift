@@ -801,6 +801,16 @@ final class AppState {
         pictureDragDiscards += 1
     }
 
+    /// Before an undo, a redo or a history jump replaces the document: drops what was still on
+    /// its way into the one that goes (a probe's answer, tweaks not keyed, a drag under way).
+    private func discardWorkInFlight() {
+        cancelGroundProbe()
+        cancelShapeMutation()
+        clearUnkeyedPreview()
+        discardActiveEditDrag()
+        discardPictureDrag()
+    }
+
     /// Single funnel for every `undoManager.registerUndo` call in `AppState`, guaranteeing
     /// `undoHistory` always stays synchronized with `undoManager` across document, file URL, and
     /// camera-fallback undo steps.
@@ -830,11 +840,7 @@ final class AppState {
         guard before.keepingCameras(of: document).withoutLiveCamera != document.withoutLiveCamera,
               undoManager != nil else { return }
         registerUndoStep(actionName: actionName) { state in
-            state.cancelGroundProbe()
-            state.cancelShapeMutation()
-            state.clearUnkeyedPreview()
-            state.discardActiveEditDrag()
-            state.discardPictureDrag()
+            state.discardWorkInFlight()
             state.set(before, actionName: actionName)
         }
     }
@@ -847,11 +853,7 @@ final class AppState {
               undoHistory.entries.indices.contains(target),
               target != undoHistory.currentIndex else { return }
         pause()
-        cancelGroundProbe()
-        cancelShapeMutation()
-        clearUnkeyedPreview()
-        discardActiveEditDrag()
-        discardPictureDrag()
+        discardWorkInFlight()
         var safety = undoHistory.entries.count
         while undoHistory.currentIndex > target, undoManager.canUndo, safety > 0 {
             safety -= 1

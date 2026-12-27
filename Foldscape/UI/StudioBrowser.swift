@@ -1,4 +1,3 @@
-import AppKit
 import simd
 import SwiftUI
 
@@ -318,11 +317,7 @@ private struct PresetTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Button {
-                FileMenu.afterEditing {
-                    state.load(preset.scene, from: nil, actionName: "Choose Preset")
-                }
-            } label: {
+            Button(action: load) {
                 SceneThumbnail(state: state, scene: preset.scene)
                     .clipShape(.rect(cornerRadius: 6))
                     .overlay(
@@ -337,12 +332,7 @@ private struct PresetTile: View {
             .accessibilityLabel("Load preset \(preset.name)")
             .accessibilityAddTraits(isActive ? .isSelected : [])
             .overlay(alignment: .topTrailing) {
-                Button("B") {
-                    FileMenu.afterEditing {
-                        state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
-                        state.workspace.showsMixer = true
-                    }
-                }
+                Button("B", action: putInMixerB)
                 .font(.system(size: 10, weight: .semibold))
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2.5)
@@ -365,17 +355,8 @@ private struct PresetTile: View {
         .contentShape(.rect)
         .onHover { isHovering = $0 }
         .contextMenu {
-            Button("Load Preset") {
-                FileMenu.afterEditing {
-                    state.load(preset.scene, from: nil, actionName: "Choose Preset")
-                }
-            }
-            Button("Put in Mixer B") {
-                FileMenu.afterEditing {
-                    state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
-                    state.workspace.showsMixer = true
-                }
-            }
+            Button("Load Preset", action: load)
+            Button("Put in Mixer B", action: putInMixerB)
             if isUserPreset {
                 Divider()
                 Button("Rename…") {
@@ -393,5 +374,19 @@ private struct PresetTile: View {
         .help(isUserPreset
               ? "Load \(preset.name). Hover and click B to load into Mixer B, or right-click to rename or delete."
               : "Load \(preset.name). Hover and click B to load into Mixer B instead.")
+    }
+
+    // The tile and its B badge do what the menu's first two items do.
+
+    private func load() {
+        // No file: a preset isn't the user's to overwrite, so Save asks where to put it.
+        FileMenu.afterEditing { state.load(preset.scene, from: nil, actionName: "Choose Preset") }
+    }
+
+    private func putInMixerB() {
+        FileMenu.afterEditing {
+            state.fillMixerB(named: preset.name, from: preset.scene, actionName: "Put Preset in B")
+            state.workspace.showsMixer = true
+        }
     }
 }

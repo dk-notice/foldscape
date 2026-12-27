@@ -77,7 +77,7 @@ extension Inspector {
                     .disabled(material.roughnessDriver.isEnabled && dimsInertControls)
                     .marked("material.roughness")
                 scrubField("Metal", \.material.metal, range: Material.amountRange, bar: .metal,
-                           help: Self.metalHelp)
+                           help: "0: stone, plastic or paint, with a colorless shine. 1: metal, whose reflections take the surface's color.")
                     .disabled(material.metalDriver.isEnabled && dimsInertControls)
                     .marked("material.metal")
                 scrubField("Coat", \.material.coat, range: Material.amountRange, bar: .coat,
@@ -101,10 +101,8 @@ extension Inspector {
                     scrubField("Sheen width", \.material.sheenRoughness, range: Material.amountRange, bar: .sheenRoughness,
                                help: "0: tight velvet rim right along silhouettes. 1: broad powdery mineral bloom across grazing faces.")
                         .marked("material.sheenRoughness")
-                    controlTile("Sheen color", help: Self.sheenColourHelp) {
-                        colourSwatch("Sheen Color", \.material.sheenColour, range: Material.colourRange,
-                                     help: Self.sheenColourHelp)
-                    }
+                    colourTile("Sheen color", title: "Sheen Color", \.material.sheenColour, range: Material.colourRange,
+                               help: "Color of the velvet or mineral sheen layer.")
                     .marked("material.sheenColour")
                 }
             }
@@ -118,8 +116,6 @@ extension Inspector {
         }
     }
 
-    /// The fractal's Roughness and Metal, on the Finish tiles and in a color's swatch alike.
+    /// Roughness says the same for the fractal and for the ground (`Inspector+Ground.swift`).
     static let roughnessHelp = "1: matte, like chalk. Lower: shinier, with highlights and reflections; 0 is polished like a mirror."
-    static let metalHelp = "0: stone, plastic or paint, with a colorless shine. 1: metal, whose reflections take the surface's color."
-    private static let sheenColourHelp = "Color of the velvet or mineral sheen layer."
 }

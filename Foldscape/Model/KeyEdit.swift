@@ -100,7 +100,7 @@ nonisolated enum KeyEdit: Equatable, Sendable {
 
         case .set(let reference, let patch):
             let found = try Self.find(reference, in: timeline)
-            let tracks = found.keys.map(\.track)
+            let tracks = found.tracks
             // The keys' settings side by side in one scene, so one patch can name values of
             // several tracks (`all@3`); a track with no key there is refused before it is read.
             var scene = SceneModel()
@@ -119,11 +119,9 @@ nonisolated enum KeyEdit: Equatable, Sendable {
             let found = try Self.find(reference, in: timeline)
             try Self.checkInside(asked, timeline)
             // Only the tracks keyed there: their own neighbours are the ones a key can't pass.
-            let tracks = found.keys.map(\.track)
+            let tracks = found.tracks
             let moments = timeline.moments(in: tracks)
-            guard let index = timeline.momentIndex(at: found.time, in: tracks) else {
-                throw Refused("no key at \(Self.seconds(found.time)) s")
-            }
+            let index = try Self.momentIndex(of: found, in: timeline)
             let name = "\(found.row.referenceName)@\(Self.seconds(found.time))"
             for neighbour in [index - 1, index + 1] where moments.indices.contains(neighbour) {
                 let other = moments[neighbour].time
@@ -144,7 +142,7 @@ nonisolated enum KeyEdit: Equatable, Sendable {
         case .copy(let reference, let asked):
             let found = try Self.find(reference, in: timeline)
             try Self.checkInside(asked, timeline)
-            let tracks = found.keys.map(\.track)
+            let tracks = found.tracks
             let time = Self.landing(asked, in: tracks, of: timeline)
             guard !Timeline.isSameMoment(time, found.time) else {
                 throw Refused("can't copy \(found.row.referenceName)@\(Self.seconds(found.time)) to "
@@ -166,10 +164,8 @@ nonisolated enum KeyEdit: Equatable, Sendable {
 
         case .delete(let reference):
             let found = try Self.find(reference, in: timeline)
-            let tracks = found.keys.map(\.track)
-            guard let index = timeline.momentIndex(at: found.time, in: tracks) else {
-                throw Refused("no key at \(Self.seconds(found.time)) s")
-            }
+            let tracks = found.tracks
+            let index = try Self.momentIndex(of: found, in: timeline)
             outcome = Outcome(document: document, row: found.row)
             outcome.removed = found.keys.map { TimelineReadback.summary(ofKeyAt: $0.index, in: timeline.track($0.track)) }
             outcome.document.deleteKey(at: index, in: tracks)
@@ -188,10 +184,8 @@ nonisolated enum KeyEdit: Equatable, Sendable {
 
         case .ease(let reference, let easing):
             let found = try Self.find(reference, in: timeline)
-            let tracks = found.keys.map(\.track)
-            guard let index = timeline.momentIndex(at: found.time, in: tracks) else {
-                throw Refused("no key at \(Self.seconds(found.time)) s")
-            }
+            let tracks = found.tracks
+            let index = try Self.momentIndex(of: found, in: timeline)
             outcome = Outcome(document: document, row: found.row)
             outcome.document.timeline.setEasing(easing, ofMomentAt: index, in: tracks)
             outcome.keys = Self.stored(at: found.time, in: tracks, of: timeline)
@@ -248,7 +242,7 @@ nonisolated enum KeyEdit: Equatable, Sendable {
                                                      inHandle: side == .in ? .some(handle) : nil,
                                                      outHandle: side == .out ? .some(handle) : nil)
             }
-            outcome.keys = Self.stored(at: found.time, in: found.keys.map(\.track), of: timeline)
+            outcome.keys = Self.stored(at: found.time, in: found.tracks, of: timeline)
 
         case .resetHandles(let reference):
             let found = try Self.find(reference, in: timeline)
@@ -257,7 +251,7 @@ nonisolated enum KeyEdit: Equatable, Sendable {
                 let id = timeline.track(place.track).keys[place.index].id
                 outcome.document.timeline.setHandles(ofKeyID: id, in: place.track, inHandle: .some(nil), outHandle: .some(nil))
             }
-            outcome.keys = Self.stored(at: found.time, in: found.keys.map(\.track), of: timeline)
+            outcome.keys = Self.stored(at: found.time, in: found.tracks, of: timeline)
         }
         outcome.notes += sideEffects(from: timeline, to: outcome.document.timeline)
         return outcome
@@ -273,6 +267,14 @@ nonisolated enum KeyEdit: Equatable, Sendable {
         } catch let error as KeyReference.NotFound {
             throw Refused(error.description)
         }
+    }
+
+    /// Where the found keys' moment is among the moments of their own tracks.
+    private static func momentIndex(of found: KeyReference.Found, in timeline: Timeline) throws -> Int {
+        guard let index = timeline.momentIndex(at: found.time, in: found.tracks) else {
+            throw Refused("no key at \(seconds(found.time)) s")
+        }
+        return index
     }
 
     /// A key is never put past the clip's end by being pulled back to it: the time given is

@@ -90,7 +90,7 @@ extension Renderer {
         return .keeping(baseBrightness)
     }
 
-    /// Returns a safe mutation of `base` for any scope (`Shape`, `Surface`, or `Light`), rejecting
+    /// Returns a safe mutation of `base` for any scope, rejecting
     /// candidates that put the camera inside the solid (red) or extinguish the rendered picture to
     /// near-black. Pass `aspect` for the viewport's aspect ratio and `shownScene` to probe each
     /// candidate through an active Mixer blend while still returning the mutated End A scene.
@@ -112,7 +112,7 @@ extension Renderer {
         }
     }
 
-    /// Generates `count` safe variations around `base` for any scope (`Shape`, `Surface`, or `Light`),
+    /// Generates `count` safe variations around `base` for any scope,
     /// leaving failed slots as `nil` instead of duplicating another slot or repeating `base`.
     /// Returns `nil` only if cancelled.
     func safeVariations(scope: Mutation.Scope, of base: SceneModel, strength: Mutation.Strength,
@@ -141,7 +141,7 @@ extension Renderer {
         }
     }
 
-    /// A `.surface` or `.light` mutation that doesn't extinguish the scene to black
+    /// A mutation of the look (any scope but `.shape`) that doesn't extinguish the scene to black
     /// (`MutationSearch.look`), judged by `probeShadedBrightness` unless a test gives its own probe.
     func safeLookMutation(scope: Mutation.Scope, of base: SceneModel, strength: Mutation.Strength,
                           seed: UInt64, brightnessFloor: BrightnessFloor,
@@ -197,10 +197,9 @@ extension Renderer {
 
     /// Renders a tiny 16 × 12, 4-sample shaded image at Retina detail (`ThumbnailRenderer.detailHeight`)
     /// through `encodePresent` on a single command buffer and measures how many pixels are visibly lit.
-    func probeShadedBrightness(scene: SceneModel, width: Int = 16, height: Int = 12,
-                               samples: Int = 4) async -> ShadedBrightness? {
+    func probeShadedBrightness(scene: SceneModel, width: Int = 16, height: Int = 12) async -> ShadedBrightness? {
         await ensurePipeline(for: scene.fractal)
-        let samples = max(samples, 1)
+        let samples = 4
         guard let accumulation = makeAccumulationIfPossible(width: width, height: height, storageMode: .private),
               let output = device.makeTexture2D(Self.pixelFormat, width: width, height: height,
                                                 usage: [.shaderWrite], storageMode: .shared),

@@ -64,14 +64,11 @@ extension Inspector {
                     // for the control channel.
                     ScrubFieldRow(marks: ["material.translucencyDepth", "material.translucencyColour"]) {
                         scrubField("Depth", \.material.translucencyDepth, range: Material.translucencyDepthRange,
-                                   bar: .translucencyDepth, actionName: "Change Backlight Depth",
-                                   resetName: "Reset Backlight Depth",
+                                   bar: .translucencyDepth, owner: "Backlight",
                                    help: "How thick an edge can be and still transmit backlight. Larger values let thicker walls glow.")
                             .marked("material.translucencyDepth")
-                        controlTile("Color", help: Self.backlightColourHelp) {
-                            colourSwatch("Backlight Color", \.material.translucencyColour, range: Material.colourRange,
-                                         help: Self.backlightColourHelp)
-                        }
+                        colourTile("Color", title: "Backlight Color", \.material.translucencyColour, range: Material.colourRange,
+                                   help: "Subsurface color glowing through thin backlit edges.")
                         .marked("material.translucencyColour")
                     }
                     .environment(\.controlSection, "Light Through/Backlight")
@@ -106,14 +103,11 @@ extension Inspector {
                 if material.subsurface > 0 || state.filtersInspector {
                     ScrubFieldRow(marks: ["material.subsurfaceDepth", "material.subsurfaceColour"]) {
                         scrubField("Depth", \.material.subsurfaceDepth, range: Material.subsurfaceDepthRange,
-                                   bar: .subsurfaceDepth, actionName: "Change Subsurface Depth",
-                                   resetName: "Reset Subsurface Depth",
+                                   bar: .subsurfaceDepth, owner: "Subsurface",
                                    help: "Mean free path in fractal units that light travels between scatters inside the volume. Larger values glow deeper through thick ridges.")
                             .marked("material.subsurfaceDepth")
-                        controlTile("Color", help: Self.subsurfaceColourHelp) {
-                            colourSwatch("Subsurface Color", \.material.subsurfaceColour, range: Material.colourRange,
-                                         help: Self.subsurfaceColourHelp)
-                        }
+                        colourTile("Color", title: "Subsurface Color", \.material.subsurfaceColour, range: Material.colourRange,
+                                   help: "Color of light scattered inside the volume during multi-bounce subsurface scattering.")
                         .marked("material.subsurfaceColour")
                     }
                     .environment(\.controlSection, "Light Through/Subsurface")
@@ -125,6 +119,4 @@ extension Inspector {
     /// Metal scales both down to nothing (the Surface review's trial, UI-031). The tiles stay
     /// live there, since a Metal driver can leave part of the surface less than full metal.
     private static let fullMetalHelp = "No effect where the surface is full metal (Metal 1)."
-    private static let backlightColourHelp = "Subsurface color glowing through thin backlit edges."
-    private static let subsurfaceColourHelp = "Color of light scattered inside the volume during multi-bounce subsurface scattering."
 }

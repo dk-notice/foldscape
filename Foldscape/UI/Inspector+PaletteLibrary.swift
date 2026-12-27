@@ -109,7 +109,6 @@ struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
     var savedActions: SavedPaletteActions?
 
     static var columns: Int { 3 }
-    static var savedTitle: String { LibraryPalette.savedTitle }
 
     @State private var hovered: LibraryPalette?
     /// The last tile clicked or stepped to, counted over the saved palettes then the built-in ones.
@@ -175,7 +174,7 @@ struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
             // Both grids are one keyboard focus, so the arrows step from one into the other.
             VStack(alignment: .leading, spacing: 6) {
                 if !saved.isEmpty {
-                    Text(Self.savedTitle)
+                    Text(LibraryPalette.savedTitle)
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(.secondary)
                     LazyVGrid(columns: gridColumns, spacing: 4) {
@@ -185,7 +184,7 @@ struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
                     }
                     // A saved palette may carry a built-in one's name: the control channel
                     // tells them apart by section ("My Palettes/Carmine").
-                    .environment(\.controlSection, Self.savedTitle)
+                    .environment(\.controlSection, LibraryPalette.savedTitle)
                     Text("Built In")
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(.secondary)
@@ -229,7 +228,7 @@ struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
         }
         items.append(.divider)
         items.append(.option(ControlOption(title: "Show Palettes Folder") { FileMenu.afterEditing { actions.showFolder() } }))
-        return ControlMenu(name: Self.savedTitle, title: Self.savedTitle, items: items)
+        return ControlMenu(name: LibraryPalette.savedTitle, title: LibraryPalette.savedTitle, items: items)
             .fixedSize()
             .help("Save the current gradient as a palette of your own to reuse in other scenes, or rename, replace or delete one you saved.")
     }
@@ -335,8 +334,8 @@ struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
     @ViewBuilder
     private func strip(for tile: LibraryPalette) -> some View {
         switch tile {
-        case .builtIn(let set): GradientStrip(colours: set.colours, height: 14, slices: 32)
-        case .saved(let palette): GradientStrip(material: palette.material, height: 14)
+        case .builtIn(let set): GradientStrip(colours: set.colours, slices: 32)
+        case .saved(let palette): GradientStrip(material: palette.material)
         }
     }
 

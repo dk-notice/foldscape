@@ -3,7 +3,8 @@
 //
 // Reads top to bottom like the post stack (docs/math.md, "Post"):
 //   lens distortion + spectral/depth CA → exposure → optical bloom → vignette → tone curve
-//   → grade → 5-point spline curve → grain → HDR highlights → write
+//   → grade → 5-point spline curve → grain → band highlight (the window only) → HDR highlights
+//   → write
 // Everything up to the tone curve is linear light; the grade, spline curve, and grain work on
 // screen values (sRGB-encoded), where equal steps look equal, as in photo and video editors.
 // The output is the window's drawable or an offscreen texture (PresentUniforms.output): usually

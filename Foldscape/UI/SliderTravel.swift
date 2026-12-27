@@ -21,7 +21,7 @@ nonisolated struct SliderTravel: Equatable {
     /// Values snap to whole multiples of this (Iterations: 1). Nil: any value.
     let step: Double?
     /// A curved bar's power, `curvePower` but for a bar whose useful values are a far smaller
-    /// share of its range than a quarter (a glow: `InspectorBars.swift`, `glow`).
+    /// share of its range than a quarter (a glow: `InspectorBars.swift`, `emissionDriver`).
     let power: Double
 
     init(range: ClosedRange<Double>, scale: Scale = .linear, step: Double? = nil, power: Double = curvePower) {

@@ -1,10 +1,11 @@
 import SwiftUI
 
 /// The functions every inspector section builds its rows with: a scene value as a binding, a
-/// number row, a labelled row, a checkbox, a color swatch, a quick chip. Scene edits go through
-/// `AppState.set`, so they can be undone, and a drag is one undo step (`drag(_:)`); camera edits
-/// write the camera directly (the camera isn't undoable, see `AppState`). The number tile
-/// (`scrubField`, step 68b) replaces the number rows section by section through Batch E.
+/// number row or tile, a labelled row, a checkbox, a color swatch, a menu or swatch as a tile,
+/// a quick chip. Scene edits go through `AppState.set`, so they can be undone, and a drag is
+/// one undo step (`drag(_:)`); camera edits write the camera directly (the camera isn't
+/// undoable, see `AppState`). The number tile (`scrubField`, step 68b) replaces the number rows
+/// section by section through Batch E.
 extension Inspector {
     /// Cached default scene for slider modified-dot comparisons and double-click resets.
     static let defaultScene = SceneModel()
@@ -61,22 +62,24 @@ extension Inspector {
     /// default scene's value (a center that follows the symmetry). `showsBar: false` is the
     /// tile for a setting with no natural range, which needs a `scrubPerPoint`. `clamp` is
     /// for a number that isn't simply kept inside `range` (an angle that wraps round).
-    /// `resetName` is the undo name of an Option-click where "Reset <label>" wouldn't say which
-    /// number (a tile labelled just "Depth").
+    /// `owner` names whose number it is in undo, for a label several sections share (Finish,
+    /// the mask and the cut face each have a Roughness): "Change Mask Roughness", "Reset Mask
+    /// Roughness". `resetName` is the undo name of an Option-click where neither says which
+    /// number.
     func scrubField(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
                     range: ClosedRange<Double>, bar: SliderTravel, unit: String = "", defaultValue: Double? = nil,
                     showsBar: Bool = true, scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
-                    actionName: String? = nil, resetName: String? = nil,
+                    owner: String? = nil, actionName: String? = nil, resetName: String? = nil,
                     clamp: ((Double) -> Double)? = nil, help: String) -> ScrubField {
-        let actionName = actionName ?? "Change \(label)"
+        let name = owner.map { "\($0) \(label)" } ?? label
+        let actionName = actionName ?? "Change \(name)"
         let defaultValue = defaultValue ?? Self.defaultScene[keyPath: keyPath]
         return ScrubField(label: label,
                           value: sceneValue(keyPath, actionName: actionName, clamp: clamp ?? { $0.clamped(to: range) }),
                           travel: bar, help: help,
-                          // Two decimals for an angle, as a number row shows one.
-                          format: .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)),
+                          format: NumberField.format(unit: unit),
                           defaultValue: defaultValue,
-                          onReset: { state.set(keyPath, to: defaultValue, actionName: resetName ?? "Reset \(label)") },
+                          onReset: { state.set(keyPath, to: defaultValue, actionName: resetName ?? "Reset \(name)") },
                           onDrag: drag(actionName),
                           scrubPerPoint: scrubPerPoint, nudgeAmount: nudgeAmount, unit: unit,
                           showsBar: showsBar)
@@ -142,11 +145,11 @@ extension Inspector {
 
     /// The small name over a group of rows inside a section (Fold Transforms' After, Between,
     /// Before; Space Warp's Mirror Repeat), with room on its right for the group's own control.
-    /// Pass `marks` so the heading stays visible under "Only Animated" whenever something inside
-    /// its group changes in the clip, and hides when nothing does.
-    @ViewBuilder func groupHeading<Trailing: View>(_ title: String, marks: [String]? = nil,
-                                                   @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
-        let heading = HStack(spacing: 6) {
+    /// Under "Only Animated" the heading stays visible whenever something in `marks`, its
+    /// group's settings, changes in the clip, and hides when nothing does.
+    func groupHeading<Trailing: View>(_ title: String, marks: [String],
+                                      @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
+        HStack(spacing: 6) {
             Text(title)
                 .font(.callout.weight(.medium))
                 .foregroundStyle(.secondary)
@@ -154,11 +157,7 @@ extension Inspector {
             trailing()
         }
         .padding(.top, 2)
-        if let marks {
-            heading.shownWhenAnimated(marks)
-        } else {
-            heading
-        }
+        .shownWhenAnimated(marks)
     }
 
     /// A row with its label in the left column (`InspectorRow`) and `help` as the tooltip of the
@@ -200,6 +199,50 @@ extension Inspector {
         return ColourSwatch(label: title, colour: state.scene[keyPath: keyPath],
                             set: { state.set(keyPath, to: $0.clampedComponents(to: range), actionName: actionName) },
                             onDrag: drag(actionName), help: help)
+    }
+
+    /// A menu laid out as a number tile is: its name small above, the current choice below,
+    /// half the panel wide.
+    /// `current` is the chosen item's own title, for the control channel.
+    func menuTile(_ name: String, title: String, current: String, help: String,
+                  items: [ControlMenu.Item]) -> some View {
+        controlTile(name, help: help) {
+            ControlMenu(name: name, title: title, current: current, items: items)
+        }
+    }
+
+    /// A control that isn't a number (a menu, a picker), named and framed as a number tile is
+    /// (`ScrubField`: the same padding, background and border), so a row that mixes the two
+    /// reads as one row.
+    func controlTile<Content: View>(_ name: String, help: String,
+                                    @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            // The tile is the outline: a menu keeps its title and arrows without a button's
+            // own, which would make the tile taller than a number's and leave "Use Main" no room.
+            content()
+                .menuStyle(.borderlessButton)
+                .buttonStyle(.borderless)
+                .controlSize(.small)
+                .labelsHidden()
+                .fixedSize()
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        // As tall as the number tiles beside it (`ScrubFieldRow` keeps the row to their height).
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(.primary.opacity(0.07), in: .rect(cornerRadius: 5))
+        .overlay {
+            RoundedRectangle(cornerRadius: 5).strokeBorder(.primary.opacity(0.10), lineWidth: 0.75)
+        }
+        .help(help)
+    }
+
+    /// A scene colour as a tile, for a row of number tiles: its swatch under `name`, with one
+    /// tooltip for the tile and the swatch. `title` names the colour in the popover and in undo.
+    func colourTile(_ name: String, title: String, _ keyPath: WritableKeyPath<SceneModel, SIMD3<Double>>,
+                    range: ClosedRange<Double>, help: String) -> some View {
+        controlTile(name, help: help) { colourSwatch(title, keyPath, range: range, help: help) }
     }
 
     /// A checkbox with its title beside it in the right column, as Xcode lays one out. A click

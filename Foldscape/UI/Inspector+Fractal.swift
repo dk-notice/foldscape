@@ -102,43 +102,6 @@ extension Inspector {
         symmetry.map { "\(place.name): \($0.shapeName(place))" } ?? place.name
     }
 
-    /// A menu laid out as a number tile is: its name small above, the current choice below,
-    /// half the panel wide.
-    /// `current` is the chosen item's own title, for the control channel.
-    func menuTile(_ name: String, title: String, current: String, help: String,
-                          items: [ControlMenu.Item]) -> some View {
-        controlTile(name, help: help) {
-            ControlMenu(name: name, title: title, current: current, items: items)
-        }
-    }
-
-    /// A control that isn't a number (a menu, a picker), named and framed as a number tile is
-    /// (`ScrubField`: the same padding, background and border), so a row that mixes the two
-    /// reads as one row.
-    func controlTile<Content: View>(_ name: String, help: String,
-                                    @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            // The tile is the outline: a menu keeps its title and arrows without a button's
-            // own, which would make the tile taller than a number's and leave "Use Main" no room.
-            content()
-                .menuStyle(.borderlessButton)
-                .buttonStyle(.borderless)
-                .controlSize(.small)
-                .labelsHidden()
-                .fixedSize()
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-        // As tall as the number tiles beside it (`ScrubFieldRow` keeps the row to their height).
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(.primary.opacity(0.07), in: .rect(cornerRadius: 5))
-        .overlay {
-            RoundedRectangle(cornerRadius: 5).strokeBorder(.primary.opacity(0.10), lineWidth: 0.75)
-        }
-        .help(help)
-    }
-
     /// One axis of the center. Option-click puts back what the section's Reset does: the
     /// Vertex form of the symmetry the planes have (`Fractal.defaultCentre`).
     /// `mark` is the vector's `SettingName` path; the tile is marked by its own axis

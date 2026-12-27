@@ -94,9 +94,7 @@ struct PinsStrip: View {
 
     private func snapshotCard(_ snapshot: Snapshot) -> some View {
         HStack(spacing: 7) {
-            Button {
-                FileMenu.afterEditing { state.loadSnapshot(snapshot) }
-            } label: {
+            Button { load(snapshot) } label: {
                 SceneThumbnail(state: state, scene: snapshot.scene)
                     .frame(width: 76, height: 57)
                     .clipShape(.rect(cornerRadius: 5))
@@ -110,9 +108,7 @@ struct PinsStrip: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 4) {
-                    Button {
-                        FileMenu.afterEditing { state.loadSnapshot(snapshot) }
-                    } label: {
+                    Button { load(snapshot) } label: {
                         Text(snapshot.name)
                             .font(.caption.weight(.medium))
                             .lineLimit(1)
@@ -133,26 +129,15 @@ struct PinsStrip: View {
                 }
 
                 HStack(spacing: 4) {
-                    Button("→ B") {
-                        FileMenu.afterEditing {
-                            state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
-                            state.workspace.showsMixer = true
-                        }
-                    }
+                    Button("→ B") { putInMixerB(snapshot) }
                     .help("Put \(snapshot.name) into Mixer B.")
                     .accessibilityLabel("Put \(snapshot.name) in Mixer B")
 
-                    Button("+Key") {
-                        FileMenu.afterEditing { state.addSnapshotToTimeline(snapshot) }
-                    }
+                    Button("+Key") { addToTimeline(snapshot) }
                     .help("Append \(snapshot.name) as a new key on the Timeline.")
                     .accessibilityLabel("Add \(snapshot.name) to Timeline")
 
-                    Button("Save Preset", systemImage: "square.and.arrow.down") {
-                        FileMenu.afterEditing {
-                            PresetsMenu.saveAsPreset(state: state, scene: snapshot.scene, suggestedName: snapshot.name)
-                        }
-                    }
+                    Button("Save Preset", systemImage: "square.and.arrow.down") { saveAsPreset(snapshot) }
                     .labelStyle(.iconOnly)
                     .help("Save \(snapshot.name) as a permanent user preset…")
                 }
@@ -169,15 +154,8 @@ struct PinsStrip: View {
         )
         .contentShape(.rect(cornerRadius: 7))
         .contextMenu {
-            Button("Jump to Snapshot") {
-                FileMenu.afterEditing { state.loadSnapshot(snapshot) }
-            }
-            Button("Put in Mixer B") {
-                FileMenu.afterEditing {
-                    state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
-                    state.workspace.showsMixer = true
-                }
-            }
+            Button("Jump to Snapshot") { load(snapshot) }
+            Button("Put in Mixer B") { putInMixerB(snapshot) }
             let others = state.studio.snapshots.filter { $0.id != snapshot.id }
             if !others.isEmpty {
                 Menu("Mix A/B With") {
@@ -188,19 +166,36 @@ struct PinsStrip: View {
                     }
                 }
             }
-            Button("Add as Timeline Key") {
-                FileMenu.afterEditing { state.addSnapshotToTimeline(snapshot) }
-            }
+            Button("Add as Timeline Key") { addToTimeline(snapshot) }
             Divider()
-            Button("Save as Preset…") {
-                FileMenu.afterEditing {
-                    PresetsMenu.saveAsPreset(state: state, scene: snapshot.scene, suggestedName: snapshot.name)
-                }
-            }
+            Button("Save as Preset…") { saveAsPreset(snapshot) }
             Button("Remove", role: .destructive) {
                 state.removeSnapshot(id: snapshot.id)
             }
         }
         .help("Click to jump back to \(snapshot.name). Right-click to pair into Mixer A/B, add to Timeline, or save as a preset.")
+    }
+
+    // A card's buttons do what its menu's items do.
+
+    private func load(_ snapshot: Snapshot) {
+        FileMenu.afterEditing { state.loadSnapshot(snapshot) }
+    }
+
+    private func putInMixerB(_ snapshot: Snapshot) {
+        FileMenu.afterEditing {
+            state.fillMixerB(named: snapshot.name, from: snapshot.scene, actionName: "Put Snapshot in B")
+            state.workspace.showsMixer = true
+        }
+    }
+
+    private func addToTimeline(_ snapshot: Snapshot) {
+        FileMenu.afterEditing { state.addSnapshotToTimeline(snapshot) }
+    }
+
+    private func saveAsPreset(_ snapshot: Snapshot) {
+        FileMenu.afterEditing {
+            PresetsMenu.saveAsPreset(state: state, scene: snapshot.scene, suggestedName: snapshot.name)
+        }
     }
 }

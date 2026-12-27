@@ -86,10 +86,7 @@ import SwiftUI
     /// so its fading-out window never duplicates controls if reopened before `onDisappear`).
     func removeSection(_ section: String) {
         let doomed = entries.filter { $0.value.section == section }.map(\.key)
-        for id in doomed {
-            entries[id] = nil
-            places[id] = nil
-        }
+        doomed.forEach(remove)
     }
 
     /// Every control showing, as they read on screen: top to bottom, and left to right

@@ -24,6 +24,12 @@ struct NumberField: View {
     /// Option, negative for Down); Escape drops what was typed and ends the typing.
     var onNudge: ((Double) -> Void)? = nil
 
+    /// How a number followed by `unit` shows in a row or a tile: up to 2 decimals for degrees
+    /// ("°"), up to 3 for anything else.
+    static func format(unit: String) -> FloatingPointFormatStyle<Double> {
+        .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3))
+    }
+
     @State private var text = ""
     /// What the box showed when the user last had it untouched; any difference is their typing.
     @State private var untouchedText = ""

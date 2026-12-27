@@ -68,13 +68,7 @@ extension AppState {
         // Nothing modal is open, so the main queue runs: wait until the views have caught up,
         // or a picker's new choice is read back as its old one on a busy Mac (a full test run).
         await Self.viewsUpdated()
-        return try await ControlAlert.performOnMainRunLoop {
-            guard let now = try? self.controlRegister?.find(fullName) else {
-                return "ok \(verb) \(fullName) (no longer showing)"
-            }
-            let value = ControlRegister.valueText(now.kind)
-            return value == "-" ? "ok \(verb) \(now.fullName)" : "ok \(verb) \(now.fullName) = \(value)"
-        }
+        return try await ControlAlert.performOnMainRunLoop { self.reply(verb, readingBack: fullName) }
     }
 
     private func finishEditingAndSettleRegister() async {
@@ -82,11 +76,6 @@ extension AppState {
         if controlRegister != nil {
             await Self.viewsUpdated()
         }
-    }
-
-    /// Presses a button, or flips a checkbox or switch (direct `@MainActor` entry point).
-    func pressControl(named name: String) async throws -> String {
-        try await pressControlModalSafe(named: name)
     }
 
     func setControl(named name: String, to value: ControlCommand.ControlValue) async throws -> String {
@@ -110,11 +99,8 @@ extension AppState {
         case (.choice, _):
             throw ControlError("'\(entry.fullName)' is a menu: use 'choose'")
         }
-        return try await reply("set", after: entry)
-    }
-
-    func chooseControl(named name: String, item: String) async throws -> String {
-        try await chooseControlModalSafe(named: name, item: item)
+        await Self.viewsUpdated()
+        return reply("set", readingBack: entry.fullName)
     }
 
     // MARK: Pieces
@@ -136,13 +122,12 @@ extension AppState {
         return entry
     }
 
-    /// `ok <verb> <name> = <value>`, the value read back once the views have caught up, so a
-    /// clamped number shows as what it became. A control that went away (Remove Light after
-    /// the last light) is reported without one.
-    private func reply(_ verb: String, after entry: ControlRegister.Entry) async throws -> String {
-        await Self.viewsUpdated()
-        guard let now = try? controlRegister?.find(entry.fullName) else {
-            return "ok \(verb) \(entry.fullName) (no longer showing)"
+    /// `ok <verb> <name> = <value>`, the value read back now (the caller waits for the views to
+    /// catch up first), so a clamped number shows as what it became. A control that went away
+    /// (Remove Light after the last light) is reported without one.
+    private func reply(_ verb: String, readingBack fullName: String) -> String {
+        guard let now = try? controlRegister?.find(fullName) else {
+            return "ok \(verb) \(fullName) (no longer showing)"
         }
         let value = ControlRegister.valueText(now.kind)
         return value == "-" ? "ok \(verb) \(now.fullName)" : "ok \(verb) \(now.fullName) = \(value)"

@@ -141,15 +141,7 @@ struct BoundingBallTests {
         var random = SplitMix64(seed: 55)
         for trial in 0..<45 {
             var fractal = Self.randomFractal(using: &random)
-            fractal.slice4D = Slice4D(
-                isEnabled: true,
-                foldAngle: Double.random(in: 0...360, using: &random),
-                sliceW: Double.random(in: -2...2, using: &random),
-                centreW: Double.random(in: Slice4D.centreWRange, using: &random),
-                xw: Double.random(in: 0...360, using: &random),
-                yw: Double.random(in: 0...360, using: &random),
-                zw: Double.random(in: 0...360, using: &random)
-            )
+            fractal.slice4D = Self.randomSlice(sliceW: -2...2, using: &random)
             if trial % 2 == 0 {
                 fractal.foldSmoothness = Double.random(in: Fractal.foldSmoothnessRange, using: &random)
             }
@@ -214,15 +206,7 @@ struct BoundingBallTests {
             if trial % 4 == 0 { fractal.scale = 1 }
             if trial % 4 == 1 { fractal.foldSmoothness = Double.random(in: Fractal.foldSmoothnessRange, using: &random) }
             if trial % 5 == 2 {
-                fractal.slice4D = Slice4D(
-                    isEnabled: true,
-                    foldAngle: Double.random(in: 0...360, using: &random),
-                    sliceW: Double.random(in: -2...2, using: &random),
-                    centreW: Double.random(in: Slice4D.centreWRange, using: &random),
-                    xw: Double.random(in: 0...360, using: &random),
-                    yw: Double.random(in: 0...360, using: &random),
-                    zw: Double.random(in: 0...360, using: &random)
-                )
+                fractal.slice4D = Self.randomSlice(sliceW: -2...2, using: &random)
             }
             if fractal.boxFold || fractal.schedule.boxFold {
                 fractal.boxFoldLimit = Double.random(in: Fractal.boxFoldLimitRange, using: &random)
@@ -337,6 +321,19 @@ struct BoundingBallTests {
             scale: value(Fractal.scaleRange),
             centre: vector(Fractal.centreRange),
             shape: shape)
+    }
+
+    /// A 4D slice switched on, at a random place and turn, with `sliceW` drawn from the given range.
+    static func randomSlice(sliceW: ClosedRange<Double>, using random: inout SplitMix64) -> Slice4D {
+        Slice4D(
+            isEnabled: true,
+            foldAngle: Double.random(in: 0...360, using: &random),
+            sliceW: Double.random(in: sliceW, using: &random),
+            centreW: Double.random(in: Slice4D.centreWRange, using: &random),
+            xw: Double.random(in: 0...360, using: &random),
+            yw: Double.random(in: 0...360, using: &random),
+            zw: Double.random(in: 0...360, using: &random)
+        )
     }
 
     static func smallestEstimate(for fractal: Fractal, _ gpu: TestGPU) throws -> Float {

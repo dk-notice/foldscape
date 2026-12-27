@@ -53,7 +53,7 @@ extension AppState {
             do {
                 try await video.run(makeFrame: { scene, randomOffset in
                     makeFinalRender(scene, size, samples, randomOffset, adaptive)
-                }, shouldPause: { [renderProgress = viewport.renderProgress] in renderProgress.isFollowingTheMouse })
+                }, shouldPause: windowFollowsTheMouse)
             } catch is CancellationError {
                 // Stop Now (or Stop while making the movie): finished frames stay; reported like a stop.
             } catch {

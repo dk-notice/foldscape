@@ -166,15 +166,22 @@ struct ControlRegisterCommandTests {
 @Suite(.tags(.model))
 @MainActor
 struct ControlRegisterViewTests {
+    /// `view` in a window that is never shown: SwiftUI builds it there, so its controls register.
+    private static func unshownWindow(width: CGFloat, height: CGFloat, showing view: some View) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: view)
+        return window
+    }
+
     /// An inspector on `tab`, with section open/closed choices kept out of the real preferences.
     private static func makeInspector(tab: String) async -> (AppState, NSWindow) {
         let state = AppState.forTests()
         state.controlRegister = ControlRegister()
         state.undoManager = UndoManager()
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 900),
-                              styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: Inspector(state: state).defaultAppStorage(.ephemeral()))
+        let window = Self.unshownWindow(width: 340, height: 900,
+                                        showing: Inspector(state: state).defaultAppStorage(.ephemeral()))
         _ = await state.respondToControl("tab \(tab)")
         return (state, window)
     }
@@ -310,11 +317,9 @@ struct ControlRegisterViewTests {
         let saved = [SavedPalette(name: "Carmine", from: reef), SavedPalette(name: "Reef", from: reef)]
         var applied: [String] = []
         var asked: [String] = []
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 560),
-                              styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(
-            rootView: PaletteLibraryView(
+        let window = Self.unshownWindow(
+            width: 280, height: 560,
+            showing: PaletteLibraryView(
                 material: state.scene.material,
                 coloursOnly: false,
                 coloursOnlySwitch: EmptyView(),
@@ -358,11 +363,9 @@ struct ControlRegisterViewTests {
         // PaletteLibraryView: applying a curated metallic-vein palette updates material.
         var appliedSet: GradientSet?
         var harmonized = 0
-        let paletteWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 460),
-                                     styleMask: [.borderless], backing: .buffered, defer: false)
-        paletteWindow.isReleasedWhenClosed = false
-        paletteWindow.contentView = NSHostingView(
-            rootView: PaletteLibraryView(
+        let paletteWindow = Self.unshownWindow(
+            width: 280, height: 460,
+            showing: PaletteLibraryView(
                 material: state.scene.material,
                 coloursOnly: false,
                 coloursOnlySwitch: EmptyView(),
@@ -382,11 +385,9 @@ struct ControlRegisterViewTests {
 
         // GradientTuneView (inline Tune): setting Hue changes gradient colors and enables Reset.
         let beforeColours = state.scene.material.gradientColours
-        let tuneWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 120),
-                                  styleMask: [.borderless], backing: .buffered, defer: false)
-        tuneWindow.isReleasedWhenClosed = false
-        tuneWindow.contentView = NSHostingView(
-            rootView: GradientTuneView(state: state)
+        let tuneWindow = Self.unshownWindow(
+            width: 280, height: 120,
+            showing: GradientTuneView(state: state)
                 .environment(\.controlRegister, register)
                 .environment(\.controlSection, "Tune Gradient")
         )
@@ -401,11 +402,9 @@ struct ControlRegisterViewTests {
 
         // GradientRampEditor: pins register as Gradient Color 1…N so --control can edit colors
         // and toggle each stop's popover.
-        let rampWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 80),
-                                  styleMask: [.borderless], backing: .buffered, defer: false)
-        rampWindow.isReleasedWhenClosed = false
-        rampWindow.contentView = NSHostingView(
-            rootView: GradientRampEditor(state: state, isDroppingPhoto: .constant(false),
+        let rampWindow = Self.unshownWindow(
+            width: 280, height: 80,
+            showing: GradientRampEditor(state: state, isDroppingPhoto: .constant(false),
                                          onPhotoDrop: { _ in false }, onDrag: { _ in { _ in } })
                 .environment(\.controlRegister, register)
                 .environment(\.controlSection, "Palette")
@@ -419,11 +418,9 @@ struct ControlRegisterViewTests {
         // ColourSwatch: openEditor toggles when pressed via control channel, while set writes RGB.
         var movedRight = 0
         var lastColour = SIMD3<Double>(0.2, 0.3, 0.4)
-        let swatchWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 260, height: 340),
-                                    styleMask: [.borderless], backing: .buffered, defer: false)
-        swatchWindow.isReleasedWhenClosed = false
-        swatchWindow.contentView = NSHostingView(
-            rootView: ColourSwatch(
+        let swatchWindow = Self.unshownWindow(
+            width: 260, height: 340,
+            showing: ColourSwatch(
                 label: "Gradient Color 1",
                 colour: lastColour,
                 set: { lastColour = $0 },
@@ -449,11 +446,9 @@ struct ControlRegisterViewTests {
         let register = ControlRegister()
         state.controlRegister = register
         state.undoManager = UndoManager()
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 80),
-                              styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(
-            rootView: GradientRampEditor(state: state, isDroppingPhoto: .constant(false),
+        let window = Self.unshownWindow(
+            width: 280, height: 80,
+            showing: GradientRampEditor(state: state, isDroppingPhoto: .constant(false),
                                          onPhotoDrop: { _ in false }, onDrag: { _ in { _ in } })
                 .environment(\.controlRegister, register)
                 .environment(\.controlSection, "Palette")

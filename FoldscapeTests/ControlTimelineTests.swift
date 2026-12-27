@@ -15,9 +15,7 @@ struct ControlTimelineTests {
     }
 
     private func setScale(_ scale: Double) {
-        var fractal = state.scene.fractal
-        fractal.scale = scale
-        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
+        state.setScale(scale, asOneEventIn: undoManager)
     }
 
     /// Shape keys at 0 s (scale 2) and 4 s (scale 3), and a Camera turntable at 0 s and 10 s.
@@ -30,9 +28,7 @@ struct ControlTimelineTests {
     }
 
     private func json(_ command: String, sourceLocation: SourceLocation = #_sourceLocation) async throws -> [String: Any] {
-        let reply = await state.respondToControl(command)
-        let object = try JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: Any]
-        return try #require(object, "\(command) replied \(reply)", sourceLocation: sourceLocation)
+        try await state.controlJSON(command, sourceLocation: sourceLocation)
     }
 
     @Test func keysListEachTracksKeysApartEvenAtTheSameTime() async throws {

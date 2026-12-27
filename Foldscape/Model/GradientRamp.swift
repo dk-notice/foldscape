@@ -111,46 +111,33 @@ nonisolated struct GradientRamp {
         if isUniform {
             return Self.segment(at: u, count: count, isClamped: isClamped)
         }
-        let i: Int, j: Int, t: Double, m: Double
+        let w: Double
         if isClamped {
-            let w = u.clamped(to: 0...1)
+            w = u.clamped(to: 0...1)
             if w <= positions[0] {
                 return (0, 0, 0)
             }
             if w >= positions[count - 1] {
                 return (count - 1, count - 1, 0)
             }
-            var k = 0
-            for idx in 0..<(count - 1) where positions[idx] <= w {
-                k = idx
-            }
-            i = k
-            j = k + 1
-            let span = positions[j] - positions[i]
-            t = span > 1e-6 ? ((w - positions[i]) / span).clamped(to: 0...1) : 1.0
-            m = midpoints[i]
         } else {
-            let w = u - u.rounded(.down)
+            w = u - u.rounded(.down)
             if w < positions[0] || w >= positions[count - 1] {
-                i = count - 1
-                j = 0
+                // The wrap segment, from the last stop round to the first.
                 let span = (positions[0] + 1.0) - positions[count - 1]
                 let offset = w < positions[0] ? (w + 1.0 - positions[count - 1]) : (w - positions[count - 1])
-                t = span > 1e-6 ? (offset / span).clamped(to: 0...1) : 0.0
-                m = midpoints[count - 1]
-            } else {
-                var k = 0
-                for idx in 0..<(count - 1) where positions[idx] <= w {
-                    k = idx
-                }
-                i = k
-                j = k + 1
-                let span = positions[j] - positions[i]
-                t = span > 1e-6 ? ((w - positions[i]) / span).clamped(to: 0...1) : 1.0
-                m = midpoints[i]
+                let t = span > 1e-6 ? (offset / span).clamped(to: 0...1) : 0.0
+                return (count - 1, 0, Self.shape(t, midpoint: midpoints[count - 1], curve: curve))
             }
         }
-        return (i, j, Self.shape(t, midpoint: m, curve: curve))
+        // Between two stops: the last one at or before `w`, and the one after it.
+        var i = 0
+        for idx in 0..<(count - 1) where positions[idx] <= w {
+            i = idx
+        }
+        let span = positions[i + 1] - positions[i]
+        let t = span > 1e-6 ? ((w - positions[i]) / span).clamped(to: 0...1) : 1.0
+        return (i, i + 1, Self.shape(t, midpoint: midpoints[i], curve: curve))
     }
 
     /// Standard power-curve midpoint bias (`t = midpoint` maps to `0.5`) followed by `curve`.
@@ -265,14 +252,10 @@ nonisolated extension Material {
             cols.insert(newCol, at: insertAt)
             emits.insert(newEmit, at: insertAt)
             pos.insert(newPos, at: insertAt)
-            // The two new halves of the subdivided segment get neutral 0.5 midpoints.
-            if isWrap {
-                mids[n - 1] = 0.5
-                mids.insert(0.5, at: insertAt)
-            } else {
-                mids[bestSeg] = 0.5
-                mids.insert(0.5, at: insertAt)
-            }
+            // The two new halves of the subdivided segment get neutral 0.5 midpoints (the wrap
+            // segment is `bestSeg` too: the last one).
+            mids[bestSeg] = 0.5
+            mids.insert(0.5, at: insertAt)
         }
         return (cols, emits, pos, mids)
     }

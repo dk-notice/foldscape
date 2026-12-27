@@ -19,7 +19,6 @@ nonisolated struct ToneCurveSpline: Codable, Equatable, Sendable {
         var whites = 1.0
 
         static let range: ClosedRange<Double> = 0...1
-        static let defaultPoints: [Double] = [0.0, 0.25, 0.5, 0.75, 1.0]
 
         var points: [Double] { [blacks, shadows, midtones, highlights, whites] }
         var isIdentity: Bool { self == Channel() }

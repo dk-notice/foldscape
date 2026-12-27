@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 
 /// View → Frame Shape and View → Get Out (step 22b). The renderer measures the picture on screen
 /// (`Renderer+CameraProbes`, a frame or two on the GPU); the answer is a camera move like a drag:

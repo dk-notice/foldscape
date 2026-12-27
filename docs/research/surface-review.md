@@ -161,7 +161,7 @@ controls even when an effect’s current amount is zero. Keep Reset hidden there
 | 4 | Light Through | Adjust Backlight, Glass and Subsurface separately and combine them freely. |
 | 5 | Material Mask (later) | Place the accent finish here when UI-033 is built. |
 | 6 | Emission | The independent Emission driver and Glow Color. Show when the Emissive multiplier mutes the glow. Gradient stop emission stays in Color. |
-| 7 | Cut Face | Finish the exposed surface. Put [Use exterior texture](#ui-034--further-material-experiments) below the three rows. Link back to Transform → Cutout. |
+| 7 | Cut Face | Finish the exposed surface. Link back to Transform → Cutout. |
 
 **Until the mask arrives.** Keep a compact **Material drivers** disclosure
 after Light Through for Roughness, Metal and Coat. Show which source drives
@@ -462,16 +462,10 @@ while the individual flecks stay put.
 
 ## UI-034 · Further material experiments
 
-**Use exterior texture · Chosen** (recommended by Lumen, owner OK’d,
-2026-12-26). The copper scoop and *Fault Line* confirmed the behavior
-flagged in [tweaks.md](../tweaks.md). I want to polish the inside of a
-geode and keep its rough shell.
-
-Put the checkbox in **Surface → Cut Face** below the Emission bar and
-above the link to Transform. Default it **on**, including for older scenes.
-Turning it off skips Micro-bump only on the exposed face of a Slice or
-Sphere. Keep the exterior texture and the cut’s own color, roughness,
-metal, coat and emission intact.
+**A polished cut · Not wanted** (owner, 2026-12-26). In the copper scoop study
+and on *Fault Line*, the outside’s Micro-bump carried across the cut face. A
+**Use exterior texture** checkbox in Cut Face was proposed to switch that off,
+and dropped ([ideas.md](../ideas.md#not-wanted)).
 
 **Other experiments · Parked** (recommended, owner OK’d, 2026-12-26).
 See [ideas.md](../ideas.md).

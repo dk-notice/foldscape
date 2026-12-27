@@ -479,6 +479,10 @@ again without a new reason. One line each.
 
 Kept so they aren't suggested again; the owner decided against them.
 
+- A polished cut ("Use exterior texture", a Cut Face checkbox to skip Micro-bump on the exposed
+  face of a Slice or Sphere): dropped completely (owner, 2026-12-26; the
+  [Surface review](research/surface-review.md), UI-034).
+
 - Over-relaxed sphere tracing, MetalFX frame interpolation and two frames in flight: measured in
   18a, little or no gain for a frame of lag (owner, 2026-12-01; `features/rendering.md`, Decisions).
 

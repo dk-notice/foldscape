@@ -241,7 +241,9 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
   it a local program can also render a video to a folder or movie path it names, without a file
   panel: in the frames folder it writes and deletes only Foldscape's own files (frames, whole
   or half-written, and its two record files), and with `on-existing=` the finished movie replaces the file at the movie's
-  path (step 65g; recommended, owner OK'd, 2026-12-24).
+  path (step 65g; recommended, owner OK'd, 2026-12-24). It can also read the gradient ramp's
+  readouts of the picture on screen and click in the picture with the ramp's eyedropper
+  (`eyedropper`, step 70b-2; recommended, owner OK'd, 2026-12-26).
 - **No network access, no stored secrets, no outside code.** The notarization credential is in the
   macOS keychain (`foldscape-notary`), never in the repository.
 

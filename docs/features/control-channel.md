@@ -401,10 +401,15 @@ scripts/control.sh press Fog/Reset
 - **Names:** the row's label, case ignored. Where several controls showing share a label
   (`Reset`, `Radius`), give the section too: `Fog/Reset`. A bare shared label is refused with
   the list of matches. Fold planes are `Folds/Plane 2/Azimuth`, a fold transform's tiles
-  `Fold Transforms/After/Rotation X`, a material driver's rows
-  `Finish/Metal driver/Min`, and a heading's ◀ ◆ ▶ (shown while its track has keys)
+  `Fold Transforms/After/Rotation X`, a material driver's tiles
+  `Material Drivers/Metal/Min`, an effect's own tiles `Light Through/Backlight/Depth`, and a heading's ◀ ◆ ▶ (shown while its track has keys)
   `Lights/Previous Light key`, `Add Light key`, `Next Light key`. The rows of the picked
   light are the only light rows showing: pick another with `choose Light = 2`.
+- **A name from before a control was relabelled or moved still finds it** (`ControlRegister.olderNames`):
+  step 70-2a split Surface's Finish section and relabelled rows of it, so `set Translucency = 0.2`
+  answers `ok set Light Through/Backlight = 0.2`, and `Finish/Metal driver/Min` is
+  `Material Drivers/Metal/Min`. A name now in use always wins over an older one. The Metal
+  material's button is `Material/Metal material`, since `Metal` alone is Finish's number.
 - **A disabled control refuses** (`error: 'Finish/Coat roughness' is disabled`), as does the
   wrong verb for a control's kind, or a menu item that isn't there (the error lists the items).
 - Each command waits for the window to redraw before replying, so the next `controls` shows

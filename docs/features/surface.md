@@ -54,13 +54,11 @@ new scene has none (Coat 0):
 (The pictures are the default scene with the camera at 0.45 of its distance; the third has the
 gold coloring above.)
 
-The **Material** quick chips (**Chalk**, **Satin**, **Stone**, **Glazed**, **Gold**, **Copper**)
-and **More finishes…** menu set the finish properties in one click, from a list of named materials:
+The **Material** section sets the finish in one click, from seven named materials:
 
-- **Finishes** keep the scene's colors and set only how it reflects: Chalk, Satin, Polished
-  Stone, Glazed Ceramic, Lacquer, Brushed Metal, Polished Metal, Car Paint, Glass, Frosted Glass,
-  and Wax.
-- **Metals** (below the line: Gold, Copper, Brushed Steel) also give the whole surface a 2-stop
+- **The seven** keep the scene's colors and set how it reflects and what light passes through:
+  Chalk, Glazed Ceramic, Velvet, Metal, Coated Metal, Wax, and Glass (Clear or Frosted).
+- **Metal Colors** (a menu: Gold, Copper, Brushed Steel) also give the whole surface a 2-stop
   metallic gradient in their own color (with Slope amount 0), since a metal's reflection is its color.
 
 **Material drivers** decouple **Roughness**, **Metal**, **Coat**, and **Emission** from base
@@ -69,12 +67,12 @@ window (invertible by setting `Max` below `Min`) and `Low`–`High` output range
 **Glow color** for driven emission — e.g. `Orbit` or `Strata` driving color while `Curvature`
 polishes convex edges, `Creases` adds metallic veins, or `Cavity` adds a wet glaze or crevice glow.
 
-**Micro-bump**, **Sheen**, **Translucency**, **Transmission**, and **Subsurface** add physical
+**Micro-bump** (the Texture section), **Sheen**, **Backlight**, **Glass**, and **Subsurface** add physical
 surface realism and volumetric light transport on top of the base finish without changing the
 marched geometry: **Micro-bump** perturbs the shading normal with procedural stone grain, coral
 pores, carved strata, or orbit grooves; **Sheen** adds an energy-conserving grazing-angle velvet
-or powdery mineral bloom; **Translucency** backlights thin edges (coral fins, jade ridges, wax)
-through two fast distance-estimate thickness probes; **Transmission** turns the fractal into
+or powdery mineral bloom; **Backlight** (the saved `translucency`) lights thin edges (coral fins, jade ridges, wax)
+from behind through two fast distance-estimate thickness probes; **Glass** (the saved `transmission`) turns the fractal into
 refractive glass or crystal with Snell/Fresnel internal ray marching and Beer–Lambert color
 absorption; and **Subsurface** runs a multi-bounce volumetric random walk inside the solid for
 wax, marble, jade, or milky crystal.
@@ -93,11 +91,13 @@ with movable pins, midpoint diamonds, **Smooth / Linear / Step** curve, **Revers
 palettes with **Harmonize** and **From Photo…**), **Color Mapping** (**Source**, **Wrap / Clamp**,
 and paired **Repeat / Offset** or **Min / Max** number tiles), and **Upward Tint** (collapsible,
 defaulting closed with **Slope amount** `0`, showing an active status pill when raised).
-Inspector → Surface tab (⌥⌘4): the **Finish** section (the Material quick chips and More
-finishes… menu down to the collapsible **Material drivers** and **Advanced** disclosures), and
-the collapsible **Cut Face** section (inline header switch, off by default). Each setting
-section's **Reset** puts back only its own settings (**Palette**, **Color Mapping**, **Upward
-Tint**, **Finish**, **Cut Face**). Every row: [controls.md, Color tab](../controls.md#color-tab)
+Inspector → Surface tab (⌥⌘4), on number tiles: **Material** and **Finish** (open at first),
+then **Texture**, **Light Through**, **Material Drivers**, **Emission**, and **Cut Face** (inline
+header switch, off by default), which start collapsed and show a summary of what is on in their
+headings. Each setting section's **Reset** puts back only its own settings (**Palette**, **Color
+Mapping**, **Upward Tint**, **Finish**, **Texture**, **Light Through**, **Material Drivers**,
+**Emission**, **Cut Face**); Material has none, since a material only writes values into the
+other sections (Undo reverses a pick). Every row: [controls.md, Color tab](../controls.md#color-tab)
 and [Surface tab](../controls.md#surface-tab).
 
 - **Palette:** the full-width interactive gradient ramp shows one loop of the ramp (or end-to-end
@@ -156,18 +156,20 @@ and [Surface tab](../controls.md#surface-tab).
 - **Emission** (inside each gradient stop's swatch popover, default 0, curved bar 0–12,
   typed up to 100): makes that stop emit real path-traced light (`color × emission`), illuminating
   nearby matte surfaces and reflecting in glossy ones. A glowing swatch shows a
-  small sun icon in its bottom-right corner. Palette's Reset clears emissions; Finish's Reset and
-  Finish presets keep them (Metal presets switch to a 2-stop metallic gradient and clear stop emissions).
+  small sun icon in its bottom-right corner. Palette's Reset clears emissions; the Surface tab's Resets and
+  the seven materials keep them (a Metal Color switches to a 2-stop metallic gradient and clears stop emissions).
 - **Upward Tint:** **Slope amount** (default `0`, so a new scene shows its chosen gradient
   without an upward tint); once above 0, **Top color** and **Slope angle** (the tilt from
   straight up where it starts) appear underneath, and the collapsed section heading shows a
   status pill (e.g. `45%`).
-- **Material quick chips & More finishes…:** click one of the six everyday chips (**Chalk**,
-  **Satin**, **Stone**, **Glazed**, **Gold**, **Copper**; the active chip highlights when your
-  settings match) or open **More finishes…** for all eleven finishes and three metals, as one undo
-  step. A preset fills in the numbers and the file stores the numbers, so they can be changed
-  afterwards. Finishes set Roughness, Metal, Coat, Coat roughness, Transmission (with IOR and Glass
-  depth when on), and Subsurface (with Scatter depth when on). A metal also sets a 2-stop
+- **Material:** click one of the seven (**Chalk**, **Glazed Ceramic**, **Velvet**, **Metal**,
+  **Coated Metal**, **Wax**, and **Glass** as **Clear** or **Frosted**; the one your settings
+  match is highlighted), as one undo step. A material fills in the numbers and the file stores
+  the numbers, so they can be changed afterwards. Each sets Roughness, Metal, Coat, Coat
+  roughness, Sheen (with its width and color when on), Glass (with IOR and Absorption depth when
+  on), and Subsurface (with its Depth when on), clears Backlight, and switches the Roughness,
+  Metal and Coat drivers off. Texture, the colors and Emission are kept. The **Metal Colors**
+  menu (Gold, Copper, Brushed Steel) also sets a 2-stop
   `Orbit` gradient from 0.7 of its color to its color with Slope amount 0.
   Glitter smoothing is never changed.
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1). Gold, copper or steel is Metal 1 with that
@@ -177,38 +179,44 @@ and [Surface tab](../controls.md#surface-tab).
   (0–1, default 0.1; greyed out while nothing has a coat): 0 is a polished coat. A coat costs 1 to 3 %
   more time per sample. How many samples it needs was not measured (a guess: about as many
   as the surface below, since a non-metal's shine cost almost nothing).
-- **Micro-bump** (0–1, default 0): procedural micro-surface normal perturbation. Once above 0,
-  **Bump size** (logarithmic `0.005–1.0` fractal units) and **Bump pattern** (**Grain**, **Pores**,
-  **Strata**, or **Grooves**) appear underneath. Fades out smoothly as the pixel footprint nears
+- **Texture** is Micro-bump on one row: **Pattern** (**Grain**, **Pores**, **Strata**, or
+  **Grooves**), **Amount** (0–1, default 0: procedural micro-surface normal perturbation) and
+  **Size** (logarithmic `0.005–1.0` fractal units). All three stay in view, and the pattern and
+  size are kept while Amount is 0. Fades out smoothly as the pixel footprint nears
   the feature size so distant views stay clean, and shows in the Normals debug view (`⌘2`).
 - **Sheen** (0–1, default 0): soft grazing-angle velvet or powdery mineral sheen. Once above 0,
-  **Sheen roughness** (`0–1`, default `0.5`: tight velvet rim toward 0, broader mineral bloom
+  **Sheen width** (the saved `sheenRoughness`; `0–1`, default `0.5`: tight velvet rim toward 0, broader mineral bloom
   toward 1) and **Sheen color** appear underneath.
-- **Translucency** (0–1, default 0): thin-edge backlighting from direct lights behind the shape.
-  Once above 0, **Edge depth** (logarithmic `0.01–1.0` fractal units: how thick an edge can still
-  transmit backlight) and **Backlight** (subsurface tint) appear underneath.
-- **Transmission** (0–1, default 0): dielectric glass / crystal refraction through the solid
-  (scaled down by Metal; Roughness smoothly controls clear crystal → frosted glass). Once above
-  0, **IOR** (`1.0–2.5`, default `1.5`: water `1.33`, glass `1.5`, sapphire `1.77`, diamond
-  `2.42`) and **Glass depth** (logarithmic `0.02–5.0` fractal units, default `1.0`: Beer–Lambert
-  absorption thickness tinted by the surface color) appear underneath.
-- **Subsurface** (0–1, default 0): multi-bounce volumetric subsurface scattering inside the solid
-  for wax, marble, jade, or opal. Once above 0, **Scatter depth** (logarithmic `0.01–1.0` fractal
-  units, default `0.15`: mean free path inside the volume) and **Scatter color** (subsurface
-  scatter tint) appear underneath. Combining Transmission and Subsurface gives cloudy crystal or
-  sea glass.
-- **Material drivers** (under **Finish → Material drivers**, collapsed by default): four menus
-  (**Roughness**, **Metal**, **Coat**, **Emission**), each `Off` or one of the eight structural
-  drivers. Turning a channel on reveals **Min** / **Max** (`0–1.5` bar / `−2…4` typed; `Max < Min`
-  inverts) and **Low** / **High** (`0–1` for Roughness/Metal/Coat; curved `0–12` / typed `0–100`
-  for Emission, plus **Glow color**). Active finish drivers dim their corresponding uniform slider
-  above and are turned off when applying a Material preset (keeping driven Emission intact).
+- **Light Through** holds three effects, each an amount whose own tiles appear beneath it once it
+  is above 0; they combine freely (Glass with Subsurface gives cloudy crystal or sea glass).
+  - **Backlight** (the saved `translucency`; 0–1, default 0): thin-edge backlighting from direct
+    lights behind the shape. Beneath it: **Depth** (logarithmic `0.01–1.0` fractal units: how
+    thick an edge can still transmit backlight) and **Color** (subsurface tint).
+  - **Glass** (the saved `transmission`; 0–1, default 0): dielectric glass / crystal refraction
+    through the solid (scaled down by Metal, so it does nothing on full metal; Roughness smoothly
+    controls clear crystal → frosted glass). Beneath it: **IOR** (`1.0–2.5`, default `1.5`: water
+    `1.33`, glass `1.5`, sapphire `1.77`, diamond `2.42`) and **Absorption depth** (logarithmic
+    `0.02–5.0` fractal units, default `1.0`: Beer–Lambert absorption thickness tinted by the
+    surface color).
+  - **Subsurface** (0–1, default 0): multi-bounce volumetric subsurface scattering inside the
+    solid for wax, marble, jade, or opal; nothing on full metal. Beneath it: **Depth**
+    (logarithmic `0.01–1.0` fractal units, default `0.15`: mean free path inside the volume) and
+    **Color** (subsurface scatter tint).
+- **Material Drivers** (a section, collapsed at first): three menus (**Roughness**, **Metal**,
+  **Coat**), each `Off` or one of the eight structural drivers. Turning one on shows **Min** /
+  **Max** beside it (`0–1.5` bar / `−2…4` typed; `Max < Min` inverts) and **Low** / **High**
+  (`0–1`) beneath. An active driver dims its tile in Finish and is turned off when a material is
+  applied.
+- **Emission** (a section, collapsed at first): the Emission driver's **Source** and **Glow
+  color**, then **Where** (**Min** / **Max**, as above) and **Brightness** (**Low** / **High**,
+  curved `0–12` / typed `0–100`). Applying a material keeps it. While Light → Sky's Emissive
+  multiplier is 0 the section says the glow is muted, and its collapsed heading reads `Muted`.
 - **Cut Face** (inline header switch at the bottom of the Surface tab, off by default): overrides
   the exposed cross-section of **Transform → Cutout** with **Color**, **Color mix** (`0`: banded agate
   keeping interior fractal bands; `1`: solid core in the Cut Face color), **Roughness** (default
   `0.15`), **Metal**, **Coat** (uses Finish's Coat roughness), and **Emission**. Shows a reminder
   note when Transform → Cutout is Off.
-- **Glitter smoothing** (under **Finish → Advanced**, collapsed by default; 0–1, default 0; grayed out while nothing in use shines and there is no coat; active finish drivers and shiny Cut Faces count too). A polished shape whose
+- **Glitter smoothing** (the last tile of **Finish**; 0–1, default 0; grayed out while nothing in use shines and there is no coat; active finish drivers and shiny Cut Faces count too). A polished shape whose
   detail is finer than a pixel glitters: each pixel holds many tiny facets, a few of which flash
   the sun at the camera, and the picture takes thousands of samples to settle. Raising the
   slider calms that, and the picture comes out a little darker and softer. Flat polished faces
@@ -420,7 +428,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 ## Files
 
-- Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults, what counts as shiny, Surface section resets), `CutFace.swift` (Cutout cross-section material override), `MaterialDriver.swift` (decoupled Roughness/Metal/Coat/Emission drivers), `GradientSet.swift` (curated 3D-native palettes by mood and optional emissions), `GradientTools.swift` (Reverse, individual stop move/remove with paired emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU: the strip, where a driver value lands on the bar, a stop's weight along the ramp, and tests), `Oklab.swift`,
+- Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults, what counts as shiny, Surface section resets), `CutFace.swift` (Cutout cross-section material override), `MaterialDriver.swift` (decoupled Roughness/Metal/Coat/Emission drivers), `GradientSet.swift` (curated 3D-native palettes by mood and optional emissions), `GradientTools.swift` (Reverse, individual stop move/remove with paired emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the seven materials and the metal colors, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU: the strip, where a driver value lands on the bar, a stop's weight along the ramp, and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
 - Renderer: `DriverImage.swift`, `DriverHistogram.swift`, `DriverReadout.swift` and
   `BandHighlight.swift` (step 70b-2: the driver image and its three readers);
@@ -441,7 +449,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `ViewportView`), `GradientTuneView.swift` (inline Oklab LCH `Hue` / `Sat` / `Light` tiles),
   `Inspector+PaletteLibrary.swift` (the inline 3 × 8 Palette Library grid, hover name strip, and
   arrow-key stepping), `Inspector+Finish.swift`
-  (the Finish section and Material drivers disclosure), `Inspector+CutFace.swift` (the Cut Face
+  (the Material and Finish sections), `Inspector+LightThrough.swift` (Texture and Light Through),
+  `Inspector+MaterialDrivers.swift` (Material Drivers and Emission), `Inspector+CutFace.swift` (the Cut Face
   section), `GradientStrip.swift` (mini ramps in Palette Library tiles), `ColourSwatch.swift`
   (`ColourSwatch` and shared `ColourEditorPopover`), `ColourWheel.swift`, `HSBColour.swift`.
 - Tests: `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
@@ -463,7 +472,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - Emissive crevices and veins are found by path-tracer bounce rays without direct next-event
   estimation, so very small bright emissive veins settle slower than the sun or extra lights.
 - The metals mirror their surroundings, so under a pale sky they look paler; a preset is not
-  adjusted to the scene's light. The coated presets (Glazed Ceramic, Lacquer, Car Paint) are
+  adjusted to the scene's light. The coated materials (Glazed Ceramic, Coated Metal) are
   grainier than the others at the same sample count (the coat's reflection settles slowly, below).
 - The histogram, eyedropper and band highlight read the camera ray's first hit of the picture's
   first sample. Where depth of field blurs the picture, neighboring pixels' rays land far apart,
@@ -808,12 +817,41 @@ Not verified:
   preset replaces the coloring (one undo brings it back); a finish keeps it. Like the gradient
   sets, files store the numbers, so older files and blends need nothing new. Glitter smoothing
   is left alone: it is about the picture's size, not the material.
-- **Per-section Material Resets: Palette, Color Mapping, Upward Tint, Finish, and Cut Face**
-  (steps 34a, 64b, 70-1; recommended, owner OK'd, 2026-12-26). Every material setting is listed in
-  exactly one reset (`Material.takePalette`, `takeColorMapping`, `takeUpwardTint`, `takeFinish`,
-  `takeCutFace`), checked by `EverySettingTests`, so resetting Color Mapping keeps a tuned palette
-  and `withDefaultColours()` stays the union of the three Color tab resets. A metal preset, chosen
-  in Finish, also changes Palette, Color Mapping, and Upward Tint settings; Finish's Reset leaves those.
+- **Per-section Material Resets: Palette, Color Mapping, Upward Tint, Finish, Texture, Light
+  Through, Material Drivers, Emission, and Cut Face**
+  (steps 34a, 64b, 70-1, 70-2a; recommended, owner OK'd, 2026-12-26). Every material setting is listed in
+  exactly one reset (`Material.withDefaultPalette()` to `withDefaultCutFace()`), checked by
+  `EverySettingTests`, so resetting Color Mapping keeps a tuned palette, resetting Finish keeps
+  the texture and the glow, and `withDefaultColours()` stays the union of the three Color tab
+  resets. A Metal Color, chosen in Material, also changes Palette, Color Mapping, and Upward Tint
+  settings; the Surface tab's Resets leave those.
+- **Seven materials, as text buttons** (step 70-2a; the [Surface review](../research/surface-review.md),
+  UI-032; recommended, owner OK'd, 2026-12-26). Fourteen presets became Chalk, Glazed Ceramic,
+  Velvet, Metal, Coated Metal, Wax and Glass (Clear or Frosted): on a fractal at 12–16 iterations
+  many finishes looked alike, and Satin and Polished Stone are Chalk at Roughness 0.5 and 0.2,
+  Lacquer was hard to tell from Glazed Ceramic, and Polished Metal is Metal at Roughness 0.15.
+  Metal was Brushed Metal and Coated Metal was Car Paint, with the same values. Velvet is new
+  (the owner's recipe: Roughness 0.9, Sheen 0.48, Sheen width 0.29, a sheen color of `#FFF1ED`).
+  A browser of rendered sphere pictures was proposed and not built (owner, 2026-12-26): a sphere
+  shows each finish at its most distinct, which the fractal doesn't. Gold, Copper and Brushed
+  Steel sit apart in a Metal Colors menu and still replace the palette, until Step 70c (Finish
+  Only) separates a metal's color from its finish.
+- **Every material writes Sheen and clears Backlight; none touches Micro-bump** (step 70-2a;
+  recommended, owner OK'd, 2026-12-26). Before Velvet no preset set Sheen, so Chalk after Velvet
+  would have kept the velvet rim. Backlight is cleared as Glass and Subsurface already were, so
+  all of Light Through behaves one way. A texture chosen in Texture survives a change of
+  material. Sheen width and color are written only by a material with Sheen.
+- **Texture, Light Through, Material Drivers and Emission are sections of their own** (step
+  70-2a; the Surface review, UI-030; recommended, owner OK'd, 2026-12-26). One Finish section
+  held about thirty rows. Split, a material can be chosen, the browser closed, and the
+  reflections refined without the rest in view. Emission's four numbers are grouped as **Where**
+  (Min, Max) and **Brightness** (Low, High). Material Drivers is kept compact because a Material
+  Mask is planned to replace its three drivers (UI-033). The labels Backlight, Glass, Sheen
+  width, Depth and Color are over the saved keys `translucency`, `transmission`,
+  `sheenRoughness` and the rest: files, tracks and the scene's JSON names did not change.
+- **Glass and Subsurface say they do nothing on full metal, and stay live there** (step 70-2a;
+  the Surface review's trial, UI-031): at Metal 1 neither changed the picture. The tiles are not
+  dimmed, since a Metal driver can leave part of the surface less than full metal.
 - **Pruning Planes coloring, `finishPerColour`, `Plane Trap`, and `Iteration` (2026-12-22).**
   Gradient coloring with the 8 structural/spatial drivers (`Orbit`, `Cavity`, `Creases`,
   `Curvature`, `Rim`, `Strata`, `Radial`, `Veining`) and decoupled `MaterialDriver` channels

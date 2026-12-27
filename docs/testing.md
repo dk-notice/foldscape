@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 1081 tests, 1056 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 1082 tests, 1057 passed,
 0 failed, 25 skipped (40 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -24,7 +24,7 @@ runs asked for side by side while the tests start ([Rendering](features/renderin
 the tests' kernels"); a run of named suites doesn't.
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 1081 tests;
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 1082 tests;
 the 25 opt-in ones (below) are skipped unless asked for. Every active suite or test is tagged
 `.model` (pure CPU) or `.gpu` (Metal/MetalFX/movie pipelines) in `TestTags.swift` so pure-CPU tests
 can be filtered on their own in Xcode. A test that takes arguments runs once per
@@ -192,6 +192,7 @@ Gathered from the feature pages; each page has the details.
 
 ## Renamed
 
+- `matchesDetectsAppliedQuickChipsAndRejectsEdits` -> `matchesDetectsAnAppliedMaterialAndRejectsEdits`: in `MaterialPresetTests`; the quick chips became the Material section's buttons, and it now runs for every material and metal color, not six (step 70-2a)
 - `nothingOrUnknownOpensShape` -> `nothingOrUnknownOpensFractal`: in `InspectorTabTests`; the Shape tab was split into Fractal and Transform, and Fractal is the tab an unknown name opens (step 70a)
 - `everyTrackIsOnExactlyOneTab` -> `everySettingIsOnExactlyOneTab`: in `SectionKeysTests`; a tab now goes by setting, since the Sky track is on two tabs, Light and World (step 68c)
 - `startFinalRenderClearsStaleUnsavedRenderAndRetryGuardsOverlap` -> `startFinalRenderDropsAnUnsavedRenderOnlyWhenConfirmedAndRetryGuardsOverlap`: in `FinalRenderTests`; it now expects an unsaved render to be dropped only when confirmed (owner, 2026-12-21).

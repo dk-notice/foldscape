@@ -28,8 +28,8 @@ renders from older versions keep opening.
 - **Surface:** a structural Oklab gradient read from the fractal's own form; matte
   like chalk, or with a shine, from satin to polished stone and metal, a clear coat like lacquer or glaze,
   micro-surface bump, velvet/mineral sheen, thin-edge translucency, refractive glass / crystal, and
-  volumetric subsurface scattering; **Material** quick chips (Chalk, Satin, Stone, Glazed, Gold, Copper)
-  plus **More finishes…** (including Glass, Frosted Glass, and Wax) set them in one click;
+  volumetric subsurface scattering; seven named **Materials** (Chalk, Glazed Ceramic, Velvet, Metal, Coated Metal, Wax, Glass)
+  and three metal colors (Gold, Copper, Brushed Steel) set them in one click;
   decoupled material drivers and geode Cut Face overrides vary Roughness, Metal, Coat, and Emission across the shape.
 - **Light:** a sun with soft shadows, up to three extra lights (directional, free-standing local
   3D sphere/point bulbs with **Place at Camera** for cavity lighting and close wrap, or a headlight
@@ -138,10 +138,10 @@ Eight tabs in two rows (View menu, ⌥⌘1–8):
 - **Color:** the gradient's colors on an editable ramp (with a histogram of where the colors
   land on the fractal, and an eyedropper that picks a spot on the fractal to color), what part
   of the shape drives it, and an upward tint.
-- **Surface:** Finish
-  (Material quick chips and **More finishes…**, Roughness, Metal (for the whole surface or per
-  color), a clear coat, and Glitter smoothing under **Advanced**), and Cut Face (the look of a
-  cutout's exposed faces).
+- **Surface:** Material (seven named materials and three metal colors), Finish (Roughness,
+  Metal, a clear coat, Sheen, Glitter smoothing), Texture (Micro-bump), Light Through
+  (Backlight, Glass, Subsurface), Material Drivers (Roughness, Metal or Coat varied across the
+  shape), Emission, and Cut Face (the look of a cutout's exposed faces).
 - **Light:** Lights (the sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and
   collapsible **Angles**, Solo to see one alone), Sky (camera-relative **Mood** chips, Warm /
   Neutral / Cool colors, halo and bounces).

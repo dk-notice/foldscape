@@ -66,24 +66,10 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70-2a: Surface sections on tiles
-
-First half of the Surface tab (split from Step 70-2: recommended, owner OK'd, 2026-12-26). The
-layout is the [Surface review](research/surface-review.md)'s, UI-030 and UI-032; its walkthrough
-is recorded there. Layout only: no range or default changes.
-
-- Six sections on number tiles where one Finish section was: Material, Finish, Texture, Light
-  Through, Material drivers and Emission, each but Material with its own Reset and a summary
-  while collapsed. Material and Finish start open.
-- The seven materials as text buttons with no sphere pictures (owner, 2026-12-26), Glass with
-  Clear / Frosted, and Gold, Copper and Brushed Steel in a Metal colors menu until Step 70c.
-- New labels (Sheen Width, Backlight, Glass, Depth, Color) over the same saved keys, animation
-  tracks and control-channel names; a muted-glow note on the emission rows; tooltips for Glass
-  and Subsurface on full metal.
-
 #### Step 70-2b: Cut Face and the Surface ranges
 
-Second half (the [Surface review](research/surface-review.md), UI-030 and UI-031). Shared
+Second half of the Surface tab (Step 70-2a laid out its other sections; the
+[Surface review](research/surface-review.md), UI-030 and UI-031). Shared
 Material Masks and further rendering ideas (UI-033–034) remain parked ([ideas.md](ideas.md));
 the Material Mask design in UI-033 is slated as a separate step, ideally after Batch E, reusing
 Step 70b-2's driver image, histogram and eyedropper ([surface.md](features/surface.md),

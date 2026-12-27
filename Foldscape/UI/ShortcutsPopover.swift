@@ -49,7 +49,7 @@ struct ShortcutsPopover: View {
                             ("⌘0", "Reset Camera"),
                             ("⌘9", "Frame Shape"),
                             ("⇧⌘0", "Get Out (back outside shape)"),
-                            ("⌘1 – ⌘7", "Shaded and Debug views"),
+                            ("⌘1 – ⌘8", "Shaded and Debug views"),
                             ("⌘D", "Toggle Denoise"),
                         ])
                         group("File, Timeline & Export", items: [

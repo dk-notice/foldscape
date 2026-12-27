@@ -159,6 +159,20 @@ struct MaterialMaskTests {
         #expect(Mutation.apply(.surface, strength: .medium, to: scene, seed: 7).material == expected)
         scene.material.mask.source = .crease
         #expect(Mutation.apply(.surface, strength: .medium, to: scene, seed: 7).material.mask.roughness != 0.4)
+        // As for the base finish, a gentle mutation adds no metal or coat where the accent has none.
+        scene.material.mask.metal = 0
+        let gentle = Mutation.apply(.surface, strength: .gentle, to: scene, seed: 7).material.mask
+        #expect(gentle.metal == 0 && gentle.coat == 0)
+
+        // A texture that shows only in the mask's band still counts as that end's in a blend.
+        var banded = Material()
+        banded.mask.source = .curvature
+        banded.mask.bump = 1
+        banded.bumpPattern = .pores
+        var strata = Material()
+        strata.bump = 0.5
+        strata.bumpPattern = .strata
+        #expect(Material.blend(banded, strata, 0.01).bumpPattern == .pores)
     }
 }
 

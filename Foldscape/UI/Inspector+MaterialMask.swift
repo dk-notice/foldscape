@@ -24,7 +24,9 @@ extension Inspector {
                                         "material.coatDriver"]) {
             ScrubFieldRow(marks: ["material.mask.source"]) {
                 maskSourceTile
-                if mask.isEnabled && !state.filtersInspector {
+                // Also while the view is on without a mask (an Undo, a material or a palette took
+                // the mask away): all black, and this is the way back to the picture.
+                if (mask.isEnabled || state.viewport.debugView == .mask) && !state.filtersInspector {
                     checkbox("Show mask", isOn: state.viewport.debugView == .mask, help: Self.showMaskHelp,
                              set: showMask)
                         .frame(maxWidth: .infinity, alignment: .leading)

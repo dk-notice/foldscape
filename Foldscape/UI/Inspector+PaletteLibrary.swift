@@ -21,7 +21,7 @@ extension Inspector {
                 coloursOnly: state.workspace.appliesColoursOnly,
                 coloursOnlySwitch: checkbox(
                     "Colors only", isOn: state.workspace.appliesColoursOnly,
-                    help: "On: a palette, Harmonize or a photo replaces the colors alone. Stop glow, the color source, the curve and the Roughness and Metal drivers stay as they are, and the stops stay in place when the palette has as many. Off: a palette also sets or clears them.",
+                    help: "On: a palette, Harmonize or a photo replaces the colors alone. Stop glow, the color source, the curve and the Material Mask stay as they are, and the stops stay in place when the palette has as many. Off: a palette also sets or clears them.",
                     set: { state.workspace.appliesColoursOnly = $0 }),
                 onApplySet: { applyGradientSet($0) },
                 onHarmonize: { applyHarmonizedGradient() },

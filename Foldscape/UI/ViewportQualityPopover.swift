@@ -36,7 +36,7 @@ struct ViewportQualityPopover: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 menuRow("View", selection: Bindable(state.viewport).debugView, DebugView.allCases, name: \.name)
-                .help("What the picture shows: the shaded render or a debug view (⌘1–⌘7).")
+                .help("What the picture shows: the shaded render or a debug view (⌘1–⌘8).")
 
                 menuRow("Samples", selection: Bindable(state.viewport).sampleTarget, ViewportState.sampleTargetChoices) { "\($0.formatted()) samples" }
                 .help("How many samples per pixel the viewport refines to before resting. Remembered across launches.")

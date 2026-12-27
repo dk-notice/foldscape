@@ -95,9 +95,10 @@ struct GradientTests {
     }
 
     /// Applying an emissive palette enables emission; switching to a plain palette clears it.
-    /// Applying a metallic-vein palette sets its matching gradient source and roughness/metal
-    /// Material Drivers; switching to a plain palette clears those drivers cleanly.
-    @Test func applyingCuratedSetsHandlesEmissionsAndMetallicVeins() {
+    /// Applying a metallic-vein palette sets its matching gradient source and a Material Mask
+    /// for the metal; switching to a plain palette takes those veins away and leaves the
+    /// Finish section as it was.
+    @Test func applyingCuratedSetsHandlesEmissionsAndMetallicVeins() throws {
         var material = Material()
         material.applyGradientSet(.magmaCore)
         #expect(material.gradientCount == GradientSet.magmaCore.colours.count)
@@ -116,7 +117,8 @@ struct GradientTests {
         material.applyGradientSet(.basaltGold)
         #expect(material.gradientSource == .crease)
         #expect(material.mask.source == .crease && material.mask.metal == 1 && material.mask.roughness == 0.20)
-        #expect(material.roughness == 0.88 && material.metal == 0)
+        #expect(material.roughness == 1 && material.metal == 0 && material.coat == 0.3,
+                "the palette sets the accent only: the surface around the veins keeps its finish")
         #expect(material.mask.coat == 0.3 && material.mask.bump == 0.4)
         #expect(material.mask.weight(at: 0.04) == 1 && material.mask.weight(at: 0) == 1, "all metal in the crease")
         #expect(material.mask.weight(at: 0.18) == 0 && material.mask.weight(at: 1) == 0, "none away from it")
@@ -125,6 +127,17 @@ struct GradientTests {
         // Switching to a plain palette takes those veins away again, and leaves a mask made by hand.
         material.applyGradientSet(.jadeite)
         #expect(!material.mask.isEnabled)
+        // In a scene saved before the mask a palette's veins are still its two drivers: those
+        // go too, and an own pattern made by hand stays.
+        let veins = try #require(GradientSet.kintsugi.veins)
+        material.roughnessDriver = veins.before.roughness
+        material.metalDriver = veins.before.metal
+        material.applyGradientSet(.jadeite)
+        #expect(!material.roughnessDriver.isEnabled && !material.metalDriver.isEnabled)
+        material.metalDriver = MaterialDriver(source: .rim, rangeMin: 0.2, rangeMax: 0.9, low: 0, high: 1)
+        material.applyGradientSet(.travertine)
+        #expect(material.metalDriver.isEnabled)
+        material.metalDriver.source = nil
         material.mask.source = .curvature
         let byHand = material.mask
         material.applyGradientSet(.travertine)

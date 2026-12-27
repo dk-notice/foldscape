@@ -297,8 +297,14 @@ nonisolated enum Mutation {
         // the mask is on, for the same reason.
         if m.mask.isEnabled {
             m.mask.roughness = clampNudge(m.mask.roughness + rng.signed() * 0.22 * k, from: m.mask.roughness, band: 0.08...1.0)
-            m.mask.metal = (m.mask.metal + rng.signed() * 0.25 * k).clamped(to: Material.amountRange)
-            m.mask.coat = (m.mask.coat + rng.signed() * 0.25 * k).clamped(to: Material.amountRange)
+            // As for the base: no metal or coat where the accent has none, but on the strengths
+            // that add them to the base too.
+            if m.mask.metal > 0.01 || strength == .wild {
+                m.mask.metal = (m.mask.metal + rng.signed() * 0.25 * k).clamped(to: Material.amountRange)
+            }
+            if m.mask.coat > 0.01 || strength != .gentle {
+                m.mask.coat = (m.mask.coat + rng.signed() * 0.25 * k).clamped(to: Material.amountRange)
+            }
         }
 
         // Preserve emissive scenes' glow character by gently scaling active emissions.

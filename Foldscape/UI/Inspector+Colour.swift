@@ -252,7 +252,7 @@ extension Inspector {
             guard !coloursOnly else { return $0.recolourGradient(colours) }
             $0.applyGradient(colours)
             $0.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
-            if $0.hasPaletteVeins { $0.mask.source = nil }
+            $0.removePaletteVeins()
         }
     }
 

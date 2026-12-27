@@ -249,7 +249,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       history-jump <index>
       preview-res auto|full|720p|540p|360p|180p
       fps-floor 30|60|120
-      view shaded|normals|steps|depth|distance|albedo|motion
+      view shaded|normals|steps|depth|distance|albedo|motion|mask
       samples 16|32|64|128|256|512|1024
       denoise on|off
       hdr on|off
@@ -724,7 +724,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
         case "view":
             guard words.count == 1, let debugView = parseDebugView(words[0]) else {
-                return .failure(ControlError("usage: view shaded|normals|steps|depth|distance|albedo|motion"))
+                return .failure(ControlError("usage: view shaded|normals|steps|depth|distance|albedo|motion|mask"))
             }
             return .success(.view(debugView))
 

@@ -612,10 +612,13 @@ nonisolated extension Material {
                                                     aOn: a.emissionDriver.isEnabled, bOn: b.emissionDriver.isEnabled,
                                                     with: Blend.vector)
         mix.bump = Blend.value(a.bump, b.bump, t)
+        // A side shows its texture with a base amount, or with one in its mask's band alone.
+        let aBumps = a.bump > 0 || (a.mask.isEnabled && a.mask.bump > 0)
+        let bBumps = b.bump > 0 || (b.mask.isEnabled && b.mask.bump > 0)
         mix.bumpSize = Blend.activeSide(a.bumpSize, b.bumpSize, t,
-                                        aOn: a.bump > 0, bOn: b.bump > 0, with: Blend.logScale)
+                                        aOn: aBumps, bOn: bBumps, with: Blend.logScale)
         mix.bumpPattern = Blend.activeSide(a.bumpPattern, b.bumpPattern, t,
-                                           aOn: a.bump > 0, bOn: b.bump > 0, with: Blend.choice)
+                                           aOn: aBumps, bOn: bBumps, with: Blend.choice)
         mix.sheen = Blend.value(a.sheen, b.sheen, t)
         mix.sheenRoughness = Blend.activeSide(a.sheenRoughness, b.sheenRoughness, t,
                                               aOn: a.sheen > 0, bOn: b.sheen > 0, with: Blend.value)

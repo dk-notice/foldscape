@@ -44,17 +44,27 @@ nonisolated struct GradientSet: Equatable {
     /// matte patina in the hollows).
     var veins: Veins?
 
-    /// A palette's metal accent: a Material Mask, and the Roughness of the non-metal surface
-    /// around it. Two drivers with slightly different ranges until step 70e-1; each is now
-    /// one band, at the Metal driver's range (the edge of the metal is what shows).
+    /// A palette's metal accent: a Material Mask. Until step 70e-1 it was a Roughness and a
+    /// Metal driver with slightly different ranges (`before`, kept so that a scene saved with
+    /// them can still be told as a palette's veins); now one band, at the Metal driver's range
+    /// (the edge of the metal is what shows). It sets the accent only: the surface around the
+    /// veins keeps the scene's own finish, so trying a vein palette and then a plain one
+    /// leaves the Finish section as it was.
     nonisolated struct Veins: Equatable {
-        var baseRoughness: Double
         var mask: MaterialMask
+        /// The two drivers this palette set before the mask.
+        var before: (roughness: MaterialDriver, metal: MaterialDriver)
 
-        /// Metal where `source` runs from `from` (none) to `to` (all of it).
-        init(_ source: Material.GradientSource, from: Double, to: Double,
+        static func == (a: Veins, b: Veins) -> Bool {
+            a.mask == b.mask && a.before.roughness == b.before.roughness && a.before.metal == b.before.metal
+        }
+
+        /// Metal where `source` runs from `from` (none) to `to` (all of it). `roughnessFrom`
+        /// and `baseRoughness` are only what the old Roughness driver held.
+        init(_ source: Material.GradientSource, from: Double, to: Double, roughnessFrom: Double,
              baseRoughness: Double, roughness: Double, metal: Double = 1) {
-            self.baseRoughness = baseRoughness
+            before = (MaterialDriver(source: source, rangeMin: roughnessFrom, rangeMax: to, low: baseRoughness, high: roughness),
+                      MaterialDriver(source: source, rangeMin: from, rangeMax: to, low: 0, high: metal))
             mask = MaterialMask()
             mask.source = source
             (mask.position, mask.width, mask.feather) = MaterialMask.band(source: source, rangeMin: from, rangeMax: to)
@@ -97,7 +107,7 @@ nonisolated struct GradientSet: Equatable {
         name: "Basalt & Gold", mood: .mineral,
         screen: [[0.82, 0.66, 0.28], [0.18, 0.20, 0.22], [0.30, 0.33, 0.36], [0.24, 0.26, 0.29]],
         gradientSource: .crease,
-        veins: Veins(.crease, from: 0.18, to: 0.04, baseRoughness: 0.88, roughness: 0.20))
+        veins: Veins(.crease, from: 0.18, to: 0.04, roughnessFrom: 0.20, baseRoughness: 0.88, roughness: 0.20))
     static let jadeite = GradientSet(
         name: "Jadeite", mood: .mineral,
         screen: [[0.14, 0.30, 0.26], [0.26, 0.52, 0.44], [0.58, 0.72, 0.63], [0.20, 0.40, 0.35]])
@@ -117,12 +127,12 @@ nonisolated struct GradientSet: Equatable {
         name: "Kintsugi", mood: .ceramic,
         screen: [[0.86, 0.70, 0.30], [0.16, 0.18, 0.24], [0.24, 0.27, 0.34], [0.78, 0.76, 0.72]],
         gradientSource: .crease,
-        veins: Veins(.crease, from: 0.18, to: 0.04, baseRoughness: 0.48, roughness: 0.16))
+        veins: Veins(.crease, from: 0.18, to: 0.04, roughnessFrom: 0.20, baseRoughness: 0.48, roughness: 0.16))
     static let verdigris = GradientSet(
         name: "Verdigris", mood: .ceramic,
         screen: [[0.22, 0.48, 0.44], [0.46, 0.68, 0.62], [0.28, 0.19, 0.14], [0.44, 0.28, 0.18]],
         gradientSource: .curvature,
-        veins: Veins(.curvature, from: 0.42, to: 0.78, baseRoughness: 0.88, roughness: 0.36, metal: 0.88))
+        veins: Veins(.curvature, from: 0.42, to: 0.78, roughnessFrom: 0.35, baseRoughness: 0.88, roughness: 0.36, metal: 0.88))
     static let terracotta = GradientSet(
         name: "Terracotta", mood: .ceramic,
         screen: [[0.42, 0.20, 0.14], [0.70, 0.36, 0.24], [0.82, 0.64, 0.48], [0.58, 0.32, 0.22]])
@@ -295,21 +305,19 @@ nonisolated extension Material {
         }
         if let veins = set.veins {
             // The veins replace whatever varied Roughness and Metal before, as the drivers did.
-            roughness = veins.baseRoughness
-            metal = 0
             roughnessDriver.source = nil
             metalDriver.source = nil
             mask = veins.mask
             // The palette's accent has no say on Coat or texture: the band keeps the surface's.
             mask.coat = coat
             mask.bump = bump
-        } else if hasPaletteVeins {
-            mask.source = nil
+        } else {
+            removePaletteVeins()
         }
     }
 
     /// Whether the mask is one a palette put there (its band and metal, whatever the Coat and
-    /// texture): a plain palette takes those veins away again, and leaves a mask made by hand.
+    /// texture).
     var hasPaletteVeins: Bool {
         guard mask.isEnabled else { return false }
         return GradientSet.all.contains { set in
@@ -317,6 +325,20 @@ nonisolated extension Material {
             theirs.coat = mask.coat
             theirs.bump = mask.bump
             return theirs == mask
+        }
+    }
+
+    /// What a plain palette does to a vein palette's metal: takes it away again, so veins never
+    /// leak across palettes, and leaves a mask or an own pattern made by hand. In a scene
+    /// saved before the mask the veins are still the palette's two drivers (their ranges
+    /// differ, so they didn't open as a mask): those go too.
+    mutating func removePaletteVeins() {
+        if hasPaletteVeins { mask.source = nil }
+        if GradientSet.all.contains(where: {
+            $0.veins.map { $0.before.roughness == roughnessDriver && $0.before.metal == metalDriver } ?? false
+        }) {
+            roughnessDriver = .defaultRoughness
+            metalDriver = .defaultMetal
         }
     }
 

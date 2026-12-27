@@ -156,7 +156,7 @@ for a sentence on what it does. What each row does: [docs/controls.md](docs/cont
 ### Menus and keys
 
 The everyday ones: Open ⌘O, Save ⌘S, Render Final Image ⌘R, Render Video ⇧⌘R, Undo ⌘Z, Reset
-Camera ⌘0, the debug views ⌘1–⌘7, Denoise ⌘D, Space to play the timeline. Every menu command and key,
+Camera ⌘0, the debug views ⌘1–⌘8, Denoise ⌘D, Space to play the timeline. Every menu command and key,
 the toolbar, the mixer and timeline strip and the render dialogs: [docs/controls.md](docs/controls.md).
 
 The debug views show what the renderer sees (surface directions, march effort, depth, the distance

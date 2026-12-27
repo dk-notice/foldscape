@@ -152,9 +152,9 @@ and [Surface tab](../controls.md#surface-tab).
   is already tuned), the stops stay where you put them when the palette has as many stops
   (with another number they are spaced evenly), and the tiles lose their marks, since a click then sets nothing else. Off, a
   palette also sets or clears those: a palette with metallic veins (`✦`: Basalt & Gold,
-  Kintsugi, Verdigris) sets the color Source, the base Roughness, Metal 0 and a Material Mask
-  for the metal, and a plain palette takes such veins away again but leaves a mask you made
-  yourself. The switch is remembered between launches. Each tile shows a live mini ramp and its name, carries a
+  Kintsugi, Verdigris) sets the color Source and a Material Mask for the metal (the accent
+  only: the surface around the veins keeps your Finish), and a plain palette takes such veins
+  away again but leaves a mask or an own pattern you made yourself. The switch is remembered between launches. Each tile shows a live mini ramp and its name, carries a
   top-left mark when it also sets glow (`☀`) or metallic veins (`✦`), and highlights
   with an accent outline and top-right checkmark while its colors match the scene (clearing once
   any stop is edited). After clicking a tile, arrow keys (`←`/`→`/`↑`/`↓`) step through
@@ -563,6 +563,15 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - **Patterns with values outside what the conversion allows for** (Orbit, Cavity or Radial
   above `4`, Strata below `−2` or above `4`) would show the far edge's fade. None was found in
   the built-in presets; a scene is not checked for it when it opens.
+- **The accent's values are its own, not "same as the base".** After a scene saved with a
+  single driver opens as a mask, or a vein palette is applied, the accent holds a copy of the
+  base's other values (Coat, Micro-bump, and Roughness or Metal where no driver set them) as
+  they were at that moment. Changing Finish or Texture afterwards changes the surface outside
+  the band only; set the accent's tile to match.
+- **A clip saved before the mask whose keys' drivers agree at one key and not at the next**
+  (one key's Roughness and Metal drivers share a range, the next key's don't) opens with a
+  mask at the first and own patterns at the second, and the blend between them steps
+  ([bugs.md](../bugs.md)). Keys whose drivers all agree, or all disagree, blend as before.
 - **In a blend between a mask at one end and an own pattern for the same value at the other**,
   that value steps at the masked end: the own pattern takes the value over for the whole
   blend, starting from the base finish, not from the accent's.
@@ -926,7 +935,7 @@ Not verified:
   sets, files store the numbers, so older files and blends need nothing new. Glitter smoothing
   is left alone: it is about the picture's size, not the material.
 - **Per-section Material Resets: Palette, Color Mapping, Upward Tint, Finish, Texture, Light
-  Through, Material Drivers, Emission, and Cut Face**
+  Through, Material Mask (Material Drivers until step 70e-1), Emission, and Cut Face**
   (steps 34a, 64b, 70-1, 70-2a; recommended, owner OK'd, 2026-12-26). Every material setting is listed in
   exactly one reset (`Material.withDefaultPalette()` to `withDefaultCutFace()`), checked by
   `EverySettingTests`, so resetting Color Mapping keeps a tuned palette, resetting Finish keeps
@@ -1048,9 +1057,13 @@ Not verified:
     stored the natural way round, stone as the base and metal in the creases as the accent,
     the same picture). The vein palettes (Basalt & Gold, Kintsugi, Verdigris) each had a
     Roughness and a Metal driver with slightly different ranges and are now one mask at the
-    Metal driver's range, with the palette also setting the base Roughness and Metal 0, as
-    its drivers' Lows did. A plain palette takes a palette's veins away again and leaves a
-    mask made by hand (`Material.hasPaletteVeins`); it no longer resets own patterns.
+    Metal driver's range. The mask sets the accent only. The drivers' Lows had also overridden
+    the surface around the veins (Roughness 0.88, or 0.48 for Kintsugi, and Metal 0) without
+    touching the Finish tiles; a mask can't, and writing those into Finish would have left
+    them there after a plain palette took the veins away, so the surface around the veins is
+    now the scene's own finish. A plain palette takes a palette's veins away again
+    (`Material.removePaletteVeins()`: its mask, or in a scene saved before the mask its two
+    drivers) and leaves a mask or an own pattern made by hand.
 - **Every material writes Sheen and clears Backlight; none touches Micro-bump** (step 70-2a;
   recommended, owner OK'd, 2026-12-26). Before Velvet no preset set Sheen, so Chalk after Velvet
   would have kept the velvet rim. Backlight is cleared as Glass and Subsurface already were, so

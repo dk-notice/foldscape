@@ -13,8 +13,10 @@ import Testing
 /// The last two tests read all of `Foldscape/UI` outside `AppState`, by the name of the method called.
 @Suite(.tags(.model))
 struct InspectorCheckboxTests {
-    static let uiFolder = URL(filePath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Foldscape/UI")
+    /// The app's sources, found from this file's own place in the checkout.
+    static let appFolder = URL(filePath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Foldscape")
+    static let uiFolder = appFolder.appending(path: "UI")
 
     static func inspectorFiles() throws -> [URL] {
         try FileManager.default.contentsOfDirectory(at: uiFolder, includingPropertiesForKeys: nil)
@@ -77,7 +79,7 @@ struct InspectorCheckboxTests {
 
     /// The app's files outside `UI/`: the app itself and its delegate (the menus are in `UI/`).
     static let appFiles = ["FoldscapeApp.swift", "AppDelegate.swift"].map {
-        uiFolder.deletingLastPathComponent().appending(path: $0)
+        appFolder.appending(path: $0)
     }
 
     /// Moving the cursor from the window (a key command, a click or drag on the ruler, a key's

@@ -120,11 +120,8 @@ struct ControlAlertAndNoticeTests {
     /// can read and answer it instead of deadlocking. (`NSOpenPanel` / `NSSavePanel` still call
     /// `panel.runModal()` directly.)
     @Test func everyNSAlertRunsThroughControlAlert() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appending(path: "Foldscape")
-        let enumerator = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
+        let enumerator = try #require(FileManager.default.enumerator(at: InspectorCheckboxTests.appFolder,
+                                                                     includingPropertiesForKeys: nil))
         let runModalCall = try Regex(#"\.runModal\s*\("#)
         let allowedPanelCall = try Regex(#"\bpanel\.runModal\s*\("#)
         var checked = 0

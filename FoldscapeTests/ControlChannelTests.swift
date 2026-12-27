@@ -1033,8 +1033,7 @@ struct ControlDispatchTests {
     /// unless the view is given the launch's own with `defaultAppStorage`: without it a
     /// `--control` run left the owner's sections open or closed as it left them.
     @Test(.tags(.model)) func theInspectorKeepsItsOpenSectionsWhereTheLaunchKeepsItsPreferences() throws {
-        let contentView = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "Foldscape/UI/ContentView.swift")
+        let contentView = InspectorCheckboxTests.uiFolder.appending(path: "ContentView.swift")
         let source = try String(contentsOf: contentView, encoding: .utf8)
         #expect(source.contains(".defaultAppStorage(state.userDefaults)"),
                 "ContentView must give the inspector state.userDefaults as its default @AppStorage store")
@@ -1056,9 +1055,8 @@ struct ControlDispatchTests {
     /// goes on one of `AppState`'s area objects instead (`docs/how-it-works.md`, "Viewing
     /// choices").
     @Test(.tags(.model)) func onlyTheInspectorKeepsValuesInAppStorage() throws {
-        let sources = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "Foldscape")
-        let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+        let files = try #require(FileManager.default.enumerator(at: InspectorCheckboxTests.appFolder,
+                                                                includingPropertiesForKeys: nil))
             .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
         #expect(files.count > 50, "found the app's sources")
         var inspectorHasSome = false

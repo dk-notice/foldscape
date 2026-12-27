@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-26 (Step 70-2b done; Step 70c next)
+Updated: 2026-12-26 (Step 70c done; Step 70d next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -38,9 +38,11 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   dimming wait in `docs/hand-checks.md`),
   70-2a (Surface's six sections on tiles and the seven materials),
   70-2b (Cut Face on tiles, the Surface ranges and the Grooves fix; the owner hasn't yet judged
-  the Surface tab or its new bars in the app). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 70c (Colors Only / Finish Only, `docs/plan.md`), then Step 70d (Custom
-  palettes).
+  the Surface tab or its new bars in the app),
+  70c (Colors Only in the Palette Library; Colors and Finish scopes for Mutate and Variations;
+  the owner hasn't yet judged the dice-only Mutate button on Color and Surface, or whether
+  Finish variations differ enough). Hand checks: `docs/hand-checks.md`.
+- **Next:** Step 70d (Custom palettes, `docs/plan.md`), then Step 71 (Light and World).
 
 ## Where things are
 

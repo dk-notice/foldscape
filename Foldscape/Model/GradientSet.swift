@@ -234,8 +234,11 @@ nonisolated extension Material {
     /// Applies a curated `GradientSet`: writes its colours and count, sets or clears gradient
     /// emissions (so glow never leaks onto a plain palette), aligns `gradientSource` when the
     /// palette specifies structural drivers, and sets or clears metallic-vein structural drivers.
-    mutating func applyGradientSet(_ set: GradientSet) {
+    /// With `coloursOnly` (the Palette Library's Colors Only, step 70c) it writes the colours and
+    /// nothing else: stop glow, the source and the drivers stay as they are.
+    mutating func applyGradientSet(_ set: GradientSet, coloursOnly: Bool = false) {
         applyGradient(set.colours)
+        guard !coloursOnly else { return }
         var emissions = Array(repeating: 0.0, count: Self.gradientColourCount)
         if let setEmissions = set.emissions {
             for (index, value) in setEmissions.prefix(Self.gradientColourCount).enumerated() {

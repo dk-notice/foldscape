@@ -147,6 +147,13 @@ final class WorkspaceState {
     /// A viewing choice, off at each launch, so the inspector never opens looking half empty.
     var showsOnlyAnimated = false
 
+    /// The Palette Library's Colors Only switch (step 70c): a palette, Harmonize or a photo then
+    /// replaces the colors alone and keeps stop glow, the color source and the Roughness and
+    /// Metal drivers. Remembered across launches.
+    var appliesColoursOnly: Bool {
+        didSet { userDefaults.set(appliesColoursOnly, forKey: "appliesColoursOnly") }
+    }
+
     @ObservationIgnored private let userDefaults: UserDefaults
 
     init(userDefaults: UserDefaults) {
@@ -171,6 +178,7 @@ final class WorkspaceState {
         showsMixer = remembered("showsMixer", mode.defaultShowsMixer)
         showsTimeline = remembered("showsTimeline", mode.defaultShowsTimeline)
         showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
+        appliesColoursOnly = userDefaults.bool(forKey: "appliesColoursOnly")
         prefersInspectorWhenCompact = (mode != .explore) || (!showsStudioBrowser && showsInspector)
     }
 

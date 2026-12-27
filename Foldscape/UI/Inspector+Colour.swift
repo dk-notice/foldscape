@@ -249,8 +249,8 @@ extension Inspector {
         let coloursOnly = state.workspace.appliesColoursOnly
         state.change(\.material, actionName: actionName) {
             $0 = $0.clamped()
+            guard !coloursOnly else { return $0.recolourGradient(colours) }
             $0.applyGradient(colours)
-            guard !coloursOnly else { return }
             $0.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
             $0.roughnessDriver = .defaultRoughness
             $0.metalDriver = .defaultMetal

@@ -99,7 +99,7 @@ nonisolated enum Mutation {
             // The other half, and then the finish effects a Surface mutation leaves alone.
             let mutated = mutateMaterial(scene.material, strength: strength, rng: &rng)
             result.material = mutateFinishExtras(colourPlacement(of: scene.material.clamped(), in: mutated),
-                                                 strength: strength, rng: &rng)
+                                                 from: scene.material.clamped(), strength: strength, rng: &rng)
         case .light:
             result.lighting = mutateLighting(scene.lighting, strength: strength, rng: &rng)
         }
@@ -336,10 +336,21 @@ nonisolated enum Mutation {
     /// a Surface mutation never touches them (the Surface review, UI-032), and a scene without
     /// them keeps none. The lower end of each band is above zero, so a nudge never switches an
     /// effect off.
-    private static func mutateFinishExtras(_ material: Material, strength: Strength, rng: inout SplitMix64) -> Material {
+    private static func mutateFinishExtras(_ material: Material, from original: Material,
+                                           strength: Strength, rng: inout SplitMix64) -> Material {
         var m = material
         let k = strength.factor
         let on = 0.01
+
+        // A Surface mutation's Roughness nudge is lost when it pushes against the end of its band:
+        // on a matte scene (Roughness 1) half the time. There the colors still changed; here
+        // nothing else may, and Mutate Finish would hand back the scene as it was. So a lost
+        // nudge turns inward, by at least a quarter of the step.
+        if !m.roughnessDriver.isEnabled, m.roughness == original.roughness {
+            let step = max(abs(rng.signed()), 0.25) * 0.22 * k
+            m.roughness = (m.roughness >= 0.5 ? m.roughness - step : m.roughness + step)
+                .clamped(to: Material.amountRange)
+        }
 
         func nudge(_ value: inout Double, by step: Double, band: ClosedRange<Double>) {
             value = clampNudge(value + rng.signed() * step * k, from: value, band: band)

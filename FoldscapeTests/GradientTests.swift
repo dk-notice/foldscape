@@ -121,14 +121,29 @@ struct GradientTests {
 
         // Colors Only (step 70c): a palette replaces the colors and leaves the glow, the source
         // and the drivers of the scene alone, whether it would have set them or cleared them.
+        // Where the colors land stays too: the Curve, and the stops' places when the palette
+        // has as many stops (with another number they are spaced evenly, as for any palette).
         material.applyGradientSet(.basaltGold)
         material.gradientEmissions[1] = 3
-        for set in [GradientSet.jadeite, .magmaCore] {
+        material.gradientCurve = .step
+        material.gradientPositions[1] = 0.31
+        material.gradientMidpoints[0] = 0.7
+        material = material.clamped()
+        #expect(GradientSet.jadeite.colours.count == material.gradientCount)
+        #expect(GradientSet.carmine.colours.count != material.gradientCount)
+        for set in [GradientSet.jadeite, .magmaCore, .carmine] {
             var recoloured = material
             recoloured.applyGradientSet(set, coloursOnly: true)
             #expect(recoloured.matchesGradient(set))
+            #expect(recoloured.gradientCurve == .step)
             var expected = material
             expected.applyGradient(set.colours)
+            expected.gradientCurve = .step
+            if set.colours.count == material.gradientCount {
+                expected.gradientPositions = material.gradientPositions
+                expected.gradientMidpoints = material.gradientMidpoints
+                #expect(recoloured.gradientPositions[1] == 0.31)
+            }
             #expect(recoloured == expected)
             #expect(recoloured.gradientEmissions == material.gradientEmissions)
             #expect(recoloured.gradientSource == .crease)

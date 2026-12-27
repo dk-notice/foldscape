@@ -139,6 +139,22 @@ struct MutationTests {
         }
     }
 
+    /// A matte scene has little for Finish to vary: Roughness sits at the end of its band, where
+    /// half the nudges are lost. Mutate Finish must still change it, or a click does nothing.
+    @Test(.tags(.model)) func finishMutationAlwaysChangesAMatteScene() {
+        let base = SceneModel()
+        var shiny = base
+        shiny.material.roughness = 0
+        for strength in Mutation.Strength.allCases {
+            for seed: UInt64 in 1...40 {
+                #expect(Mutation.apply(.finish, strength: strength, to: base, seed: seed).material.roughness < 1,
+                        "\(strength) seed \(seed) left a matte scene as it was")
+                #expect(Mutation.apply(.finish, strength: strength, to: shiny, seed: seed).material.roughness > 0,
+                        "\(strength) seed \(seed) left a polished scene as it was")
+            }
+        }
+    }
+
     @Test(.tags(.model)) func lightMutationOnlyChangesLighting() {
         let base = SceneModel()
         for strength in Mutation.Strength.allCases {

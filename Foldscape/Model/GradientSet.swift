@@ -231,14 +231,28 @@ nonisolated extension Material {
         self = material
     }
 
+    /// Uses `colours` as the gradient and keeps where colors land (Colors Only, step 70c): the
+    /// Curve stays, and so do the stops' positions and midpoints when there are as many stops as
+    /// before. With another number of stops there is no placement to keep, and they are spaced
+    /// evenly as `applyGradient` does.
+    mutating func recolourGradient(_ colours: [SIMD3<Double>]) {
+        let before = clamped()
+        applyGradient(colours)
+        gradientCurve = before.gradientCurve
+        if gradientCount == before.gradientCount {
+            gradientPositions = before.gradientPositions
+            gradientMidpoints = before.gradientMidpoints
+        }
+    }
+
     /// Applies a curated `GradientSet`: writes its colours and count, sets or clears gradient
     /// emissions (so glow never leaks onto a plain palette), aligns `gradientSource` when the
     /// palette specifies structural drivers, and sets or clears metallic-vein structural drivers.
     /// With `coloursOnly` (the Palette Library's Colors Only, step 70c) it writes the colours and
-    /// nothing else: stop glow, the source and the drivers stay as they are.
+    /// nothing else (`recolourGradient`): stop glow, the source and the drivers stay as they are.
     mutating func applyGradientSet(_ set: GradientSet, coloursOnly: Bool = false) {
+        guard !coloursOnly else { return recolourGradient(set.colours) }
         applyGradient(set.colours)
-        guard !coloursOnly else { return }
         var emissions = Array(repeating: 0.0, count: Self.gradientColourCount)
         if let setEmissions = set.emissions {
             for (index, value) in setEmissions.prefix(Self.gradientColourCount).enumerated() {

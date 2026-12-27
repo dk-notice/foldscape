@@ -614,7 +614,8 @@ reasons are under Decisions, below.
   pushed the controls past the edge of the panel (step 12c).
 - **Value drags are built on `EditDrag`** (step 68a-2). It holds the open-once, close-once and
   wait-for-typing rules that each fixed a real bug, as a value with tests. A new draggable number
-  uses it rather than its own flags.
+  uses it rather than its own flags. The tone curve's graph and the color wheel use it too: both
+  kept flags of their own until 2026-12-27, without the wait for typing.
 - **The tab bar and the row functions have files of their own** (step 68a-2): `InspectorTabBar.swift` holds the tabs (step 68c
   rewrote them there) and `InspectorRows.swift` holds the number rows step 68b replaces, so each change
   stays out of `Inspector.swift`.

@@ -14,6 +14,12 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Color wheel — a typed number, then a drag**: click any color swatch (Color tab), type a
+  new number in the popover's **H** box and, without pressing Return or Tab, drag on the wheel.
+  You should see the typed hue land first and the wheel then set hue and saturation over it;
+  **Edit → Undo** once takes back only the wheel's drag, a second Undo the typed number. *(The
+  wheel's drag can't be sent by an agent; the rule it now uses is tested, `EditDragTests`.)*
+  → `docs/features/surface.md`
 - [ ] **Step 70-2b — Cut Face and the Surface ranges, by mouse**: in **Inspector → Surface**:
   (1) with Transform → Cutout on **Slice**, switch **Cut Face** on and scrub **Emission** from
   0 — a faint glow should be easy to hold; say if the bar is too slow or too fast further up;

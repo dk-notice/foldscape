@@ -60,6 +60,18 @@ nonisolated struct Material: Codable, Equatable {
             case .grooves: "Grooves"
             }
         }
+
+        /// The Size a pattern starts at, each chosen where the pattern read best on a polished
+        /// cut at 12–16 iterations (the Surface review, "Texture ranges"): a fine hammered
+        /// Grain, separate Pores, clear Strata, and Grooves as a soft bevel around openings.
+        var startingSize: Double {
+            switch self {
+            case .grain: 0.025
+            case .pores: 0.05
+            case .strata: 0.08
+            case .grooves: 0.5
+            }
+        }
     }
 
     /// How neighboring gradient stops transition into each other (step 70b-1).
@@ -159,10 +171,11 @@ nonisolated struct Material: Codable, Equatable {
     var emissionDriver = MaterialDriver.defaultEmission
     /// Linear emission tint for `emissionDriver`, so dark rock can glow with any color in crevices.
     var emissionDriverColour = ScreenColour.linear([1.0, 0.72, 0.32])
-    /// Procedural micro-surface bump strength (0…1; 0 is off and leaves existing renders bit-identical).
+    /// Procedural micro-surface bump strength (0…2; 0 is off and leaves existing renders
+    /// bit-identical, and 0…1 is what it was while 1 was the top, before step 70-2b).
     var bump = 0.0
-    /// Micro-surface feature size in fractal space (0.005…1.0; smaller is finer grain).
-    var bumpSize = 0.08
+    /// Micro-surface feature size in fractal space (0.005…2.0; smaller is finer grain).
+    var bumpSize = BumpPattern.grain.startingSize
     /// Procedural micro-surface bump pattern (Grain, Pores, Strata, or orbit-trap Grooves).
     var bumpPattern = BumpPattern.grain
     /// Energy-conserving velvet / mineral sheen strength (0…1; 0 is off).
@@ -194,7 +207,9 @@ nonisolated struct Material: Codable, Equatable {
     static let colourRange: ClosedRange<Double> = 0...1
     static let amountRange: ClosedRange<Double> = 0...1
     static let emissionRange: ClosedRange<Double> = 0...100
-    static let bumpSizeRange: ClosedRange<Double> = 0.005...1.0
+    /// Micro-bump's Amount alone goes past 1: above it the texture is exaggerated (step 70-2b).
+    static let bumpRange: ClosedRange<Double> = 0...2
+    static let bumpSizeRange: ClosedRange<Double> = 0.005...2.0
     static let translucencyDepthRange: ClosedRange<Double> = 0.01...1.0
     static let iorRange: ClosedRange<Double> = 1.0...2.5
     static let absorptionDepthRange: ClosedRange<Double> = 0.02...5.0
@@ -349,7 +364,7 @@ nonisolated extension Material {
         material.coatDriver = coatDriver.clamped(valueRange: Self.amountRange)
         material.emissionDriver = emissionDriver.clamped(valueRange: Self.emissionRange)
         material.emissionDriverColour = emissionDriverColour.clampedComponents(to: Self.colourRange)
-        material.bump = bump.clamped(to: Self.amountRange)
+        material.bump = bump.clamped(to: Self.bumpRange)
         material.bumpSize = bumpSize.clamped(to: Self.bumpSizeRange)
         material.sheen = sheen.clamped(to: Self.amountRange)
         material.sheenRoughness = sheenRoughness.clamped(to: Self.amountRange)
@@ -460,6 +475,17 @@ nonisolated extension Material {
         material.bump = other.bump
         material.bumpSize = other.bumpSize
         material.bumpPattern = other.bumpPattern
+        return material
+    }
+
+    /// This material with another Micro-bump pattern. A Size still at the old pattern's
+    /// starting size moves to the new pattern's; any other Size was chosen and is kept. Nothing
+    /// is saved to say which: a Size set by hand to exactly the starting size follows too,
+    /// which is what it would have been anyway.
+    func withBumpPattern(_ pattern: BumpPattern) -> Material {
+        var material = self
+        if bumpSize == bumpPattern.startingSize { material.bumpSize = pattern.startingSize }
+        material.bumpPattern = pattern
         return material
     }
 

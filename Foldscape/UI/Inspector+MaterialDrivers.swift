@@ -107,10 +107,10 @@ extension Inspector {
                     groupHeading("Brightness", marks: ["material.emissionDriver.low", "material.emissionDriver.high"])
                     ScrubFieldRow(marks: ["material.emissionDriver.low", "material.emissionDriver.high"]) {
                         driverTile("Low", of: "Emission", mark: "material.emissionDriver.low",
-                                   \.material.emissionDriver.low, range: Material.emissionRange, bar: .emission,
+                                   \.material.emissionDriver.low, range: Material.emissionRange, bar: .emissionDriver,
                                    help: "How much light the surface gives off where the source sits at or below Min.")
                         driverTile("High", of: "Emission", mark: "material.emissionDriver.high",
-                                   \.material.emissionDriver.high, range: Material.emissionRange, bar: .emission,
+                                   \.material.emissionDriver.high, range: Material.emissionRange, bar: .emissionDriver,
                                    help: "How much light the surface gives off where the source sits at or above Max.")
                     }
                 }

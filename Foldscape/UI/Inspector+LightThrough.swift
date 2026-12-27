@@ -20,17 +20,21 @@ extension Inspector {
                          help: "Grain for stone and sandstone, Pores for coral and bone, Strata for carved layers, or Grooves following the fractal's orbit.",
                          items: Material.BumpPattern.allCases.map { pattern in
                              .option(ControlOption(title: pattern.name) {
+                                 // A Size still at its pattern's starting size follows the new pattern.
                                  FileMenu.afterEditing {
-                                     state.set(\.material.bumpPattern, to: pattern, actionName: "Change Bump Pattern")
+                                     state.change(\.material, actionName: "Change Bump Pattern") {
+                                         $0 = $0.withBumpPattern(pattern)
+                                     }
                                  }
                              })
                          })
                     .marked("material.bumpPattern")
-                scrubField("Amount", \.material.bump, range: Material.amountRange, bar: .bump,
+                scrubField("Amount", \.material.bump, range: Material.bumpRange, bar: .bump,
                            actionName: "Change Micro-Bump", resetName: "Reset Micro-Bump",
-                           help: "Procedural micro-surface texture that tilts the shading normal without changing geometry: stone grain, coral pores, carved strata, or orbit grooves. 0: off.")
+                           help: "Procedural micro-surface texture that tilts the shading normal without changing geometry: stone grain, coral pores, carved strata, or orbit grooves. 0: off; above 1 exaggerates it.")
                     .marked("material.bump")
                 scrubField("Size", \.material.bumpSize, range: Material.bumpSizeRange, bar: .bumpSize,
+                           defaultValue: material.bumpPattern.startingSize,
                            actionName: "Change Bump Size", resetName: "Reset Bump Size",
                            help: "Size of the micro-surface features in fractal space. Smaller is finer grain; larger is broader carved texture.")
                     .marked("material.bumpSize")

@@ -372,7 +372,10 @@ static float3 microBumpNormal(float3 pSurf, float3 geomNormal, float3 viewDir, f
             const float3 dOrbit = (float3( 1, -1, -1) * o1 + float3(-1, -1,  1) * o2
                                  + float3(-1,  1, -1) * o3 + float3( 1,  1,  1) * o4) / (4.0 * s);
             const float phase = 2.0 * M_PI_F * o0 / max(size * 2.0, 0.02);
-            gradF = cos(phase) * dOrbit * (baseFade * size * 1.5);
+            // A fixed strength, as the other patterns have: Size sets the spacing and Amount
+            // alone the depth. It was `size * 1.5` until step 70-2b, which made a fine groove
+            // six times fainter than one at Size 0.5; 0.75 is what Size 0.5 gave.
+            gradF = cos(phase) * dOrbit * (baseFade * 0.75);
             gain = 0.40;
             break;
         }

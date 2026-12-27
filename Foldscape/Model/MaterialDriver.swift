@@ -30,8 +30,10 @@ nonisolated struct MaterialDriver: Codable, Equatable {
     static let defaultMetal = MaterialDriver(low: 0.0, high: 1.0)
     /// Default Coat driver: bare (0.0) → full clear coat (1.0).
     static let defaultCoat = MaterialDriver(low: 0.0, high: 1.0)
-    /// Default Emission driver: dark (0.0) → glowing (3.0).
-    static let defaultEmission = MaterialDriver(low: 0.0, high: 3.0)
+    /// Default Emission driver: dark (0.0) → a glow that still shows the surface's detail
+    /// (0.025). It was 3 until step 70-2b, which washed out every source tried (the Surface
+    /// review, "Surface trials at 12–16 iterations").
+    static let defaultEmission = MaterialDriver(low: 0.0, high: 0.025)
 }
 
 // MARK: Loading

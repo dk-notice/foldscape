@@ -265,12 +265,7 @@ private struct VaryTile: View {
     @State private var isHovering = false
 
     var body: some View {
-        Button {
-            FileMenu.afterEditing {
-                state.applyVariation(variant, scope: state.studio.variationsScope, baseCamera: baseCamera)
-                state.studio.rerollVariations()
-            }
-        } label: {
+        Button(action: apply) {
             SceneThumbnail(state: state, scene: preview, size: tileSize)
                 .clipShape(.rect(cornerRadius: 6))
                 .overlay(
@@ -281,9 +276,7 @@ private struct VaryTile: View {
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 3) {
-                Button("Pin", systemImage: "pin") {
-                    state.pinSnapshot(preview)
-                }
+                Button("Pin", systemImage: "pin", action: pin)
                 .labelStyle(.iconOnly)
                 .font(.system(size: 9, weight: .semibold))
                 .padding(.horizontal, 4)
@@ -293,13 +286,7 @@ private struct VaryTile: View {
                 .buttonStyle(.plain)
                 .help("Pin this variation to the bottom Pins strip without changing the canvas.")
 
-                Button("B") {
-                    FileMenu.afterEditing {
-                        state.fillMixerB(named: "\(state.studio.variationsScope.name) Variant \(number)", from: preview,
-                                         actionName: "Put Variation in B")
-                        state.workspace.showsMixer = true
-                    }
-                }
+                Button("B", action: putInMixerB)
                 .font(.system(size: 9, weight: .semibold))
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
@@ -316,24 +303,32 @@ private struct VaryTile: View {
         }
         .onHover { isHovering = $0 }
         .contextMenu {
-            Button("Apply Variation") {
-                FileMenu.afterEditing {
-                    state.applyVariation(variant, scope: state.studio.variationsScope, baseCamera: baseCamera)
-                    state.studio.rerollVariations()
-                }
-            }
-            Button("Pin Snapshot") {
-                state.pinSnapshot(preview)
-            }
-            Button("Put in Mixer B") {
-                FileMenu.afterEditing {
-                    state.fillMixerB(named: "\(state.studio.variationsScope.name) Variant \(number)", from: preview,
-                                     actionName: "Put Variation in B")
-                    state.workspace.showsMixer = true
-                }
-            }
+            Button("Apply Variation", action: apply)
+            Button("Pin Snapshot", action: pin)
+            Button("Put in Mixer B", action: putInMixerB)
         }
         .help("Click to apply this \(state.studio.variationsScope.name.lowercased()) variation (one undo step) and explore around it.")
         .accessibilityLabel("\(state.studio.variationsScope.name) variation \(number)")
+    }
+
+    // The tile and its badges do what the menu's items do.
+
+    private func apply() {
+        FileMenu.afterEditing {
+            state.applyVariation(variant, scope: state.studio.variationsScope, baseCamera: baseCamera)
+            state.studio.rerollVariations()
+        }
+    }
+
+    private func pin() {
+        state.pinSnapshot(preview)
+    }
+
+    private func putInMixerB() {
+        FileMenu.afterEditing {
+            state.fillMixerB(named: "\(state.studio.variationsScope.name) Variant \(number)", from: preview,
+                             actionName: "Put Variation in B")
+            state.workspace.showsMixer = true
+        }
     }
 }

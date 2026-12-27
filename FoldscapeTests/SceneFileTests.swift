@@ -486,7 +486,7 @@ struct PresetLibraryTests {
     @Test func deletingOrRenamingExternallyRemovedPresetRefreshesUserPresets() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try library.saveUserPreset(SceneModelTests.edited, named: "Ghost")
-        let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
+        let state = AppState.forTests(presetLibrary: library)
         #expect(state.studio.userPresets.map(\.name) == ["Ghost"])
 
         // Simulate Finder removing the file while the stale preset is still displayed.
@@ -510,7 +510,7 @@ struct PresetLibraryTests {
     @MainActor
     @Test func folderWatcherSyncsExternalAdditionsAndDeletionsLive() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
+        let state = AppState.forTests(presetLibrary: library)
         #expect(state.studio.userPresets.isEmpty)
 
         func waitForFolderEvent(matching predicate: @escaping @MainActor ([Preset]) -> Bool) async -> Bool {
@@ -564,7 +564,7 @@ struct PresetLibraryTests {
             options: .atomic
         )
 
-        let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
+        let state = AppState.forTests(presetLibrary: library)
         state.studio.presetRetryDelay = .milliseconds(250)
         #expect(state.studio.builtInPresets.map(\.name) == ["Initial BuiltIn"])
 

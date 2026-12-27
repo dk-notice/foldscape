@@ -199,8 +199,7 @@ the sky's color low down. …"). The plane and gradient swatches show their name
 its tooltip too (Size, Radius; Thickness, Height, Tube Radius; Rounding, Bevel). A line of
 explanation that sets nothing is a `note`, with no tooltip (`tileNote` in a section laid out in
 tiles, where it starts at the panel's left edge instead of the right column). The same setting has the same words
-everywhere: `Inspector.roughnessHelp` and `metalHelp` serve the surface, each color's swatch and
-the ground's Roughness.
+everywhere: `Inspector.roughnessHelp` serves Finish's Roughness and the ground's.
 
 Menus and checkboxes are `LabeledContent` rows in the `InspectorRow` style: the label
 right-aligned in a fixed 92-point column. Checkboxes go through `toggleRow` (or `checkbox`, the box alone, for a fold's switch beside its tiles), and every checkbox and
@@ -215,7 +214,10 @@ All in `Foldscape/UI/`:
   Mutate bar) and the timeline marks it passes to the rows.
 - `InspectorTabBar.swift`: the two rows of tabs and the Only Animated footer.
 - `InspectorRows.swift`: the row functions (`row`, `numberRow`, and for tiles `scrubField`,
-  `wholeNumberField`, `xyzTiles`, `groupHeading`), `note`, `tileNote`, `colourSwatch`, `toggleRow`, `checkbox` and `drag`.
+  `wholeNumberField`, `xyzTiles`, `groupHeading`, and `menuTile`, `controlTile` and `colourTile`
+  for a menu, any control or a color swatch in a tile's place), `note`, `tileNote`,
+  `colourSwatch`, `toggleRow`, `checkbox` and `drag`. `scrubField`'s `owner:` puts a word before
+  the label in the undo names only ("Change Mask Roughness" for a tile labelled Roughness).
 - `EditDrag.swift` (one drag is one undo step), `PanelResizeHandle.swift` (the resize handle, shared with
   the Studio Drawer), `PillSegment.swift` (a pill tab's label).
 - `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a

@@ -15,7 +15,7 @@ struct SliderRow: View {
     /// The tooltip: what the setting does, in a sentence. Required, so a new row can't be added
     /// without one (`InspectorHelpTests`).
     let help: String
-    /// Nil: up to 2 decimals for degrees ("°"), up to 3 for anything else.
+    /// Nil: `NumberField.format(unit:)`.
     var format: FloatingPointFormatStyle<Double>? = nil
     var unit = ""
     /// Resting default in displayed units, for the modified dot and double-click reset.
@@ -27,7 +27,7 @@ struct SliderRow: View {
         // No label column here (unlike the menus and checkboxes, `InspectorRow`): the bar gets
         // the row's whole width, about twice what it had beside a label, so a pixel of drag
         // moves the value half as far.
-        let format = format ?? .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3))
+        let format = format ?? NumberField.format(unit: unit)
         HStack(spacing: 4) {
             SliderBar(label: label, value: $value, travel: bar,
                       valueText: unit.isEmpty ? value.formatted(format) : "\(value.formatted(format)) \(unit)",

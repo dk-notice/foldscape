@@ -37,8 +37,8 @@ extension AppState {
         let activeMixer = activeViewportMixer
         var base = scene
         base.camera = activeCamera
+        cancelShapeMutation()
         if let resolveMutation {
-            cancelShapeMutation()
             let baseTime = currentTime
             let baseFile = fileURL
             let baseUsesCustomCamera = usesCustomCamera
@@ -70,7 +70,6 @@ extension AppState {
             }
             return
         }
-        cancelShapeMutation()
         let mutated = Mutation.apply(scope, strength: strength, to: base, seed: nextSeed)
         applyMutatedScene(mutated, scope: scope, actionName: scope.actionName, baseCamera: base.camera)
     }
@@ -92,7 +91,7 @@ extension AppState {
     }
 
     private func applyMutatedScene(_ mutated: SceneModel, scope: Mutation.Scope, actionName: String,
-                                   baseCamera: OrbitCamera? = nil) {
+                                   baseCamera: OrbitCamera?) {
         pause()
         let priorCamera = baseCamera ?? activeViewportCamera
         var edited = scene

@@ -764,8 +764,7 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
                             float tolerance, float2 lightSample, thread RandomStream& random,
                             bool onGround, bool coated, bool sheenActive, bool glossy,
                             float3 albedo, Gloss gloss, Gloss coat, float through, float baseThrough,
-                            float invPdf, float transShare = 0.0, float glassLightAlpha = 0.03,
-                            float sssShare = 0.0)
+                            float invPdf, float transShare, float glassLightAlpha, float sssShare)
 {
     float3 towards;
     float3 lightPower;
@@ -1094,7 +1093,7 @@ static float3 volumetricFogLight(Ray ray, float tMax, constant FractalUniforms& 
 static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& fractal,
                        constant LightingUniforms& lighting, constant MaterialUniforms& material,
                        float pixelAngle, thread RandomStream& random, thread FirstHit& firstHit,
-                       bool firstHitOnly = false)
+                       bool firstHitOnly)
 {
     firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour, 0.0, 1.0, 0.0, float2(0.0)};
     float3 light = 0.0;
@@ -1332,8 +1331,8 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             firstHit.metal *= clearance;
             firstHit.roughness = mix(1.0, firstHit.roughness, clearance);
         }
-        // DebugViewAlbedo and DebugViewMotion only read `firstHit`: skip emission, shadow rays,
-        // glossy shading, and further bounces without duplicating the bounce-0 hit logic.
+        // DebugViewAlbedo, DebugViewMotion and DebugViewMask only read `firstHit`: skip emission,
+        // shadow rays, glossy shading, and further bounces without duplicating the bounce-0 hit logic.
         if (firstHitOnly) return 0.0;
         // Volumetric light shafts on the camera ray (step 67a): skipped when scatter == 0 so
         // existing picture-fog renders stay bit-identical.

@@ -43,7 +43,7 @@ extension AppState {
                 finalRenderTask = nil
             }
             do {
-                try await render.run(shouldPause: { [renderProgress = viewport.renderProgress] in renderProgress.isFollowingTheMouse })
+                try await render.run(shouldPause: windowFollowsTheMouse)
             } catch is CancellationError {
                 return  // cancelled by the user: nothing to report
             } catch {
@@ -53,6 +53,12 @@ extension AppState {
             }
             await save(render, as: settings.format, to: url)
         }
+    }
+
+    /// What a final render or a video is given to ask whether to wait: true while the window
+    /// follows the mouse (preview), so moving around stays smooth.
+    var windowFollowsTheMouse: () -> Bool {
+        { [renderProgress = viewport.renderProgress] in renderProgress.isFollowingTheMouse }
     }
 
     /// Writes a finished render. If that fails the render is kept (`unsavedFinalRender`), so
@@ -182,7 +188,7 @@ extension AppState {
                 finalRenderTask = nil
             }
             do {
-                try await render.run(shouldPause: { [renderProgress = viewport.renderProgress] in renderProgress.isFollowingTheMouse })
+                try await render.run(shouldPause: windowFollowsTheMouse)
                 try Task.checkCancellation()
                 isSavingFinalRender = true
                 try await render.save(as: .png, to: url)

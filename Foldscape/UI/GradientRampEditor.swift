@@ -125,7 +125,7 @@ struct GradientRampEditor: View {
                 }
 
                 // 2. Gradient preview bar (middle) — click to add a stop, drop photo to extract palette
-                gradientBar(material: material, count: count, width: barWidth)
+                gradientBar(material: material, width: barWidth)
                     .offset(x: Self.barInset, y: Self.diamondTrackHeight)
 
                 // 3. Draggable stop pins (bottom)
@@ -193,7 +193,7 @@ struct GradientRampEditor: View {
 
     // MARK: Gradient bar
 
-    private func gradientBar(material: Material, count: Int, width: CGFloat) -> some View {
+    private func gradientBar(material: Material, width: CGFloat) -> some View {
         let ramp = GradientRamp(material)
         return Canvas { context, size in
             let sliceWidth = size.width / CGFloat(Self.barSlices)
@@ -360,6 +360,7 @@ struct GradientRampEditor: View {
         let isHovered = hoveredStopIndex == index
         let isPendingRemove = pendingTearOffIndex == index
         let percent = Int((position * 100).rounded())
+        let actions = stopActions(index: index, count: count)
 
         return VStack(spacing: 0) {
             // Upward pointer triangle touching the gradient bar
@@ -467,12 +468,7 @@ struct GradientRampEditor: View {
                     let wasClick = !drag.hasMoved
                     let tearOff = drag.pendingTearOff
                     let finalIndex = drag.currentStopIndex
-                    drag.active = false
-                    drag.hasMoved = false
-                    drag.pendingTearOff = false
-                    pendingTearOffIndex = nil
-                    activeGuideU = nil
-                    state.viewport.highlightedStop = hoveredStopIndex
+                    pointerLetGo()
                     if wasClick {
                         FileMenu.afterEditing {
                             editingStopIndex = (editingStopIndex == index ? nil : index)
@@ -503,49 +499,21 @@ struct GradientRampEditor: View {
                 FileMenu.afterEditing { editingStopIndex = index }
             }
             Divider()
-            Button("Move Left") {
-                FileMenu.afterEditing {
-                    state.change(\.material, actionName: "Move Gradient Color Left") {
-                        _ = $0.moveGradientStop(from: index, by: -1)
-                    }
-                }
-            }
-            .disabled(index == 0)
-            Button("Move Right") {
-                FileMenu.afterEditing {
-                    state.change(\.material, actionName: "Move Gradient Color Right") {
-                        _ = $0.moveGradientStop(from: index, by: 1)
-                    }
-                }
-            }
-            .disabled(index + 1 >= count)
-            Button("Duplicate Stop") {
-                FileMenu.afterEditing {
-                    state.change(\.material, actionName: "Duplicate \(title)") {
-                        _ = $0.duplicateGradientStop(at: index)
-                    }
-                }
-            }
-            .disabled(count >= Material.gradientCountRange.upperBound)
+            Button("Move Left", action: actions.moveLeft)
+                .disabled(!actions.canMoveLeft)
+            Button("Move Right", action: actions.moveRight)
+                .disabled(!actions.canMoveRight)
+            Button("Duplicate Stop") { actions.duplicate?() }
+                .disabled(!actions.canDuplicate)
             Divider()
-            Button("Remove Stop", role: .destructive) {
-                FileMenu.afterEditing {
-                    state.change(\.material, actionName: "Remove \(title)") {
-                        _ = $0.removeGradientStop(at: index)
-                    }
-                }
-            }
-            .disabled(count <= Material.gradientCountRange.lowerBound)
+            Button("Remove Stop", role: .destructive, action: actions.remove)
+                .disabled(!actions.canRemove)
         }
-        .control(title, .colour(value: colour, set: { [state, onDrag] newValue in
+        .control(title, .colour(value: colour, set: { [onDrag] newValue in
             FileMenu.afterEditing {
                 let drag = onDrag(actionName)
                 drag(true)
-                state.change(\.material, actionName: actionName) {
-                    $0 = $0.clamped()
-                    guard index < $0.gradientCount else { return }
-                    $0.gradientColours[index] = newValue.clampedComponents(to: Material.colourRange)
-                }
+                setStopColour(index, to: newValue)
                 drag(false)
             }
         }, openEditor: {
@@ -563,13 +531,7 @@ struct GradientRampEditor: View {
         return ColourEditorPopover(
             label: title,
             colour: material.gradientColours[index],
-            set: { newValue in
-                state.change(\.material, actionName: actionName) {
-                    $0 = $0.clamped()
-                    guard index < $0.gradientCount else { return }
-                    $0.gradientColours[index] = newValue.clampedComponents(to: Material.colourRange)
-                }
-            },
+            set: { setStopColour(index, to: $0) },
             onDrag: onDrag(actionName),
             position: ColourSwatch.PositionEditing(
                 value: material.gradientPositions[index],
@@ -593,40 +555,7 @@ struct GradientRampEditor: View {
                 },
                 onDrag: onDrag("Change \(title) Emission")
             ),
-            stopActions: ColourSwatch.StopActions(
-                canMoveLeft: index > 0,
-                canMoveRight: index + 1 < count,
-                canDuplicate: count < Material.gradientCountRange.upperBound,
-                canRemove: count > Material.gradientCountRange.lowerBound,
-                moveLeft: {
-                    FileMenu.afterEditing {
-                        state.change(\.material, actionName: "Move Gradient Color Left") {
-                            _ = $0.moveGradientStop(from: index, by: -1)
-                        }
-                    }
-                },
-                moveRight: {
-                    FileMenu.afterEditing {
-                        state.change(\.material, actionName: "Move Gradient Color Right") {
-                            _ = $0.moveGradientStop(from: index, by: 1)
-                        }
-                    }
-                },
-                duplicate: {
-                    FileMenu.afterEditing {
-                        state.change(\.material, actionName: "Duplicate \(title)") {
-                            _ = $0.duplicateGradientStop(at: index)
-                        }
-                    }
-                },
-                remove: {
-                    FileMenu.afterEditing {
-                        state.change(\.material, actionName: "Remove \(title)") {
-                            _ = $0.removeGradientStop(at: index)
-                        }
-                    }
-                }
-            ),
+            stopActions: stopActions(index: index, count: count),
             close: { editingStopIndex = nil }
         )
         .preferredColorScheme(colorScheme)
@@ -636,37 +565,60 @@ struct GradientRampEditor: View {
         .environment(\.controlIsInPopover, true)
     }
 
+    /// One stop's colour, as its pin's control and its editor set it.
+    private func setStopColour(_ index: Int, to colour: SIMD3<Double>) {
+        state.change(\.material, actionName: "Change Gradient Color \(index + 1)") {
+            $0 = $0.clamped()
+            guard index < $0.gradientCount else { return }
+            $0.gradientColours[index] = colour.clampedComponents(to: Material.colourRange)
+        }
+    }
+
+    /// Reorder, duplicate and remove for one stop: its pin's right-click menu and its editor's
+    /// buttons. Each waits for a half-typed number (`FileMenu.afterEditing`) and is one undo step.
+    private func stopActions(index: Int, count: Int) -> ColourSwatch.StopActions {
+        let title = "Gradient Color \(index + 1)"
+        func edit(_ actionName: String, _ change: @escaping (inout Material) -> Void) -> () -> Void {
+            { FileMenu.afterEditing { state.change(\.material, actionName: actionName, change) } }
+        }
+        return ColourSwatch.StopActions(
+            canMoveLeft: index > 0,
+            canMoveRight: index + 1 < count,
+            canDuplicate: count < Material.gradientCountRange.upperBound,
+            canRemove: count > Material.gradientCountRange.lowerBound,
+            moveLeft: edit("Move Gradient Color Left") { _ = $0.moveGradientStop(from: index, by: -1) },
+            moveRight: edit("Move Gradient Color Right") { _ = $0.moveGradientStop(from: index, by: 1) },
+            duplicate: edit("Duplicate \(title)") { _ = $0.duplicateGradientStop(at: index) },
+            remove: edit("Remove \(title)") { _ = $0.removeGradientStop(at: index) }
+        )
+    }
+
     // MARK: Drag lifecycle
 
     private func handleDragMove(prepare: @escaping () -> Void, apply: @escaping () -> Void) {
         drag.pendingApply = apply
-        switch drag.edit.moved(isTyping: FileMenu.isTyping) {
-        case .open:
+        // Opens the undo step and applies the latest movement (or a tear-off that ended the wait).
+        let open = {
             state.pause()
             prepare()
             state.beginEditDrag()
-            apply()
+            drag.pendingApply?()
+        }
+        switch drag.edit.moved(isTyping: FileMenu.isTyping) {
+        case .open:
+            open()
         case .waitForTyping:
             FileMenu.afterEditing {
-                switch drag.edit.typingLanded() {
-                case .calledOff:
-                    break
-                case .open:
-                    state.pause()
-                    prepare()
-                    state.beginEditDrag()
-                    drag.pendingApply?()
-                case .openThenEnd:
-                    state.pause()
-                    prepare()
-                    state.beginEditDrag()
-                    drag.pendingApply?()
-                    drag.pendingApply = nil
-                    activeGuideU = nil
-                    pendingTearOffIndex = nil
-                    if drag.edit.viewWentAway() {
-                        state.endEditDrag(actionName: drag.actionName)
-                    }
+                let after = drag.edit.typingLanded()
+                guard after != .calledOff else { return }
+                open()
+                // Released during the wait: the step just opened is closed again.
+                guard after == .openThenEnd else { return }
+                drag.pendingApply = nil
+                activeGuideU = nil
+                pendingTearOffIndex = nil
+                if drag.edit.viewWentAway() {
+                    state.endEditDrag(actionName: drag.actionName)
                 }
             }
         case .underway:
@@ -678,21 +630,27 @@ struct GradientRampEditor: View {
 
     /// Deferred check when `@GestureState` resets: lets `onEnded` run first when a drag finishes
     /// normally, and closes the undo step cleanly via `gestureEnded()` (keeping any in-flight
-    /// `TypingHandoff` wait intact) if the system cancelled the gesture without calling `onEnded`.
+    /// wait for a typed number intact) if the system cancelled the gesture without calling `onEnded`.
     private func scheduleGestureCancellationCheck() {
         let serial = drag.serial
         DispatchQueue.main.async {
             guard drag.serial == serial, drag.active else { return }
-            drag.active = false
-            drag.hasMoved = false
-            drag.pendingTearOff = false
-            pendingTearOffIndex = nil
-            activeGuideU = nil
-            state.viewport.highlightedStop = hoveredStopIndex  // as `onEnded` would have
+            pointerLetGo()  // as `onEnded` would have
             if drag.edit.gestureEnded() {
                 state.endEditDrag(actionName: drag.actionName)
             }
         }
+    }
+
+    /// A pin's drag is over, ended or cancelled: nothing is moving or about to be torn off,
+    /// and the stop lit on the fractal is the hovered one again.
+    private func pointerLetGo() {
+        drag.active = false
+        drag.hasMoved = false
+        drag.pendingTearOff = false
+        pendingTearOffIndex = nil
+        activeGuideU = nil
+        state.viewport.highlightedStop = hoveredStopIndex
     }
 
     private func finishDisappearedDrag() {

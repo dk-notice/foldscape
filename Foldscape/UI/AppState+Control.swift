@@ -46,17 +46,7 @@ extension AppState {
 
         case .notice(let clear):
             return try await ControlAlert.performOnMainRunLoop {
-                if clear {
-                    self.viewport.clearNoticeHistory()
-                    return "ok notice clear"
-                }
-                if let showing = self.viewport.notice {
-                    return "showing: \(showing)"
-                }
-                if let last = self.viewport.lastNotice {
-                    return "last: \(last)"
-                }
-                return "none"
+                self.noticeReply(clear: clear)
             }
 
         case .windowID(let target):
@@ -66,11 +56,7 @@ extension AppState {
 
         case .quit:
             return try await ControlAlert.performOnMainRunLoop {
-                guard let requestControlQuit = self.requestControlQuit else {
-                    throw ControlError("quit handler is not wired")
-                }
-                requestControlQuit()
-                return "ok"
+                try self.quitReply()
             }
 
         default:
@@ -85,7 +71,7 @@ extension AppState {
 
         switch command {
         case .menu(let path):
-            await self.finishEditingIfNeeded()
+            await FileMenu.finishEditing()
             let canonical = try await ControlAlert.performAndWaitForUI { () throws -> String in
                 let (canonicalPath, perform) = try ControlMenuBar.prepareInvocation(path: path)
                 // Invoke asynchronously before `performAndWaitForUI`'s marker so a menu item
@@ -110,8 +96,23 @@ extension AppState {
         }
     }
 
-    private func finishEditingIfNeeded() async {
-        await FileMenu.finishEditing()
+    /// `notice`: the notice showing, else the last one shown; `clear` forgets both.
+    private func noticeReply(clear: Bool) -> String {
+        if clear {
+            viewport.clearNoticeHistory()
+            return "ok notice clear"
+        }
+        if let showing = viewport.notice { return "showing: \(showing)" }
+        if let last = viewport.lastNotice { return "last: \(last)" }
+        return "none"
+    }
+
+    private func quitReply() throws -> String {
+        guard let requestControlQuit else {
+            throw ControlError("quit handler is not wired")
+        }
+        requestControlQuit()
+        return "ok"
     }
 
     private func windowIDReply(for target: ControlCommand.WindowTarget) throws -> String {
@@ -196,11 +197,7 @@ extension AppState {
             return "ok \(width)x\(height) samples=\(done) \(url.path)"
 
         case .quit:
-            guard let requestControlQuit else {
-                throw ControlError("quit handler is not wired")
-            }
-            requestControlQuit()
-            return "ok"
+            return try quitReply()
 
         case .presets:
             studio.reloadPresets()
@@ -351,13 +348,13 @@ extension AppState {
             return try await listControls()
 
         case .press(let name):
-            return try await pressControl(named: name)
+            return try await pressControlModalSafe(named: name)
 
         case .setControl(let name, let value):
             return try await setControl(named: name, to: value)
 
         case .choose(let name, let item):
-            return try await chooseControl(named: name, item: item)
+            return try await chooseControlModalSafe(named: name, item: item)
 
         case .menus(let filter):
             return try ControlMenuBar.list(filter: filter)
@@ -374,13 +371,7 @@ extension AppState {
             return "ok answer \(pressed)"
 
         case .notice(let clear):
-            if clear {
-                viewport.clearNoticeHistory()
-                return "ok notice clear"
-            }
-            if let showing = viewport.notice { return "showing: \(showing)" }
-            if let last = viewport.lastNotice { return "last: \(last)" }
-            return "none"
+            return noticeReply(clear: clear)
 
         case .tab(let tab):
             workspace.inspectorTab = tab

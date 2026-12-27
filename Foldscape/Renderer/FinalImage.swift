@@ -91,7 +91,7 @@ enum FinalImage {
     /// ordinary one first).
     static func present(_ accumulation: MTLTexture, samples: Int, post: Post,
                         format: FinalRenderSettings.Format, renderer: Renderer,
-                        focusRatio: Float = 1) async throws -> [Picture] {
+                        focusRatio: Float) async throws -> [Picture] {
         let little16 = CGBitmapInfo.byteOrder16Little.rawValue
         let float16 = little16 | CGBitmapInfo.floatComponents.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
         func layout(_ bits: Int, _ bytes: Int, _ info: UInt32, _ space: CFString) -> Layout {

@@ -14,12 +14,12 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case main, sheet, alert
     }
 
-    // Inspection & capture
     /// Where `go` moves the cursor.
     enum GoTarget: String {
         case start, end, prev, next
     }
 
+    // Inspection & capture
     case help
     case state
     case windowID(WindowTarget)
@@ -134,8 +134,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case maskHistogram
     }
 
-    /// What `set` gives a control: on or off for a checkbox or switch, one number for a slider
-    /// row, three (red, green, blue in linear light) for a color.
     /// Rendering a video to a path (step 65g; `AppState+ControlVideo`).
     enum VideoCommand: Equatable, Sendable {
         /// What `start` would do with this request, and why it wouldn't start; renders nothing
@@ -149,6 +147,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case stop(now: Bool)
     }
 
+    /// What `set` gives a control: on or off for a checkbox or switch, one number for a slider
+    /// row, three (red, green, blue in linear light) for a color.
     enum ControlValue: Equatable, Sendable {
         case isOn(Bool)
         case number(Double)
@@ -306,6 +306,14 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         "hdr": ControlCommand.hdr,
     ]
 
+    /// The verbs that take the rest of the line as one argument, spaces and all (a path or a
+    /// name), with what the usage line calls it.
+    private static let restOfLineVerbs: [String: (argument: String, command: @Sendable (String) -> ControlCommand)] = [
+        "capture": ("<path>", ControlCommand.capture(path:)), "preset": ("<name>", ControlCommand.preset(name:)),
+        "open": ("<path>", ControlCommand.open(path:)), "save": ("<path>", ControlCommand.save(path:)),
+        "press": ("<control>", ControlCommand.press(name:)), "mixer-b": ("<preset>", ControlCommand.mixerB(presetName:)),
+    ]
+
     /// Parses one control-channel line into a `ControlCommand` or a readable `ControlError`.
     static func parse(_ line: String) -> Result<ControlCommand, ControlError> {
         let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -327,6 +335,12 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: \(verb) on|off"))
             }
             return .success(command(on))
+        }
+        if let (argument, command) = restOfLineVerbs[verb] {
+            guard let text = parseTrailingArgument(remainder) else {
+                return .failure(ControlError("usage: \(verb) \(argument)"))
+            }
+            return .success(command(text))
         }
 
         switch verb {
@@ -368,32 +382,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             }
             return .success(.waitSamples(count: count, timeoutSeconds: timeout))
 
-        case "capture":
-            guard let path = parseTrailingArgument(remainder) else {
-                return .failure(ControlError("usage: capture <path>"))
-            }
-            return .success(.capture(path: path))
-
         case "render":
             return parseRender(remainder)
-
-        case "preset":
-            guard let name = parseTrailingArgument(remainder) else {
-                return .failure(ControlError("usage: preset <name>"))
-            }
-            return .success(.preset(name: name))
-
-        case "open":
-            guard let path = parseTrailingArgument(remainder) else {
-                return .failure(ControlError("usage: open <path>"))
-            }
-            return .success(.open(path: path))
-
-        case "save":
-            guard let path = parseTrailingArgument(remainder) else {
-                return .failure(ControlError("usage: save <path>"))
-            }
-            return .success(.save(path: path))
 
         case "camera":
             if words.isEmpty { return .success(.getCamera) }
@@ -476,12 +466,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 return .failure(ControlError("usage: appearance darkroom|system"))
             }
             return .success(.appearance(appearance))
-
-        case "press":
-            guard let name = parseTrailingArgument(remainder) else {
-                return .failure(ControlError("usage: press <control>"))
-            }
-            return .success(.press(name: name))
 
         case "set":
             let usage = ControlError("usage: set <control> = on|off | <number> | <red> <green> <blue>")
@@ -620,12 +604,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 amount = parsed
             }
             return .success(.mixer(on, amount: amount))
-
-        case "mixer-b":
-            guard let name = parseTrailingArgument(remainder) else {
-                return .failure(ControlError("usage: mixer-b <preset>"))
-            }
-            return .success(.mixerB(presetName: name))
 
         case "timeline":
             guard words.count == 1 else {
@@ -935,7 +913,6 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         var adaptive = true
         if let trailing = splitTrailingWord(rest) {
             if trailing.word == "adaptive" {
-                adaptive = true
                 rest = trailing.head
             } else if trailing.word == "uniform" {
                 adaptive = false

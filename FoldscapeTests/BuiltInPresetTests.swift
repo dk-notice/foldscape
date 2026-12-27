@@ -12,8 +12,7 @@ import Testing
 /// same files.
 @Suite(.tags(.model))
 struct BuiltInPresetTests {
-    static let folder = URL(filePath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Foldscape/Presets")
+    static let folder = InspectorCheckboxTests.appFolder.appending(path: "Presets")
 
     static func presetFiles() throws -> [URL] {
         try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)

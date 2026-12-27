@@ -14,12 +14,12 @@ struct RefractionAndSSSTests {
     static let renderer = FurnaceTests.renderer
     static let width = 120, height = 90
 
-    /// A bare solid box or slab in front of a bright sky with no direct sun, so transmission
+    /// A bare solid slab in front of a bright sky with no direct sun, so transmission
     /// through the solid is cleanly separated from front-face diffuse lighting.
-    static func backlitGlassScene(shape: BaseShape = BaseShape(kind: .slab, size: 1.5, thickness: 0.25, rounding: 0)) -> SceneModel {
+    static func backlitGlassScene() -> SceneModel {
         var fractal = Fractal.reference
         fractal.iterations = 0
-        fractal.shape = shape
+        fractal.shape = BaseShape(kind: .slab, size: 1.5, thickness: 0.25, rounding: 0)
         var lighting = Lighting()
         lighting.sunBrightness = 0
         lighting.skyBrightness = 1.0

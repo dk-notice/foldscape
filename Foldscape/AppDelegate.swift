@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 /// macOS apps normally keep running after their last window closes. Foldscape has a single
 /// window, so closing it means "I'm done": quit instead of lingering in the Dock (a close goes

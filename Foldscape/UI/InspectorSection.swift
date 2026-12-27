@@ -1,22 +1,15 @@
 import SwiftUI
 
-/// Inline enable toggle shown in the header of an optional section (`4D Slice`, `Box & Sphere`,
-/// `Fog`, `Ground`). Toggling runs through `FileMenu.afterEditing`; turning on expands the
-/// section and turning off collapses it cleanly.
+/// Inline enable toggle shown in the header of an optional section (`Detail Iterations`,
+/// `4D Slice`, `Cut Face`, `Fog`, `Ground`). Toggling runs through `FileMenu.afterEditing`;
+/// turning on expands the section and turning off collapses it cleanly.
 struct SectionSwitch {
     let isOn: Bool
     let help: String
-    /// Optional `SettingName` path for a single-boolean section toggle (`fog.isShown`, etc.) so
-    /// Timeline marks highlight the header switch and `InspectorMarkTests` tracks it.
-    let mark: String?
+    /// The `SettingName` path of the section's on/off value (`fog.isShown`, etc.) so Timeline
+    /// marks highlight the header switch and `InspectorMarkTests` tracks it.
+    let mark: String
     let set: (Bool) -> Void
-
-    init(isOn: Bool, help: String, mark: String? = nil, set: @escaping (Bool) -> Void) {
-        self.isOn = isOn
-        self.help = help
-        self.mark = mark
-        self.set = set
-    }
 }
 
 /// One inspector section in the Xcode style: a thin line, a plain bold heading that opens and
@@ -29,7 +22,7 @@ struct InspectorSection<Content: View>: View {
     var reset: (() -> Void)?
     /// Short monochrome pill shown on the collapsed header when active or non-default.
     var status: String? = nil
-    /// Optional inline enable switch on the header (`4D Slice`, `Box & Sphere`, `Fog`, `Ground`).
+    /// Optional inline enable switch on the header (`SectionSwitch`).
     var enable: SectionSwitch? = nil
     /// What the section holds, as `SettingName` paths or their starts (`SettingMark`): its
     /// heading carries the marks of everything in it, open or closed, so a mark on a hidden row
@@ -139,7 +132,7 @@ struct InspectorSection<Content: View>: View {
     }
 
     private func headerSwitch(_ enable: SectionSwitch) -> some View {
-        let changed = enable.mark.map { SettingMarks.covers(settingMarks.changed, any: [$0]) } ?? false
+        let changed = SettingMarks.covers(settingMarks.changed, any: [enable.mark])
         return ControlButton("Enable \(title)", isOn: enable.isOn,
                              action: { FileMenu.afterEditing { toggleHeader(enable) } }) {
             ZStack(alignment: enable.isOn ? .trailing : .leading) {
@@ -180,8 +173,8 @@ struct InspectorSection<Content: View>: View {
     }
 }
 
-/// Collapsible sub-group inside an `InspectorSection` (Light Angles, Camera Coordinates, Finish
-/// Advanced, Fold Planes' Mirror planes). Collapsed by default with an optional right-aligned
+/// Collapsible sub-group inside an `InspectorSection` (Light Angles, Camera Coordinates, Post's
+/// Tone Curve, Folds' Mirror Planes, Material Mask's Own Pattern). Collapsed by default with an optional right-aligned
 /// summary; auto-opens whenever any of `animatedPaths` changes in the clip, and reveals animated
 /// rows directly when Show Only Animated Settings is active without overwriting `isExpanded`.
 struct InspectorDisclosure<Content: View>: View {

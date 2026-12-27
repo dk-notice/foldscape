@@ -26,30 +26,24 @@ extension Inspector {
                 // With "only animated" on, a number shows wherever it changes in the clip, its
                 // fold on or not.
                 ScrubFieldRow(marks: ["fractal.mengerFold", "fractal.mengerOffset"]) {
-                    foldSwitch("Menger", isOn: fractal.mengerFold,
-                               help: "Mirrors z after scaling to carve cross-cut Menger sponge cubes, bone struts, and open architectural lattices. Does nothing at Scale 1 or with Center Z at 0.") {
-                        state.set(\.fractal.mengerFold, to: $0, actionName: $0 ? "Turn On Menger Fold" : "Turn Off Menger Fold")
-                    }
+                    foldSwitch("Menger", \.fractal.mengerFold, named: "Menger Fold",
+                               help: "Mirrors z after scaling to carve cross-cut Menger sponge cubes, bone struts, and open architectural lattices. Does nothing at Scale 1 or with Center Z at 0.")
                     .marked("fractal.mengerFold")
                     if fractal.mengerFold || state.filtersInspector { mengerSplitTile } else { tileGap }
                     tileGap
                 }
                 if fractal.mengerFold, detail?.mengerFold == true { sharedNote("Split is shared with Detail") }
                 ScrubFieldRow(marks: ["fractal.boxFold", "fractal.boxFoldLimit"]) {
-                    foldSwitch("Box", isOn: fractal.boxFold,
-                               help: "Folds each copy back where it pokes out of a cube, as if the cube's faces were mirrors. Best with Sphere on too: together they make rounded, porous, Mandelbox-like shapes. On its own it often swells the shape into a solid block.") {
-                        state.set(\.fractal.boxFold, to: $0, actionName: $0 ? "Turn On Box Fold" : "Turn Off Box Fold")
-                    }
+                    foldSwitch("Box", \.fractal.boxFold, named: "Box Fold",
+                               help: "Folds each copy back where it pokes out of a cube, as if the cube's faces were mirrors. Best with Sphere on too: together they make rounded, porous, Mandelbox-like shapes. On its own it often swells the shape into a solid block.")
                     .marked("fractal.boxFold")
                     if fractal.boxFold || state.filtersInspector { boxLimitTile } else { tileGap }
                     tileGap
                 }
                 if fractal.boxFold, detail?.boxFold == true { sharedNote("Limit is shared with Detail") }
                 ScrubFieldRow(marks: ["fractal.sphereFold", "fractal.sphereOuterRadius", "fractal.sphereInnerRadius"]) {
-                    foldSwitch("Sphere", isOn: fractal.sphereFold,
-                               help: "Turns space inside out within a ball, so copies come out rounder and full of hollows. On its own it changes most shapes little; with Box on too it makes rounded, porous, Mandelbox-like shapes. Does nothing while Inner equals Outer.") {
-                        state.set(\.fractal.sphereFold, to: $0, actionName: $0 ? "Turn On Sphere Fold" : "Turn Off Sphere Fold")
-                    }
+                    foldSwitch("Sphere", \.fractal.sphereFold, named: "Sphere Fold",
+                               help: "Turns space inside out within a ball, so copies come out rounder and full of hollows. On its own it changes most shapes little; with Box on too it makes rounded, porous, Mandelbox-like shapes. Does nothing while Inner equals Outer.")
                     .marked("fractal.sphereFold")
                     if fractal.sphereFold || state.filtersInspector {
                         sphereOuterTile
@@ -68,8 +62,12 @@ extension Inspector {
     // MARK: The folds' switches and numbers
 
     /// A fold's checkbox, as wide as a number tile, so the tiles beside it keep their columns.
-    func foldSwitch(_ title: String, isOn: Bool, help: String, set: @escaping (Bool) -> Void) -> some View {
-        checkbox(title, isOn: isOn, help: help, set: set)
+    /// Its undo step is "Turn On <name>" or "Turn Off <name>".
+    func foldSwitch(_ title: String, _ keyPath: WritableKeyPath<SceneModel, Bool>, named name: String,
+                    help: String) -> some View {
+        checkbox(title, isOn: state.scene[keyPath: keyPath], help: help) {
+            state.set(keyPath, to: $0, actionName: $0 ? "Turn On \(name)" : "Turn Off \(name)")
+        }
             // Outside a labelled row a checkbox would take the inspector's row style itself,
             // its title right-aligned in the label column.
             .toggleStyle(.checkbox)
@@ -257,7 +255,7 @@ extension Inspector {
                                              }
                                          }),
                           travel: bar ?? SliderTravel(range: range), help: help,
-                          format: .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)),
+                          format: NumberField.format(unit: unit),
                           defaultValue: fallback,
                           onReset: {
                               changePlane(index, actionName: "Reset Plane \(index + 1) \(label)") { $0[keyPath: value] = fallback }

@@ -61,8 +61,8 @@ extension AppState {
 
     /// Applies launch-time `FOLDSCAPE_BENCHMARK_*` overrides (preset, preview mode, denoise).
     /// Only used when `FOLDSCAPE_ORBIT_BENCHMARK` is set, on an isolated `UserDefaults` suite.
-    func applyBenchmarkOverrides(_ overrides: OrbitBenchmarkRequest.Overrides,
-                                 environment: [String: String] = [:]) {
+    private func applyBenchmarkOverrides(_ overrides: OrbitBenchmarkRequest.Overrides,
+                                         environment: [String: String]) {
         if let rawPreview = environment["FOLDSCAPE_BENCHMARK_PREVIEW"]?.trimmingCharacters(in: .whitespacesAndNewlines),
            !rawPreview.isEmpty, overrides.previewResolution == nil {
             FileHandle.standardError.write(Data("OrbitBenchmark: invalid preview mode '\(rawPreview)'\n".utf8))

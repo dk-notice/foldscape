@@ -483,9 +483,7 @@ final class ViewportView: MTKView {
     /// the probe runs would shift the plane slightly; too short to matter. Sky or inside: brief notice.
     private func focus(at point: CGPoint) {
         probe(at: point) { [state] scene, surface in
-            guard state.shownScene.camera == scene.camera,
-                  state.shownScene.fractal == scene.fractal,
-                  state.shownScene.placement == scene.placement else { return }
+            guard state.pictureStillShows(scene) else { return }
             guard let surface else {
                 state.viewport.showNotice("No surface under pointer to focus")
                 return
@@ -501,9 +499,7 @@ final class ViewportView: MTKView {
     /// move, so not undone (⌘0 resets). Sky or inside: brief notice.
     private func orbitAround(_ point: CGPoint) {
         probe(at: point) { [state] scene, surface in
-            guard state.shownScene.camera == scene.camera,
-                  state.shownScene.fractal == scene.fractal,
-                  state.shownScene.placement == scene.placement else { return }
+            guard state.pictureStillShows(scene) else { return }
             guard let surface else {
                 state.viewport.showNotice("No surface under pointer to orbit around")
                 return
@@ -580,9 +576,7 @@ final class ViewportView: MTKView {
             pendingZoom = nil
             let commit = pendingCommit
             pendingCommit = .none
-            guard state.shownScene.camera == scene.camera,
-                  state.shownScene.fractal == scene.fractal,
-                  state.shownScene.placement == scene.placement else { return }
+            guard state.pictureStillShows(scene) else { return }
             let beforePos = state.shownScene.camera.position
             let after = dolly(by: factor, towards: result.surface, nearestAhead: result.nearestAhead)
             if factor >= 1 {

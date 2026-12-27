@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 @testable import Foldscape
 
 // What the suites that edit through `AppState` share: an app state that never reads the user's
@@ -16,8 +17,9 @@ extension UserDefaults {
 
 extension AppState {
     /// An app state isolated from real user presets and palettes, real macOS preferences, and Open Recent.
-    static func forTests(userDefaults: UserDefaults = .ephemeral()) -> AppState {
-        AppState(presetLibrary: .noPresets, paletteLibrary: .noPalettes, userDefaults: userDefaults,
+    /// A test about presets passes a library of its own, in the temp folder.
+    static func forTests(presetLibrary: PresetLibrary = .noPresets, userDefaults: UserDefaults = .ephemeral()) -> AppState {
+        AppState(presetLibrary: presetLibrary, paletteLibrary: .noPalettes, userDefaults: userDefaults,
                  recordsRecentFiles: false)
     }
 
@@ -27,6 +29,25 @@ extension AppState {
         let undoManager = UndoManager.groupedByHand()
         state.undoManager = undoManager
         return (state, undoManager)
+    }
+}
+
+extension AppState {
+    /// Sets the shape's scale as one undo step, "Change Scale": the edit the suites about keys,
+    /// undo and unsaved changes make where a user would move a slider. `undoManager` is the
+    /// suite's hand-grouped one.
+    func setScale(_ scale: Double, asOneEventIn undoManager: UndoManager) {
+        var fractal = scene.fractal
+        fractal.scale = scale
+        undoManager.asOneEvent { set(\.fractal, to: fractal, actionName: "Change Scale") }
+    }
+
+    /// A control command's reply, read as a JSON object. Fails the test calling it when the reply
+    /// is anything else (an `error: …` line, say).
+    func controlJSON(_ command: String, sourceLocation: SourceLocation = #_sourceLocation) async throws -> [String: Any] {
+        let reply = await respondToControl(command)
+        let object = try JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: Any]
+        return try #require(object, "\(command) replied \(reply)", sourceLocation: sourceLocation)
     }
 }
 

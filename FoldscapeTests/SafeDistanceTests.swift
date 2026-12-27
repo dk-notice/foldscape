@@ -171,15 +171,7 @@ struct SafeDistanceTests {
         var random = SplitMix64(seed: 55)
         for trial in 0..<30 {
             var fractal = BoundingBallTests.randomFractal(using: &random)
-            fractal.slice4D = Slice4D(
-                isEnabled: true,
-                foldAngle: Double.random(in: 0...360, using: &random),
-                sliceW: Double.random(in: Slice4D.sliceWRange, using: &random),
-                centreW: Double.random(in: Slice4D.centreWRange, using: &random),
-                xw: Double.random(in: 0...360, using: &random),
-                yw: Double.random(in: 0...360, using: &random),
-                zw: Double.random(in: 0...360, using: &random)
-            )
+            fractal.slice4D = BoundingBallTests.randomSlice(sliceW: Slice4D.sliceWRange, using: &random)
             if trial % 2 == 0 {
                 fractal.foldSmoothness = Double.random(in: Fractal.foldSmoothnessRange, using: &random)
             }
@@ -235,15 +227,7 @@ struct SafeDistanceTests {
                 fractal.foldSmoothness = Double.random(in: Fractal.foldSmoothnessRange, using: &random)
             }
             if trial % 5 == 2 {
-                fractal.slice4D = Slice4D(
-                    isEnabled: true,
-                    foldAngle: Double.random(in: 0...360, using: &random),
-                    sliceW: Double.random(in: -1.5...1.5, using: &random),
-                    centreW: Double.random(in: Slice4D.centreWRange, using: &random),
-                    xw: Double.random(in: 0...360, using: &random),
-                    yw: Double.random(in: 0...360, using: &random),
-                    zw: Double.random(in: 0...360, using: &random)
-                )
+                fractal.slice4D = BoundingBallTests.randomSlice(sliceW: -1.5...1.5, using: &random)
             }
             let nearest = try Self.nearestInside(for: fractal, gpu)
             let overshoots = nearest.count { $0 < 1 }
@@ -291,15 +275,7 @@ struct SafeDistanceTests {
             if trial % 5 == 0 { fractal.mengerFold = true }
             if trial % 6 == 1 { fractal.foldSmoothness = Double.random(in: 0...0.4, using: &random) }
             if trial % 5 == 2 {
-                fractal.slice4D = Slice4D(
-                    isEnabled: true,
-                    foldAngle: Double.random(in: 0...360, using: &random),
-                    sliceW: Double.random(in: -1.5...1.5, using: &random),
-                    centreW: Double.random(in: Slice4D.centreWRange, using: &random),
-                    xw: Double.random(in: 0...360, using: &random),
-                    yw: Double.random(in: 0...360, using: &random),
-                    zw: Double.random(in: 0...360, using: &random)
-                )
+                fractal.slice4D = BoundingBallTests.randomSlice(sliceW: -1.5...1.5, using: &random)
             }
             if trial % 6 == 3 {
                 fractal.cutout.kind = trial % 12 == 3 ? .slice : .sphere

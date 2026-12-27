@@ -12,14 +12,6 @@ nonisolated enum WorkspaceMode: String, CaseIterable, Equatable, Sendable {
     /// opposite side panel so the viewport keeps generous room on compact windows (e.g. 900×650).
     static let compactSidePanelThreshold: CGFloat = 1050
 
-    var name: String {
-        switch self {
-        case .explore: "Explore"
-        case .edit: "Edit"
-        case .animate: "Animate"
-        }
-    }
-
     var defaultShowsStudioBrowser: Bool {
         self == .explore
     }
@@ -46,13 +38,6 @@ nonisolated enum WorkspaceMode: String, CaseIterable, Equatable, Sendable {
 nonisolated enum WindowAppearance: String, CaseIterable, Equatable, Sendable {
     case darkroom
     case system
-
-    var name: String {
-        switch self {
-        case .darkroom: "Darkroom"
-        case .system: "System"
-        }
-    }
 
     var colorScheme: ColorScheme? {
         switch self {

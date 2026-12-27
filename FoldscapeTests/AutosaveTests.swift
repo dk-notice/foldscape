@@ -19,9 +19,7 @@ struct AutosaveTests {
     private var autosave: Autosave { Autosave(folder: folder) }
 
     private func editScale(to scale: Double = 2.5) {
-        var fractal = state.scene.fractal
-        fractal.scale = scale
-        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
+        state.setScale(scale, asOneEventIn: undoManager)
     }
 
     /// A scene file in the temp folder, saved as the app saves it.

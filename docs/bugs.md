@@ -18,6 +18,17 @@ bugs: they are under "Known limits" on the feature's page in
   the code (Batch E foundation review, 2026-12-26), not reproduced in the app. A fix: the reset
   reads the default inside `AppState.change`, after the pause and the typed number.
 
+- **A number typed just before dragging the tone curve or the color wheel isn't kept apart
+  from the drag.** Neither has the wait the bars and tiles have (`EditDrag`,
+  `TypingHandoff`). `ToneCurveGraph` ends the typing and opens its undo step in the same turn,
+  so after typing a number in a Post box and dragging the curve without leaving the box, one
+  Undo may take back both. `ColourWheel` opens its step without ending the typing at all, so
+  an H, S or B still being typed in the color popover may land after the drag, over what the
+  wheel set, or inside its step. The curve also has no cancel hook: a drag cut short by
+  switching apps may keep its undo step open until the view goes or the curve is dragged
+  again, and that next drag then moves the earlier point. Found by reading the code (cleanup,
+  2026-12-27), not reproduced in the app.
+
 ## Surface
 
 - **An old clip can step where one key's drivers became a mask and the next key's didn't.**

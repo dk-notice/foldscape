@@ -46,7 +46,9 @@ struct MutationTests {
         finish.material.metalDriver.source = .crease
         finish.material.coatDriver.source = .cavity
         var glow = SceneModel()
-        glow.material.emissionDriver = MaterialDriver(source: .crease, low: 0, high: 3)
+        glow.material.emissionDriver = .defaultEmission
+        glow.material.emissionDriver.source = .crease
+        let startingGlow = glow.material.emissionDriver.high
         for strength in Mutation.Strength.allCases {
             let finishes = Mutation.variations(of: finish, scope: .surface, strength: strength, baseSeed: 7).map(\.material)
             for driver in [\Material.roughnessDriver, \.metalDriver, \.coatDriver] {
@@ -56,6 +58,8 @@ struct MutationTests {
 
             let glows = Mutation.variations(of: glow, scope: .surface, strength: strength, baseSeed: 7).map(\.material)
             #expect(Set(glows.map(\.emissionDriver.high)).count > 4)
+            #expect(glows.contains { $0.emissionDriver.high < startingGlow })
+            #expect(glows.contains { $0.emissionDriver.high > startingGlow })
             #expect(glows.allSatisfy { $0.emissionDriver.low == 0 && $0.roughnessDriver == glow.material.roughnessDriver })
         }
     }

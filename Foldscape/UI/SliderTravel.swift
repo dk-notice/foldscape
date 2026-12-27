@@ -56,6 +56,9 @@ nonisolated struct SliderTravel: Equatable {
         case .logarithmic: pow(10, along)
         case .curved: pow(along, power)
         }
+        // On a curved bar the first points from zero are values a tile shows as 0 (a fourth
+        // power's first 8%): they are 0, so a glow isn't on while its number reads off.
+        if scale == .curved, value < Self.smallestNudge / 2 { return range.lowerBound }
         guard let step else { return value.clamped(to: range) }
         return ((value / step).rounded() * step).clamped(to: range)
     }

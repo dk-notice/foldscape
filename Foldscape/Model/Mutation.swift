@@ -276,7 +276,9 @@ nonisolated enum Mutation {
         if m.hasActiveEmission {
             let factor = exp(rng.signed() * 0.35 * k)
             func scaled(_ emission: Double) -> Double {
-                emission > 0 ? clampNudge(emission * factor, from: emission, band: 0.2...24) : 0
+                // From 0.005: the Emission driver's High starts at 0.025 (step 70-2b), and a
+                // glow there must be able to dim as well as brighten.
+                emission > 0 ? clampNudge(emission * factor, from: emission, band: 0.005...24) : 0
             }
             m.gradientEmissions = m.gradientEmissions.map(scaled)
             if m.emissionDriver.isEnabled {

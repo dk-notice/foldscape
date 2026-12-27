@@ -11,8 +11,10 @@ extension Inspector {
     var cutFaceSection: some View {
         let cutFace = state.scene.material.cutFace
         let cutout = state.scene.fractal.cutout.kind
-        let isCut = cutout != .off
-        // With no cutout there is no face to switch on or reset: the saved finish waits.
+        // With no cutout there is no face to switch on or reset: the saved finish waits. But
+        // while the clip has keys or the Mixer holds a scene B, another key or scene may be
+        // cut, and this one's Cut Face shapes the frames on the way there (`dimsInertControls`).
+        let isCut = cutout != .off || !dimsInertControls
         return InspectorSection(
             title: "Cut Face",
             isExpanded: $showsCutFace,
@@ -32,9 +34,8 @@ extension Inspector {
             } : nil,
             marks: ["material.cutFace"]
         ) {
-            if !isCut, !state.filtersInspector {
-                cutFaceLink("Set Up Cutout", beside: "Nothing is cut yet.",
-                            help: "Opens Transform → Cutout, where Slice or Sphere cuts the fractal open. The Cut Face finish here is kept.")
+            if !isCut {
+                setUpCutoutLink
             } else if cutFace.isEnabled || state.filtersInspector {
                 ScrubFieldRow(marks: ["material.cutFace.colour", "material.cutFace.colourAmount"]) {
                     controlTile("Color", help: Self.cutFaceColourHelp) {
@@ -72,7 +73,7 @@ extension Inspector {
                                help: "Makes the cut face emit real path-traced light (glowing geode core or luminous agate bands). 0: off.")
                         .marked("material.cutFace.emission")
                 }
-                if isCut, !state.filtersInspector { editCutoutLink(cutout) }
+                if !state.filtersInspector { editCutoutLink(cutout) }
             } else {
                 tileNote("Turn on above to give the cut its own color, shine, or glow.")
                 editCutoutLink(cutout)
@@ -81,9 +82,18 @@ extension Inspector {
     }
 
     /// Which cut the face belongs to, beside the way back to it.
-    private func editCutoutLink(_ cutout: Cutout.Kind) -> some View {
-        cutFaceLink("Edit Cutout in Transform", beside: cutout.name,
-                    help: "Opens Transform → Cutout, where the cut is aimed and moved. Changes nothing in the scene.")
+    @ViewBuilder private func editCutoutLink(_ cutout: Cutout.Kind) -> some View {
+        if cutout == .off {
+            setUpCutoutLink
+        } else {
+            cutFaceLink("Edit Cutout in Transform", beside: cutout.name,
+                        help: "Opens Transform → Cutout, where the cut is aimed and moved. Changes nothing in the scene.")
+        }
+    }
+
+    private var setUpCutoutLink: some View {
+        cutFaceLink("Set Up Cutout", beside: "Nothing is cut yet.",
+                    help: "Opens Transform → Cutout, where Slice or Sphere cuts the fractal open. The Cut Face finish here is kept.")
     }
 
     /// A line of text with a link at its right end that opens Transform → Cutout.

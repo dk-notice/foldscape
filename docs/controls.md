@@ -192,7 +192,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 Eight tabs in two rows of four, from the object out to the finished picture (**Fractal**, **Transform**, **Color**, **Surface** over **Light**, **World**, **Camera**, **Post**), each a symbol above its name. Click a tab, or press ⌥⌘1–⌥⌘8 (the top row, then the bottom).
 
 Each section's heading opens and closes it; which sections are open is remembered (while Show
-Only Animated Settings is on, headings don't open or close and there's no Reset). Optional sections (**4D Slice**, **Detail Iterations**, **Fog**, **Ground**, **Cut Face**) carry an inline enable switch right in the heading (switching on expands the section; switching off collapses it), and collapsed sections show a short monochrome status pill only when active or modified from defaults. Each open setting section has a **Reset** link on the right (hidden while an optional section's header switch is off or while Show Only Animated Settings is on) that puts its settings back to their defaults, as one undo step (except Camera, which isn't undone unless it adds a timeline Camera key). Some Resets keep a part: Fog and Ground keep whether they show (Ground also its height), Sky keeps the lights, Palette, Color Mapping, Upward Tint, Finish, and Cut Face each reset only their own settings, and Lights resets the sun and removes the extra lights.
+Only Animated Settings is on, headings don't open or close and there's no Reset). Optional sections (**4D Slice**, **Detail Iterations**, **Fog**, **Ground**, and **Cut Face** while there is a cutout) carry an inline enable switch right in the heading (switching on expands the section; switching off collapses it), and collapsed sections show a short monochrome status pill only when active or modified from defaults. Each open setting section has a **Reset** link on the right (hidden while an optional section's header switch is off or while Show Only Animated Settings is on) that puts its settings back to their defaults, as one undo step (except Camera, which isn't undone unless it adds a timeline Camera key). Some Resets keep a part: Fog and Ground keep whether they show (Ground also its height), Sky keeps the lights, Palette, Color Mapping, Upward Tint, Finish, and Cut Face each reset only their own settings, and Lights resets the sun and removes the extra lights.
 
 With a timeline, a section's heading also has **◀ ◆ ▶** while its track has keys: ◀ and ▶ go
 to that track's key before or after the cursor and select it in the strip; a hollow ◆ adds a key
@@ -233,7 +233,7 @@ The rows work the same everywhere:
   - Not every bar is even. A **logarithmic** bar gives each power of ten the same travel
     (distances, sizes and ratios: the camera's Distance, Focus, Fog Distance, Space Warp's Max Distance, the ground's Radius and Ripple size, Placement's
     Size, a grade's Gamma, the gradient's Repeat, a headlight's Beam width). A **curved** bar starts
-    at zero and spreads the small values out: its middle is a quarter of its top (every light's
+    at zero and spreads the small values out: its middle is a quarter of its top, or less on the two glow bars: a sixteenth for the Emission driver's Low and High, an eighth for Cut Face Emission (every light's
     Brightness, Sky brightness, Backdrop brightness, Emissive multiplier, a local light's Distance
     and Radius, a headlight's Distance, and a color swatch's
     Emission, 0–12). A headlight's Brightness bar ends at 4, the sun's,
@@ -245,7 +245,7 @@ The rows work the same everywhere:
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
   brightness slider and boxes for exact hue, saturation and brightness.
 - **Checkboxes and section switches** turn a feature on or off. **4D Slice**, **Detail Iterations**,
-  **Fog**, **Ground** and **Cut Face** use an inline switch on their section header; Menger, Box, Sphere and
+  **Fog**, **Ground** and **Cut Face** (while there is a cutout) use an inline switch on their section header; Menger, Box, Sphere and
   Mid-fold hide their numbers while off and keep them.
 - **Tooltips:** rest the pointer on any row of any tab (its label or its control) for a sentence
   on what it does and which way to move it.
@@ -295,7 +295,7 @@ All five start closed.
 | **Light Through** | Starts closed. Three amounts, each showing its own tiles beneath it when above 0. **Backlight** (0–1, default 0): thin-edge backlighting for coral, jade, and wax; **Depth** (logarithmic `0.01–1.0`) and **Color**. **Glass** (0–1, default 0): refractive glass / crystal transmission through the solid, none on full metal; **IOR** (`1.0–2.5`, default `1.5`) and **Absorption depth** (logarithmic `0.02–5.0`, default `1.0`). **Subsurface** (0–1, default 0): multi-bounce volumetric subsurface scattering for wax, marble, jade, or opal, none on full metal; **Depth** (logarithmic `0.01–1.0`, default `0.15`) and **Color**. |
 | **Material Drivers** | Starts closed. Three menus (**Roughness**, **Metal**, **Coat**), each `Off` or one of the eight structural drivers; turning one on shows **Min** / **Max** beside it (`0–1.5` bar / `−2…4` typed; `Max < Min` inverts) and **Low** / **High** (`0–1`) beneath. |
 | **Emission** | Starts closed. **Source** (`Off` or one of the eight structural drivers) and **Glow color**; with a source chosen, **Where**: **Min** / **Max** (as for a driver), and **Brightness**: **Low** / **High** (curved `0–12` with extra room for 0–0.1, typed `0–100`; High starts at `0.025`). With a source chosen, says the glow is muted while Light → Sky's Emissive multiplier is 0. |
-| **Cut Face** | Starts closed. While Transform → Cutout is Off: one row with **Set Up Cutout →**, which opens Transform → Cutout. With Slice or Sphere on, an inline header switch overrides the exposed cross-section with **Color** and **Color mix** (`0` keeps interior bands for banded agates; `1` paints a solid geode core), **Roughness** (default `0.15`), **Metal** and **Coat**, and **Emission** (curved `0–12`, typed `0–100`); beneath them **Edit Cutout in Transform →**. |
+| **Cut Face** | Starts closed. While Transform → Cutout is Off: one row with **Set Up Cutout →**, which opens Transform → Cutout. With Slice or Sphere on, an inline header switch (off: a note and the link) overrides the exposed cross-section with **Color** and **Color mix** (`0` keeps interior bands for banded agates; `1` paints a solid geode core), **Roughness** (default `0.15`), **Metal** and **Coat**, and **Emission** (curved `0–12`, typed `0–100`); beneath them **Edit Cutout in Transform →**. |
 
 ### Light tab
 

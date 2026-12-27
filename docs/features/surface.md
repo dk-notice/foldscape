@@ -92,11 +92,11 @@ palettes with **Harmonize** and **From Photo…**), **Color Mapping** (**Source*
 and paired **Repeat / Offset** or **Min / Max** number tiles), and **Upward Tint** (collapsible,
 defaulting closed with **Slope amount** `0`, showing an active status pill when raised).
 Inspector → Surface tab (⌥⌘4), on number tiles: **Material** and **Finish** (open at first),
-then **Texture**, **Light Through**, **Material Drivers**, **Emission**, and **Cut Face** (inline
-header switch, off by default), which start collapsed and show a summary of what is on in their
+then **Texture**, **Light Through**, **Material Drivers**, **Emission**, and **Cut Face** (off by default,
+with a header switch while there is a cutout), which start collapsed and show a summary of what is on in their
 headings. Each setting section's **Reset** puts back only its own settings (**Palette**, **Color
 Mapping**, **Upward Tint**, **Finish**, **Texture**, **Light Through**, **Material Drivers**,
-**Emission**, **Cut Face**); Material has none, since a material only writes values into the
+**Emission**, and **Cut Face** while it is switched on); Material has none, since a material only writes values into the
 other sections (Undo reverses a pick). Every row: [controls.md, Color tab](../controls.md#color-tab)
 and [Surface tab](../controls.md#surface-tab).
 
@@ -221,7 +221,7 @@ and [Surface tab](../controls.md#surface-tab).
   cross-section that **Transform → Cutout** exposes. While Cutout is Off the section is one row
   with a **Set Up Cutout** link to Transform → Cutout, and the saved finish is kept. With Slice
   or Sphere on, the heading carries the switch (off: the cut stays and shows the fractal's own
-  finish) and the section has three rows: **Color** and **Color mix** (`0`: banded agate
+  finish, and the section is a note and the link) and, switched on, the section has three rows: **Color** and **Color mix** (`0`: banded agate
   keeping interior fractal bands, with the swatch dimmed; `1`: solid core in the Cut Face
   color); **Roughness** (default `0.15`), **Metal** and **Coat** (uses Finish's Coat
   roughness); and **Emission** (curved `0–12` / typed `0–100`). Beneath them, the kind of cut
@@ -852,11 +852,18 @@ Not verified:
   0–1 behaves as before.
 - **The Emission driver's High starts at 0.025, not 3** (step 70-2b; the Surface review,
   "Strength and placement"; recommended, owner OK'd, 2026-12-26): at 3 every source washed the
-  surface out. Saved scenes keep their stored value; the built-in presets, whose drivers are
-  off, store the new one. Gradient stops' and the Cut Face's emission were left alone.
+  surface out. Saved scenes keep their stored value, so a driver first switched on in an
+  older scene still starts at 3 (Option-click High for 0.025); the built-in presets that held
+  the old default, their drivers off, store the new one. Vary's lowest emission went from 0.2
+  to 0.005 with it, so a glow at the new default can dim as well as brighten
+  (`MutationTests.surfaceMutationMovesActiveDrivers`). A collapsed heading's "Modified" ignores
+  an off driver's Low and High, and Size while Amount is 0, which older scenes hold at the old
+  defaults (`InspectorStatus`). Gradient stops' and the Cut Face's emission were left alone.
 - **Cut Face follows the cutout** (step 70-2b; the Surface review, "Cut Face"; recommended,
   owner OK'd, 2026-12-26). With Cutout off there is no face, so the section has no switch and
-  no Reset, only the way to Transform → Cutout, and the saved finish waits. Its tiles are in
+  no Reset, only the way to Transform → Cutout, and the saved finish waits. The exception:
+  while the clip has keys or the Mixer holds a scene B, the switch and tiles stay, because
+  another key or scene may be cut and this one's values shape the frames between. Its tiles are in
   Finish's order (Roughness, Metal, Coat).
 - **Seven materials, as text buttons** (step 70-2a; the [Surface review](../research/surface-review.md),
   UI-032; recommended, owner OK'd, 2026-12-26). Fourteen presets became Chalk, Glazed Ceramic,

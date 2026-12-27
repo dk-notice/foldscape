@@ -144,6 +144,9 @@ import SwiftUI
             names["finish/\(old)"] = new
             names[old] = new
         }
+        // Step 70-2b relabelled Cutout's link.
+        names["cutout/edit cut face material"] = "cutout/edit cut face in surface"
+        names["edit cut face material"] = "cutout/edit cut face in surface"
         moved("micro-bump", to: "texture/amount")
         moved("bump size", to: "texture/size")
         moved("bump pattern", to: "texture/pattern")

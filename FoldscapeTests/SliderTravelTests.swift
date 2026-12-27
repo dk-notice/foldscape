@@ -39,6 +39,9 @@ struct SliderTravelTests {
         let square = SliderTravel(range: 0...12, scale: .curved)
         let fourth = SliderTravel(range: 0...12, scale: .curved, power: 4)
         #expect(fourth.fraction(of: 0.1) > 3 * square.fraction(of: 0.1))
+        // What a tile would print as 0 is 0, not a glow too faint to read.
+        #expect(fourth.value(at: 0.05) == 0)
+        #expect(fourth.value(at: 0.1) >= 0.001)
         #expect(fourth.fraction(of: 0) == 0)
         #expect(fourth.fraction(of: 12) == 1)
     }

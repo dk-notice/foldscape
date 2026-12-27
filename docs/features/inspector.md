@@ -21,7 +21,7 @@ how the number rows, color swatches and checkboxes behave. In short:
   to the finished picture: what is built, how it is bent, cut and placed, its colors, what it is
   made of, how it is lit, what surrounds it, how it is photographed, how the picture is finished. A section's
   heading opens and closes it; optional sections (**4D Slice**, **Detail Iterations**, **Fog**,
-  **Ground**, **Cut Face**) carry an inline enable switch right in the heading (flipping it on expands
+  **Ground**, and **Cut Face** while there is a cutout) carry an inline enable switch right in the heading (flipping it on expands
   the section; flipping it off collapses it), and collapsed sections show a short monochrome status
   pill only when active or modified from defaults. **Reset** puts an open section's settings back
   and leaves the other sections' (hidden while an optional section's switch is off, or while Show
@@ -98,7 +98,8 @@ kind and step), which holds the bar's arithmetic and no views, so tests can chec
   stepped bar). A bar is one of three kinds: **linear** (even in the value), **logarithmic**
   (even in powers of ten, for a range that never reaches zero) or **curved** (the value is the
   range's top × place², so zero is still the left end and the bottom quarter of the range gets
-  half the bar; for a brightness or a strength, where 0 means off);
+  half the bar; for a brightness or a strength, where 0 means off; two glow bars are steeper,
+  see Decisions);
 - where the fill starts: at zero whenever zero is inside the bar's range, otherwise at the left end;
 - how far a drag moves the value: full speed near the bar, slower the further the pointer is above
   or below it (half speed about 54 points away, a quarter at 114, never below a twentieth), and
@@ -274,8 +275,9 @@ All in `Foldscape/UI/`:
 - The speeds of Space Warp's, 4D Slice's, Cutout's and Placement's tiles (Position's 0.01 a
   point among them) are first guesses, not yet tuned by hand. An angle tile over 0° to 360° or
   ±180° moves 1.8° a point, 0.18° with Option.
-- Edit Cut Face Material (on Transform → Cutout) opens the Surface tab with Cut Face open but doesn't scroll to it,
-  and nothing on Surface leads back.
+- Edit Cut Face in Surface (on Transform → Cutout) opens the Surface tab with Cut Face open but doesn't scroll to it.
+- On a curved bar, a scrub's first points from zero stay at 0 (values a tile would print as 0):
+  about 16 of the 200 points on the Emission driver's bar, 7 on Cut Face Emission's.
 - Number rows don't line up with the label column of the menus and checkboxes.
 - A tile whose value is past its bar's range (typed, or from an older scene) comes back inside
   the range at the first scrub or nudge inward, as a bar's does; one further out leaves it.
@@ -736,8 +738,8 @@ reasons are under Decisions, below.
   - **Placement's turn is called Rotation,** in the section and in the timeline ("Rotation y"),
     and Size shows as a multiplier, 0.25× to 4×, on the logarithmic bar it had. The 4D center
     is "Center W" in both places. Saved keys and tracks are unchanged.
-  - **The link to the cut face goes one way.** Surface → Cut Face has no link back yet: that
-    tab is laid out in its own step.
+  - **The link to the cut face goes both ways** since step 70-2b: Surface → Cut Face has
+    **Edit Cutout in Transform** (**Set Up Cutout** while Cutout is off).
 - **Color tab, Palette Library, and shared Batch E inspector rules** (step 70-1;
   [Surface review](../research/surface-review.md) UI-030 and
   [Batch E foundation review](../research/batch-e-foundation-review.md) findings 4, 5, 9):

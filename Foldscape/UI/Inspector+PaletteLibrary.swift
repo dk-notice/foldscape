@@ -99,7 +99,7 @@ struct PaletteLibraryView: View {
                                 .padding(2)
                         }
                     }
-                    .overlay(alignment: .bottomTrailing) {
+                    .overlay(alignment: .topLeading) {
                         if set.hasEmission || set.hasMetallicVeins {
                             HStack(spacing: 2) {
                                 if set.hasEmission {

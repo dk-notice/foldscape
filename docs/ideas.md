@@ -170,7 +170,40 @@ Use these gallery concepts to judge the ideas above alongside the planned
   `docs/features/shape.md`). The routes past it (ray-march basics, a double-float hybrid to about
   10⁻¹², perturbation beyond), their sources and a check against the code are in
   `docs/research/deep-zoom-precision.md`. The double-float route is in the plan's backlog;
-  perturbation is dropped there.
+  perturbation is dropped there. A route that needs no extra precision: "Endless zoom from
+  self-similarity" (below).
+- **Endless zoom from self-similarity** (owner asked, 2026-12-26; untested: worked out by reading
+  `DistanceEstimate.h` and the presets, nothing run or rendered): the fold stack repeats itself
+  exactly at every level, each one Scale times smaller, so a zoom of one level can end on the
+  picture it started from. A different and much simpler route than the ones under "Deep-zoom
+  precision" (above): it needs no extra precision, and it doesn't reopen "Zoom forever" (Not wanted),
+  which was perturbation.
+  1. **A seamless zoom loop.** Probably needs no code.
+     - With no rotation step, pre/post transform, sphere fold or Space Warp, the point every
+       iteration shrinks towards is the Center setting, when it lies in the fold wedge, as the
+       symmetry presets' centers do. For Fractal Dodecahedron that is (0.618, 0, 1.618) at
+       Scale 2.75.
+     - Two Camera keys with the target on that point, identical except Distance: d and d / Scale.
+       Linear timing, Loop on. Camera distance already blends on a log scale
+       ([camera.md](features/camera.md)), so the zoom rate is constant across the seam.
+     - Expected limits: the far background and the silhouette don't match at the seam (start
+       close, or use a dark backdrop); fog, depth of field, the ground and local lights have fixed
+       sizes and must be off; the last frame is one level of detail short, so Iterations must be
+       high enough that the finest level is under a pixel.
+     - Other targets, or scenes with a rotation, need the similarity's fixed point and a matching
+       turn per loop. The orbit camera has no roll, so the turn may have to go on Placement.
+     - First step if promoted: try it by hand or through the
+       [control channel](features/control-channel.md) (two `key add camera@…` commands) and judge
+       the seam by eye.
+  2. **An endless descent with changing scenery.** A real project; only worth planning if the
+     loop looks good.
+     - Re-basing: each time the camera has sunk one level, rescale it to ordinary size and shift
+       the iteration window, so `float` precision never runs out. Fold settings could drift with
+       depth so the scenery evolves.
+     - Needs the fly camera (above), "Detail that grows as you zoom" (Shapes and formulas), and
+       every sized setting (fog, lights, lens, ground) scaling with the camera. The far
+       background becomes inexact after re-basing and needs fog or darkness. Not valid with the
+       sphere fold or Space Warp.
 
 ## Rendering speed
 

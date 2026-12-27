@@ -68,12 +68,13 @@ nonisolated extension Material {
             insertAt = i
             break
         }
+        var newPositions = material.gradientPositions
+        newPositions.insert(clampedPos, at: insertAt)
+        newPositions.removeLast()
         material.gradientColours.insert(colour, at: insertAt)
         material.gradientColours.removeLast()
         material.gradientEmissions.insert(emission, at: insertAt)
         material.gradientEmissions.removeLast()
-        material.gradientPositions.insert(clampedPos, at: insertAt)
-        material.gradientPositions.removeLast()
         material.gradientMidpoints.insert(0.5, at: insertAt)
         material.gradientMidpoints.removeLast()
         if insertAt > 0 {
@@ -83,6 +84,7 @@ nonisolated extension Material {
             material.gradientMidpoints[count] = 0.5
         }
         material.gradientCount = count + 1
+        material.gradientPositions = newPositions
         self = material.clamped()
         return insertAt
     }
@@ -173,15 +175,7 @@ nonisolated extension Material {
     /// them evenly for the new mode; custom stop positions stay put.
     mutating func setGradientClamp(_ newClamp: Bool) {
         var material = clamped()
-        guard material.gradientClamp != newClamp else { return }
-        let wasUniform = material.hasUniformGradientPositions(forClamped: material.gradientClamp)
         material.gradientClamp = newClamp
-        if wasUniform {
-            let defaults = Self.defaultGradientPositions(count: material.gradientCount, isClamped: newClamp)
-            for i in 0..<material.gradientCount {
-                material.gradientPositions[i] = defaults[i]
-            }
-        }
         self = material
     }
 
@@ -195,11 +189,12 @@ nonisolated extension Material {
               (0..<material.gradientCount).contains(index) else { return false }
         let removedColour = material.gradientColours.remove(at: index)
         let removedEmission = material.gradientEmissions.remove(at: index)
-        let removedPos = material.gradientPositions.remove(at: index)
+        var newPositions = material.gradientPositions
+        let removedPos = newPositions.remove(at: index)
+        newPositions.append(removedPos)
         let removedMid = material.gradientMidpoints.remove(at: index)
         material.gradientColours.append(removedColour)
         material.gradientEmissions.append(removedEmission)
-        material.gradientPositions.append(removedPos)
         material.gradientMidpoints.append(removedMid)
         if index > 0 {
             material.gradientMidpoints[index - 1] = 0.5
@@ -208,6 +203,7 @@ nonisolated extension Material {
             material.gradientMidpoints[material.gradientCount - 2] = 0.5
         }
         material.gradientCount -= 1
+        material.gradientPositions = newPositions
         self = material.clamped()
         return true
     }

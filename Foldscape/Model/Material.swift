@@ -97,7 +97,13 @@ nonisolated struct Material: Codable, Equatable {
     /// mode or runs end-to-end in Clamp mode. Always `gradientColourCount` long; only the first
     /// `gradientCount` are used.
     var gradientColours = Material.defaultGradientColours
-    var gradientCount = 5
+    var gradientCount = 5 {
+        didSet {
+            guard gradientCount != oldValue,
+                  hasUniformGradientPositions(count: oldValue, forClamped: gradientClamp) else { return }
+            gradientPositions = Self.defaultGradientPositions(count: gradientCount, isClamped: gradientClamp)
+        }
+    }
     /// Normalized stop positions in `0…1` (always `gradientColourCount` long; active `0..<gradientCount`
     /// stay sorted non-decreasing).
     var gradientPositions = Material.defaultGradientPositions(count: 5, isClamped: false)
@@ -117,7 +123,13 @@ nonisolated struct Material: Codable, Equatable {
     var gradientSourceMorph: GradientSourceMorph? = nil
     /// False (default): Wrap mode, looping from the last stop back to the first (`Repeat` & `Offset`).
     /// True: Clamp mode, mapping `[gradientMin, gradientMax]` across the stops without looping.
-    var gradientClamp = false
+    var gradientClamp = false {
+        didSet {
+            guard gradientClamp != oldValue,
+                  hasUniformGradientPositions(count: gradientCount, forClamped: oldValue) else { return }
+            gradientPositions = Self.defaultGradientPositions(count: gradientCount, isClamped: gradientClamp)
+        }
+    }
     /// Lower driver bound in Clamp mode (values at or below hold the first stop).
     var gradientMin = 0.0
     /// Upper driver bound in Clamp mode (values at or above hold the last stop).
@@ -354,9 +366,9 @@ nonisolated extension Material {
         return material
     }
 
-    /// Whether the active stops sit at the default even spacing for `isClamped`.
-    func hasUniformGradientPositions(forClamped isClamped: Bool) -> Bool {
-        let used = gradientCount.clamped(to: Self.gradientCountRange)
+    /// Whether the active stops sit at the default even spacing for `count` and `isClamped`.
+    func hasUniformGradientPositions(count: Int? = nil, forClamped isClamped: Bool) -> Bool {
+        let used = (count ?? gradientCount).clamped(to: Self.gradientCountRange)
         let expected = Self.defaultGradientPositions(count: used, isClamped: isClamped)
         guard gradientPositions.count >= used else { return false }
         return (0..<used).allSatisfy { abs(gradientPositions[$0] - expected[$0]) < 1e-5 }

@@ -571,6 +571,8 @@ nonisolated extension Material {
         let count = max(a.gradientCount, b.gradientCount)
         let stopsA = a.expandedGradientStops(to: count)
         let stopsB = b.expandedGradientStops(to: count)
+        mix.gradientCount = count
+        mix.gradientClamp = Blend.choice(a.gradientClamp, b.gradientClamp, t)
         mix.gradientColours = Self.blendRamp(a.gradientColours, b.gradientColours, stopsA.colours, stopsB.colours, t,
                                              with: Blend.vector)
         mix.gradientEmissions = Self.blendRamp(a.gradientEmissions, b.gradientEmissions,
@@ -583,13 +585,11 @@ nonisolated extension Material {
                                                stopsA.midpoints, stopsB.midpoints, t,
                                                with: Blend.value)
         mix.gradientCurve = Blend.choice(a.gradientCurve, b.gradientCurve, t)
-        mix.gradientCount = count
         mix.gradientRepeat = Blend.value(a.gradientRepeat, b.gradientRepeat, t)
         // Straight, not the short way round: an offset keyed from 0 to 1 on the timeline should
         // run the colours one whole loop, not stand still. (So 0.9 → 0.1 sweeps back most of a loop.)
         mix.gradientOffset = Blend.value(a.gradientOffset, b.gradientOffset, t)
         (mix.gradientSource, mix.gradientSourceMorph) = Self.blendGradientSources(a, b, t)
-        mix.gradientClamp = Blend.choice(a.gradientClamp, b.gradientClamp, t)
         mix.gradientMin = Blend.value(a.gradientMin, b.gradientMin, t)
         mix.gradientMax = Blend.value(a.gradientMax, b.gradientMax, t)
         mix.roughness = Blend.value(a.roughness, b.roughness, t)

@@ -281,10 +281,7 @@ nonisolated extension Material {
         if let savedPositions = try c.decodeIfPresent([Double].self, forKey: .gradientPositions) {
             gradientPositions = savedPositions
         } else {
-            gradientPositions = Self.defaultGradientPositions(
-                count: gradientCount.clamped(to: Self.gradientCountRange),
-                isClamped: gradientClamp
-            )
+            gradientPositions = Self.defaultGradientPositions(count: gradientCount, isClamped: gradientClamp)
         }
         gradientMidpoints = try c.decodeIfPresent([Double].self, forKey: .gradientMidpoints) ?? d.gradientMidpoints
         if let raw = try c.decodeIfPresent(String.self, forKey: .gradientCurve) {
@@ -344,7 +341,7 @@ nonisolated extension Material {
         material.gradientPositions = Self.clampedPositions(
             gradientPositions, count: material.gradientCount, isClamped: material.gradientClamp
         )
-        material.gradientMidpoints = Self.paddedMidpoints(gradientMidpoints, count: Self.gradientColourCount)
+        material.gradientMidpoints = Self.paddedMidpoints(gradientMidpoints)
         material.gradientRepeat = gradientRepeat.clamped(to: Self.gradientRepeatRange)
         material.gradientOffset = gradientOffset.clamped(to: Self.gradientOffsetRange)
         material.gradientMin = gradientMin.clamped(to: Self.gradientBoundRange)
@@ -367,7 +364,7 @@ nonisolated extension Material {
         material.glitterSmoothing = glitterSmoothing.clamped(to: Self.amountRange)
         material.coat = coat.clamped(to: Self.amountRange)
         material.coatRoughness = coatRoughness.clamped(to: Self.amountRange)
-        material.gradientEmissions = Self.padded(gradientEmissions, count: Self.gradientColourCount)
+        material.gradientEmissions = Self.paddedEmissions(gradientEmissions)
         material.cutFace = cutFace.clamped()
         material.mask = mask.clamped()
         material.roughnessDriver = roughnessDriver.clamped(valueRange: Self.amountRange)
@@ -409,18 +406,6 @@ nonisolated extension Material {
         let segments = gradientClamp ? max(used - 1, 0) : used
         guard gradientMidpoints.count >= segments else { return false }
         return (0..<segments).allSatisfy { abs(gradientMidpoints[$0] - 0.5) < 1e-5 }
-    }
-
-    /// Gradient emissions as `count` stops, resampled with the ramp's active positions, midpoints,
-    /// and curve when two blended gradients have different stop counts.
-    func gradientEmissionStops(_ count: Int) -> [Double] {
-        let material = clamped()
-        if count == material.gradientCount { return Array(material.gradientEmissions.prefix(count)) }
-        let ramp = GradientRamp(material)
-        let divisor = Double(material.gradientClamp ? max(count - 1, 1) : count)
-        return (0..<count).map { step in
-            ramp.emission(at: Double(step) / divisor).clamped(to: Self.emissionRange)
-        }
     }
 
     /// Weighted gradient source parts (1 when unblended, 2 during a crossfade), summing to 1.
@@ -587,7 +572,7 @@ nonisolated extension Material {
     /// This material with the Cut Face section's settings at their defaults and the rest kept.
     func withDefaultCutFace() -> Material {
         var material = self
-        material.takeCutFace(from: Material())
+        material.cutFace = Material().cutFace
         return material
     }
 
@@ -600,10 +585,6 @@ nonisolated extension Material {
         sheen = other.sheen
         sheenRoughness = other.sheenRoughness
         sheenColour = other.sheenColour
-    }
-
-    private mutating func takeCutFace(from other: Material) {
-        cutFace = other.cutFace
     }
 
     /// Takes `other`'s ramp and stop glow (the Colors scope of Mutate, and a saved palette).
@@ -641,10 +622,10 @@ nonisolated extension Material {
         takeUpwardTint(from: other)
     }
 
-    /// An emission list cut or topped up with 0 to `count`, each value clamped.
-    private static func padded(_ emissions: [Double], count: Int) -> [Double] {
-        var list = Array(emissions.prefix(count))
-        while list.count < count { list.append(0) }
+    /// An emission list cut or topped up with 0 to `gradientColourCount`, each value clamped.
+    private static func paddedEmissions(_ emissions: [Double]) -> [Double] {
+        var list = Array(emissions.prefix(gradientColourCount))
+        while list.count < gradientColourCount { list.append(0) }
         return list.map { $0.clamped(to: emissionRange) }
     }
 
@@ -668,10 +649,11 @@ nonisolated extension Material {
         return list
     }
 
-    /// A midpoint list cut or topped up with `0.5` to `count`, each value clamped to `0.05…0.95`.
-    private static func paddedMidpoints(_ midpoints: [Double], count: Int) -> [Double] {
-        var list = Array(midpoints.prefix(count))
-        while list.count < count { list.append(0.5) }
+    /// A midpoint list cut or topped up with `0.5` to `gradientColourCount`, each value clamped
+    /// to `0.05…0.95`.
+    private static func paddedMidpoints(_ midpoints: [Double]) -> [Double] {
+        var list = Array(midpoints.prefix(gradientColourCount))
+        while list.count < gradientColourCount { list.append(0.5) }
         return list.map { $0.clamped(to: gradientMidpointRange) }
     }
 }

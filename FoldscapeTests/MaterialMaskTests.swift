@@ -104,6 +104,113 @@ struct MaterialMaskTests {
         #expect(converted == agreeing)
     }
 
+    /// `contents` as a file saved before the mask: no material in it has a `mask` key.
+    private static func savedBeforeTheMask(_ contents: SceneFile.Contents) throws -> SceneFile.Contents {
+        func withoutMasks(_ json: Any) -> Any {
+            if let list = json as? [Any] { return list.map(withoutMasks) }
+            guard let object = json as? [String: Any] else { return json }
+            return object.filter { $0.key != "mask" }.mapValues(withoutMasks)
+        }
+        let json = try JSONSerialization.jsonObject(with: SceneFile.data(for: contents))
+        return try SceneFile.contents(from: JSONSerialization.data(withJSONObject: withoutMasks(json)))
+    }
+
+    /// A scene with these drivers on its Roughness, Metal and Coat (nil: no driver).
+    private static func driven(roughness: MaterialDriver? = nil, metal: MaterialDriver? = nil,
+                               coat: MaterialDriver? = nil) -> SceneModel {
+        var scene = SceneModel()
+        if let roughness { scene.material.roughnessDriver = roughness }
+        if let metal { scene.material.metalDriver = metal }
+        if let coat { scene.material.coatDriver = coat }
+        return scene
+    }
+
+    /// Roughness, Metal and Coat at a point where Curvature has the value `curvature` and every
+    /// other pattern `others`: a driver that is on wins, otherwise the mask's band
+    /// (`surfaceColour()` in `PathTracer.h`). Two values, so a band that changes pattern shows.
+    private static func finish(of material: Material, curvature: Double, others: Double) -> [Double] {
+        func value(of source: Material.GradientSource?) -> Double { source == .curvature ? curvature : others }
+        let weight = material.mask.isEnabled ? material.mask.weight(at: value(of: material.mask.source)) : 0
+        func one(_ base: Double, _ accent: Double, _ driver: MaterialDriver) -> Double {
+            guard driver.isEnabled else { return base + (accent - base) * weight }
+            let ramp = rampWeight(value(of: driver.source), min: driver.rangeMin, max: driver.rangeMax)
+            return driver.low + (driver.high - driver.low) * ramp
+        }
+        return [one(material.roughness, material.mask.roughness, material.roughnessDriver),
+                one(material.metal, material.mask.metal, material.metalDriver),
+                one(material.coat, material.mask.coat, material.coatDriver)]
+    }
+
+    /// The largest change in finish from one thousandth of the way between two keys to the
+    /// next, anywhere along the patterns: a step shows as a large one.
+    private static func largestStep(between first: SceneModel, and second: SceneModel) throws -> Double {
+        var timeline = Timeline()
+        timeline.addKey(first, at: 0, in: [.surface])
+        timeline.addKey(second, at: 4, in: [.surface])
+        let clip = try savedBeforeTheMask(SceneFile.Contents(scene: first, timeline: timeline))
+        let values = Array(stride(from: -0.1, through: 1.1, by: 0.1))
+        func finishes(at step: Int) -> [Double] {
+            let material = clip.timeline.scene(at: Double(step) * 0.004, over: clip.scene).material
+            return values.flatMap { curvature in
+                values.flatMap { finish(of: material, curvature: curvature, others: $0) }
+            }
+        }
+        var largest = 0.0, before = finishes(at: 0)
+        for step in 1...1000 {
+            let after = finishes(at: step)
+            largest = max(largest, zip(before, after).map { abs($0 - $1) }.max() ?? 0)
+            before = after
+        }
+        return largest
+    }
+
+    /// A clip saved before the mask plays without a step (found 2026-12-26). Converted
+    /// one material at a time, a key whose drivers agree became a mask while its neighbour's,
+    /// which don't, stayed own patterns, and the accent dropped out in one frame; and two keys
+    /// that became masks on different patterns jumped halfway. Such a file keeps its drivers.
+    @Test func anOldClipWhoseKeysConvertDifferentlyKeepsItsDriversAndPlaysWithoutAStep() throws {
+        let creases = MaterialDriver(source: .crease, rangeMin: 0.2, rangeMax: 0.04, low: 0.9, high: 0.2)
+        let creasesMetal = MaterialDriver(source: .crease, rangeMin: 0.2, rangeMax: 0.04, low: 0, high: 1)
+        // The same pattern over another range (two drivers on different patterns switched
+        // halfway before the mask too).
+        let widerMetal = MaterialDriver(source: .crease, rangeMin: 0.5, rangeMax: 0.04, low: 0, high: 0.8)
+        let agreeing = Self.driven(roughness: creases, metal: creasesMetal)
+        let disagreeing = Self.driven(roughness: creases, metal: widerMetal)
+        #expect(try Self.largestStep(between: agreeing, and: disagreeing) < 0.01,
+                "a mask in one key, own patterns in the next")
+
+        let edges = Self.driven(roughness: MaterialDriver(source: .curvature, rangeMin: 0.3, rangeMax: 0.7, low: 0.9, high: 0.1))
+        let veins = Self.driven(metal: creasesMetal)
+        #expect(try Self.largestStep(between: edges, and: veins) < 0.01, "masks on two patterns")
+
+        // Kept as saved, in every material of the file: the scene, each key and Mixer B.
+        var timeline = Timeline()
+        timeline.addKey(agreeing, at: 0, in: [.surface])
+        timeline.addKey(veins, at: 4, in: [.surface])
+        var mixer = Mixer()
+        mixer.b = Mixer.Channel(name: "B", from: disagreeing)
+        let saved = SceneFile.Contents(scene: agreeing, mixer: mixer, timeline: timeline)
+        #expect(try Self.savedBeforeTheMask(saved) == saved)
+    }
+
+    /// An old clip whose keys convert alike still opens as masks: the whole-file rule only
+    /// holds back a conversion that would add a step. A scene without drivers beside them is
+    /// no reason to (a mask fades in from a plain surface as a driver did).
+    @Test func anOldClipWhoseKeysConvertAlikeOpensAsMasks() throws {
+        func veins(from rangeMin: Double, metal: Double) -> SceneModel {
+            Self.driven(roughness: MaterialDriver(source: .crease, rangeMin: rangeMin, rangeMax: 0.04, low: 0.9, high: 0.2),
+                        metal: MaterialDriver(source: .crease, rangeMin: rangeMin, rangeMax: 0.04, low: 0, high: metal))
+        }
+        var timeline = Timeline()
+        timeline.addKey(veins(from: 0.2, metal: 1), at: 0, in: [.surface])
+        timeline.addKey(veins(from: 0.3, metal: 0.6), at: 4, in: [.surface])
+        let clip = try Self.savedBeforeTheMask(SceneFile.Contents(scene: SceneModel(), timeline: timeline))
+        let keys = try #require(clip.timeline.tracks.first { $0.name == .surface }).keys.map(\.scene.material)
+        #expect(keys.count == 2 && keys.allSatisfy { $0.mask.source == .crease && !$0.hasMaterialDrivers })
+        #expect(!clip.scene.material.mask.isEnabled)
+        #expect(try Self.largestStep(between: veins(from: 0.2, metal: 1), and: veins(from: 0.3, metal: 0.6)) < 0.01)
+    }
+
     /// A mask on at one end of a blend grows out of the other end's base finish, with no tint
     /// yet, so nothing pops; and this is what a blend between driver scenes did.
     @Test func aMaskAtOneEndOfABlendGrowsOutOfTheBaseFinish() {

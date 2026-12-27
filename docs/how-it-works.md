@@ -120,7 +120,7 @@ probe pictures), `PreviewResolution` and `PreviewFrameRateFloor` (viewing prefer
 (a thumbnail request's size, sample counts and priority), `OrbitBenchmarkRequest` (the launch settings
 of a frame-rate benchmark and its results file), `Direction` (degrees and the azimuth/elevation convention).
 
-Every part has `clamped()` and decodes missing fields as their defaults (a material driver as its own channel's; drivers saved before the Material Mask open as one where they agree), so older
+Every part has `clamped()` and decodes missing fields as their defaults (a material driver as its own channel's; drivers saved before the Material Mask open as one where they agree, unless the file's materials wouldn't then blend without a step: `SceneFile.contents(from:)`), so older
 files open. The exception is a fold plane with no `normal`: it doesn't decode. In the scene that
 refuses the file; in a timeline key or the mixer, that key or the mixer is left out.
 

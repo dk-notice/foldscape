@@ -334,7 +334,8 @@ struct GradientTests {
         var wrapRem = Material()
         wrapRem.applyGradientSet(.carmine)
         wrapRem.setGradientMidpoint(at: 2, to: 0.2)
-        #expect(wrapRem.removeGradientStop(at: 0))
+        let removedZero = wrapRem.removeGradientStop(at: 0)
+        #expect(removedZero)
         #expect(abs(wrapRem.gradientMidpoints[1] - 0.5) < 1e-6)
 
         // Uniform Clamp reset keeps Palette clean (`withDefaultPalette` stays Clamp-uniform;

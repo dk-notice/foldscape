@@ -172,7 +172,9 @@ are, each section adds a line saying so ("Split is shared with Detail", "… sha
 
 The Fractal section's Reset puts the center on `Fractal.defaultCentre`, and Option-click on a
 Center tile puts that one axis back to it: the Vertex form of the symmetry the planes have, at the default center's
-distance from the origin (√3). Planes that match no symmetry keep the center they have.
+distance from the origin (√3). Planes that match no symmetry keep the center they have. An
+Option-click works the default out when the reset runs (`Fractal.resetCentre`), after playback has
+paused and a number still being typed has landed, so it follows the mirrors as they are then.
 
 The Fractal section's two menus read what they show from the scene, which stores neither:
 Symmetry is the symmetry whose planes the fractal has (`Symmetry.matching`), Form the named place
@@ -241,7 +243,7 @@ All in `Foldscape/UI/`:
   arithmetic (`isModified`). `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
   curve of each bar the range sheets render.
 - `SpaceWarp.togglingRepeat(_:)` (`SpaceWarp.swift`): what a press of Mirror Repeat's X, Y or Z does.
-- Tests: `SpaceWarpModelTests.anAxisButtonChangesOnlyItsOwnAxisAndOffAgainLeavesNoTrace`, `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `SymmetryTests.theCentresFormIsNamedByItsDirectionAndPickedAlone`, `ExtendedStackTests.roundingPastItsLimitChangesNothing` (the Rounding tile's limit is the shader's), `EditDragTests` (when a drag
+- Tests: `SpaceWarpModelTests.anAxisButtonChangesOnlyItsOwnAxisAndOffAgainLeavesNoTrace`, `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `SymmetryTests.resettingOneAxisOfTheCentreFollowsThePlanesAsTheyAre`, `SymmetryTests.theCentresFormIsNamedByItsDirectionAndPickedAlone`, `ExtendedStackTests.roundingPastItsLimitChangesNothing` (the Rounding tile's limit is the shader's), `EditDragTests` (when a drag
   opens and closes its undo step), `UndoTests` (a drag is one step),
   `InspectorTabTests`, `SectionKeysTests` (every setting is on one tab; which tab a key opens), `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
@@ -612,7 +614,8 @@ reasons are under Decisions, below.
   pushed the controls past the edge of the panel (step 12c).
 - **Value drags are built on `EditDrag`** (step 68a-2). It holds the open-once, close-once and
   wait-for-typing rules that each fixed a real bug, as a value with tests. A new draggable number
-  uses it rather than its own flags.
+  uses it rather than its own flags. The tone curve's graph and the color wheel use it too: both
+  kept flags of their own until 2026-12-27, without the wait for typing.
 - **The tab bar and the row functions have files of their own** (step 68a-2): `InspectorTabBar.swift` holds the tabs (step 68c
   rewrote them there) and `InspectorRows.swift` holds the number rows step 68b replaces, so each change
   stays out of `Inspector.swift`.

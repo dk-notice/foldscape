@@ -6,13 +6,23 @@ import SwiftUI
 /// Click or drag anywhere on it; the brightness slider sits under it.
 ///
 /// The position ↔ hue and saturation maths is `HSBColour.setWheelPoint` / `wheelPoint` (tested).
-/// One drag is one undo step: `onDrag(true)` when it starts, `onDrag(false)` when it ends.
+/// One drag is one undo step: `onDrag(true)` when it starts, `onDrag(false)` when it ends
+/// (`EditDrag` says when, as for every bar of the inspector).
 struct ColourWheel: View {
     @Binding var hsb: HSBColour
     var onDrag: (Bool) -> Void
     var diameter: CGFloat = 180
 
-    @State private var isDragging = false
+    /// The drag in progress, out of SwiftUI's sight: only the color itself redraws at mouse rate.
+    @State private var drag = Drag()
+
+    private final class Drag {
+        var edit = EditDrag()
+        /// Where the pointer is now, in the wheel's own measure (`HSBColour.setWheelPoint`),
+        /// for a drag that waited for a typed number to land.
+        var point = SIMD2<Double>(0, 0)
+    }
+
     /// True while the gesture is live; SwiftUI resets it when a drag ends *or is cancelled*, so a
     /// cancelled drag (no `onEnded`) still closes its undo step.
     @GestureState private var gestureIsLive = false
@@ -33,24 +43,46 @@ struct ColourWheel: View {
         .contentShape(Circle())
         .gesture(DragGesture(minimumDistance: 0)
             .updating($gestureIsLive) { _, live, _ in live = true }
-            .onChanged { drag in
-                if !isDragging {
-                    isDragging = true
-                    onDrag(true)
-                }
+            .onChanged { gesture in
                 let radius = diameter / 2
-                hsb.setWheelPoint(SIMD2((drag.location.x - radius) / radius, (drag.location.y - radius) / radius))
+                drag.point = SIMD2((gesture.location.x - radius) / radius, (gesture.location.y - radius) / radius)
+                switch drag.edit.moved(isTyping: FileMenu.isTyping) {
+                case .open:
+                    onDrag(true)
+                    apply()
+                case .waitForTyping:
+                    // An H, S or B being typed in the popover lands first, as its own undo
+                    // step; the wheel then sets hue and saturation over it.
+                    FileMenu.afterEditing {
+                        let after = drag.edit.typingLanded()
+                        guard after != .calledOff else { return }
+                        onDrag(true)
+                        apply()
+                        // Released during the wait: the step just opened is closed again, here
+                        // and in `drag.edit`, or the next drag would find it open.
+                        if after == .openThenEnd, drag.edit.viewWentAway() { onDrag(false) }
+                    }
+                case .underway:
+                    if drag.edit.isOpen { apply() }
+                }
             }
-            .onEnded { _ in endDrag() })
-        .onChange(of: gestureIsLive) { if !gestureIsLive { endDrag() } }
+            .onEnded { _ in gestureEnded() })
+        .onChange(of: gestureIsLive) { if !gestureIsLive { gestureEnded() } }
+        // The popover closed mid-drag or during the wait: no step may open or stay open after it.
+        .onDisappear {
+            if drag.edit.viewWentAway() { onDrag(false) }
+        }
         .accessibilityLabel("Hue and saturation")
         .accessibilityValue("Hue \(Int((hsb.hue * 360).rounded())) degrees, saturation \(Int((hsb.saturation * 100).rounded())) percent")
     }
 
-    private func endDrag() {
-        guard isDragging else { return }
-        isDragging = false
-        onDrag(false)
+    private func apply() {
+        hsb.setWheelPoint(drag.point)
+    }
+
+    /// The gesture ended, or SwiftUI cancelled it.
+    private func gestureEnded() {
+        if drag.edit.gestureEnded() { onDrag(false) }
     }
 
     /// A ring at the current hue and saturation, white with a dark edge so it shows on any color.

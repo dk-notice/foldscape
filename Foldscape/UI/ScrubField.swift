@@ -27,6 +27,10 @@ struct ScrubField: View {
     var defaultValue: Double? = nil
     /// A reset of its own (an undo step named "Reset …"). Nil: `defaultValue` through `onDrag`.
     var onReset: (() -> Void)? = nil
+    /// True where the default depends on other settings (Center's on the mirrors), so
+    /// `defaultValue` may be out of date by the time an Option-click's reset runs: `onReset`
+    /// is then called whatever the dot shows, and decides itself whether anything changes.
+    var defaultFollowsScene = false
     var onDrag: (Bool) -> Void = { _ in }
     /// How far one point of a scrub moves the value, for a number too touchy at the usual
     /// share of its range (Center: its ±2 crossed in 200 points is 0.02 a point, and 0.025
@@ -337,6 +341,7 @@ struct ScrubField: View {
     }
 
     private func resetToDefault() {
+        if defaultFollowsScene, let onReset { return onReset() }
         guard let defaultValue, SliderTravel.isModified(value, from: defaultValue) else { return }
         if let onReset {
             onReset()

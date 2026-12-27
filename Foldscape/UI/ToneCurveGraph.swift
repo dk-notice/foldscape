@@ -3,6 +3,7 @@ import SwiftUI
 /// Interactive 5-point monotone cubic tone curve graph for `Inspector+Post.swift`.
 /// Dragging vertically moves the nearest of the five horizontal anchors (Blacks, Shadows,
 /// Midtones, Highlights, Whites); double-clicking resets that anchor to the diagonal identity.
+/// One drag is one undo step (`EditDrag`), as on every bar of the inspector.
 struct ToneCurveGraph: View {
     let channel: ToneCurveSpline.Channel
     let tint: Color
@@ -10,8 +11,23 @@ struct ToneCurveGraph: View {
     let onReset: () -> Void
     let onDrag: (Bool) -> Void
 
+    /// The anchor being dragged, for its highlight: set when a drag begins and ends, never
+    /// at mouse rate.
     @State private var activeIndex: Int?
-    @State private var isDragging = false
+    /// Falls back to false if SwiftUI cancels the drag without `onEnded` (an app switch, an alert).
+    @GestureState private var gestureIsLive = false
+    /// The drag in progress, out of SwiftUI's sight: only the curve itself redraws at mouse rate.
+    @State private var drag = Drag()
+
+    private final class Drag {
+        var edit = EditDrag()
+        /// The anchor the press was nearest to.
+        var index = 0
+        /// Where the pointer is now and the graph's frame, for a drag that waited for a typed
+        /// number to land.
+        var location = CGPoint.zero
+        var rect = CGRect.zero
+    }
 
     private static let xs: [Double] = [0.0, 0.25, 0.5, 0.75, 1.0]
     private static let padding: CGFloat = 10
@@ -85,34 +101,65 @@ struct ToneCurveGraph: View {
             )
             .simultaneousGesture(
                 DragGesture(minimumDistance: 2)
-                    .onChanged { drag in
-                        if !isDragging {
-                            FileMenu.endTyping()
-                            isDragging = true
-                            activeIndex = nearestAnchor(for: drag.startLocation, in: rect)
-                            onDrag(true)
-                        }
-                        if let index = activeIndex {
-                            update(index: index, location: drag.location, in: rect)
+                    .updating($gestureIsLive) { _, live, _ in live = true }
+                    .onChanged { gesture in
+                        drag.location = gesture.location
+                        drag.rect = rect
+                        let movement = drag.edit.moved(isTyping: FileMenu.isTyping)
+                        if movement != .underway { drag.index = nearestAnchor(for: gesture.startLocation, in: rect) }
+                        switch movement {
+                        case .open:
+                            beginDrag()
+                            apply()
+                        case .waitForTyping:
+                            // A number being typed (a Post box) lands first, as its own undo
+                            // step; the drag's step opens the turn after.
+                            FileMenu.afterEditing {
+                                let after = drag.edit.typingLanded()
+                                guard after != .calledOff else { return }
+                                beginDrag()
+                                apply()
+                                // Released during the wait: the step just opened is closed
+                                // again, here and in `drag.edit`, or the next drag would find
+                                // it open.
+                                if after == .openThenEnd, drag.edit.viewWentAway() { endDrag() }
+                            }
+                        case .underway:
+                            if drag.edit.isOpen { apply() }
                         }
                     }
-                    .onEnded { _ in
-                        if isDragging {
-                            isDragging = false
-                            activeIndex = nil
-                            onDrag(false)
-                        }
-                    }
+                    .onEnded { _ in gestureEnded() }
             )
         }
         .frame(height: 112)
-        .onDisappear {
-            if isDragging {
-                isDragging = false
-                activeIndex = nil
-                onDrag(false)
-            }
+        .onChange(of: gestureIsLive) { _, live in
+            if !live { gestureEnded() }
         }
+        // A graph that goes away mid-drag (its tab switched by a shortcut, its section closed)
+        // gets no end of the gesture.
+        .onDisappear {
+            if drag.edit.viewWentAway() { endDrag() }
+        }
+    }
+
+    private func beginDrag() {
+        activeIndex = drag.index
+        onDrag(true)
+    }
+
+    /// Moves the dragged anchor to the pointer's height.
+    private func apply() {
+        update(index: drag.index, location: drag.location, in: drag.rect)
+    }
+
+    /// The gesture ended, or SwiftUI cancelled it.
+    private func gestureEnded() {
+        if drag.edit.gestureEnded() { endDrag() }
+    }
+
+    private func endDrag() {
+        activeIndex = nil
+        onDrag(false)
     }
 
     private func nearestAnchor(for point: CGPoint, in rect: CGRect) -> Int {

@@ -396,11 +396,13 @@ If a client needs MCP, wrap the existing tools externally.
     `GradientRampEditor`); once every tab is on tiles `SliderBar` may go, and the tile pieces
     now in section files (`foldSwitch`, `tileGap`, `sharedNote`, `tileButton`) belong in
     `InspectorRows.swift`.
-  - *Two copies only, left by the rule:* the two `SplitMix64` generators (`Mutation`,
-    `GradientTools`; they differ at seed 0), `measureCamera` and its async twin, the final
-    render's set-up for the window and for the control channel, `maskSourceTile` and
-    `driverSourceTile`, the two eyedropper buttons, and in the tests 43 sites of
-    `PixelImage(texture: renderer.renderOffscreen(…))` and four waits for a folder event.
+  - *Two copies only, left by the rule:* the app's two `SplitMix64` generators (`Mutation`,
+    `GradientTools`; they differ at seed 0, and the tests have a third), `measureCamera` and
+    its async twin, the final render's set-up for the window and for the control channel,
+    `maskSourceTile` and `driverSourceTile`, the two eyedropper buttons.
+  - *In the tests, many small edits for little gain:* about 50 lines that wrap
+    `renderOffscreen(…)` in `PixelImage(texture:)`, and three written waits for a folder
+    event in `SceneFileTests`.
 - **A fallback kernel with every option on, drawn while the exact one compiles** (2026-12-24, not
   taken up): any edit would show at once. It needs the plane count as a uniform (it is only a
   function constant), a run-time off switch for every option, and it is the slowest kernel to

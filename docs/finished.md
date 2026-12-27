@@ -483,26 +483,6 @@ One line per check: when, what it covered, how many points came back and where e
   50.1–50.7 against 49.5–50.0 ms (Default), 63.0–63.1 against 63.2–63.4 (Obsidian Geode),
   222.0–222.7 against 223.2 (Bioluminescent Cavern), 312.5–314.2 against 310.6–311.4 (Fossil
   Reliquary): no difference beyond run-to-run. No Tile scene was timed.
-- 2026-12-27, simplify of what changed since the one below (after Step 70e-2; six helpers, one
-  each for Model, Renderer + Shaders, the inspector, the control channel, the rest of the
-  window and app state, and test support, each in a worktree of its own; the Light, World,
-  Camera and Post sections left for Steps 71 and 72): 68 files, about 250 lines fewer, no
-  behavior change meant. Largest: one `scrubField(owner:)` and `colourTile` where Material
-  Mask, Cut Face and Light Through each had tile wrappers of their own; a gradient stop's
-  actions and its drag's undo step written once in `GradientRampEditor`; one `foldSwitch` for
-  seven switches; the control channel's six rest-of-line verbs parsed from a table and its
-  read-back, notice and quit replies written once; preset, variation and pin tiles sharing
-  each action between button and menu; `GradientRamp.segment(at:)`'s search written once.
-  Shaders lost only unused default arguments and stale comments. Checked: the gallery sheet
-  byte-identical, and `scripts/docs-pictures.sh` changing none of its 91 pictures; every tab's
-  registered controls on four scenes identical through `--control`; the model's numbers
-  (4,847 results over the default scene, `EverySettingTests`' two and the 20 presets)
-  byte-identical as JSON; two fresh reviewers reading each change against `main` for a
-  difference, finding none. Not run: the orbit benchmark (another copy of the app held the
-  GPU; no shader or per-frame code changed). Four test set-ups that built an `AppState` by
-  hand now use `AppState.forTests`, so they no longer read the user's Palettes folder. What
-  was found and left is in [ideas.md](ideas.md), "Profiling and code cleanup"; one fault
-  noticed and not fixed is in `docs/bugs.md` (a typed number and a curve or wheel drag).
 - 2026-12-22, whole-project simplify (after Step 65c-1; six read-only reviewers, one each for
   Model, Renderer + Shaders, UI state, UI views, Tests, and cross-cutting + scripts; findings
   checked and applied by the session): 72 files, about 570 lines fewer, no behavior change meant.
@@ -570,3 +550,24 @@ One line per check: when, what it covered, how many points came back and where e
 - 2026-12-25, after the lean pass's agreed changes (step 67c-4a): the same 1,027 tests (1,002
   active, 25 opt-in skipped) in `34`–`35 s` with nothing to compile, against `37 s` before;
   five full runs in a row passed, the test that had failed in 11 of 24 among them.
+- 2026-12-27, simplify of what changed since the 2026-12-22 whole-project simplify (after Step 70e-2; six helpers, one
+  each for Model, Renderer + Shaders, the inspector, the control channel, the rest of the
+  window and app state, and test support, each in a worktree of its own; the Light, World,
+  Camera and Post sections left for Steps 71 and 72): 68 files, about 250 lines fewer, no
+  behavior change meant. Largest: one `scrubField(owner:)` and `colourTile` where Material
+  Mask had tile wrappers of its own and Cut Face and Light Through spelled out each tile's
+  undo names and color tile; a gradient stop's
+  actions and its drag's undo step written once in `GradientRampEditor`; one `foldSwitch` for
+  seven switches; the control channel's six rest-of-line verbs parsed from a table and its
+  read-back, notice and quit replies written once; preset, variation and pin tiles sharing
+  each action between button and menu; `GradientRamp.segment(at:)`'s search written once.
+  Shaders lost only unused default arguments and stale comments. Checked: the gallery sheet
+  byte-identical, and `scripts/docs-pictures.sh` changing none of its 91 pictures; every tab's
+  registered controls on four scenes identical through `--control`; the model's numbers
+  (4,847 results over the default scene, `EverySettingTests`' two and the 20 presets)
+  byte-identical as JSON; two fresh reviewers reading each change against `main` for a
+  difference, finding none. Not run: the orbit benchmark (another copy of the app held the
+  GPU; no shader or per-frame behavior changed, default arguments and comments only). Four test set-ups that built an `AppState` by
+  hand now use `AppState.forTests`, so they no longer read the user's Palettes folder. What
+  was found and left is in [ideas.md](ideas.md), "Profiling and code cleanup"; one fault
+  noticed and not fixed is in `docs/bugs.md` (a typed number and a curve or wheel drag).

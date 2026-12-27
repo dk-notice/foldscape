@@ -61,8 +61,8 @@ The **Material** section sets the finish in one click, from seven named material
 - **Metal Colors** (a menu: Gold, Copper, Brushed Steel) also give the whole surface a 2-stop
   metallic gradient in their own color (with Slope amount 0), since a metal's reflection is its color.
 
-**Material drivers** decouple **Roughness**, **Metal**, **Coat**, and **Emission** from base
-Color: each channel can read any of the eight structural drivers with its own clamped `Min`–`Max`
+Four drivers decouple **Roughness**, **Metal**, **Coat**, and **Emission** from base
+Color (the first three in the **Material Drivers** section, Emission in its own): each channel can read any of the eight structural drivers with its own clamped `Min`–`Max`
 window (invertible by setting `Max` below `Min`) and `Low`–`High` output range, plus a separate
 **Glow color** for driven emission — e.g. `Orbit` or `Strata` driving color while `Curvature`
 polishes convex edges, `Creases` adds metallic veins, or `Cavity` adds a wet glaze or crevice glow.
@@ -209,8 +209,9 @@ and [Surface tab](../controls.md#surface-tab).
   applied.
 - **Emission** (a section, collapsed at first): the Emission driver's **Source** and **Glow
   color**, then **Where** (**Min** / **Max**, as above) and **Brightness** (**Low** / **High**,
-  curved `0–12` / typed `0–100`). Applying a material keeps it. While Light → Sky's Emissive
-  multiplier is 0 the section says the glow is muted, and its collapsed heading reads `Muted`.
+  curved `0–12` / typed `0–100`). Applying a material keeps it. With a source chosen, while
+  Light → Sky's Emissive multiplier is 0 the section says the glow is muted, and its collapsed
+  heading reads `Muted`.
 - **Cut Face** (inline header switch at the bottom of the Surface tab, off by default): overrides
   the exposed cross-section of **Transform → Cutout** with **Color**, **Color mix** (`0`: banded agate
   keeping interior fractal bands; `1`: solid core in the Cut Face color), **Roughness** (default
@@ -491,7 +492,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - Flat faces under a plain sky look much the same matte or polished, having little to
   mirror: a metal color shows most where it reflects the shape itself.
 - One Coat roughness for the whole surface, and one Glitter smoothing.
-- Translucency's backlight is shadowed only by the ground. Another part of the shape between
+- Backlight is shadowed only by the ground. Another part of the shape between
   the light and a thin edge doesn't block it: only the edge's own thickness is probed.
 - A polished surface doesn't show the sun as a sharp disc: its highlight is no sharper than
   α = 0.03 (above), and reflections of the sky show no halo.

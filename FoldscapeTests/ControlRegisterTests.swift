@@ -216,6 +216,14 @@ struct ControlRegisterViewTests {
         #expect(repeated.isEmpty, "controls sharing one name on the \(tab) tab: \(repeated)")
         if tab == "surface" {
             #expect(names.contains("Material Drivers/Metal/Min"), "the scene shows the material drivers' rows")
+            // A material's button never takes the bare name of a number on the tab ("Metal",
+            // "Glass"), or `set Glass = 0.5` would be refused as naming two controls.
+            let bareNames = names.map { ($0.split(separator: "/").last.map(String.init) ?? $0).lowercased() }
+            let shared = names.filter { $0.hasPrefix("Material/") }
+                .map { String($0.dropFirst("Material/".count)).lowercased() }
+                .filter { bare in bareNames.filter { $0 == bare }.count > 1 }
+            #expect(shared.isEmpty, "material buttons sharing a bare name with another control: \(shared)")
+            #expect(names.contains("Material/Glass material") && names.contains("Light Through/Glass"))
             // Every name a Finish row had before step 70-2a still leads to a control here.
             let showing = Set(names.map { $0.lowercased() })
             let lost = ControlRegister.olderNames.filter { !showing.contains($0.value) }.keys.sorted()

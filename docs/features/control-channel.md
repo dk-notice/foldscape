@@ -408,8 +408,12 @@ scripts/control.sh press Fog/Reset
 - **A name from before a control was relabelled or moved still finds it** (`ControlRegister.olderNames`):
   step 70-2a split Surface's Finish section and relabelled rows of it, so `set Translucency = 0.2`
   answers `ok set Light Through/Backlight = 0.2`, and `Finish/Metal driver/Min` is
-  `Material Drivers/Metal/Min`. A name now in use always wins over an older one. The Metal
-  material's button is `Material/Metal material`, since `Metal` alone is Finish's number.
+  `Material Drivers/Metal/Min`. A name now in use always wins over an older one. A control
+  that is gone has no older name: the Satin and Polished Stone buttons and the `More finishes…`
+  menu; and Gold and Copper, once buttons, are items of a menu (`choose Metal colors = Gold`).
+  The Metal and Glass materials' buttons are `Material/Metal material` and
+  `Material/Glass material`, since `Metal` and `Glass` alone are Finish's and Light Through's
+  numbers.
 - **A disabled control refuses** (`error: 'Finish/Coat roughness' is disabled`), as does the
   wrong verb for a control's kind, or a menu item that isn't there (the error lists the items).
 - Each command waits for the window to redraw before replying, so the next `controls` shows

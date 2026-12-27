@@ -48,8 +48,9 @@ extension Inspector {
 
     private func materialButton(_ preset: MaterialPreset, _ material: Material) -> some View {
         let isSelected = material.matches(preset)
-        // "Metal" alone is Finish's number, which scripts set by that name.
-        let controlName = preset == .metal ? "Metal material" : preset.name
+        // "Metal" and "Glass" alone are Finish's and Light Through's numbers, which scripts set
+        // by those names (`ControlRegisterViewTests` holds every button's name apart).
+        let controlName = preset == .metal || preset == .glass ? "\(preset.name) material" : preset.name
         return ControlButton(controlName, value: isSelected ? "selected" : nil,
                              action: { FileMenu.afterEditing { state.applyMaterialPreset(preset) } }) {
             quickChipLabel(preset.buttonName, isSelected: isSelected)

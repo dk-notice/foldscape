@@ -141,6 +141,34 @@ struct SymmetryTests {
         #expect(fractal == before)
     }
 
+    /// Option-click on one Center tile puts that axis on the Vertex form of the symmetry the
+    /// planes have when the reset runs, and leaves the other two alone. The tile used to hand
+    /// over the default it was drawn with, an older symmetry's while a clip animates the mirrors.
+    @Test func resettingOneAxisOfTheCentreFollowsThePlanesAsTheyAre() {
+        for symmetry in Symmetry.allCases {
+            var fractal = Fractal().withSymmetry(symmetry, centreAt: .face)
+            fractal.centre = [0.3, -0.2, 1.1]
+            let target = fractal.defaultCentre
+            fractal.resetCentre(\.y)
+            #expect(fractal.centre == [0.3, target.y, 1.1])
+            fractal.resetCentre(\.x)
+            fractal.resetCentre(\.z)
+            #expect(fractal.centre == target)
+        }
+        // As the section's Reset does, an axis off its default by less than the "modified" dot
+        // shows stays as it is, and planes edited by hand have no default to go back to.
+        var close = Fractal()
+        close.centre.x += Fractal.centreNoise / 2
+        let before = close
+        close.resetCentre(\.x)
+        #expect(close == before)
+        var custom = Fractal()
+        custom.planes[0].offset = 0.2
+        custom.centre = [1, 1, 1]
+        custom.resetCentre(\.x)
+        #expect(custom.centre == [1, 1, 1])
+    }
+
     /// Fractal's Reset puts the centre on the Vertex form of the symmetry the planes have (step
     /// 68b). Before, a cube's planes got the dodecahedron's centre and a lopsided shape.
     @Test func resetPutsTheCentreOnTheActiveSymmetrysVertex() throws {

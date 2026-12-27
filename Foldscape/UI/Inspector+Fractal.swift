@@ -109,12 +109,16 @@ extension Inspector {
     private func centreField(_ label: String, _ axis: WritableKeyPath<SIMD3<Double>, Double>,
                              mark: String, index: Int) -> some View {
         let centre: WritableKeyPath<SceneModel, SIMD3<Double>> = \.fractal.centre
-        return scrubField(label, centre.appending(path: axis), range: Fractal.centreRange,
+        var tile = scrubField(label, centre.appending(path: axis), range: Fractal.centreRange,
                    bar: SliderTravel(range: Fractal.centreRange),
                    defaultValue: state.scene.fractal.defaultCentre[keyPath: axis],
                    scrubPerPoint: Self.centrePerPoint, nudgeAmount: Self.centreNudge,
                    help: "The point every copy shrinks towards. Moving it makes the shape uneven and can change it completely. Does nothing at Scale 1 or at 0 iterations.")
-            .marked(axis: index, of: mark)
+        // The default above is for the modified dot. A reset works its own out inside the
+        // edit, after playback has paused: this one is as old as the tile's last drawing.
+        tile.defaultFollowsScene = true
+        tile.onReset = { state.change(\.fractal, actionName: "Reset \(label)") { $0.resetCentre(axis) } }
+        return tile.marked(axis: index, of: mark)
     }
 
     /// Iterations: a whole number, named "Base shape" at 0.

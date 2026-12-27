@@ -11,13 +11,6 @@ bugs: they are under "Known limits" on the feature's page in
 
 ## Inspector
 
-- **Option-click on Center X/Y/Z can reset to an older symmetry's center.** The tile takes its
-  default (`Fractal.defaultCentre`) when it is drawn, not when the reset runs. So an Option-click
-  while a clip that animates the mirrors is playing, or straight after typing a plane's angle
-  without pressing Return, puts back the center of the mirrors as they were. Found by reading
-  the code (Batch E foundation review, 2026-12-26), not reproduced in the app. A fix: the reset
-  reads the default inside `AppState.change`, after the pause and the typed number.
-
 - **A number typed just before dragging the tone curve or the color wheel isn't kept apart
   from the drag.** Neither has the wait the bars and tiles have (`EditDrag`,
   `TypingHandoff`). `ToneCurveGraph` ends the typing and opens its undo step in the same turn,

@@ -39,6 +39,15 @@ nonisolated extension Fractal {
     /// the inspector's "modified" dot ignores.
     static let centreNoise = 1e-6
 
+    /// One axis of the centre back to `defaultCentre`, as an Option-click on its tile asks.
+    /// Worked out here, from the planes this fractal has, not handed in: the tile's own copy
+    /// of the default is as old as its last drawing (a clip animating the mirrors, a plane's
+    /// number still being typed). An axis within `centreNoise` of its default stays.
+    mutating func resetCentre(_ axis: WritableKeyPath<SIMD3<Double>, Double>) {
+        let target = defaultCentre[keyPath: axis]
+        if abs(centre[keyPath: axis] - target) > Self.centreNoise { centre[keyPath: axis] = target }
+    }
+
     private mutating func take(_ section: Section, from other: Fractal) {
         switch section {
         case .fractal:

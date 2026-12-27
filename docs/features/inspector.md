@@ -172,7 +172,9 @@ are, each section adds a line saying so ("Split is shared with Detail", "… sha
 
 The Fractal section's Reset puts the center on `Fractal.defaultCentre`, and Option-click on a
 Center tile puts that one axis back to it: the Vertex form of the symmetry the planes have, at the default center's
-distance from the origin (√3). Planes that match no symmetry keep the center they have.
+distance from the origin (√3). Planes that match no symmetry keep the center they have. An
+Option-click works the default out when the reset runs (`Fractal.resetCentre`), after playback has
+paused and a number still being typed has landed, so it follows the mirrors as they are then.
 
 The Fractal section's two menus read what they show from the scene, which stores neither:
 Symmetry is the symmetry whose planes the fractal has (`Symmetry.matching`), Form the named place
@@ -241,7 +243,7 @@ All in `Foldscape/UI/`:
   arithmetic (`isModified`). `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
   curve of each bar the range sheets render.
 - `SpaceWarp.togglingRepeat(_:)` (`SpaceWarp.swift`): what a press of Mirror Repeat's X, Y or Z does.
-- Tests: `SpaceWarpModelTests.anAxisButtonChangesOnlyItsOwnAxisAndOffAgainLeavesNoTrace`, `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `SymmetryTests.theCentresFormIsNamedByItsDirectionAndPickedAlone`, `ExtendedStackTests.roundingPastItsLimitChangesNothing` (the Rounding tile's limit is the shader's), `EditDragTests` (when a drag
+- Tests: `SpaceWarpModelTests.anAxisButtonChangesOnlyItsOwnAxisAndOffAgainLeavesNoTrace`, `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `SymmetryTests.resettingOneAxisOfTheCentreFollowsThePlanesAsTheyAre`, `SymmetryTests.theCentresFormIsNamedByItsDirectionAndPickedAlone`, `ExtendedStackTests.roundingPastItsLimitChangesNothing` (the Rounding tile's limit is the shader's), `EditDragTests` (when a drag
   opens and closes its undo step), `UndoTests` (a drag is one step),
   `InspectorTabTests`, `SectionKeysTests` (every setting is on one tab; which tab a key opens), `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),

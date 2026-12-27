@@ -372,6 +372,35 @@ If a client needs MCP, wrap the existing tools externally.
   them would cut the copies with no real function call. Each needs the timing run, the speed
   run and the picture check of `docs/features/rendering.md`, "Fewer copies of the distance
   function"; the two changes kept there left the slowest kernels at `17.5` and `30 s`.
+- **What the 2026-12-27 cleanup found and left** (six helpers, one per area; each needs
+  something a no-behavior-change pass can't give):
+  - *Needs a timing run and the picture check* (`PathTracer.h`, `Present.metal`,
+    `DistanceEstimate.h`): the surface's answer to one light, written in `evaluateLight` and
+    again in the single-light fast path; the headlight's beam edge, four times; Russian
+    roulette, four times; the Clamp mapping `(value − min) / span`, four times across
+    `PathTracer.h` and `Present.metal`; the raw average blended with the denoised picture, three
+    times in `Present.metal`; `foldRangeOnce` and `foldDetailOnce`, one pass over two plane
+    lists. With the `sampleExtraLight()` entry above, about 150 lines.
+  - *Changes what is sent to the GPU* (`SharedTypes.h`): `PresentUniforms.bloomThreshold` and
+    `bloomRadius` are filled but no shader reads them (bloom has `BloomUniforms`);
+    `denoisedSampleCount` is 1 in the app and in every test.
+  - *Used only by tests, so removing needs a test edit:* `GradientRamp.mappedDriver`,
+    `gradientColour(at:)` and `gradientStops(_:)`, `Post.referenceExposure`, `Symmetry.wedge`,
+    `ColourSwatch.stopActions`, `InspectorStatus.colour`, `ViewportQualityPopover`'s
+    `summary(compact:)`, `toggleCleanCanvas(showNotice:)`, `ThumbnailRenderer`'s default sizes.
+  - *Needs a look on screen:* one chip-button builder for the material, cutout and (on Light)
+    mood and tint buttons, which `InspectorCheckboxTests` holds apart today; a group heading and
+    its rows sharing one marks list, written in two layouts.
+  - *Waits for Steps 71 to 73:* `ScrubField` and `SliderBar` share `resetToDefault()`, their
+    control registration and the wait-for-typing sequence (also in `MaskBandBarView` and
+    `GradientRampEditor`); once every tab is on tiles `SliderBar` may go, and the tile pieces
+    now in section files (`foldSwitch`, `tileGap`, `sharedNote`, `tileButton`) belong in
+    `InspectorRows.swift`.
+  - *Two copies only, left by the rule:* the two `SplitMix64` generators (`Mutation`,
+    `GradientTools`; they differ at seed 0), `measureCamera` and its async twin, the final
+    render's set-up for the window and for the control channel, `maskSourceTile` and
+    `driverSourceTile`, the two eyedropper buttons, and in the tests 43 sites of
+    `PixelImage(texture: renderer.renderOffscreen(…))` and four waits for a folder event.
 - **A fallback kernel with every option on, drawn while the exact one compiles** (2026-12-24, not
   taken up): any edit would show at once. It needs the plane count as a uniform (it is only a
   function constant), a run-time off switch for every option, and it is the slowest kernel to

@@ -97,7 +97,7 @@ Read before adding or changing a test.
   test builds its own `Renderer()` only when it needs one that has compiled nothing yet.
 - Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
   and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
-  the test host later. An `AppState` for tests: `AppState.forTests()` (isolated preset library and per-test `UserDefaults` suite).
+  the test host later. An `AppState` for tests: `AppState.forTests()` (isolated preset library and per-test `UserDefaults` suite; `presetLibrary:` gives it a library of the test's own). Built by hand with `AppState(presetLibrary:userDefaults:)` it reads the user's real Palettes folder and can write Open Recent.
 - A test that renders with several kernels, or with one that is slow to compile (the 4D slice's
   above all), compiles them first without holding the main thread:
   `await ReferenceImageTests.compileKernels(for:)` with the shapes it will render, as

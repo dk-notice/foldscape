@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 70e-2, the mask's band bar, done; Step 71, Light and World, next)
+Updated: 2026-12-27 (Step 70e-2, the mask's band bar, done; then the art copy and a simplify of Batch E's code so far; Step 71, Light and World, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -51,7 +51,12 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   drag on the bar, so the drag, the tick and the bar's look wait for the owner in
   `docs/hand-checks.md`).
   Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 71 (Light and World, `docs/plan.md`), which starts with its walkthrough.
+- **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
+  since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
+  `docs/ideas.md`, "Profiling and code cleanup".
+- **Next:** Step 71 (Light and World, `docs/plan.md`), which starts with its walkthrough. Its
+  split into 71-1 (walkthrough and layout) and 71-2 (range trials) was proposed on 2026-12-27
+  and not yet agreed.
 
 ## Where things are
 
@@ -228,6 +233,7 @@ None waiting. `/triage` stays Foldscape-only, not copied to the template (owner,
   command once, and its session-start report says so.
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
+- Picture sessions run the art copy (`scripts/art-copy.sh`; `docs/howto.md`, "The art copy").
 - Both the Claude app and Antigravity have macOS Screen Recording permission (verified live with
   `scripts/control.sh capture-window`), and Antigravity has macOS Accessibility permission.
 - Owner granted standing permission to quit Foldscape automatically before running `scripts/test.sh`.

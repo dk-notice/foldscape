@@ -38,10 +38,8 @@ extension Inspector {
                 setUpCutoutLink
             } else if cutFace.isEnabled || state.filtersInspector {
                 ScrubFieldRow(marks: ["material.cutFace.colour", "material.cutFace.colourAmount"]) {
-                    controlTile("Color", help: Self.cutFaceColourHelp) {
-                        colourSwatch("Cut Face Color", \.material.cutFace.colour, range: Material.colourRange,
-                                     help: Self.cutFaceColourHelp)
-                    }
+                    colourTile("Color", title: "Cut Face Color", \.material.cutFace.colour, range: Material.colourRange,
+                               help: "Color of the exposed cut cross-section when Color mix is above 0.")
                     // At Color mix 0 the face keeps the fractal's own bands and this does nothing.
                     .disabled(cutFace.colourAmount <= 0 && dimsInertControls)
                     .marked("material.cutFace.colour")
@@ -117,6 +115,4 @@ extension Inspector {
             .help(help)
         }
     }
-
-    private static let cutFaceColourHelp = "Color of the exposed cut cross-section when Color mix is above 0."
 }

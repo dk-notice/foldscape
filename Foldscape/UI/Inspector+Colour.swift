@@ -215,9 +215,8 @@ extension Inspector {
             }
             if material.slopeAmount > 0 || state.filtersInspector {
                 ScrubFieldRow(marks: ["material.top", "material.slopeAngle"]) {
-                    controlTile("Top color", help: Self.topColourHelp) {
-                        colourSwatch("Top Color", \.material.top, range: Material.colourRange, help: Self.topColourHelp)
-                    }
+                    colourTile("Top color", title: "Top Color", \.material.top, range: Material.colourRange,
+                               help: "A color laid on surfaces that face up, like snow on ledges. Slope amount and Slope angle say how much.")
                     .marked("material.top")
                     scrubField("Slope angle", \.material.slopeAngle, range: Material.slopeAngleRange,
                                bar: .slopeAngle, unit: "°",
@@ -321,6 +320,4 @@ extension Inspector {
     }
 
     static let emissionHelp = "Light this color gives off on its own, illuminating nearby surfaces. 0: none. Higher: a brighter glow."
-
-    static let topColourHelp = "A color laid on surfaces that face up, like snow on ledges. Slope amount and Slope angle say how much."
 }

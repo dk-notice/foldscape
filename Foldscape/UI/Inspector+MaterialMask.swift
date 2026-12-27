@@ -78,10 +78,8 @@ extension Inspector {
                         maskTile("Tint", mark: "material.mask.tintAmount", \.material.mask.tintAmount,
                                  range: Material.amountRange, bar: .maskTintAmount,
                                  help: "How much of the Tint color replaces the surface's own colors inside the band. 0: the band keeps your palette.")
-                        controlTile("Tint color", help: Self.maskTintHelp) {
-                            colourSwatch("Mask Tint", \.material.mask.tint, range: Material.colourRange,
-                                         help: Self.maskTintHelp)
-                        }
+                        colourTile("Tint color", title: "Mask Tint", \.material.mask.tint, range: Material.colourRange,
+                                   help: "The accent's own color, mixed in by Tint: gold for a gilded vein.")
                         .disabled(mask.tintAmount <= 0 && dimsInertControls)
                         .marked("material.mask.tint")
                     }
@@ -105,7 +103,6 @@ extension Inspector {
     }
 
     private static let showMaskHelp = "Shows where the mask lands instead of the picture: the base finish black, the accent white, the feather gray. Only a view: never saved with a scene or in a render."
-    private static let maskTintHelp = "The accent's own color, mixed in by Tint: gold for a gilded vein."
 
     /// The picture, or the Material Mask view in its place (View → Material Mask is the same).
     private func showMask(_ on: Bool) {
@@ -230,10 +227,8 @@ extension Inspector {
             ScrubFieldRow(marks: ["material.emissionDriver.source", "material.emissionDriverColour"]) {
                 driverSourceTile("Source", name: "Emission driver", key: "emissionDriver", \.material.emissionDriver,
                                  help: "Drives path-traced surface glow independently of base Color (for example, Creases or Cavity for glowing cracks on dark rock). A gradient color's own glow is on the Color tab, and the two add.")
-                controlTile("Glow color", help: Self.glowColourHelp) {
-                    colourSwatch("Glow Color", \.material.emissionDriverColour, range: Material.colourRange,
-                                 help: Self.glowColourHelp)
-                }
+                colourTile("Glow color", title: "Glow Color", \.material.emissionDriverColour, range: Material.colourRange,
+                           help: "Color emitted where the Emission driver is active, independent of base surface color.")
                 .disabled(!driver.isEnabled && dimsInertControls)
                 .marked("material.emissionDriverColour")
             }
@@ -263,8 +258,6 @@ extension Inspector {
             }
         }
     }
-
-    private static let glowColourHelp = "Color emitted where the Emission driver is active, independent of base surface color."
 
     // MARK: A driver's tiles
 

@@ -145,16 +145,17 @@ Separate choosing a **Material** from refining its **Finish**. Once I find
 a preset I like, I can close the browser and keep adjusting the reflections.
 
 Open **Material** and **Finish** by default. Start the other sections collapsed.
-Give each section its own disclosure, a summary of active settings while
-collapsed and its own Reset. Resetting Finish should leave my texture and glow
-alone. Use the Fractal tab’s scrubbable number tiles and check the layout at
+Give each section its own disclosure and a summary of active settings while
+collapsed. Give each settings section its own Reset. **Material** is the one
+exception. Resetting Finish should leave my texture and glow alone.
+Use the Fractal tab’s scrubbable number tiles and check the layout at
 265 points with scroll bars always visible. These visibility rules describe
 the normal view. In **Only Animated**, keep the group headings and show keyed
 controls even when an effect’s current amount is zero. Keep Reset hidden there.
 
 | Order | Section | What belongs here |
 | --- | --- | --- |
-| 1 | Material | Preset browser. Show whether a choice changes my colors. The preset shortlist in UI-032 is still open. |
+| 1 | Material | Seven labeled sphere previews (UI-032). Show whether a choice changes my colors. No Reset. |
 | 2 | Finish | Reflections, clear coat, sheen and glitter smoothing. |
 | 3 | Texture | Micro-bump in one row. **Pattern** (Grain, Pores, Strata or Grooves), **Amount** and **Size**. Keep the chosen pattern and size when Amount is zero. |
 | 4 | Light Through | Adjust Thin Edges, Glass and Subsurface separately and combine them freely. |
@@ -168,9 +169,11 @@ each value and its range. Keep Emission in its own section. Revisit those
 three drivers when [Material Mask](#ui-033--shared-material-masks) gets its
 separate step. Step 70-2 needs no empty mask section.
 
-**Open for the walkthrough.** What should Material’s Reset restore? A preset
-writes settings across several sections. The scene stores the values and has
-no separate preset selection to clear.
+**No Reset on Material · Chosen** (recommended, owner OK’d, 2026-12-26).
+Like the Palette Library, Material is a browser. A preset writes settings
+across several sections. The scene stores those values and has no separate
+selection to clear. Use Undo to reverse a preset choice, or Reset in Finish,
+Texture or Light Through to start over in just that section.
 
 #### Finish
 
@@ -254,22 +257,27 @@ I tried four finishes on each of ten scenes. Each row keeps the geometry,
 camera, palette, lighting, exposure and sample count fixed. The third sheet
 isolates one control at a time.
 
-**Seven starting points · Open** (Lumen, 2026-12-26). I’d simplify the preset
-browser and keep the individual controls. I’d judge a preset by what it helps
-me see in the folds at normal viewing size.
+**Seven materials · Chosen** (recommended, owner OK’d, 2026-12-26). This settles
+the preset list for [Step 70-2](../plan.md#step-70-2-surface-tab). Replace the
+quick chips and More finishes menu with a single browser of labeled spheres
+rendered in Foldscape. Keep the individual finish controls available.
 
-| Starting point | What I’d change and why |
+| Material in browser order | Recipe and reason |
 | --- | --- |
-| Chalk | Keep it. The fine spirals in *The Salt Monastery* read best to me in Chalk. Drop Satin and Polished Stone as separate tiles. Roughness at 0.5 and 0.2 gives those finishes from Chalk. |
-| Glazed Ceramic | Keep it and drop Lacquer. I could barely tell the two apart on the fine bridges in *Porcelain Reef*. |
-| Brushed Metal | Keep it and fold Polished Metal into it. Lowering Roughness from 0.45 to 0.15 gives the polished finish. |
+| Chalk | The fine spirals in *The Salt Monastery* read best to me in Chalk. Set Roughness to 0.5 for Satin or 0.2 for Polished Stone. Neither needs its own tile. |
+| Glazed Ceramic | Drop the separate Lacquer tile. I could barely tell the two apart on the fine bridges in *Porcelain Reef*. |
+| Velvet | Use Sheen. In *The Velvet Garden* it picked out the soft edges of the red strands. |
+| Metal | Start with Brushed Metal. Lowering Roughness from 0.45 to 0.15 gives Polished Metal. |
 | Coated Metal | Rename Car Paint. At 16 iterations, switching Coat on in *The Obsidian Engine* made the sky visible across the wall while the small windows stayed distinct. |
-| Glass | Offer clear and frosted variants together. I preferred Frosted Glass in *A City Made of Glass*. Keep both recipes since they differ in absorption depth as well as roughness. |
-| Wax | Keep it. In *Amber Anatomy* I preferred a gentler subsurface effect than the preset gives. |
-| Velvet | Add a starting point using Sheen. In *The Velvet Garden* it picked out the soft edges of the red strands. |
+| Wax | Keep the subsurface preset. In *Amber Anatomy* I preferred a gentler effect than the preset gives. |
+| Glass | Keep Clear and Frosted together under Glass. They differ in absorption depth as well as roughness. I preferred Frosted in *A City Made of Glass*. |
 
-I’d offer **Gold, Copper and Brushed Steel** as optional metal colors. Let me
-try a metal finish on my own gradient and choose explicitly when to replace it.
+**Layout in the mockup.** Arrange the first six in two rows of three. Give
+Glass the last row with a Clear / Frosted selector beside its sphere. For
+Metal and Coated Metal, show a **Metal color** row. **Palette** keeps the
+scene’s gradient. Gold, Copper and Steel (Brushed Steel) are optional colors
+outside the seven presets.
+
 The Copper row used the copper palette throughout. The Gold trial kept the
 scene’s own colors. Brushed Steel wasn’t in these sheets.
 

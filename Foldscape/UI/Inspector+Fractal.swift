@@ -14,7 +14,7 @@ extension Inspector {
                                  "fractal.foldSmoothness"]) {
             symmetryAndFormMenus
             // Two rows of three number tiles (step 68b, the first section laid out this way).
-            ScrubFieldRow {
+            ScrubFieldRow(marks: ["fractal.iterations", "fractal.scale", "fractal.foldSmoothness"]) {
                 iterationsTile
                     .marked("fractal.iterations")
                 scrubField("Scale", \.fractal.scale, range: Fractal.scaleRange, bar: SliderTravel(range: Fractal.scaleRange),
@@ -27,25 +27,24 @@ extension Inspector {
                            help: "Rounds the sharp creases where the mirrors meet into soft, organic curves. 0 keeps crisp edges; higher values melt the shape like coral or eroded stone. The tile scrubs to 0.3; type a number for more.")
                     .marked("fractal.foldSmoothness")
             }
-            ScrubFieldRow {
+            ScrubFieldRow(marks: ["fractal.centre"]) {
                 centreField("Center X", \.x, mark: "fractal.centre", index: 0)
                 centreField("Center Y", \.y, mark: "fractal.centre", index: 1)
                 centreField("Center Z", \.z, mark: "fractal.centre", index: 2)
             }
             // Scaling by 1 about any point changes nothing, and neither does a point no copy
-            // shrinks towards.
-            .disabled(state.scene.fractal.scale == 1 || scaleDoesNothing)
+            // shrinks towards. Kept live while keys or a Mixer B exist (`dimsInertControls`).
+            .disabled((state.scene.fractal.scale == 1 || isBaseShapeOnly) && dimsInertControls)
         }
     }
 
     /// No iterations: the picture is the bare base shape.
     private var isBaseShapeOnly: Bool { state.scene.fractal.iterations == 0 }
 
-    /// Scale and Center change nothing with no iterations, so their tiles dim. Not while the
-    /// clip has keys or the Mixer a scene B: a key or a scene A at 0 iterations still gives
-    /// the frames on the way to the next one their Scale and Center.
+    /// Scale and Center change nothing with no iterations, so their tiles dim (`dimsInertControls`
+    /// keeps them live while the clip has keys or the Mixer a scene B).
     private var scaleDoesNothing: Bool {
-        isBaseShapeOnly && state.timeline.isEmpty && state.mixer.b == nil
+        isBaseShapeOnly && dimsInertControls
     }
 
     /// Center's speeds (step 69a-2, from a sheet of Center Y in steps of 0.025, each a visible
@@ -95,6 +94,7 @@ extension Inspector {
                 .marked("fractal.centre")
         }
         .environment(\.marksInsideTile, true)
+        .shownWhenAnimated(["fractal.planes", "fractal.centre"])
     }
 
     /// A Form menu item: the place and the solid it gives, "Face: Icosahedron".

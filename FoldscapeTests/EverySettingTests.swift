@@ -282,20 +282,29 @@ struct EverySettingTests {
                 "Give these different values in EverySettingTests.other and .changed: \(alike.symmetricDifference(Self.sameAtBothEnds).sorted())")
     }
 
-    // MARK: The Surface tab's two Resets
+    // MARK: The Color and Surface tabs' Resets
 
-    /// The Color, Finish, and Cut Face sections' Resets each put back their own part of the
-    /// material: every setting is in exactly one section, so a new one can't be missed or reset twice.
+    /// Palette, Color Mapping, Upward Tint, Finish, and Cut Face each put back their own part of
+    /// the material: every setting is in exactly one section, so a new one can't be missed or
+    /// reset twice. `withDefaultColours()` stays the union of the three Color tab resets.
     @Test func theColorAndFinishResetsSplitEveryMaterialSetting() throws {
         let material = Self.changed.material
         let all = try Self.settings(of: material)
-        let coloursReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultColours())))
+        let paletteReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultPalette())))
+        let mappingReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultColorMapping())))
+        let tintReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultUpwardTint())))
         let finishReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultFinish())))
         let cutFaceReset = Set(Self.differences(all, try Self.settings(of: material.withDefaultCutFace())))
-        Self.expectEachResetByExactlyOne(all: Set(all.keys), reset: [coloursReset, finishReset, cutFaceReset],
-                                         where: "Material.takeColours / takeFinish / takeCutFace")
+        Self.expectEachResetByExactlyOne(
+            all: Set(all.keys),
+            reset: [paletteReset, mappingReset, tintReset, finishReset, cutFaceReset],
+            where: "Material.takePalette / takeColorMapping / takeUpwardTint / takeFinish / takeCutFace"
+        )
+        #expect(material.withDefaultPalette().withDefaultColorMapping().withDefaultUpwardTint() == material.withDefaultColours())
         #expect(material.withDefaultColours().withDefaultFinish().withDefaultCutFace() == Material())
-        #expect(finishReset.contains("roughness") && coloursReset.contains("gradientRepeat") && cutFaceReset.contains("cutFace.colour"))
+        #expect(paletteReset.contains("gradientCount") && mappingReset.contains("gradientRepeat")
+                && tintReset.contains("slopeAmount") && finishReset.contains("roughness")
+                && cutFaceReset.contains("cutFace.colour"))
     }
 
     /// The Fractal, Base Shape, Folds and Fold Transforms sections (step 34d; the

@@ -212,8 +212,8 @@ extension Inspector {
                                    unit: "°",
                                    mark: lightMark(choice, "sunSize", "lights[#].size"),
                                    help: "The bulb's size: bigger gives softer shadows. Grayed out at Distance 0, where the headlight casts no shadows to soften.")
-                        .disabled(light.distanceAhead <= 0)
-                        .opacity(light.distanceAhead <= 0 ? 0.5 : 1)
+                        .disabled(light.distanceAhead <= 0 && dimsInertControls)
+                        .opacity(light.distanceAhead <= 0 && dimsInertControls ? 0.5 : 1)
                 }
                 lightNumberRow("Beam width", choice, \.beamWidth, noun: noun,
                                bar: .beamWidth, unit: "°",
@@ -222,8 +222,8 @@ extension Inspector {
                 lightNumberRow("Soft edge", choice, \.beamEdge, noun: noun, bar: .beamEdge,
                                mark: lightMark(choice, extra: "lights[#].beamEdge"),
                                help: "0: the beam ends in a sharp circle. 1: it fades gently from the middle. Grayed out for a 360 beam, which has no edge.")
-                    .disabled(light.beamWidth >= Light.allRoundBeam)
-                    .opacity(light.beamWidth >= Light.allRoundBeam ? 0.5 : 1)
+                    .disabled(light.beamWidth >= Light.allRoundBeam && dimsInertControls)
+                    .opacity(light.beamWidth >= Light.allRoundBeam && dimsInertControls ? 0.5 : 1)
             }
             if !isSun && (light.kind != .directional || state.filtersInspector) {
                 lightNumberRow("Fall-off", choice, \.falloff, noun: noun,

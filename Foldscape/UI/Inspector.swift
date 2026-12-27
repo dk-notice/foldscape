@@ -51,6 +51,9 @@ struct Inspector: View {
     @AppStorage("section.spaceWarp") var showsSpaceWarp = false
     @AppStorage("section.foldTransforms") var showsFoldTransforms = false
     @AppStorage("section.material") var showsColour = true  // the key from before step 34a split it
+    @AppStorage("section.paletteLibrary") var showsPaletteLibrary = true
+    @AppStorage("section.colorMapping") var showsColorMapping = true
+    @AppStorage("section.upwardTint") var showsUpwardTint = false
     @AppStorage("section.finish") var showsFinish = true
     @AppStorage("section.finishDrivers") var showsFinishDrivers = false
     @AppStorage("section.finishAdvanced") var showsFinishAdvanced = false
@@ -69,8 +72,7 @@ struct Inspector: View {
     @State var gradeChannel = GradeChannel.all
     /// Which channel the post section's 5-point tone curve edits.
     @State var curveChannel = GradeChannel.all
-    /// Gradient popovers and photo-drop highlight in `Inspector+Colour.swift`.
-    @State var showsPalettes = false
+    /// Gradient tune popover and photo-drop highlight in `Inspector+Colour.swift`.
     @State var showsGradientTune = false
     @State var isDroppingPhoto = false
     /// Each key's changed paths, for the marks (`SettingMark`): worked out again only for keys
@@ -117,7 +119,10 @@ struct Inspector: View {
                             cutoutSection
                             placementSection
                         case .colour:
-                            colourSection
+                            paletteSection
+                            paletteLibrarySection
+                            colorMappingSection
+                            upwardTintSection
                         case .surface:
                             finishSection
                             cutFaceSection

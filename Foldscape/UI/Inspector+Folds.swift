@@ -20,10 +20,12 @@ extension Inspector {
                                 marks: ["fractal.planes", "fractal.foldPasses", "fractal.mengerFold", "fractal.mengerOffset",
                                         "fractal.boxFold", "fractal.boxFoldLimit", "fractal.sphereFold",
                                         "fractal.sphereInnerRadius", "fractal.sphereOuterRadius"]) {
-            VStack(alignment: .leading, spacing: 4) {
+            groupRows(marks: ["fractal.mengerFold", "fractal.mengerOffset", "fractal.boxFold",
+                              "fractal.boxFoldLimit", "fractal.sphereFold",
+                              "fractal.sphereInnerRadius", "fractal.sphereOuterRadius"]) {
                 // With "only animated" on, a number shows wherever it changes in the clip, its
                 // fold on or not.
-                ScrubFieldRow {
+                ScrubFieldRow(marks: ["fractal.mengerFold", "fractal.mengerOffset"]) {
                     foldSwitch("Menger", isOn: fractal.mengerFold,
                                help: "Mirrors z after scaling to carve cross-cut Menger sponge cubes, bone struts, and open architectural lattices. Does nothing at Scale 1 or with Center Z at 0.") {
                         state.set(\.fractal.mengerFold, to: $0, actionName: $0 ? "Turn On Menger Fold" : "Turn Off Menger Fold")
@@ -33,7 +35,7 @@ extension Inspector {
                     tileGap
                 }
                 if fractal.mengerFold, detail?.mengerFold == true { sharedNote("Split is shared with Detail") }
-                ScrubFieldRow {
+                ScrubFieldRow(marks: ["fractal.boxFold", "fractal.boxFoldLimit"]) {
                     foldSwitch("Box", isOn: fractal.boxFold,
                                help: "Folds each copy back where it pokes out of a cube, as if the cube's faces were mirrors. Best with Sphere on too: together they make rounded, porous, Mandelbox-like shapes. On its own it often swells the shape into a solid block.") {
                         state.set(\.fractal.boxFold, to: $0, actionName: $0 ? "Turn On Box Fold" : "Turn Off Box Fold")
@@ -43,7 +45,7 @@ extension Inspector {
                     tileGap
                 }
                 if fractal.boxFold, detail?.boxFold == true { sharedNote("Limit is shared with Detail") }
-                ScrubFieldRow {
+                ScrubFieldRow(marks: ["fractal.sphereFold", "fractal.sphereOuterRadius", "fractal.sphereInnerRadius"]) {
                     foldSwitch("Sphere", isOn: fractal.sphereFold,
                                help: "Turns space inside out within a ball, so copies come out rounder and full of hollows. On its own it changes most shapes little; with Box on too it makes rounded, porous, Mandelbox-like shapes. Does nothing while Inner equals Outer.") {
                         state.set(\.fractal.sphereFold, to: $0, actionName: $0 ? "Turn On Sphere Fold" : "Turn Off Sphere Fold")
@@ -160,7 +162,7 @@ extension Inspector {
             isExpanded: $showsFoldPlaneList,
             help: "Show or hide each mirror's angles and offset, and how many times a copy passes through the mirrors."
         ) {
-            ScrubFieldRow {
+            ScrubFieldRow(marks: ["fractal.foldPasses"]) {
                 wholeNumberField("Passes", \.fractal.foldPasses, range: Fractal.foldPassRange,
                                  actionName: "Change Fold Passes",
                                  help: "How many times each copy goes through the mirrors. Most symmetries need 1; Icosahedral needs 5 to come out whole. Picking a Symmetry sets it.")
@@ -188,18 +190,20 @@ extension Inspector {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 4)
-                moveButton(index, by: -1)
-                moveButton(index, by: 1)
-                ControlButton("Remove \(name)", systemImage: "minus.circle") { FileMenu.afterEditing { removePlane(index) } }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .disabled(state.scene.fractal.planes.count <= Fractal.planeCountRange.lowerBound)
-                    .help("Removes this mirror. At least 2 stay.")
+                if !state.filtersInspector {
+                    moveButton(index, by: -1)
+                    moveButton(index, by: 1)
+                    ControlButton("Remove \(name)", systemImage: "minus.circle") { FileMenu.afterEditing { removePlane(index) } }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .disabled(state.scene.fractal.planes.count <= Fractal.planeCountRange.lowerBound)
+                        .help("Removes this mirror. At least 2 stay.")
+                }
             }
             // Read-only: the direction the angles below give, for reference.
             .help("This mirror faces \(vector(plane(index, in: state.scene.fractal).normal)), as x, y and z. Set it with the angles below, and slide it from the center with Offset.")
             .marked("fractal.planes[\(index)]")
-            ScrubFieldRow {
+            ScrubFieldRow(marks: ["fractal.planes[\(index)].normal", "fractal.planes[\(index)].offset"]) {
                 planeTile("Azimuth", \.azimuth, of: index, range: FoldPlane.azimuthRange, unit: "°",
                           actionName: "Change \(name) Azimuth",
                           help: "Swings this mirror around the up-down axis, like a door on its hinges. Moving any mirror changes the whole shape.")
@@ -216,6 +220,7 @@ extension Inspector {
         }
         // Every plane has the same tiles, so the control channel names them by plane too.
         .environment(\.controlSection, "Folds/\(name)")
+        .shownWhenAnimated(["fractal.planes[\(index)]"])
     }
 
     /// The arrow that swaps plane `index` with the one before it (`step` −1) or after it (1).

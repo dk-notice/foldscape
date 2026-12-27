@@ -70,8 +70,9 @@ nonisolated struct Material: Codable, Equatable {
     }
 
     var top = ScreenColour.linear([0.80, 0.77, 0.71])
-    /// How much of `top` covers fully up-facing surfaces.
-    var slopeAmount = 0.45
+    /// How much of `top` covers fully up-facing surfaces (0 by default since step 70-1 so a new
+    /// scene shows its chosen gradient without an upward tint).
+    var slopeAmount = 0.0
     /// The tilt from straight up, in degrees, where the top colour starts to appear.
     var slopeAngle = 60.0
     /// The gradient's colours in order; the ramp loops from the last back to the first in Wrap
@@ -343,11 +344,11 @@ nonisolated extension Material {
         return gradientEmits || material.cutFace.hasEmission || material.emissionDriver.reachesAboveZero
     }
 
-    // MARK: Section resets (Color, Finish, Cut Face)
+    // MARK: Section resets (Color tab sections, Finish, Cut Face)
 
-    // The Surface tab's three sections (Color, Finish, Cut Face) each reset their own part of the
-    // material. Each part lists its settings, so a new setting left out of all three is reset by
-    // none: `EverySettingTests` catches that, and a setting listed in more than one.
+    // Each section resets only its own part of the material: Palette, Color Mapping, and Upward
+    // Tint on the Color tab (together making `withDefaultColours()`), plus Finish and Cut Face on
+    // Surface. `EverySettingTests` checks that every setting is reset by exactly one section.
 
     /// This material with the Finish section's settings at their defaults and the rest kept.
     func withDefaultFinish() -> Material {
@@ -356,7 +357,31 @@ nonisolated extension Material {
         return material
     }
 
-    /// This material with the Color section's settings at their defaults and the rest kept.
+    /// This material with the Palette section's settings (colors, count, stop emissions) at their
+    /// defaults and the rest kept.
+    func withDefaultPalette() -> Material {
+        var material = self
+        material.takePalette(from: Material())
+        return material
+    }
+
+    /// This material with the Color Mapping section's settings (source, wrap/clamp, repeat/offset,
+    /// min/max) at their defaults and the rest kept.
+    func withDefaultColorMapping() -> Material {
+        var material = self
+        material.takeColorMapping(from: Material())
+        return material
+    }
+
+    /// This material with the Upward Tint section's settings (top color, slope amount and angle)
+    /// at their defaults and the rest kept.
+    func withDefaultUpwardTint() -> Material {
+        var material = self
+        material.takeUpwardTint(from: Material())
+        return material
+    }
+
+    /// This material with all Color tab settings at their defaults and the rest kept.
     func withDefaultColours() -> Material {
         var material = self
         material.takeColours(from: Material())
@@ -402,13 +427,13 @@ nonisolated extension Material {
         cutFace = other.cutFace
     }
 
-    private mutating func takeColours(from other: Material) {
-        top = other.top
-        slopeAmount = other.slopeAmount
-        slopeAngle = other.slopeAngle
+    private mutating func takePalette(from other: Material) {
         gradientColours = other.gradientColours
         gradientEmissions = other.gradientEmissions
         gradientCount = other.gradientCount
+    }
+
+    private mutating func takeColorMapping(from other: Material) {
         gradientRepeat = other.gradientRepeat
         gradientOffset = other.gradientOffset
         gradientSource = other.gradientSource
@@ -416,6 +441,18 @@ nonisolated extension Material {
         gradientClamp = other.gradientClamp
         gradientMin = other.gradientMin
         gradientMax = other.gradientMax
+    }
+
+    private mutating func takeUpwardTint(from other: Material) {
+        top = other.top
+        slopeAmount = other.slopeAmount
+        slopeAngle = other.slopeAngle
+    }
+
+    private mutating func takeColours(from other: Material) {
+        takePalette(from: other)
+        takeColorMapping(from: other)
+        takeUpwardTint(from: other)
     }
 
     /// An emission list cut or topped up with 0 to `count`, each value clamped.

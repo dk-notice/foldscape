@@ -1,0 +1,220 @@
+import AppKit
+import SwiftUI
+
+/// The Color tab's inline Palette Library section (step 70-1; replaces the old `Palettes…`
+/// popover): a collapsible 3 × 8 grid of all 24 curated 3D-native Oklab palettes (Essentials +
+/// five mood families), with Harmonize and From Photo… in the header (leaving room for Step 70c's
+/// Colors Only switch and Step 70d's My Palettes row), active-palette outline and checkmark,
+/// keyboard arrow stepping after clicking a tile, and a live hover name strip below without
+/// restarting the render on hover.
+extension Inspector {
+    var paletteLibrarySection: some View {
+        let material = state.scene.material
+        return InspectorSection(
+            title: "Palette Library",
+            isExpanded: $showsPaletteLibrary,
+            status: GradientSet.matching(material)?.name
+        ) {
+            PaletteLibraryView(
+                material: material,
+                onApplySet: { applyGradientSet($0) },
+                onHarmonize: { applyHarmonizedGradient() },
+                onFromPhoto: { pickPhotoForPalette() }
+            )
+        }
+    }
+}
+
+/// Isolated subview for the Palette Library grid and hover strip so hover-state updates redraw
+/// only this view and never invalidate the rest of `Inspector` or restart rendering.
+struct PaletteLibraryView: View {
+    let material: Material
+    let onApplySet: (GradientSet) -> Void
+    let onHarmonize: () -> Void
+    let onFromPhoto: () -> Void
+
+    static let columns = 3
+
+    @State private var hoveredSet: GradientSet?
+    @State private var lastClickedIndex: Int?
+    @FocusState private var gridFocused: Bool
+
+    private static let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 4), count: columns)
+
+    var body: some View {
+        let activeSet = GradientSet.matching(material)
+        VStack(alignment: .leading, spacing: 6) {
+            // Header row: Harmonize and From Photo…, leaving room for Step 70c's Colors Only
+            // switch (and Step 70d's My Palettes row directly below).
+            HStack(spacing: 6) {
+                ControlButton("Harmonize", systemImage: "sparkles") {
+                    FileMenu.afterEditing {
+                        lastClickedIndex = nil
+                        gridFocused = false
+                        onHarmonize()
+                    }
+                }
+                .help("Generate a new 3D-safe harmonious Oklab palette.")
+
+                ControlButton("From Photo…", systemImage: "photo") {
+                    FileMenu.afterEditing {
+                        lastClickedIndex = nil
+                        gridFocused = false
+                        onFromPhoto()
+                    }
+                }
+                .help("Choose an image file to extract an Oklab-balanced 3D palette.")
+
+                Spacer(minLength: 0)
+            }
+            .controlSize(.small)
+
+            // 3 × 8 grid of all 24 built-in palettes in family order.
+            LazyVGrid(columns: Self.gridColumns, spacing: 4) {
+                ForEach(Array(GradientSet.all.enumerated()), id: \.element.name) { index, set in
+                    paletteTile(set, index: index, isSelected: activeSet == set)
+                }
+            }
+            .focusable()
+            .focusEffectDisabled()
+            .focused($gridFocused)
+            .onKeyPress(phases: .down) { press in
+                handleArrowKey(press, activeSet: activeSet)
+            }
+
+            // Fixed-height name strip under the grid: reads full name, family, and any extra
+            // effects on hover (or for the active palette) without applying or shifting layout.
+            nameStrip(for: hoveredSet ?? activeSet)
+        }
+    }
+
+    private func paletteTile(_ set: GradientSet, index: Int, isSelected: Bool) -> some View {
+        ControlButton(set.name, value: isSelected ? "selected" : nil, action: {
+            FileMenu.afterEditing {
+                lastClickedIndex = index
+                gridFocused = true
+                onApplySet(set)
+            }
+        }) {
+            VStack(alignment: .leading, spacing: 3) {
+                GradientStrip(colours: set.colours, height: 14, slices: 32)
+                    .overlay(alignment: .topTrailing) {
+                        if isSelected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white, Color.accentColor)
+                                .shadow(color: .black.opacity(0.65), radius: 1)
+                                .padding(2)
+                        }
+                    }
+                    .overlay(alignment: .topLeading) {
+                        if set.hasEmission || set.hasMetallicVeins {
+                            HStack(spacing: 2) {
+                                if set.hasEmission {
+                                    Image(systemName: "sun.max.fill")
+                                }
+                                if set.hasMetallicVeins {
+                                    Image(systemName: "sparkle")
+                                }
+                            }
+                            .font(.system(size: 7, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 3)
+                            .padding(.vertical, 1)
+                            .background(.black.opacity(0.55), in: .capsule)
+                            .padding(2)
+                        }
+                    }
+                Text(set.name)
+                    .font(.caption2.weight(isSelected ? .semibold : .medium))
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .padding(4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(.primary.opacity(isSelected ? 0.12 : 0.05))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(
+                        isSelected ? AnyShapeStyle(.tint.opacity(0.85)) : AnyShapeStyle(.primary.opacity(0.10)),
+                        lineWidth: isSelected ? 1.5 : 0.75
+                    )
+            )
+            .contentShape(.rect(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            if hovering {
+                hoveredSet = set
+            } else if hoveredSet == set {
+                hoveredSet = nil
+            }
+        }
+        .help(tileHelp(for: set))
+        .accessibilityLabel(set.name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func tileHelp(for set: GradientSet) -> String {
+        if let extras = set.extrasSummary {
+            return "\(set.name) (\(set.mood.name)). \(extras)."
+        }
+        return "\(set.name) (\(set.mood.name)). Click to apply; use arrow keys to step through neighbors."
+    }
+
+    private func nameStrip(for set: GradientSet?) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if let set {
+                HStack(spacing: 4) {
+                    Text(set.name)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text("· \(set.mood.name)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Text(set.extrasSummary ?? "Click a tile, then use arrow keys to step")
+                    .font(.caption2)
+                    .foregroundStyle(set.extrasSummary != nil ? .secondary : .tertiary)
+                    .lineLimit(1)
+            } else {
+                Text("Custom palette")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Text("Hover to inspect · Click to apply")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(.primary.opacity(0.04), in: .rect(cornerRadius: 5))
+    }
+
+    private func handleArrowKey(_ press: KeyPress, activeSet: GradientSet?) -> KeyPress.Result {
+        guard press.modifiers.isEmpty, !FileMenu.isTyping else { return .ignored }
+        let delta: Int? = switch press.key {
+        case .leftArrow: -1
+        case .rightArrow: 1
+        case .upArrow: -Self.columns
+        case .downArrow: Self.columns
+        default: nil
+        }
+        guard let delta else { return .ignored }
+        let current = activeSet.flatMap { GradientSet.all.firstIndex(of: $0) } ?? lastClickedIndex
+        guard let current else { return .ignored }
+        guard let next = GradientSet.neighborIndex(from: current, by: delta) else { return .handled }
+        lastClickedIndex = next
+        onApplySet(GradientSet.all[next])
+        return .handled
+    }
+}

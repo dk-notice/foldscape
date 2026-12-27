@@ -26,7 +26,7 @@ extension Inspector {
         ) {
             if schedule.isEnabled || state.filtersInspector {
                 if !state.filtersInspector { detailCount(fractal) }
-                ScrubFieldRow {
+                ScrubFieldRow(marks: ["fractal.schedule.startIteration", "fractal.schedule.fold", "fractal.schedule.scale"]) {
                     wholeNumberField("After", \.fractal.schedule.startIteration,
                                      range: IterationSchedule.startIterationRange, actionName: "Change Detail After",
                                      help: "How many iterations run the main recipe before the detail recipe takes over. Lower gives detail to the big features; higher keeps the silhouette and carves only fine filigree.")
@@ -49,8 +49,8 @@ extension Inspector {
                          scrubPerPoint: Self.centrePerPoint, nudgeAmount: Self.centreNudge,
                          actionName: "Change Detail Center", mark: "fractal.schedule.centre",
                          help: "Where each detail copy shrinks towards. Moving it shifts which polyhedral motif grows on the fine surface; does nothing at Scale 1.")
-                    .disabled(schedule.scale == 1)
-                ScrubFieldRow {
+                    .disabled(schedule.scale == 1 && dimsInertControls)
+                ScrubFieldRow(marks: ["fractal.schedule.mengerFold", "fractal.schedule.boxFold", "fractal.schedule.sphereFold"]) {
                     foldSwitch("Menger", isOn: schedule.mengerFold,
                                help: "Applies the Menger fold during detail iterations, at the Split below. Does nothing at detail Scale 1 or with detail Center Z at 0.") {
                         state.set(\.fractal.schedule.mengerFold, to: $0,
@@ -89,19 +89,33 @@ extension Inspector {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The numbers of the detail folds that are on, in one row under their switches: the
-    /// values Folds stores (UI-022), with a line naming those the main folds are using too.
-    /// Not with "only animated" on: Folds shows what changes in the clip.
+    /// The numbers of the detail folds that are on, under their switches: the values Folds stores
+    /// (UI-022), with a line naming those the main folds are using too. Kept to at most three
+    /// tiles per row (wrapping into two 2-up rows when all three folds are on so numbers stay
+    /// readable at 265 pt). Not with "only animated" on: Folds shows what changes in the clip.
     @ViewBuilder private func detailFoldNumbers(_ fractal: Fractal) -> some View {
         let schedule = fractal.schedule
         if schedule.isEnabled, !state.filtersInspector,
            schedule.mengerFold || schedule.boxFold || schedule.sphereFold {
-            ScrubFieldRow {
-                if schedule.mengerFold { mengerSplitTile }
-                if schedule.boxFold { boxLimitTile }
-                if schedule.sphereFold {
-                    sphereOuterTile
-                    sphereInnerTile
+            if schedule.mengerFold && schedule.boxFold && schedule.sphereFold {
+                groupRows {
+                    ScrubFieldRow {
+                        mengerSplitTile
+                        boxLimitTile
+                    }
+                    ScrubFieldRow {
+                        sphereOuterTile
+                        sphereInnerTile
+                    }
+                }
+            } else {
+                ScrubFieldRow {
+                    if schedule.mengerFold { mengerSplitTile }
+                    if schedule.boxFold { boxLimitTile }
+                    if schedule.sphereFold {
+                        sphereOuterTile
+                        sphereInnerTile
+                    }
                 }
             }
             let shared = [(schedule.mengerFold && fractal.mengerFold, "Split"),

@@ -21,7 +21,7 @@ extension Inspector {
                      actionName: "Change Rotation", mark: "placement.rotation",
                      help: "Turns the whole fractal about its middle without changing its shape. Y spins it like a turntable; X and Z tip it over. A drag with Move set to Fractal turns it too.")
             // Logarithmic: from 0.5× to 1× is as long a scrub as from 1× to 2×.
-            ScrubFieldRow {
+            ScrubFieldRow(marks: ["placement.size"]) {
                 scrubField("Size", \.placement.size, range: Placement.sizeRange,
                            bar: SliderTravel(range: Placement.sizeRange, scale: .logarithmic), unit: "×",
                            actionName: "Change Fractal Size",

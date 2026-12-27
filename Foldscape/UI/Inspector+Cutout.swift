@@ -29,7 +29,7 @@ extension Inspector {
             .marked("fractal.cutout.kind")
 
             if cutout.kind == .slice || state.filtersInspector {
-                ScrubFieldRow {
+                ScrubFieldRow(marks: ["fractal.cutout.azimuth", "fractal.cutout.elevation"]) {
                     scrubField("Azimuth", \.fractal.cutout.azimuth, range: Cutout.azimuthRange,
                                bar: SliderTravel(range: Cutout.azimuthRange), unit: "°",
                                actionName: "Change Cutout Azimuth", clamp: Cutout.wrappedAzimuth,
@@ -41,7 +41,7 @@ extension Inspector {
                                help: "Tilts the cutting plane up or down: 0 is vertical, 90 slices the top off flat.")
                         .marked("fractal.cutout.elevation")
                 }
-                ScrubFieldRow {
+                ScrubFieldRow(marks: ["fractal.cutout.offset"]) {
                     scrubField("Offset", \.fractal.cutout.offset, range: Cutout.offsetRange, bar: .cutoutOffset,
                                actionName: "Change Cutout Offset",
                                help: "Slides the cutting plane forward or back along its facing direction. 0 slices right through the middle; higher leaves more of the front.")
@@ -62,7 +62,7 @@ extension Inspector {
                 xyzTiles("Center", \.fractal.cutout.center, range: Cutout.centerRange, bar: .cutoutCenter,
                          actionName: "Change Cutout Center", mark: "fractal.cutout.center",
                          help: "Where the spherical cavity sits inside the fractal. Moving it to the front opens a bowl into the interior.")
-                ScrubFieldRow {
+                ScrubFieldRow(marks: ["fractal.cutout.radius"]) {
                     scrubField("Radius", \.fractal.cutout.radius, range: Cutout.radiusRange, bar: .cutoutRadius,
                                actionName: "Change Cutout Radius",
                                help: "How wide a spherical cavity to scoop out of the fractal. 0 removes nothing.")

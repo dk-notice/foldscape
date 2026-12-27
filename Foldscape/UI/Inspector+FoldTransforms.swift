@@ -19,8 +19,8 @@ extension Inspector {
                                 marks: ["fractal.postTransform", "fractal.rotationStep", "fractal.foldsTwice",
                                         "fractal.midFoldSplit", "fractal.rotateBetweenFolds",
                                         "fractal.shiftBetweenFolds", "fractal.preTransform"]) {
-            if !state.filtersInspector { groupHeading("After") }
-            groupRows {
+            groupHeading("After", marks: ["fractal.postTransform"])
+            groupRows(marks: ["fractal.postTransform"]) {
                 xyzTiles("Rotation", \.fractal.postTransform.rotation,
                          range: FractalTransform.rotationRange, bar: Self.rotationBar, unit: "°",
                          actionName: "Change Rotation After Folds", mark: "fractal.postTransform.rotation",
@@ -34,7 +34,7 @@ extension Inspector {
             // The groups share their tiles' names, so the control channel names them by group.
             .environment(\.controlSection, "Fold Transforms/After")
 
-            if !state.filtersInspector { groupHeading("Rotation Step") }
+            groupHeading("Rotation Step", marks: ["fractal.rotationStep"])
             xyzTiles("Step", \.fractal.rotationStep,
                      range: Fractal.rotationStepRange, bar: Self.rotationBar, unit: "°",
                      actionName: "Change Rotation Step", mark: "fractal.rotationStep",
@@ -42,8 +42,8 @@ extension Inspector {
 
             betweenRows
 
-            if !state.filtersInspector { groupHeading("Before") }
-            groupRows {
+            groupHeading("Before", marks: ["fractal.preTransform"])
+            groupRows(marks: ["fractal.preTransform"]) {
                 xyzTiles("Rotation", \.fractal.preTransform.rotation,
                          range: FractalTransform.rotationRange, bar: Self.rotationBar, unit: "°",
                          actionName: "Change Rotation Before Folds", mark: "fractal.preTransform.rotation",
@@ -87,7 +87,8 @@ extension Inspector {
     /// show while it is on and keep their values while it is off.
     @ViewBuilder private var betweenRows: some View {
         let fractal = state.scene.fractal
-        groupHeading("Between") {
+        groupHeading("Between", marks: ["fractal.foldsTwice", "fractal.midFoldSplit",
+                                        "fractal.rotateBetweenFolds", "fractal.shiftBetweenFolds"]) {
             ControlMenu(name: "Mid-fold", title: midFoldMode.name, current: midFoldMode.name, items: [
                 .option(ControlOption(title: "Off") { FileMenu.afterEditing { setMidFoldMode(.off) } }),
                 .option(ControlOption(title: "Repeat all") { FileMenu.afterEditing { setMidFoldMode(.repeatAll) } }),
@@ -95,9 +96,9 @@ extension Inspector {
             ])
             .controlSize(.small)
             .fixedSize()
+            .marked("fractal.foldsTwice", "fractal.midFoldSplit")
         }
         .help("Mid-fold: a rotation and shift between mirrors. Repeat all runs every mirror twice (megastructures); Split planes divides the mirror list in two.")
-        .marked("fractal.foldsTwice", "fractal.midFoldSplit")
         if fractal.foldsTwice || state.filtersInspector {
             if fractal.midFoldSplit > 0 || state.filtersInspector {
                 ScrubFieldRow {
@@ -112,7 +113,7 @@ extension Inspector {
                 }
                 .marked("fractal.midFoldSplit")
             }
-            groupRows {
+            groupRows(marks: ["fractal.rotateBetweenFolds", "fractal.shiftBetweenFolds"]) {
                 xyzTiles("Rotation", \.fractal.rotateBetweenFolds,
                          range: FractalTransform.rotationRange, bar: .midFoldRotation, unit: "°",
                          actionName: "Change Rotation Between Folds", mark: "fractal.rotateBetweenFolds",

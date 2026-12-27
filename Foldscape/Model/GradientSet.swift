@@ -11,6 +11,7 @@ import simd
 /// `deepPastels` holds the exact default launch gradient (`Material.defaultGradientColours`).
 nonisolated struct GradientSet: Equatable {
     enum Mood: String, CaseIterable, Equatable {
+        case essentials
         case mineral
         case ceramic
         case organic
@@ -19,6 +20,7 @@ nonisolated struct GradientSet: Equatable {
 
         var name: String {
             switch self {
+            case .essentials: "Essentials"
             case .mineral: "Mineral & Stone"
             case .ceramic: "Ceramic & Patina"
             case .organic: "Organic & Reef"
@@ -45,6 +47,28 @@ nonisolated struct GradientSet: Equatable {
 
     var hasEmission: Bool { emissions?.contains { $0 > 0 } ?? false }
     var hasMetallicVeins: Bool { metalDriver?.isEnabled == true || roughnessDriver?.isEnabled == true }
+
+    /// What else this palette sets beyond its colors, for the Palette Library's name strip.
+    var extrasSummary: String? {
+        var parts: [String] = []
+        if hasEmission { parts.append("glow") }
+        if let source = gradientSource { parts.append(source.name) }
+        if hasMetallicVeins { parts.append("Roughness & Metal") }
+        guard !parts.isEmpty else { return nil }
+        return "Also sets " + parts.joined(separator: ", ")
+    }
+
+    // MARK: Essentials
+
+    static let graphite = GradientSet(
+        name: "Graphite", mood: .essentials,
+        screen: [[0.18, 0.19, 0.21], [0.40, 0.41, 0.43], [0.64, 0.65, 0.66], [0.83, 0.83, 0.82]])
+    static let blueHour = GradientSet(
+        name: "Blue Hour", mood: .essentials,
+        screen: [[0.14, 0.20, 0.34], [0.24, 0.38, 0.56], [0.50, 0.64, 0.78], [0.78, 0.83, 0.86]])
+    static let carmine = GradientSet(
+        name: "Carmine", mood: .essentials,
+        screen: [[0.84, 0.81, 0.75], [0.68, 0.14, 0.18], [0.84, 0.81, 0.75]])
 
     // MARK: Mineral & Stone
 
@@ -141,6 +165,8 @@ nonisolated struct GradientSet: Equatable {
         screen: [[0.86, 0.80, 0.78], [0.70, 0.20, 0.56], [0.28, 0.12, 0.40], [0.76, 0.56, 0.24]])
 
     static let all: [GradientSet] = [
+        // Essentials
+        graphite, blueHour, carmine,
         // Mineral & Stone
         travertine, basaltGold, jadeite, redrock, earth,
         // Ceramic & Patina
@@ -155,6 +181,18 @@ nonisolated struct GradientSet: Equatable {
 
     static func sets(in mood: Mood) -> [GradientSet] {
         all.filter { $0.mood == mood }
+    }
+
+    /// The built-in palette whose colors match `material`'s active stops, or `nil` once edited.
+    static func matching(_ material: Material) -> GradientSet? {
+        all.first { material.matchesGradient($0) }
+    }
+
+    /// Index of the neighboring palette in a `columns`-wide grid (`delta` = ±1 for left/right,
+    /// ±`columns` for up/down), or `nil` when already at the edge.
+    static func neighborIndex(from index: Int, by delta: Int, count: Int = all.count) -> Int? {
+        let next = index + delta
+        return (0..<count).contains(next) ? next : nil
     }
 
     init(name: String, mood: Mood, screen: [SIMD3<Double>],
@@ -203,5 +241,14 @@ nonisolated extension Material {
         }
         roughnessDriver = set.roughnessDriver?.clamped(valueRange: Self.amountRange) ?? .defaultRoughness
         metalDriver = set.metalDriver?.clamped(valueRange: Self.amountRange) ?? .defaultMetal
+    }
+
+    /// Whether this material's active gradient colors match `set` (tolerating save/load rounding).
+    func matchesGradient(_ set: GradientSet) -> Bool {
+        let material = clamped()
+        guard material.gradientCount == set.colours.count else { return false }
+        return zip(material.gradientColours.prefix(material.gradientCount), set.colours).allSatisfy { a, b in
+            abs(a.x - b.x) < 1e-5 && abs(a.y - b.y) < 1e-5 && abs(a.z - b.z) < 1e-5
+        }
     }
 }

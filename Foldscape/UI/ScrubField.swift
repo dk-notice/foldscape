@@ -350,16 +350,22 @@ struct ScrubField: View {
 
 /// A row of number tiles, sharing the width evenly. A tile's timeline marks are drawn inside
 /// it here (`SettingMark`): the left margin, where a full row's red dot goes, belongs to the
-/// first tile only.
+/// first tile only. Pass `marks` so the row collapses completely under "Only Animated" when none
+/// of its tiles change in the clip (avoiding empty stack gaps).
 struct ScrubFieldRow<Content: View>: View {
+    var marks: [String]? = nil
     @ViewBuilder let content: () -> Content
+    @Environment(\.settingMarks) private var settingMarks
+    @Environment(\.filtersInspector) private var filters
 
     var body: some View {
-        HStack(spacing: 4, content: content)
-            // No taller than its tallest tile wants: a tile that would take more (a
-            // `controlTile`, which fills the height it is given) then matches the others.
-            .fixedSize(horizontal: false, vertical: true)
-            .environment(\.marksInsideTile, true)
+        if !filters || marks.map({ SettingMarks.covers(settingMarks.animated, any: $0) }) ?? true {
+            HStack(spacing: 4, content: content)
+                // No taller than its tallest tile wants: a tile that would take more (a
+                // `controlTile`, which fills the height it is given) then matches the others.
+                .fixedSize(horizontal: false, vertical: true)
+                .environment(\.marksInsideTile, true)
+        }
     }
 }
 

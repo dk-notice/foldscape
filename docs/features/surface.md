@@ -85,41 +85,53 @@ painting a solid geode core), **Roughness**, **Metal**, **Coat**, and **Emission
 
 ## How to use it
 
-Inspector → Color tab (⌥⌘3): the **Color** section (Gradient down to Slope). Inspector →
-Surface tab (⌥⌘4): the
-**Finish** section (the Material quick chips and More finishes… menu down to the collapsible
-**Material drivers** and **Advanced** disclosures), and the collapsible **Cut Face** section
-(inline header switch, off by default). Each section's **Reset** puts back
-only its own settings. Every row: [controls.md, Color tab](../controls.md#color-tab) and [Surface tab](../controls.md#surface-tab).
+Inspector → Color tab (⌥⌘3): four full-width sections fitting the narrowest inspector width
+(`265 pt` with always-on scroll bars): **Palette** (gradient preview, swatches + count stepper,
+**Reverse**, **Tune…**), **Palette Library** (inline collapsible **3 × 8** grid of 24 built-in
+palettes with **Harmonize** and **From Photo…**), **Color Mapping** (**Source**, **Wrap / Clamp**,
+and paired **Repeat / Offset** or **Min / Max** number tiles), and **Upward Tint** (collapsible,
+defaulting closed with **Slope amount** `0`, showing an active status pill when raised).
+Inspector → Surface tab (⌥⌘4): the **Finish** section (the Material quick chips and More
+finishes… menu down to the collapsible **Material drivers** and **Advanced** disclosures), and
+the collapsible **Cut Face** section (inline header switch, off by default). Each setting
+section's **Reset** puts back only its own settings (**Palette**, **Color Mapping**, **Upward
+Tint**, **Finish**, **Cut Face**). Every row: [controls.md, Color tab](../controls.md#color-tab)
+and [Surface tab](../controls.md#surface-tab).
 
-- **Gradient:** the strip shows one loop of the ramp and doubles as a **Photo Palette Drop**
-  target (drop any `.png`, `.jpg`, `.heic`, `.tiff`, or `.webp` image onto it to extract an
-  Oklab-balanced 3D palette via Apple's ImageIO). Click a swatch to change its color, set its
-  **Emission**, move it left/right (`←`/`→`), or remove it (down to the 2-color minimum; right-click
-  a swatch for the same move/remove actions, always keeping its paired `Emission` attached); the stepper sets how many stops are used. The **Palettes** row holds:
-  - **Palettes…**: opens a stay-open popover with curated 3D-native Oklab palettes grouped into five
-    moods (*Mineral & Stone*, *Ceramic & Patina*, *Organic & Reef*, *Luminous / Emissive*, *Vivid*),
-    each with a live mini ramp and `☀` indicators for emissive stops, plus a
-    1-click **Harmonize** generator and **From Photo…** picker.
-  - **Reverse**: flips the active stops along with their paired emissions in one undo
-    step.
-  - **Tune…**: opens a popover with whole-palette **Hue**, **Saturation**, and **Lightness** bars
-    in Oklab LCH, previewing live on the fractal.
-  - **From Photo…** opens an image picker.
-  **Source** chooses what drives the ramp from the eight modes above (**Mixed** appears part-way
-  through a Mixer or Timeline crossfade between two different sources). **Range** switches between
-  **Wrap** (the default: loops seamlessly using **Repeat** `0.1–10` and **Offset** `0–1`, where 1
-  is a whole loop) and **Clamp** (pins the first stop at or below **Min** and the last stop at or
-  above **Max**, bar `0–1.5` / typed `−2…4`, so outer faces can hold pure chalk-white without
-  wrapping around; setting **Max** below **Min** inverts the ramp, and the preview strip updates
-  to non-looping).
+- **Palette:** the full-width gradient strip shows one loop of the ramp (or end-to-end in Clamp
+  mode) and doubles as a **Photo Palette Drop** target (drop any `.png`, `.jpg`, `.heic`, `.tiff`,
+  or `.webp` image onto it to extract an Oklab-balanced 3D palette via Apple's ImageIO). Click a
+  swatch to change its color, set its **Emission**, move it left/right (`←`/`→`), or remove it
+  (down to the 2-color minimum; right-click a swatch for the same move/remove actions, always
+  keeping its paired `Emission` attached); the stepper sets how many stops are used (`2–5`).
+  Below the swatches sit **Reverse** (flips active stops and paired emissions in one undo step)
+  and **Tune…** (popover with whole-palette **Hue**, **Saturation**, and **Lightness** bars in
+  Oklab LCH, previewing live on the fractal).
+- **Palette Library:** collapsible **3 × 8** grid of 24 curated 3D-native Oklab palettes in
+  family order — **Essentials** (`Graphite`, `Blue Hour`, `Carmine`), *Mineral & Stone*,
+  *Ceramic & Patina*, *Organic & Reef*, *Luminous / Emissive*, and *Vivid* — with **Harmonize**
+  and **From Photo…** in its header. Each tile shows a live mini ramp and its name, carries a
+  top-left mark when it also sets glow (`☀`) or Roughness/Metal drivers (`✦`), and highlights
+  with an accent outline and top-right checkmark while its colors match the scene (clearing once
+  any stop is edited). After clicking a tile, arrow keys (`←`/`→`/`↑`/`↓`) step through
+  neighbors and apply each one as one undo step. A fixed-height name strip under the grid shows
+  the full name, family, and any extra settings on hover without restarting the render.
+- **Color Mapping:** **Source** chooses what drives the ramp from the eight modes above
+  (**Mixed** appears part-way through a Mixer or Timeline crossfade between two different
+  sources). **Range** switches between **Wrap** (the default: loops seamlessly using **Repeat**
+  `0.1–10` and **Offset** `0–1`, where 1 is a whole loop) and **Clamp** (pins the first stop at
+  or below **Min** and the last stop at or above **Max**, bar `0–1.5` / typed `−2…4`, so outer
+  faces can hold pure chalk-white without wrapping around; setting **Max** below **Min** inverts
+  the ramp, and the preview strip updates to non-looping).
 - **Emission** (inside each gradient stop's swatch popover, default 0, curved bar 0–12,
   typed up to 100): makes that stop emit real path-traced light (`color × emission`), illuminating
   nearby matte surfaces and reflecting in glossy ones. A glowing swatch shows a
-  small sun icon in its bottom-right corner. Color's Reset clears emissions; Finish's Reset and
+  small sun icon in its bottom-right corner. Palette's Reset clears emissions; Finish's Reset and
   Finish presets keep them (Metal presets switch to a 2-stop metallic gradient and clear stop emissions).
-- **Slope amount** (how much of the top color covers surfaces facing straight up); once
-  above 0, **Top color** and **Slope angle** (the tilt from straight up where it starts) appear underneath.
+- **Upward Tint:** **Slope amount** (default `0`, so a new scene shows its chosen gradient
+  without an upward tint); once above 0, **Top color** and **Slope angle** (the tilt from
+  straight up where it starts) appear underneath, and the collapsed section heading shows a
+  status pill (e.g. `45%`).
 - **Material quick chips & More finishes…:** click one of the six everyday chips (**Chalk**,
   **Satin**, **Stone**, **Glazed**, **Gold**, **Copper**; the active chip highlights when your
   settings match) or open **More finishes…** for all eleven finishes and three metals, as one undo
@@ -365,9 +377,12 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `Marcher.h`; the shine in `Gloss.h` (`glossAt()`, `reflected()`, `glossBounce()`; the coat's
   `coatAt()` and `underCoat()`), used by
   `radiance()` in `PathTracer.h` for the fractal and for a shiny ground.
-- Interface: `Foldscape/UI/Inspector+Colour.swift` (the Color section, Source picker,
-  Photo Palette Drop, and the swatches' own Emission and stop move/remove), `GradientPopovers.swift` (`PaletteBrowserPopover`, `GradientTunePopover`), `Inspector+Finish.swift` (the Finish section and Material drivers disclosure), `Inspector+CutFace.swift` (the Cut Face section), `GradientStrip.swift`, `ColourSwatch.swift`,
-  `ColourWheel.swift`, `HSBColour.swift`.
+- Interface: `Foldscape/UI/Inspector+Colour.swift` (the Palette, Color Mapping, and Upward Tint
+  sections, Photo Palette Drop, and the swatches' own Emission and stop move/remove),
+  `Inspector+PaletteLibrary.swift` (the inline 3 × 8 Palette Library grid, hover name strip, and
+  arrow-key stepping), `GradientPopovers.swift` (`GradientTunePopover`), `Inspector+Finish.swift`
+  (the Finish section and Material drivers disclosure), `Inspector+CutFace.swift` (the Cut Face
+  section), `GradientStrip.swift`, `ColourSwatch.swift`, `ColourWheel.swift`, `HSBColour.swift`.
 - Tests: `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
   `SurfaceRealismTests` (all four micro-bump patterns in Normals view, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
@@ -481,18 +496,28 @@ Not verified:
   afterwards, and two scenes blend color by color (step 13b).
 - **When two ramps of different lengths blend, the shorter is resampled at the longer one's
   steps;** rounding the count instead made colors pop in twice (step 13b).
-- **Curated 3D-native Oklab palettes replace the 2D FractalSet ramps (step 63).** `GradientSet`
-  holds palettes grouped by five moods (*Mineral & Stone*, *Ceramic & Patina*, *Organic & Reef*,
-  *Luminous / Emissive*, *Vivid*) with restrained 3D reflectance, keeping `Deep Pastels` exact for
-  `Material.defaultGradientColours`. Applying any palette writes its emissions (clearing stray glow
-  on plain palettes); palettes with metallic veins or a patina (Basalt & Gold, Kintsugi, Verdigris) also set the gradient
-  Source and the Roughness and Metal drivers, while plain palettes put those two drivers back to
-  their defaults (off) so veins never leak across palettes.
-- **Stay-open `Palettes…` popover with Harmonize, `Tune…` in Oklab LCH, and ImageIO Photo Palette
-  Drop (step 63).** A popover shows live Oklab mini ramps and stays open on click so palettes can be
-  auditioned on the live fractal; `Tune…` shifts Hue, Saturation, and Lightness across all active
-  stops in Oklab LCH; Photo Palette Drop downsamples images to a 64 px thumbnail via Apple's ImageIO
-  and clusters deterministically in Oklab, clamping reflectance to `0.01…0.82`.
+- **Curated 3D-native Oklab palettes in an inline 3 × 8 Palette Library (steps 63, 70-1).**
+  `GradientSet` holds 24 palettes across six families (**Essentials**: `Graphite`, `Blue Hour`,
+  `Carmine`; *Mineral & Stone*; *Ceramic & Patina*; *Organic & Reef*; *Luminous / Emissive*;
+  *Vivid*) with restrained 3D reflectance, keeping `Deep Pastels` exact for
+  `Material.defaultGradientColours`. Step 70-1 replaced step 63's `Palettes…` popover with the
+  inline collapsible **Palette Library** section (named by owner, 2026-12-26) on the Color tab:
+  3 × 8 tiles with active checkmark/outline (`Material.matchesGradient`), top-left glow/driver
+  badges, keyboard arrow stepping after clicking a tile, **Harmonize** and **From Photo…** in
+  the header, and a fixed-height hover name strip below without restarting renders on hover.
+  Applying any palette writes its emissions (clearing stray glow on plain palettes); palettes with
+  metallic veins or a patina (Basalt & Gold, Kintsugi, Verdigris) also set the gradient Source and
+  the Roughness and Metal drivers, while plain palettes put those two drivers back to their
+  defaults (off) so veins never leak across palettes. `Tune…` stays a popover (Oklab LCH Hue,
+  Saturation, Lightness) until Step 70b folds it into the gradient ramp editor; Photo Palette
+  Drop downsamples images to a 64 px thumbnail via Apple's ImageIO and clusters deterministically
+  in Oklab, clamping reflectance to `0.01…0.82`.
+- **Default `Slope amount` is 0 (step 70-1; recommended, owner OK'd, 2026-12-26).** Was `0.45`,
+  which washed a pale sandstone tint onto upward-facing facets of every new scene. At `0`, a new
+  scene shows its chosen gradient cleanly and **Upward Tint** starts collapsed (showing a status
+  pill like `45%` when raised). All 20 built-in presets store `slopeAmount` explicitly so none
+  changed; `Fly-around clip`'s gallery reference was re-approved after showing the owner before
+  and after renders.
 - **Individual stop Move Left / Move Right and Remove in the swatch popover and context menu (step
   63).** Moving, removing, or reversing gradient stops keeps each stop's paired
   `Emission` attached as one undo step; removing tucks the removed stop at the end of the
@@ -655,11 +680,12 @@ Not verified:
   preset replaces the coloring (one undo brings it back); a finish keeps it. Like the gradient
   sets, files store the numbers, so older files and blends need nothing new. Glitter smoothing
   is left alone: it is about the picture's size, not the material.
-- **Three sections, Color, Finish and Cut Face, each resetting its own part** (steps 34a, 64b).
-  Every material setting is listed in exactly one part (`Material.takeColours`, `takeFinish`,
-  `takeCutFace`), so a new setting left out of all of them fails `EverySettingTests`. A metal
-  preset, chosen in Finish, also changes Color settings; Finish's Reset leaves those, Color's
-  puts them back.
+- **Per-section Material Resets: Palette, Color Mapping, Upward Tint, Finish, and Cut Face**
+  (steps 34a, 64b, 70-1; recommended, owner OK'd, 2026-12-26). Every material setting is listed in
+  exactly one reset (`Material.takePalette`, `takeColorMapping`, `takeUpwardTint`, `takeFinish`,
+  `takeCutFace`), checked by `EverySettingTests`, so resetting Color Mapping keeps a tuned palette
+  and `withDefaultColours()` stays the union of the three Color tab resets. A metal preset, chosen
+  in Finish, also changes Palette, Color Mapping, and Upward Tint settings; Finish's Reset leaves those.
 - **Pruning Planes coloring, `finishPerColour`, `Plane Trap`, and `Iteration` (2026-12-22).**
   Gradient coloring with the 8 structural/spatial drivers (`Orbit`, `Cavity`, `Creases`,
   `Curvature`, `Rim`, `Strata`, `Radial`, `Veining`) and decoupled `MaterialDriver` channels
@@ -675,7 +701,7 @@ Not verified:
   read as cream once the tone map had squeezed it. Gold and copper are the measured values to
   the power 2.2, steel to 1.6 (`MaterialPreset.swift`).
 - **Emission lives in each gradient swatch** (step 50), so any finish can have a glowing core;
-  choosing a finish preset keeps the colors and glow intact while Color's Reset clears both.
+  choosing a finish preset keeps the colors and glow intact while Palette's Reset clears both.
   Curved bar `0…12` (typed up to `100`) chosen on `RangeSheets` (owner,
   2026-12-16). Non-emissive scenes skip the emission path via `hasEmission == 0` so matte and
   non-emissive renders stay byte-identical and `FurnaceTests` energy conservation holds.

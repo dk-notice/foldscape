@@ -83,6 +83,38 @@ nonisolated enum InspectorStatus {
         placement != defaultScene.placement ? "Modified" : nil
     }
 
+    static func palette(_ material: Material) -> String? {
+        guard material.withDefaultPalette() != material else { return nil }
+        let clamped = material.clamped()
+        if let set = GradientSet.matching(clamped), set != .deepPastels {
+            let expectedEmissions = set.emissions ?? Array(repeating: 0.0, count: set.colours.count)
+            let emissionsMatch = zip(clamped.gradientEmissions.prefix(clamped.gradientCount), expectedEmissions)
+                .allSatisfy { abs($0 - $1) < 1e-5 }
+            if emissionsMatch { return set.name }
+        }
+        if clamped.gradientEmissions.prefix(clamped.gradientCount).contains(where: { $0 > 0 }) {
+            return "Glowing"
+        }
+        return "Modified"
+    }
+
+    static func colorMapping(_ material: Material) -> String? {
+        guard material.withDefaultColorMapping() != material else { return nil }
+        if material.gradientSource != defaultScene.material.gradientSource {
+            return material.gradientSource.name
+        }
+        if material.gradientClamp { return "Clamped" }
+        return "Modified"
+    }
+
+    static func upwardTint(_ material: Material) -> String? {
+        if material.slopeAmount > 0 {
+            let pct = Int((material.slopeAmount * 100).rounded())
+            return pct > 0 ? "\(pct)%" : "On"
+        }
+        return material.withDefaultUpwardTint() != material ? "Modified" : nil
+    }
+
     static func colour(_ material: Material) -> String? {
         guard material.withDefaultColours() != material else { return nil }
         if material.gradientSource != defaultScene.material.gradientSource {

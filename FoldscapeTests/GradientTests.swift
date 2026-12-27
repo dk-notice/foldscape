@@ -120,6 +120,36 @@ struct GradientTests {
         #expect(!material.roughnessDriver.isEnabled)
     }
 
+    /// The 3×8 Palette Library holds 24 distinct built-in palettes (including Essentials),
+    /// matching the active scene until a stop is edited and stepping cleanly across neighbors.
+    @Test func paletteLibraryHasTwentyFourDistinctSetsWithMatchingAndGridSteps() {
+        #expect(GradientSet.all.count == 24)
+        #expect(GradientSet.sets(in: .essentials).map(\.name) == ["Graphite", "Blue Hour", "Carmine"])
+
+        // Every palette matches only itself after being applied, and clears once edited.
+        var material = Material()
+        #expect(GradientSet.matching(material) == .deepPastels)
+        for set in GradientSet.all {
+            material.applyGradientSet(set)
+            #expect(GradientSet.matching(material) == set, "\(set.name) should match uniquely")
+        }
+        material.applyGradientSet(.carmine)
+        material.gradientColours[1] = [0.2, 0.5, 0.3]
+        #expect(GradientSet.matching(material) == nil)
+
+        // Extras summary distinguishes plain, emissive, and driver palettes.
+        #expect(GradientSet.carmine.extrasSummary == nil)
+        #expect(GradientSet.magmaCore.extrasSummary?.contains("glow") == true)
+        #expect(GradientSet.basaltGold.extrasSummary?.contains("Roughness & Metal") == true)
+
+        // Neighbor stepping respects grid edges (3 columns × 8 rows).
+        #expect(GradientSet.neighborIndex(from: 0, by: -1) == nil)
+        #expect(GradientSet.neighborIndex(from: 0, by: 1) == 1)
+        #expect(GradientSet.neighborIndex(from: 0, by: 3) == 3)
+        #expect(GradientSet.neighborIndex(from: 23, by: 1) == nil)
+        #expect(GradientSet.neighborIndex(from: 21, by: 3) == nil)
+    }
+
     /// Reverse, move, and remove keep each stop's paired Emission attached.
     @Test func stopOperationsKeepPairedFinishAndEmissionTogether() {
         var material = Material()

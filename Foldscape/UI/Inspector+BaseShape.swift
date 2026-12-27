@@ -9,7 +9,7 @@ extension Inspector {
         return InspectorSection(title: "Base Shape", isExpanded: $showsBaseShape, reset: {
             resetFractal(.baseShape, actionName: "Reset Base Shape")
         }, status: InspectorStatus.baseShape(state.scene.fractal), marks: ["fractal.shape", "fractal.shapeMorph"]) {
-            ScrubFieldRow {
+            ScrubFieldRow(marks: ["fractal.shape.kind"]) {
                 controlTile("Shape", help: "The small solid every copy of the fractal is made of. At high Iterations it's too small to see: set Iterations to 2 to watch it.") {
                     ControlPicker("Shape", selection: shapeKind,
                                   BaseShape.Kind.allCases, title: \.name)
@@ -18,7 +18,7 @@ extension Inspector {
             }
             // With "only animated" on, every number shows that changes in the clip, the
             // ones this kind doesn't use among them.
-            ScrubFieldRow {
+            ScrubFieldRow(marks: ["fractal.shape.size", "fractal.shape.thickness", "fractal.shape.rounding"]) {
                 scrubField(shape.kind == .cylinder || shape.kind == .ring || shape.kind == .sphere ? "Radius" : "Size", \.fractal.shape.size,
                            range: BaseShape.sizeRange, bar: SliderTravel(range: BaseShape.sizeRange),
                            help: shape.kind == .ring ? "How wide the ring is, from its middle to the middle of its tube."
@@ -33,12 +33,15 @@ extension Inspector {
                         .marked("fractal.shape.thickness")
                 }
                 if shape.kind.usesRounding || state.filtersInspector {
-                    // Scrubbed only as far as it does anything (`BaseShape.roundingLimit`). A
-                    // stored value past that is kept until edited, and the first scrub down
-                    // starts from the limit, as any tile's does from the end of its bar.
+                    // Scrubbed only as far as it does anything (`BaseShape.roundingLimit`). When
+                    // shown on a kind without rounding under Only Animated, keep the full range so
+                    // scrubbing a box↔sphere clip still works.
+                    let roundingUpper = shape.kind.usesRounding
+                        ? shape.roundingLimit.clamped(to: 0.01...BaseShape.roundingRange.upperBound)
+                        : BaseShape.roundingRange.upperBound
                     scrubField(shape.kind == .bevelledBox ? "Bevel" : "Rounding", \.fractal.shape.rounding,
                                range: BaseShape.roundingRange,
-                               bar: SliderTravel(range: 0...shape.roundingLimit.clamped(to: 0.01...BaseShape.roundingRange.upperBound)),
+                               bar: SliderTravel(range: 0...roundingUpper),
                                help: shape.kind == .bevelledBox ? "Cuts the box's edges off flat, wider as it grows. 0 keeps them sharp." : "Rounds off the base solid's edges, more as it grows. 0 keeps them sharp; past the shape's smallest number more changes nothing.")
                         .marked("fractal.shape.rounding")
                 }

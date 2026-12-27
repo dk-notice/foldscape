@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-26 (Step 70a done; Step 70 next)
+Updated: 2026-12-26 (Step 70-1 done; Step 70b next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -32,9 +32,9 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   (Step 73's rider; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
   68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1, 69b-2, 69c, 69d,
-  70a (eight tabs). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 70-1, Color tab (`docs/plan.md`), then Step 70b (gradient ramp editor),
-  Step 70-2 (Surface tab, after its walkthrough), Step 70c, and Step 70d.
+  70a (eight tabs), 70-1 (Color tab & inline Palette Library). Hand checks: `docs/hand-checks.md`.
+- **Next:** Step 70b (gradient ramp editor, `docs/plan.md`), then Step 70-2 (Surface tab,
+  after its walkthrough), Step 70c (Colors Only / Finish Only), and Step 70d (Custom palettes).
 
 ## Where things are
 
@@ -147,7 +147,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
   starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
 - The default launch look (`SceneModel()`, 17b, kept unchanged in 51b on owner's OK 2026-12-16): the
-  original Fractal Dodecahedron shape and view, Gradient coloring, Cool light, AgX. All 20 curated
+  original Fractal Dodecahedron shape and view, Gradient coloring (default `Slope amount` `0`
+  since step 70-1; recommended, owner OK'd, 2026-12-26), Cool light, AgX. All 20 curated
   built-in presets use Gradient coloring, and the 6 museum-specimen presets share a matched centered
   framing and dark studio backdrop for smooth Mixer/Shuffle B crossfades (51b, owner 2026-12-16;
   curated lineup refreshed, owner 2026-12-22).

@@ -89,6 +89,9 @@ typedef struct {
     // Pixel block width of adaptive export sampling (texture(8) variance, texture(9) block counts).
     // 0: standard uniform accumulation (viewport, offscreen tests, non-adaptive exports).
     uint32_t adaptiveBlockSize;
+    // 1: write the gradient driver image at texture(10) (the ramp editor's histogram, eyedropper
+    // and band highlight read it; only the window asks for it, step 70b-2).
+    uint32_t writesDriver;
 } FrameUniforms;
 
 // Settings for `evaluateAdaptiveBlocks` (AdaptiveExport.metal, step 62).
@@ -165,6 +168,15 @@ typedef struct {
     float curveRed[5];
     float curveGreen[5];
     float curveBlue[5];
+    // The band highlight (step 70b-2, Renderer/BandHighlight.swift): 1 dims everything but the
+    // part of the fractal one gradient stop colours. The rest is the gradient's mapping, to turn
+    // the driver image's values (texture 4) into places along the table of weights (texture 5).
+    uint32_t bandHighlight;
+    uint32_t gradientClamp;
+    float gradientMin;
+    float gradientMax;
+    float gradientRepeat;
+    float gradientOffset;
 } PresentUniforms;
 
 // Settings for the multi-level optical bloom pyramid passes in Present.metal (step 66a).

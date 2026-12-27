@@ -73,6 +73,16 @@ static void writeGuides(uint2 pixel, uint2 resolution, FirstHit hit, Ray ray, co
     roughness.write(float4(hit.roughness), pixel);
 }
 
+// The gradient driver image for this pixel (step 70b-2, Renderer/DriverImage.swift): the
+// driver's raw value and the gradient's share of the colour at the camera ray's first hit, as
+// surfaceColour() worked them out for the picture; (0, 0) on the sky, the ground and from
+// inside the shape. A value that isn't a number colours nothing a stop could be placed on.
+static void writeDriver(uint2 pixel, FirstHit hit, texture2d<float, access::write> driverImage)
+{
+    float2 value = abs(hit.driver.x) < 1e30 ? float2(hit.driver.x, saturate(hit.driver.y)) : float2(0.0);
+    driverImage.write(float4(value, 0.0, 0.0), pixel);
+}
+
 // What the surface probe reads back (DebugViewFocusProbe): the distance along the ray to the
 // surface or the ground, or a negative code. Running out of steps counts as a hit, as everywhere
 // else. Frame Shape and Get Out measure the shape alone: they send a scene with the ground off.
@@ -211,6 +221,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
                          texture2d<float, access::read> beamDepth [[texture(7)]],
                          texture2d<float, access::read_write> adaptiveVariance [[texture(8)]],
                          texture2d<uint, access::read> adaptiveBlockCounts [[texture(9)]],
+                         texture2d<float, access::write> driverImage [[texture(10)]],
                          uint2 inTile [[thread_position_in_grid]])
 {
     // dispatchThreads never runs threads past the tile's edge, and tiles lie inside the
@@ -259,6 +270,9 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
                 if (frame.writesGuides) {
                     writeGuides(pixel, frame.resolution, hit, ray, camera, previousCamera, depthGuide, motionGuide, normalGuide, albedoGuide,
                                 specularGuide, roughnessGuide);
+                }
+                if (frame.writesDriver != 0u) {
+                    writeDriver(pixel, hit, driverImage);
                 }
                 break;
             }

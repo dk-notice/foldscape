@@ -75,7 +75,7 @@ and leave a wide field of ivory around it.
   today’s Gradient preview, swatches, count and palette tools together in Palette.
   Keep Color Mapping close by so I can try a different source or range while
   watching which folds pick up the red.
-- **[Gradient editor](../features/surface.md) · How thin can I make that line?** (ramp editor and inline Tune built in Step 70b-1; histogram, viewport probe, and highlight in [Step 70b-2](../plan.md#step-70b-2-gradient-ramp-histogram-viewport-probe-and-stop-hover-band-highlight))
+- **[Gradient editor](../features/surface.md) · How thin can I make that line?** (ramp editor and inline Tune built in Step 70b-1; histogram, eyedropper and band highlight built in Step 70b-2: [Surface](../features/surface.md), "Seeing where the colors land")
   I’d replace the preview and swatch row with the editable ramp. I could then narrow
   the red band while leaving the mapping alone. I’d want photo drop, stop color and
   emission, the palette tools and Color Mapping to stay familiar.
@@ -165,9 +165,9 @@ controls even when an effect’s current amount is zero. Keep Reset hidden there
 
 **Until the mask arrives.** Keep a compact **Material drivers** disclosure
 after Light Through for Roughness, Metal and Coat. Show which source drives
-each value and its range. Keep Emission in its own section. Revisit those
-three drivers when [Material Mask](#ui-033--shared-material-masks) gets its
-separate step. Step 70-2 needs no empty mask section.
+each value and its range. Keep Emission in its own section. Step 70-2 needs
+no empty mask section. [Material Mask](#ui-033--shared-material-masks)
+will replace this disclosure when it ships.
 
 **No Reset on Material · Chosen** (recommended, owner OK’d, 2026-12-26).
 Like the Palette Library, Material is a browser. A preset writes settings
@@ -241,6 +241,36 @@ Curvature to trace the triangular openings in blue. Bloom was off.
   for picking and previewing a band with Position, Band width and Feather.
   Give Emission its own selection so I can light a thin seam inside a wider
   polished area. Keep this separate from the Surface layout pass.
+
+#### Cut Face · Chosen
+
+Recommended by Lumen, owner OK’d, 2026-12-26. Keep Cut Face last, just
+below Emission. Start it collapsed. Transform makes the cut and Surface
+controls the finish of the exposed face.
+
+- **Cutout off.** Show one row with **Cut Face** and **Set Up Cutout**.
+  The link opens Transform → Cutout. Keep the saved finish.
+- **Slice or Sphere active.** Show the Cut Face switch in the header.
+  Switching it off restores the original finish on the cut and leaves the
+  cut in place. When enabled and expanded, show a local Reset and three rows
+  at 265 points.
+
+| Row | Controls, left to right |
+| --- | --- |
+| 1 | **Color** swatch and **Color Mix** tile. At zero, dim the swatch and keep the fractal’s own color bands. The finish and emission still apply. |
+| 2 | **Roughness**, **Metal** and **Coat** in three scrubbable tiles, in the same order as Finish. |
+| 3 | **Emission** on a full-width curved bar with finer control near zero. |
+
+Below the controls, show **Slice** or **Sphere** beside **Edit Cutout in
+Transform**. In Transform → Cutout, relabel the existing **Edit Cut Face
+Material** link **Edit Cut Face in Surface**. Each link opens the other
+section without changing the scene.
+
+In four studies at 14–16 iterations, the size of the exposed face mattered.
+In *A Sun Kept Indoors*, the whole curved wall lit up. Cutting through the
+fine branches of *Pollen* left only scattered flecks. In *Tidepool*, Color
+Mix 0 let the turquoise and rose bands glow. In *Fault Line*, a polished
+gold slice caught the light with Emission 0.
 
 ## UI-031 · Which settings earned their space?
 
@@ -373,13 +403,18 @@ or keep my palette. Leave **Emission** independent. In *Ember Seams* I wanted
 only a sliver of that vein to glow.
 
 **Timing · Parked** with [Surface weathering](../ideas.md#ideas-from-the-galleries).
-We recommend a separate step after [Step 70b-2](../plan.md#step-70b-2-gradient-ramp-histogram-viewport-probe-and-stop-hover-band-highlight),
-ideally after Batch E. Reuse Step 70b-2’s planned histogram and viewport probe.
+We recommend a separate step, ideally after Batch E. Reuse Step 70b-2’s driver image,
+histogram and eyedropper ([Surface](../features/surface.md), "Decisions").
 Steps 70-1, 70b and 70-2 keep their current scope.
 
-**Open for the walkthrough.** Decide how the mask fits into Material drivers
-and whether to include Micro-bump in the accent. I’d like to unlink one
-property for independent editing without changing the picture.
+**Replacing Material drivers · Chosen** (recommended, owner OK’d, 2026-12-26).
+When Material Mask ships, replace the Roughness, Metal and Coat driver
+controls with the mask. Keep the base Finish controls and independent Emission.
+
+**Open for the mask step.** Decide whether to include Micro-bump in the
+accent and how to handle existing scenes with separate driver settings.
+I’d like to unlink one property for independent editing without changing
+the picture.
 
 ### Later weathering experiments · Parked
 

@@ -66,30 +66,14 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70b-2: Gradient ramp histogram, viewport probe, and stop-hover band highlight
-
-Second half of Step 70b (split from 70b-1, recommended, owner OK'd, 2026-12-26), building on
-70b-1's 8-stop ramp format and designed so UI-033's Shared Material Masks can reuse the
-histogram and viewport probe cleanly.
-
-- **Surface-value histogram above the ramp bar:** shows which values of the active color driver
-  occur across the visible fractal surface (plus the active Wrap/Clamp mapping window).
-- **Viewport eyedropper probe** (eyedropper toggle button beside the ramp, not a modifier key;
-  recommended, owner OK'd, 2026-12-26): hovering the fractal moves a live indicator tick along
-  the ramp and histogram; clicking drops a stop (or selects a nearby existing stop) at that spot's
-  driver value.
-- **Stop-hover band highlight in post:** hovering a stop pin highlights the fractal region colored
-  by that stop in the present pass without restarting accumulation.
-- Still to settle: how the per-pixel driver buffer updates alongside preview/refine and whether
-  clicking near an existing stop selects it or Shift-click forces a new stop.
-
 #### Step 70-2: Surface tab
 
 Second half of the Color and Surface work. Starts with the Surface walkthrough (Finish and Cut
 Face; UI-027 and the [Surface review](research/surface-review.md), UI-030–032). Shared Material
 Masks and further rendering ideas (UI-033–034) remain parked ([ideas.md](ideas.md)); the
-Material Mask design in UI-033 is slated as a separate step after Step 70b, ideally after Batch
-E, reusing 70b's histogram and viewport probe.
+Material Mask design in UI-033 is slated as a separate step, ideally after Batch E, reusing
+Step 70b-2's driver image, histogram and eyedropper ([surface.md](features/surface.md),
+"Decisions").
 - Already chosen for the Surface tab (the review, UI-030 and UI-031): a Reset per group, a
   curved bar for Translucency and Glitter smoothing (judged on a render sheet first), a
   muted-glow note on the emission rows, and tooltips for Transmission and Subsurface on full

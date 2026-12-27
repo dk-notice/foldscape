@@ -24,12 +24,24 @@ extension Inspector {
             marks: ["material.gradientColours", "material.gradientEmissions", "material.gradientCount",
                     "material.gradientPositions", "material.gradientMidpoints", "material.gradientCurve"]
         ) {
-            GradientRampEditor(
-                state: state,
-                isDroppingPhoto: $isDroppingPhoto,
-                onPhotoDrop: handlePhotoDrop,
-                onDrag: drag
-            )
+            VStack(spacing: 1) {
+                GradientHistogramView(readout: state.viewport.driverReadout)
+                GradientRampEditor(
+                    state: state,
+                    isDroppingPhoto: $isDroppingPhoto,
+                    onPhotoDrop: handlePhotoDrop,
+                    onDrag: drag
+                )
+            }
+            .overlay(alignment: .top) {
+                // The eyedropper's tick, from the histogram's top to the foot of the ramp's bar.
+                GradientRampTick(viewport: state.viewport)
+                    .frame(height: GradientHistogramView.height + 1
+                           + GradientRampEditor.diamondTrackHeight + GradientRampEditor.barHeight)
+            }
+            // The eyedropper works on the ramp in view: it goes off with it (another tab, a
+            // collapsed section), so no click in the picture adds a stop nobody sees.
+            .onDisappear { state.viewport.eyedropperIsOn = false }
             .marked("material.gradientColours", "material.gradientEmissions", "material.gradientCount",
                     "material.gradientPositions", "material.gradientMidpoints")
 
@@ -71,6 +83,17 @@ extension Inspector {
                             .foregroundStyle(showsGradientTune ? Color.accentColor : Color.primary)
                     }
                     .help("Show or hide inline Hue, Saturation, and Lightness adjustments across all active gradient colors in Oklab.")
+
+                    ControlButton("Eyedropper", isOn: state.viewport.eyedropperIsOn, action: {
+                        FileMenu.afterEditing { state.viewport.eyedropperIsOn.toggle() }
+                    }) {
+                        // The icon alone: with a word beside it the row's three buttons and the
+                        // stop count don't fit the inspector's narrowest width.
+                        Image(systemName: "eyedropper")
+                            .foregroundStyle(state.viewport.eyedropperIsOn ? Color.accentColor : Color.primary)
+                            .accessibilityLabel("Eyedropper")
+                    }
+                    .help("Eyedropper: pick on the fractal. While on, the pointer over the picture shows on the ramp where that surface gets its color. Click to add a color stop there, or to light up the stop already there; Shift-click always adds. Drags still move the camera. Press Escape or click again to switch off.")
 
                     Spacer(minLength: 4)
 

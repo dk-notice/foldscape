@@ -14,6 +14,9 @@ struct ViewportRendererTests {
         let window: NSWindow
         private(set) var renderer: ViewportRenderer!
         var scene: SceneModel
+        /// The gradient stop lit up on the fractal (`ViewportOptions.highlightedStop`).
+        var highlightedStop: Int?
+        let driverReadout = DriverReadout()
 
         /// `metal`: a renderer of its own for a test that needs kernels nothing has compiled yet.
         /// Without its kernel a frame only starts the compile: `compiled` below has it first.
@@ -30,11 +33,12 @@ struct ViewportRendererTests {
             window.isReleasedWhenClosed = false
             window.contentView = view
             renderer = ViewportRenderer(
-                view: view, renderer: metal, progress: RenderProgress(),
+                view: view, renderer: metal, progress: RenderProgress(), driverReadout: driverReadout,
                 sceneSnapshot: { [unowned self] in self.scene },
-                optionsSnapshot: {
+                optionsSnapshot: { [unowned self] in
                     ViewportOptions(debugView: debugView, sampleTarget: sampleTarget, denoise: false, hdr: false,
-                                    previewResolution: .auto, previewFrameRateFloor: .fps60)
+                                    previewResolution: .auto, previewFrameRateFloor: .fps60,
+                                    highlightedStop: self.highlightedStop)
                 },
                 finalRenderRunningSnapshot: { false })
         }

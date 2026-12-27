@@ -516,9 +516,14 @@ static inline float evaluateMaterialDriver(MaterialDriverUniforms driver,
 // Cut Face override (step 64b).
 // `finish` comes in as the whole surface's (roughness, metal); `coatAmount` as `material.coat`.
 // `emission` goes out as this point's emitted radiance (0 when non-emissive).
+// `gradientDriver` goes out as what the gradient ramp editor reads back (step 70b-2, the driver
+// image): the raw value of the gradient's driver here, before Wrap or Clamp (during a blend
+// between two drivers, the one that counts for more), and the share of the colour that is the
+// gradient's own, 0…1: less under Upward Tint and on a cut face with a colour of its own.
 static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float tolerance,
                             constant FractalUniforms& fractal, constant MaterialUniforms& material,
-                            thread float2& finish, thread float& coatAmount, thread float3& emission)
+                            thread float2& finish, thread float& coatAmount, thread float3& emission,
+                            thread float2& gradientDriver)
 {
     const bool hasDrivers = material.hasMaterialDrivers != 0u;
     emission = 0.0;
@@ -550,6 +555,8 @@ static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float toler
     float slope = smoothstep(material.slopeStart, material.slopeFull, normal.y);
     if (material.hasEmission != 0) emission = mix(emission, float3(0.0), material.slopeAmount * slope);
     colour = mix(colour, material.top, material.slopeAmount * slope);
+    gradientDriver = float2(hasMix && material.gradientSourceMix >= 0.5 ? driverB : driverA,
+                            1.0 - material.slopeAmount * slope);
 
     if (hasDrivers) {
         if (material.roughnessDriver.enabled != 0u) {
@@ -580,6 +587,7 @@ static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float toler
         const float w = saturate(material.cutFaceAmount);
         const float3 cutAlbedo = mix(colour, material.cutFaceColour, material.cutFaceColourAmount);
         colour = mix(colour, cutAlbedo, w);
+        gradientDriver.y *= 1.0 - w * material.cutFaceColourAmount;
         finish = mix(finish, float2(material.cutFaceRoughness, material.cutFaceMetal), w);
         coatAmount = mix(coatAmount, material.cutFaceCoat, w);
         if (material.hasEmission != 0) {
@@ -1018,7 +1026,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                        float pixelAngle, thread RandomStream& random, thread FirstHit& firstHit,
                        bool firstHitOnly = false)
 {
-    firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour, 0.0, 1.0, 0.0};
+    firstHit = FirstHit{false, ray.origin, -ray.direction, insideColour, 0.0, 1.0, 0.0, float2(0.0)};
     float3 light = 0.0;
     float3 throughput = 1.0;  // the share of light leaving the current surface that reaches the camera
     float tolerance = 0.0;    // the camera ray's hit width (updated by optical distance after a shiny ground)
@@ -1176,7 +1184,8 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         float2 finish = float2(material.roughness, material.metal);
         float coatAmount = material.coat;
         float3 emission = 0.0;
-        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, -ray.direction, tolerance, fractal, material, finish, coatAmount, emission);
+        float2 gradientDriver = 0.0;
+        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, -ray.direction, tolerance, fractal, material, finish, coatAmount, emission, gradientDriver);
         // The shine (Gloss.h): the fractal's own, or the ground's (step 30b).
         bool glossy = onGround ? lighting.ground.mode == GroundModeShiny : hasGloss(material);
         float roughness = onGround ? lighting.ground.roughness : material.roughness;
@@ -1206,6 +1215,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         if (bounce == 0) {
             firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? roughness : 1.0,
                                 glossy ? metal : 0.0};
+            firstHit.driver = gradientDriver;
             if (!onGround && material.transmission > 0.0) {
                 firstHit.gloss = max(firstHit.gloss, (1.0 - metal) * material.transmission);
                 firstHit.roughness = min(firstHit.roughness, roughness);

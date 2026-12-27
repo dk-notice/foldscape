@@ -11,4 +11,7 @@ nonisolated struct ViewportOptions: Equatable {
     var hdr: Bool
     var previewResolution: PreviewResolution
     var previewFrameRateFloor: PreviewFrameRateFloor
+    /// The gradient stop whose part of the fractal is lit up, the rest dimmed (step 70b-2); nil
+    /// for the plain picture. Only the present pass reads it, so it never restarts the picture.
+    var highlightedStop: Int?
 }

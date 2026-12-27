@@ -108,7 +108,9 @@ nonisolated struct PresetLibrary {
         return url
     }
 
-    private static func existingCaseInsensitiveMatch(for targetFile: String, in folder: URL) -> String? {
+    /// The file in `folder` whose name is `targetFile` but for its capitals (`PaletteLibrary`
+    /// uses it too).
+    static func existingCaseInsensitiveMatch(for targetFile: String, in folder: URL) -> String? {
         let existingFiles = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         return existingFiles.first { $0.caseInsensitiveCompare(targetFile) == .orderedSame }
     }
@@ -162,7 +164,7 @@ nonisolated struct PresetLibrary {
         return url
     }
 
-    private static func isSameFile(_ a: URL, _ b: URL) -> Bool {
+    static func isSameFile(_ a: URL, _ b: URL) -> Bool {
         guard let idA = (try? a.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier as? NSObject,
               let idB = (try? b.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier as? NSObject
         else { return false }

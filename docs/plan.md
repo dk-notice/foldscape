@@ -66,20 +66,9 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70d: Custom palettes
-
-Chosen 2026-12-26 (recommended, owner OK'd; the review, UI-030); a step of its own, after Step
-70b (so saved palettes use the gradient ramp editor's stop/midpoint/curve format directly with
-no migration) and Step 70c. Save the current gradient as a named palette and reuse it in other
-scenes, from a My Palettes row at the top of the palette grid.
-- Still to settle: where saved palettes are kept, whether one stores colors alone or also
-  glow and drivers (drivers that Step 70e turns into a mask or an unlinked property),
-  renaming and deleting, and whether palettes can be shared as files (new
-  exposure, the owner's call).
-
 #### Step 70e: Material Mask
 
-Owner asked 2026-12-26; placed here, after Step 70d and before Light and World (recommended,
+Owner asked 2026-12-26; placed here, after Custom palettes (Step 70d) and before Light and World (recommended,
 owner OK'd, 2026-12-26), so the Surface tab is finished once, while its code and Step 70b-2's
 histogram, eyedropper and highlight are fresh. A new feature, so a step of its own. The design
 is the [Surface review's](research/surface-review.md#ui-033--shared-material-masks) (UI-033):

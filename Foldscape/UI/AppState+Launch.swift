@@ -5,7 +5,7 @@ import Foundation
 extension AppState {
     /// Builds the launch `AppState` (normal launches use `standardDefaults` and Open Recent;
     /// `--control` and `FOLDSCAPE_ORBIT_BENCHMARK` launches isolate preferences in an ephemeral
-    /// suite and skip Open Recent).
+    /// suite, keep saved palettes in a temporary folder and skip Open Recent).
     static func forLaunch(controlSocketPath: String? = ControlChannel.launchSocketPath(),
                           presetLibrary: PresetLibrary = .standard,
                           standardDefaults: UserDefaults = .standard,
@@ -18,11 +18,22 @@ extension AppState {
             let suiteName = "io.github.dk-notice.Foldscape.\(prefix).\(UUID().uuidString)"
             let defaults = UserDefaults(suiteName: suiteName) ?? UserDefaults()
             defaults.removePersistentDomain(forName: suiteName)
+            // Palettes saved while an agent or a benchmark drives the app go to a folder of
+            // their own, never among the user's.
+            let palettesFolder = FileManager.default.temporaryDirectory
+                .appending(path: "\(suiteName).Palettes", directoryHint: .isDirectory)
             state = AppState(
                 presetLibrary: presetLibrary,
+                // Its Move to Trash deletes: nothing of a throwaway folder belongs in the
+                // user's Trash.
+                paletteLibrary: PaletteLibrary(folder: palettesFolder, trashItem: { url in
+                    try FileManager.default.removeItem(at: url)
+                    return nil
+                }),
                 userDefaults: defaults,
                 recordsRecentFiles: false,
-                ephemeralDefaultsSuiteName: suiteName
+                ephemeralDefaultsSuiteName: suiteName,
+                ephemeralPalettesFolder: palettesFolder
             )
             if controlSocketPath != nil {
                 state.controlRegister = ControlRegister()

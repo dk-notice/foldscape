@@ -168,7 +168,8 @@ Viewing choices (debug view, samples, preview size, Denoise, HDR, panel and time
 navigation preferences, HUD notices, pins, Undo History) live
 in `AppState` and the area objects it holds: not saved in files, not undone (ruler zoom and live
 panel-resize drags are each view's own state). The window's layout is `AppState.workspace`
-(`WorkspaceState`), presets, pins and Variations choices `AppState.studio` (`StudioState`), how
+(`WorkspaceState`), presets, pins and Variations choices `AppState.studio` (`StudioState`), the saved palettes
+`AppState.palettes` (`SavedPalettesState`), how
 the picture is shown `AppState.viewport` (`ViewportState`), the timeline strip's layout
 `AppState.timelineView` (`TimelineViewState`). What decides which scene is edited and shown
 stays in `AppState` beside the edit and undo rules: the cursor, the selected row, playback,

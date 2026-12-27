@@ -151,6 +151,25 @@ and [Surface tab](../controls.md#surface-tab).
   any stop is edited). After clicking a tile, arrow keys (`←`/`→`/`↑`/`↓`) step through
   neighbors and apply each one as one undo step. A fixed-height name strip under the grid shows
   the full name, family, and any extra settings on hover without restarting the render.
+- **My Palettes** (in the Palette Library): the **My Palettes** menu beside **Colors only**
+  has **Save Current Gradient…**, which asks for a name and saves the gradient as it is: its
+  colors, the stops' places, the midpoints, the Curve and each stop's glow. Not the color
+  Source, the Wrap or Clamp range, or the Roughness and Metal drivers, which stay the scene's
+  own (a preset keeps those). In the name, a slash or colon becomes a dash and dots and spaces
+  at the ends go, since it is the file's name. If the name is already taken, whatever its
+  capitals, Save asks before replacing that palette. Saved palettes appear in every scene in rows of their own above
+  the built-in grid (then headed **Built In**), sorted by name, each tile drawing the ramp as
+  it was saved, with the glow mark (`☀`) when a stop glows.
+  A click applies one as one undo step; **Colors only** governs it like any tile. Stops that
+  were evenly spaced are spaced evenly for the scene's own Wrap or Clamp; moved stops keep
+  their places. The arrow keys step from the saved rows into the built-in grid and back. Each
+  saved palette has a submenu in the menu, and the same items on a right-click of its tile:
+  **Rename…** (a name another palette has is refused), **Replace with Current Gradient…**
+  (asks first: a file has no Undo) and **Move to Trash…** (asks first; Finder can put it
+  back). **Show Palettes Folder** opens
+  `~/Library/Application Support/Foldscape/Palettes/`: each palette is a small `.json` file
+  named after it, so copying a file in or out shares one. A file added in Finder shows when
+  Foldscape next comes to the front; one that isn't a palette is passed over without a word.
 - **Color Mapping:** **Source** chooses what drives the ramp from the eight modes above
   (**Mixed** appears part-way through a Mixer or Timeline crossfade between two different
   sources). **Range** switches between **Wrap** (the default: loops seamlessly using **Repeat**
@@ -464,13 +483,16 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   popover), `GradientHistogramView.swift` (the histogram and the eyedropper's tick),
   `AppState+Eyedropper.swift` (what the eyedropper's click does; the mouse itself is read in
   `ViewportView`), `GradientTuneView.swift` (inline Oklab LCH `Hue` / `Sat` / `Light` tiles),
-  `Inspector+PaletteLibrary.swift` (the inline 3 × 8 Palette Library grid, hover name strip, and
-  arrow-key stepping), `Inspector+Finish.swift`
+  `Inspector+PaletteLibrary.swift` (the inline 3 × 8 Palette Library grid, the My Palettes rows
+  and menu, hover name strip, and arrow-key stepping), `Inspector+SavedPalettes.swift` (what the
+  menu's items do and ask), `SavedPalette.swift` (a saved palette and its file),
+  `PaletteLibrary.swift` (the Palettes folder), `SavedPalettesState.swift` (the list the window
+  shows), `Inspector+Finish.swift`
   (the Material and Finish sections), `Inspector+LightThrough.swift` (Texture and Light Through),
   `Inspector+MaterialDrivers.swift` (Material Drivers and Emission), `Inspector+CutFace.swift` (the Cut Face
   section), `GradientStrip.swift` (mini ramps in Palette Library tiles), `ColourSwatch.swift`
   (`ColourSwatch` and shared `ColourEditorPopover`), `ColourWheel.swift`, `HSBColour.swift`.
-- Tests: `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
+- Tests: `SavedPaletteTests` (what a palette file keeps and leaves out, Colors only, even stops respaced for Wrap or Clamp, a file from outside clamped or refused, the folder's save, list, rename, replace and trash, and the arrow keys across both grids), `ColourSourcesTests` (orbit/cavity/creases), `EmissionTests` (glow and bounce light),
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
   `SurfaceRealismTests` (all four micro-bump patterns in Normals view, Grooves as deep at a fine Size as a broad one, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
   `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, and backlit volumetric SSS transmission),
@@ -486,6 +508,13 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 ## Known limits
 
+- A saved palette's tile is checked while the scene's colors match it, as a built-in one's is:
+  moving a stop or changing the Curve doesn't clear the check, and a saved copy of a built-in
+  palette checks both tiles.
+- A palette file dropped into the Palettes folder while Foldscape is in front shows only after
+  switching away and back (the folder is read when the app comes to the front, not watched).
+- No test draws the My Palettes rows or works the right-click menu and the arrow keys by hand:
+  [hand-checks.md](../hand-checks.md).
 - Emissive crevices and veins are found by path-tracer bounce rays without direct next-event
   estimation, so very small bright emissive veins settle slower than the sun or extra lights.
 - The metals mirror their surroundings, so under a pale sky they look paler; a preset is not
@@ -882,6 +911,32 @@ Not verified:
   Steel sit apart in a Metal Colors menu and replace the palette, which is what they are for:
   without its color Brushed Steel is Metal, and Gold and Copper are Metal at Roughness 0.2 and
   0.25, so Step 70c gave them no "keep my colors" switch (recommended, owner OK'd, 2026-12-26).
+- **A saved palette is the ramp and its glow, in a file of the scene file's own keys** (step
+  70d; recommended, owner OK'd, 2026-12-26). It keeps colors, stop places, midpoints, Curve and
+  stop glow, the things the ramp editor edits. It leaves out the color Source and the Roughness
+  and Metal drivers: Step 70e turns the drivers into a mask, and a format saved with them now
+  would need converting. The file holds `gradientColours`, `gradientPositions` and the rest
+  under a `"format": "foldscape-palette"` marker, only the stops in use, and whether it was
+  saved in Wrap or Clamp (`gradientClamp`: read only to tell evenly spaced stops, never
+  applied to a scene). It is read by
+  `Material`'s own decoder and clamped (`SavedPalette`), so there is no second format to keep
+  in step and no decoder of our own. A file over 64 KB or without the marker is not a palette,
+  and a link or anything else that isn't an ordinary file is not read.
+  **Replace** writes the palette's own file under its name as it is (`PaletteLibrary.replace`):
+  through Save, a name Finder allowed but Save cleans ("Misc.") would get a twin instead.
+- **Saved palettes are files in a folder, shareable by copying** (step 70d; recommended, owner
+  OK'd, 2026-12-26; `PaletteLibrary`): `~/Library/Application Support/Foldscape/Palettes/`,
+  beside the Presets folder and by its file-name rules. The alternative, the app's preferences,
+  was hidden, unshareable and harder to back up. Reading a file someone else made is exposure,
+  listed in `AGENTS.md`. The folder is read on launch, after each change and when the app comes
+  to the front, not watched as the Presets folder is: a second watcher wasn't worth it for a
+  folder rarely edited by hand. A `--control` or benchmark launch keeps its palettes in a
+  temporary folder, removed on quit, never among the user's; its Move to Trash deletes the
+  file there and puts nothing in the user's Trash.
+- **Save, Rename, Replace and Move to Trash are a menu as well as a right-click** (step 70d):
+  the control channel can't open a right-click menu, and a menu registers its items
+  ([control channel](control-channel.md)). Save is the menu's first item and not a third
+  header button: three buttons don't fit the header at the panel's narrowest.
 - **Colors Only is a remembered switch that governs the whole Palette Library** (step 70c; the
   Surface review, UI-030; recommended, owner OK'd, 2026-12-26): tiles, Harmonize and From
   Photo alike (`Material.applyGradientSet(_:coloursOnly:)`, `WorkspaceState.appliesColoursOnly`).

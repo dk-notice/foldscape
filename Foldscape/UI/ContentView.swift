@@ -96,9 +96,11 @@ struct ContentView: View {
         .navigationTitle(state.displayName)
         .background(DocumentWindowState(state: state))
         .preferredColorScheme(state.workspace.windowAppearance.colorScheme)
-        // Presets may have been added or deleted in Finder (Show Presets Folder).
+        // Presets and palettes may have been added or deleted in Finder (Show Presets Folder,
+        // Show Palettes Folder).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.studio.reloadUserPresets()
+            state.palettes.reload()
         }
         .sheet(isPresented: $state.showsFinalRenderDialog) {
             FinalRenderDialog(state: state)

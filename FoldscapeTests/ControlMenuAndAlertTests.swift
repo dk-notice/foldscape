@@ -240,4 +240,46 @@ struct ControlAlertAndNoticeTests {
         #expect(Int(result.windowReply) != nil)
         #expect(result.answerReply == "ok answer Save")
     }
+
+    /// A menu item that opens an alert (the Palette Library's My Palettes > Save Current
+    /// Gradient…, step 70d): `choose` replies at once and names the alert, as `press` does,
+    /// instead of waiting for an answer that only another command can give.
+    @Test func choosingAMenuItemThatOpensAnAlertRepliesAtOnce() async {
+        let state = AppState.forTests()
+        state.tracksModalAlerts = true
+        let register = ControlRegister()
+        state.controlRegister = register
+        var response: NSApplication.ModalResponse?
+        let option = ControlOption(title: "Save Current Gradient…") {
+            // As `FileMenu.afterEditing` does: the action runs a turn of the main queue later.
+            DispatchQueue.main.async {
+                let alert = NSAlert()
+                alert.messageText = "Save Palette"
+                alert.addButton(withTitle: "Save")
+                alert.addButton(withTitle: "Cancel")
+                response = ControlAlert.run(alert)
+            }
+        }
+        register.update(UUID(), .init(section: "Palette Library", name: "My Palettes",
+                                      kind: .choice(options: [option], current: nil), isEnabled: true))
+
+        let driver = Task.detached { () -> (chooseReply: String, answerReply: String) in
+            // Always close the modal if the test fails, so `scripts/test.sh` can never hang.
+            defer {
+                ControlAlert.scheduleOnMainRunLoop {
+                    if ControlAlert.currentAlert != nil {
+                        NSApp.stopModal(withCode: .abort)
+                    }
+                }
+            }
+            let chosen = await state.respondToControl("choose My Palettes = Save Current Gradient…")
+            let answered = await state.respondToControl("answer Cancel")
+            return (chosen, answered)
+        }
+        let result = await driver.value
+
+        #expect(result.chooseReply == "ok choose Palette Library/My Palettes (alert: \"Save Palette\")")
+        #expect(result.answerReply == "ok answer Cancel")
+        #expect(response == .alertSecondButtonReturn)
+    }
 }

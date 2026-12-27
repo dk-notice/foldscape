@@ -579,7 +579,9 @@ nonisolated extension Material {
         cutFace = other.cutFace
     }
 
-    private mutating func takePalette(from other: Material) {
+    /// Takes `other`'s ramp and stop glow (the Colors scope of Mutate, and a saved palette).
+    /// Evenly spaced stops are spaced again for this material's own Wrap or Clamp mode.
+    mutating func takePalette(from other: Material) {
         gradientColours = other.gradientColours
         gradientEmissions = other.gradientEmissions
         gradientCount = other.gradientCount

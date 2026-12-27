@@ -232,6 +232,11 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
   for gradient extraction): decoded and downsampled to a small thumbnail by Apple's ImageIO
   (`CGImageSource`), never a decoder of our own; extracted colors are clamped to
   `Material.colourRange` (`PhotoPaletteExtractor`; owner OK'd, 2026-12-21).
+- **Palette files other people made** (`.json` files in the user's Palettes folder, shown under
+  My Palettes): decoded by Apple's `JSONDecoder` through `Material`'s own decoder, never a
+  parser of our own; every value is clamped, and a file over 64 KB, a link, or a file without
+  the palette marker is not used (`SavedPalette`, `PaletteLibrary`; step 70d; recommended, owner OK'd,
+  2026-12-26).
 - **Control channel:** a local UNIX-domain socket, opened only when launched with `--control`,
   readable and writable by this user only (mode `0600`). No network listener
   (`docs/features/control-channel.md`). Through it a local program can do what a click in the
@@ -243,7 +248,10 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
   or half-written, and its two record files), and with `on-existing=` the finished movie replaces the file at the movie's
   path (step 65g; recommended, owner OK'd, 2026-12-24). It can also read the gradient ramp's
   readouts of the picture on screen and click in the picture with the ramp's eyedropper
-  (`eyedropper`, step 70b-2; recommended, owner OK'd, 2026-12-26).
+  (`eyedropper`, step 70b-2; recommended, owner OK'd, 2026-12-26). The palettes it saves,
+  renames or deletes through the Palette Library's menu are in a temporary folder of that
+  launch, never the user's, and its Move to Trash deletes there instead of using the Trash
+  (step 70d).
 - **No network access, no stored secrets, no outside code.** The notarization credential is in the
   macOS keychain (`foldscape-notary`), never in the repository.
 

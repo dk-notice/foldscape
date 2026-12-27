@@ -13,7 +13,7 @@ struct ViewMenu: Commands {
         CommandGroup(before: .toolbar) {
             Button("Reset Camera") { FileMenu.afterEditing { state.resetCamera() } }
                 .keyboardShortcut("0", modifiers: .command)
-            // Step 22b. ⌘9 beside ⌘0 (the debug views take ⌘1 onwards, and stop well short of 9).
+            // Step 22b. ⌘9 beside ⌘0 (the debug views take ⌘1 to ⌘8).
             Button("Frame Shape") { FileMenu.afterEditing { state.frameShape() } }
                 .keyboardShortcut("9", modifiers: .command)
             Button("Get Out") { FileMenu.afterEditing { state.getOut() } }
@@ -53,8 +53,6 @@ struct ViewMenu: Commands {
             }
             Divider()
             // ⌘1 onwards, in menu order. Toggles show a checkmark on the current view.
-            // Reading debugView here, in the body, makes the menu rebuild when it changes;
-            // a read inside the Binding's closure alone isn't tracked.
             let current = state.viewport.debugView
             ForEach(Array(DebugView.allCases.enumerated()), id: \.offset) { index, view in
                 Toggle(view.name, isOn: Binding(
@@ -64,7 +62,6 @@ struct ViewMenu: Commands {
                 .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
             }
             Divider()
-            // Read here for the same reason as debugView above.
             let denoise = state.viewport.denoise
             Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.viewport.denoise = $0 }))
                 .keyboardShortcut("d", modifiers: .command)

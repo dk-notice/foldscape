@@ -52,22 +52,21 @@ extension Inspector {
                 // The same three, in the same order, as Finish's first row.
                 ScrubFieldRow(marks: ["material.cutFace.roughness", "material.cutFace.metal", "material.cutFace.coat"]) {
                     scrubField("Roughness", \.material.cutFace.roughness, range: Material.amountRange, bar: .roughness,
-                               actionName: "Change Cut Face Roughness", resetName: "Reset Cut Face Roughness",
+                               owner: "Cut Face",
                                help: "Surface Roughness on the cut face: 0 is mirror-polished crystal or agate, 1 is matte chalk.")
                         .marked("material.cutFace.roughness")
                     scrubField("Metal", \.material.cutFace.metal, range: Material.amountRange, bar: .metal,
-                               actionName: "Change Cut Face Metal", resetName: "Reset Cut Face Metal",
+                               owner: "Cut Face",
                                help: "Metallic shine on the cut face: 0 is stone or crystal, 1 is solid metal.")
                         .marked("material.cutFace.metal")
                     scrubField("Coat", \.material.cutFace.coat, range: Material.amountRange, bar: .coat,
-                               actionName: "Change Cut Face Coat", resetName: "Reset Cut Face Coat",
+                               owner: "Cut Face",
                                help: "Clear glossy glaze on the cut face alone, using Finish's Coat roughness. 0: none.")
                         .marked("material.cutFace.coat")
                 }
                 ScrubFieldRow(marks: ["material.cutFace.emission"]) {
                     scrubField("Emission", \.material.cutFace.emission, range: Material.emissionRange,
-                               bar: .cutFaceEmission,
-                               actionName: "Change Cut Face Emission", resetName: "Reset Cut Face Emission",
+                               bar: .cutFaceEmission, owner: "Cut Face",
                                help: "Makes the cut face emit real path-traced light (glowing geode core or luminous agate bands). 0: off.")
                         .marked("material.cutFace.emission")
                 }

@@ -62,21 +62,24 @@ extension Inspector {
     /// default scene's value (a center that follows the symmetry). `showsBar: false` is the
     /// tile for a setting with no natural range, which needs a `scrubPerPoint`. `clamp` is
     /// for a number that isn't simply kept inside `range` (an angle that wraps round).
-    /// `resetName` is the undo name of an Option-click where "Reset <label>" wouldn't say which
-    /// number (a tile labelled just "Depth").
+    /// `owner` names whose number it is in undo, for a label several sections share (Finish,
+    /// the mask and the cut face each have a Roughness): "Change Mask Roughness", "Reset Mask
+    /// Roughness". `resetName` is the undo name of an Option-click where neither says which
+    /// number.
     func scrubField(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
                     range: ClosedRange<Double>, bar: SliderTravel, unit: String = "", defaultValue: Double? = nil,
                     showsBar: Bool = true, scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
-                    actionName: String? = nil, resetName: String? = nil,
+                    owner: String? = nil, actionName: String? = nil, resetName: String? = nil,
                     clamp: ((Double) -> Double)? = nil, help: String) -> ScrubField {
-        let actionName = actionName ?? "Change \(label)"
+        let name = owner.map { "\($0) \(label)" } ?? label
+        let actionName = actionName ?? "Change \(name)"
         let defaultValue = defaultValue ?? Self.defaultScene[keyPath: keyPath]
         return ScrubField(label: label,
                           value: sceneValue(keyPath, actionName: actionName, clamp: clamp ?? { $0.clamped(to: range) }),
                           travel: bar, help: help,
                           format: NumberField.format(unit: unit),
                           defaultValue: defaultValue,
-                          onReset: { state.set(keyPath, to: defaultValue, actionName: resetName ?? "Reset \(label)") },
+                          onReset: { state.set(keyPath, to: defaultValue, actionName: resetName ?? "Reset \(name)") },
                           onDrag: drag(actionName),
                           scrubPerPoint: scrubPerPoint, nudgeAmount: nudgeAmount, unit: unit,
                           showsBar: showsBar)

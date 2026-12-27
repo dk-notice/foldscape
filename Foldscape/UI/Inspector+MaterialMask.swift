@@ -42,15 +42,18 @@ extension Inspector {
                         MaskBandBarView(state: state)
                     }
                     ScrubFieldRow(marks: ["material.mask.position", "material.mask.width", "material.mask.feather"]) {
-                        maskTile("Position", mark: "material.mask.position", \.material.mask.position,
-                                 range: MaterialMask.positionRange, bar: .maskPosition,
-                                 help: "The middle of the band, as a value of the source pattern. Near 0 or 1 the band picks out that end of the pattern.")
-                        maskTile("Band width", mark: "material.mask.width", \.material.mask.width,
-                                 range: MaterialMask.widthRange, bar: .maskWidth,
-                                 help: "How much of the pattern the band covers, from edge to edge.")
-                        maskTile("Feather", mark: "material.mask.feather", \.material.mask.feather,
-                                 range: MaterialMask.featherRange, bar: .maskFeather,
-                                 help: "How far in from each edge the accent fades up to full strength. 0: sharp edges. More than half the Band width never reaches full strength.")
+                        scrubField("Position", \.material.mask.position,
+                                   range: MaterialMask.positionRange, bar: .maskPosition, owner: "Mask",
+                                   help: "The middle of the band, as a value of the source pattern. Near 0 or 1 the band picks out that end of the pattern.")
+                            .marked("material.mask.position")
+                        scrubField("Band width", \.material.mask.width,
+                                   range: MaterialMask.widthRange, bar: .maskWidth, owner: "Mask",
+                                   help: "How much of the pattern the band covers, from edge to edge.")
+                            .marked("material.mask.width")
+                        scrubField("Feather", \.material.mask.feather,
+                                   range: MaterialMask.featherRange, bar: .maskFeather, owner: "Mask",
+                                   help: "How far in from each edge the accent fades up to full strength. 0: sharp edges. More than half the Band width never reaches full strength.")
+                            .marked("material.mask.feather")
                     }
                 }
                 groupRows(marks: ["material.mask.roughness", "material.mask.metal", "material.mask.coat",
@@ -58,26 +61,31 @@ extension Inspector {
                     groupHeading("Accent", marks: ["material.mask.roughness", "material.mask.metal", "material.mask.coat",
                                                    "material.mask.bump", "material.mask.tintAmount", "material.mask.tint"])
                     ScrubFieldRow(marks: ["material.mask.roughness", "material.mask.metal", "material.mask.coat"]) {
-                        maskTile("Roughness", mark: "material.mask.roughness", \.material.mask.roughness,
-                                 range: Material.amountRange, bar: .roughness,
-                                 help: "Roughness inside the band; Finish sets it everywhere else. Grayed out while Roughness has a pattern of its own.")
+                        scrubField("Roughness", \.material.mask.roughness,
+                                   range: Material.amountRange, bar: .roughness, owner: "Mask",
+                                   help: "Roughness inside the band; Finish sets it everywhere else. Grayed out while Roughness has a pattern of its own.")
+                            .marked("material.mask.roughness")
                             .disabled(material.roughnessDriver.isEnabled && dimsInertControls)
-                        maskTile("Metal", mark: "material.mask.metal", \.material.mask.metal,
-                                 range: Material.amountRange, bar: .metal,
-                                 help: "Metal inside the band; Finish sets it everywhere else. Grayed out while Metal has a pattern of its own.")
+                        scrubField("Metal", \.material.mask.metal,
+                                   range: Material.amountRange, bar: .metal, owner: "Mask",
+                                   help: "Metal inside the band; Finish sets it everywhere else. Grayed out while Metal has a pattern of its own.")
+                            .marked("material.mask.metal")
                             .disabled(material.metalDriver.isEnabled && dimsInertControls)
-                        maskTile("Coat", mark: "material.mask.coat", \.material.mask.coat,
-                                 range: Material.amountRange, bar: .coat,
-                                 help: "Clear coat inside the band; Finish sets it everywhere else. Grayed out while Coat has a pattern of its own.")
+                        scrubField("Coat", \.material.mask.coat,
+                                   range: Material.amountRange, bar: .coat, owner: "Mask",
+                                   help: "Clear coat inside the band; Finish sets it everywhere else. Grayed out while Coat has a pattern of its own.")
+                            .marked("material.mask.coat")
                             .disabled(material.coatDriver.isEnabled && dimsInertControls)
                     }
                     ScrubFieldRow(marks: ["material.mask.bump", "material.mask.tintAmount", "material.mask.tint"]) {
-                        maskTile("Micro-bump", mark: "material.mask.bump", \.material.mask.bump,
-                                 range: Material.bumpRange, bar: .bump,
-                                 help: "Micro-bump amount inside the band, so a polished vein can be smooth in grainy stone. Texture sets the pattern and size for both.")
-                        maskTile("Tint", mark: "material.mask.tintAmount", \.material.mask.tintAmount,
-                                 range: Material.amountRange, bar: .maskTintAmount,
-                                 help: "How much of the Tint color replaces the surface's own colors inside the band. 0: the band keeps your palette.")
+                        scrubField("Micro-bump", \.material.mask.bump,
+                                   range: Material.bumpRange, bar: .bump, owner: "Mask",
+                                   help: "Micro-bump amount inside the band, so a polished vein can be smooth in grainy stone. Texture sets the pattern and size for both.")
+                            .marked("material.mask.bump")
+                        scrubField("Tint", \.material.mask.tintAmount,
+                                   range: Material.amountRange, bar: .maskTintAmount, owner: "Mask",
+                                   help: "How much of the Tint color replaces the surface's own colors inside the band. 0: the band keeps your palette.")
+                            .marked("material.mask.tintAmount")
                         colourTile("Tint color", title: "Mask Tint", \.material.mask.tint, range: Material.colourRange,
                                    help: "The accent's own color, mixed in by Tint: gold for a gilded vein.")
                         .disabled(mask.tintAmount <= 0 && dimsInertControls)
@@ -133,16 +141,6 @@ extension Inspector {
         .marked("material.mask.source")
     }
 
-    /// One of the mask's numbers, named for undo by the mask ("Change Mask Roughness": Finish
-    /// has a Roughness too). `mark` is its `SettingName` path, written out at each call for
-    /// `InspectorMarkTests`.
-    private func maskTile(_ label: String, mark: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
-                          range: ClosedRange<Double>, bar: SliderTravel, help: String) -> some View {
-        scrubField(label, keyPath, range: range, bar: bar,
-                   actionName: "Change Mask \(label)", resetName: "Reset Mask \(label)", help: help)
-            .marked(mark)
-    }
-
     // MARK: Own Pattern
 
     /// Roughness, Metal and Coat, each able to leave the mask for a pattern and range of its
@@ -186,24 +184,28 @@ extension Inspector {
             ScrubFieldRow(marks: ["material.\(key).source", "material.\(key).rangeMin", "material.\(key).rangeMax"]) {
                 driverSourceTile(label, name: "\(label) driver", key: key, keyPath, help: help)
                 if shows {
-                    driverTile("Min", of: label, mark: "material.\(key).rangeMin", keyPath.appending(path: \.rangeMin),
-                               range: Material.gradientBoundRange, bar: .gradientBound,
+                    scrubField("Min", keyPath.appending(path: \.rangeMin),
+                               range: Material.gradientBoundRange, bar: .gradientBound, owner: "\(label) Driver",
                                help: "Driver value mapped to Low (set Max below Min to invert).")
+                        .marked("material.\(key).rangeMin")
                         .environment(\.controlSection, group)
-                    driverTile("Max", of: label, mark: "material.\(key).rangeMax", keyPath.appending(path: \.rangeMax),
-                               range: Material.gradientBoundRange, bar: .gradientBound,
+                    scrubField("Max", keyPath.appending(path: \.rangeMax),
+                               range: Material.gradientBoundRange, bar: .gradientBound, owner: "\(label) Driver",
                                help: "Driver value mapped to High (set Max below Min to invert).")
+                        .marked("material.\(key).rangeMax")
                         .environment(\.controlSection, group)
                 }
             }
             if shows {
                 ScrubFieldRow(marks: ["material.\(key).low", "material.\(key).high"]) {
-                    driverTile("Low", of: label, mark: "material.\(key).low", keyPath.appending(path: \.low),
-                               range: valueRange, bar: valueBar,
+                    scrubField("Low", keyPath.appending(path: \.low),
+                               range: valueRange, bar: valueBar, owner: "\(label) Driver",
                                help: "\(label) value where the driver sits at or below Min.")
-                    driverTile("High", of: label, mark: "material.\(key).high", keyPath.appending(path: \.high),
-                               range: valueRange, bar: valueBar,
+                        .marked("material.\(key).low")
+                    scrubField("High", keyPath.appending(path: \.high),
+                               range: valueRange, bar: valueBar, owner: "\(label) Driver",
                                help: "\(label) value where the driver sits at or above Max.")
+                        .marked("material.\(key).high")
                 }
                 .environment(\.controlSection, group)
             }
@@ -236,23 +238,27 @@ extension Inspector {
                 groupRows(marks: ["material.emissionDriver.rangeMin", "material.emissionDriver.rangeMax"]) {
                     groupHeading("Where", marks: ["material.emissionDriver.rangeMin", "material.emissionDriver.rangeMax"])
                     ScrubFieldRow(marks: ["material.emissionDriver.rangeMin", "material.emissionDriver.rangeMax"]) {
-                        driverTile("Min", of: "Emission", mark: "material.emissionDriver.rangeMin",
-                                   \.material.emissionDriver.rangeMin, range: Material.gradientBoundRange, bar: .gradientBound,
+                        scrubField("Min", \.material.emissionDriver.rangeMin,
+                                   range: Material.gradientBoundRange, bar: .gradientBound, owner: "Emission Driver",
                                    help: "Where along the source the glow starts to change from Low to High (set Max below Min to invert).")
-                        driverTile("Max", of: "Emission", mark: "material.emissionDriver.rangeMax",
-                                   \.material.emissionDriver.rangeMax, range: Material.gradientBoundRange, bar: .gradientBound,
+                            .marked("material.emissionDriver.rangeMin")
+                        scrubField("Max", \.material.emissionDriver.rangeMax,
+                                   range: Material.gradientBoundRange, bar: .gradientBound, owner: "Emission Driver",
                                    help: "Where along the source the glow reaches High (set Max below Min to invert).")
+                            .marked("material.emissionDriver.rangeMax")
                     }
                 }
                 groupRows(marks: ["material.emissionDriver.low", "material.emissionDriver.high"]) {
                     groupHeading("Brightness", marks: ["material.emissionDriver.low", "material.emissionDriver.high"])
                     ScrubFieldRow(marks: ["material.emissionDriver.low", "material.emissionDriver.high"]) {
-                        driverTile("Low", of: "Emission", mark: "material.emissionDriver.low",
-                                   \.material.emissionDriver.low, range: Material.emissionRange, bar: .emissionDriver,
+                        scrubField("Low", \.material.emissionDriver.low,
+                                   range: Material.emissionRange, bar: .emissionDriver, owner: "Emission Driver",
                                    help: "How much light the surface gives off where the source sits at or below Min.")
-                        driverTile("High", of: "Emission", mark: "material.emissionDriver.high",
-                                   \.material.emissionDriver.high, range: Material.emissionRange, bar: .emissionDriver,
+                            .marked("material.emissionDriver.low")
+                        scrubField("High", \.material.emissionDriver.high,
+                                   range: Material.emissionRange, bar: .emissionDriver, owner: "Emission Driver",
                                    help: "How much light the surface gives off where the source sits at or above Max.")
+                            .marked("material.emissionDriver.high")
                     }
                 }
             }
@@ -279,16 +285,5 @@ extension Inspector {
                         items: [pick(nil), .divider] + Material.GradientSource.allCases.map(pick))
         }
         .marked("material.\(key).source")
-    }
-
-    /// One of a driver's four numbers, named for undo by its driver ("Change Metal Driver Low").
-    /// `mark` is its `SettingName` path, written out at each call for `InspectorMarkTests`.
-    private func driverTile(_ label: String, of driver: String, mark: String,
-                            _ keyPath: WritableKeyPath<SceneModel, Double>,
-                            range: ClosedRange<Double>, bar: SliderTravel, help: String) -> some View {
-        scrubField(label, keyPath, range: range, bar: bar,
-                   actionName: "Change \(driver) Driver \(label)", resetName: "Reset \(driver) Driver \(label)",
-                   help: help)
-            .marked(mark)
     }
 }

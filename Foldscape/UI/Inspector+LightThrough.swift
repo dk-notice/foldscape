@@ -64,8 +64,7 @@ extension Inspector {
                     // for the control channel.
                     ScrubFieldRow(marks: ["material.translucencyDepth", "material.translucencyColour"]) {
                         scrubField("Depth", \.material.translucencyDepth, range: Material.translucencyDepthRange,
-                                   bar: .translucencyDepth, actionName: "Change Backlight Depth",
-                                   resetName: "Reset Backlight Depth",
+                                   bar: .translucencyDepth, owner: "Backlight",
                                    help: "How thick an edge can be and still transmit backlight. Larger values let thicker walls glow.")
                             .marked("material.translucencyDepth")
                         colourTile("Color", title: "Backlight Color", \.material.translucencyColour, range: Material.colourRange,
@@ -104,8 +103,7 @@ extension Inspector {
                 if material.subsurface > 0 || state.filtersInspector {
                     ScrubFieldRow(marks: ["material.subsurfaceDepth", "material.subsurfaceColour"]) {
                         scrubField("Depth", \.material.subsurfaceDepth, range: Material.subsurfaceDepthRange,
-                                   bar: .subsurfaceDepth, actionName: "Change Subsurface Depth",
-                                   resetName: "Reset Subsurface Depth",
+                                   bar: .subsurfaceDepth, owner: "Subsurface",
                                    help: "Mean free path in fractal units that light travels between scatters inside the volume. Larger values glow deeper through thick ridges.")
                             .marked("material.subsurfaceDepth")
                         colourTile("Color", title: "Subsurface Color", \.material.subsurfaceColour, range: Material.colourRange,

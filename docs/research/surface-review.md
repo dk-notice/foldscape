@@ -222,6 +222,26 @@ The new labels describe the same settings. Keep the saved keys, animation
 tracks and existing control-channel names working. See UI-031 for the curved
 bars and the guidance on full metal.
 
+#### Emission
+
+Keep both sources. **Color** lets a gradient stop emit its own color.
+**Surface** lets me choose a different source and Glow Color. Their light
+adds together. On *Fossil Bloom* I lit a gold Veining stop at 16% and used
+Curvature to trace the triangular openings in blue. Bloom was off.
+
+**Strength and placement · Open** (Lumen’s recommendations, 2026-12-26).
+
+- Start the Surface driver’s **High** below 3. Keep Low at 0, the full
+  available range and existing scene values. Choose the new default after
+  comparing several sources. Leave gradient stop strengths alone.
+- Group **Min / Max** under **Where** and **Low / High** under **Brightness**.
+  Min and Max set where the transition starts and ends. Low and High set
+  how much light each end emits. Keep Glow Color beside the source.
+- Later, reuse the [Material Mask](#ui-033--shared-material-masks) controls
+  for picking and previewing a band with Position, Band width and Feather.
+  Give Emission its own selection so I can light a thin seam inside a wider
+  polished area. Keep this separate from the Surface layout pass.
+
 ## UI-031 · Which settings earned their space?
 
 I made 217 renders through the control channel, including drafts and repeat checks.
@@ -239,7 +259,9 @@ a fresh side-by-side render would help us judge it together.
 | Micro-bump | I could distinguish Grain, Pores and Strata on a sphere at zero iterations. Grooves was almost invisible there. |
 | Texture at 13–16 iterations | At Amount 0.85 and Size 0.025, Strata broke the blue reflection on *The Obsidian Engine* into bands. Grain was subtle on *Porcelain Reef*. On *Fossil Bloom* I struggled to tell Grain from Pores even enlarged, and Grooves looked much like Off. |
 | Full metal | On a plain sphere at Metal 1, turning up Transmission or Subsurface separately to 1 left the image unchanged. Translucency still worked. At Metal 0.5 the other two mattered again. |
-| Muted glow | With Light → Sky → Emissive multiplier at zero, I got the same image with the emission driver on and off. |
+| Emission placement at 15 iterations | On *Fossil Bloom* with Curvature, Min 0, Max 1 and Low 0, High 3 washed out the surface. High 0.68 still lit almost everything. Keeping High at 0.68 and moving Min / Max to 0.825 / 0.900 picked out the raised edges. |
+| Emission overlap | With the same Veining range, amber color and linear mapping, the stop and driver alone looked identical. Turning both on made the same patches brighter. On *The Obsidian Engine* at 16 iterations, separate sources let me light warm windows with Cavity and blue edges with Rim. |
+| Muted glow | With Light → Sky → Emissive multiplier at zero, the image with both sources enabled matched the one with both off. |
 
 **From the trials · Chosen** (recommended, owner OK’d, 2026-12-26), for
 Step 70-2.

@@ -54,10 +54,12 @@ buttons leave the saved mode and flags as they were; Cutout's selector is three 
 system's segmented control not stretching; Position has a tile without a bar (owner). The link
 back from Surface → Cut Face is Step 70's.
 
-**Next discussion.** Review the proposed Surface order (UI-027) and the
-[Surface trials and mask proposals](surface-review.md) (UI-030–034) before starting
-Palette. Light, World, Camera and Post have individual observations only. The rest of the
-window, Studio, Mixer, Timeline, menus, dialogs and export still need a walkthrough.
+**Next discussion.** The Surface order (UI-027) and the
+[Surface trials and mask proposals](surface-review.md) (UI-030–034) were gone through on
+2026-12-26, and Color and Surface are built (Steps 70a to 70e-2). Light, World, Camera and
+Post have individual observations only: each gets a walkthrough at the start of its step
+(71 and 72). The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
+still need a walkthrough (Step 73).
 
 ## How the inspector should feel
 

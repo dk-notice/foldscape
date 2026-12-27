@@ -51,23 +51,14 @@ extension Inspector {
                          help: "Where each detail copy shrinks towards. Moving it shifts which polyhedral motif grows on the fine surface; does nothing at Scale 1.")
                     .disabled(schedule.scale == 1 && dimsInertControls)
                 ScrubFieldRow(marks: ["fractal.schedule.mengerFold", "fractal.schedule.boxFold", "fractal.schedule.sphereFold"]) {
-                    foldSwitch("Menger", isOn: schedule.mengerFold,
-                               help: "Applies the Menger fold during detail iterations, at the Split below. Does nothing at detail Scale 1 or with detail Center Z at 0.") {
-                        state.set(\.fractal.schedule.mengerFold, to: $0,
-                                  actionName: $0 ? "Turn On Detail Menger Fold" : "Turn Off Detail Menger Fold")
-                    }
+                    foldSwitch("Menger", \.fractal.schedule.mengerFold, named: "Detail Menger Fold",
+                               help: "Applies the Menger fold during detail iterations, at the Split below. Does nothing at detail Scale 1 or with detail Center Z at 0.")
                     .marked("fractal.schedule.mengerFold")
-                    foldSwitch("Box", isOn: schedule.boxFold,
-                               help: "Applies the box fold during detail iterations, at the Limit below.") {
-                        state.set(\.fractal.schedule.boxFold, to: $0,
-                                  actionName: $0 ? "Turn On Detail Box Fold" : "Turn Off Detail Box Fold")
-                    }
+                    foldSwitch("Box", \.fractal.schedule.boxFold, named: "Detail Box Fold",
+                               help: "Applies the box fold during detail iterations, at the Limit below.")
                     .marked("fractal.schedule.boxFold")
-                    foldSwitch("Sphere", isOn: schedule.sphereFold,
-                               help: "Applies the sphere fold during detail iterations, at the Outer and Inner radius below.") {
-                        state.set(\.fractal.schedule.sphereFold, to: $0,
-                                  actionName: $0 ? "Turn On Detail Sphere Fold" : "Turn Off Detail Sphere Fold")
-                    }
+                    foldSwitch("Sphere", \.fractal.schedule.sphereFold, named: "Detail Sphere Fold",
+                               help: "Applies the sphere fold during detail iterations, at the Outer and Inner radius below.")
                     .marked("fractal.schedule.sphereFold")
                 }
                 detailFoldNumbers(fractal)

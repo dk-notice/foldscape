@@ -36,11 +36,8 @@ extension Inspector {
             }
 
             ScrubFieldRow(marks: ["fractal.warp.inversionEnabled", "fractal.warp.inversionRadius"]) {
-                foldSwitch("Sphere Inversion", isOn: warp.inversionEnabled,
-                           help: "Turns space inside out around a movable sphere, bending rigid lattices into sweeping arches, ribs, shells, and coral spires.") {
-                    state.set(\.fractal.warp.inversionEnabled, to: $0,
-                              actionName: $0 ? "Turn On Sphere Inversion" : "Turn Off Sphere Inversion")
-                }
+                foldSwitch("Sphere Inversion", \.fractal.warp.inversionEnabled, named: "Sphere Inversion",
+                           help: "Turns space inside out around a movable sphere, bending rigid lattices into sweeping arches, ribs, shells, and coral spires.")
                 .marked("fractal.warp.inversionEnabled")
                 if warp.inversionEnabled || state.filtersInspector {
                     scrubField("Radius", \.fractal.warp.inversionRadius,

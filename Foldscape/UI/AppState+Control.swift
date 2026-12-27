@@ -684,6 +684,36 @@ extension AppState {
             return "ok bins=\(heights.bins.count) filled=\(filled) peak=\(format((Double(peak) + 0.5) / Double(heights.bins.count), digits: 3))"
                 + " below-min=\(share(histogram.below)) above-max=\(share(histogram.above))"
                 + " heights=" + heights.bins.map { String(Int(($0 * 9).rounded())) }.joined()
+
+        case .maskAt(let x, let y):
+            let mask = scene.material.mask.clamped()
+            guard mask.isEnabled else { throw ControlError("the Material Mask is off") }
+            guard let value = readMaskValue?(x, y) else { return "ok none" }
+            return "ok value=\(format(value, digits: 4)) weight=\(format(mask.weight(at: value), digits: 4))"
+
+        case .maskPick(let x, let y):
+            guard scene.material.mask.isEnabled else { throw ControlError("the Material Mask is off") }
+            guard centerMaskBand(atImageX: x, y: y) else { return "ok none" }
+            return "ok position=\(format(scene.material.mask.position, digits: 4))"
+
+        case .maskHistogram:
+            guard scene.material.mask.isEnabled else { throw ControlError("the Material Mask is off") }
+            // Asked for here if no view shows it (the Surface tab is closed).
+            let readout = viewport.driverReadout
+            if !readout.maskIsWanted {
+                readout.maskIsWanted = true
+                readout.maskIsWanted = false
+            }
+            guard let histogram = readout.maskHistogram, histogram.total > 0 else { return "ok none" }
+            let heights = histogram.heights
+            let peak = heights.indices.max { heights[$0] < heights[$1] } ?? 0
+            let step = (histogram.span.upperBound - histogram.span.lowerBound) / Double(heights.count)
+            let share = { (count: Float) in self.format(Double(count / histogram.total), digits: 3) }
+            return "ok span=\(format(histogram.span.lowerBound, digits: 3))..\(format(histogram.span.upperBound, digits: 3))"
+                + " bins=\(heights.count) filled=\(heights.filter { $0 > 0 }.count)"
+                + " peak=\(format(histogram.span.lowerBound + (Double(peak) + 0.5) * step, digits: 3))"
+                + " below=\(share(histogram.below)) above=\(share(histogram.above))"
+                + " heights=" + heights.map { String(Int(($0 * 9).rounded())) }.joined()
         }
     }
 

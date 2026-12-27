@@ -34,6 +34,9 @@ struct FirstHit {
                       // (surfaceColour() in PathTracer.h); (0, 0) on the sky and the ground
     float mask;       // how much of the Material Mask's accent is here, 0…1 (surfaceColour() too);
                       // −1 on the ground (read only where hitSurface)
+    float maskValue;  // the raw value of the mask's pattern here, which the band selects along
+                      // (surfaceColour() too; the mask's band bar reads it, step 70e-2); 0 with
+                      // the mask off
 };
 
 // Where a point (w = 1) or a direction (w = 0, a point infinitely far away) lands in the

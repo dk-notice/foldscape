@@ -109,6 +109,7 @@ struct EyedropperTests {
     init() {
         (state, undoManager) = AppState.forTestsWithUndo()
         state.readDriverValue = { [pointer] _, _ in pointer.value }
+        state.readMaskValue = { [pointer] _, _ in pointer.value }
     }
 
     @Test func aClickAddsAStopWhereTheSurfaceGetsItsColorAndKeepsThePicture() throws {
@@ -261,6 +262,52 @@ struct EyedropperTests {
         #expect(state.viewport.highlightedStop == nil)
         #expect(await state.respondToControl("eyedropper histogram") == "ok none")  // no picture in a test
     }
+
+    /// The Material Mask's eyedropper (step 70e-2): a click centers the band on the value its
+    /// pattern has there, as one undo step that keeps the band's width; off the fractal it
+    /// changes nothing. The control channel's click is the same one.
+    @Test func aClickCentersTheMasksBandOnTheValueThere() async {
+        #expect(try! ControlCommand.parse("eyedropper mask pick 0.25 0.75").get() == .eyedropper(.maskPick(x: 0.25, y: 0.75)))
+        for wrong in ["eyedropper mask", "eyedropper mask at 0.5", "eyedropper mask pick 0.5 0.5 new",
+                      "eyedropper mask highlight 2", "eyedropper mask histogram now"] {
+            #expect(throws: ControlError.self) { try ControlCommand.parse(wrong).get() }
+        }
+
+        pointer.value = 0.8
+        #expect(await state.respondToControl("eyedropper mask pick 0.5 0.5") == "error: the Material Mask is off")
+        #expect(!state.centerMaskBand(atImageX: 0.5, y: 0.5))
+        #expect(!undoManager.canUndo)
+
+        undoManager.asOneEvent {
+            state.set(\.material.mask, to: MaterialMask(source: .curvature, position: 0.3, width: 0.2, feather: 0),
+                      actionName: "Set Mask")
+        }
+        undoManager.asOneEvent { #expect(state.centerMaskBand(atImageX: 0.5, y: 0.5)) }
+        #expect(state.scene.material.mask.position == 0.8)
+        #expect(state.scene.material.mask.width == 0.2)
+        #expect(undoManager.undoActionName == "Change Mask Position")
+        undoManager.undo()
+        #expect(state.scene.material.mask.position == 0.3)
+
+        #expect(await state.respondToControl("eyedropper mask at 0.5 0.5") == "ok value=0.8000 weight=0.0000")
+        undoManager.beginUndoGrouping()  // the click's undo step, as the run loop would group it
+        #expect(await state.respondToControl("eyedropper mask pick 0.5 0.5") == "ok position=0.8000")
+        undoManager.endUndoGrouping()
+        #expect(await state.respondToControl("eyedropper mask at 0.5 0.5") == "ok value=0.8000 weight=1.0000")
+        pointer.value = nil  // the sky
+        #expect(await state.respondToControl("eyedropper mask pick 0.5 0.5") == "ok none")
+        #expect(state.scene.material.mask.position == 0.8)
+        #expect(await state.respondToControl("eyedropper mask histogram") == "ok none")  // no picture in a test
+    }
+
+    /// One pointer over the picture: switching one eyedropper on switches the other off.
+    @Test func onlyOneEyedropperIsOnAtATime() {
+        state.viewport.eyedropperIsOn = true
+        state.viewport.maskEyedropperIsOn = true
+        #expect(!state.viewport.eyedropperIsOn && state.viewport.maskEyedropperIsOn)
+        state.viewport.eyedropperIsOn = true
+        #expect(state.viewport.eyedropperIsOn && !state.viewport.maskEyedropperIsOn)
+    }
 }
 
 private extension Double {
@@ -275,23 +322,24 @@ struct GradientDriverImageTests {
 
     /// One sample of the Albedo view (the surface's own color at each pixel's first hit, no
     /// light) with the driver image written beside it, both read back.
-    static func albedoAndDriver(_ scene: SceneModel) async throws -> (albedo: [SIMD4<Float>], driver: [SIMD2<Float>]) {
+    static func albedoAndDriver(_ scene: SceneModel, debugView: DebugView = .albedo) async throws
+        -> (albedo: [SIMD4<Float>], driver: [DriverImage.Pixel]) {
         let renderer = ReferenceImageTests.renderer
         await renderer.ensurePipeline(for: scene.fractal)
         let accumulation = renderer.makeAccumulation(width: width, height: height, storageMode: .shared)
         let image = try #require(DriverImage(device: renderer.device, width: width, height: height))
         let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         renderer.encodeSample(into: accumulation, sampleIndex: 0, on: commandBuffer, scene: scene,
-                              debugView: .albedo, driver: image.texture)
+                              debugView: debugView, driver: image.texture)
         #expect(await commandBuffer.commitAndWait().error == nil)
         var albedo = [SIMD4<Float>](repeating: .zero, count: width * height)
         albedo.withUnsafeMutableBytes {
             accumulation.getBytes($0.baseAddress!, bytesPerRow: width * MemoryLayout<SIMD4<Float>>.stride,
                                   from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         }
-        var driver = [SIMD2<Float>](repeating: .zero, count: width * height)
+        var driver = [DriverImage.Pixel](repeating: .zero, count: width * height)
         driver.withUnsafeMutableBytes {
-            image.texture.getBytes($0.baseAddress!, bytesPerRow: width * MemoryLayout<SIMD2<Float>>.stride,
+            image.texture.getBytes($0.baseAddress!, bytesPerRow: width * MemoryLayout<DriverImage.Pixel>.stride,
                                    from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         }
         return (albedo, driver)
@@ -354,6 +402,51 @@ struct GradientDriverImageTests {
         }
         #expect(ground > plain.driver.count / 10, "the test picture shows too little ground")
         #expect(counted == 0, "\(counted) pixels of ground or sky count as colored by the gradient")
+    }
+
+    /// What the mask's band bar rests on (step 70e-2): the value the image holds for a pixel,
+    /// put through the band on the CPU (`MaterialMask.weight(at:)`), is the weight Show mask
+    /// draws there. A histogram or a click that read another value than the shader placed the
+    /// accent by would put the band beside what it shows. Orbit is also the gradient's own
+    /// pattern here, whose value the shader hands on instead of working it out again; Radial's
+    /// values aren't held to 0…1. The ground and the sky hold no value.
+    @Test(arguments: [Material.GradientSource.orbit, .curvature, .radial])
+    func theMasksValueGivesTheWeightShowMaskDraws(source: Material.GradientSource) async throws {
+        var scene = SceneModel.reference
+        scene.camera.distance = 4
+        scene.camera.pitch = 25
+        scene.ground.isShown = true
+        scene.material.gradientSource = .orbit
+        scene.material.mask = MaterialMask(source: source)
+        // A band all feather, laid over the values this view has (a first picture finds them),
+        // so most of the fractal is some shade of gray: a sharp band would be all black and
+        // white, and agree by chance wherever the value is far from an edge.
+        let values = try await Self.albedoAndDriver(scene, debugView: .mask).driver
+            .filter { $0.w == 1 }.map { Double($0.z) }.sorted()
+        let low = try #require(values.first.map { _ in values[values.count / 10] })
+        let high = values[values.count * 9 / 10]
+        scene.material.mask.position = (low + high) / 2
+        scene.material.mask.width = max(high - low, 0.01) * 1.5
+        scene.material.mask.feather = scene.material.mask.width / 2
+        let (view, pixels) = try await Self.albedoAndDriver(scene, debugView: .mask)
+        var fractal = 0, gray = 0, far = 0, strays = 0
+        for (shown, pixel) in zip(view, pixels) {
+            let isBackground = shown.z > shown.x + 0.01  // Show mask's dark blue
+            guard pixel.w == 1 else {
+                if !isBackground || pixel.z != 0 { strays += 1 }
+                continue
+            }
+            fractal += 1
+            let weight = Float(scene.material.mask.weight(at: Double(pixel.z)))
+            if weight > 0.05 && weight < 0.95 { gray += 1 }
+            // The view holds the weight as light (decoded sRGB); back to the weight itself.
+            let drawn = shown.x <= 0.0031308 ? shown.x * 12.92 : 1.055 * pow(shown.x, 1 / 2.4) - 0.055
+            if isBackground || abs(drawn - weight) > 0.01 { far += 1 }
+        }
+        #expect(fractal > Self.width * Self.height / 10, "the shape fills too little of the test picture")
+        #expect(gray > fractal / 20, "too little of the feather is in view to tell: \(gray) of \(fractal) pixels")
+        #expect(far == 0, "\(far) of \(fractal) pixels show another weight than their value in the image gives")
+        #expect(strays == 0, "\(strays) pixels of sky or ground hold a mask value")
     }
 }
 

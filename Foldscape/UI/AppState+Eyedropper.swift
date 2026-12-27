@@ -67,4 +67,21 @@ extension AppState {
         }
         return best?.index
     }
+
+    // MARK: The Material Mask's eyedropper (step 70e-2)
+
+    /// The eyedropper's click at an image point: centers the Material Mask's band on the value
+    /// its pattern has there, so every point with a like value joins the band. One undo step.
+    /// False where there is no fractal under the point, or with the mask off.
+    @discardableResult
+    func centerMaskBand(atImageX x: Double, y: Double) -> Bool {
+        guard scene.material.mask.isEnabled, let value = readMaskValue?(x, y) else {
+            viewport.showNotice("No fractal under the pointer")
+            return false
+        }
+        let position = value.clamped(to: MaterialMask.positionRange)
+        set(\.material.mask.position, to: position, actionName: "Change Mask Position")
+        viewport.showNotice("Mask Position \(position.formatted(.number.precision(.fractionLength(3))))")
+        return true
+    }
 }

@@ -66,27 +66,6 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70-2b: Cut Face and the Surface ranges
-
-Second half of the Surface tab (Step 70-2a laid out its other sections; the
-[Surface review](research/surface-review.md), UI-030 and UI-031). Shared
-Material Masks and further rendering ideas (UI-033–034) remain parked ([ideas.md](ideas.md));
-the Material Mask design in UI-033 is slated as a separate step, ideally after Batch E, reusing
-Step 70b-2's driver image, histogram and eyedropper ([surface.md](features/surface.md),
-"Decisions").
-
-- Cut Face's three rows, its one-row form while Cutout is off, and the links both ways
-  (**Edit Cutout in Transform**, **Edit Cut Face in Surface**).
-- Chosen ranges and defaults: Micro-bump Amount up to 2 and Size 0.005–2.0 with a starting size
-  per pattern; the Emission driver's High starting at 0.025, with extra scrub travel from 0 to
-  0.1.
-- Curved bars for Backlight, Glitter smoothing and Cut Face Emission, judged on a render sheet
-  first.
-- Still to settle in its proposal: the Grooves fix (Size changes the strength as well as the
-  spacing) and whether saved Grooves scenes keep their look; the rule for "the pattern's
-  starting size until Size is edited"; Amount above 1 and Size 2 for Grooves, untested in the
-  renderer.
-
 #### Step 70c: Colors Only and Finish Only
 
 Chosen 2026-12-26 (recommended, owner OK'd; the review, UI-030 and UI-032); a step of its own,

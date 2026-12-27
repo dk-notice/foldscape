@@ -34,9 +34,22 @@ struct SliderTravelTests {
         #expect(travel.fraction(of: 0) == 0)
     }
 
+    /// A glow's useful values are a hundredth of its range: a steeper curve gives them room.
+    @Test func aSteeperCurveGivesTheSmallestValuesMoreOfTheBar() {
+        let square = SliderTravel(range: 0...12, scale: .curved)
+        let fourth = SliderTravel(range: 0...12, scale: .curved, power: 4)
+        #expect(fourth.fraction(of: 0.1) > 3 * square.fraction(of: 0.1))
+        // What a tile would print as 0 is 0, not a glow too faint to read.
+        #expect(fourth.value(at: 0.05) == 0)
+        #expect(fourth.value(at: 0.1) >= 0.001)
+        #expect(fourth.fraction(of: 0) == 0)
+        #expect(fourth.fraction(of: 12) == 1)
+    }
+
     @Test(arguments: [SliderTravel(range: 1...3), SliderTravel(range: -5...5),
                       SliderTravel(range: 0.001...100, scale: .logarithmic),
-                      SliderTravel(range: 0...8, scale: .curved)])
+                      SliderTravel(range: 0...8, scale: .curved),
+                      SliderTravel(range: 0...12, scale: .curved, power: 4)])
     func placeAndValueRoundTrip(_ travel: SliderTravel) {
         for fraction in stride(from: 0.0, through: 1.0, by: 0.125) {
             #expect(abs(travel.fraction(of: travel.value(at: fraction)) - fraction) < 1e-12)

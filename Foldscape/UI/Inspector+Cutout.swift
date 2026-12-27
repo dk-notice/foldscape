@@ -82,18 +82,18 @@ extension Inspector {
             }
             if cutout.kind != .off, !state.filtersInspector {
                 // The cut's own color and shine are on the Surface tab (step 64b).
-                ControlButton("Edit Cut Face Material", action: {
+                ControlButton("Edit Cut Face in Surface", action: {
                     FileMenu.afterEditing {
                         showsCutFace = true
                         state.workspace.inspectorTab = .surface
                     }
                 }) {
-                    Text("Edit Cut Face Material →")
+                    Text("Edit Cut Face in Surface →")
                 }
                 .buttonStyle(.link)
                 .controlSize(.small)
                 .frame(maxWidth: .infinity, alignment: .trailing)
-                .help("Opens Surface → Cut Face, where the exposed cross-section gets its own color, shine and glow.")
+                .help("Opens Surface → Cut Face, where the exposed cross-section gets its own color, shine and glow. Changes nothing in the scene.")
             }
         }
     }

@@ -336,7 +336,26 @@ struct RangeSheets {
                 $0.material.gradientColours[2] = ScreenColour.linear([0.24, 0.25, 0.28])
             },
             set: { $0.material.gradientEmissions[0] = $1 }),
+        // A glow in dim light (step 70-2b): a driver over the whole surface, and a cut face.
+        Row(name: "Emission driver high", bar: .emissionDriver, prepare: glowing,
+            set: { $0.material.emissionDriver.high = $1 }),
+        Row(name: "Cut face emission", bar: .cutFaceEmission, prepare: cut,
+            set: { $0.material.cutFace.emission = $1 }),
     ]
+
+    nonisolated static func glowing(_ scene: inout SceneModel) {
+        scene.lighting.sunBrightness = 0.25
+        scene.lighting.skyBrightness = 0.15
+        scene.material.emissionDriver.source = .curvature
+    }
+
+    nonisolated static func cut(_ scene: inout SceneModel) {
+        scene.lighting.sunBrightness = 0.25
+        scene.lighting.skyBrightness = 0.15
+        scene.fractal.cutout.kind = .slice
+        scene.fractal.cutout = scene.fractal.cutout.facingCamera(scene.camera, placement: scene.placement)
+        scene.material.cutFace.isEnabled = true
+    }
 
     @Test func sheets() throws {
         try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)

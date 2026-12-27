@@ -20,14 +20,18 @@ nonisolated struct SliderTravel: Equatable {
     let scale: Scale
     /// Values snap to whole multiples of this (Iterations: 1). Nil: any value.
     let step: Double?
+    /// A curved bar's power, `curvePower` but for a bar whose useful values are a far smaller
+    /// share of its range than a quarter (a glow: `InspectorBars.swift`, `glow`).
+    let power: Double
 
-    init(range: ClosedRange<Double>, scale: Scale = .linear, step: Double? = nil) {
+    init(range: ClosedRange<Double>, scale: Scale = .linear, step: Double? = nil, power: Double = curvePower) {
         // log10 of zero or less has no place on the bar.
         precondition(scale != .logarithmic || range.lowerBound > 0, "a logarithmic slider's range must be above zero")
         precondition(scale != .curved || range.lowerBound == 0, "a curved slider's range must start at zero")
         self.range = range
         self.scale = scale
         self.step = step
+        self.power = power
     }
 
     /// Where `value` sits along the bar. A value past the range (typed into the box, which may
@@ -38,7 +42,7 @@ nonisolated struct SliderTravel: Equatable {
         let along = switch scale {
         case .linear: value
         case .logarithmic: log10(max(value, range.lowerBound))
-        case .curved: pow(max(value, 0), 1 / Self.curvePower)
+        case .curved: pow(max(value, 0), 1 / power)
         }
         return ((along - low) / (high - low)).clamped(to: 0...1)
     }
@@ -50,8 +54,11 @@ nonisolated struct SliderTravel: Equatable {
         let value = switch scale {
         case .linear: along
         case .logarithmic: pow(10, along)
-        case .curved: pow(along, Self.curvePower)
+        case .curved: pow(along, power)
         }
+        // On a curved bar the first points from zero are values a tile shows as 0 (a fourth
+        // power's first 8%): they are 0, so a glow isn't on while its number reads off.
+        if scale == .curved, value < Self.smallestNudge / 2 { return range.lowerBound }
         guard let step else { return value.clamped(to: range) }
         return ((value / step).rounded() * step).clamped(to: range)
     }
@@ -71,7 +78,7 @@ nonisolated struct SliderTravel: Equatable {
         switch scale {
         case .linear: (range.lowerBound, range.upperBound)
         case .logarithmic: (log10(range.lowerBound), log10(range.upperBound))
-        case .curved: (0, pow(range.upperBound, 1 / Self.curvePower))
+        case .curved: (0, pow(range.upperBound, 1 / power))
         }
     }
 

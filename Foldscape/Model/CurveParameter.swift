@@ -391,7 +391,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         scalar("material.coat", .surface, "Coat", range: Material.amountRange, \.material.coat),
         scalar("material.coatRoughness", .surface, "Coat roughness",
                range: Material.amountRange, \.material.coatRoughness),
-        scalar("material.bump", .surface, "Micro-bump", range: Material.amountRange, \.material.bump),
+        scalar("material.bump", .surface, "Micro-bump", range: Material.bumpRange, \.material.bump),
         scalar("material.bumpSize", .surface, "Bump size", isLogarithmic: true,
                range: Material.bumpSizeRange, \.material.bumpSize),
         scalar("material.sheen", .surface, "Sheen", range: Material.amountRange, \.material.sheen),

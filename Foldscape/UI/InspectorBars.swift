@@ -73,14 +73,14 @@ nonisolated extension SliderTravel {
     static let gradientBound = SliderTravel(range: 0...1.5)
     static let roughness = SliderTravel(range: Material.amountRange)
     static let metal = SliderTravel(range: Material.amountRange)
-    static let glitterSmoothing = SliderTravel(range: Material.amountRange)
+    static let glitterSmoothing = SliderTravel(range: Material.amountRange, scale: .curved)
     static let coat = SliderTravel(range: Material.amountRange)
     static let coatRoughness = SliderTravel(range: Material.amountRange)
-    static let bump = SliderTravel(range: Material.amountRange)
+    static let bump = SliderTravel(range: Material.bumpRange)
     static let bumpSize = SliderTravel(range: Material.bumpSizeRange, scale: .logarithmic)
     static let sheen = SliderTravel(range: Material.amountRange)
     static let sheenRoughness = SliderTravel(range: Material.amountRange)
-    static let translucency = SliderTravel(range: Material.amountRange)
+    static let translucency = SliderTravel(range: Material.amountRange, scale: .curved)
     static let translucencyDepth = SliderTravel(range: Material.translucencyDepthRange, scale: .logarithmic)
     static let transmission = SliderTravel(range: Material.amountRange)
     static let ior = SliderTravel(range: Material.iorRange)
@@ -90,6 +90,14 @@ nonisolated extension SliderTravel {
     static let cutFaceColourAmount = SliderTravel(range: Material.amountRange)
     /// Curved so 0 is off, subtle embers have room, and strong light-casting cores are reachable.
     static let emission = SliderTravel(range: 0...12, scale: .curved)
+    /// The Emission driver's Low and High, steeper than `emission`: with a driver over the
+    /// whole surface 0.025 already glows and 3 is white, so on `emission`'s square the second
+    /// of seven tiles was washed out. A fourth power gives 0–0.1 the first 30% of the bar
+    /// (step 70-2b's sheets, against a square and a cube).
+    static let emissionDriver = SliderTravel(range: 0...12, scale: .curved, power: 4)
+    /// A cut face lights only itself, so it wants less room near zero than a driver: a cube
+    /// stepped most evenly (the same sheets; with a fourth power the first two tiles matched).
+    static let cutFaceEmission = SliderTravel(range: 0...12, scale: .curved, power: 3)
     static let position = SliderTravel(range: Placement.positionRange)
 
     // Fractal tab, Box and Sphere Folds (step 47a), judged with both folds on: below a limit of 0.5

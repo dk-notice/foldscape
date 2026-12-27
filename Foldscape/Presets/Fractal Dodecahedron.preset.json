@@ -276,7 +276,7 @@
       "absorptionDepth" : 0.5,
       "bump" : 0,
       "bumpPattern" : "grain",
-      "bumpSize" : 0.08,
+      "bumpSize" : 0.025,
       "coat" : 0,
       "coatDriver" : {
         "high" : 1,
@@ -301,7 +301,7 @@
         "roughness" : 0.15
       },
       "emissionDriver" : {
-        "high" : 3,
+        "high" : 0.025,
         "low" : 0,
         "rangeMax" : 1,
         "rangeMin" : 0,

@@ -226,8 +226,16 @@ struct ControlRegisterViewTests {
             #expect(names.contains("Material/Glass material") && names.contains("Light Through/Glass"))
             // Every name a Finish row had before step 70-2a still leads to a control here.
             let showing = Set(names.map { $0.lowercased() })
-            let lost = ControlRegister.olderNames.filter { !showing.contains($0.value) }.keys.sorted()
+            let lost = ControlRegister.olderNames
+                .filter { !$0.value.hasPrefix("cutout/") && !showing.contains($0.value) }.keys.sorted()
             #expect(lost.isEmpty, "older names that lead to no control on the Surface tab: \(lost)")
+        }
+        if tab == "transform" {
+            // Cutout's link to the cut face, relabelled in step 70-2b.
+            let showing = Set(names.map { $0.lowercased() })
+            let lost = ControlRegister.olderNames
+                .filter { $0.value.hasPrefix("cutout/") && !showing.contains($0.value) }.keys.sorted()
+            #expect(lost.isEmpty, "older names that lead to no control on the Transform tab: \(lost)")
         }
         if tab == "world" {
             #expect(names.contains("Fog/Reset") && names.contains("Ground/Reset"), "fog and the ground are on World")

@@ -144,7 +144,9 @@ nonisolated enum InspectorStatus {
 
     static func texture(_ material: Material) -> String? {
         if material.bump > 0 { return material.bumpPattern.name }
-        return material.withDefaultTexture() != material ? "Modified" : nil
+        // At Amount 0 only a chosen pattern counts: Size follows the pattern, and a scene from
+        // before step 70-2b holds another default Size, with nothing changed by anyone.
+        return material.bumpPattern != Material().bumpPattern ? "Modified" : nil
     }
 
     /// The effects that are on, by their labels: "Backlight · Glass". All three by name don't
@@ -170,7 +172,12 @@ nonisolated enum InspectorStatus {
         if let source = material.emissionDriver.source {
             return emissiveMultiplier <= 0 ? "Muted" : source.name
         }
-        return material.withDefaultEmission() != material ? "Modified" : nil
+        // Off, its Low and High show nowhere, and a scene from before step 70-2b holds the
+        // older default High: only a changed Where or Glow color counts.
+        var shown = material
+        shown.emissionDriver.low = MaterialDriver.defaultEmission.low
+        shown.emissionDriver.high = MaterialDriver.defaultEmission.high
+        return shown.withDefaultEmission() != shown ? "Modified" : nil
     }
 
     static func cutFace(_ cutFace: CutFace) -> String? {

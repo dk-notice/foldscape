@@ -14,6 +14,19 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 70-2b — Cut Face and the Surface ranges, by mouse**: in **Inspector → Surface**:
+  (1) with Transform → Cutout on **Slice**, switch **Cut Face** on and scrub **Emission** from
+  0 — a faint glow should be easy to hold; say if the bar is too slow or too fast further up;
+  (2) in **Emission**, pick a **Source** and scrub **High** between 0 and 0.1 — the same
+  question; (3) scrub **Backlight** and **Glitter smoothing** near 0 — say if either now
+  wastes its low end (Glitter smoothing stepped more evenly on a straight bar on the sheets);
+  (4) in **Texture**, set **Grooves** and raise **Amount** past 1 on a scene of your own — say
+  if 2 is ever useful or only noise; (5) rest the pointer on **Set Up Cutout** and **Edit
+  Cutout in Transform** for their tooltips. *(Both links, the one-row form with Cutout off,
+  the three rows at 280 pt, the swatch dimming at Color mix 0, Reset, Size following the
+  pattern and keeping a changed value, Amount stopping at 2 and High starting at 0.025
+  verified by `agent via --control`, 2026-12-26.)* → `docs/features/surface.md`,
+  `docs/features/inspector.md`
 - [ ] **Step 70-2a — Surface sections, by mouse**: in **Inspector → Surface** (try at `280 pt`
   with always-on scroll bars too): (1) scrub **Roughness**, **Sheen**, **Glitter smoothing**,
   Texture's **Amount** and **Size**, and **Backlight** with the mouse (Option-drag for fine,
@@ -91,7 +104,7 @@ When a step leaves something that only a person can check, it adds an item here,
   should move Position; (3) in **Space Warp**, click **X** and **Z** under Mirror Repeat, drag
   a **Spacing**, click **Z** off — X should stay, and Z's spacing dim with its number kept;
   (4) in **Cutout**, pick **Slice**, drag **Azimuth** and **Offset** — say if either is hard
-  to aim; click **Edit Cut Face Material →** — Surface should open with Cut Face showing;
+  to aim; click **Edit Cut Face in Surface →** — Surface should open with Cut Face showing;
   (5) rest the pointer on a mode button and on **Flip Side** for their tooltips. *(The layout
   at 280 pt, every axis selection, Max Distance, the wrap of a typed Azimuth, Flip Side twice,
   To Origin and Scoop Front keeping Radius, the link, Placement's Reset and Only Animated

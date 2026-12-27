@@ -125,7 +125,7 @@ struct GradientRampEditor: View {
                 }
 
                 // 2. Gradient preview bar (middle) — click to add a stop, drop photo to extract palette
-                gradientBar(material: material, count: count, width: barWidth)
+                gradientBar(material: material, width: barWidth)
                     .offset(x: Self.barInset, y: Self.diamondTrackHeight)
 
                 // 3. Draggable stop pins (bottom)
@@ -193,7 +193,7 @@ struct GradientRampEditor: View {
 
     // MARK: Gradient bar
 
-    private func gradientBar(material: Material, count: Int, width: CGFloat) -> some View {
+    private func gradientBar(material: Material, width: CGFloat) -> some View {
         let ramp = GradientRamp(material)
         return Canvas { context, size in
             let sliceWidth = size.width / CGFloat(Self.barSlices)

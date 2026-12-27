@@ -145,11 +145,11 @@ extension Inspector {
 
     /// The small name over a group of rows inside a section (Fold Transforms' After, Between,
     /// Before; Space Warp's Mirror Repeat), with room on its right for the group's own control.
-    /// Pass `marks` so the heading stays visible under "Only Animated" whenever something inside
-    /// its group changes in the clip, and hides when nothing does.
-    @ViewBuilder func groupHeading<Trailing: View>(_ title: String, marks: [String]? = nil,
-                                                   @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
-        let heading = HStack(spacing: 6) {
+    /// Under "Only Animated" the heading stays visible whenever something in `marks`, its
+    /// group's settings, changes in the clip, and hides when nothing does.
+    func groupHeading<Trailing: View>(_ title: String, marks: [String],
+                                      @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
+        HStack(spacing: 6) {
             Text(title)
                 .font(.callout.weight(.medium))
                 .foregroundStyle(.secondary)
@@ -157,11 +157,7 @@ extension Inspector {
             trailing()
         }
         .padding(.top, 2)
-        if let marks {
-            heading.shownWhenAnimated(marks)
-        } else {
-            heading
-        }
+        .shownWhenAnimated(marks)
     }
 
     /// A row with its label in the left column (`InspectorRow`) and `help` as the tooltip of the

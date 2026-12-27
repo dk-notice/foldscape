@@ -63,6 +63,29 @@ struct SurfaceRealismTests {
         #expect(changed > 200, "\(pattern) should perturb normals across the shape (\(changed) pixels changed)")
     }
 
+    /// Grooves' Size sets their spacing, not their depth (step 70-2b): until then the tilt was
+    /// multiplied by Size, so the finer groove here was a quarter as deep as the broader one,
+    /// and a fine one looked like Off. Both sizes are broad enough for this small picture: a
+    /// groove finer than a pixel fades out by design.
+    @Test func groovesAreAsDeepFineAsBroad() {
+        var plain = Self.litScene()
+        plain.fractal.iterations = 4
+        func tilt(size: Double) -> Float {
+            var grooved = plain
+            grooved.material.bump = 0.8
+            grooved.material.bumpPattern = .grooves
+            grooved.material.bumpSize = size
+            let a = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 1,
+                                                     scene: plain, debugView: .normals).averageBrightness(samples: 1)
+            let b = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 1,
+                                                     scene: grooved, debugView: .normals).averageBrightness(samples: 1)
+            return zip(a, b).reduce(0) { $0 + abs($1.0 - $1.1) } / Float(a.count)
+        }
+        let fine = tilt(size: 0.15), broad = tilt(size: 0.6)
+        #expect(fine > 0 && broad > 0)
+        #expect(fine > broad / 2 && fine < broad * 2, "fine \(fine), broad \(broad)")
+    }
+
     /// Velvet/mineral sheen brightens a dark matte shape with a soft grazing highlight.
     @Test func sheenBrightensDarkSurface() {
         let base = Self.litScene()

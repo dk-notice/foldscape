@@ -175,6 +175,10 @@ struct FurnaceTests {
         let mean = values.reduce(0, +) / Float(values.count)
         let floor: Float = pattern == .grooves ? 0.97 : 0.99
         #expect(mean >= floor, "light lost with \(pattern): mean \(mean)")
+
+        // The top of Amount, past 1 since step 70-2b: the steepest tilt there is.
+        scene.material.bump = Material.bumpRange.upperBound
+        try Self.expectNoLightCreated(Self.averages(scene))
     }
 
     /// Clear and frosted white dielectric glass creates no light in a white furnace (step 67b).

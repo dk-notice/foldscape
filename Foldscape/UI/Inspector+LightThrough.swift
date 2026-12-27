@@ -18,9 +18,9 @@ extension Inspector {
             ScrubFieldRow(marks: ["material.bumpPattern", "material.bump", "material.bumpSize"]) {
                 menuTile("Pattern", title: material.bumpPattern.name, current: material.bumpPattern.name,
                          help: "Grain for stone and sandstone, Pores for coral and bone, Strata for carved layers, or Grooves following the fractal's orbit.",
+                         // A Size still at its pattern's starting size follows the new pattern.
                          items: Material.BumpPattern.allCases.map { pattern in
                              .option(ControlOption(title: pattern.name) {
-                                 // A Size still at its pattern's starting size follows the new pattern.
                                  FileMenu.afterEditing {
                                      state.change(\.material, actionName: "Change Bump Pattern") {
                                          $0 = $0.withBumpPattern(pattern)

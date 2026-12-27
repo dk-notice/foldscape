@@ -115,7 +115,7 @@ struct InspectorStatusTests {
         // The sections split from Finish in step 70-2a each speak for their own settings.
         var surface = SceneModel().material
         #expect(InspectorStatus.texture(surface) == nil && InspectorStatus.lightThrough(surface) == nil)
-        #expect(InspectorStatus.materialDrivers(surface) == nil)
+        #expect(InspectorStatus.materialMask(surface) == nil)
         #expect(InspectorStatus.emission(surface, emissiveMultiplier: 1) == nil)
         surface.bumpPattern = .strata
         #expect(InspectorStatus.texture(surface) == "Modified")
@@ -130,11 +130,13 @@ struct InspectorStatusTests {
         #expect(InspectorStatus.lightThrough(everyEffect) == "All three")
         surface.metalDriver.source = .cavity
         surface.coatDriver.source = .curvature
-        #expect(InspectorStatus.materialDrivers(surface) == "Metal · Coat")
+        #expect(InspectorStatus.materialMask(surface) == "Metal · Coat")
         surface.emissionDriver.source = .crease
         #expect(InspectorStatus.emission(surface, emissiveMultiplier: 1) == "Creases")
         #expect(InspectorStatus.emission(surface, emissiveMultiplier: 0) == "Muted")
-        #expect(InspectorStatus.materialDrivers(surface) == "Metal · Coat", "Emission has its own section")
+        #expect(InspectorStatus.materialMask(surface) == "Metal · Coat", "Emission has its own section")
+        surface.mask.source = .veining
+        #expect(InspectorStatus.materialMask(surface) == "Veining", "the mask's source comes before the own patterns")
 
         scene.lighting.lights.append(Light.headlight)
         #expect(InspectorStatus.lights(scene.lighting) == "2 lights")

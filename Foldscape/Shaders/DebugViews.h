@@ -123,6 +123,17 @@ static float3 distanceView(Ray ray, constant CameraUniforms& camera, constant Fr
 
 // The motion guide as colour: red right, green down, full strength at 16 pixels, on grey
 // for no motion. Shows whether motion vectors follow the shape while orbiting.
+// The Material Mask (Show Mask, step 70e-1): the base finish black, the accent white, the
+// feather gray in even steps on screen. What isn't the fractal (sky, ground, camera inside) is
+// a dark blue, so the black base still shows its outline.
+constant float3 maskViewBackground = float3(0.004, 0.012, 0.045);
+
+static float3 maskView(FirstHit hit)
+{
+    if (!hit.hitSurface || hit.mask < 0.0) return maskViewBackground;
+    return decodeSRGB(float3(saturate(hit.mask)));
+}
+
 static float3 motionView(float2 shift, uint2 resolution)
 {
     float2 pixels = -shift * float2(resolution) / 16.0;  // this frame minus last

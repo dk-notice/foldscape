@@ -192,7 +192,11 @@ struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientMidpoint) == 544)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientCurve) == 576)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.gradientIsUniform) == 580)
-        #expect(MemoryLayout<MaterialUniforms>.stride == 592)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.maskEnabled) == 584)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.maskTint) == 592)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.maskLow) == 608)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.maskSetsBump) == 640)
+        #expect(MemoryLayout<MaterialUniforms>.stride == 656)
     }
 
     /// The model's gradient curves reach the GPU as the matching enum values, in order.

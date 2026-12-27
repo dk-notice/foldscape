@@ -260,9 +260,11 @@ struct SceneFileTests {
 
     /// A driver that names only its source gets its own channel's Low and High, not 0 and 1: a
     /// Roughness driver would otherwise come out upside down and a glow at a third of its strength.
+    /// (The file has a `mask`, as every scene saved since step 70e-1: without one, drivers that
+    /// agree would open as a mask, `MaterialMaskTests`.)
     @Test func aDriverMissingItsValuesTakesItsChannelsDefaults() throws {
         let sourceOnly = #"{"source":"curvature"}"#
-        let json = #"{"roughnessDriver":\#(sourceOnly),"metalDriver":\#(sourceOnly),"coatDriver":\#(sourceOnly),"emissionDriver":\#(sourceOnly)}"#
+        let json = #"{"mask":{},"roughnessDriver":\#(sourceOnly),"metalDriver":\#(sourceOnly),"coatDriver":\#(sourceOnly),"emissionDriver":\#(sourceOnly)}"#
         let material = try JSONDecoder().decode(Material.self, from: Data(json.utf8))
         for (driver, standard) in [(material.roughnessDriver, MaterialDriver.defaultRoughness), (material.metalDriver, .defaultMetal),
                                    (material.coatDriver, .defaultCoat), (material.emissionDriver, .defaultEmission)] {

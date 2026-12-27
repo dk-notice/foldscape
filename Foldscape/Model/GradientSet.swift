@@ -1,7 +1,7 @@
 import simd
 
 /// A curated 3D-native gradient palette, grouped by mood. Applying one writes its colours,
-/// count, emissions, and optional metallic-vein drivers into `Material` (`Material.applyGradientSet`),
+/// count, emissions, and optional metallic-vein mask into `Material` (`Material.applyGradientSet`),
 /// so files store the material values themselves, never the palette's name: a palette can be
 /// tweaked after applying it, and two scenes blend colour by colour.
 ///
@@ -36,17 +36,35 @@ nonisolated struct GradientSet: Equatable {
     /// Optional per-stop emission brightnesses (0 = non-emissive). Plain palettes leave this nil
     /// and clear active gradient emissions when applied so glow never leaks across palettes.
     var emissions: [Double]?
-    /// Optional structural source matched to `roughnessDriver` / `metalDriver` (e.g. `.crease`
-    /// for metallic veins or `.curvature` for patinated ridges). When set, applying the palette
-    /// switches `Material.gradientSource` so color stops and finish drivers align immediately.
+    /// Optional structural source matched to `veins` (e.g. `.crease` for metallic veins or
+    /// `.curvature` for patinated ridges). When set, applying the palette switches
+    /// `Material.gradientSource` so color stops and the mask's band align immediately.
     var gradientSource: Material.GradientSource?
-    /// Optional structural Roughness/Metal drivers (e.g. metallic crease veins in matte stone, or
-    /// matte patina in concave hollows with bronze ridges).
-    var roughnessDriver: MaterialDriver?
-    var metalDriver: MaterialDriver?
+    /// Optional metal accent (e.g. metallic crease veins in matte stone, or bronze ridges over
+    /// matte patina in the hollows).
+    var veins: Veins?
+
+    /// A palette's metal accent: a Material Mask, and the Roughness of the non-metal surface
+    /// around it. Two drivers with slightly different ranges until step 70e-1; each is now
+    /// one band, at the Metal driver's range (the edge of the metal is what shows).
+    nonisolated struct Veins: Equatable {
+        var baseRoughness: Double
+        var mask: MaterialMask
+
+        /// Metal where `source` runs from `from` (none) to `to` (all of it).
+        init(_ source: Material.GradientSource, from: Double, to: Double,
+             baseRoughness: Double, roughness: Double, metal: Double = 1) {
+            self.baseRoughness = baseRoughness
+            mask = MaterialMask()
+            mask.source = source
+            (mask.position, mask.width, mask.feather) = MaterialMask.band(source: source, rangeMin: from, rangeMax: to)
+            mask.roughness = roughness
+            mask.metal = metal
+        }
+    }
 
     var hasEmission: Bool { emissions?.contains { $0 > 0 } ?? false }
-    var hasMetallicVeins: Bool { metalDriver?.isEnabled == true || roughnessDriver?.isEnabled == true }
+    var hasMetallicVeins: Bool { veins != nil }
 
     /// What else this palette sets beyond its colors, for the Palette Library's name strip.
     var extrasSummary: String? {
@@ -79,8 +97,7 @@ nonisolated struct GradientSet: Equatable {
         name: "Basalt & Gold", mood: .mineral,
         screen: [[0.82, 0.66, 0.28], [0.18, 0.20, 0.22], [0.30, 0.33, 0.36], [0.24, 0.26, 0.29]],
         gradientSource: .crease,
-        roughnessDriver: MaterialDriver(source: .crease, rangeMin: 0.20, rangeMax: 0.04, low: 0.88, high: 0.20),
-        metalDriver: MaterialDriver(source: .crease, rangeMin: 0.18, rangeMax: 0.04, low: 0.0, high: 1.0))
+        veins: Veins(.crease, from: 0.18, to: 0.04, baseRoughness: 0.88, roughness: 0.20))
     static let jadeite = GradientSet(
         name: "Jadeite", mood: .mineral,
         screen: [[0.14, 0.30, 0.26], [0.26, 0.52, 0.44], [0.58, 0.72, 0.63], [0.20, 0.40, 0.35]])
@@ -100,14 +117,12 @@ nonisolated struct GradientSet: Equatable {
         name: "Kintsugi", mood: .ceramic,
         screen: [[0.86, 0.70, 0.30], [0.16, 0.18, 0.24], [0.24, 0.27, 0.34], [0.78, 0.76, 0.72]],
         gradientSource: .crease,
-        roughnessDriver: MaterialDriver(source: .crease, rangeMin: 0.20, rangeMax: 0.04, low: 0.48, high: 0.16),
-        metalDriver: MaterialDriver(source: .crease, rangeMin: 0.18, rangeMax: 0.04, low: 0.0, high: 1.0))
+        veins: Veins(.crease, from: 0.18, to: 0.04, baseRoughness: 0.48, roughness: 0.16))
     static let verdigris = GradientSet(
         name: "Verdigris", mood: .ceramic,
         screen: [[0.22, 0.48, 0.44], [0.46, 0.68, 0.62], [0.28, 0.19, 0.14], [0.44, 0.28, 0.18]],
         gradientSource: .curvature,
-        roughnessDriver: MaterialDriver(source: .curvature, rangeMin: 0.35, rangeMax: 0.78, low: 0.88, high: 0.36),
-        metalDriver: MaterialDriver(source: .curvature, rangeMin: 0.42, rangeMax: 0.78, low: 0.0, high: 0.88))
+        veins: Veins(.curvature, from: 0.42, to: 0.78, baseRoughness: 0.88, roughness: 0.36, metal: 0.88))
     static let terracotta = GradientSet(
         name: "Terracotta", mood: .ceramic,
         screen: [[0.42, 0.20, 0.14], [0.70, 0.36, 0.24], [0.82, 0.64, 0.48], [0.58, 0.32, 0.22]])
@@ -214,15 +229,13 @@ nonisolated struct GradientSet: Equatable {
     init(name: String, mood: Mood, screen: [SIMD3<Double>],
          emissions: [Double]? = nil,
          gradientSource: Material.GradientSource? = nil,
-         roughnessDriver: MaterialDriver? = nil,
-         metalDriver: MaterialDriver? = nil) {
+         veins: Veins? = nil) {
         self.name = name
         self.mood = mood
         colours = screen.map(ScreenColour.linear)
         self.emissions = emissions
         self.gradientSource = gradientSource
-        self.roughnessDriver = roughnessDriver
-        self.metalDriver = metalDriver
+        self.veins = veins
     }
 }
 
@@ -263,9 +276,9 @@ nonisolated extension Material {
 
     /// Applies a curated `GradientSet`: writes its colours and count, sets or clears gradient
     /// emissions (so glow never leaks onto a plain palette), aligns `gradientSource` when the
-    /// palette specifies structural drivers, and sets or clears metallic-vein structural drivers.
+    /// palette specifies one, and sets its metallic veins or clears another palette's.
     /// With `coloursOnly` (the Palette Library's Colors Only, step 70c) it writes the colours and
-    /// nothing else (`recolourGradient`): stop glow, the source and the drivers stay as they are.
+    /// nothing else (`recolourGradient`): stop glow, the source and the mask stay as they are.
     mutating func applyGradientSet(_ set: GradientSet, coloursOnly: Bool = false) {
         guard !coloursOnly else { return recolourGradient(set.colours) }
         applyGradient(set.colours)
@@ -280,8 +293,31 @@ nonisolated extension Material {
             gradientSource = source
             gradientSourceMorph = nil
         }
-        roughnessDriver = set.roughnessDriver?.clamped(valueRange: Self.amountRange) ?? .defaultRoughness
-        metalDriver = set.metalDriver?.clamped(valueRange: Self.amountRange) ?? .defaultMetal
+        if let veins = set.veins {
+            // The veins replace whatever varied Roughness and Metal before, as the drivers did.
+            roughness = veins.baseRoughness
+            metal = 0
+            roughnessDriver.source = nil
+            metalDriver.source = nil
+            mask = veins.mask
+            // The palette's accent has no say on Coat or texture: the band keeps the surface's.
+            mask.coat = coat
+            mask.bump = bump
+        } else if hasPaletteVeins {
+            mask.source = nil
+        }
+    }
+
+    /// Whether the mask is one a palette put there (its band and metal, whatever the Coat and
+    /// texture): a plain palette takes those veins away again, and leaves a mask made by hand.
+    var hasPaletteVeins: Bool {
+        guard mask.isEnabled else { return false }
+        return GradientSet.all.contains { set in
+            guard var theirs = set.veins?.mask else { return false }
+            theirs.coat = mask.coat
+            theirs.bump = mask.bump
+            return theirs == mask
+        }
     }
 
     /// Whether this material's active gradient colors match `set` (tolerating save/load rounding).

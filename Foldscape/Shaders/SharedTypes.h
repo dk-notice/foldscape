@@ -22,6 +22,7 @@ typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
     DebugViewDistance,    // the distance estimate on a plane through the camera's target
     DebugViewAlbedo,      // the surface colour the denoiser is given (a guide image)
     DebugViewMotion,      // how far each pixel moved since the last frame (a guide image)
+    DebugViewMask,        // the Material Mask: base black, accent white (Show Mask, step 70e-1)
     // Not a view (never in the View menu): writes how far along the ray the surface (or the
     // ground) is, or −1 for a miss, −2 if the camera is inside. Renderer+SurfaceProbe renders one
     // pixel of it to find the surface under the pointer; Renderer+CameraProbes small pictures of
@@ -481,7 +482,7 @@ typedef struct {
 
 // The surface (Model/Material): colours are reflectance, 0…1 per channel.
 // surfaceColour() in PathTracer.h evaluates the Oklab gradient, top slope tint, decoupled material
-// drivers, and Cut Face override; Gloss.h reflects.
+// drivers, Material Mask, and Cut Face override; Gloss.h reflects.
 typedef struct {
     simd_float3 top;    // blended in on upward-facing surfaces
     float slopeStart;   // normal.y (cos of the tilt from up) where the top colour begins…
@@ -519,7 +520,7 @@ typedef struct {
     float cutFaceMetal;
     float cutFaceCoat;
     float cutFaceEmission;
-    uint32_t hasMaterialDrivers;      // 1 if any of the four material drivers below is enabled
+    uint32_t hasMaterialDrivers;      // 1 if any of the four material drivers below, or the mask, is on
     MaterialDriverUniforms roughnessDriver;
     MaterialDriverUniforms metalDriver;
     MaterialDriverUniforms coatDriver;
@@ -546,6 +547,20 @@ typedef struct {
     float gradientMidpoint[MaxGradientColours];
     GradientCurve gradientCurve;
     uint32_t gradientIsUniform;  // 1: evenly spaced, 0.5 midpoints, Smooth curve (exact fast path)
+    // The Material Mask (Model/MaterialMask, step 70e-1): an accent finish where `maskSource`'s
+    // value falls between `maskLow` and `maskHigh` (maskWeight() in PathTracer.h).
+    uint32_t maskEnabled;       // 0: off
+    GradientDriver maskSource;
+    simd_float3 maskTint;       // linear reflectance of the accent's own colour
+    float maskLow;              // the band's edges, as values of the source
+    float maskHigh;
+    float maskFeather;          // how far in from each edge the accent reaches full strength; 0: sharp
+    float maskRoughness;        // the accent's finish; the base is `roughness`, `metal`, `coat`
+    float maskMetal;
+    float maskCoat;
+    float maskBump;             // the accent's Micro-bump amount; the base is `bump`
+    float maskTintAmount;       // 0: the surface's own colour … 1: all `maskTint`
+    uint32_t maskSetsBump;      // 1: `maskBump` differs from `bump`, so the amount is found per hit
 } MaterialUniforms;
 
 #endif

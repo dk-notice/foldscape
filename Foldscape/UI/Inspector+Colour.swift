@@ -244,7 +244,7 @@ extension Inspector {
     }
 
     /// Replaces the gradient's colours and clears any active stop emissions or palette metallic
-    /// drivers; with Colors Only on, both stay.
+    /// veins; with Colors Only on, both stay.
     private func applyPlainGradient(_ colours: [SIMD3<Double>], actionName: String) {
         let coloursOnly = state.workspace.appliesColoursOnly
         state.change(\.material, actionName: actionName) {
@@ -252,8 +252,7 @@ extension Inspector {
             guard !coloursOnly else { return $0.recolourGradient(colours) }
             $0.applyGradient(colours)
             $0.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
-            $0.roughnessDriver = .defaultRoughness
-            $0.metalDriver = .defaultMetal
+            if $0.hasPaletteVeins { $0.mask.source = nil }
         }
     }
 

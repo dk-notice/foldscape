@@ -1,7 +1,8 @@
 import simd
 
-/// What the surface is made of: how it reflects (`roughness`, `metal`, the clear coat, and
-/// decoupled structural drivers for Roughness, Metal, Coat, and Emission), and its colour: a
+/// What the surface is made of: how it reflects (`roughness`, `metal`, the clear coat, the
+/// accent finish of a `MaterialMask`, and decoupled structural drivers for Roughness, Metal,
+/// Coat, and Emission), and its colour: a
 /// gradient ramp of `gradientColours` driven by a structural signal (`gradientSource`), with an
 /// optional `top` colour blended onto upward-facing surfaces (moss, dust, snow) and an optional
 /// `cutFace` override on Cutout cross-sections (`surfaceColour()` in `Shaders/PathTracer.h`).
@@ -164,7 +165,11 @@ nonisolated struct Material: Codable, Equatable {
     var gradientEmissions = Array(repeating: 0.0, count: Material.gradientColourCount)
     /// Optional material override on the exposed Cutout cross-section (step 64b).
     var cutFace = CutFace()
-    /// Decoupled structural drivers for Roughness, Metal, Coat, and Emission (step 64b).
+    /// A second finish inside a band of a pattern (step 70e-1).
+    var mask = MaterialMask()
+    /// Decoupled structural drivers for Roughness, Metal, Coat, and Emission (step 64b). Since
+    /// the mask, a Roughness, Metal or Coat driver is that value's "own pattern": while on, it
+    /// sets the value everywhere and the mask leaves it alone.
     var roughnessDriver = MaterialDriver.defaultRoughness
     var metalDriver = MaterialDriver.defaultMetal
     var coatDriver = MaterialDriver.defaultCoat
@@ -303,6 +308,8 @@ nonisolated extension Material {
         coatDriver = try driver(.coatDriver, d.coatDriver)
         emissionDriver = try driver(.emissionDriver, d.emissionDriver)
         emissionDriverColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .emissionDriverColour) ?? d.emissionDriverColour
+        let savedMask = try c.decodeIfPresent(MaterialMask.self, forKey: .mask)
+        mask = savedMask ?? d.mask
         bump = try c.decodeIfPresent(Double.self, forKey: .bump) ?? d.bump
         bumpSize = try c.decodeIfPresent(Double.self, forKey: .bumpSize) ?? d.bumpSize
         if let raw = try c.decodeIfPresent(String.self, forKey: .bumpPattern) {
@@ -322,6 +329,9 @@ nonisolated extension Material {
         subsurface = try c.decodeIfPresent(Double.self, forKey: .subsurface) ?? d.subsurface
         subsurfaceDepth = try c.decodeIfPresent(Double.self, forKey: .subsurfaceDepth) ?? d.subsurfaceDepth
         subsurfaceColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .subsurfaceColour) ?? d.subsurfaceColour
+        // A file from before the mask: its drivers become one where they can (after every
+        // value is read: the accent starts from the base finish and Micro-bump).
+        if savedMask == nil { replaceSharedDriversWithMask() }
     }
 
     /// Every value inside what the renderer handles. A gradient colour list of the wrong length is
@@ -359,6 +369,7 @@ nonisolated extension Material {
         material.coatRoughness = coatRoughness.clamped(to: Self.amountRange)
         material.gradientEmissions = Self.padded(gradientEmissions, count: Self.gradientColourCount)
         material.cutFace = cutFace.clamped()
+        material.mask = mask.clamped()
         material.roughnessDriver = roughnessDriver.clamped(valueRange: Self.amountRange)
         material.metalDriver = metalDriver.clamped(valueRange: Self.amountRange)
         material.coatDriver = coatDriver.clamped(valueRange: Self.amountRange)
@@ -426,6 +437,16 @@ nonisolated extension Material {
         roughnessDriver.isEnabled || metalDriver.isEnabled || coatDriver.isEnabled || emissionDriver.isEnabled
     }
 
+    /// Whether the mask gives its band another Roughness, Metal or Coat than the base: a value
+    /// with a pattern of its own (its driver) is not the mask's.
+    private func maskSets(_ accent: Double, _ driver: MaterialDriver, where differs: (Double) -> Bool) -> Bool {
+        mask.isEnabled && !driver.isEnabled && differs(accent)
+    }
+
+    /// Whether the mask's band has a Micro-bump amount of its own (the shader then works the
+    /// amount out per hit).
+    var maskSetsBump: Bool { mask.isEnabled && mask.bump != bump }
+
     /// Whether any part of the surface shines or has a coat (Glitter smoothing does something).
     var hasShine: Bool {
         let material = clamped()
@@ -435,13 +456,17 @@ nonisolated extension Material {
         if material.roughnessDriver.isEnabled && (material.roughnessDriver.low < 1 || material.roughnessDriver.high < 1) { return true }
         if material.metalDriver.reachesAboveZero { return true }
         if material.coatDriver.reachesAboveZero { return true }
-        return false
+        return material.maskSets(material.mask.roughness, material.roughnessDriver) { $0 < 1 }
+            || material.maskSets(material.mask.metal, material.metalDriver) { $0 > 0 }
+            || material.maskSets(material.mask.coat, material.coatDriver) { $0 > 0 }
     }
 
-    /// Whether Coat roughness has any active coat to affect (whole surface, Coat driver, or Cut Face).
+    /// Whether Coat roughness has any active coat to affect (whole surface, the mask's band,
+    /// Coat driver, or Cut Face).
     var coatRoughnessShows: Bool {
         coat > 0
             || coatDriver.reachesAboveZero
+            || maskSets(mask.coat, coatDriver) { $0 > 0 }
             || (cutFace.isEnabled && cutFace.amount > 0 && cutFace.coat > 0)
     }
 
@@ -456,7 +481,7 @@ nonisolated extension Material {
 
     // Each section resets only its own part of the material: Palette, Color Mapping, and Upward
     // Tint on the Color tab (together making `withDefaultColours()`), plus Finish, Texture, Light
-    // Through, Material Drivers, Emission and Cut Face on Surface (step 70-2a split the first
+    // Through, Material Mask, Emission and Cut Face on Surface (step 70-2a split the first
     // five out of one Finish). `EverySettingTests` checks that every setting is reset by exactly
     // one section.
 
@@ -506,10 +531,12 @@ nonisolated extension Material {
         return material
     }
 
-    /// This material with the Roughness, Metal and Coat drivers at their defaults (off).
-    func withDefaultMaterialDrivers() -> Material {
+    /// This material with the Material Mask section's settings at their defaults: the mask
+    /// off, and no Roughness, Metal or Coat pattern of its own.
+    func withDefaultMaterialMask() -> Material {
         var material = self
         let other = Material()
+        material.mask = other.mask
         material.roughnessDriver = other.roughnessDriver
         material.metalDriver = other.metalDriver
         material.coatDriver = other.coatDriver

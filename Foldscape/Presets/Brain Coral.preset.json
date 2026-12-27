@@ -375,6 +375,22 @@
       "gradientRepeat" : 0.85,
       "gradientSource" : "cavity",
       "ior" : 1.5,
+      "mask" : {
+        "bump" : 0,
+        "coat" : 0,
+        "feather" : 0.05,
+        "metal" : 1,
+        "position" : 0.5,
+        "roughness" : 0.15,
+        "source" : "off",
+        "tint" : [
+          1,
+          0.5704815954749093,
+          0.09462962659456918
+        ],
+        "tintAmount" : 0,
+        "width" : 0.25
+      },
       "metal" : 0,
       "metalDriver" : {
         "high" : 1,

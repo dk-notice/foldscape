@@ -32,6 +32,8 @@ struct FirstHit {
     float metal;      // Fog fades all three towards "no shine", as it fades the colour to its own.
     float2 driver;    // the gradient driver's raw value and the gradient's share of the colour
                       // (surfaceColour() in PathTracer.h); (0, 0) on the sky and the ground
+    float mask;       // how much of the Material Mask's accent is here, 0…1 (surfaceColour() too);
+                      // −1 on the ground (read only where hitSurface)
 };
 
 // Where a point (w = 1) or a direction (w = 0, a point infinitely far away) lands in the

@@ -169,12 +169,15 @@ import SwiftUI
         names["finish/emission driver"] = "emission/emission driver"
         for part in ["min", "max", "low", "high"] {
             names["finish/emission driver/\(part)"] = "emission/\(part)"
+            // Material Drivers became Material Mask's Own Pattern group in step 70e-1.
             for driver in ["roughness", "metal", "coat"] {
-                names["finish/\(driver) driver/\(part)"] = "material drivers/\(driver)/\(part)"
+                names["finish/\(driver) driver/\(part)"] = "material mask/\(driver)/\(part)"
+                names["material drivers/\(driver)/\(part)"] = "material mask/\(driver)/\(part)"
             }
         }
         for driver in ["roughness", "metal", "coat"] {
-            names["finish/\(driver) driver"] = "material drivers/\(driver) driver"
+            names["finish/\(driver) driver"] = "material mask/\(driver) driver"
+            names["material drivers/\(driver) driver"] = "material mask/\(driver) driver"
         }
         return names
     }()

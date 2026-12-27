@@ -598,6 +598,7 @@ nonisolated extension Material {
         mix.coat = Blend.value(a.coat, b.coat, t)
         mix.coatRoughness = Blend.value(a.coatRoughness, b.coatRoughness, t)
         mix.cutFace = CutFace.blend(a.cutFace, b.cutFace, t)
+        mix.mask = MaterialMask.blend(a.mask, b.mask, t, baseA: a, baseB: b)
         mix.roughnessDriver = MaterialDriver.blend(a.roughnessDriver, b.roughnessDriver, t,
                                                    offA: a.roughness, offB: b.roughness)
         mix.metalDriver = MaterialDriver.blend(a.metalDriver, b.metalDriver, t,
@@ -702,6 +703,42 @@ nonisolated extension CutFace {
         mix.metal = Blend.value(a.metal, b.metal, t)
         mix.coat = Blend.value(a.coat, b.coat, t)
         mix.emission = Blend.value(a.emission, b.emission, t)
+        return mix
+    }
+}
+
+nonisolated extension MaterialMask {
+    /// On at one end only: that end's pattern and band are kept, and the accent starts from the
+    /// other end's base finish (`baseA` / `baseB`) with no tint, so the band grows out of the
+    /// surface around it with no pop. This is also what `MaterialDriver.blend` does, so a blend
+    /// between scenes saved with drivers stays as it was.
+    /// On at both ends with different patterns: the pattern switches at the halfway point.
+    static func blend(_ a: MaterialMask, _ b: MaterialMask, _ t: Double, baseA: Material, baseB: Material) -> MaterialMask {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
+        if a.isEnabled != b.isEnabled {
+            let (masked, base, share) = a.isEnabled ? (a, baseB, 1 - t) : (b, baseA, t)
+            var mix = masked
+            mix.roughness = Blend.value(base.roughness, masked.roughness, share)
+            mix.metal = Blend.value(base.metal, masked.metal, share)
+            mix.coat = Blend.value(base.coat, masked.coat, share)
+            mix.bump = Blend.value(base.bump, masked.bump, share)
+            mix.tintAmount = Blend.value(0, masked.tintAmount, share)
+            return mix
+        }
+        var mix = a
+        mix.source = Blend.choice(a.source, b.source, t)
+        mix.position = Blend.value(a.position, b.position, t)
+        mix.width = Blend.value(a.width, b.width, t)
+        mix.feather = Blend.value(a.feather, b.feather, t)
+        mix.roughness = Blend.value(a.roughness, b.roughness, t)
+        mix.metal = Blend.value(a.metal, b.metal, t)
+        mix.coat = Blend.value(a.coat, b.coat, t)
+        mix.bump = Blend.value(a.bump, b.bump, t)
+        // Tinted at one end only, the tint keeps that end's color and fades by its amount.
+        mix.tint = Blend.activeSide(a.tint, b.tint, t, aOn: a.tintAmount > 0, bOn: b.tintAmount > 0,
+                                    with: Blend.vector)
+        mix.tintAmount = Blend.value(a.tintAmount, b.tintAmount, t)
         return mix
     }
 }

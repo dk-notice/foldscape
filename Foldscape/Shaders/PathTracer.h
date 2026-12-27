@@ -319,13 +319,22 @@ static float3 worleyPoreGrad(float3 p)
 // Procedural micro-surface bump (step 66b): perturbs only the shading normal after a ray hits,
 // with zero ray-marching overshoot. Fades out smoothly when the pixel footprint approaches the
 // feature size so distant views stay clean and glitter-free.
-static float3 microBumpNormal(float3 pSurf, float3 geomNormal, float3 viewDir, float tolerance,
-                              constant FractalUniforms& fractal, constant MaterialUniforms& material)
+//
+// In two parts since the Material Mask (step 70e-1), whose band has an amount of its own:
+// microBumpSlope() is the pattern, the costly part, and doesn't depend on the amount;
+// bumpedNormal() tilts the normal by it. So the amount can be chosen after surfaceColour() has
+// found the mask's weight, without working the pattern out twice.
+//
+// The pattern's slope along the surface (`slope`) and the pattern's own strength (`gain`).
+// False where the pattern is too fine for the pixel: no bump.
+static bool microBumpSlope(float3 pSurf, float3 geomNormal, float tolerance,
+                           constant FractalUniforms& fractal, constant MaterialUniforms& material,
+                           thread float3& slope, thread float& bumpGain)
 {
     const float size = max(material.bumpSize, 0.005);
     const float fractalPixel = tolerance / max(fractal.placement.size, 1e-6);
     const float baseFade = 1.0 - smoothstep(0.25, 1.0, fractalPixel / size);
-    if (baseFade <= 0.0) return geomNormal;
+    if (baseFade <= 0.0) return false;
 
     const float3 q = toFractalSpace(pSurf, fractal);
     float3 gradF = 0.0;
@@ -386,14 +395,32 @@ static float3 microBumpNormal(float3 pSurf, float3 geomNormal, float3 viewDir, f
     const float3 tangentGrad = worldGrad - dot(worldGrad, geomNormal) * geomNormal;
     const float tangentLen = length(tangentGrad);
     const float maxSlope = 1.6;
-    const float3 clampedGrad = tangentLen > maxSlope ? tangentGrad * (maxSlope / tangentLen) : tangentGrad;
-    float3 bumped = normalize(geomNormal - (material.bump * gain) * clampedGrad);
+    slope = tangentLen > maxSlope ? tangentGrad * (maxSlope / tangentLen) : tangentGrad;
+    bumpGain = gain;
+    return true;
+}
+
+// The shading normal tilted by `amount` of a micro-bump pattern (microBumpSlope()).
+static float3 bumpedNormal(float3 geomNormal, float3 slope, float amount, float gain, float3 viewDir)
+{
+    float3 bumped = normalize(geomNormal - (amount * gain) * slope);
     // Keep the perturbed normal facing the viewer and well inside the geometric hemisphere.
     float nv = dot(bumped, viewDir);
     if (nv < 0.05) {
         bumped = normalize(mix(geomNormal, bumped, saturate((nv + 0.2) / 0.25)));
     }
     return bumped;
+}
+
+// The whole surface's Micro-bump, for a reader that doesn't run surfaceColour() (the Normals
+// debug view): the base amount everywhere, without the Material Mask's.
+static float3 microBumpNormal(float3 pSurf, float3 geomNormal, float3 viewDir, float tolerance,
+                              constant FractalUniforms& fractal, constant MaterialUniforms& material)
+{
+    float3 slope;
+    float gain;
+    if (!microBumpSlope(pSurf, geomNormal, tolerance, fractal, material, slope, gain)) return geomNormal;
+    return bumpedNormal(geomNormal, slope, material.bump, gain, viewDir);
 }
 
 // Fast 2-probe DE thickness backlighting for thin-edge translucency (jade, wax, coral; step 66b).
@@ -495,6 +522,19 @@ static float sampleMaterialDriver(MaterialDriverUniforms driver, float value)
     return mix(driver.low, driver.high, w);
 }
 
+// How much of the Material Mask's accent a point takes, 0…1, from its source's value there
+// (step 70e-1; Model/MaterialMask.weight(at:) is the same arithmetic). Inside the band it is
+// all accent; `maskFeather` fades both edges inward in a straight line, as a material driver's
+// ramp does, so a scene saved with drivers gives the same picture as a mask.
+static float maskWeight(constant MaterialUniforms& material, float value)
+{
+    if (material.maskFeather < 1e-4) {
+        return (value >= material.maskLow && value <= material.maskHigh) ? 1.0 : 0.0;
+    }
+    return saturate(min((value - material.maskLow) / material.maskFeather,
+                        (material.maskHigh - value) / material.maskFeather));
+}
+
 static inline void accumulateDriverNeeds(MaterialDriverUniforms driver,
                                          thread bool& needsFormula, thread bool& needsCrease)
 {
@@ -515,21 +555,26 @@ static inline float evaluateMaterialDriver(MaterialDriverUniforms driver,
 }
 
 // The surface's reflectance, 0…1 per channel: the Oklab gradient, then the top colour on surfaces
-// facing up, fading in between slopeStart and slopeFull, then any decoupled material drivers and
-// Cut Face override (step 64b).
+// facing up, fading in between slopeStart and slopeFull, then the Material Mask's accent (step
+// 70e-1), any decoupled material drivers (a driven value ignores the mask) and Cut Face override
+// (step 64b).
 // `finish` comes in as the whole surface's (roughness, metal); `coatAmount` as `material.coat`.
 // `emission` goes out as this point's emitted radiance (0 when non-emissive).
 // `gradientDriver` goes out as what the gradient ramp editor reads back (step 70b-2, the driver
 // image): the raw value of the gradient's driver here, before Wrap or Clamp (during a blend
 // between two drivers, the one that counts for more), and the share of the colour that is the
-// gradient's own, 0…1: less under Upward Tint and on a cut face with a colour of its own.
+// gradient's own, 0…1: less under Upward Tint, a tinted mask and on a cut face with a colour of
+// its own.
+// `mask` goes out as how much of the Material Mask's accent is here, 0…1 (0 with the mask off).
 static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float tolerance,
                             constant FractalUniforms& fractal, constant MaterialUniforms& material,
                             thread float2& finish, thread float& coatAmount, thread float3& emission,
-                            thread float2& gradientDriver)
+                            thread float2& gradientDriver, thread float& mask)
 {
     const bool hasDrivers = material.hasMaterialDrivers != 0u;
+    const bool hasMask = hasDrivers && material.maskEnabled != 0u;
     emission = 0.0;
+    mask = 0.0;
     // The gradient and material drivers need the point on the surface itself (onSurface()).
     // Measured from the plain hit point they followed the pixel size: small renders came out in
     // different colours from large ones.
@@ -544,6 +589,10 @@ static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float toler
         accumulateDriverNeeds(material.metalDriver, needsFormula, needsCrease);
         accumulateDriverNeeds(material.coatDriver, needsFormula, needsCrease);
         accumulateDriverNeeds(material.emissionDriver, needsFormula, needsCrease);
+        if (hasMask) {
+            needsFormula = needsFormula || driverNeedsFormula(material.maskSource);
+            needsCrease = needsCrease || material.maskSource == GradientDriverCrease;
+        }
     }
     ColourSources sources = {};
     if (needsFormula) {
@@ -561,6 +610,20 @@ static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float toler
     gradientDriver = float2(hasMix && material.gradientSourceMix >= 0.5 ? driverB : driverA,
                             1.0 - material.slopeAmount * slope);
 
+    if (hasMask) {
+        const float value = (material.maskSource == material.gradientSourceA)
+            ? driverA
+            : evaluateDriver(material.maskSource, sources, pSurf, normal, viewDir, fractal);
+        mask = maskWeight(material, value);
+        finish.x = saturate(mix(finish.x, material.maskRoughness, mask));
+        finish.y = saturate(mix(finish.y, material.maskMetal, mask));
+        coatAmount = saturate(mix(coatAmount, material.maskCoat, mask));
+        if (material.maskTintAmount > 0.0) {
+            const float share = mask * material.maskTintAmount;
+            colour = mix(colour, material.maskTint, share);
+            gradientDriver.y *= 1.0 - share;
+        }
+    }
     if (hasDrivers) {
         if (material.roughnessDriver.enabled != 0u) {
             finish.x = saturate(evaluateMaterialDriver(material.roughnessDriver,
@@ -1179,16 +1242,32 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             }
         }
         float3 normal = geomNormal;
-        const bool bumped = !onGround && material.bump > 0.0;
+        // Micro-bump: the base amount, or (maskBumps) an amount of its own in the Material
+        // Mask's band, known only once surfaceColour() has found the mask's weight here.
+        const bool maskBumps = !onGround && material.maskSetsBump != 0u;
+        const bool bumped = !onGround && (material.bump > 0.0 || maskBumps);
+        float3 bumpSlope = 0.0;
+        float bumpGain = 0.0;
+        bool hasBumpSlope = false;
         if (bumped) {
             float3 pBump = onSurface(p, geomNormal, fractal);
-            normal = microBumpNormal(pBump, geomNormal, -ray.direction, tolerance, fractal, material);
+            hasBumpSlope = microBumpSlope(pBump, geomNormal, tolerance, fractal, material, bumpSlope, bumpGain);
+            if (hasBumpSlope && material.bump > 0.0) {
+                normal = bumpedNormal(geomNormal, bumpSlope, material.bump, bumpGain, -ray.direction);
+            }
         }
         float2 finish = float2(material.roughness, material.metal);
         float coatAmount = material.coat;
         float3 emission = 0.0;
         float2 gradientDriver = 0.0;
-        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, -ray.direction, tolerance, fractal, material, finish, coatAmount, emission, gradientDriver);
+        float maskAmount = 0.0;
+        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, -ray.direction, tolerance, fractal, material, finish, coatAmount, emission, gradientDriver, maskAmount);
+        // The colour above was found with the base amount's normal (Rim and Upward Tint read
+        // it); the light below sees the band's own.
+        if (maskBumps && hasBumpSlope) {
+            const float amount = mix(material.bump, material.maskBump, maskAmount);
+            normal = amount > 0.0 ? bumpedNormal(geomNormal, bumpSlope, amount, bumpGain, -ray.direction) : geomNormal;
+        }
         // The shine (Gloss.h): the fractal's own, or the ground's (step 30b).
         bool glossy = onGround ? lighting.ground.mode == GroundModeShiny : hasGloss(material);
         float roughness = onGround ? lighting.ground.roughness : material.roughness;
@@ -1219,6 +1298,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             firstHit = FirstHit{true, p, normal, albedo, glossy ? 1.0 : 0.0, glossy ? roughness : 1.0,
                                 glossy ? metal : 0.0};
             firstHit.driver = gradientDriver;
+            firstHit.mask = onGround ? -1.0 : maskAmount;
             if (!onGround && material.transmission > 0.0) {
                 firstHit.gloss = max(firstHit.gloss, (1.0 - metal) * material.transmission);
                 firstHit.roughness = min(firstHit.roughness, roughness);

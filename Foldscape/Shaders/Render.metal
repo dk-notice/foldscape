@@ -266,6 +266,7 @@ kernel void renderSample(texture2d<float, access::read_write> accumulation [[tex
                     }
                 }
                 if (frame.debugView == DebugViewAlbedo) colour = hit.albedo;
+                if (frame.debugView == DebugViewMask) colour = maskView(hit);
                 if (frame.debugView == DebugViewMotion) colour = motionView(motion(hit, ray.direction, camera, previousCamera), frame.resolution);
                 if (frame.writesGuides) {
                     writeGuides(pixel, frame.resolution, hit, ray, camera, previousCamera, depthGuide, motionGuide, normalGuide, albedoGuide,

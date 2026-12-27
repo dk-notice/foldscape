@@ -341,7 +341,21 @@ struct RangeSheets {
             set: { $0.material.emissionDriver.high = $1 }),
         Row(name: "Cut face emission", bar: .cutFaceEmission, prepare: cut,
             set: { $0.material.cutFace.emission = $1 }),
+        // The Material Mask's band (step 70e-1), its accent tinted so the band shows plainly.
+        Row(name: "Mask position", bar: .maskPosition, prepare: masked,
+            set: { $0.material.mask.position = $1 }),
+        Row(name: "Mask band width", bar: .maskWidth, prepare: masked,
+            set: { $0.material.mask.width = $1 }),
+        Row(name: "Mask feather", bar: .maskFeather, prepare: { masked(&$0); $0.material.mask.width = 1 },
+            set: { $0.material.mask.feather = $1 }),
     ]
+
+    nonisolated static func masked(_ scene: inout SceneModel) {
+        scene.material.mask.source = .curvature
+        scene.material.mask.feather = 0
+        scene.material.mask.tint = [1, 0.1, 0.05]
+        scene.material.mask.tintAmount = 1
+    }
 
     nonisolated static func glowing(_ scene: inout SceneModel) {
         scene.lighting.sunBrightness = 0.25

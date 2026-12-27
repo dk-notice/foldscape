@@ -989,6 +989,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case "distance": .distance
         case "albedo": .albedo
         case "motion": .motion
+        case "mask": .mask
         default: nil
         }
     }
@@ -1002,6 +1003,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
         case .distance: "distance"
         case .albedo: "albedo"
         case .motion: "motion"
+        case .mask: "mask"
         case .focusProbe: "focus-probe"
         }
     }

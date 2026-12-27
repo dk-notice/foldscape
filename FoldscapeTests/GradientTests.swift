@@ -102,22 +102,34 @@ struct GradientTests {
         material.applyGradientSet(.magmaCore)
         #expect(material.gradientCount == GradientSet.magmaCore.colours.count)
         #expect(material.gradientEmissions[0] > 0)
-        #expect(!material.metalDriver.isEnabled)
+        #expect(!material.mask.isEnabled)
 
         // Switching to a plain palette clears stray emissions.
         material.applyGradientSet(.travertine)
         #expect(material.gradientEmissions.allSatisfy { $0 == 0 })
 
-        // Applying a metallic-vein palette aligns gradientSource and configures metallic & roughness drivers.
+        // Applying a metallic-vein palette aligns gradientSource and sets its veins as a Material
+        // Mask (two drivers until step 70e-1): metal along the creases, the stone around it
+        // matte, and the scene's own coat and texture inside the band as outside it.
+        material.coat = 0.3
+        material.bump = 0.4
         material.applyGradientSet(.basaltGold)
         #expect(material.gradientSource == .crease)
-        #expect(material.metalDriver.isEnabled)
-        #expect(material.roughnessDriver.isEnabled)
+        #expect(material.mask.source == .crease && material.mask.metal == 1 && material.mask.roughness == 0.20)
+        #expect(material.roughness == 0.88 && material.metal == 0)
+        #expect(material.mask.coat == 0.3 && material.mask.bump == 0.4)
+        #expect(material.mask.weight(at: 0.04) == 1 && material.mask.weight(at: 0) == 1, "all metal in the crease")
+        #expect(material.mask.weight(at: 0.18) == 0 && material.mask.weight(at: 1) == 0, "none away from it")
+        #expect(!material.metalDriver.isEnabled && !material.roughnessDriver.isEnabled)
 
-        // Switching to a plain palette clears those metallic drivers cleanly.
+        // Switching to a plain palette takes those veins away again, and leaves a mask made by hand.
         material.applyGradientSet(.jadeite)
-        #expect(!material.metalDriver.isEnabled)
-        #expect(!material.roughnessDriver.isEnabled)
+        #expect(!material.mask.isEnabled)
+        material.mask.source = .curvature
+        let byHand = material.mask
+        material.applyGradientSet(.travertine)
+        #expect(material.mask == byHand)
+        material.mask.source = nil
 
         // Colors Only (step 70c): a palette replaces the colors and leaves the glow, the source
         // and the drivers of the scene alone, whether it would have set them or cleared them.
@@ -164,14 +176,14 @@ struct GradientTests {
         inspector.applyGradientSet(.basaltGold)
         state.set(\.material.gradientEmissions, to: [0, 3, 0, 0, 0, 0, 0, 0], actionName: "Change Glow")
         let tuned = state.scene.material
-        #expect(tuned.metalDriver.isEnabled)
+        #expect(tuned.mask.isEnabled)
 
         state.workspace.appliesColoursOnly = true
         undoManager.asOneEvent { inspector.applyGradientSet(.jadeite) }
         var recoloured = state.scene.material
         #expect(recoloured.matchesGradient(.jadeite))
         #expect(recoloured.gradientEmissions == tuned.gradientEmissions)
-        #expect(recoloured.metalDriver == tuned.metalDriver && recoloured.roughnessDriver == tuned.roughnessDriver)
+        #expect(recoloured.mask == tuned.mask)
         undoManager.undo()
         #expect(state.scene.material == tuned)
 
@@ -179,13 +191,13 @@ struct GradientTests {
         recoloured = state.scene.material
         #expect(recoloured.gradientColours != tuned.gradientColours)
         #expect(recoloured.gradientEmissions == tuned.gradientEmissions)
-        #expect(recoloured.metalDriver == tuned.metalDriver && recoloured.roughnessDriver == tuned.roughnessDriver)
+        #expect(recoloured.mask == tuned.mask)
 
         // Off again, a plain palette clears them as it always did.
         #expect(AppState.forTests(userDefaults: defaults).workspace.appliesColoursOnly)
         state.workspace.appliesColoursOnly = false
         inspector.applyGradientSet(.jadeite)
-        #expect(!state.scene.material.metalDriver.isEnabled)
+        #expect(!state.scene.material.mask.isEnabled)
         #expect(state.scene.material.gradientEmissions.allSatisfy { $0 == 0 })
         #expect(!AppState.forTests(userDefaults: defaults).workspace.appliesColoursOnly)
     }

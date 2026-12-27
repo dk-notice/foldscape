@@ -155,11 +155,14 @@ struct GradientRampEditor: View {
             }
         }
         .onChange(of: editingStopIndex) { _, newIndex in
-            let newSection = newIndex.map { "Gradient Color \($0 + 1)" }
-            if let old = registeredPopoverSection, old != newSection {
+            // Only a closing popover clears its controls. One that turns to another stop (its
+            // Position crossed a neighbor, or another pin was pressed) stays mounted, and its
+            // controls rename themselves on the redraw (`updateIfPresent`); removed here, they
+            // would never come back, because `onAppear` doesn't run again.
+            if newIndex == nil, let old = registeredPopoverSection {
                 controlRegister?.removeSection(old)
             }
-            registeredPopoverSection = newSection
+            registeredPopoverSection = newIndex.map { "Gradient Color \($0 + 1)" }
         }
         .onChange(of: pinGestureLive) { _, live in
             if !live { scheduleGestureCancellationCheck() }

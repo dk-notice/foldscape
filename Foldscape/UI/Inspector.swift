@@ -72,7 +72,7 @@ struct Inspector: View {
     @State var gradeChannel = GradeChannel.all
     /// Which channel the post section's 5-point tone curve edits.
     @State var curveChannel = GradeChannel.all
-    /// Gradient tune popover and photo-drop highlight in `Inspector+Colour.swift`.
+    /// Inline gradient tune controls and photo-drop highlight in `Inspector+Colour.swift`.
     @State var showsGradientTune = false
     @State var isDroppingPhoto = false
     /// Each key's changed paths, for the marks (`SettingMark`): worked out again only for keys

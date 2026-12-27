@@ -93,7 +93,8 @@ nonisolated enum InspectorTab: String, CaseIterable, Sendable {
     /// The material's settings whose rows are on Color (the Color section's); its others,
     /// Finish's and Cut Face's, are on Surface.
     static let materialSettingsOnColour: Set<Substring> = [
-        "gradientColours", "gradientEmissions", "gradientCount", "gradientSource",
+        "gradientColours", "gradientEmissions", "gradientCount", "gradientPositions",
+        "gradientMidpoints", "gradientCurve", "gradientSource",
         "gradientSourceMorph", "gradientClamp", "gradientMin", "gradientMax", "gradientRepeat",
         "gradientOffset", "top", "slopeAmount", "slopeAngle",
     ]

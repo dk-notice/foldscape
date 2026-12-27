@@ -45,7 +45,7 @@ struct GradientTests {
         material.applyGradient(GradientSet.geode.colours)
         #expect(material.gradientCount == 3)
         #expect(Array(material.gradientColours.prefix(3)) == GradientSet.geode.colours)
-        #expect(Array(material.gradientColours.suffix(2)) == Array(Material.defaultGradientColours.suffix(2)))
+        #expect(Array(material.gradientColours.dropFirst(3)) == Array(Material.defaultGradientColours.dropFirst(3)))
     }
 
     /// Every named set fits: two to five colours, each a valid reflectance.
@@ -251,6 +251,152 @@ struct GradientTests {
         try pngData.write(to: tempURL)
         let fromURL = try #require(PhotoPaletteExtractor.extract(from: tempURL, count: 4))
         #expect(fromURL == stops)
+    }
+
+    /// Custom stop positions, midpoints, curves (`Smooth`/`Linear`/`Step`), insert/move/duplicate/remove,
+    /// and 8-stop ramps behave predictably and keep Swap A ↔ B symmetric when blending.
+    @Test func customPositionsMidpointsCurvesAndBlendingWork() {
+        var material = Material()
+        material.applyGradientSet(.carmine)  // 3 stops: ivory, crimson, ivory
+        material.setGradientClamp(true)
+        #expect(material.gradientPositions.prefix(3).elementsEqual([0.0, 0.5, 1.0]))
+
+        // Squeeze the outer ivory stops close around crimson for a thin red band.
+        _ = material.moveGradientStopPosition(from: 0, to: 0.45)
+        _ = material.moveGradientStopPosition(from: 2, to: 0.55)
+        #expect(!material.isUniformGradientRamp)
+        let ramp = GradientRamp(material)
+        // Outside 0.45…0.55 holds solid ivory; at 0.50 hits crimson.
+        #expect(simd_distance(ramp.colour(at: 0.1), material.gradientColours[0]) < 1e-6)
+        #expect(simd_distance(ramp.colour(at: 0.5), material.gradientColours[1]) < 1e-6)
+        #expect(simd_distance(ramp.colour(at: 0.9), material.gradientColours[2]) < 1e-6)
+
+        // Switching back to Wrap keeps custom stop positions intact.
+        material.setGradientClamp(false)
+        #expect(abs(material.gradientPositions[0] - 0.45) < 1e-6)
+        #expect(abs(material.gradientPositions[2] - 0.55) < 1e-6)
+
+        // Step curve switches sharply at the segment midpoint.
+        var stepped = Material()
+        stepped.applyGradient([[0.1, 0.1, 0.1], [0.8, 0.2, 0.1]])
+        stepped.setGradientClamp(true)
+        stepped.gradientCurve = .step
+        stepped.setGradientMidpoint(at: 0, to: 0.7)
+        let stepRamp = GradientRamp(stepped)
+        #expect(simd_distance(stepRamp.colour(at: 0.69), stepped.gradientColours[0]) < 1e-6)
+        #expect(simd_distance(stepRamp.colour(at: 0.71), stepped.gradientColours[1]) < 1e-6)
+
+        // Midpoint bias shifts the halfway Oklab blend to `m` on Linear and Smooth curves.
+        var biased = stepped
+        biased.gradientCurve = .linear
+        biased.setGradientMidpoint(at: 0, to: 0.25)
+        let midLab = Oklab.fromLinear(GradientRamp(biased).colour(at: 0.25))
+        let expectedMid = 0.5 * (Oklab.fromLinear(biased.gradientColours[0]) + Oklab.fromLinear(biased.gradientColours[1]))
+        #expect(simd_distance(midLab, expectedMid) < 1e-4)
+
+        // Inserting stops up to 8 works, sampling the ramp cleanly; 9th insert returns nil.
+        var growing = Material()
+        growing.applyGradientSet(.carmine)
+        growing.setGradientClamp(true)
+        growing.gradientEmissions[1] = 4.0
+        let atQuarterBefore = growing.gradientColour(at: 0.25)
+        let insertedIdx = growing.insertGradientStop(at: 0.25)
+        #expect(insertedIdx == 1)
+        #expect(growing.gradientCount == 4)
+        #expect(simd_distance(growing.gradientColours[1], atQuarterBefore) < 1e-5)
+        #expect(growing.gradientEmissions[1] > 0)
+        for pos in [0.1, 0.35, 0.65, 0.85] {
+            #expect(growing.insertGradientStop(at: pos) != nil)
+        }
+        #expect(growing.gradientCount == 8)
+        #expect(growing.insertGradientStop(at: 0.9) == nil)
+
+        // Dragging a stop past a neighbor re-indexes it while keeping its colour and emission paired.
+        let movingColour = growing.gradientColours[2]
+        let movingEmission = growing.gradientEmissions[2]
+        let newIdx = growing.moveGradientStopPosition(from: 2, to: 0.95)
+        #expect(newIdx == 6)
+        #expect(growing.gradientColours[newIdx] == movingColour)
+        #expect(growing.gradientEmissions[newIdx] == movingEmission)
+
+        // Duplicating a tightly spaced stop stays between it and its neighbor, and removing stop 0
+        // resets the merged wrap segment midpoint.
+        var tight = Material()
+        tight.applyGradient([[0.1, 0.2, 0.3], [0.5, 0.5, 0.5], [0.8, 0.7, 0.6]])
+        tight.setGradientClamp(true)
+        _ = tight.moveGradientStopPosition(from: 0, to: 0.495)
+        _ = tight.moveGradientStopPosition(from: 1, to: 0.500)
+        _ = tight.moveGradientStopPosition(from: 2, to: 0.505)
+        let dupIdx = tight.duplicateGradientStop(at: 1)
+        #expect(dupIdx == 2)
+        #expect(tight.gradientPositions[2] > 0.500 && tight.gradientPositions[2] < 0.505)
+
+        var wrapRem = Material()
+        wrapRem.applyGradientSet(.carmine)
+        wrapRem.setGradientMidpoint(at: 2, to: 0.2)
+        let removedZero = wrapRem.removeGradientStop(at: 0)
+        #expect(removedZero)
+        #expect(abs(wrapRem.gradientMidpoints[1] - 0.5) < 1e-6)
+
+        // Uniform Clamp reset keeps Palette clean (`withDefaultPalette` stays Clamp-uniform;
+        // `withDefaultColorMapping` returns uniform Clamp positions back to Wrap).
+        var clampedDefault = Material()
+        clampedDefault.setGradientClamp(true)
+        #expect(clampedDefault.withDefaultPalette() == clampedDefault)
+        #expect(InspectorStatus.palette(clampedDefault) == nil)
+        #expect(clampedDefault.withDefaultColorMapping() == Material())
+
+        // Patching gradientClamp or gradientCount without gradientPositions keeps uniform spacing.
+        let patchedClamp = try? ScenePatch.apply(Data(#"{"material":{"gradientClamp":true,"gradientCount":3}}"#.utf8), to: SceneModel())
+        #expect(patchedClamp?.material.gradientPositions.prefix(3).elementsEqual([0.0, 0.5, 1.0]) == true)
+        #expect(patchedClamp?.material.isUniformGradientRamp == true)
+
+        // Non-finite inputs never trap.
+        #expect(GradientRamp(Material()).segment(at: .nan) == (0, 0, 0))
+        #expect(GradientRamp(Material()).segment(at: .infinity) == (0, 0, 0))
+
+        // Blending ramps with different counts & custom positions stays Swap-symmetric.
+        var a = Material(), b = Material()
+        a.applyGradientSet(.carmine)
+        a.setGradientClamp(true)
+        _ = a.moveGradientStopPosition(from: 0, to: 0.42)
+        _ = a.moveGradientStopPosition(from: 2, to: 0.58)
+        a.setGradientMidpoint(at: 0, to: 0.3)
+        b.applyGradientSet(.kaleido)
+        b.setGradientClamp(true)
+        b.gradientCurve = .linear
+        let ab = Material.blend(a, b, 0.3)
+        let ba = Material.blend(b, a, 0.7)
+        #expect(ab.gradientCount == 5)
+        #expect(ba.gradientCount == 5)
+        for i in 0..<5 {
+            #expect(simd_distance(ab.gradientColours[i], ba.gradientColours[i]) < 1e-9)
+            #expect(abs(ab.gradientPositions[i] - ba.gradientPositions[i]) < 1e-9)
+            #expect(abs(ab.gradientMidpoints[i] - ba.gradientMidpoints[i]) < 1e-9)
+        }
+    }
+
+    /// Midpoint handles cover interior segments in Clamp mode, add the wrap segment in Wrap mode,
+    /// and omit collapsed (< 2%) segments so diamonds never pile up.
+    @MainActor
+    @Test func midpointHandlesMatchWrapClampAndSkipCollapsedSegments() {
+        var wrap = Material()
+        wrap.applyGradientSet(.carmine)  // 3 stops at 0, 1/3, 2/3
+        let wrapHandles = GradientRampEditor.midpointHandles(for: wrap)
+        #expect(wrapHandles.count == 3)
+        #expect(wrapHandles.last?.segmentIndex == 2 && wrapHandles.last?.nextIndex == 0)
+
+        var clamped = wrap
+        clamped.setGradientClamp(true)  // 3 stops at 0, 0.5, 1.0
+        let clampHandles = GradientRampEditor.midpointHandles(for: clamped)
+        #expect(clampHandles.count == 2)
+        #expect(abs(clampHandles[0].u - 0.25) < 1e-6)
+        #expect(abs(clampHandles[1].u - 0.75) < 1e-6)
+
+        // Two nearly coinciding stops omit their collapsed segment's diamond.
+        _ = clamped.moveGradientStopPosition(from: 1, to: 0.005)
+        let skipped = GradientRampEditor.midpointHandles(for: clamped)
+        #expect(skipped.count == 1 && skipped[0].segmentIndex == 1)
     }
 
     private func makeFourQuadrantPNG() throws -> Data {

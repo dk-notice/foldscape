@@ -62,6 +62,24 @@ nonisolated struct Material: Codable, Equatable {
         }
     }
 
+    /// How neighboring gradient stops transition into each other (step 70b-1).
+    enum GradientCurve: String, Codable, Equatable, CaseIterable {
+        /// Soft S-curve easing (smoothstep) between stops; matches Foldscape's original ramp.
+        case smooth
+        /// Straight Oklab interpolation between stops with no flat shelves at pins.
+        case linear
+        /// Hard-edged bands: holds stop `i` up to the segment's midpoint, then switches to `i + 1`.
+        case step
+
+        var name: String {
+            switch self {
+            case .smooth: "Smooth"
+            case .linear: "Linear"
+            case .step: "Step"
+            }
+        }
+    }
+
     /// A crossfade towards a second gradient source during a Mixer or Timeline blend (step 50),
     /// matching `ShapeMorph`: `amount` in 0…1 is the share of `source`, the rest is `gradientSource`.
     nonisolated struct GradientSourceMorph: Codable, Equatable {
@@ -79,7 +97,21 @@ nonisolated struct Material: Codable, Equatable {
     /// mode or runs end-to-end in Clamp mode. Always `gradientColourCount` long; only the first
     /// `gradientCount` are used.
     var gradientColours = Material.defaultGradientColours
-    var gradientCount = 5
+    var gradientCount = 5 {
+        didSet {
+            guard gradientCount != oldValue,
+                  hasUniformGradientPositions(count: oldValue, forClamped: gradientClamp) else { return }
+            gradientPositions = Self.defaultGradientPositions(count: gradientCount, isClamped: gradientClamp)
+        }
+    }
+    /// Normalized stop positions in `0…1` (always `gradientColourCount` long; active `0..<gradientCount`
+    /// stay sorted non-decreasing).
+    var gradientPositions = Material.defaultGradientPositions(count: 5, isClamped: false)
+    /// Per-segment midpoint bias in `0.05…0.95` (0.5 is even; always `gradientColourCount` long).
+    /// Entry `i` governs the transition from stop `i` to stop `(i + 1) % gradientCount`.
+    var gradientMidpoints = Material.defaultGradientMidpoints
+    /// Transition curve between neighboring stops (`Smooth`, `Linear`, or `Step`).
+    var gradientCurve = GradientCurve.smooth
     /// How many times the ramp repeats per unit of the driver value: more gives narrower bands.
     var gradientRepeat = 1.0
     /// Slides the colours along the bands; 1 is a whole loop, so 0 and 1 look the same.
@@ -91,7 +123,13 @@ nonisolated struct Material: Codable, Equatable {
     var gradientSourceMorph: GradientSourceMorph? = nil
     /// False (default): Wrap mode, looping from the last stop back to the first (`Repeat` & `Offset`).
     /// True: Clamp mode, mapping `[gradientMin, gradientMax]` across the stops without looping.
-    var gradientClamp = false
+    var gradientClamp = false {
+        didSet {
+            guard gradientClamp != oldValue,
+                  hasUniformGradientPositions(count: gradientCount, forClamped: oldValue) else { return }
+            gradientPositions = Self.defaultGradientPositions(count: gradientCount, isClamped: gradientClamp)
+        }
+    }
     /// Lower driver bound in Clamp mode (values at or below hold the first stop).
     var gradientMin = 0.0
     /// Upper driver bound in Clamp mode (values at or above hold the last stop).
@@ -162,20 +200,39 @@ nonisolated struct Material: Codable, Equatable {
     static let absorptionDepthRange: ClosedRange<Double> = 0.02...5.0
     static let subsurfaceDepthRange: ClosedRange<Double> = 0.01...1.0
     static let slopeAngleRange: ClosedRange<Double> = 1...90
-    static let gradientCountRange: ClosedRange<Int> = 2...5
+    static let gradientCountRange: ClosedRange<Int> = 2...8
+    static let gradientPositionRange: ClosedRange<Double> = 0...1
+    static let gradientMidpointRange: ClosedRange<Double> = 0.05...0.95
     /// Above zero: the inspector's Repeat bar is logarithmic (`SliderTravel`).
     static let gradientRepeatRange: ClosedRange<Double> = 0.1...10
     static let gradientOffsetRange: ClosedRange<Double> = 0...1
     static let gradientBoundRange: ClosedRange<Double> = -2...4
     /// Room for the most colours a gradient can use (`MaxGradientColours`; a test checks).
-    static let gradientColourCount = 5
+    static let gradientColourCount = 8
 
     /// Nearly polished, like fresh lacquer (chosen from `MaterialSheets.coatRoughness`, step 32).
     static let defaultCoatRoughness = 0.1
 
     /// Deep Pastels (step 17b), at Repeat 1 on the default shape: blue-violet faces, green rims and
-    /// rose centres in the hollows.
-    static let defaultGradientColours = GradientSet.deepPastels.colours
+    /// rose centres in the hollows. Padded to `gradientColourCount` with 3D-safe tail colours for
+    /// slots 6–8 while keeping the 5 default stops exact.
+    static let defaultGradientColours: [SIMD3<Double>] = GradientSet.deepPastels.colours + [
+        ScreenColour.linear([0.78, 0.75, 0.70]),
+        ScreenColour.linear([0.32, 0.44, 0.56]),
+        ScreenColour.linear([0.74, 0.46, 0.34]),
+    ]
+
+    /// Evenly spaced stop positions for `count` active stops in Wrap (`0, 1/N, …`) or Clamp
+    /// (`0, 1/(N−1), …`) mode, padded to `gradientColourCount` with `1.0`.
+    static func defaultGradientPositions(count: Int, isClamped: Bool) -> [Double] {
+        let used = count.clamped(to: gradientCountRange)
+        let divisor = Double(isClamped ? max(used - 1, 1) : used)
+        return (0..<gradientColourCount).map { index in
+            index < used ? Double(index) / divisor : 1.0
+        }
+    }
+
+    static let defaultGradientMidpoints = Array(repeating: 0.5, count: gradientColourCount)
 }
 
 // MARK: Loading
@@ -201,6 +258,20 @@ nonisolated extension Material {
         gradientClamp = try c.decodeIfPresent(Bool.self, forKey: .gradientClamp) ?? d.gradientClamp
         gradientMin = try c.decodeIfPresent(Double.self, forKey: .gradientMin) ?? d.gradientMin
         gradientMax = try c.decodeIfPresent(Double.self, forKey: .gradientMax) ?? d.gradientMax
+        if let savedPositions = try c.decodeIfPresent([Double].self, forKey: .gradientPositions) {
+            gradientPositions = savedPositions
+        } else {
+            gradientPositions = Self.defaultGradientPositions(
+                count: gradientCount.clamped(to: Self.gradientCountRange),
+                isClamped: gradientClamp
+            )
+        }
+        gradientMidpoints = try c.decodeIfPresent([Double].self, forKey: .gradientMidpoints) ?? d.gradientMidpoints
+        if let raw = try c.decodeIfPresent(String.self, forKey: .gradientCurve) {
+            gradientCurve = GradientCurve(rawValue: raw) ?? d.gradientCurve
+        } else {
+            gradientCurve = d.gradientCurve
+        }
         roughness = try c.decodeIfPresent(Double.self, forKey: .roughness) ?? d.roughness
         metal = try c.decodeIfPresent(Double.self, forKey: .metal) ?? d.metal
         glitterSmoothing = try c.decodeIfPresent(Double.self, forKey: .glitterSmoothing) ?? d.glitterSmoothing
@@ -245,6 +316,10 @@ nonisolated extension Material {
         material.top = top.clampedComponents(to: Self.colourRange)
         material.gradientColours = Self.padded(gradientColours, from: Self.defaultGradientColours)
         material.gradientCount = gradientCount.clamped(to: Self.gradientCountRange)
+        material.gradientPositions = Self.clampedPositions(
+            gradientPositions, count: material.gradientCount, isClamped: material.gradientClamp
+        )
+        material.gradientMidpoints = Self.paddedMidpoints(gradientMidpoints, count: Self.gradientColourCount)
         material.gradientRepeat = gradientRepeat.clamped(to: Self.gradientRepeatRange)
         material.gradientOffset = gradientOffset.clamped(to: Self.gradientOffsetRange)
         material.gradientMin = gradientMin.clamped(to: Self.gradientBoundRange)
@@ -291,16 +366,34 @@ nonisolated extension Material {
         return material
     }
 
-    /// Gradient emissions as `count` stops, resampled with the shader's smoothstep easing when
-    /// two blended gradients have different stop counts.
-    func gradientEmissionStops(_ count: Int) -> [Double] {
-        let emissions = Self.padded(gradientEmissions, count: Self.gradientColourCount)
+    /// Whether the active stops sit at the default even spacing for `count` and `isClamped`.
+    func hasUniformGradientPositions(count: Int? = nil, forClamped isClamped: Bool) -> Bool {
+        let used = (count ?? gradientCount).clamped(to: Self.gradientCountRange)
+        let expected = Self.defaultGradientPositions(count: used, isClamped: isClamped)
+        guard gradientPositions.count >= used else { return false }
+        return (0..<used).allSatisfy { abs(gradientPositions[$0] - expected[$0]) < 1e-5 }
+    }
+
+    /// Whether this ramp matches the original evenly spaced, 0.5-midpoint Smooth curve so the
+    /// shader and CPU ramp can take the bit-identical fast path.
+    var isUniformGradientRamp: Bool {
+        guard gradientCurve == .smooth else { return false }
         let used = gradientCount.clamped(to: Self.gradientCountRange)
-        if count == used { return Array(emissions.prefix(count)) }
-        let divisor = Double(gradientClamp ? max(count - 1, 1) : count)
+        guard hasUniformGradientPositions(forClamped: gradientClamp) else { return false }
+        let segments = gradientClamp ? max(used - 1, 0) : used
+        guard gradientMidpoints.count >= segments else { return false }
+        return (0..<segments).allSatisfy { abs(gradientMidpoints[$0] - 0.5) < 1e-5 }
+    }
+
+    /// Gradient emissions as `count` stops, resampled with the ramp's active positions, midpoints,
+    /// and curve when two blended gradients have different stop counts.
+    func gradientEmissionStops(_ count: Int) -> [Double] {
+        let material = clamped()
+        if count == material.gradientCount { return Array(material.gradientEmissions.prefix(count)) }
+        let ramp = GradientRamp(material)
+        let divisor = Double(material.gradientClamp ? max(count - 1, 1) : count)
         return (0..<count).map { step in
-            let segment = GradientRamp.segment(at: Double(step) / divisor, count: used, isClamped: gradientClamp)
-            return Blend.value(emissions[segment.i], emissions[segment.j], segment.eased)
+            ramp.emission(at: Double(step) / divisor).clamped(to: Self.emissionRange)
         }
     }
 
@@ -431,6 +524,11 @@ nonisolated extension Material {
         gradientColours = other.gradientColours
         gradientEmissions = other.gradientEmissions
         gradientCount = other.gradientCount
+        gradientPositions = other.hasUniformGradientPositions(forClamped: other.gradientClamp)
+            ? Self.defaultGradientPositions(count: other.gradientCount, isClamped: gradientClamp)
+            : other.gradientPositions
+        gradientMidpoints = other.gradientMidpoints
+        gradientCurve = other.gradientCurve
     }
 
     private mutating func takeColorMapping(from other: Material) {
@@ -438,7 +536,7 @@ nonisolated extension Material {
         gradientOffset = other.gradientOffset
         gradientSource = other.gradientSource
         gradientSourceMorph = other.gradientSourceMorph
-        gradientClamp = other.gradientClamp
+        setGradientClamp(other.gradientClamp)
         gradientMin = other.gradientMin
         gradientMax = other.gradientMax
     }
@@ -467,5 +565,25 @@ nonisolated extension Material {
         var list = Array(colours.prefix(defaults.count))
         while list.count < defaults.count { list.append(defaults[list.count]) }
         return list.map { $0.clampedComponents(to: colourRange) }
+    }
+
+    /// A stop-position list cut or topped up to `gradientColourCount`, clamped to `0…1`, with
+    /// active stops `0..<count` kept monotonically non-decreasing.
+    private static func clampedPositions(_ positions: [Double], count: Int, isClamped: Bool) -> [Double] {
+        let defaults = defaultGradientPositions(count: count, isClamped: isClamped)
+        var list = Array(positions.prefix(gradientColourCount))
+        while list.count < gradientColourCount { list.append(defaults[list.count]) }
+        list = list.map { $0.clamped(to: gradientPositionRange) }
+        for index in 1..<count where list[index] < list[index - 1] {
+            list[index] = list[index - 1]
+        }
+        return list
+    }
+
+    /// A midpoint list cut or topped up with `0.5` to `count`, each value clamped to `0.05…0.95`.
+    private static func paddedMidpoints(_ midpoints: [Double], count: Int) -> [Double] {
+        var list = Array(midpoints.prefix(count))
+        while list.count < count { list.append(0.5) }
+        return list.map { $0.clamped(to: gradientMidpointRange) }
     }
 }

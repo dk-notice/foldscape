@@ -18,22 +18,33 @@ struct ColourSwatch: View {
     let set: (SIMD3<Double>) -> Void
     /// `true` when a slider drag starts and `false` when it ends, for one undo step per drag.
     var onDrag: (Bool) -> Void = { _ in }
+    /// Optional stop position editing (0…100%) shown for gradient stops.
+    var position: PositionEditing? = nil
     /// This color's own Emission brightness (step 50), shown under the color when given.
     var emission: EmissionEditing? = nil
-    /// Reorder and remove actions for a gradient stop (shown in the popover header and context menu).
+    /// Reorder, duplicate, and remove actions for a gradient stop (shown in the popover header and context menu).
     var stopActions: StopActions? = nil
     /// The swatch's tooltip; nil shows its label ("Gradient Color 2"), to tell apart the swatches
     /// of a row that has several.
     var help: String? = nil
 
-    /// Move and remove controls for an individual gradient stop.
+    /// Move, duplicate, and remove controls for an individual gradient stop.
     struct StopActions {
         let canMoveLeft: Bool
         let canMoveRight: Bool
+        var canDuplicate: Bool = false
         let canRemove: Bool
         let moveLeft: () -> Void
         let moveRight: () -> Void
+        var duplicate: (() -> Void)? = nil
         let remove: () -> Void
+    }
+
+    /// A gradient stop's normalized position (`0…1`) and how to edit it.
+    struct PositionEditing {
+        let value: Double
+        let set: (Double) -> Void
+        let onDrag: (Bool) -> Void
     }
 
     /// A color's emission brightness and how to change it.
@@ -44,10 +55,8 @@ struct ColourSwatch: View {
     }
 
     @State private var isEditing = false
-    @State private var ownDrag = OwnDrag()
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.controlRegister) private var controlRegister
-    @State private var hsb = HSBColour(hue: 0, saturation: 0, brightness: 0)
 
     var body: some View {
         Button { isEditing = true } label: {
@@ -78,12 +87,21 @@ struct ColourSwatch: View {
             isEditing.toggle()
         }))
         .popover(isPresented: $isEditing, arrowEdge: .leading) {
-            editor
-                .preferredColorScheme(colorScheme)
-                .environment(\.controlRegister, controlRegister)
-                .environment(\.controlSection, label)
-                .environment(\.controlIsInRows, false)
-                .environment(\.controlIsInPopover, true)
+            ColourEditorPopover(
+                label: label,
+                colour: colour,
+                set: set,
+                onDrag: onDrag,
+                position: position,
+                emission: emission,
+                stopActions: stopActions,
+                close: { isEditing = false }
+            )
+            .preferredColorScheme(colorScheme)
+            .environment(\.controlRegister, controlRegister)
+            .environment(\.controlSection, label)
+            .environment(\.controlIsInRows, false)
+            .environment(\.controlIsInPopover, true)
         }
         .onChange(of: isEditing) { _, open in
             if !open { controlRegister?.removeSection(label) }
@@ -94,14 +112,33 @@ struct ColourSwatch: View {
                     .disabled(!stopActions.canMoveLeft)
                 Button("Move Right") { stopActions.moveRight() }
                     .disabled(!stopActions.canMoveRight)
+                if let duplicate = stopActions.duplicate {
+                    Button("Duplicate Stop") { duplicate() }
+                        .disabled(!stopActions.canDuplicate)
+                }
                 Divider()
                 Button("Remove Stop", role: .destructive) { stopActions.remove() }
                     .disabled(!stopActions.canRemove)
             }
         }
     }
+}
 
-    private var editor: some View {
+/// Shared color-wheel popover body used by both `ColourSwatch` and `GradientRampEditor` stop pins.
+struct ColourEditorPopover: View {
+    let label: String
+    let colour: SIMD3<Double>
+    let set: (SIMD3<Double>) -> Void
+    var onDrag: (Bool) -> Void = { _ in }
+    var position: ColourSwatch.PositionEditing? = nil
+    var emission: ColourSwatch.EmissionEditing? = nil
+    var stopActions: ColourSwatch.StopActions? = nil
+    let close: () -> Void
+
+    @State private var ownDrag = OwnDrag()
+    @State private var hsb = HSBColour(hue: 0, saturation: 0, brightness: 0)
+
+    var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 6) {
                 Text(label).font(.headline)
@@ -110,27 +147,39 @@ struct ColourSwatch: View {
                     HStack(spacing: 3) {
                         ControlButton("Move Left") {
                             stopActions.moveLeft()
-                            isEditing = false
+                            close()
                         } label: {
                             Image(systemName: "arrow.left")
                         }
                         .disabled(!stopActions.canMoveLeft)
-                        .help("Move this color stop left (keeps its emission paired).")
+                        .help("Swap this color stop left (keeps its emission paired).")
                         .accessibilityLabel("Move Left")
 
                         ControlButton("Move Right") {
                             stopActions.moveRight()
-                            isEditing = false
+                            close()
                         } label: {
                             Image(systemName: "arrow.right")
                         }
                         .disabled(!stopActions.canMoveRight)
-                        .help("Move this color stop right (keeps its emission paired).")
+                        .help("Swap this color stop right (keeps its emission paired).")
                         .accessibilityLabel("Move Right")
+
+                        if let duplicate = stopActions.duplicate {
+                            ControlButton("Duplicate Stop") {
+                                duplicate()
+                                close()
+                            } label: {
+                                Image(systemName: "plus.square.on.square")
+                            }
+                            .disabled(!stopActions.canDuplicate)
+                            .help("Duplicate this color stop beside it (up to 8 colors).")
+                            .accessibilityLabel("Duplicate Stop")
+                        }
 
                         ControlButton("Remove Stop", role: .destructive) {
                             stopActions.remove()
-                            isEditing = false
+                            close()
                         } label: {
                             Image(systemName: "trash")
                         }
@@ -155,10 +204,37 @@ struct ColourSwatch: View {
                 numberBox("S", "Saturation", \.saturation, scale: 100, unit: "%")
                 numberBox("B", "Brightness", \.brightness, scale: 100, unit: "%")
             }
-            if let emission { emissionRow(emission) }
+            if let position {
+                Divider()
+                SliderRow(
+                    label: "Position",
+                    value: Binding(
+                        get: { position.value * 100 },
+                        set: { position.set(($0 / 100).clamped(to: Material.gradientPositionRange)) }
+                    ),
+                    bar: SliderTravel(range: 0...100),
+                    help: "Where this stop sits along the gradient (0% to 100%).",
+                    unit: "%",
+                    onDrag: ownDrag.tracking(position.onDrag)
+                )
+            }
+            if let emission {
+                Divider()
+                SliderRow(
+                    label: "Emission",
+                    value: Binding(
+                        get: { emission.value },
+                        set: { emission.set($0.clamped(to: Material.emissionRange)) }
+                    ),
+                    bar: .emission,
+                    help: Inspector.emissionHelp,
+                    defaultValue: 0,
+                    onDrag: ownDrag.tracking(emission.onDrag)
+                )
+            }
         }
         .padding()
-        .frame(width: 230)
+        .frame(width: 254)
         .onAppear { hsb = HSBColour(linear: colour) }
         // If the popover closes while a slider is held, the slider may never report its
         // drag's end, and undo would stay waiting for it.
@@ -166,18 +242,6 @@ struct ColourSwatch: View {
         .onChange(of: colour) {
             if !Self.matches(hsb.linear, colour) { hsb = HSBColour(linear: colour) }
         }
-    }
-
-    /// This color's Emission brightness, shown under H/S/B in gradient swatches.
-    @ViewBuilder private func emissionRow(_ editing: EmissionEditing) -> some View {
-        Divider()
-        SliderRow(label: "Emission", value: Binding(
-            get: { editing.value },
-            set: { editing.set($0.clamped(to: Material.emissionRange)) }),
-                  bar: .emission,
-                  help: Inspector.emissionHelp,
-                  defaultValue: 0,
-                  onDrag: ownDrag.tracking(editing.onDrag))
     }
 
     /// A small box for typing one component exactly: "H 30 °".

@@ -39,7 +39,18 @@ nonisolated enum ScenePatch {
         guard !holdsNull(patch) else {
             throw PatchError("patch can't hold null: give each value it names")
         }
-        let merged = merge(patch, onto: try object(for: scene))
+        var merged = merge(patch, onto: try object(for: scene))
+        // When a patch changes `gradientCount` or `gradientClamp` on a uniformly spaced ramp
+        // without naming `gradientPositions`, drop the old positions so `Material.init(from:)`
+        // re-spaces evenly for the new count/mode (matching `Material`'s `didSet`).
+        if let matPatch = patch["material"] as? [String: Any],
+           matPatch["gradientPositions"] == nil,
+           matPatch["gradientCount"] != nil || matPatch["gradientClamp"] != nil,
+           scene.material.clamped().hasUniformGradientPositions(forClamped: scene.material.gradientClamp),
+           var mergedMaterial = merged["material"] as? [String: Any] {
+            mergedMaterial.removeValue(forKey: "gradientPositions")
+            merged["material"] = mergedMaterial
+        }
         // A number too big for a Double arrives as infinity, which JSON can't write: writing it
         // anyway raises an exception no `catch` here would see.
         guard JSONSerialization.isValidJSONObject(merged) else {

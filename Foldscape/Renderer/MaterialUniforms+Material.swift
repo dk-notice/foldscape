@@ -11,6 +11,7 @@ extension MaterialUniforms {
     /// what the shader uses: the slope angle into the two normal heights of its fade, Glitter smoothing into a spread.
     nonisolated init(_ material: Material) {
         self.init()
+        let material = material.clamped()
         top = simd_float3(material.top)
         // The fade runs from the slope angle up to 0.3 of it (60° → 18°: the reference's
         // smoothstep from 0.5 to 0.95).
@@ -79,6 +80,20 @@ extension MaterialUniforms {
         absorptionDepth = Float(material.absorptionDepth.clamped(to: Material.absorptionDepthRange))
         subsurface = Float(material.subsurface)
         subsurfaceDepth = Float(material.subsurfaceDepth.clamped(to: Material.subsurfaceDepthRange))
+        withUnsafeMutableBytes(of: &gradientPosition) { slots in
+            let positions = slots.bindMemory(to: Float.self)
+            for (index, pos) in material.gradientPositions.prefix(positions.count).enumerated() {
+                positions[index] = Float(pos)
+            }
+        }
+        withUnsafeMutableBytes(of: &gradientMidpoint) { slots in
+            let midpoints = slots.bindMemory(to: Float.self)
+            for (index, mid) in material.gradientMidpoints.prefix(midpoints.count).enumerated() {
+                midpoints[index] = Float(mid)
+            }
+        }
+        gradientCurve = GradientCurve(material.gradientCurve)
+        gradientIsUniform = material.isUniformGradientRamp ? 1 : 0
     }
 }
 
@@ -116,6 +131,16 @@ extension BumpPattern {
         case .pores: self = .pores
         case .strata: self = .strata
         case .grooves: self = .grooves
+        }
+    }
+}
+
+extension GradientCurve {
+    nonisolated init(_ curve: Material.GradientCurve) {
+        switch curve {
+        case .smooth: self = .smooth
+        case .linear: self = .linear
+        case .step: self = .step
         }
     }
 }

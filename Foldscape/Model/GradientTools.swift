@@ -15,18 +15,29 @@ nonisolated struct GradientTune: Equatable {
 }
 
 nonisolated extension Material {
-    /// Reverses the active gradient stops while keeping each stop's paired `Emission` attached.
-    /// Unused tail stops stay where they are.
+    /// Reverses the active gradient stops while keeping each stop's paired `Emission` attached,
+    /// mirroring stop positions within the active span and flipping segment midpoints so the ramp
+    /// reads backwards. Unused tail stops stay where they are.
     mutating func reverseGradient() {
         var material = clamped()
         let count = material.gradientCount
         material.gradientColours[0..<count].reverse()
         material.gradientEmissions[0..<count].reverse()
+        let oldPos = Array(material.gradientPositions[0..<count])
+        let pMin = oldPos[0], pMax = oldPos[count - 1]
+        for i in 0..<count {
+            material.gradientPositions[i] = (pMin + (pMax - oldPos[count - 1 - i])).clamped(to: Self.gradientPositionRange)
+        }
+        let oldMids = Array(material.gradientMidpoints[0..<count])
+        for i in 0..<(count - 1) {
+            material.gradientMidpoints[i] = (1.0 - oldMids[count - 2 - i]).clamped(to: Self.gradientMidpointRange)
+        }
+        material.gradientMidpoints[count - 1] = (1.0 - oldMids[count - 1]).clamped(to: Self.gradientMidpointRange)
         self = material
     }
 
     /// Moves gradient stop `index` by `delta` (`-1` left, `+1` right) within the active stops,
-    /// carrying its paired `Emission` along. Returns `true` when the order changed.
+    /// carrying its paired `Emission` along while keeping stop positions in place.
     @discardableResult
     mutating func moveGradientStop(from index: Int, by delta: Int) -> Bool {
         var material = clamped()
@@ -40,9 +51,137 @@ nonisolated extension Material {
         return true
     }
 
+    /// Inserts a new stop at `position` (`0…1`) sampled from the current ramp (colour and emission)
+    /// when below `gradientCountRange.upperBound`, keeping stops sorted. Returns the new index,
+    /// or `nil` when already at the maximum stop count.
+    @discardableResult
+    mutating func insertGradientStop(at position: Double) -> Int? {
+        var material = clamped()
+        let count = material.gradientCount
+        guard count < Self.gradientCountRange.upperBound else { return nil }
+        let clampedPos = position.clamped(to: Self.gradientPositionRange)
+        let ramp = GradientRamp(material)
+        let colour = ramp.colour(at: clampedPos).clampedComponents(to: Self.colourRange)
+        let emission = ramp.emission(at: clampedPos).clamped(to: Self.emissionRange)
+        var insertAt = count
+        for i in 0..<count where clampedPos < material.gradientPositions[i] {
+            insertAt = i
+            break
+        }
+        var newPositions = material.gradientPositions
+        newPositions.insert(clampedPos, at: insertAt)
+        newPositions.removeLast()
+        material.gradientColours.insert(colour, at: insertAt)
+        material.gradientColours.removeLast()
+        material.gradientEmissions.insert(emission, at: insertAt)
+        material.gradientEmissions.removeLast()
+        material.gradientMidpoints.insert(0.5, at: insertAt)
+        material.gradientMidpoints.removeLast()
+        if insertAt > 0 {
+            material.gradientMidpoints[insertAt - 1] = 0.5
+        } else {
+            // Inserted before stop 0: reset the wrap segment midpoint too.
+            material.gradientMidpoints[count] = 0.5
+        }
+        material.gradientCount = count + 1
+        material.gradientPositions = newPositions
+        self = material.clamped()
+        return insertAt
+    }
+
+    /// Duplicates stop `index` (colour and emission) just beside it when below the maximum stop
+    /// count, returning the new stop's index.
+    @discardableResult
+    mutating func duplicateGradientStop(at index: Int) -> Int? {
+        var material = clamped()
+        let count = material.gradientCount
+        guard count < Self.gradientCountRange.upperBound, (0..<count).contains(index) else { return nil }
+        let p = material.gradientPositions[index]
+        let hasLeft = index > 0
+        let hasRight = index + 1 < count
+        let leftGap = hasLeft ? p - material.gradientPositions[index - 1] : p
+        let rightGap = hasRight ? material.gradientPositions[index + 1] - p : (1.0 - p)
+        let newPos: Double
+        if rightGap >= leftGap {
+            let step = hasRight ? min(0.06, rightGap * 0.5) : min(0.06, max(rightGap * 0.5, 0.01))
+            newPos = min(1.0, p + step)
+        } else {
+            let step = hasLeft ? min(0.06, leftGap * 0.5) : min(0.06, max(leftGap * 0.5, 0.01))
+            newPos = max(0.0, p - step)
+        }
+        let colour = material.gradientColours[index]
+        let emission = material.gradientEmissions[index]
+        guard let inserted = material.insertGradientStop(at: newPos) else { return nil }
+        material.gradientColours[inserted] = colour
+        material.gradientEmissions[inserted] = emission
+        self = material.clamped()
+        return inserted
+    }
+
+    /// Moves stop `index` to `position` (`0…1`), sliding past neighbors if crossed while keeping
+    /// its paired colour and emission attached. Returns the stop's resulting index.
+    @discardableResult
+    mutating func moveGradientStopPosition(from index: Int, to position: Double) -> Int {
+        var material = clamped()
+        let count = material.gradientCount
+        guard (0..<count).contains(index) else { return index }
+        let clampedPos = position.clamped(to: Self.gradientPositionRange)
+        material.gradientPositions[index] = clampedPos
+        var current = index
+        while current > 0 && material.gradientPositions[current] < material.gradientPositions[current - 1] {
+            material.gradientPositions.swapAt(current, current - 1)
+            material.gradientColours.swapAt(current, current - 1)
+            material.gradientEmissions.swapAt(current, current - 1)
+            current -= 1
+        }
+        while current + 1 < count && material.gradientPositions[current] > material.gradientPositions[current + 1] {
+            material.gradientPositions.swapAt(current, current + 1)
+            material.gradientColours.swapAt(current, current + 1)
+            material.gradientEmissions.swapAt(current, current + 1)
+            current += 1
+        }
+        self = material.clamped()
+        return current
+    }
+
+    /// Sets the midpoint bias of segment `index` (`0..<gradientCount`), clamped to `0.05…0.95`.
+    mutating func setGradientMidpoint(at index: Int, to value: Double) {
+        var material = clamped()
+        guard (0..<material.gradientCount).contains(index) else { return }
+        material.gradientMidpoints[index] = value.clamped(to: Self.gradientMidpointRange)
+        self = material
+    }
+
+    /// Spaces active stops evenly for the current Wrap/Clamp mode, leaving colours and emissions intact.
+    mutating func distributeGradientStopsEvenly() {
+        var material = clamped()
+        let defaults = Self.defaultGradientPositions(count: material.gradientCount, isClamped: material.gradientClamp)
+        for i in 0..<material.gradientCount {
+            material.gradientPositions[i] = defaults[i]
+        }
+        self = material
+    }
+
+    /// Resets all active segment midpoints back to 0.5.
+    mutating func resetGradientMidpoints() {
+        var material = clamped()
+        for i in 0..<material.gradientCount {
+            material.gradientMidpoints[i] = 0.5
+        }
+        self = material
+    }
+
+    /// Switches Wrap ↔ Clamp. If stops are currently evenly spaced for the old mode, re-spaces
+    /// them evenly for the new mode; custom stop positions stay put.
+    mutating func setGradientClamp(_ newClamp: Bool) {
+        var material = clamped()
+        material.gradientClamp = newClamp
+        self = material
+    }
+
     /// Removes gradient stop `index` (down to `gradientCountRange.lowerBound`), shifting later
-    /// active stops down together with their paired `Emission`. The removed stop is tucked at the
-    /// end of the fixed-length array so nothing is lost if the count is raised again.
+    /// active stops down together with their paired `Emission` and position. The removed stop is
+    /// tucked at the end of the fixed-length arrays so nothing is lost if the count is raised again.
     @discardableResult
     mutating func removeGradientStop(at index: Int) -> Bool {
         var material = clamped()
@@ -50,10 +189,22 @@ nonisolated extension Material {
               (0..<material.gradientCount).contains(index) else { return false }
         let removedColour = material.gradientColours.remove(at: index)
         let removedEmission = material.gradientEmissions.remove(at: index)
+        var newPositions = material.gradientPositions
+        let removedPos = newPositions.remove(at: index)
+        newPositions.append(removedPos)
+        let removedMid = material.gradientMidpoints.remove(at: index)
         material.gradientColours.append(removedColour)
         material.gradientEmissions.append(removedEmission)
+        material.gradientMidpoints.append(removedMid)
+        if index > 0 {
+            material.gradientMidpoints[index - 1] = 0.5
+        } else {
+            // Removed stop 0: reset the merged wrap segment's midpoint.
+            material.gradientMidpoints[material.gradientCount - 2] = 0.5
+        }
         material.gradientCount -= 1
-        self = material
+        material.gradientPositions = newPositions
+        self = material.clamped()
         return true
     }
 

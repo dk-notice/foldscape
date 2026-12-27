@@ -426,8 +426,16 @@ typedef struct {
     simd_float3 backgroundZenith;   // colour × brightness, straight up
 } LightingUniforms;
 
-// The most colours a gradient can loop through (step 13b). Material.gradientColourCount must agree.
-#define MaxGradientColours 5
+// The most colours a gradient can hold (step 13b, raised to 8 in step 70b-1).
+// Material.gradientColourCount must agree.
+#define MaxGradientColours 8
+
+// Gradient transition curves (Model/Material.GradientCurve, step 70b-1), in the same order.
+typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
+    GradientCurveSmooth = 0,
+    GradientCurveLinear,
+    GradientCurveStep,
+} GradientCurve;
 
 // Structural gradient drivers (Model/Material.GradientSource, steps 50, 64a), in the same order.
 typedef enum __attribute__((enum_extensibility(closed))) : uint32_t {
@@ -468,7 +476,7 @@ typedef struct {
     float slopeFull;    // …and where it reaches full strength
     float slopeAmount;  // 0…1: how much top colour at full strength
     simd_float3 gradient[MaxGradientColours];  // the gradient's colours in Oklab (blended there)
-    int gradientCount;      // how many of them the ramp loops through, 2…5
+    int gradientCount;      // how many of them the ramp uses, 2…MaxGradientColours
     float gradientRepeat;   // ramp loops per unit of the driver value
     float gradientOffset;   // slides the ramp along, 0…1
     float roughness;        // 1: matte … 0: polished (the slider's value; GGX's α is its square)
@@ -521,6 +529,11 @@ typedef struct {
     float absorptionDepth;    // Beer–Lambert absorption depth in fractal units
     float subsurface;         // 0: off; 0…1 volumetric random-walk SSS
     float subsurfaceDepth;    // scatter mean free path in fractal units
+    // Interactive gradient ramp stop positions, per-segment midpoints, and curve (step 70b-1).
+    float gradientPosition[MaxGradientColours];
+    float gradientMidpoint[MaxGradientColours];
+    GradientCurve gradientCurve;
+    uint32_t gradientIsUniform;  // 1: evenly spaced, 0.5 midpoints, Smooth curve (exact fast path)
 } MaterialUniforms;
 
 #endif

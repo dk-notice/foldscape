@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-26 (Step 70-1 done; Step 70b next)
+Updated: 2026-12-26 (Step 70b-1 done; Step 70b-2 next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -32,9 +32,11 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   (Step 73's rider; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
   68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1, 69b-2, 69c, 69d,
-  70a (eight tabs), 70-1 (Color tab & inline Palette Library). Hand checks: `docs/hand-checks.md`.
-- **Next:** Step 70b (gradient ramp editor, `docs/plan.md`), then Step 70-2 (Surface tab,
-  after its walkthrough), Step 70c (Colors Only / Finish Only), and Step 70d (Custom palettes).
+  70a (eight tabs), 70-1 (Color tab & inline Palette Library),
+  70b-1 (8-stop gradient ramp editor & inline Tune). Hand checks: `docs/hand-checks.md`.
+- **Next:** Step 70b-2 (gradient ramp histogram, viewport eyedropper probe & post-pass band
+  highlight, `docs/plan.md`), then Step 70-2 (Surface tab, after its walkthrough), Step 70c
+  (Colors Only / Finish Only), and Step 70d (Custom palettes).
 
 ## Where things are
 

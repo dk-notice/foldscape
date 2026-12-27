@@ -97,7 +97,6 @@ extension Inspector {
             .controlSize(.small)
             .fixedSize()
             .marked("fractal.foldsTwice", "fractal.midFoldSplit")
-            .environment(\.marksInsideTile, true)
         }
         .help("Mid-fold: a rotation and shift between mirrors. Repeat all runs every mirror twice (megastructures); Split planes divides the mirror list in two.")
         if fractal.foldsTwice || state.filtersInspector {

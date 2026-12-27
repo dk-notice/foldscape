@@ -130,8 +130,10 @@ extension Inspector {
                     ControlPicker("Gradient range", selection: Binding<Bool>(
                         get: { state.scene.material.gradientClamp },
                         set: { newValue in
-                            state.set(\.material.gradientClamp, to: newValue,
-                                      actionName: newValue ? "Clamp Gradient" : "Wrap Gradient")
+                            FileMenu.afterEditing {
+                                state.set(\.material.gradientClamp, to: newValue,
+                                          actionName: newValue ? "Clamp Gradient" : "Wrap Gradient")
+                            }
                         }), ["Wrap": false, "Clamp": true])
                         .pickerStyle(.segmented)
                         .padding(.vertical, -2)
@@ -288,9 +290,11 @@ extension Inspector {
     private var gradientCount: Binding<Int> {
         Binding(get: { state.scene.material.clamped().gradientCount },
                 set: { newValue in
-                    state.change(\.material, actionName: "Change Number of Gradient Colors") {
-                        $0 = $0.clamped()
-                        $0.gradientCount = newValue.clamped(to: Material.gradientCountRange)
+                    FileMenu.afterEditing {
+                        state.change(\.material, actionName: "Change Number of Gradient Colors") {
+                            $0 = $0.clamped()
+                            $0.gradientCount = newValue.clamped(to: Material.gradientCountRange)
+                        }
                     }
                 })
     }

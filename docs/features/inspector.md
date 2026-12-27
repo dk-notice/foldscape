@@ -261,8 +261,8 @@ All in `Foldscape/UI/`:
   bars does nothing (Position, the third such, has a tile without a bar since step 69c).
 - Position still stops at ±5, the range the setting is clamped to; its tile has no bar to show
   that an end was reached.
-- A Spacing tile is off while its axis doesn't repeat: the number is kept but can't be edited
-  until the axis is on.
+- A Spacing tile is off while its axis doesn't repeat (unless the clip has keys, the Mixer holds
+  a scene B, or Only Animated is on: `dimsInertControls`): the number is kept.
 - A file saved with Mirror Repeat's mode on and no axis ticked opens with all three buttons
   off, and the heading says Modified until an axis is turned on and off or the section is Reset.
 - The timeline still lists what Mirror Repeat's buttons stand for: "Spatial repeat" beside
@@ -285,10 +285,10 @@ All in `Foldscape/UI/`:
 - A tile with a speed of its own needs a straight bar (`SliderTravel.scrubDistance(perPoint:)`):
   on a curved one a point has no single amount.
 - Scale, Center, Detail Center, Center W, Spacing, Roughness/Metal/Coat under drivers, Coat
-  roughness, and Glitter smoothing all dim when inert on the current frame and stay live while the
-  timeline has keys, the Mixer has a scene B, or Only Animated is on (`dimsInertControls`). That
-  Scale and Center do nothing at 0 iterations was measured on two scenes without Detail Iterations
-  or a Space Warp.
+  roughness, Glitter smoothing, and Headlight Size / Soft edge all dim when inert on the current
+  frame and stay live while the timeline has keys, the Mixer has a scene B, or Only Animated is
+  on (`dimsInertControls`). That Scale and Center do nothing at 0 iterations was measured on two
+  scenes without Detail Iterations or a Space Warp.
 - The morph's unit is in its tile's name ("Morph %"); only an angle's tile shows a unit after its number.
 - Folds' Reset also lowers Fold Transforms' Split After when it is past the last of the planes
   put back: it counts planes.
@@ -363,9 +363,9 @@ Not verified:
 - No test draws the Color tab or Palette Library. Tried on the built app through the control
   channel (step 70-1, at `280 pt` with macOS always-on scroll bars = `265 pt`, and `310 pt`):
   Palette strip, 5 swatches + stepper fitting with room to spare, Reverse, Tune…, the 3 × 8
-  Palette Library grid (Essentials row + 21 palettes), active checkmark + top-left glow/driver
-  badges on `Basalt & Gold` and `Carmine`, collapsed Palette Library status pill, Color Mapping
-  Wrap/Clamp switching, Upward Tint open and collapsed `45%` pill, Detail Iterations 4-fold 2+2
+  Palette Library grid (Essentials row + 21 palettes), active checkmark on `Carmine` and
+  `Basalt & Gold` plus top-left driver badge on `Basalt & Gold` and glow badges on the four
+  Luminous palettes, collapsed Palette Library status pill, Color Mapping Wrap/Clamp switching, Upward Tint open and collapsed `45%` pill, Detail Iterations 4-fold 2+2
   wrap, Fold Transforms `After`/`Before` headings kept and empty rows collapsed under Only
   Animated, and `Center X`/`Coat roughness` dimming without keys and staying enabled with keys.
   Mouse hover name-strip updates, arrow-key palette stepping, and tooltips wait in

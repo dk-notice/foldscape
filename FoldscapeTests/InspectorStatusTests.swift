@@ -81,8 +81,16 @@ struct InspectorStatusTests {
         scene.placement.size = 1.5
         #expect(InspectorStatus.placement(scene.placement) == "Modified")
 
+        // Adding glow to the default palette (or a plain preset) reports "Glowing", not its name.
+        var glowingDefault = SceneModel().material
+        glowingDefault.gradientEmissions[0] = 3.0
+        #expect(InspectorStatus.palette(glowingDefault) == "Glowing")
+
         scene.material.applyGradientSet(.carmine)
         #expect(InspectorStatus.palette(scene.material) == "Carmine")
+        scene.material.gradientEmissions[1] = 2.0
+        #expect(InspectorStatus.palette(scene.material) == "Glowing")
+        scene.material.gradientEmissions[1] = 0
         scene.material.gradientSource = .crease
         #expect(InspectorStatus.colorMapping(scene.material) == "Creases")
         #expect(InspectorStatus.colour(scene.material) == "Creases")

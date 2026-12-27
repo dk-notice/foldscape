@@ -685,7 +685,7 @@ Not verified:
   exactly one reset (`Material.takePalette`, `takeColorMapping`, `takeUpwardTint`, `takeFinish`,
   `takeCutFace`), checked by `EverySettingTests`, so resetting Color Mapping keeps a tuned palette
   and `withDefaultColours()` stays the union of the three Color tab resets. A metal preset, chosen
-  in Finish, also changes Palette and Upward Tint settings; Finish's Reset leaves those.
+  in Finish, also changes Palette, Color Mapping, and Upward Tint settings; Finish's Reset leaves those.
 - **Pruning Planes coloring, `finishPerColour`, `Plane Trap`, and `Iteration` (2026-12-22).**
   Gradient coloring with the 8 structural/spatial drivers (`Orbit`, `Cavity`, `Creases`,
   `Curvature`, `Rim`, `Strata`, `Radial`, `Veining`) and decoupled `MaterialDriver` channels
@@ -701,7 +701,7 @@ Not verified:
   read as cream once the tone map had squeezed it. Gold and copper are the measured values to
   the power 2.2, steel to 1.6 (`MaterialPreset.swift`).
 - **Emission lives in each gradient swatch** (step 50), so any finish can have a glowing core;
-  choosing a finish preset keeps the colors and glow intact while Color's Reset clears both.
+  choosing a finish preset keeps the colors and glow intact while Palette's Reset clears both.
   Curved bar `0…12` (typed up to `100`) chosen on `RangeSheets` (owner,
   2026-12-16). Non-emissive scenes skip the emission path via `hasEmission == 0` so matte and
   non-emissive renders stay byte-identical and `FurnaceTests` energy conservation holds.

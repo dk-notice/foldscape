@@ -48,12 +48,20 @@ struct PaletteLibraryView: View {
             // switch (and Step 70d's My Palettes row directly below).
             HStack(spacing: 6) {
                 ControlButton("Harmonize", systemImage: "sparkles") {
-                    FileMenu.afterEditing { onHarmonize() }
+                    FileMenu.afterEditing {
+                        lastClickedIndex = nil
+                        gridFocused = false
+                        onHarmonize()
+                    }
                 }
                 .help("Generate a new 3D-safe harmonious Oklab palette.")
 
                 ControlButton("From Photo…", systemImage: "photo") {
-                    FileMenu.afterEditing { onFromPhoto() }
+                    FileMenu.afterEditing {
+                        lastClickedIndex = nil
+                        gridFocused = false
+                        onFromPhoto()
+                    }
                 }
                 .help("Choose an image file to extract an Oklab-balanced 3D palette.")
 
@@ -193,7 +201,7 @@ struct PaletteLibraryView: View {
     }
 
     private func handleArrowKey(_ press: KeyPress, activeSet: GradientSet?) -> KeyPress.Result {
-        guard !(NSApp.keyWindow?.firstResponder is NSText) else { return .ignored }
+        guard press.modifiers.isEmpty, !FileMenu.isTyping else { return .ignored }
         let delta: Int? = switch press.key {
         case .leftArrow: -1
         case .rightArrow: 1
@@ -206,7 +214,7 @@ struct PaletteLibraryView: View {
         guard let current else { return .ignored }
         guard let next = GradientSet.neighborIndex(from: current, by: delta) else { return .handled }
         lastClickedIndex = next
-        FileMenu.afterEditing { onApplySet(GradientSet.all[next]) }
+        onApplySet(GradientSet.all[next])
         return .handled
     }
 }

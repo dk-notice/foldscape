@@ -340,6 +340,29 @@ struct GradientTests {
         }
     }
 
+    /// Midpoint handles cover interior segments in Clamp mode, add the wrap segment in Wrap mode,
+    /// and omit collapsed (< 2%) segments so diamonds never pile up.
+    @MainActor
+    @Test func midpointHandlesMatchWrapClampAndSkipCollapsedSegments() {
+        var wrap = Material()
+        wrap.applyGradientSet(.carmine)  // 3 stops at 0, 1/3, 2/3
+        let wrapHandles = GradientRampEditor.midpointHandles(for: wrap)
+        #expect(wrapHandles.count == 3)
+        #expect(wrapHandles.last?.segmentIndex == 2 && wrapHandles.last?.nextIndex == 0)
+
+        var clamped = wrap
+        clamped.setGradientClamp(true)  // 3 stops at 0, 0.5, 1.0
+        let clampHandles = GradientRampEditor.midpointHandles(for: clamped)
+        #expect(clampHandles.count == 2)
+        #expect(abs(clampHandles[0].u - 0.25) < 1e-6)
+        #expect(abs(clampHandles[1].u - 0.75) < 1e-6)
+
+        // Two nearly coinciding stops omit their collapsed segment's diamond.
+        _ = clamped.moveGradientStopPosition(from: 1, to: 0.005)
+        let skipped = GradientRampEditor.midpointHandles(for: clamped)
+        #expect(skipped.count == 1 && skipped[0].segmentIndex == 1)
+    }
+
     private func makeFourQuadrantPNG() throws -> Data {
         let size = 32
         var rgba = [UInt8](repeating: 255, count: size * size * 4)

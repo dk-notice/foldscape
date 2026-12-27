@@ -19,7 +19,7 @@ struct InspectorControlTests {
         let bare = try Regex(#"\b(Button|Picker|Menu|Toggle|Stepper)\s*[({]"#)
         var registering = 0
         let files = try InspectorCheckboxTests.inspectorFiles()
-            + ["SectionKeys.swift", "GradientPopovers.swift"].map { InspectorCheckboxTests.uiFolder.appending(path: $0) }
+            + ["SectionKeys.swift", "GradientTuneView.swift"].map { InspectorCheckboxTests.uiFolder.appending(path: $0) }
         for file in files {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
             for (i, line) in lines.enumerated() {
@@ -307,16 +307,15 @@ struct ControlRegisterViewTests {
         #expect(await state.respondToControl("press Palette Library/Harmonize") == "ok press Palette Library/Harmonize")
         #expect(harmonized == 1)
 
-        // GradientTunePopover: setting Hue changes gradient colors and enables Reset.
+        // GradientTuneView (inline Tune): setting Hue changes gradient colors and enables Reset.
         let beforeColours = state.scene.material.gradientColours
-        let tuneWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 220),
+        let tuneWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 120),
                                   styleMask: [.borderless], backing: .buffered, defer: false)
         tuneWindow.isReleasedWhenClosed = false
         tuneWindow.contentView = NSHostingView(
-            rootView: GradientTunePopover(state: state)
+            rootView: GradientTuneView(state: state)
                 .environment(\.controlRegister, register)
                 .environment(\.controlSection, "Tune Gradient")
-                .environment(\.controlIsInPopover, true)
         )
         defer { tuneWindow.close() }
         await Self.registered("Tune Gradient/Reset", in: register)
@@ -326,6 +325,23 @@ struct ControlRegisterViewTests {
         #expect(state.scene.material.gradientColours != beforeColours)
         #expect(await state.respondToControl("press Tune Gradient/Reset") == "ok press Tune Gradient/Reset")
         #expect(state.scene.material.gradientColours == beforeColours)
+
+        // GradientRampEditor: pins register as Gradient Color 1…N so --control can edit colors
+        // and toggle each stop's popover.
+        let rampWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 80),
+                                  styleMask: [.borderless], backing: .buffered, defer: false)
+        rampWindow.isReleasedWhenClosed = false
+        rampWindow.contentView = NSHostingView(
+            rootView: GradientRampEditor(state: state, isDroppingPhoto: .constant(false),
+                                         onPhotoDrop: { _ in false }, onDrag: { _ in { _ in } })
+                .environment(\.controlRegister, register)
+                .environment(\.controlSection, "Palette")
+        )
+        defer { rampWindow.close() }
+        await Self.registered("Palette/Gradient Color 1", in: register)
+        #expect(await state.respondToControl("set Palette/Gradient Color 1 = 0.7 0.2 0.1").hasPrefix("ok set Palette/Gradient Color 1"))
+        #expect(simd_distance(state.scene.material.gradientColours[0], SIMD3(0.7, 0.2, 0.1)) < 1e-5)
+        #expect(await state.respondToControl("press Palette/Gradient Color 1").hasPrefix("ok press Palette/Gradient Color 1"))
 
         // ColourSwatch: openEditor toggles when pressed via control channel, while set writes RGB.
         var movedRight = 0

@@ -2,12 +2,13 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The Color tab's three setting sections (step 70-1): Palette (full-width Oklab gradient preview
-/// with Photo Palette Drop, swatches + count stepper, Reverse and Tune…), Color Mapping (Source,
-/// Wrap/Clamp, Repeat + Offset or Min + Max as number tiles), and Upward Tint (collapsible
-/// Slope amount, Top color and Slope angle). The inline Palette Library lives in
-/// `Inspector+PaletteLibrary.swift`. Every change goes through `AppState.set` / `change`, so it
-/// can be undone, and every row fits `265 pt` (280 pt minimum width with always-on scroll bars).
+/// The Color tab's three setting sections (steps 70-1, 70b-1): Palette (direct-manipulation
+/// 2–8 stop gradient ramp with movable pins, midpoint diamonds, Smooth/Linear/Step curve, Photo
+/// Palette Drop, Reverse, and inline Oklab Tune), Color Mapping (Source, Wrap/Clamp, Repeat +
+/// Offset or Min + Max as number tiles), and Upward Tint (collapsible Slope amount, Top color and
+/// Slope angle). The inline Palette Library lives in `Inspector+PaletteLibrary.swift`. Every change
+/// goes through `AppState.set` / `change`, so it can be undone, and every row fits `265 pt`
+/// (280 pt minimum width with always-on scroll bars).
 extension Inspector {
     // MARK: Palette
 
@@ -20,69 +21,64 @@ extension Inspector {
                 state.change(\.material, actionName: "Reset Palette") { $0 = $0.withDefaultPalette() }
             },
             status: InspectorStatus.palette(material),
-            marks: ["material.gradientColours", "material.gradientEmissions", "material.gradientCount"]
+            marks: ["material.gradientColours", "material.gradientEmissions", "material.gradientCount",
+                    "material.gradientPositions", "material.gradientMidpoints", "material.gradientCurve"]
         ) {
-            VStack(alignment: .leading, spacing: 6) {
-                GradientStrip(material: material, height: 18)
-                    .overlay {
-                        if isDroppingPhoto {
-                            RoundedRectangle(cornerRadius: 4)
-                                .strokeBorder(Color.accentColor, lineWidth: 2)
-                                .background(RoundedRectangle(cornerRadius: 4).fill(Color.accentColor.opacity(0.25)))
+            GradientRampEditor(
+                state: state,
+                isDroppingPhoto: $isDroppingPhoto,
+                onPhotoDrop: handlePhotoDrop,
+                onDrag: drag
+            )
+            .marked("material.gradientColours", "material.gradientEmissions", "material.gradientCount",
+                    "material.gradientPositions", "material.gradientMidpoints")
+
+            ControlPicker(
+                "Gradient curve",
+                selection: Binding<Material.GradientCurve>(
+                    get: { state.scene.material.gradientCurve },
+                    set: { newValue in
+                        FileMenu.afterEditing {
+                            state.set(\.material.gradientCurve, to: newValue, actionName: "Change Gradient Curve")
                         }
                     }
-                    .onDrop(of: [.fileURL, .image], isTargeted: $isDroppingPhoto) { providers in
-                        handlePhotoDrop(providers)
-                    }
-                    .help("A preview of the gradient. Drop any image file onto this bar to extract a 3D-safe Oklab palette.")
-
-                HStack(spacing: 4) {
-                    ForEach(0..<material.gradientCount, id: \.self) { index in
-                        gradientSwatch(index, colour: material.gradientColours[index], count: material.gradientCount)
-                    }
-                    Spacer(minLength: 4)
-                    Text("\(material.gradientCount)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    ControlStepper("Number of gradient colors", value: gradientCount, in: Material.gradientCountRange) {
-                        Text("Number of gradient colors")
-                    }
-                    .labelsHidden()
-                    .controlSize(.small)
-                    .help("How many colors are used in the gradient (2 to 5). Lowering keeps hidden colors if you raise it again.")
-                }
-                .help("The gradient's colors, in order. Click a swatch to edit, set its glow, reorder, or remove it (or right-click); the stepper adds or removes colors at the end.")
-            }
-            .marked("material.gradientColours", "material.gradientEmissions", "material.gradientCount")
+                ),
+                Material.GradientCurve.allCases,
+                title: \.name
+            )
+            .pickerStyle(.segmented)
+            .controlSize(.small)
+            .help("How colors blend between stops: Smooth (soft S-curve), Linear (even blend), or Step (hard bands cut at each midpoint).")
+            .marked("material.gradientCurve")
 
             if !state.filtersInspector {
                 HStack(spacing: 6) {
                     ControlButton("Reverse", systemImage: "arrow.left.arrow.right") {
                         FileMenu.afterEditing { reverseGradient() }
                     }
-                    .help("Reverse the gradient stops, keeping each stop's emission paired.")
+                    .help("Reverse the gradient stops, positions, and midpoints, keeping each stop's emission paired.")
 
-                    ControlButton("Tune…", value: showsGradientTune ? "open" : nil, action: {
+                    ControlButton("Tune", isOn: showsGradientTune, action: {
                         FileMenu.afterEditing { showsGradientTune.toggle() }
                     }) {
-                        Label("Tune…", systemImage: "slider.horizontal.3")
+                        Label("Tune", systemImage: "slider.horizontal.3")
                     }
-                    .popover(isPresented: $showsGradientTune, arrowEdge: .leading) {
-                        GradientTunePopover(state: state)
-                            .environment(\.controlRegister, state.controlRegister)
-                            .environment(\.controlSection, "Tune Gradient")
-                            .environment(\.controlIsInRows, false)
-                            .environment(\.controlIsInPopover, true)
-                    }
-                    .onChange(of: showsGradientTune) { _, open in
-                        if !open { state.controlRegister?.removeSection("Tune Gradient") }
-                    }
-                    .help("Nudge Hue, Saturation, and Lightness across all active gradient colors in Oklab.")
+                    .tint(showsGradientTune ? .accentColor : nil)
+                    .help("Show or hide inline Hue, Saturation, and Lightness adjustments across all active gradient colors in Oklab.")
 
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 4)
+
+                    Text("\(material.gradientCount)/\(Material.gradientColourCount)")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.tertiary)
+                        .accessibilityLabel("\(material.gradientCount) of \(Material.gradientColourCount) stops")
                 }
                 .controlSize(.small)
+
+                if showsGradientTune {
+                    GradientTuneView(state: state)
+                        .environment(\.controlSection, "Tune Gradient")
+                }
             }
         }
     }
@@ -131,8 +127,10 @@ extension Inspector {
                         get: { state.scene.material.gradientClamp },
                         set: { newValue in
                             FileMenu.afterEditing {
-                                state.set(\.material.gradientClamp, to: newValue,
-                                          actionName: newValue ? "Clamp Gradient" : "Wrap Gradient")
+                                state.change(\.material,
+                                             actionName: newValue ? "Clamp Gradient" : "Wrap Gradient") {
+                                    $0.setGradientClamp(newValue)
+                                }
                             }
                         }), ["Wrap": false, "Clamp": true])
                         .pickerStyle(.segmented)
@@ -287,76 +285,7 @@ extension Inspector {
         return false
     }
 
-    private var gradientCount: Binding<Int> {
-        Binding(get: { state.scene.material.clamped().gradientCount },
-                set: { newValue in
-                    FileMenu.afterEditing {
-                        state.change(\.material, actionName: "Change Number of Gradient Colors") {
-                            $0 = $0.clamped()
-                            $0.gradientCount = newValue.clamped(to: Material.gradientCountRange)
-                        }
-                    }
-                })
-    }
-
-    /// Gradient colour `index`'s swatch, showing `colour` (from the clamped material, whose list
-    /// is always full length), with reorder and remove controls.
-    private func gradientSwatch(_ index: Int, colour: SIMD3<Double>, count: Int) -> some View {
-        let title = "Gradient Color \(index + 1)"
-        let actionName = "Change \(title)"
-        return ColourSwatch(
-            label: title,
-            colour: colour,
-            set: { newValue in
-                state.change(\.material, actionName: actionName) {
-                    $0 = $0.clamped()  // the list full length
-                    $0.gradientColours[index] = newValue.clampedComponents(to: Material.colourRange)
-                }
-            },
-            onDrag: drag(actionName),
-            emission: gradientEmissionEditing(index, title: title),
-            stopActions: ColourSwatch.StopActions(
-                canMoveLeft: index > 0,
-                canMoveRight: index + 1 < count,
-                canRemove: count > Material.gradientCountRange.lowerBound,
-                moveLeft: {
-                    FileMenu.afterEditing {
-                        state.change(\.material, actionName: "Move Gradient Color Left") {
-                            _ = $0.moveGradientStop(from: index, by: -1)
-                        }
-                    }
-                },
-                moveRight: {
-                    FileMenu.afterEditing {
-                        state.change(\.material, actionName: "Move Gradient Color Right") {
-                            _ = $0.moveGradientStop(from: index, by: 1)
-                        }
-                    }
-                },
-                remove: {
-                    FileMenu.afterEditing {
-                        state.change(\.material, actionName: "Remove \(title)") {
-                            _ = $0.removeGradientStop(at: index)
-                        }
-                    }
-                }
-            ))
-    }
-
     static let emissionHelp = "Light this color gives off on its own, illuminating nearby surfaces. 0: none. Higher: a brighter glow."
 
     static let topColourHelp = "A color laid on surfaces that face up, like snow on ledges. Slope amount and Slope angle say how much."
-
-    private func gradientEmissionEditing(_ index: Int, title: String) -> ColourSwatch.EmissionEditing {
-        let actionName = "Change \(title) Emission"
-        return ColourSwatch.EmissionEditing(
-            value: state.scene.material.clamped().gradientEmissions[index],
-            set: { newValue in
-                state.change(\.material, actionName: actionName) {
-                    $0 = $0.clamped()
-                    $0.gradientEmissions[index] = newValue.clamped(to: Material.emissionRange)
-                }
-            },
-            onDrag: drag(actionName))
-    }
 }

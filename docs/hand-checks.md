@@ -14,6 +14,23 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 70b-2 — Histogram, band highlight and the eyedropper, by mouse**: in **Inspector →
+  Color → Palette** (try at `280 pt` with always-on scroll bars too: Reverse, Tune, the
+  eyedropper button and the stop count should fit on one row): (1) orbit the default scene —
+  the histogram over the ramp should follow the picture without stutter or blanking; (2) rest
+  the pointer on each stop pin — the part of the fractal that stop colors should keep its color
+  while the rest dims, at once and without the sample count starting over, and return when the
+  pointer leaves; drag a pin and the lit band should follow; drag a pin down off the bar to
+  remove it and nothing should stay lit; (3) press the **eyedropper** button — the pointer over
+  the picture should become a crosshair, and a white tick should follow it along the histogram
+  and ramp, vanishing over the sky; (4) click a spot — a stop should appear there and its band
+  light up until the pointer moves; a second click on the same spot should light that stop up
+  again without adding one (Shift-click adds another); one Undo per stop; (5) drag in the
+  picture with the eyedropper on — the camera should orbit and no stop appear; (6) click a
+  spot, then press **Escape** without moving the pointer — the eyedropper should go off and
+  the picture return to normal; separately switch to another tab — it should go off too;
+  (7) judge the dimming on a dark scene and on an HDR screen: is the lit band easy to find, and
+  is the rest still readable? Recorded on [surface.md](features/surface.md), "Decisions".
 - [ ] **Step 70b-1 — Direct-manipulation gradient ramp & inline Tune, by mouse**: in **Inspector →
   Color → Palette** (try at `280 pt` with always-on scroll bars too): (1) click **Carmine** in
   Palette Library, switch Color Mapping to **Clamp**, and drag the left and right ivory pins

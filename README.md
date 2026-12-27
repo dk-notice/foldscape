@@ -135,7 +135,9 @@ Eight tabs in two rows (View menu, ⌥⌘1–8):
   Before), Space Warp (off-center sphere inversion, global Twist & Bend, and infinite Mirror
   repetition), 4D Slice (Unfold, Slice W, Center W, Slice XW/YW/ZW), Cutout (Slice or Sphere
   cavity), and Placement (where the fractal stands).
-- **Color:** coloring by planes or gradient, colors, slope and top color.
+- **Color:** the gradient's colors on an editable ramp (with a histogram of where the colors
+  land on the fractal, and an eyedropper that picks a spot on the fractal to color), what part
+  of the shape drives it, and an upward tint.
 - **Surface:** Finish
   (Material quick chips and **More finishes…**, Roughness, Metal (for the whole surface or per
   color), a clear coat, and Glitter smoothing under **Advanced**), and Cut Face (the look of a

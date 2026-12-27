@@ -115,6 +115,19 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case alert
     case answer(button: String, text: String?)
     case notice(clear: Bool)
+    case eyedropper(EyedropperCommand)
+
+    /// The gradient ramp's histogram, eyedropper and band highlight (step 70b-2), so a program
+    /// can check them: `x` and `y` are a point of the picture, 0…1 across and down.
+    enum EyedropperCommand: Equatable, Sendable {
+        /// What the eyedropper's pointer would show there.
+        case at(x: Double, y: Double)
+        /// The eyedropper's click there (`forcingNew`: Shift-click).
+        case pick(x: Double, y: Double, forcingNew: Bool)
+        /// Lights up a stop's part of the fractal, as resting the pointer on its pin does; nil: off.
+        case highlight(stop: Int?)
+        case histogram
+    }
 
     /// What `set` gives a control: on or off for a checkbox or switch, one number for a slider
     /// row, three (red, green, blue in linear light) for a color.
@@ -165,6 +178,10 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       frame
       get-out
       probe-center
+      eyedropper at <x 0..1> <y 0..1>
+      eyedropper pick <x 0..1> <y 0..1> [new]
+      eyedropper highlight <stop number>|off
+      eyedropper histogram
       patch <json>
       mutate shape|surface|light [gentle|medium|wild]
       variations open [shape|surface|light]
@@ -504,6 +521,38 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             }
             return .success(.answer(button: button, text: nil))
 
+        case "eyedropper":
+            let usage = ControlError(
+                "usage: eyedropper at <x 0..1> <y 0..1>, eyedropper pick <x 0..1> <y 0..1> [new], "
+                    + "eyedropper highlight <stop number>|off, eyedropper histogram")
+            func point() -> (x: Double, y: Double)? {
+                guard words.count >= 3, let x = Double(words[1]), let y = Double(words[2]),
+                      (0...1).contains(x), (0...1).contains(y) else { return nil }
+                return (x, y)
+            }
+            switch words.first {
+            case "at":
+                guard words.count == 3, let at = point() else { return .failure(usage) }
+                return .success(.eyedropper(.at(x: at.x, y: at.y)))
+            case "pick":
+                guard words.count == 3 || (words.count == 4 && words[3] == "new"), let at = point() else {
+                    return .failure(usage)
+                }
+                return .success(.eyedropper(.pick(x: at.x, y: at.y, forcingNew: words.count == 4)))
+            case "highlight":
+                guard words.count == 2 else { return .failure(usage) }
+                if words[1] == "off" { return .success(.eyedropper(.highlight(stop: nil))) }
+                guard let number = Int(words[1]), Material.gradientCountRange.contains(max(number, 2)), number >= 1 else {
+                    return .failure(usage)
+                }
+                return .success(.eyedropper(.highlight(stop: number - 1)))
+            case "histogram":
+                guard words.count == 1 else { return .failure(usage) }
+                return .success(.eyedropper(.histogram))
+            default:
+                return .failure(usage)
+            }
+
         case "notice":
             if words.isEmpty { return .success(.notice(clear: false)) }
             guard words.count == 1, words[0] == "clear" else {
@@ -695,7 +744,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     var finishesTextEditing: Bool {
         switch self {
         case .render, .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut,
-             .probeCenter, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerB, .shuffleB,
+             .probeCenter, .eyedropper, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerB, .shuffleB,
              .addKey, .duplicateKey, .closeLoop, .stretchKeys, .quickLoop, .time,
              .smoothTangents, .initKeys, .historyJump, .controls, .press, .setControl, .choose,
              .menus, .menu,

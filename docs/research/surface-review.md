@@ -75,7 +75,7 @@ and leave a wide field of ivory around it.
   today’s Gradient preview, swatches, count and palette tools together in Palette.
   Keep Color Mapping close by so I can try a different source or range while
   watching which folds pick up the red.
-- **[Gradient editor](../features/surface.md) · How thin can I make that line?** (ramp editor and inline Tune built in Step 70b-1; histogram, viewport probe, and highlight in [Step 70b-2](../plan.md#step-70b-2-gradient-ramp-histogram-viewport-probe-and-stop-hover-band-highlight))
+- **[Gradient editor](../features/surface.md) · How thin can I make that line?** (ramp editor and inline Tune built in Step 70b-1; histogram, eyedropper and band highlight built in Step 70b-2: [Surface](../features/surface.md), "Seeing where the colors land")
   I’d replace the preview and swatch row with the editable ramp. I could then narrow
   the red band while leaving the mapping alone. I’d want photo drop, stop color and
   emission, the palette tools and Color Mapping to stay familiar.
@@ -434,8 +434,8 @@ or keep my palette. Leave **Emission** independent. In *Ember Seams* I wanted
 only a sliver of that vein to glow.
 
 **Timing · Parked** with [Surface weathering](../ideas.md#ideas-from-the-galleries).
-We recommend a separate step after [Step 70b-2](../plan.md#step-70b-2-gradient-ramp-histogram-viewport-probe-and-stop-hover-band-highlight),
-ideally after Batch E. Reuse Step 70b-2’s planned histogram and viewport probe.
+We recommend a separate step, ideally after Batch E. Reuse Step 70b-2’s driver image,
+histogram and eyedropper ([Surface](../features/surface.md), "Decisions").
 Steps 70-1, 70b and 70-2 keep their current scope.
 
 **Replacing Material drivers · Chosen** (recommended, owner OK’d, 2026-12-26).

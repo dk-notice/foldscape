@@ -9,6 +9,8 @@ import UniformTypeIdentifiers
 /// - Click a stop pin to edit its color, exact position (%), emission, or duplicate/remove it.
 /// - Drag a midpoint diamond above the bar to widen or narrow a band; double-click to reset to 50%.
 /// - Drop an image file directly onto the bar for Photo Palette Drop.
+/// - Rest the pointer on a stop pin, or drag it, to light up on the fractal the part that stop
+///   colors (step 70b-2, `ViewportState.highlightedStop`).
 ///
 /// Every drag runs in a fixed named coordinate space on the outer container (never a moving handle's
 /// own frame), uses incremental horizontal deltas so toggling Option mid-drag never jumps, places
@@ -22,9 +24,9 @@ struct GradientRampEditor: View {
     let onDrag: (String) -> (Bool) -> Void
 
     /// Horizontal inset on both ends so pins at 0% and 100% stay inside the panel without clipping.
-    private static let barInset: CGFloat = 8
-    private static let diamondTrackHeight: CGFloat = 13
-    private static let barHeight: CGFloat = 26
+    static let barInset: CGFloat = 8
+    static let diamondTrackHeight: CGFloat = 13
+    static let barHeight: CGFloat = 26
     private static let pinTrackHeight: CGFloat = 22
     private static let totalHeight: CGFloat = diamondTrackHeight + barHeight + pinTrackHeight
     private static let clickSlop: CGFloat = 3
@@ -153,6 +155,15 @@ struct GradientRampEditor: View {
             if let editing = editingStopIndex, editing >= newCount {
                 editingStopIndex = nil
             }
+            // A pin that goes away under the pointer (torn off, removed, undone) never says the
+            // pointer left it, and its number now belongs to a neighbor: nothing is hovered
+            // until the pointer next enters a pin.
+            hoveredStopIndex = nil
+            state.viewport.highlightedStop = nil
+        }
+        .onChange(of: hoveredStopIndex) { _, hovered in
+            // A drag keeps its stop lit while the pointer runs ahead of the pin.
+            if hovered != nil || !drag.active { state.viewport.highlightedStop = hovered }
         }
         .onChange(of: editingStopIndex) { _, newIndex in
             // Only a closing popover clears its controls. One that turns to another stop (its
@@ -175,6 +186,7 @@ struct GradientRampEditor: View {
                 controlRegister?.removeSection(old)
                 registeredPopoverSection = nil
             }
+            state.viewport.highlightedStop = nil
             finishDisappearedDrag()
         }
     }
@@ -440,6 +452,8 @@ struct GradientRampEditor: View {
                             }
                             drag.currentStopIndex = updatedIndex
                             activeGuideU = targetPos
+                            // Lit by the stop's number: follow it when it passes a neighbor.
+                            state.viewport.highlightedStop = updatedIndex
                         } else {
                             activeGuideU = nil
                         }
@@ -458,6 +472,7 @@ struct GradientRampEditor: View {
                     drag.pendingTearOff = false
                     pendingTearOffIndex = nil
                     activeGuideU = nil
+                    state.viewport.highlightedStop = hoveredStopIndex
                     if wasClick {
                         FileMenu.afterEditing {
                             editingStopIndex = (editingStopIndex == index ? nil : index)
@@ -673,6 +688,7 @@ struct GradientRampEditor: View {
             drag.pendingTearOff = false
             pendingTearOffIndex = nil
             activeGuideU = nil
+            state.viewport.highlightedStop = hoveredStopIndex  // as `onEnded` would have
             if drag.edit.gestureEnded() {
                 state.endEditDrag(actionName: drag.actionName)
             }

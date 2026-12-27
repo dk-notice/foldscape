@@ -45,6 +45,7 @@ struct MetalViewport: NSViewRepresentable {
             view: view,
             renderer: renderer,
             progress: state.viewport.renderProgress,
+            driverReadout: state.viewport.driverReadout,
             sceneSnapshot: sceneSnapshot,
             optionsSnapshot: optionsSnapshot,
             finalRenderRunningSnapshot: finalRenderRunningSnapshot,
@@ -61,6 +62,9 @@ struct MetalViewport: NSViewRepresentable {
                 return .failure(ViewportRenderer.ControlFailure("viewport is not ready"))
             }
             return await viewportRenderer.waitForSamples(requested, timeout: timeout)
+        }
+        state.readDriverValue = { [weak viewportRenderer] x, y in
+            viewportRenderer?.driverValue(atImageX: x, y: y)
         }
         state.captureViewport = { [weak viewportRenderer] url in
             guard let viewportRenderer else {
@@ -112,5 +116,6 @@ struct MetalViewport: NSViewRepresentable {
         // `onViewportNeedsRedraw`).
         context.coordinator.readRenderInputs()
         view.isPaused = false
+        view.eyedropperIsOn = state.viewport.eyedropperIsOn
     }
 }

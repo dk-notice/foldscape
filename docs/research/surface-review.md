@@ -8,7 +8,9 @@ The [Surface guide](../features/surface.md) describes what Foldscape does today.
 ## Start with eight tabs
 
 The eight tabs, the section split and the navigation details below are built
-(Step 70a). The rest of the order of work is ahead.
+(Step 70a), and so are Color, the gradient editor, Surface and the Material Mask (the
+Step 70 rows in [finished.md](../finished.md)). Light and World, then Camera and Post, are
+ahead.
 
 **Inspector tabs · Chosen** (owner, 2026-12-26). Arrange eight tabs in two rows
 of four, with a visible label beneath each icon. This replaces the earlier

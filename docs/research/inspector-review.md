@@ -54,10 +54,13 @@ buttons leave the saved mode and flags as they were; Cutout's selector is three 
 system's segmented control not stretching; Position has a tile without a bar (owner). The link
 back from Surface → Cut Face is Step 70's.
 
-**Next discussion.** Review the proposed Surface order (UI-027) and the
-[Surface trials and mask proposals](surface-review.md) (UI-030–034) before starting
-Palette. Light, World, Camera and Post have individual observations only. The rest of the
-window, Studio, Mixer, Timeline, menus, dialogs and export still need a walkthrough.
+**Next discussion.** The Surface order (UI-027) and the
+[Surface trials and mask proposals](surface-review.md) (UI-030–034) were gone through on
+2026-12-26, and Color and Surface are built (the Step 70 rows in
+[finished.md](../finished.md)). Light, World, Camera and
+Post have individual observations only: each gets a walkthrough at the start of its step
+(71 and 72). The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
+still need a walkthrough (Step 73).
 
 ## How the inspector should feel
 
@@ -362,7 +365,10 @@ Counts miss exploration and animation. No removal was approved.
 ### UI-027 · Surface order
 
 The [Surface walkthrough notes](surface-review.md) add the Shape-style tile layout,
-render comparisons and open questions about shared patterns (Lumen, 2026-12-26).
+render comparisons and open questions about shared patterns (Lumen, 2026-12-26). The owner
+and Claude went through them that day and the Color and Surface tabs were built from them
+([surface.md](../features/surface.md), "Decisions"), so the proposal below is where that
+began, not work still open.
 
 **Open (Lumen, 2026-12-24).** Try Material Presets and Mutate Surface at the top, with
 Palette and Color Mapping open. Distinguish choosing the pigments from placing them.

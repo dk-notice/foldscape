@@ -30,29 +30,33 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 ## Upcoming steps (recommended, owner OK'd, 2026-12-24)
 
 Batches A to D are built ([finished.md](finished.md)). What is left before the Polish batch
-is Batch E. No new rendering or shape feature is scheduled before the release (the Material
+is the rest of Batch E: Steps 71, 71b, 72 and 73. No new rendering or shape feature is scheduled before the release (the Material
 Mask, the one exception, is built); the parked candidates are in [ideas.md](ideas.md).
 
 ### Batch E — Inspector redesign
 
 Read the [inspector review](research/inspector-review.md) before proposing Batch E work. It
 holds the owner's choices (**Chosen**) and what each step's proposal still has to settle
-(**Open**).
+(**Open**). The [Surface walkthrough notes](research/surface-review.md) (2026-12-26) hold
+the eight-tab choice and the order of work the Color and Surface steps started from.
 
-What is built so far (the number tile, the eight tabs, Shape's sections) and why is in
-[inspector.md](features/inspector.md), "Decisions". Rules for every step still to come:
+What is built so far (the number tile, the eight tabs, and the Fractal, Transform, Color and
+Surface tabs with the Palette Library, the gradient ramp editor and the Material Mask) and
+why is in [inspector.md](features/inspector.md) and [surface.md](features/surface.md),
+"Decisions". Rules for every step still to come:
 
 - A single number is edited on a number tile (`ScrubField`). The light balls, color swatches
   and gradient ramp stay; the tactile instruments first planned were dropped (owner,
   2026-12-24; the list: [inspector.md](features/inspector.md), "Decisions").
 - Every step keeps precise entry, live preview, Undo and Timeline marks, and leaves document
   keys and animation tracks independent of where a control appears.
-- **Only Shape (now the Fractal and Transform tabs) has been reviewed.** Each other tab's step starts with a walkthrough with the
+- **Light, World, Camera, Post and the rest of the window have not been reviewed** (Fractal,
+  Transform, Color and Surface have). Each of their steps starts with a walkthrough with the
   owner, recorded in the review, just before the step, so it is judged on the real number field
   and tabs and not on sketches (recommended, owner OK'd, 2026-12-24).
 - **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24): a
-  tab step rearranges what exists. The gradient ramp editor (70b) and the lights rework (71b)
-  each follow the step that lays out their tab. An idea picked at a walkthrough becomes a step
+  tab step rearranges what exists. The lights rework (71b) follows the step that lays out
+  its tab, as the gradient ramp editor (70b) followed Color's. An idea picked at a walkthrough becomes a step
   the same way; the rest stay in [ideas.md](ideas.md).
 - **Which settings get a tile without a bar** is settled at each tab's step: a setting with no
   natural range (the ground's Height, fog's Distance) is scrubbed by a fixed amount per point,
@@ -73,6 +77,8 @@ note. Splits the Sky section, which Step 68c left whole on Light: the backdrop r
 World (the owner asked on 2026-12-25 whether Sky belongs there; kept whole until this
 walkthrough, recommended, owner OK'd). Ideas to weigh there, none agreed: click to light a spot, a headlight off to one side,
 a procedural studio dome, studio flags and black cards.
+- Proposed 2026-12-27, not yet agreed: split into 71-1 (the walkthrough and the layout) and
+  71-2 (the range trials). The step's proposal asks the owner.
 
 #### Step 71b: Sun toggle, a dedicated headlight and Local by default
 

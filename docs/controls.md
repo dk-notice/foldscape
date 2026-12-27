@@ -241,8 +241,7 @@ The rows work the same everywhere:
   - One drag is one undo step (camera rows aren't undone, unless the change adds a timeline Camera key). The Tab key goes to the number, not
     the bar. A press on a bar first sends a number half-typed in any box.
   - The unit (°, %, ×, EV) sits after the number. A row that is off is dimmed.
-  - The camera's Target and a light's Azimuth and Elevation are boxes only; Bounces and the gradient's color
-    count are steppers.
+  - The camera's Target and a light's Azimuth and Elevation are boxes only; Bounces is a stepper.
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
   brightness slider and boxes for exact hue, saturation and brightness.
 - **Checkboxes and section switches** turn a feature on or off. **4D Slice**, **Detail Iterations**,

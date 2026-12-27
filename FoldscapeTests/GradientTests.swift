@@ -319,6 +319,36 @@ struct GradientTests {
         #expect(growing.gradientColours[newIdx] == movingColour)
         #expect(growing.gradientEmissions[newIdx] == movingEmission)
 
+        // Duplicating a tightly spaced stop stays between it and its neighbor, and removing stop 0
+        // resets the merged wrap segment midpoint.
+        var tight = Material()
+        tight.applyGradient([[0.1, 0.2, 0.3], [0.5, 0.5, 0.5], [0.8, 0.7, 0.6]])
+        tight.setGradientClamp(true)
+        _ = tight.moveGradientStopPosition(from: 0, to: 0.495)
+        _ = tight.moveGradientStopPosition(from: 1, to: 0.500)
+        _ = tight.moveGradientStopPosition(from: 2, to: 0.505)
+        let dupIdx = tight.duplicateGradientStop(at: 1)
+        #expect(dupIdx == 2)
+        #expect(tight.gradientPositions[2] > 0.500 && tight.gradientPositions[2] < 0.505)
+
+        var wrapRem = Material()
+        wrapRem.applyGradientSet(.carmine)
+        wrapRem.setGradientMidpoint(at: 2, to: 0.2)
+        #expect(wrapRem.removeGradientStop(at: 0))
+        #expect(abs(wrapRem.gradientMidpoints[1] - 0.5) < 1e-6)
+
+        // Uniform Clamp reset keeps Palette clean (`withDefaultPalette` stays Clamp-uniform;
+        // `withDefaultColorMapping` returns uniform Clamp positions back to Wrap).
+        var clampedDefault = Material()
+        clampedDefault.setGradientClamp(true)
+        #expect(clampedDefault.withDefaultPalette() == clampedDefault)
+        #expect(InspectorStatus.palette(clampedDefault) == nil)
+        #expect(clampedDefault.withDefaultColorMapping() == Material())
+
+        // Non-finite inputs never trap.
+        #expect(GradientRamp(Material()).segment(at: .nan) == (0, 0, 0))
+        #expect(GradientRamp(Material()).segment(at: .infinity) == (0, 0, 0))
+
         // Blending ramps with different counts & custom positions stays Swap-symmetric.
         var a = Material(), b = Material()
         a.applyGradientSet(.carmine)

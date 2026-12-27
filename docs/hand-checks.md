@@ -20,13 +20,14 @@ When a step leaves something that only a person can check, it adds an item here,
   inward around crimson — the crimson band should narrow smoothly in the viewport and undo in one
   `⌘Z` step; try **Option-drag** for 10× finer movement; (2) drag a pin past its neighbor — it
   should cross cleanly carrying its color and glow; (3) click an empty spot on the ramp bar to
-  insert a stop (up to 8), then drag a pin downward off the bar — it should fade with a red `×`
-  and remove on release (down to 2 stops); (4) drag a **midpoint diamond** above the bar to widen
-  or narrow a band (try **Step** curve too, where the diamond moves the sharp cut) and
+  insert a stop (up to 8), then drag a pin downward off the bar — it should fade with a red border
+  and white `×` and remove on release (down to 2 stops); (4) drag a **midpoint diamond** above the
+  bar to widen or narrow a band (try **Step** curve too, where the diamond moves the sharp cut) and
   double-click a diamond to reset it to 50%; (5) right-click the bar (**Distribute Stops Evenly**,
-  **Reset Midpoints**, **Reverse Gradient**) and a pin (**Edit Color…**, **Duplicate Stop**,
-  **Remove Stop**); (6) drop an image file from Finder onto the ramp bar; (7) toggle **Tune** on
-  and scrub **Hue**, **Sat**, and **Light** tiles (plus **Option-click** reset). *(Layout at
+  **Reset Midpoints**, **Reverse Gradient**) and a pin (**Edit Color…**, **Move Left**, **Move
+  Right**, **Duplicate Stop**, **Remove Stop**); (6) drop an image file (`.png`, `.jpg`, or
+  `.heic`) from Finder onto the ramp bar and try **From Photo…** in Palette Library; (7) toggle
+  **Tune** on and scrub **Hue**, **Sat**, and **Light** tiles (plus **Option-click** reset). *(Layout at
   `280 pt` with always-on scroll bars = `265 pt` and `310 pt`, default 5-stop and 8-stop ramps
   with glow badge and midpoint diamonds, Curve switching Smooth/Linear/Step, Carmine thin-band
   Clamp render, stop popover with Position % + Emission + Move/Duplicate/Remove, and inline Tune
@@ -130,9 +131,6 @@ When a step leaves something that only a person can check, it adds an item here,
   In **Inspector → Camera → Post → Tone Curve**, drag any of the five handles vertically on the curve graph (in `All`, `R`, `G`, and `B`) and verify smooth live updates without restarting samples and one-step `⌘Z` undo; double-click the graph to reset that channel back to the diagonal identity. *(Bloom, Uchimura, Depth aberration, Lens distortion, Bokeh blades/angle, and numeric Tone Curve sliders verified by `agent via --control`, 2026-12-23.)* → `docs/features/lens-and-post.md`
 - [ ] **Step 65b — Local light pointer drags (`LightBall` & `Move: Light`)**:
   In **Inspector → Light → Lights**, add a **Local** light and drag its halo dot on the **LightBall** (plus **Front | Rim** and **Option-drag** / **Move: Light**) — the bulb should orbit smoothly around the shape at its **Distance**, updating both the live-lit ball and viewport. *(Controls, `Distance`/`Radius`/`Fall-off` sweeps, and `Place at Camera` verified by `agent via --control`, 2026-12-22.)* → `docs/features/lights.md`
-- [ ] **Step 63 — Photo Palette Drop & swatch right-click menu**:
-  1. Drag a real photo (`.png`, `.jpg`, or `.heic`) from Finder onto the **Gradient** preview strip (and try **From Photo…**) — an Oklab-balanced 3D palette should extract and apply as one undo step.
-  2. Right-click a gradient swatch to test **Move Left**, **Move Right**, and **Remove Stop** (stopping at 2 colors). *(Stay-open `Palettes…`, `Harmonize`, `Tune…`, `Reverse`, and swatch popover stop buttons verified by `agent via --control`, 2026-12-22.)* → `docs/features/surface.md`
 - [ ] **Step 58b — Hover-only Studio/Vary badges, bare `Tab` Clean Canvas & live orbit Preview presets**:
   1. In **Studio → Presets** and **Vary**, verify `B` and `Pin` badges stay hidden until hovered, appear smoothly on hover, and clicking a preset highlights it with the `2 pt` accent border (keeping the highlight when you orbit, clearing it when you edit a slider).
   2. Press bare `Tab` in the main window to enter and exit Clean Canvas; click inside any Inspector number box and press `Tab` — focus should move between number fields instead of toggling Clean Canvas. *(Menu `View → Clean Canvas`, toast notice, and `Undo History` live jump verified by `agent via --control`, 2026-12-22.)*

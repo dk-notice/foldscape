@@ -14,15 +14,18 @@ struct GradientAgreementTests {
     @Test(arguments: GradientSet.all.map(\.name))
     func theStripAndThePictureAgree(setName: String) throws {
         let set = try #require(GradientSet.all.first { $0.name == setName })
+        let gpu = try TestGPU()
+        let kernel = try gpu.kernel("gradientCheck")
         for count in Material.gradientCountRange {
             var material = Material()
             material.applyGradient(set.colours)
             material.gradientCount = count
-            let gpu = try Self.gpuColours(material)
+            material.distributeGradientStopsEvenly()
+            let colours = try Self.gpuColours(material, gpu: gpu, kernel: kernel)
             let ramp = GradientRamp(material)
             // The GPU clamps to 0…1 (`saturate`), the ramp only below 0: past 1 the strip's
             // screen clips it, and `Material.gradientStops` clamps what it resamples.
-            let far = zip(Self.points, gpu).count { u, colour in
+            let far = zip(Self.points, colours).count { u, colour in
                 let cpu = simd_clamp(ramp.colour(at: Double(u)), .zero, .one)
                 return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
             }
@@ -124,15 +127,32 @@ struct GradientAgreementTests {
             return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
         }
         #expect(far == 0, "8-stop \(curve.name): \(far) of \(Self.points.count) points differ")
+        // Coincident stops (zero-width segment) create a crisp edge without NaN or mismatch.
+        var hardEdge = Material()
+        hardEdge.gradientCount = 3
+        hardEdge.gradientClamp = true
+        hardEdge.gradientCurve = curve
+        hardEdge.gradientPositions = [0.0, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0]
+        let edgeGPU = try Self.gpuColours(hardEdge)
+        let edgeRamp = GradientRamp(hardEdge)
+        let edgeFar = zip(Self.points, edgeGPU).count { driver, colour in
+            let u = GradientRamp.mappedDriver(Double(driver), material: hardEdge)
+            if abs(u - 0.5) < 1e-3 { return false }
+            let cpu = simd_clamp(edgeRamp.colour(at: u), .zero, .one)
+            return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
+        }
+        #expect(edgeFar == 0, "Coincident stop \(curve.name): \(edgeFar) points differ")
     }
 
     /// The shader's colour at each of `points`, for `material` with repeat 1 and offset 0.
-    static func gpuColours(_ material: Material) throws -> [SIMD3<Float>] {
-        let gpu = try TestGPU()
+    static func gpuColours(_ material: Material, gpu: TestGPU? = nil,
+                           kernel: MTLComputePipelineState? = nil) throws -> [SIMD3<Float>] {
+        let gpu = try gpu ?? TestGPU()
+        let kernel = try kernel ?? gpu.kernel("gradientCheck")
         var uniforms = MaterialUniforms(material)
         uniforms.gradientRepeat = 1
         uniforms.gradientOffset = 0
-        let colours: [SIMD4<Float>] = try gpu.run(try gpu.kernel("gradientCheck"), [.value(uniforms), .list(points)],
+        let colours: [SIMD4<Float>] = try gpu.run(kernel, [.value(uniforms), .list(points)],
                                                   width: points.count)
         return colours.map { SIMD3($0.x, $0.y, $0.z) }
     }

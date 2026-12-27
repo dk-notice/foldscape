@@ -512,7 +512,9 @@ nonisolated extension Material {
         gradientColours = other.gradientColours
         gradientEmissions = other.gradientEmissions
         gradientCount = other.gradientCount
-        gradientPositions = other.gradientPositions
+        gradientPositions = other.hasUniformGradientPositions(forClamped: other.gradientClamp)
+            ? Self.defaultGradientPositions(count: other.gradientCount, isClamped: gradientClamp)
+            : other.gradientPositions
         gradientMidpoints = other.gradientMidpoints
         gradientCurve = other.gradientCurve
     }
@@ -522,7 +524,7 @@ nonisolated extension Material {
         gradientOffset = other.gradientOffset
         gradientSource = other.gradientSource
         gradientSourceMorph = other.gradientSourceMorph
-        gradientClamp = other.gradientClamp
+        setGradientClamp(other.gradientClamp)
         gradientMin = other.gradientMin
         gradientMax = other.gradientMax
     }

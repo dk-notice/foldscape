@@ -84,6 +84,7 @@ nonisolated struct GradientRamp {
     /// Where `u` falls on this ramp: the two stops it lies between and how far from the first to
     /// the second, after midpoint bias and curve shaping.
     func segment(at u: Double) -> (i: Int, j: Int, eased: Double) {
+        guard u.isFinite else { return (0, 0, 0) }
         let count = stops.count
         if isUniform {
             return Self.segment(at: u, count: count, isClamped: isClamped)
@@ -155,6 +156,7 @@ nonisolated struct GradientRamp {
 
     /// Uniform-ramp segment helper: where `u` falls on a uniform Smooth ramp of `count` stops.
     static func segment(at u: Double, count: Int, isClamped: Bool) -> (i: Int, j: Int, eased: Double) {
+        guard u.isFinite else { return (0, 0, 0) }
         let i: Int, j: Int, f: Double
         if isClamped {
             let x = u.clamped(to: 0...1) * Double(count - 1)

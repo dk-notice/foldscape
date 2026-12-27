@@ -95,13 +95,17 @@ nonisolated extension Material {
         let count = material.gradientCount
         guard count < Self.gradientCountRange.upperBound, (0..<count).contains(index) else { return nil }
         let p = material.gradientPositions[index]
-        let leftGap = index > 0 ? p - material.gradientPositions[index - 1] : p
-        let rightGap = index + 1 < count ? material.gradientPositions[index + 1] - p : (1.0 - p)
+        let hasLeft = index > 0
+        let hasRight = index + 1 < count
+        let leftGap = hasLeft ? p - material.gradientPositions[index - 1] : p
+        let rightGap = hasRight ? material.gradientPositions[index + 1] - p : (1.0 - p)
         let newPos: Double
         if rightGap >= leftGap {
-            newPos = min(1.0, p + min(0.06, max(rightGap * 0.5, 0.01)))
+            let step = hasRight ? min(0.06, rightGap * 0.5) : min(0.06, max(rightGap * 0.5, 0.01))
+            newPos = min(1.0, p + step)
         } else {
-            newPos = max(0.0, p - min(0.06, max(leftGap * 0.5, 0.01)))
+            let step = hasLeft ? min(0.06, leftGap * 0.5) : min(0.06, max(leftGap * 0.5, 0.01))
+            newPos = max(0.0, p - step)
         }
         let colour = material.gradientColours[index]
         let emission = material.gradientEmissions[index]
@@ -199,6 +203,9 @@ nonisolated extension Material {
         material.gradientMidpoints.append(removedMid)
         if index > 0 {
             material.gradientMidpoints[index - 1] = 0.5
+        } else {
+            // Removed stop 0: reset the merged wrap segment's midpoint.
+            material.gradientMidpoints[material.gradientCount - 2] = 0.5
         }
         material.gradientCount -= 1
         self = material.clamped()

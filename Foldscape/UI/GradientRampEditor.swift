@@ -11,8 +11,10 @@ import UniformTypeIdentifiers
 /// - Drop an image file directly onto the bar for Photo Palette Drop.
 ///
 /// Every drag runs in a fixed named coordinate space on the outer container (never a moving handle's
-/// own frame), places handles with `.offset` rather than `.position` (keeping accessibility frames
-/// compact), and brackets each drag in one undo step with a cancellation guard.
+/// own frame), uses incremental horizontal deltas so toggling Option mid-drag never jumps, places
+/// handles with `.offset` rather than `.position` (keeping accessibility frames compact), hosts one
+/// shared stop popover so crossing a neighbor via the Position slider never dismisses it mid-drag,
+/// and brackets each drag in one undo step with `EditDrag`.
 struct GradientRampEditor: View {
     let state: AppState
     @Binding var isDroppingPhoto: Bool
@@ -33,6 +35,7 @@ struct GradientRampEditor: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.controlRegister) private var controlRegister
     @State private var editingStopIndex: Int?
+    @State private var registeredPopoverSection: String?
     @State private var hoveredStopIndex: Int?
     @State private var hoveredMidpointIndex: Int?
     @State private var drag = DragSession()
@@ -45,12 +48,14 @@ struct GradientRampEditor: View {
     /// when the scene itself changes.
     private final class DragSession {
         var active = false
+        var serial = 0
         var hasMoved = false
         var startLocation = CGPoint.zero
+        var lastX: CGFloat = 0
         var currentStopIndex = 0
-        var startPosition = 0.0
+        var runningPosition = 0.0
         var currentMidpointIndex = 0
-        var startMidpoint = 0.5
+        var runningMidpoint = 0.5
         var segmentSpan = 1.0
         var pendingTearOff = false
         var actionName = "Edit Gradient"
@@ -99,9 +104,16 @@ struct GradientRampEditor: View {
         let material = state.scene.material.clamped()
         let count = material.gradientCount
         let diamonds = Self.midpointHandles(for: material)
+        let activePopoverIndex = editingStopIndex.flatMap { $0 < count ? $0 : nil }
+        let popoverPresented = Binding<Bool>(
+            get: { activePopoverIndex != nil },
+            set: { open in if !open { editingStopIndex = nil } }
+        )
 
         GeometryReader { geo in
             let barWidth = max(geo.size.width - Self.barInset * 2, 1)
+            let popoverAnchorX = Self.barInset
+                + CGFloat(activePopoverIndex.map { material.gradientPositions[$0] } ?? 0.5) * barWidth
 
             ZStack(alignment: .topLeading) {
                 // 1. Midpoint diamond track (top)
@@ -120,6 +132,19 @@ struct GradientRampEditor: View {
                         .offset(x: Self.barInset + CGFloat(material.gradientPositions[index]) * barWidth - 9,
                                 y: Self.diamondTrackHeight + Self.barHeight - 2)
                 }
+
+                // 4. Single shared popover anchor following the active stop pin so dragging the
+                //    popover's Position slider past a neighbor updates `editingStopIndex` in place
+                //    without destroying the popover or splitting the undo step.
+                Color.clear
+                    .frame(width: 1, height: Self.pinTrackHeight)
+                    .allowsHitTesting(false)
+                    .offset(x: popoverAnchorX, y: Self.diamondTrackHeight + Self.barHeight - 2)
+                    .popover(isPresented: popoverPresented, arrowEdge: .leading) {
+                        if let idx = activePopoverIndex {
+                            stopEditorPopover(index: idx, material: material, count: count)
+                        }
+                    }
             }
             .coordinateSpace(name: Self.trackSpace)
         }
@@ -129,14 +154,25 @@ struct GradientRampEditor: View {
                 editingStopIndex = nil
             }
         }
+        .onChange(of: editingStopIndex) { _, newIndex in
+            let newSection = newIndex.map { "Gradient Color \($0 + 1)" }
+            if let old = registeredPopoverSection, old != newSection {
+                controlRegister?.removeSection(old)
+            }
+            registeredPopoverSection = newSection
+        }
         .onChange(of: pinGestureLive) { _, live in
-            if !live { finishCancelledDrag(actionName: "Move Gradient Color") }
+            if !live { scheduleGestureCancellationCheck() }
         }
         .onChange(of: midpointGestureLive) { _, live in
-            if !live { finishCancelledDrag(actionName: "Adjust Gradient Midpoint") }
+            if !live { scheduleGestureCancellationCheck() }
         }
         .onDisappear {
-            finishCancelledDrag(actionName: "Edit Gradient")
+            if let old = registeredPopoverSection {
+                controlRegister?.removeSection(old)
+                registeredPopoverSection = nil
+            }
+            finishDisappearedDrag()
         }
     }
 
@@ -253,29 +289,34 @@ struct GradientRampEditor: View {
                     .onChanged { value in
                         if !drag.active {
                             drag.active = true
+                            drag.serial &+= 1
                             drag.hasMoved = true
                             drag.actionName = "Adjust Gradient Midpoint"
                             drag.startLocation = value.startLocation
+                            drag.lastX = value.startLocation.x
                             drag.currentMidpointIndex = handle.segmentIndex
-                            drag.startMidpoint = handle.midpoint
+                            drag.runningMidpoint = handle.midpoint
                             drag.segmentSpan = max(handle.span, 0.02)
                         }
-                        let dx = Double(value.location.x - drag.startLocation.x)
+                        let stepX = Double(value.location.x - drag.lastX)
+                        drag.lastX = value.location.x
                         let fine = NSEvent.modifierFlags.contains(.option) ? 0.1 : 1.0
-                        let deltaU = (dx / Double(barWidth)) * fine
+                        let deltaMid = ((stepX / Double(barWidth)) * fine) / drag.segmentSpan
+                        drag.runningMidpoint = (drag.runningMidpoint + deltaMid)
+                            .clamped(to: Material.gradientMidpointRange)
+                        let targetMid = drag.runningMidpoint
                         let apply: () -> Void = {
-                            let nextMid = (drag.startMidpoint + deltaU / drag.segmentSpan)
-                                .clamped(to: Material.gradientMidpointRange)
                             state.change(\.material, actionName: "Adjust Gradient Midpoint") {
-                                $0.setGradientMidpoint(at: drag.currentMidpointIndex, to: nextMid)
+                                $0.setGradientMidpoint(at: drag.currentMidpointIndex, to: targetMid)
                             }
                             let m = state.scene.material.clamped()
                             let pStart = m.gradientPositions[drag.currentMidpointIndex]
-                            let raw = pStart + drag.segmentSpan * nextMid
+                            let raw = pStart + drag.segmentSpan * targetMid
                             activeGuideU = raw >= 1.0 ? raw - 1.0 : raw
                         }
                         handleDragMove(prepare: {
-                            drag.startMidpoint = state.scene.material.clamped().gradientMidpoints[drag.currentMidpointIndex]
+                            let fresh = state.scene.material.clamped().gradientMidpoints[drag.currentMidpointIndex]
+                            drag.runningMidpoint = (fresh + deltaMid).clamped(to: Material.gradientMidpointRange)
                         }, apply: apply)
                     }
                     .onEnded { _ in
@@ -304,17 +345,6 @@ struct GradientRampEditor: View {
         let isHovered = hoveredStopIndex == index
         let isPendingRemove = pendingTearOffIndex == index
         let percent = Int((position * 100).rounded())
-
-        let isPopoverPresented = Binding<Bool>(
-            get: { editingStopIndex == index },
-            set: { open in
-                if open {
-                    editingStopIndex = index
-                } else if editingStopIndex == index {
-                    editingStopIndex = nil
-                }
-            }
-        )
 
         return VStack(spacing: 0) {
             // Upward pointer triangle touching the gradient bar
@@ -368,42 +398,52 @@ struct GradientRampEditor: View {
                 .onChanged { value in
                     if !drag.active {
                         drag.active = true
+                        drag.serial &+= 1
                         drag.hasMoved = false
                         drag.startLocation = value.startLocation
+                        drag.lastX = value.startLocation.x
                         drag.currentStopIndex = index
-                        drag.startPosition = position
+                        drag.runningPosition = position
                         drag.pendingTearOff = false
                     }
-                    let dx = value.location.x - drag.startLocation.x
-                    let dy = value.location.y - drag.startLocation.y
+                    let dxTotal = value.location.x - drag.startLocation.x
+                    let dyTotal = value.location.y - drag.startLocation.y
                     if !drag.hasMoved {
-                        guard hypot(dx, dy) >= Self.clickSlop else { return }
+                        guard hypot(dxTotal, dyTotal) >= Self.clickSlop else { return }
                         drag.hasMoved = true
                         drag.actionName = "Move Gradient Color"
+                        drag.lastX = drag.startLocation.x
                     }
+                    // Track tear-off state immediately (even while waiting a turn for a typed
+                    // number) so a quick tear-off started while typing still removes on release.
+                    let canRemove = state.scene.material.clamped().gradientCount > Material.gradientCountRange.lowerBound
+                    let wantsTearOff = canRemove && dyTotal > Self.tearOffDistance
+                    drag.pendingTearOff = wantsTearOff
+                    if pendingTearOffIndex != (wantsTearOff ? drag.currentStopIndex : nil) {
+                        pendingTearOffIndex = wantsTearOff ? drag.currentStopIndex : nil
+                    }
+                    let stepX = Double(value.location.x - drag.lastX)
+                    drag.lastX = value.location.x
                     let fine = NSEvent.modifierFlags.contains(.option) ? 0.1 : 1.0
+                    let deltaPos = (stepX / Double(barWidth)) * fine
+                    drag.runningPosition = (drag.runningPosition + deltaPos)
+                        .clamped(to: Material.gradientPositionRange)
+                    let targetPos = drag.runningPosition
                     let apply: () -> Void = {
-                        let canRemove = state.scene.material.clamped().gradientCount > Material.gradientCountRange.lowerBound
-                        let wantsTearOff = canRemove && dy > Self.tearOffDistance
-                        drag.pendingTearOff = wantsTearOff
-                        if pendingTearOffIndex != (wantsTearOff ? drag.currentStopIndex : nil) {
-                            pendingTearOffIndex = wantsTearOff ? drag.currentStopIndex : nil
-                        }
-                        if !wantsTearOff {
-                            let nextPos = (drag.startPosition + (Double(dx) / Double(barWidth)) * fine)
-                                .clamped(to: Material.gradientPositionRange)
+                        if !drag.pendingTearOff {
                             var updatedIndex = drag.currentStopIndex
                             state.change(\.material, actionName: "Move Gradient Color") {
-                                updatedIndex = $0.moveGradientStopPosition(from: drag.currentStopIndex, to: nextPos)
+                                updatedIndex = $0.moveGradientStopPosition(from: drag.currentStopIndex, to: targetPos)
                             }
                             drag.currentStopIndex = updatedIndex
-                            activeGuideU = nextPos
+                            activeGuideU = targetPos
                         } else {
                             activeGuideU = nil
                         }
                     }
                     handleDragMove(prepare: {
-                        drag.startPosition = state.scene.material.clamped().gradientPositions[drag.currentStopIndex]
+                        let fresh = state.scene.material.clamped().gradientPositions[drag.currentStopIndex]
+                        drag.runningPosition = (fresh + deltaPos).clamped(to: Material.gradientPositionRange)
                     }, apply: apply)
                 }
                 .onEnded { _ in
@@ -440,85 +480,6 @@ struct GradientRampEditor: View {
                     }
                 }
         )
-        .popover(isPresented: isPopoverPresented, arrowEdge: .leading) {
-            ColourEditorPopover(
-                label: title,
-                colour: colour,
-                set: { newValue in
-                    state.change(\.material, actionName: actionName) {
-                        $0 = $0.clamped()
-                        guard index < $0.gradientCount else { return }
-                        $0.gradientColours[index] = newValue.clampedComponents(to: Material.colourRange)
-                    }
-                },
-                onDrag: onDrag(actionName),
-                position: ColourSwatch.PositionEditing(
-                    value: position,
-                    set: { newPos in
-                        var updated = index
-                        state.change(\.material, actionName: "Move \(title)") {
-                            updated = $0.moveGradientStopPosition(from: index, to: newPos)
-                        }
-                        if editingStopIndex == index { editingStopIndex = updated }
-                    },
-                    onDrag: onDrag("Move \(title)")
-                ),
-                emission: ColourSwatch.EmissionEditing(
-                    value: emission,
-                    set: { newValue in
-                        state.change(\.material, actionName: "Change \(title) Emission") {
-                            $0 = $0.clamped()
-                            guard index < $0.gradientCount else { return }
-                            $0.gradientEmissions[index] = newValue.clamped(to: Material.emissionRange)
-                        }
-                    },
-                    onDrag: onDrag("Change \(title) Emission")
-                ),
-                stopActions: ColourSwatch.StopActions(
-                    canMoveLeft: index > 0,
-                    canMoveRight: index + 1 < count,
-                    canDuplicate: count < Material.gradientCountRange.upperBound,
-                    canRemove: count > Material.gradientCountRange.lowerBound,
-                    moveLeft: {
-                        FileMenu.afterEditing {
-                            state.change(\.material, actionName: "Move Gradient Color Left") {
-                                _ = $0.moveGradientStop(from: index, by: -1)
-                            }
-                        }
-                    },
-                    moveRight: {
-                        FileMenu.afterEditing {
-                            state.change(\.material, actionName: "Move Gradient Color Right") {
-                                _ = $0.moveGradientStop(from: index, by: 1)
-                            }
-                        }
-                    },
-                    duplicate: {
-                        FileMenu.afterEditing {
-                            state.change(\.material, actionName: "Duplicate \(title)") {
-                                _ = $0.duplicateGradientStop(at: index)
-                            }
-                        }
-                    },
-                    remove: {
-                        FileMenu.afterEditing {
-                            state.change(\.material, actionName: "Remove \(title)") {
-                                _ = $0.removeGradientStop(at: index)
-                            }
-                        }
-                    }
-                ),
-                close: { editingStopIndex = nil }
-            )
-            .preferredColorScheme(colorScheme)
-            .environment(\.controlRegister, controlRegister)
-            .environment(\.controlSection, title)
-            .environment(\.controlIsInRows, false)
-            .environment(\.controlIsInPopover, true)
-        }
-        .onChange(of: isEditing) { _, open in
-            if !open { controlRegister?.removeSection(title) }
-        }
         .contextMenu {
             Button("Edit Color…") {
                 FileMenu.afterEditing { editingStopIndex = index }
@@ -576,6 +537,89 @@ struct GradientRampEditor: View {
         .accessibilityLabel(title)
     }
 
+    // MARK: Shared stop popover
+
+    private func stopEditorPopover(index: Int, material: Material, count: Int) -> some View {
+        let title = "Gradient Color \(index + 1)"
+        let actionName = "Change \(title)"
+        return ColourEditorPopover(
+            label: title,
+            colour: material.gradientColours[index],
+            set: { newValue in
+                state.change(\.material, actionName: actionName) {
+                    $0 = $0.clamped()
+                    guard index < $0.gradientCount else { return }
+                    $0.gradientColours[index] = newValue.clampedComponents(to: Material.colourRange)
+                }
+            },
+            onDrag: onDrag(actionName),
+            position: ColourSwatch.PositionEditing(
+                value: material.gradientPositions[index],
+                set: { newPos in
+                    var updated = index
+                    state.change(\.material, actionName: "Move \(title)") {
+                        updated = $0.moveGradientStopPosition(from: index, to: newPos)
+                    }
+                    if editingStopIndex == index { editingStopIndex = updated }
+                },
+                onDrag: onDrag("Move \(title)")
+            ),
+            emission: ColourSwatch.EmissionEditing(
+                value: material.gradientEmissions[index],
+                set: { newValue in
+                    state.change(\.material, actionName: "Change \(title) Emission") {
+                        $0 = $0.clamped()
+                        guard index < $0.gradientCount else { return }
+                        $0.gradientEmissions[index] = newValue.clamped(to: Material.emissionRange)
+                    }
+                },
+                onDrag: onDrag("Change \(title) Emission")
+            ),
+            stopActions: ColourSwatch.StopActions(
+                canMoveLeft: index > 0,
+                canMoveRight: index + 1 < count,
+                canDuplicate: count < Material.gradientCountRange.upperBound,
+                canRemove: count > Material.gradientCountRange.lowerBound,
+                moveLeft: {
+                    FileMenu.afterEditing {
+                        state.change(\.material, actionName: "Move Gradient Color Left") {
+                            _ = $0.moveGradientStop(from: index, by: -1)
+                        }
+                    }
+                },
+                moveRight: {
+                    FileMenu.afterEditing {
+                        state.change(\.material, actionName: "Move Gradient Color Right") {
+                            _ = $0.moveGradientStop(from: index, by: 1)
+                        }
+                    }
+                },
+                duplicate: {
+                    FileMenu.afterEditing {
+                        state.change(\.material, actionName: "Duplicate \(title)") {
+                            _ = $0.duplicateGradientStop(at: index)
+                        }
+                    }
+                },
+                remove: {
+                    FileMenu.afterEditing {
+                        state.change(\.material, actionName: "Remove \(title)") {
+                            _ = $0.removeGradientStop(at: index)
+                        }
+                    }
+                }
+            ),
+            close: { editingStopIndex = nil }
+        )
+        .preferredColorScheme(colorScheme)
+        .environment(\.controlRegister, controlRegister)
+        .environment(\.controlSection, title)
+        .environment(\.controlIsInRows, false)
+        .environment(\.controlIsInPopover, true)
+    }
+
+    // MARK: Drag lifecycle
+
     private func handleDragMove(prepare: @escaping () -> Void, apply: @escaping () -> Void) {
         drag.pendingApply = apply
         switch drag.edit.moved(isTyping: FileMenu.isTyping) {
@@ -599,6 +643,9 @@ struct GradientRampEditor: View {
                     prepare()
                     state.beginEditDrag()
                     drag.pendingApply?()
+                    drag.pendingApply = nil
+                    activeGuideU = nil
+                    pendingTearOffIndex = nil
                     if drag.edit.viewWentAway() {
                         state.endEditDrag(actionName: drag.actionName)
                     }
@@ -611,7 +658,25 @@ struct GradientRampEditor: View {
         }
     }
 
-    private func finishCancelledDrag(actionName: String) {
+    /// Deferred check when `@GestureState` resets: lets `onEnded` run first when a drag finishes
+    /// normally, and closes the undo step cleanly via `gestureEnded()` (keeping any in-flight
+    /// `TypingHandoff` wait intact) if the system cancelled the gesture without calling `onEnded`.
+    private func scheduleGestureCancellationCheck() {
+        let serial = drag.serial
+        DispatchQueue.main.async {
+            guard drag.serial == serial, drag.active else { return }
+            drag.active = false
+            drag.hasMoved = false
+            drag.pendingTearOff = false
+            pendingTearOffIndex = nil
+            activeGuideU = nil
+            if drag.edit.gestureEnded() {
+                state.endEditDrag(actionName: drag.actionName)
+            }
+        }
+    }
+
+    private func finishDisappearedDrag() {
         guard drag.active || drag.edit.isOpen || drag.edit.isWaitingForTyping else { return }
         drag.active = false
         drag.hasMoved = false
@@ -620,7 +685,7 @@ struct GradientRampEditor: View {
         pendingTearOffIndex = nil
         activeGuideU = nil
         if drag.edit.viewWentAway() {
-            state.endEditDrag(actionName: actionName)
+            state.endEditDrag(actionName: drag.actionName)
         }
     }
 }

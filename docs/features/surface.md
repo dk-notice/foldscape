@@ -241,7 +241,7 @@ the surface color is read from that record at the point where a ray hits:
   between two different sources, `gradientSourceA`, `gradientSourceB`, and `gradientSourceMix`
   crossfade the finished gradient outputs smoothly (color and emission).
 - **Emission** is carried alongside reflectance (`gradientEmissions`): linear emitted radiance
-  is eased between neighbouring stops by the same smoothstep `f`; top color masks emission by
+  is eased between neighbouring stops by the same shaped factor `f`; top color masks emission by
   `slopeAmount · slope`. In `radiance()`, emitted light is added as `throughput · emission` right
   after camera-ray fog and on every bounce, so glowing pockets illuminate surrounding matte faces
   and reflect in shiny surfaces. When `hasEmission == 0`, the emission path is skipped completely

@@ -226,12 +226,19 @@ struct EyedropperTests {
         view.mouseMoved(with: try mouse(.mouseMoved, x: 120))
         #expect(state.viewport.highlightedStop == nil)
 
+        // Escape straight after a click, the pointer not moved: the stop it lit goes dark too.
+        view.mouseDown(with: try mouse(.leftMouseDown, x: 120))
+        view.mouseUp(with: try mouse(.leftMouseUp, x: 120))
+        await aMainQueueTurn()
+        #expect(state.viewport.highlightedStop != nil)
+
         let escape = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
                                                    windowNumber: 0, context: nil, characters: "\u{1B}",
                                                    charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53))
         view.keyDown(with: escape)
         #expect(!state.viewport.eyedropperIsOn)
         #expect(state.viewport.probedRampPosition == nil)
+        #expect(state.viewport.highlightedStop == nil)
     }
 
     @Test func theControlChannelReadsAndClicksLikeTheMouse() async {
@@ -381,6 +388,33 @@ struct GradientDriverViewportTests {
         viewport.highlightedStop = nil
         await viewport.drawOneFrame()
         #expect(try await viewport.picture().bytes == plain.bytes)
+    }
+
+    /// A change that lands while the last frame is still on the GPU restarts the picture at
+    /// once, but the screen shows the old one until the next frame: the histogram must not go
+    /// blank in between (it did, on every mouse move of a drag).
+    @Test func theHistogramStaysWhileThePictureRestarts() async throws {
+        let viewport = await Viewport.compiled(debugView: .shaded, sampleTarget: 2, scene: .reference)
+        defer { viewport.close() }
+        _ = try await viewport.drawUntilSettled().get()
+        viewport.driverReadout.isWanted = true
+        #expect(viewport.driverReadout.histogram != nil)
+
+        var completed = false
+        viewport.renderer.onFrameCompleted = { completed = true }
+        let deadline = ContinuousClock.now + .seconds(30)
+        viewport.scene.camera.yaw += 5
+        while !viewport.renderer.frameInFlight, ContinuousClock.now < deadline {
+            viewport.renderer.draw(in: viewport.view)  // now and then the view has no drawable to give
+            if !viewport.renderer.frameInFlight { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+        try #require(viewport.renderer.frameInFlight)
+        // With no wait in between, that frame is still out when the next change arrives.
+        viewport.scene.camera.yaw += 5
+        viewport.renderer.draw(in: viewport.view)
+        while !completed, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(completed)
+        #expect(viewport.driverReadout.histogram != nil, "the histogram went blank between two pictures")
     }
 
     @Test func theHistogramIsReportedOnceAViewShowsIt() async throws {

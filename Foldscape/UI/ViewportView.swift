@@ -224,6 +224,7 @@ final class ViewportView: MTKView {
             guard eyedropperIsOn != oldValue else { return }
             window?.invalidateCursorRects(for: self)
             eyedropperPress = nil
+            eyedropperLitAStop = false
         }
     }
     /// Where the button went down with the eyedropper on, until the pointer moves far enough
@@ -259,6 +260,10 @@ final class ViewportView: MTKView {
 
     override func mouseExited(with event: NSEvent) {
         guard eyedropperIsOn else { return }
+        if eyedropperLitAStop {
+            eyedropperLitAStop = false
+            state.viewport.highlightedStop = nil
+        }
         state.viewport.showProbedRampPosition(nil)
     }
 

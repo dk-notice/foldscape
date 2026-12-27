@@ -65,12 +65,14 @@ struct GradientRampTick: NSViewRepresentable {
         let view = TickView()
         view.position = viewport.probedRampPosition
         viewport.onProbedRampPosition = { [weak view] in view?.position = $0 }
+        viewport.probedRampPositionOwner = view
         return view
     }
 
     func updateNSView(_ view: TickView, context: Context) {}
 
     static func dismantleNSView(_ view: TickView, coordinator: Coordinator) {
+        guard coordinator.viewport.probedRampPositionOwner === view else { return }
         coordinator.viewport.onProbedRampPosition = nil
     }
 

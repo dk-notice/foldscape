@@ -155,6 +155,11 @@ struct GradientRampEditor: View {
             if let editing = editingStopIndex, editing >= newCount {
                 editingStopIndex = nil
             }
+            // A pin that goes away under the pointer (torn off, removed, undone) never says the
+            // pointer left it, and its number now belongs to a neighbor: nothing is hovered
+            // until the pointer next enters a pin.
+            hoveredStopIndex = nil
+            state.viewport.highlightedStop = nil
         }
         .onChange(of: hoveredStopIndex) { _, hovered in
             // A drag keeps its stop lit while the pointer runs ahead of the pin.
@@ -683,6 +688,7 @@ struct GradientRampEditor: View {
             drag.pendingTearOff = false
             pendingTearOffIndex = nil
             activeGuideU = nil
+            state.viewport.highlightedStop = hoveredStopIndex  // as `onEnded` would have
             if drag.edit.gestureEnded() {
                 state.endEditDrag(actionName: drag.actionName)
             }

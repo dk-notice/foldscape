@@ -87,10 +87,13 @@ extension Inspector {
                     ControlButton("Eyedropper", isOn: state.viewport.eyedropperIsOn, action: {
                         FileMenu.afterEditing { state.viewport.eyedropperIsOn.toggle() }
                     }) {
-                        Label("Pick", systemImage: "eyedropper")
+                        // The icon alone: with a word beside it the row's three buttons and the
+                        // stop count don't fit the inspector's narrowest width.
+                        Image(systemName: "eyedropper")
                             .foregroundStyle(state.viewport.eyedropperIsOn ? Color.accentColor : Color.primary)
+                            .accessibilityLabel("Eyedropper")
                     }
-                    .help("Pick on the fractal: while on, the pointer over the picture shows on the ramp where that surface gets its color. Click to add a color stop there, or to light up the stop already there; Shift-click always adds. Drags still move the camera. Press Escape or click again to switch off.")
+                    .help("Eyedropper: pick on the fractal. While on, the pointer over the picture shows on the ramp where that surface gets its color. Click to add a color stop there, or to light up the stop already there; Shift-click always adds. Drags still move the camera. Press Escape or click again to switch off.")
 
                     Spacer(minLength: 4)
 

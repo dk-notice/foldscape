@@ -423,12 +423,19 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         return highlight
     }
 
-    /// Reports the histogram of the picture on screen, if a view shows one and a frame has
-    /// written the driver image since the last report. Called when no frame is on the GPU, so
-    /// the image isn't being written. `settled` false: a moving preview, reported only now and then.
+    /// The driver image of the picture on screen, with what its readers need beside it. Kept
+    /// apart from `lastPresented`, which a restart clears at once: the screen goes on showing
+    /// the last picture until the next frame is drawn, often a frame or two later, and the
+    /// histogram and the eyedropper must go on answering for it. Nil outside the Shaded view.
+    private var shownDriver: (image: DriverImage, material: Material, lensDistortion: Double)?
+
+    /// Reports the histogram of the picture on screen, if a view shows one. `settled` false: a
+    /// moving preview, reported only now and then. A frame on the GPU may be writing the image
+    /// meanwhile (a preview's, every frame): a pixel read is then the last picture's or the next
+    /// one's, and a histogram of a mix of the two is replaced a moment later.
     private func reportHistogram(settled: Bool) {
-        guard let driverReadout, !frameInFlight else { return }
-        guard let presented = lastPresented, let driver = presented.driver else {
+        guard let driverReadout else { return }
+        guard let shown = shownDriver else {
             // A debug view, or no picture yet: nothing to count, and the last histogram is stale.
             histogramIsDue = false
             if driverReadout.isWanted { driverReadout.report(nil) }
@@ -436,7 +443,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         }
         guard driverReadout.accepts(settled: settled) else { return }
         histogramIsDue = false
-        driverReadout.report(DriverHistogram(samples: driver.spreadSamples(), material: presented.material))
+        driverReadout.report(DriverHistogram(samples: shown.image.spreadSamples(), material: shown.material))
     }
 
     /// The gradient driver's raw value in the picture on screen at an image point (0…1 across
@@ -444,11 +451,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// each pixel read is then the last picture's or the next one's, either a fair answer.
     /// Nil where the gradient colours nothing: the sky, the ground, a debug view, no picture yet.
     func driverValue(atImageX x: Double, y: Double) -> Double? {
-        guard let presented = lastPresented, let driver = presented.driver else { return nil }
+        guard let shown = shownDriver else { return nil }
         // The present pass bends the picture for lens distortion; the image is read where it reads.
-        let aspect = Double(driver.texture.width) / Double(max(driver.texture.height, 1))
-        let at = Self.distorted(SIMD2(x, y), aspect: aspect, amount: presented.look.post.lensDistortion)
-        return driver.value(atX: at.x, y: at.y).map(Double.init)
+        let aspect = Double(shown.image.texture.width) / Double(max(shown.image.texture.height, 1))
+        let at = Self.distorted(SIMD2(x, y), aspect: aspect, amount: shown.lensDistortion)
+        return shown.image.value(atX: at.x, y: at.y).map(Double.init)
     }
 
     /// `distortUV()` in Present.metal: where the present pass reads the picture for a point of the output.
@@ -470,6 +477,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                denoisedWeight: presented.denoisedWeight, focusRatio: presented.focusRatio,
                                driver: presented.driver?.texture, highlight: presented.look.highlight)
         lastPresented = presented
+        shownDriver = presented.driver.map { ($0, presented.material, presented.look.post.lensDistortion) }
     }
 
     /// How the samples are shown: the post settings and the screen's HDR headroom.

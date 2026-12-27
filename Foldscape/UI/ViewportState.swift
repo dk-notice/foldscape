@@ -61,13 +61,22 @@ final class ViewportState {
     /// Whether the gradient ramp's eyedropper is on: the pointer over the picture then shows on
     /// the ramp which color is under it, and a click there adds or finds a stop (`AppState+Eyedropper`).
     var eyedropperIsOn = false {
-        didSet { if !eyedropperIsOn { showProbedRampPosition(nil) } }
+        didSet {
+            guard !eyedropperIsOn, oldValue else { return }
+            showProbedRampPosition(nil)
+            // A stop its last click lit up would otherwise stay lit: only the pointer's next
+            // move over the picture, with the eyedropper still on, puts that out.
+            highlightedStop = nil
+        }
     }
     /// Where along the gradient ramp the surface under the eyedropper's pointer gets its color,
     /// 0…1, or nil over the sky. It follows the mouse, so SwiftUI doesn't watch it: the ramp's
     /// tick (`GradientRampTick`) is a layer moved through `onProbedRampPosition`.
     @ObservationIgnored private(set) var probedRampPosition: Double?
     @ObservationIgnored var onProbedRampPosition: ((Double?) -> Void)?
+    /// The view `onProbedRampPosition` moves, so a view that goes away unhooks only itself:
+    /// SwiftUI may make a section's new tick before it takes the old one down.
+    @ObservationIgnored weak var probedRampPositionOwner: AnyObject?
     func showProbedRampPosition(_ position: Double?) {
         guard position != probedRampPosition else { return }
         probedRampPosition = position

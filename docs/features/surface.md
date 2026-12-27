@@ -125,12 +125,18 @@ and [Surface tab](../controls.md#surface-tab).
   - **Rest the pointer on a stop's pin** (or drag it) and the picture lights up the part that
     stop colors: that part keeps its color and brightness, everything else goes dim and nearly
     gray. Nothing is rendered again, and saved images never show it.
-  - **Pick** (the eyedropper under the ramp) turns the pointer over the picture into a probe: a
+  - The **eyedropper** button under the ramp turns the pointer over the picture into a probe: a
     tick on the ramp and histogram shows where the surface under it gets its color. **Click**
-    to add a stop there, in the color the ramp already had, so the picture doesn't change until
-    you recolor it; a click where a stop already sits lights that stop up instead.
-    **Shift-click** always adds. Drags and scrolling still move the camera. **Escape**, or
-    **Pick** again, switches it off; so does leaving the Palette section.
+    to add a stop there, in the color the ramp already has at that place (the blend to either
+    side shifts a little, as when a stop is added by clicking the bar); a click within 2 % of
+    the ramp of an existing stop finds that stop instead (a Wrap ramp's two ends are
+    neighbors). **Shift-click** always adds. Either way the stop is lit up on the fractal
+    until the pointer moves, and a note in the picture names it. Where the gradient gives less
+    than half the color (the sky, the ground, a face mostly under Upward Tint, a cut face in
+    its own color) there is nothing to pick. Drags and scrolling still move the camera; a
+    double-click doesn't focus the lens or set the orbit point while it is on. **Escape**
+    (with the keyboard in the picture), or the button again, switches it off; so does leaving
+    the Palette section.
 - **Palette Library:** collapsible **3 × 8** grid of 24 curated 3D-native Oklab palettes in
   family order — **Essentials** (`Graphite`, `Blue Hour`, `Carmine`), *Mineral & Stone*,
   *Ceramic & Patina*, *Organic & Reef*, *Luminous / Emissive*, and *Vivid* — with **Harmonize**
@@ -265,12 +271,14 @@ the surface color is read from that record at the point where a ray hits:
     thin crease still shows beside a broad face. Worked out only while the ramp is on screen,
     at most about 8 times a second while the picture moves;
   - the **eyedropper**: one read of the pixel under the pointer, or the nearest of the 5 × 5
-    around it that the gradient colors, as the surface probe looks around a lacy shape's gaps;
+    around it where the gradient gives at least half the color (`DriverImage.leastShare`), as
+    the surface probe looks around a lacy shape's gaps; the pointer's place is first bent as
+    the present pass bends the picture for lens distortion;
   - the **band highlight** in the present pass (`bandWeight()` in `Present.metal`): each pixel's
     value goes through the mapping to a place along a 1024-entry table of the hovered stop's
     weight (`BandHighlight`, built from the CPU's `GradientRamp`), and the pixel is dimmed by
-    what is missing from a full weight. It runs after the whole post stack and never restarts
-    the picture ([Rendering](rendering.md)).
+    what is missing from a full weight. It runs after the tone curve, grade and grain (before
+    the HDR stretch) and never restarts the picture ([Rendering](rendering.md)).
 - **Emission** is carried alongside reflectance (`gradientEmissions`): linear emitted radiance
   is eased between neighbouring stops by the same shaped factor `f`; top color masks emission by
   `slopeAmount · slope`. In `radiance()`, emitted light is added as `throughput · emission` right
@@ -412,7 +420,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 ## Files
 
-- Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults, what counts as shiny, Surface section resets), `CutFace.swift` (Cutout cross-section material override), `MaterialDriver.swift` (decoupled Roughness/Metal/Coat/Emission drivers), `GradientSet.swift` (curated 3D-native palettes by mood and optional emissions), `GradientTools.swift` (Reverse, individual stop move/remove with paired emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
+- Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults, what counts as shiny, Surface section resets), `CutFace.swift` (Cutout cross-section material override), `MaterialDriver.swift` (decoupled Roughness/Metal/Coat/Emission drivers), `GradientSet.swift` (curated 3D-native palettes by mood and optional emissions), `GradientTools.swift` (Reverse, individual stop move/remove with paired emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU: the strip, where a driver value lands on the bar, a stop's weight along the ramp, and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
 - Renderer: `DriverImage.swift`, `DriverHistogram.swift`, `DriverReadout.swift` and
   `BandHighlight.swift` (step 70b-2: the driver image and its three readers);
@@ -462,8 +470,11 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   so a highlighted band looks grainy there; and what shows only in a reflection or through
   glass isn't counted.
 - During a Mixer or Timeline blend between two gradient sources they follow the source that
-  counts for more, though the picture mixes both sources' colors; and the ramp shown is the
-  scene's own, not the blend's.
+  counts for more, though the picture mixes both sources' colors. The ramp shown is the
+  scene's own, not the blend's: the histogram and the band highlight use the blended picture's
+  mapping and stops, the eyedropper the scene's, so the three can disagree until the blend is
+  over.
+- A surface that fog hides still counts in full.
 - The band highlight's edge is placed to within a thousandth of the ramp's length (its table has
   1024 entries): at Repeat 10 a hard `Step` edge can sit a hair off where the color changes.
 - At low iteration counts the gradient can come out speckled (3 iterations in the pictures on
@@ -565,7 +576,7 @@ Not verified:
     UI-033) can read the same image, and a half float's steps would show as stairs on a thin
     band at Repeat 10.
   - **Owned by the window's renderer, not the denoiser's guide images**: those are freed with
-    Denoise off, in debug views and past 128 samples, and the three readers must go on working.
+    Denoise off and past 128 samples, and the three readers must go on working.
   - **Taken out of `surfaceColour()`**, not worked out again beside it: a second evaluation put
     another copy of the formula's color sources into every kernel (compile time, step 67c-1;
     [Rendering](rendering.md)). With the output added, the gallery sheet and every docs picture
@@ -587,7 +598,8 @@ Not verified:
   of the ramp's maths to drift.
 - **The eyedropper is a switch, a click is a click, and a drag is still the camera.** A button
   under the ramp, not a modifier key (owner OK'd, 2026-12-26), in the tool row so the bar keeps
-  its full width for eight pins. It stays on until switched off, so several stops can be placed
+  its full width for eight pins, and an icon without a word, so the row still fits the
+  inspector's narrowest width beside Reverse, Tune and the stop count. It stays on until switched off, so several stops can be placed
   in a row. A press and release within 3 points is its click; anything further moves the
   camera as ever, so the view can be turned without leaving the tool. A click within 2 % of the
   ramp of an existing stop lights that stop up instead of stacking a second one on it;

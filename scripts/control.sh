@@ -16,6 +16,7 @@
 #   scripts/control.sh browser on|off [presets|forms|vary]
 #   scripts/control.sh mutate shape|surface|light [gentle|medium|wild]
 #   scripts/control.sh probe-center                  distance to the surface at the picture's middle
+#   scripts/control.sh eyedropper at 0.5 0.5         where a point of the picture gets its gradient color
 #   scripts/control.sh patch '{"material":{"roughness":0.2}}'   a partial scene edit, one undo step
 #   scripts/control.sh controls                      the inspector's controls now showing
 #   scripts/control.sh press Add Light               press a button by its name

@@ -49,6 +49,8 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   Finder sync live (via `PresetFolderWatcher`, debounced ~0.3 s on a background serial queue with
   user-only reloads and one automatic retry for half-written files, plus on app activation), and
   deleting an already-removed preset refreshes cleanly without error.
+- **Saved palettes** (a gradient saved from the Color tab's Palette Library) are files too, in
+  `~/Library/Application Support/Foldscape/Palettes/`: [Surface](surface.md), "My Palettes".
 - **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
   typed value, one click, one Reset, one preset or one Open is one step. The camera is never undone:
   not its moves in the picture, its rows in the Camera tab, or its Reset. The two exceptions are

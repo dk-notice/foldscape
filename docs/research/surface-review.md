@@ -111,7 +111,7 @@ in 3 columns × 8 rows**. Keep the existing 21 and add one **Essentials** row.
 - **Tune.** Move the whole-palette Hue, Saturation and Lightness adjustments into
   the interactive gradient editor when it arrives.
 - **Custom palettes.** Let artists save their own gradients and reuse them in
-  other scenes. [Step 70d](../plan.md#step-70d-custom-palettes).
+  other scenes. Built in Step 70d ([Surface](../features/surface.md), "My Palettes").
 
 **Palette grid in the Color tab · Chosen** (owner asked; recommended, owner OK’d,
 2026-12-26). The owner found the `Palettes…` popover awkward: it has to be opened
@@ -134,7 +134,7 @@ popover with a Palettes section on the tab, after mockups by Codex.
   cut short, so the strip is where they are read. No large ramp there: the tab’s
   gradient already shows it.
 - **Header.** Harmonize, From Photo and the Colors only switch (Step 70c). A My Palettes
-  row arrives with Step 70d; the grid leaves its place.
+  row and its menu arrived with Step 70d.
 - **Not built: preview on hover.** Each hover would restart the render.
 
 ### Surface layout · Chosen

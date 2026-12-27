@@ -81,6 +81,19 @@ When a step leaves something that only a person can check, it adds an item here,
   Clamp render, stop popover with Position % + Emission + Move/Duplicate/Remove, and inline Tune
   Hue/Sat/Light + Reset verified by `agent via --control`, 2026-12-26.)* →
   `docs/features/surface.md`, `docs/features/inspector.md`
+- [ ] **Step 70d — My Palettes, by mouse and keyboard**: in **Inspector → Color → Palette
+  Library**: (1) **My Palettes → Save Current Gradient…**, type a name: the tile should appear
+  under a **My Palettes** heading above the grid, checked; (2) **right-click** the tile: Rename…,
+  Replace with Current Gradient…, Move to Trash… and Show Palettes Folder should each do what
+  they say (the Trash one puts the file in the Trash); (3) click a saved tile, then press
+  **→**, **↓**, **↑**, **←**: the arrows should step from the saved row into the built-in grid
+  and back, one `⌘Z` each; (4) rest the pointer on a saved tile: the name strip should read its
+  name and "My Palettes"; (5) **Show Palettes Folder**, copy a palette's `.json` under a new
+  name in Finder, switch back to Foldscape: the copy should appear; (6) `⌘Z` after applying a
+  saved palette should bring the old gradient back. *(Save, a taken name asking before
+  replacing, apply with and without Colors only, Rename and Replace through the menu, the
+  Trash question, and the layout at `280 pt` verified by `agent via --control`, 2026-12-26.)*
+  → `docs/features/surface.md`
 - [ ] **Step 70c — Colors Only and the Mutate bar's menu, by eye**: (1) in **Inspector →
   Color**, judge the Mutate bar: a dice button alone beside the **Surface / Colors / Finish**
   menu (its title didn't fit); is the dice clear enough without a word? (2) on a scene with a

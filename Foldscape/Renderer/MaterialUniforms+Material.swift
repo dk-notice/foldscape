@@ -79,6 +79,21 @@ extension MaterialUniforms {
         absorptionDepth = Float(material.absorptionDepth.clamped(to: Material.absorptionDepthRange))
         subsurface = Float(material.subsurface)
         subsurfaceDepth = Float(material.subsurfaceDepth.clamped(to: Material.subsurfaceDepthRange))
+        let clampedMaterial = material.clamped()
+        withUnsafeMutableBytes(of: &gradientPosition) { slots in
+            let positions = slots.bindMemory(to: Float.self)
+            for (index, pos) in clampedMaterial.gradientPositions.prefix(positions.count).enumerated() {
+                positions[index] = Float(pos)
+            }
+        }
+        withUnsafeMutableBytes(of: &gradientMidpoint) { slots in
+            let midpoints = slots.bindMemory(to: Float.self)
+            for (index, mid) in clampedMaterial.gradientMidpoints.prefix(midpoints.count).enumerated() {
+                midpoints[index] = Float(mid)
+            }
+        }
+        gradientCurve = GradientCurve(clampedMaterial.gradientCurve)
+        gradientIsUniform = clampedMaterial.isUniformGradientRamp ? 1 : 0
     }
 }
 
@@ -116,6 +131,16 @@ extension BumpPattern {
         case .pores: self = .pores
         case .strata: self = .strata
         case .grooves: self = .grooves
+        }
+    }
+}
+
+extension GradientCurve {
+    nonisolated init(_ curve: Material.GradientCurve) {
+        switch curve {
+        case .smooth: self = .smooth
+        case .linear: self = .linear
+        case .step: self = .step
         }
     }
 }

@@ -565,15 +565,24 @@ nonisolated extension Material {
         mix.top = Blend.vector(a.top, b.top, t)
         mix.slopeAmount = Blend.value(a.slopeAmount, b.slopeAmount, t)
         mix.slopeAngle = Blend.value(a.slopeAngle, b.slopeAngle, t)
-        // Different counts: the shorter ramp is resampled at the longer one's steps, so no colour
-        // pops in part-way. Nearly the same loop (the easing between stops differs a little).
+        // Different counts: the shorter ramp is padded up to the longer count by subdividing its
+        // widest segments on its own curve (keeping every existing stop intact and Swap A ↔ B
+        // symmetric), then stops blend 1-to-1 in sorted order so bands glide smoothly.
         let count = max(a.gradientCount, b.gradientCount)
-        let stopsA = a.gradientStops(count), stopsB = b.gradientStops(count)
-        mix.gradientColours = Self.blendRamp(a.gradientColours, b.gradientColours, stopsA, stopsB, t,
+        let stopsA = a.expandedGradientStops(to: count)
+        let stopsB = b.expandedGradientStops(to: count)
+        mix.gradientColours = Self.blendRamp(a.gradientColours, b.gradientColours, stopsA.colours, stopsB.colours, t,
                                              with: Blend.vector)
         mix.gradientEmissions = Self.blendRamp(a.gradientEmissions, b.gradientEmissions,
-                                               a.gradientEmissionStops(count), b.gradientEmissionStops(count), t,
+                                               stopsA.emissions, stopsB.emissions, t,
                                                with: Blend.value)
+        mix.gradientPositions = Self.blendRamp(a.gradientPositions, b.gradientPositions,
+                                               stopsA.positions, stopsB.positions, t,
+                                               with: Blend.value)
+        mix.gradientMidpoints = Self.blendRamp(a.gradientMidpoints, b.gradientMidpoints,
+                                               stopsA.midpoints, stopsB.midpoints, t,
+                                               with: Blend.value)
+        mix.gradientCurve = Blend.choice(a.gradientCurve, b.gradientCurve, t)
         mix.gradientCount = count
         mix.gradientRepeat = Blend.value(a.gradientRepeat, b.gradientRepeat, t)
         // Straight, not the short way round: an offset keyed from 0 to 1 on the timeline should

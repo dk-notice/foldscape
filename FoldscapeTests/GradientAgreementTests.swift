@@ -74,6 +74,58 @@ struct GradientAgreementTests {
         #expect(far == 0, "Clamp [\(minBound), \(maxBound)]: \(far) of \(Self.points.count) points differ")
     }
 
+    /// Custom stop positions (including squeezed bands, 8 stops, and wrap seams), biased
+    /// midpoints, and all three curves (`Smooth`, `Linear`, `Step`) match between GPU and CPU.
+    @Test(arguments: Material.GradientCurve.allCases)
+    func customPositionsMidpointsAndCurvesMatchTheStrip(curve: Material.GradientCurve) throws {
+        for isClamped in [false, true] {
+            var material = Material()
+            material.applyGradientSet(.carmine)
+            material.gradientClamp = isClamped
+            material.gradientCurve = curve
+            material.gradientPositions = [0.12, 0.48, 0.56, 0.72, 0.85, 0.90, 0.95, 1.0]
+            material.gradientMidpoints = [0.22, 0.78, 0.35, 0.65, 0.5, 0.5, 0.5, 0.5]
+            material.gradientCount = 5
+            material.gradientColours[3] = ScreenColour.linear([0.2, 0.45, 0.62])
+            material.gradientColours[4] = ScreenColour.linear([0.75, 0.65, 0.30])
+            let gpu = try Self.gpuColours(material)
+            let ramp = GradientRamp(material)
+            // Skip exact Step discontinuity within 1e-3 of a boundary where float32 vs Double can flip.
+            let far = zip(Self.points, gpu).count { driver, colour in
+                let u = GradientRamp.mappedDriver(Double(driver), material: material)
+                let cpu = simd_clamp(ramp.colour(at: u), .zero, .one)
+                if curve == .step {
+                    let near = simd_clamp(ramp.colour(at: u - 1e-3), .zero, .one)
+                    let next = simd_clamp(ramp.colour(at: u + 1e-3), .zero, .one)
+                    if simd_distance(near, next) > 1e-3 { return false }
+                }
+                return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
+            }
+            #expect(far == 0, "\(curve.name) (clamp=\(isClamped)): \(far) of \(Self.points.count) points differ")
+        }
+
+        // 8-stop non-uniform ramp also agrees across all stops.
+        var eight = Material()
+        eight.gradientCount = 8
+        eight.gradientCurve = curve
+        eight.gradientClamp = true
+        eight.gradientPositions = [0.0, 0.08, 0.19, 0.33, 0.51, 0.68, 0.86, 1.0]
+        eight.gradientMidpoints = [0.2, 0.8, 0.4, 0.6, 0.3, 0.7, 0.5, 0.5]
+        let gpu = try Self.gpuColours(eight)
+        let ramp = GradientRamp(eight)
+        let far = zip(Self.points, gpu).count { driver, colour in
+            let u = GradientRamp.mappedDriver(Double(driver), material: eight)
+            let cpu = simd_clamp(ramp.colour(at: u), .zero, .one)
+            if curve == .step {
+                let near = simd_clamp(ramp.colour(at: u - 1e-3), .zero, .one)
+                let next = simd_clamp(ramp.colour(at: u + 1e-3), .zero, .one)
+                if simd_distance(near, next) > 1e-3 { return false }
+            }
+            return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
+        }
+        #expect(far == 0, "8-stop \(curve.name): \(far) of \(Self.points.count) points differ")
+    }
+
     /// The shader's colour at each of `points`, for `material` with repeat 1 and offset 0.
     static func gpuColours(_ material: Material) throws -> [SIMD3<Float>] {
         let gpu = try TestGPU()

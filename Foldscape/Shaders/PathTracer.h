@@ -76,31 +76,103 @@ static float3 linearFromOklab(float3 c)
                  -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
 }
 
+// Shapes normalized segment progress `t` (0…1) by segment `midpoint` (0.05…0.95) and transition
+// `curve` (Smooth, Linear, or Step). Matches `GradientRamp.shape(_:midpoint:curve:)` on the CPU.
+static float shapeGradientFactor(float t, float midpoint, GradientCurve curve)
+{
+    const float clampedT = saturate(t);
+    const float m = clamp(midpoint, 0.05, 0.95);
+    if (curve == GradientCurveStep) {
+        return clampedT < m ? 0.0 : 1.0;
+    }
+    float b;
+    if (clampedT <= 0.0) {
+        b = 0.0;
+    } else if (clampedT >= 1.0) {
+        b = 1.0;
+    } else if (abs(m - 0.5) < 1e-5) {
+        b = clampedT;
+    } else {
+        b = pow(clampedT, log(0.5) / log(m));
+    }
+    if (curve == GradientCurveLinear) {
+        return b;
+    }
+    return b * b * (3.0 - 2.0 * b);
+}
+
 // Samples the gradient ramp at scalar `driver`: in Wrap mode (`gradientClamp == 0`), loops
 // seamlessly via `u = driver · repeat + offset`; in Clamp mode (`gradientClamp != 0`), remaps
 // `[gradientMin, gradientMax]` to 0…1 across the stops without looping back to stop 0.
-// Model/GradientRamp.swift is the same colour ramp on the CPU.
+// When `gradientIsUniform != 0`, runs the exact original evenly spaced smoothstep path so existing
+// scenes and presets stay bit-identical. Model/GradientRamp.swift is the same ramp on the CPU.
 static float3 gradientSample(float driver, constant MaterialUniforms& material,
                              thread float3& emission)
 {
     const int count = clamp(material.gradientCount, 2, MaxGradientColours);
     int i, j;
     float f;
-    if (material.gradientClamp != 0u) {
+    if (material.gradientIsUniform != 0u) {
+        if (material.gradientClamp != 0u) {
+            const float span = material.gradientMax - material.gradientMin;
+            const float w = (abs(span) < 1e-4)
+                ? (driver >= material.gradientMin ? 1.0 : 0.0)
+                : saturate((driver - material.gradientMin) / span);
+            const float x = w * float(count - 1);
+            i = min(int(x), count - 2);
+            j = i + 1;
+            f = smoothstep(0.0, 1.0, saturate(x - float(i)));
+        } else {
+            const float u = driver * material.gradientRepeat + material.gradientOffset;
+            const float x = fract(u) * float(count);
+            i = min(int(x), count - 1);
+            j = (i + 1) % count;
+            f = smoothstep(0.0, 1.0, x - float(i));
+        }
+    } else if (material.gradientClamp != 0u) {
         const float span = material.gradientMax - material.gradientMin;
         const float w = (abs(span) < 1e-4)
             ? (driver >= material.gradientMin ? 1.0 : 0.0)
             : saturate((driver - material.gradientMin) / span);
-        const float x = w * float(count - 1);
-        i = min(int(x), count - 2);
-        j = i + 1;
-        f = smoothstep(0.0, 1.0, saturate(x - float(i)));
+        const float firstPos = material.gradientPosition[0];
+        const float lastPos = material.gradientPosition[count - 1];
+        if (w <= firstPos) {
+            i = 0; j = 0; f = 0.0;
+        } else if (w >= lastPos) {
+            i = count - 1; j = count - 1; f = 0.0;
+        } else {
+            int k = 0;
+            for (int idx = 0; idx < count - 1; idx++) {
+                if (material.gradientPosition[idx] <= w) k = idx;
+            }
+            i = k;
+            j = k + 1;
+            const float segSpan = material.gradientPosition[j] - material.gradientPosition[i];
+            const float t = segSpan > 1e-6 ? saturate((w - material.gradientPosition[i]) / segSpan) : 1.0;
+            f = shapeGradientFactor(t, material.gradientMidpoint[i], material.gradientCurve);
+        }
     } else {
-        const float u = driver * material.gradientRepeat + material.gradientOffset;
-        const float x = fract(u) * float(count);
-        i = min(int(x), count - 1);
-        j = (i + 1) % count;
-        f = smoothstep(0.0, 1.0, x - float(i));
+        const float u = fract(driver * material.gradientRepeat + material.gradientOffset);
+        const float firstPos = material.gradientPosition[0];
+        const float lastPos = material.gradientPosition[count - 1];
+        if (u < firstPos || u >= lastPos) {
+            i = count - 1;
+            j = 0;
+            const float segSpan = (firstPos + 1.0) - lastPos;
+            const float offset = u < firstPos ? (u + 1.0 - lastPos) : (u - lastPos);
+            const float t = segSpan > 1e-6 ? saturate(offset / segSpan) : 0.0;
+            f = shapeGradientFactor(t, material.gradientMidpoint[count - 1], material.gradientCurve);
+        } else {
+            int k = 0;
+            for (int idx = 0; idx < count - 1; idx++) {
+                if (material.gradientPosition[idx] <= u) k = idx;
+            }
+            i = k;
+            j = k + 1;
+            const float segSpan = material.gradientPosition[j] - material.gradientPosition[i];
+            const float t = segSpan > 1e-6 ? saturate((u - material.gradientPosition[i]) / segSpan) : 1.0;
+            f = shapeGradientFactor(t, material.gradientMidpoint[i], material.gradientCurve);
+        }
     }
     if (material.hasEmission != 0) {
         const float eI = material.gradientEmission[i];

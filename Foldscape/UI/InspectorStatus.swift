@@ -86,7 +86,7 @@ nonisolated enum InspectorStatus {
     static func palette(_ material: Material) -> String? {
         guard material.withDefaultPalette() != material else { return nil }
         let clamped = material.clamped()
-        if let set = GradientSet.matching(clamped), set != .deepPastels {
+        if clamped.isUniformGradientRamp, let set = GradientSet.matching(clamped), set != .deepPastels {
             let expectedEmissions = set.emissions ?? Array(repeating: 0.0, count: set.colours.count)
             let emissionsMatch = zip(clamped.gradientEmissions.prefix(clamped.gradientCount), expectedEmissions)
                 .allSatisfy { abs($0 - $1) < 1e-5 }
@@ -94,6 +94,9 @@ nonisolated enum InspectorStatus {
         }
         if clamped.gradientEmissions.prefix(clamped.gradientCount).contains(where: { $0 > 0 }) {
             return "Glowing"
+        }
+        if clamped.gradientCurve != .smooth {
+            return clamped.gradientCurve.name
         }
         return "Modified"
     }

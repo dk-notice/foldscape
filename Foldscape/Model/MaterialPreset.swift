@@ -92,6 +92,9 @@ nonisolated extension Material {
             material.gradientOffset = 0
             material.gradientColours[0] = colour * 0.7
             material.gradientColours[1] = colour
+            material.gradientPositions = Material.defaultGradientPositions(count: 2, isClamped: false)
+            material.gradientMidpoints = Material.defaultGradientMidpoints
+            material.gradientCurve = .smooth
             material.gradientEmissions = Array(repeating: 0, count: Material.gradientColourCount)
             material.slopeAmount = 0
         }

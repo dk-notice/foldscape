@@ -212,15 +212,23 @@ nonisolated struct GradientSet: Equatable {
 
 nonisolated extension Material {
     /// Uses `colours` as the gradient: the first ones replace the gradient colours, the rest keep
-    /// theirs (for when the count goes up again). Two to five colours; others are cut or ignored.
+    /// theirs (for when the count goes up again), spacing active stops evenly for the current
+    /// Wrap/Clamp mode with neutral midpoints and a Smooth curve. Two to eight colours; others are
+    /// cut or ignored.
     mutating func applyGradient(_ colours: [SIMD3<Double>]) {
         guard colours.count >= Self.gradientCountRange.lowerBound else { return }
-        var list = clamped().gradientColours
+        var material = clamped()
         for (index, colour) in colours.prefix(Self.gradientColourCount).enumerated() {
-            list[index] = colour.clampedComponents(to: Self.colourRange)
+            material.gradientColours[index] = colour.clampedComponents(to: Self.colourRange)
         }
-        gradientColours = list
-        gradientCount = min(colours.count, Self.gradientCountRange.upperBound)
+        material.gradientCount = min(colours.count, Self.gradientCountRange.upperBound)
+        let even = Self.defaultGradientPositions(count: material.gradientCount, isClamped: material.gradientClamp)
+        for index in 0..<material.gradientCount {
+            material.gradientPositions[index] = even[index]
+            material.gradientMidpoints[index] = 0.5
+        }
+        material.gradientCurve = .smooth
+        self = material
     }
 
     /// Applies a curated `GradientSet`: writes its colours and count, sets or clears gradient

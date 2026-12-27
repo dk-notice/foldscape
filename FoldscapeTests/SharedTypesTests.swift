@@ -24,6 +24,7 @@ struct SharedTypesTests {
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.detailHeight) == 40)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.beamBlockSize) == 44)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.adaptiveBlockSize) == 48)
+        #expect(MemoryLayout<FrameUniforms>.offset(of: \.writesDriver) == 52)
         #expect(MemoryLayout<FrameUniforms>.stride == 56)
         #expect(MemoryLayout<AdaptiveEvaluateUniforms>.offset(of: \.sampleCount) == 8)
         #expect(MemoryLayout<AdaptiveEvaluateUniforms>.offset(of: \.blockSize) == 12)
@@ -58,7 +59,14 @@ struct SharedTypesTests {
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.curveRed) == 156)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.curveGreen) == 176)
         #expect(MemoryLayout<PresentUniforms>.offset(of: \.curveBlue) == 196)
-        #expect(MemoryLayout<PresentUniforms>.stride == 224)
+        // The band highlight's six 4-byte values (step 70b-2) follow the tone curve's 20 floats.
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.bandHighlight) == 216)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.gradientClamp) == 220)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.gradientMin) == 224)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.gradientMax) == 228)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.gradientRepeat) == 232)
+        #expect(MemoryLayout<PresentUniforms>.offset(of: \.gradientOffset) == 236)
+        #expect(MemoryLayout<PresentUniforms>.stride == 240)
         #expect(MemoryLayout<BloomUniforms>.stride == 28)
     }
 }

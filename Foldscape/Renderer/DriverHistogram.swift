@@ -18,7 +18,9 @@ nonisolated struct DriverHistogram: Equatable {
     /// `samples`: (driver, share) pairs from the driver image; `material`: the gradient's mapping.
     init(samples: [SIMD2<Float>], material: Material) {
         let material = material.clamped()
-        for sample in samples where sample.y > 0 {
+        // A share is 0…1 by the shader's own clamp; anything else is memory no frame has
+        // written yet (a new image, read before its first sample is done), and counts for nothing.
+        for sample in samples where sample.y > 0 && sample.y <= 1 && sample.x.isFinite {
             let place = GradientRamp.barPosition(ofDriver: Double(sample.x), material: material)
             switch place.side {
             case -1: below += sample.y

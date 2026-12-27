@@ -63,7 +63,7 @@ struct DriverImage {
         for py in 0..<h {
             for px in 0..<w {
                 let pixel = pixels[py * w + px]
-                guard pixel.y >= Self.leastShare else { continue }
+                guard pixel.y >= Self.leastShare, pixel.y <= 1, pixel.x.isFinite else { continue }
                 let dx = x0 + px - cx, dy = y0 + py - cy
                 let distance = dx * dx + dy * dy
                 if best == nil || distance < best!.distance { best = (distance, pixel.x) }

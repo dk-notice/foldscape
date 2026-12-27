@@ -16,8 +16,9 @@ extension UserDefaults {
 
 extension AppState {
     /// An app state isolated from real user presets and palettes, real macOS preferences, and Open Recent.
-    static func forTests(userDefaults: UserDefaults = .ephemeral()) -> AppState {
-        AppState(presetLibrary: .noPresets, paletteLibrary: .noPalettes, userDefaults: userDefaults,
+    /// A test about presets passes a library of its own, in the temp folder.
+    static func forTests(presetLibrary: PresetLibrary = .noPresets, userDefaults: UserDefaults = .ephemeral()) -> AppState {
+        AppState(presetLibrary: presetLibrary, paletteLibrary: .noPalettes, userDefaults: userDefaults,
                  recordsRecentFiles: false)
     }
 

@@ -527,7 +527,7 @@ struct ControlDispatchTests {
         try SceneFile.data(for: SceneFile.Contents(scene: alt)).write(
             to: dir.appendingPathComponent("Sample Specimen.preset.json")
         )
-        let state = AppState(presetLibrary: library, userDefaults: .ephemeral())
+        let state = AppState.forTests(presetLibrary: library)
         state.undoManager = UndoManager.groupedByHand()
         return (state, dir)
     }

@@ -59,8 +59,9 @@ nonisolated struct PaletteLibrary {
         let targetFile = safeName + Self.fileSuffix
         let url = folder.appending(component: targetFile)
         let existingMatch = PresetLibrary.existingCaseInsensitiveMatch(for: targetFile, in: folder)
-        if existingMatch != nil, !replace {
-            throw LibraryError.alreadyExists(safeName)
+        if let existingMatch, !replace {
+            // Named as it was saved, so the question asked next shows the palette's own name.
+            throw LibraryError.alreadyExists(String(existingMatch.dropLast(Self.fileSuffix.count)))
         }
         try SavedPalette(name: safeName, from: material).fileData().write(to: url, options: .atomic)
         // On a case-sensitive volume, replacing "Reef" with "reef" would otherwise leave both.

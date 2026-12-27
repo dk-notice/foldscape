@@ -62,6 +62,11 @@ struct SavedPaletteTests {
         #expect(scene.roughness == before.roughness)
         // And the file names none of them.
         let text = try #require(String(data: data, encoding: .utf8))
+        let stored = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let keys = try #require(stored["palette"] as? [String: Any])
+        // Three stops in use: three colours, not the eight a material carries.
+        #expect((keys["gradientColours"] as? [Any])?.count == 3)
+        #expect((keys["gradientEmissions"] as? [Any])?.count == 3)
         #expect(!text.contains("gradientSource"))
         #expect(!text.contains("Driver"))
         #expect(!text.contains("roughness"))
@@ -137,7 +142,7 @@ struct SavedPaletteTests {
         #expect(library.palettes()[1] == SavedPalette(name: "Reef", from: Self.edited))
 
         // A name already taken, whatever its capitals, is refused until told to replace.
-        #expect(throws: PaletteLibrary.LibraryError.alreadyExists("reef")) {
+        #expect(throws: PaletteLibrary.LibraryError.alreadyExists("Reef")) {
             try library.save(Material(), named: "reef")
         }
         #expect(library.palettes()[1].colours == SavedPalette(name: "Reef", from: Self.edited).colours)

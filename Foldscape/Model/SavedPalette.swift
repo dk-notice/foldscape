@@ -63,10 +63,14 @@ nonisolated struct SavedPalette: Equatable {
         let encoder = JSONEncoder()
         // Readable and stable, as scene files are (`SceneFile.data`).
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        // Only the stops in use: reading tops the lists up again (`Material.clamped`).
+        let count = material.gradientCount
         let keys = Keys(
-            gradientColours: material.gradientColours, gradientCount: material.gradientCount,
-            gradientPositions: material.gradientPositions, gradientMidpoints: material.gradientMidpoints,
-            gradientCurve: material.gradientCurve, gradientEmissions: material.gradientEmissions,
+            gradientColours: Array(material.gradientColours.prefix(count)), gradientCount: count,
+            gradientPositions: Array(material.gradientPositions.prefix(count)),
+            gradientMidpoints: Array(material.gradientMidpoints.prefix(count)),
+            gradientCurve: material.gradientCurve,
+            gradientEmissions: Array(material.gradientEmissions.prefix(count)),
             gradientClamp: material.gradientClamp)
         return try encoder.encode(FileToWrite(format: Self.fileFormat, palette: keys))
     }
@@ -85,6 +89,15 @@ nonisolated struct SavedPalette: Equatable {
         var palette = Material()
         palette.gradientClamp = source.gradientClamp
         palette.takePalette(from: source)
+        // The stops not in use are no part of the palette: whatever an earlier gradient left
+        // there goes, so two palettes with the same stops are equal and a file holds no more.
+        let unused = Material()
+        for index in palette.gradientCount..<Material.gradientColourCount {
+            palette.gradientColours[index] = unused.gradientColours[index]
+            palette.gradientPositions[index] = 1
+            palette.gradientMidpoints[index] = 0.5
+            palette.gradientEmissions[index] = 0
+        }
         return palette.clamped()
     }
 }
@@ -96,8 +109,14 @@ nonisolated extension Material {
     /// writes the colours and nothing else (`recolourGradient`).
     mutating func applySavedPalette(_ palette: SavedPalette, coloursOnly: Bool = false) {
         guard !coloursOnly else { return recolourGradient(palette.colours) }
-        var material = clamped()
+        let before = clamped()
+        var material = before
         material.takePalette(from: palette.material)
+        // The colours past the palette's last stop keep theirs, for when the count goes up
+        // again, as with a built-in palette (`applyGradient`).
+        for index in material.gradientCount..<Self.gradientColourCount {
+            material.gradientColours[index] = before.gradientColours[index]
+        }
         self = material.clamped()
     }
 

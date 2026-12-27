@@ -307,6 +307,11 @@ kernel void bloomUpsample(texture2d<float, access::sample> smaller [[texture(0)]
 
 // MARK: The pass
 
+// Outside a highlighted band the picture keeps this much of its light and of its colourfulness
+// (step 70b-2): dark enough for the band to stand out, light enough to still see where it lies.
+constant float bandSurroundLight = 0.4;
+constant float bandSurroundChroma = 0.3;
+
 // The finished light at `position` (0…1 across the output): the average of the samples,
 // blended with the denoiser's picture. The blend comes before everything else: post works on
 // the finished light, however it was made.
@@ -357,10 +362,36 @@ static inline float2 distortUV(float2 position, float aspect, float k)
     return clamp(0.5 + fromCentre * radial, 0.0, 1.0);
 }
 
+// The band highlight (step 70b-2): how much of this pixel's colour is the hovered gradient
+// stop's, 0…1. The driver image holds the driver's raw value and the gradient's share of the
+// colour; the value goes through the gradient's Wrap or Clamp mapping, as gradientSample() in
+// PathTracer.h maps it, to a place along the table of the stop's weights. Read at the nearest
+// pixel: blending a surface's value with the sky's beside it would invent values at every edge.
+static float bandWeight(texture2d<float, access::sample> driverImage,
+                        texture2d<float, access::sample> weights,
+                        constant PresentUniforms& present, float2 uv)
+{
+    constexpr sampler nearest(coord::normalized, filter::nearest, address::clamp_to_edge);
+    constexpr sampler along(coord::normalized, filter::linear, address::clamp_to_edge);
+    constexpr sampler around(coord::normalized, filter::linear, s_address::repeat, t_address::clamp_to_edge);
+    float2 driver = driverImage.sample(nearest, uv).rg;
+    if (present.gradientClamp != 0u) {
+        float span = present.gradientMax - present.gradientMin;
+        float w = abs(span) < 1e-4
+            ? (driver.x >= present.gradientMin ? 1.0 : 0.0)
+            : saturate((driver.x - present.gradientMin) / span);
+        return weights.sample(along, float2(w, 0.5)).r * driver.y;
+    }
+    float u = fract(driver.x * present.gradientRepeat + present.gradientOffset);
+    return weights.sample(around, float2(u, 0.5)).r * driver.y;
+}
+
 kernel void presentImage(texture2d<float, access::sample> accumulation [[texture(0)]],
                          texture2d<float, access::write> output [[texture(1)]],
                          texture2d<float, access::sample> denoised [[texture(2)]],
                          texture2d<float, access::sample> bloomTex [[texture(3)]],
+                         texture2d<float, access::sample> driverImage [[texture(4)]],
+                         texture2d<float, access::sample> bandWeights [[texture(5)]],
                          constant PresentUniforms& present [[buffer(0)]],
                          uint2 pixel [[thread_position_in_grid]])
 {
@@ -444,6 +475,16 @@ kernel void presentImage(texture2d<float, access::sample> accumulation [[texture
         return;
     }
     colour = decodeSRGB(saturate(screen));
+
+    // The band highlight: the part one gradient stop colours keeps its colour and brightness, so
+    // it can still be judged; everything else goes dim and nearly gray. A viewing aid in the
+    // window only, after the whole post stack, so it looks the same under any grade.
+    if (present.bandHighlight != 0u) {
+        float inBand = bandWeight(driverImage, bandWeights, present, uv);
+        float luma = dot(colour, float3(0.2126, 0.7152, 0.0722));
+        float3 dimmed = mix(float3(luma), colour, bandSurroundChroma) * bandSurroundLight;
+        colour = mix(dimmed, colour, inBand);
+    }
 
     // HDR: on a screen that can show light brighter than white, stretch the top half of the
     // picture's brightness (linear 0.5…1, the brightest quarter of screen values) up to the

@@ -50,8 +50,31 @@ final class ViewportState {
     /// (`MetalViewport`).
     var options: ViewportOptions {
         ViewportOptions(debugView: debugView, sampleTarget: sampleTarget, denoise: denoise, hdr: hdr,
-                        previewResolution: previewResolution, previewFrameRateFloor: previewFrameRateFloor)
+                        previewResolution: previewResolution, previewFrameRateFloor: previewFrameRateFloor,
+                        highlightedStop: highlightedStop)
     }
+
+    /// The gradient stop whose part of the fractal the picture lights up (step 70b-2): the pin
+    /// the pointer rests on in the gradient ramp, or the stop the eyedropper just found or added.
+    /// A viewing choice: not saved, not undone, never in a saved image.
+    var highlightedStop: Int?
+    /// Whether the gradient ramp's eyedropper is on: the pointer over the picture then shows on
+    /// the ramp which color is under it, and a click there adds or finds a stop (`AppState+Eyedropper`).
+    var eyedropperIsOn = false {
+        didSet { if !eyedropperIsOn { showProbedRampPosition(nil) } }
+    }
+    /// Where along the gradient ramp the surface under the eyedropper's pointer gets its color,
+    /// 0…1, or nil over the sky. It follows the mouse, so SwiftUI doesn't watch it: the ramp's
+    /// tick (`GradientRampTick`) is a layer moved through `onProbedRampPosition`.
+    @ObservationIgnored private(set) var probedRampPosition: Double?
+    @ObservationIgnored var onProbedRampPosition: ((Double?) -> Void)?
+    func showProbedRampPosition(_ position: Double?) {
+        guard position != probedRampPosition else { return }
+        probedRampPosition = position
+        onProbedRampPosition?(position)
+    }
+    /// The histogram of the gradient's driver in the picture, as the renderer reports it.
+    let driverReadout = DriverReadout()
     /// Whether a trackpad two-finger drag zooms (legacy) instead of orbiting / Shift-panning.
     /// Remembered across launches (viewing preference; not saved in scene files).
     var trackpadScrollZooms: Bool {

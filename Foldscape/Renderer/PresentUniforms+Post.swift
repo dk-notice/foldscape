@@ -19,7 +19,8 @@ extension PresentUniforms {
     /// headroom (1 for an ordinary screen or an offscreen render). `height` is the output's,
     /// for the grain's size. `focusRatio` is `Lens.focus` for depth-coupled chromatic aberration.
     nonisolated init(sampleCount: Int, debugView: DebugView, denoisedWeight: Float, denoisedSampleCount: Int,
-                     post: Post, headroom: Float, output: PresentOutput, height: Int, focusRatio: Float = 1) {
+                     post: Post, headroom: Float, output: PresentOutput, height: Int, focusRatio: Float = 1,
+                     highlight: BandHighlight? = nil) {
         func tuple(_ c: ToneCurveSpline.Channel) -> (Float, Float, Float, Float, Float) {
             (Float(c.blacks), Float(c.shadows), Float(c.midtones), Float(c.highlights), Float(c.whites))
         }
@@ -47,6 +48,12 @@ extension PresentUniforms {
                   curveAll: tuple(post.curve.all),
                   curveRed: tuple(post.curve.red),
                   curveGreen: tuple(post.curve.green),
-                  curveBlue: tuple(post.curve.blue))
+                  curveBlue: tuple(post.curve.blue),
+                  bandHighlight: highlight == nil ? 0 : 1,
+                  gradientClamp: highlight?.isClamped == true ? 1 : 0,
+                  gradientMin: highlight?.minimum ?? 0,
+                  gradientMax: highlight?.maximum ?? 1,
+                  gradientRepeat: highlight?.repeats ?? 1,
+                  gradientOffset: highlight?.offset ?? 0)
     }
 }

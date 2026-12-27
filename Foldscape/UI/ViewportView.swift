@@ -17,6 +17,9 @@ import simd
 /// - Option-scroll: change the field of view
 /// - double-click: focus the lens on the surface under the cursor (one undo step)
 /// - ⌘-double-click: turn to look at the surface under the cursor and orbit around it (step 22a)
+/// - with the gradient ramp's eyedropper on (step 70b-2): the pointer shows on the ramp where the
+///   surface under it gets its color, a click adds a stop there or finds the one that is there
+///   (Shift-click always adds), Escape switches it off; drags and scrolling move the camera as ever
 final class ViewportView: MTKView {
     private let state: AppState
 
@@ -213,6 +216,65 @@ final class ViewportView: MTKView {
         pivotReticleLayer?.sublayers?.forEach { $0.contentsScale = scale }
     }
 
+    // MARK: The gradient ramp's eyedropper (step 70b-2)
+
+    /// Mirrors `ViewportState.eyedropperIsOn` (`MetalViewport.updateNSView`), for the cursor.
+    var eyedropperIsOn = false {
+        didSet {
+            guard eyedropperIsOn != oldValue else { return }
+            window?.invalidateCursorRects(for: self)
+            eyedropperPress = nil
+        }
+    }
+    /// Where the button went down with the eyedropper on, until the pointer moves far enough
+    /// to make it a drag: a press and release in one place is the eyedropper's click.
+    private var eyedropperPress: CGPoint?
+    /// True after a click lit up a stop, until the pointer next moves.
+    private var eyedropperLitAStop = false
+    private static let eyedropperClickSlop = 3.0
+
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        if eyedropperIsOn { addCursorRect(bounds, cursor: .crosshair) }
+    }
+
+    // Mouse-moved events only arrive through a tracking area.
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero,
+                                       options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                                       owner: self))
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        guard eyedropperIsOn else { return }
+        if eyedropperLitAStop {
+            eyedropperLitAStop = false
+            state.viewport.highlightedStop = nil
+        }
+        let at = imagePoint(point(of: event))
+        state.viewport.showProbedRampPosition(state.rampPosition(atImageX: at.x, y: at.y))
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        guard eyedropperIsOn else { return }
+        state.viewport.showProbedRampPosition(nil)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if eyedropperIsOn, event.keyCode == 53 {  // Escape
+            state.viewport.eyedropperIsOn = false
+        } else {
+            super.keyDown(with: event)
+        }
+    }
+
+    /// A view point (origin bottom-left) as an image point: 0…1 across and down.
+    private func imagePoint(_ point: CGPoint) -> (x: Double, y: Double) {
+        (point.x / max(bounds.width, 1), 1 - point.y / max(bounds.height, 1))
+    }
+
     // Let the first click in an inactive window start a drag straight away.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -246,7 +308,10 @@ final class ViewportView: MTKView {
         pendingZoom = nil
         pendingCommit = .none
         zoomProbeGeneration &+= 1
-        if event.clickCount == 2 {
+        // With the eyedropper on, every press may be its click, the second of a double-click
+        // too: focusing the lens there would be a second, unasked edit.
+        eyedropperPress = eyedropperIsOn ? point(of: event) : nil
+        if event.clickCount == 2, !eyedropperIsOn {
             isFocusClick = true
             if event.modifierFlags.contains(.command) {
                 orbitAround(point(of: event))
@@ -276,6 +341,15 @@ final class ViewportView: MTKView {
     }
     override func rightMouseDown(with event: NSEvent) { lastDragPoint = point(of: event) }
     override func mouseUp(with event: NSEvent) {
+        if let press = eyedropperPress {
+            eyedropperPress = nil
+            let at = imagePoint(press)
+            let forcingNew = event.modifierFlags.contains(.shift)
+            FileMenu.afterEditing { [state] in
+                let pick = state.pickGradientStop(atImageX: at.x, y: at.y, forcingNew: forcingNew)
+                if case .nothing = pick {} else if case .full = pick {} else { self.eyedropperLitAStop = true }
+            }
+        }
         lastDragPoint = nil
         isFocusClick = false
         lightDrag = nil
@@ -291,6 +365,13 @@ final class ViewportView: MTKView {
 
     override func mouseDragged(with event: NSEvent) {
         guard !isFocusClick else { return }
+        if let press = eyedropperPress {
+            let now = point(of: event)
+            // Still a click: a hand rarely holds the mouse perfectly still while pressing.
+            guard hypot(now.x - press.x, now.y - press.y) > Self.eyedropperClickSlop else { return }
+            eyedropperPress = nil
+            state.viewport.showProbedRampPosition(nil)  // the surface under the pointer is about to move
+        }
         if blockedLightDrag {
             if !warnedBlockedLightDrag {
                 warnedBlockedLightDrag = true

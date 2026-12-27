@@ -366,7 +366,8 @@ final class Renderer {
             tileOrigin: simd_uint2(0, 0),
             detailHeight: 0,
             beamBlockSize: UInt32(Self.beamBlockSize),
-            adaptiveBlockSize: 0
+            adaptiveBlockSize: 0,
+            writesDriver: 0
         )
         let aspect = Double(width) / Double(height)
         var cameraUniforms = CameraUniforms(scene.camera, lens: scene.lens, aspect: aspect)
@@ -391,6 +392,9 @@ final class Renderer {
     private lazy var placeholderBeamDepth = makePlaceholder(.r32Float, usage: .shaderRead)
     private lazy var placeholderAdaptiveVariance = makePlaceholder(.r32Float, usage: [.shaderRead, .shaderWrite])
     private lazy var placeholderAdaptiveBlockCounts = makePlaceholder(.r16Uint, usage: .shaderRead)
+    private lazy var placeholderBandWeights = makePlaceholder(.r8Unorm, usage: .shaderRead)
+    private var bandWeights: (weights: [UInt8], texture: MTLTexture)?
+    private lazy var placeholderDriver = makePlaceholder(DriverImage.pixelFormat, usage: [.shaderRead, .shaderWrite])
 
     /// Allocates the per-pixel Welford M2 texture (`r32Float`, 4 bytes/pixel) and per-8×8-block
     /// converged-sample texture (`r16Uint`) for an adaptive `FinalRender`.
@@ -486,7 +490,7 @@ final class Renderer {
                       jitter: SIMD2<Float>? = nil, guides: GuideImages? = nil, previousCamera: OrbitCamera? = nil,
                       camera: CameraUniforms? = nil, tile: MTLRegion? = nil, detailHeight: Float = 0,
                       beamDepth: MTLTexture? = nil, adaptiveVariance: MTLTexture? = nil,
-                      adaptiveBlockCounts: MTLTexture? = nil) {
+                      adaptiveBlockCounts: MTLTexture? = nil, driver: MTLTexture? = nil) {
         let tile = tile ?? MTLRegionMake2D(0, 0, accumulation.width, accumulation.height)
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         let useAdaptive = adaptiveVariance != nil && adaptiveBlockCounts != nil
@@ -500,7 +504,8 @@ final class Renderer {
             tileOrigin: simd_uint2(UInt32(tile.origin.x), UInt32(tile.origin.y)),
             detailHeight: detailHeight.isFinite && detailHeight > 0 ? detailHeight : 0,
             beamBlockSize: beamDepth == nil ? 0 : UInt32(Self.beamBlockSize),
-            adaptiveBlockSize: useAdaptive ? UInt32(Self.adaptiveBlockSize) : 0
+            adaptiveBlockSize: useAdaptive ? UInt32(Self.adaptiveBlockSize) : 0,
+            writesDriver: driver == nil ? 0 : 1
         )
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.
         let aspect = Double(accumulation.width) / Double(accumulation.height)
@@ -523,6 +528,7 @@ final class Renderer {
         encoder.setTexture(beamDepth ?? placeholderBeamDepth, index: 7)
         encoder.setTexture(adaptiveVariance ?? placeholderAdaptiveVariance, index: 8)
         encoder.setTexture(adaptiveBlockCounts ?? placeholderAdaptiveBlockCounts, index: 9)
+        encoder.setTexture(driver ?? placeholderDriver, index: 10)
         encoder.setBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         encoder.setBytes(&cameraUniforms, length: MemoryLayout<CameraUniforms>.stride, index: 1)
         encoder.setBytes(&fractalUniforms, length: MemoryLayout<FractalUniforms>.stride, index: 2)
@@ -545,7 +551,10 @@ final class Renderer {
     func encodePresent(from accumulation: MTLTexture, sampleCount: Int, into output: MTLTexture,
                        on commandBuffer: MTLCommandBuffer, debugView: DebugView, post: Post, headroom: Float = 1,
                        denoised: MTLTexture? = nil, denoisedSampleCount: Int = 1, denoisedWeight: Float = 1,
-                       mode: PresentOutput = .picture, focusRatio: Float = 1) {
+                       mode: PresentOutput = .picture, focusRatio: Float = 1,
+                       driver: MTLTexture? = nil, highlight: BandHighlight? = nil) {
+        // The band highlight needs the driver image of this very picture; without one, none.
+        let highlight = driver == nil || debugView != .shaded || mode != .picture ? nil : highlight
         let effectiveDenoisedWeight: Float = denoised == nil ? 0 : denoisedWeight
         var bloomTexture: MTLTexture = placeholderBloom
         if debugView == .shaded && post.bloom > 0,
@@ -560,15 +569,32 @@ final class Renderer {
         var present = PresentUniforms(sampleCount: sampleCount, debugView: debugView,
                                       denoisedWeight: effectiveDenoisedWeight,
                                       denoisedSampleCount: denoisedSampleCount, post: post, headroom: headroom,
-                                      output: mode, height: output.height, focusRatio: focusRatio)
+                                      output: mode, height: output.height, focusRatio: focusRatio,
+                                      highlight: highlight)
         encoder.setComputePipelineState(presentPipeline)
         encoder.setTexture(accumulation, index: 0)
         encoder.setTexture(output, index: 1)
         encoder.setTexture(denoised ?? placeholderDenoised, index: 2)
         encoder.setTexture(bloomTexture, index: 3)
+        encoder.setTexture(highlight == nil ? placeholderDriver : driver, index: 4)
+        encoder.setTexture(highlight.flatMap(bandWeightsTexture) ?? placeholderBandWeights, index: 5)
         encoder.setBytes(&present, length: MemoryLayout<PresentUniforms>.stride, index: 0)
         Self.dispatch(encoder, presentPipeline, width: output.width, height: output.height)
         encoder.endEncoding()
+    }
+
+    /// The table of a band highlight's weights as a texture one pixel high. A new texture per
+    /// table (a kilobyte), never a rewrite of the last one, which a frame still on the GPU may be reading.
+    private func bandWeightsTexture(_ highlight: BandHighlight) -> MTLTexture? {
+        if let cached = bandWeights, cached.weights == highlight.weights { return cached.texture }
+        guard let texture = device.makeTexture2D(.r8Unorm, width: highlight.weights.count, height: 1,
+                                                 usage: .shaderRead, storageMode: .shared) else { return nil }
+        highlight.weights.withUnsafeBytes { bytes in
+            texture.replace(region: MTLRegionMake2D(0, 0, highlight.weights.count, 1), mipmapLevel: 0,
+                            withBytes: bytes.baseAddress!, bytesPerRow: highlight.weights.count)
+        }
+        bandWeights = (highlight.weights, texture)
+        return texture
     }
 
     /// Allocates or reuses the 5-level half-res bloom mip chain for `width × height`.

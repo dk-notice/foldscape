@@ -109,6 +109,10 @@ final class AppState {
     /// What the middle of the picture looks at, for the control channel's `probe-center`
     /// (`detailHeight`: the viewport's height in pixels, so the ray stops where the picture's does).
     @ObservationIgnored var measureCenter: ((SceneModel, _ detailHeight: Int) async -> Renderer.CenterProbe?)?
+    /// The gradient driver's raw value in the picture on screen at an image point (0…1 across
+    /// and down), for the gradient ramp's eyedropper (`AppState+Eyedropper`); nil where the
+    /// gradient colors nothing. Set by `MetalViewport`; answers at once, from the driver image.
+    @ObservationIgnored var readDriverValue: ((_ x: Double, _ y: Double) -> Double?)?
     /// True while one of them is measuring, so a second press waits its turn instead of racing it.
     @ObservationIgnored var isMeasuringCamera = false
     /// Measures the shape's lowest point for Show Ground and Touch Shape (`AppState+Ground`), set

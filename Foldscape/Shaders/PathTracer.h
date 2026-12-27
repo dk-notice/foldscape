@@ -590,6 +590,33 @@ static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float toler
     return colour;
 }
 
+// What the gradient ramp editor reads back for one point of the surface (step 70b-2): the raw
+// value of the gradient's driver there (before Wrap or Clamp), and the share of the colour that
+// is the gradient's own, 0…1: less under Upward Tint and on a cut face with a colour of its own.
+// During a blend between two drivers it is the one that counts for more. It repeats the first
+// lines of surfaceColour() instead of taking values out of it, so the path tracer's own code,
+// and with it every picture, stays as it was.
+static float2 gradientDriverAt(float3 p, float3 normal, float3 viewDir, float tolerance,
+                               constant FractalUniforms& fractal, constant MaterialUniforms& material)
+{
+    const float3 pSurf = onSurface(p, normal, fractal);
+    const bool second = material.gradientSourceMix >= 0.5 && material.gradientSourceB != material.gradientSourceA;
+    const GradientDriver source = second ? material.gradientSourceB : material.gradientSourceA;
+    ColourSources sources = {};
+    if (driverNeedsFormula(source)) {
+        sources = placedColourSources(pSurf, fractal, source == GradientDriverCrease);
+    }
+    const float driver = evaluateDriver(source, sources, pSurf, normal, viewDir, fractal);
+    float share = 1.0 - material.slopeAmount * smoothstep(material.slopeStart, material.slopeFull, normal.y);
+    if (material.cutFaceEnabled != 0u && material.cutFaceAmount > 0.0
+        && placedIsCutoutFace(p, fractal, tolerance)) {
+        share *= 1.0 - saturate(material.cutFaceAmount) * material.cutFaceColourAmount;
+    }
+    // A value that isn't a number colours nothing a stop could be placed on.
+    if (!(abs(driver) < 1e30)) return float2(0.0);
+    return float2(driver, saturate(share));
+}
+
 // A shadow ray: does anything (the ground, or the shape before it leaves the bounding ball)
 // block the way from `origin` to the sky? Hard-edged, but each sample aims at a different
 // point on the sun, so the average is soft.

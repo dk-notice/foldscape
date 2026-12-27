@@ -279,6 +279,9 @@ extension AppState {
                 return "ok hit=false inside=true"
             }
 
+        case .eyedropper(let command):
+            return try eyedropperReply(command)
+
         case .patch(let json):
             pause()  // so the patch starts from the frame shown, as `change` does
             let patched: SceneModel
@@ -636,6 +639,50 @@ extension AppState {
     }
 
     private func onOff(_ on: Bool) -> String { on ? "on" : "off" }
+
+    /// `eyedropper …` (step 70b-2): the gradient ramp's readouts and its click, as the mouse gets them.
+    private func eyedropperReply(_ command: ControlCommand.EyedropperCommand) throws -> String {
+        switch command {
+        case .at(let x, let y):
+            guard let value = readDriverValue?(x, y) else { return "ok none" }
+            let place = GradientRamp.barPosition(ofDriver: value, material: scene.material.clamped())
+            let side = place.side < 0 ? " below-min" : (place.side > 0 ? " above-max" : "")
+            return "ok value=\(format(value, digits: 4)) position=\(format(place.u, digits: 4))\(side)"
+
+        case .pick(let x, let y, let forcingNew):
+            switch pickGradientStop(atImageX: x, y: y, forcingNew: forcingNew) {
+            case .nothing: return "ok none"
+            case .found(let stop): return "ok found \(stop + 1)"
+            case .added(let stop):
+                let position = scene.material.clamped().gradientPositions[stop]
+                return "ok added \(stop + 1) position=\(format(position, digits: 4))"
+            case .full: throw ControlError("the gradient already has \(Material.gradientCountRange.upperBound) colors")
+            }
+
+        case .highlight(let stop):
+            if let stop, stop >= scene.material.clamped().gradientCount {
+                throw ControlError("the gradient has \(scene.material.clamped().gradientCount) colors")
+            }
+            viewport.highlightedStop = stop
+            return stop.map { "ok highlight \($0 + 1)" } ?? "ok highlight off"
+
+        case .histogram:
+            // Asked for here if no view shows it (the Color tab is closed).
+            let readout = viewport.driverReadout
+            if !readout.isWanted {
+                readout.isWanted = true
+                readout.isWanted = false
+            }
+            guard let histogram = readout.histogram, histogram.total > 0 else { return "ok none" }
+            let heights = histogram.heights
+            let peak = heights.bins.indices.max { heights.bins[$0] < heights.bins[$1] } ?? 0
+            let filled = heights.bins.filter { $0 > 0 }.count
+            let share = { (count: Float) in self.format(Double(count / histogram.total), digits: 3) }
+            return "ok bins=\(heights.bins.count) filled=\(filled) peak=\(format((Double(peak) + 0.5) / Double(heights.bins.count), digits: 3))"
+                + " below-min=\(share(histogram.below)) above-max=\(share(histogram.above))"
+                + " heights=" + heights.bins.map { String(Int(($0 * 9).rounded())) }.joined()
+        }
+    }
 
     private func format(_ value: Double, digits: Int) -> String {
         String(format: "%.\(digits)f", value)

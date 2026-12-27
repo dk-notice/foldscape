@@ -64,6 +64,28 @@ nonisolated struct GradientRamp {
         return driver * material.gradientRepeat + material.gradientOffset
     }
 
+    /// Where a raw driver value lands along the ramp's bar, 0…1 (step 70b-2), and whether Clamp
+    /// cut it off: `side` is −1 below Min (shown as the first stop), +1 above Max (the last), else 0.
+    /// In Wrap mode every value lands somewhere on the loop, so `side` is always 0.
+    static func barPosition(ofDriver driver: Double, material: Material) -> (u: Double, side: Int) {
+        guard driver.isFinite else { return (0, 0) }
+        if material.gradientClamp {
+            let span = material.gradientMax - material.gradientMin
+            if abs(span) < 1e-4 { return (driver >= material.gradientMin ? 1 : 0, 0) }
+            let w = (driver - material.gradientMin) / span
+            return (w.clamped(to: 0...1), w < 0 ? -1 : (w > 1 ? 1 : 0))
+        }
+        let u = driver * material.gradientRepeat + material.gradientOffset
+        return (u - u.rounded(.down), 0)
+    }
+
+    /// How much of the colour at `u` is stop `stop`'s own, 0…1: 1 at the stop, falling to 0 at
+    /// its neighbours along each segment's curve (step 70b-2's band highlight).
+    func weight(ofStop stop: Int, at u: Double) -> Double {
+        let seg = segment(at: u)
+        return (seg.i == stop ? 1 - seg.eased : 0) + (seg.j == stop ? seg.eased : 0)
+    }
+
     /// The linear colour at `u`.
     func colour(at u: Double) -> SIMD3<Double> {
         let count = stops.count

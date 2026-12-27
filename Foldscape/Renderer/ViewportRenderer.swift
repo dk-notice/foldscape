@@ -42,6 +42,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private let finalRenderRunningSnapshot: () -> Bool
     private let isPlayingSnapshot: () -> Bool
     private let progress: RenderProgress
+    private let driverReadout: DriverReadout?
 
     /// Pixels per preview pixel along each axis: 2, or smaller to keep up (step 18b). 2 measured
     /// about 10 ms a frame in a large window where full resolution took about 40 (step 5; docs/features/rendering.md).
@@ -137,6 +138,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     init(view: MTKView,
          renderer: Renderer,
          progress: RenderProgress,
+         driverReadout: DriverReadout? = nil,
          sceneSnapshot: @escaping () -> SceneModel,
          optionsSnapshot: @escaping () -> ViewportOptions,
          finalRenderRunningSnapshot: @escaping () -> Bool,
@@ -145,6 +147,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         self.renderer = renderer
         self.view = view
         self.progress = progress
+        self.driverReadout = driverReadout
         self.sceneSnapshot = sceneSnapshot
         self.optionsSnapshot = optionsSnapshot
         self.finalRenderRunningSnapshot = finalRenderRunningSnapshot
@@ -166,6 +169,10 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         view.preferredFramesPerSecond = 120
         super.init()
         view.delegate = self
+        driverReadout?.refresh = { [weak self] in
+            self?.histogramIsDue = true  // if a frame is on the GPU, its completion reports
+            self?.reportHistogram(settled: true)
+        }
     }
 
     // The size is part of `Inputs`, so draw(in:) notices a resize by itself; wake the view if paused.
@@ -210,7 +217,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             )
         }
         if let benchmark { scene.camera = benchmark.camera(scene.camera, at: now) }
-        let look = Look(post: scene.post, headroom: headroom(of: view))
+        let look = Look(post: scene.post, headroom: headroom(of: view),
+                        highlight: bandHighlight(of: scene.material, stop: options.highlightedStop))
         scene.post = Post()
         let inputs = Inputs(scene: scene, debugView: debugView, denoise: denoise,
                             width: width, height: height)
@@ -307,16 +315,23 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         } else {
             activeBeamDepth = nil
         }
+        // The gradient driver image, written with the picture's first sample (every frame of a
+        // moving preview) and kept beside its accumulation until the next restart.
+        let driver = inputs.debugView == .shaded
+            ? (isPreview ? driverImage(&previewDriver, like: accumulation) : driverImage(&fullDriver, like: accumulation))
+            : nil
         var presented = Presented(accumulation: accumulation, sampleCount: sampleCount + 1,
                                   debugView: inputs.debugView, look: look,
-                                  focusRatio: Float(inputs.scene.lens.focus))
+                                  focusRatio: Float(inputs.scene.lens.focus),
+                                  driver: driver, material: inputs.scene.material)
         if let previewDenoiser {
             // A fresh one-sample frame every time: the denoiser does the averaging.
             let jitter = Denoiser.jitter(frame: frameCounter)
             renderer.encodeSample(into: accumulation, sampleIndex: 0, on: samplePass,
                                   scene: inputs.scene, debugView: inputs.debugView, randomOffset: frameCounter,
                                   jitter: jitter, guides: previewDenoiser.guides, previousCamera: previousCamera,
-                                  beamDepth: activeBeamDepth)
+                                  beamDepth: activeBeamDepth, driver: driver?.texture)
+            histogramIsDue = true
             samplePass.commit()
             previewDenoiser.encode(colour: accumulation, sampleCount: 1, camera: inputs.scene.camera, jitter: jitter,
                                    resetHistory: !previewHistoryIsValid || self.previewDenoiser.isNew,
@@ -340,7 +355,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                   scene: inputs.scene, debugView: inputs.debugView,
                                   guides: writesGuides ? stillDenoiser?.guides : nil,
                                   previousCamera: writesGuides ? nil : previousCamera,
-                                  beamDepth: activeBeamDepth)
+                                  beamDepth: activeBeamDepth, driver: sampleCount == 0 ? driver?.texture : nil)
+            if sampleCount == 0 { histogramIsDue = true }
             samplePass.commit()
             if let stillDenoiser {
                 stillDenoiser.encode(colour: accumulation, sampleCount: sampleCount + 1, camera: inputs.scene.camera,
@@ -373,14 +389,84 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         var denoisedSampleCount = 1
         var denoisedWeight: Float = 1
         var focusRatio: Float = 1
+        /// The gradient driver image of this picture (the shaded view only), and the material
+        /// whose mapping turns its values into places along the gradient ramp.
+        var driver: DriverImage?
+        var material = Material()
     }
     private var lastPresented: Presented?
+
+    // MARK: The gradient driver image (step 70b-2)
+
+    private var fullDriver: DriverImage?
+    private var previewDriver: DriverImage?
+    /// True from a frame that writes the driver image until its histogram has been reported.
+    private var histogramIsDue = false
+    /// The last band highlight built, and what it was built from: the table is 1024 ramp
+    /// samples, not worth building again every frame a pointer rests on a stop.
+    private var lastHighlight: (material: Material, stop: Int, highlight: BandHighlight?)?
+
+    /// The cached driver image at `accumulation`'s size, made anew if the size changed (the
+    /// accumulation is then new as well, and the next sample is the first, which writes it).
+    private func driverImage(_ cached: inout DriverImage?, like accumulation: MTLTexture) -> DriverImage? {
+        if let image = cached, image.texture.width == accumulation.width,
+           image.texture.height == accumulation.height { return image }
+        cached = DriverImage(device: renderer.device, width: accumulation.width, height: accumulation.height)
+        return cached
+    }
+
+    private func bandHighlight(of material: Material, stop: Int?) -> BandHighlight? {
+        guard let stop else { return nil }
+        if let last = lastHighlight, last.stop == stop, last.material == material { return last.highlight }
+        let highlight = BandHighlight(material: material, stop: stop)
+        lastHighlight = (material, stop, highlight)
+        return highlight
+    }
+
+    /// Reports the histogram of the picture on screen, if a view shows one and a frame has
+    /// written the driver image since the last report. Called when no frame is on the GPU, so
+    /// the image isn't being written. `settled` false: a moving preview, reported only now and then.
+    private func reportHistogram(settled: Bool) {
+        guard let driverReadout, !frameInFlight else { return }
+        guard let presented = lastPresented, let driver = presented.driver else {
+            if driverReadout.isWanted { driverReadout.report(nil) }
+            return
+        }
+        guard driverReadout.accepts(settled: settled) else { return }
+        histogramIsDue = false
+        driverReadout.report(DriverHistogram(samples: driver.spreadSamples(), material: presented.material))
+    }
+
+    /// The gradient driver's raw value in the picture on screen at an image point (0…1 across
+    /// and down, as the window shows it). A frame on the GPU may be writing the image meanwhile:
+    /// each pixel read is then the last picture's or the next one's, either a fair answer.
+    /// Nil where the gradient colours nothing: the sky, the ground, a debug view, no picture yet.
+    func driverValue(atImageX x: Double, y: Double) -> Double? {
+        guard let presented = lastPresented, let driver = presented.driver else { return nil }
+        // The present pass bends the picture for lens distortion; the image is read where it reads.
+        let aspect = Double(driver.texture.width) / Double(max(driver.texture.height, 1))
+        let at = Self.distorted(SIMD2(x, y), aspect: aspect, amount: presented.look.post.lensDistortion)
+        return driver.value(atX: at.x, y: at.y).map(Double.init)
+    }
+
+    /// `distortUV()` in Present.metal: where the present pass reads the picture for a point of the output.
+    nonisolated static func distorted(_ position: SIMD2<Double>, aspect: Double, amount k: Double) -> SIMD2<Double> {
+        guard abs(k) >= 1e-6 else { return position }
+        let fromCentre = position - 0.5
+        let d = fromCentre * SIMD2(aspect, 1)
+        let rMax2 = max(0.25 * (aspect * aspect + 1), 1e-6)
+        let rNorm2 = (d.x * d.x + d.y * d.y) / rMax2
+        let radial = k > 0 ? (1 + k * rNorm2) / (1 + k) : 1 / (1 - k * rNorm2)
+        let bent = SIMD2(repeating: 0.5) + fromCentre * radial
+        return SIMD2(min(max(bent.x, 0), 1), min(max(bent.y, 0), 1))
+    }
 
     private func encodePresent(_ presented: Presented, into output: MTLTexture, on commandBuffer: MTLCommandBuffer) {
         renderer.encodePresent(from: presented.accumulation, sampleCount: presented.sampleCount, into: output,
                                on: commandBuffer, debugView: presented.debugView, post: presented.look.post,
                                headroom: presented.look.headroom, denoised: presented.denoised, denoisedSampleCount: presented.denoisedSampleCount,
-                               denoisedWeight: presented.denoisedWeight, focusRatio: presented.focusRatio)
+                               denoisedWeight: presented.denoisedWeight, focusRatio: presented.focusRatio,
+                               driver: presented.driver?.texture, highlight: presented.look.highlight)
         lastPresented = presented
     }
 
@@ -388,6 +474,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private struct Look: Equatable {
         var post: Post
         var headroom: Float
+        /// The gradient stop lit up on the fractal, if any (step 70b-2).
+        var highlight: BandHighlight?
     }
 
     /// How much brighter than white the window's screen can show right now, if HDR is on.
@@ -461,6 +549,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                 self?.frameInFlight = false
                 if let failure = failure ?? self?.simulatedFailure?() { self?.frameFailed(failure) }
                 self?.notifySampleWaitersIfReady()
+                if failure == nil, let self, self.histogramIsDue { self.reportHistogram(settled: !self.isPreview) }
                 self?.onFrameCompleted?()
                 guard validTiming else { return }
                 switch timed {
@@ -740,7 +829,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                into: output, on: commandBuffer, debugView: presented.debugView,
                                post: scene.post, headroom: 1, denoised: presented.denoised,
                                denoisedSampleCount: presented.denoisedSampleCount,
-                               denoisedWeight: presented.denoisedWeight, focusRatio: presented.focusRatio)
+                               denoisedWeight: presented.denoisedWeight, focusRatio: presented.focusRatio,
+                               driver: presented.driver?.texture, highlight: presented.look.highlight)
         let failedFramesBefore = failedFrames
         guard await commandBuffer.commitAndWait().error == nil else { throw ControlFailure("GPU present pass failed during capture") }
         // The frame captured may still have been on the GPU, and failed there meanwhile.

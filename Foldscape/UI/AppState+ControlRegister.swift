@@ -61,11 +61,14 @@ extension AppState {
             try act(entry)
             return entry.fullName
         }
+        let suffix = try await ControlAlert.performOnMainRunLoop { ControlAlert.postActionSuffix(in: self) }
+        if !suffix.isEmpty {
+            return "ok \(verb) \(fullName)\(suffix)"
+        }
+        // Nothing modal is open, so the main queue runs: wait until the views have caught up,
+        // or a picker's new choice is read back as its old one on a busy Mac (a full test run).
+        await Self.viewsUpdated()
         return try await ControlAlert.performOnMainRunLoop {
-            let suffix = ControlAlert.postActionSuffix(in: self)
-            if !suffix.isEmpty {
-                return "ok \(verb) \(fullName)\(suffix)"
-            }
             guard let now = try? self.controlRegister?.find(fullName) else {
                 return "ok \(verb) \(fullName) (no longer showing)"
             }

@@ -24,9 +24,7 @@ struct ControlKeyEditTests {
     }
 
     private func setScale(_ scale: Double) {
-        var fractal = state.scene.fractal
-        fractal.scale = scale
-        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
+        state.setScale(scale, asOneEventIn: undoManager)
     }
 
     private func shape(_ index: Int) -> Track.Key { state.timeline.track(.shape).keys[index] }
@@ -34,9 +32,7 @@ struct ControlKeyEditTests {
 
     /// An edit that goes through: its reply, read as JSON.
     private func edit(_ command: String, sourceLocation: SourceLocation = #_sourceLocation) async throws -> [String: Any] {
-        let reply = await state.respondToControl(command)
-        let object = try JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: Any]
-        return try #require(object, "\(command) replied \(reply)", sourceLocation: sourceLocation)
+        try await state.controlJSON(command, sourceLocation: sourceLocation)
     }
 
     /// An edit that is refused: its error, having checked that nothing changed, the cursor and

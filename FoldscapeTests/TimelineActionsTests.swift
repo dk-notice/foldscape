@@ -15,9 +15,7 @@ struct TimelineActionsTests {
     }
 
     private func setScale(_ scale: Double) {
-        var fractal = state.scene.fractal
-        fractal.scale = scale
-        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
+        state.setScale(scale, asOneEventIn: undoManager)
     }
 
     // MARK: Quick Loops

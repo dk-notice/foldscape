@@ -15,9 +15,7 @@ struct UnsavedChangesTests {
     }
 
     private func editScale() {
-        var fractal = state.scene.fractal
-        fractal.scale = 2.5
-        undoManager.asOneEvent { state.set(\.fractal, to: fractal, actionName: "Change Scale") }
+        state.setScale(2.5, asOneEventIn: undoManager)
     }
 
     @Test func startsSaved() {

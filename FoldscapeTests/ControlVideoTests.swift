@@ -250,9 +250,7 @@ struct ControlVideoTests {
     }
 
     private func json(_ command: String, sourceLocation: SourceLocation = #_sourceLocation) async throws -> [String: Any] {
-        let reply = await state.respondToControl(command)
-        let object = try JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: Any]
-        return try #require(object, "\(command) replied \(reply)", sourceLocation: sourceLocation)
+        try await state.controlJSON(command, sourceLocation: sourceLocation)
     }
 
     /// The acceptance demo in small: a movie to a path with spaces, stopped, refused until

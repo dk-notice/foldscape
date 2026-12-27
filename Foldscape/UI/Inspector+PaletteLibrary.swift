@@ -335,8 +335,8 @@ struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
     @ViewBuilder
     private func strip(for tile: LibraryPalette) -> some View {
         switch tile {
-        case .builtIn(let set): GradientStrip(colours: set.colours, height: 14, slices: 32)
-        case .saved(let palette): GradientStrip(material: palette.material, height: 14)
+        case .builtIn(let set): GradientStrip(colours: set.colours, slices: 32)
+        case .saved(let palette): GradientStrip(material: palette.material)
         }
     }
 

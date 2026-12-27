@@ -33,6 +33,13 @@ extension AppState {
         }
     }
 
+    /// Whether the picture still has the camera, fractal and placement it had as `measured`: if
+    /// not, an answer measured on it (a framing, a probe of the surface) is out of date.
+    func pictureStillShows(_ measured: SceneModel) -> Bool {
+        shownScene.camera == measured.camera && shownScene.fractal == measured.fractal
+            && shownScene.placement == measured.placement
+    }
+
     /// Measures on the picture on screen (mixed or not) and moves the camera there, unless
     /// something else moved the camera or the fractal meanwhile: then the answer is out of date
     /// and is dropped.
@@ -45,8 +52,7 @@ extension AppState {
         Task {
             let camera = await measure(scene)
             isMeasuringCamera = false
-            guard shownScene.camera == scene.camera, shownScene.fractal == scene.fractal,
-                  shownScene.placement == scene.placement else { return }
+            guard pictureStillShows(scene) else { return }
             guard let camera else {
                 onBeep()
                 viewport.showNotice(nothingToDo)
@@ -65,8 +71,7 @@ extension AppState {
         let scene = shownScene
         let camera = await measure(scene)
         isMeasuringCamera = false
-        guard shownScene.camera == scene.camera, shownScene.fractal == scene.fractal,
-              shownScene.placement == scene.placement else {
+        guard pictureStillShows(scene) else {
             throw ControlError("scene changed while measuring camera")
         }
         guard let camera else { throw ControlError(nothingToDo) }

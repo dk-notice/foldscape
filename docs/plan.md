@@ -66,38 +66,6 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70-1: Color tab
-
-First half of the Color and Surface work, following the [Surface review](research/surface-review.md)'s
-chosen order (`Color → Gradient ramp editor → Surface → Colors Only / Finish Only → Custom palettes`).
-Read the [Surface review](research/surface-review.md) (UI-030) and the [inspector review](research/inspector-review.md)
-(UI-001, UI-027, UI-028).
-- Built first, as shared pieces the Color and Surface tabs both use (recommended, owner OK'd,
-  2026-12-26; the [Batch E foundation review](research/batch-e-foundation-review.md), findings 4 and 5):
-  - **A group's heading stays under "only animated" while something in the group changes in
-    the clip**, and a row with no tile left takes no room. Today Fold Transforms drops After
-    and Before there, so two animated tiles both read "Rotation X". Fold Transforms gets it
-    too. Still to settle in the proposal: the heading kept, or the group written into the
-    tile's name.
-  - **One rule for dimming a tile or row whose number does nothing now**: not while the clip has keys
-    or the Mixer a scene B, as Scale already does at 0 iterations (step 69a-2). It replaces
-    the plain conditions on Center at Scale 1, detail Center and Center W, and on Surface's
-    Roughness, Metal and Coat rows under a driver, Coat roughness with nothing coated
-    (`Material.coatRoughnessShows`) and Glitter smoothing with no shine (`Material.hasShine`). Check first which of those a key can actually lock out.
-- At most three tiles in a row. Detail Iterations puts four in one with all three detail
-  folds on; look at it at the panel's narrowest and wrap it if the numbers are cut (the same
-  review, finding 9).
-- The new layout should fit 265 points: with macOS set to always show scroll bars, today's
-  Colors row loses its stepper at the panel's narrowest ([inspector.md](features/inspector.md),
-  Known limits; seen 2026-12-26).
-- Already chosen for the Color tab (the review, UI-030): the Palette, Color Mapping and Upward
-  Tint groups; three Essentials palettes, 24 in all; the 3 × 8 palette grid on the tab in place
-  of the `Palettes…` popover (leaving header/row places for Step 70c's Colors Only switch and
-  Step 70d's My Palettes). The default Slope amount goes from 0.45 to 0, which changes the
-  launch look: show the owner the launch scene before and after.
-- Ideas to weigh there, none agreed ([ideas.md](ideas.md)): soft fold-color edges, color by
-  face, finer gradient bands.
-
 #### Step 70b: The gradient ramp editor
 
 Owner asked 2026-12-24; a step of its own (owner, 2026-12-24). Follows Step 70-1 directly so

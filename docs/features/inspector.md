@@ -42,14 +42,17 @@ how the number rows, color swatches and checkboxes behave. In short:
   **Mutate Shape** on Fractal and Transform, **Mutate Surface** on Color and Surface, **Mutate
   Light** on Light. Each varies its whole scope, so Mutate Shape on Fractal also moves settings
   that are on Transform.
-- The Fractal and Transform tabs' sections show their numbers as tiles, up to three
-  in a row (four for Detail Iterations' fold numbers): drag sideways on a tile to change the value from where it is (Option: ten times finer),
-  click it to type, press Up or Down while typing to nudge, Option-click to reset that one number.
-  Fractal starts with two menus side by side, **Symmetry** (the mirrors) and **Form** (where the
+- The Fractal, Transform, and Color tabs' sections show their numbers as tiles, up to three
+  in a row (Detail Iterations wraps its four fold tiles into two 2-up rows when all three detail
+  folds are on): drag sideways on a tile to change the value from where it is (Option: ten times
+  finer), click it to type, press Up or Down while typing to nudge, Option-click to reset that one
+  number. Fractal starts with two menus side by side, **Symmetry** (the mirrors) and **Form** (where the
   center sits among them). At 0 iterations its Iterations tile reads "Base shape" and Scale and
-  Center dim, as Center does at Scale 1: they change nothing there (they stay live while the clip
-  has keys or the Mixer a scene B, where they shape the frames on the way to the next key or scene). Base Shape shows only the chosen
-  shape's numbers. In **Folds**, Menger, Box and Sphere are checkboxes with their numbers beside them while on; **Fold Transforms** is rows of X, Y and Z tiles under the names After, Rotation Step, Between and Before; **Detail Iterations** says how the iterations divide ("3 main · 9 detail"). An angle's tile shows ° after the number, Placement's Size ×. In **Space Warp**, Mirror Repeat is three buttons, X, Y and Z, each over its Spacing tile: an axis that is off dims its spacing and keeps it, and all three off is no repetition. **Cutout** picks Off, Slice or Sphere with three buttons, and **Edit Cut Face Material →** jumps to Surface → Cut Face. **Placement**'s Position tiles have no bar: a drag moves them 0.01 a point however far the shape already is. The other tabs still have number rows; each tab's step of the inspector redesign moves it to tiles.
+  Center dim, as Center does at Scale 1 and inert Surface rows do (Coat roughness without a coat,
+  Glitter smoothing without shine, Roughness/Metal/Coat under a driver): they change nothing there,
+  and all share one rule (`dimsInertControls`) that keeps them live while the clip has keys, the
+  Mixer holds a scene B, or Only Animated is on. Base Shape shows only the chosen
+  shape's numbers. In **Folds**, Menger, Box and Sphere are checkboxes with their numbers beside them while on; **Fold Transforms** is rows of X, Y and Z tiles under the names After, Rotation Step, Between and Before (each group's heading stays visible under Only Animated while something in that group changes, and empty tile rows collapse); **Detail Iterations** says how the iterations divide ("3 main · 9 detail"). An angle's tile shows ° after the number, Placement's Size ×. In **Space Warp**, Mirror Repeat is three buttons, X, Y and Z, each over its Spacing tile: an axis that is off dims its spacing and keeps it, and all three off is no repetition. **Cutout** picks Off, Slice or Sphere with three buttons, and **Edit Cut Face Material →** jumps to Surface → Cut Face. **Placement**'s Position tiles have no bar: a drag moves them 0.01 a point however far the shape already is. **Color** has four full-width sections fitting `265 pt`: **Palette** (full-width gradient strip, swatches + count stepper, Reverse, Tune…), **Palette Library** (collapsible 3 × 8 grid of 24 palettes with active checkmark, top-left glow/driver badges, arrow-key stepping, hover name strip, Harmonize and From Photo…), **Color Mapping** (Source + Wrap/Clamp over Repeat/Offset or Min/Max tiles), and collapsible **Upward Tint** (Slope amount, defaulting to 0, with Top color and Slope angle revealed when active and a collapsed status pill). The Surface, Light, World, Camera and Post tabs still have number rows; each tab's step of the inspector redesign moves it to tiles.
 - A number row is one strip: drag the bar, or click the number to type. Resting bars stay in neutral
   graphite and light up with the accent tint only on hover or drag; non-default values carry a subtle
   neutral dot beside the label (kept apart from the red timeline dot in the left margin), and
@@ -214,11 +217,12 @@ All in `Foldscape/UI/`:
 - `SettingMark.swift`: `.marked(…)`, a row's tint and red dot (step 38c). Every row that shows a
   saved value is tagged with its `SettingName` path (`InspectorMarkTests`).
 - `Inspector+Camera.swift`, `Inspector+Fractal.swift`, `Inspector+Placement.swift`, `Inspector+BaseShape.swift`, `Inspector+Cutout.swift`, `Inspector+Slice4D.swift`, `Inspector+Folds.swift`, `Inspector+FoldTransforms.swift`, `Inspector+DetailIterations.swift`,
-  `Inspector+Colour.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
+  `Inspector+Colour.swift`, `Inspector+PaletteLibrary.swift`, `Inspector+Finish.swift`, `Inspector+Lights.swift`,
   `Inspector+Sky.swift`, `Inspector+Fog.swift`, `Inspector+Ground.swift`, `Inspector+Lens.swift`,
   `Inspector+Post.swift`: the other sections.
-- In the model, which settings each section's Reset puts back: `Material.withDefaultColours()` /
-  `withDefaultFinish()` / `withDefaultCutFace()` (`Material.swift`), `Fractal.withDefaults(_:)` (`Fractal+Sections.swift`),
+- In the model, which settings each section's Reset puts back: `Material.withDefaultPalette()` /
+  `withDefaultColorMapping()` / `withDefaultUpwardTint()` / `withDefaultFinish()` /
+  `withDefaultCutFace()` (`Material.swift`), `Fractal.withDefaults(_:)` (`Fractal+Sections.swift`),
   `Lighting.withDefaults(_:)` (`Lighting+Sections.swift`).
 - `InspectorTab.swift` (the eight tabs, the remembered one, which tab a setting is on, and which Mutate scope a tab has), `InspectorSection.swift` (a heading
   with its inline `SectionSwitch`, collapsed status pill, Reset, and shared `InspectorDisclosure`
@@ -242,10 +246,9 @@ All in `Foldscape/UI/`:
 ## Known limits
 
 - With macOS set to always show scroll bars, the rows are narrower by the scroller's width
-  (about 15 points). At the panel's narrowest, 280 points, the Mutate button's name is cut
-  short ("Mutate S…"), and the Color tab's widest row doesn't shrink that far: the Colors row's
-  stepper is hidden under the scroller. From about 295 points everything fits (seen at the
-  default 310).
+  (about 15 points). At the panel's narrowest, 280 points (`265 pt` inside the scroller), the
+  Mutate button's name is cut short ("Mutate S…"); Fractal, Transform, and Color all fit cleanly
+  at `265 pt`.
 - The bar takes no keyboard focus (Tab goes to the number); VoiceOver gets a standard slider in
   its place.
 - An Option-drag on a value past the bar's range brings it back inside the range at the first
@@ -281,21 +284,20 @@ All in `Foldscape/UI/`:
 - Holding Up or Down on a tile makes one undo step per repeat.
 - A tile with a speed of its own needs a straight bar (`SliderTravel.scrubDistance(perPoint:)`):
   on a curved one a point has no single amount.
-- Scale and Center dim at 0 iterations whatever else is on in the scene (but not with keys or a
-  Mixer scene B). Center at Scale 1 dims even then. That they do nothing there was
-  measured on two scenes without Detail Iterations or a Space Warp.
+- Scale, Center, Detail Center, Center W, Spacing, Roughness/Metal/Coat under drivers, Coat
+  roughness, and Glitter smoothing all dim when inert on the current frame and stay live while the
+  timeline has keys, the Mixer has a scene B, or Only Animated is on (`dimsInertControls`). That
+  Scale and Center do nothing at 0 iterations was measured on two scenes without Detail Iterations
+  or a Space Warp.
 - The morph's unit is in its tile's name ("Morph %"); only an angle's tile shows a unit after its number.
 - Folds' Reset also lowers Fold Transforms' Split After when it is past the last of the planes
   put back: it counts planes.
 - Folds' Reset puts back the Menger Split, the box fold's Limit and the sphere fold's radii even
   while only Detail Iterations shows them (its own Reset leaves them): each is in one Reset list,
   and Folds has the folds.
-- With Only Animated on, a row of tiles with nothing animated leaves its gap between the rows
-  that stay, and Detail Iterations doesn't repeat the fold numbers: Folds shows them.
-- At 280 points Detail Iterations' four fold numbers are about 61 points each: a number of four
-  digits fits, a longer one is cut.
-- The scrub speeds of the Fractal and Transform tabs' tiles (a plane's angles, Passes, the shifts at Center's
-  0.005 a point, Split After) are first guesses, not yet tuned by hand.
+- With Only Animated on, Detail Iterations doesn't repeat the fold numbers: Folds shows them.
+- The scrub speeds of the Fractal, Transform, and Color tabs' tiles (a plane's angles, Passes, the
+  shifts at Center's 0.005 a point, Split After) are first guesses, not yet tuned by hand.
 - Base Shape's Size, Height and Thickness are the stored numbers, half the shape's extent: a
   cylinder's Height 0.25 is a cylinder 0.5 tall.
 - Form is off under mirrors edited by hand: no place among them has a name.
@@ -358,7 +360,17 @@ Not verified:
 - That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
   its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
   the app. Checked by hand (step 34c).
-- A new button, picker, menu or stepper in an `Inspector*.swift` file is one of the registering types (`ControlButton`, `ControlPicker`, `ControlMenu`, `ControlStepper`; `InspectorControlTests`, which also reads `SectionKeys.swift` and `GradientPopovers.swift`), so the [control channel](control-channel.md) can list and work it. A button built in another file escapes that test; the three inspector popovers (`Palettes…`, `Tune…`, and a color swatch's editor) register under their own section prefixes while open.
+- No test draws the Color tab or Palette Library. Tried on the built app through the control
+  channel (step 70-1, at `280 pt` with macOS always-on scroll bars = `265 pt`, and `310 pt`):
+  Palette strip, 5 swatches + stepper fitting with room to spare, Reverse, Tune…, the 3 × 8
+  Palette Library grid (Essentials row + 21 palettes), active checkmark + top-left glow/driver
+  badges on `Basalt & Gold` and `Carmine`, collapsed Palette Library status pill, Color Mapping
+  Wrap/Clamp switching, Upward Tint open and collapsed `45%` pill, Detail Iterations 4-fold 2+2
+  wrap, Fold Transforms `After`/`Before` headings kept and empty rows collapsed under Only
+  Animated, and `Center X`/`Coat roughness` dimming without keys and staying enabled with keys.
+  Mouse hover name-strip updates, arrow-key palette stepping, and tooltips wait in
+  [hand-checks.md](../hand-checks.md).
+- A new button, picker, menu or stepper in an `Inspector*.swift` file is one of the registering types (`ControlButton`, `ControlPicker`, `ControlMenu`, `ControlStepper`; `InspectorControlTests`, which also reads `SectionKeys.swift` and `GradientPopovers.swift`), so the [control channel](control-channel.md) can list and work it. A button built in another file escapes that test; the two inspector popovers (`Tune…` and a color swatch's editor) register under their own section prefixes while open.
 - `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
   picker is one, with a tooltip per segment).
 - VoiceOver reading of the toolbar quality pill.
@@ -697,6 +709,28 @@ reasons are under Decisions, below.
     is "Center W" in both places. Saved keys and tracks are unchanged.
   - **The link to the cut face goes one way.** Surface → Cut Face has no link back yet: that
     tab is laid out in its own step.
+- **Color tab, Palette Library, and shared Batch E inspector rules** (step 70-1;
+  [Surface review](../research/surface-review.md) UI-030 and
+  [Batch E foundation review](../research/batch-e-foundation-review.md) findings 4, 5, 9):
+  - **Four full-width sections on Color** (recommended, owner OK'd, 2026-12-26; **Palette Library**
+    named by owner, 2026-12-26): **Palette**, **Palette Library** (collapsible 3 × 8 grid of 24
+    palettes replacing the `Palettes…` popover, with `Harmonize` and `From Photo…` in its header
+    and a fixed-height hover name strip below), **Color Mapping**, and **Upward Tint** (collapsed
+    by default with default `Slope amount = 0` and an active status pill). Dropping the 92-point
+    left label column fits every Color control cleanly at `265 pt` (280 pt with always-on scroll
+    bars). Each setting section resets only its own settings (`Palette`, `Color Mapping`, `Upward
+    Tint`).
+  - **Group headings stay under Only Animated while something in the group changes, and empty tile
+    rows collapse** (recommended, owner OK'd, 2026-12-26): `groupHeading(_:marks:)`,
+    `groupRows(marks:)`, and `ScrubFieldRow(marks:)` keep Fold Transforms' `After`/`Before`
+    headings (and Space Warp's `Mirror Repeat`) readable without shrinking narrow tile labels or
+    leaving stacked empty-row gaps.
+  - **One dimming rule for inert controls (`dimsInertControls`)** (recommended, owner OK'd,
+    2026-12-26): inert controls never disable while the clip has keys, the Mixer holds a scene B,
+    or Only Animated is on.
+  - **At most three tiles in a row** (recommended, owner OK'd, 2026-12-26): Detail Iterations
+    wraps its four fold tiles into two 2-up rows (`Split`/`Limit` over `Outer`/`Inner`) when all
+    three detail folds are on.
 - **The tactile instruments first planned for Batch E were dropped for number tiles** (owner,
   2026-12-24): the Symmetry Triangle, the 4D Unfold rotary dial and Tilt Pad, the Cutout
   Orientation Sphere, the on-canvas ghost Cutout plane and ViewCube, the Neutral Material Pad,

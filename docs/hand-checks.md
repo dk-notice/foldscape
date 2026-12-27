@@ -14,6 +14,21 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 70-1 — Color tab and Palette Library, by mouse & keyboard**: in **Inspector → Color**
+  (try at `280 pt` with always-on scroll bars too): (1) move the mouse across several tiles in
+  **Palette Library** (including `Bioluminescence` and `Basalt & Gold`) — the name strip under
+  the grid should show each tile's full name, family, and extra effects without restarting the
+  render or shifting **Color Mapping** below; (2) click `Graphite`, then press **→**, **↓**,
+  **←**, **↑** — each arrow press should step to the neighboring palette as one `⌘Z` undo step
+  and move the checkmark and outline; edit a swatch color — the checkmark should clear;
+  (3) scrub **Repeat**, **Offset**, **Min**, **Max**, **Slope amount**, and **Slope angle** tiles
+  with a mouse (and Option-drag / Option-click reset) and rest the pointer on tiles and palette
+  swatches for their tooltips. *(Layout at `280 pt` with always-on scroll bars and `310 pt`,
+  5 swatches + stepper fit, 3 × 8 grid, active checkmark + top-left glow/driver badges, collapsed
+  Palette Library and `45%` Upward Tint pills, Wrap/Clamp switching, separate Resets, Detail
+  Iterations 4-fold wrap, Fold Transforms `After`/`Before` headings + empty-row collapse under
+  Only Animated, and `dimsInertControls` verified by `agent via --control`, 2026-12-26.)* →
+  `docs/features/inspector.md`, `docs/features/surface.md`
 - [ ] **Step 69c — Space Warp, 4D Slice, Cutout and Placement, by mouse**: in **Inspector →
   Shape**: (1) in **Placement**, drag **Position X** — the shape should slide about 0.01 a
   point, with no bar on the tile; say if that is too fast or too slow. Drag **Size** from 0.5×

@@ -66,20 +66,6 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 70c: Colors Only and Finish Only
-
-Chosen 2026-12-26 (recommended, owner OK'd; the review, UI-030 and UI-032); a step of its own,
-after both the Color and Surface tabs are laid out. "Change one half, keep the other", both ways.
-
-- **Colors Only:** a switch in the palette grid's header. On, applying a palette changes the
-  colors alone and keeps the mapping, finish, stop glow and drivers. Today a plain palette
-  also clears stop emission and resets the Roughness driver.
-- **Finish Only:** Mutate, Variations and the material presets can change the finish while
-  keeping the palette and where its colors land. Today Gold, Copper and Brushed Steel replace
-  the palette, and Gentle, Medium and Wild all change it.
-- Still to settle: where Finish Only sits (a scope beside Mutate Surface, a switch on the
-  presets, or both), and whether Colors Only is remembered between launches.
-
 #### Step 70d: Custom palettes
 
 Chosen 2026-12-26 (recommended, owner OK'd; the review, UI-030); a step of its own, after Step

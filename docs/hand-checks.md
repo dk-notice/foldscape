@@ -81,6 +81,17 @@ When a step leaves something that only a person can check, it adds an item here,
   Clamp render, stop popover with Position % + Emission + Move/Duplicate/Remove, and inline Tune
   Hue/Sat/Light + Reset verified by `agent via --control`, 2026-12-26.)* →
   `docs/features/surface.md`, `docs/features/inspector.md`
+- [ ] **Step 70c — Colors Only and the Mutate bar's menu, by eye**: (1) in **Inspector →
+  Color**, judge the Mutate bar: a dice button alone beside the **Surface / Colors / Finish**
+  menu (its title didn't fit); is the dice clear enough without a word? (2) on a scene with a
+  look you like, choose **Finish**, **Wild**, open Variations: the eight tiles should keep your
+  colors and differ in shine, texture and light through; choose **Colors**: the reverse; are
+  the Finish variations different enough to be worth browsing? (3) tick **Colors only** in
+  Palette Library, apply `Basalt & Gold` then `Magma Core`: no veins and no glow should
+  appear, and the tiles should carry no badges. *(Only the colors changing with Colors only
+  on, Finish and Colors each leaving the other half's saved values alone, the layout at
+  `280 pt` and `310 pt`, and the five-scope row in Variations verified by `agent via
+  --control`, 2026-12-26.)* → `docs/features/studio.md`, `docs/features/surface.md`
 - [ ] **Step 70-1 — Color tab and Palette Library, by mouse & keyboard**: in **Inspector → Color**
   (try at `280 pt` with always-on scroll bars too): (1) move the mouse across several tiles in
   **Palette Library** (including `Bioluminescence` and `Basalt & Gold`) — the name strip under

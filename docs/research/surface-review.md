@@ -107,7 +107,7 @@ in 3 columns × 8 rows**. Keep the existing 21 and add one **Essentials** row.
 - **Colors Only.** Offer a way to apply a palette while preserving the scene’s
   mapping, finish and glow. I could try Verdigris on polished bronze and keep the
   Roughness and Metal drivers I’d already tuned.
-  [Step 70c](../plan.md#step-70c-colors-only-and-finish-only).
+  Built in Step 70c ([Surface](../features/surface.md), Decisions).
 - **Tune.** Move the whole-palette Hue, Saturation and Lightness adjustments into
   the interactive gradient editor when it arrives.
 - **Custom palettes.** Let artists save their own gradients and reuse them in
@@ -133,8 +133,8 @@ popover with a Palettes section on the tab, after mockups by Codex.
   panel’s narrowest (265 points) a tile is about 78 points wide and long names are
   cut short, so the strip is where they are read. No large ramp there: the tab’s
   gradient already shows it.
-- **Header.** Harmonize and From Photo. The Colors only switch and a My Palettes
-  row arrive with Steps 70c and 70d; the grid leaves their places.
+- **Header.** Harmonize, From Photo and the Colors only switch (Step 70c). A My Palettes
+  row arrives with Step 70d; the grid leaves its place.
 - **Not built: preview on hover.** Each hover would restart the render.
 
 ### Surface layout · Chosen
@@ -351,8 +351,9 @@ I’d like to try a different finish on a palette I spent an hour tuning.
   three light-through effects alone in these trials. A future **Finish only** option
   could let me explore those effects while keeping the colors and their placement.
 
-**Finish only · Chosen** (recommended, owner OK’d, 2026-12-26). One step with
-Colors Only: [Step 70c](../plan.md#step-70c-colors-only-and-finish-only).
+**Finish only · Chosen** (recommended, owner OK’d, 2026-12-26). Built in Step 70c with
+Colors Only, as a Finish choice for Mutate and Variations
+([Visual hunting studio](../features/studio.md), Decisions).
 
 **Brushed highlight · Parked** (recommended, owner OK’d, 2026-12-26;
 [ideas.md](../ideas.md#look)).

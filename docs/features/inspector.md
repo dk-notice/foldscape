@@ -41,9 +41,10 @@ how the number rows, color swatches and checkboxes behave. In short:
   stay hidden until their parent control is above zero.
 - At the top of five tabs sits a **Mutate** bar (Gentle / Medium / Wild strength, plus a 3×3
   Variations button) for exploring visually in one undo step ([Visual hunting studio](studio.md)):
-  **Mutate Shape** on Fractal and Transform, **Mutate Surface** on Color and Surface, **Mutate
-  Light** on Light. Each varies its whole scope, so Mutate Shape on Fractal also moves settings
-  that are on Transform.
+  **Mutate Shape** on Fractal and Transform, **Mutate Light** on Light, and on Color and Surface
+  a dice button beside a menu of what it mutates: **Surface** (both tabs' settings), **Colors**
+  or **Finish**. Mutate Shape varies its whole scope, so on Fractal it also moves settings that
+  are on Transform.
 - The Fractal, Transform, and Color tabs' sections show their numbers as tiles, up to three
   in a row (Detail Iterations wraps its four fold tiles into two 2-up rows when all three detail
   folds are on): drag sideways on a tile to change the value from where it is (Option: ten times
@@ -251,8 +252,9 @@ All in `Foldscape/UI/`:
 
 - With macOS set to always show scroll bars, the rows are narrower by the scroller's width
   (about 15 points). At the panel's narrowest, 280 points (`265 pt` inside the scroller), the
-  Mutate button's name is cut short ("Mutate S…"); Fractal, Transform, and Color all fit cleanly
-  at `265 pt`.
+  Mutate Shape button's name is cut short ("Mutate S…"); Fractal's, Transform's and Color's
+  sections all fit cleanly at `265 pt`, and so does the Mutate bar of Color and Surface, whose
+  button is the dice alone.
 - The bar takes no keyboard focus (Tab goes to the number); VoiceOver gets a standard slider in
   its place.
 - An Option-drag on a value past the bar's range brings it back inside the range at the first
@@ -501,8 +503,12 @@ reasons are under Decisions, below.
 - **The Mutate bar keeps its three scopes, Shape, Surface and Light** (step 68c): Mutate Light
   leaves fog and the ground alone, so World has nothing for it to vary. Both halves of a split
   tab show their scope's bar, Mutate Shape on Fractal and Transform and Mutate Surface on Color
-  and Surface (recommended, owner OK'd, 2026-12-26; step 70a): a narrower scope, colors only or
-  finish only, would be a new feature and waits for the Color and Surface steps.
+  and Surface (recommended, owner OK'd, 2026-12-26; step 70a). Step 70c added the narrower
+  scopes there: a menu of Surface, Colors or Finish, one choice shared by the two tabs
+  (`StudioState.surfaceMutationScope`, not remembered between launches, as Strength isn't).
+  Beside that menu the button is the dice alone, named "Mutate Colors" and so on to VoiceOver,
+  the tooltip and the control channel: button title, two menus and the grid button need about
+  320 points, and the panel's default width is 310.
 - **A remembered tab named "look" opens Surface** (`InspectorTab(remembered:)`): the Look tab was
   split into Surface and Light, and the old name is still in people's preferences (step 22c).
   **"shape" opens Fractal** the same way (step 70a), and the control channel's `tab shape` too,

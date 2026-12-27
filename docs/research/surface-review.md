@@ -161,7 +161,7 @@ controls even when an effect’s current amount is zero. Keep Reset hidden there
 | 4 | Light Through | Adjust Backlight, Glass and Subsurface separately and combine them freely. |
 | 5 | Material Mask (later) | Place the accent finish here when UI-033 is built. |
 | 6 | Emission | The independent Emission driver and Glow Color. Show when the Emissive multiplier mutes the glow. Gradient stop emission stays in Color. |
-| 7 | Cut Face | Finish the exposed surface. Link back to Transform → Cutout. |
+| 7 | Cut Face | Finish the exposed surface. Put [Use exterior texture](#ui-034--further-material-experiments) below the three rows. Link back to Transform → Cutout. |
 
 **Until the mask arrives.** Keep a compact **Material drivers** disclosure
 after Light Through for Roughness, Metal and Coat. Show which source drives
@@ -189,18 +189,25 @@ a tight velvet rim and a high value spreads the sheen across the surface.
 
 #### Texture ranges · Chosen
 
-Recommended by Lumen, owner OK’d, 2026-12-26. Keep all four patterns and try
-wider ranges first. Preserve the look of existing scenes.
+Recommended by Lumen, owner OK’d, 2026-12-26. Keep all four patterns.
 
-- **Amount** — double the maximum strength from 1 to 2 for Micro-bump alone.
-  Keep 0 off and leave the response from 0 to 1 unchanged.
-- **Size** — keep the 0.005 minimum, raise the maximum above 1 and choose a
-  starting size for each pattern. The new maximum and starting sizes are open.
-  Keep any size the artist has already chosen.
+- **Amount** starts at 0 (off). Raise the maximum from 1 to **2** for
+  Micro-bump alone. Keep the response from 0 to 1 unchanged.
+- **Size** stays logarithmic, from **0.005 to 2.0** in fractal units.
+  Give the small sizes fine control. Use the pattern’s starting size until
+  the artist edits Size. Changing pattern should then keep their value.
+  Preserve saved sizes and the look of existing scenes.
 
-Repeat the comparisons in UI-031 at normal viewing size before deciding
-whether any pattern needs more work. Can we tell Grain from Pores without
-zooming in?
+| Pattern | Starting Size | What I saw on the gold cut in *Fault Line* |
+| --- | ---: | --- |
+| Grain | 0.025 | A fine hammered finish. At 0.12 the dents became broad. |
+| Pores | 0.05 | Separate dimples. At 0.12 they competed with the larger openings. |
+| Strata | 0.08 | Clear layers across the reflections. |
+| Grooves | 0.50 | A soft bevel around the openings. |
+
+**Grooves follow-up.** Size currently changes the strength as well as the
+spacing. Separate those effects so Amount controls strength. Check the
+existing look on both *Fossil Bloom* and *The Obsidian Engine* (UI-031).
 
 #### Light Through · Chosen
 
@@ -229,11 +236,14 @@ Keep both sources. **Color** lets a gradient stop emit its own color.
 adds together. On *Fossil Bloom* I lit a gold Veining stop at 16% and used
 Curvature to trace the triangular openings in blue. Bloom was off.
 
-**Strength and placement · Open** (Lumen’s recommendations, 2026-12-26).
+**Strength and placement · Chosen** (recommended by Lumen, owner OK’d,
+2026-12-26).
 
-- Start the Surface driver’s **High** below 3. Keep Low at 0, the full
-  available range and existing scene values. Choose the new default after
-  comparing several sources. Leave gradient stop strengths alone.
+- Leave the Surface Emission driver off by default. Start **High at 0.025**
+  instead of 3. Keep **Low 0**, **Min 0** and **Max 1**. Preserve existing
+  scene values and leave gradient stop strengths and Cut Face emission alone.
+- Keep the full **0–100** brightness range. Give **0–0.1** extra scrub
+  travel and show at least three decimal places there.
 - Group **Min / Max** under **Where** and **Low / High** under **Brightness**.
   Min and Max set where the transition starts and ends. Low and High set
   how much light each end emits. Keep Glow Color beside the source.
@@ -274,7 +284,7 @@ gold slice caught the light with Emission 0.
 
 ## UI-031 · Which settings earned their space?
 
-I made 217 renders through the control channel, including drafts and repeat checks.
+I made 217 initial renders through the control channel, including drafts and repeat checks.
 Within each comparison I kept the camera and lights fixed and used uniform sampling.
 These are observations from private scene variations. If a choice depends on one,
 a fresh side-by-side render would help us judge it together.
@@ -303,6 +313,27 @@ Step 70-2.
 - **Full metal.** The Transmission and Subsurface tooltips say they have no effect
   on full metal. The rows stay active, since a driver can vary Metal across the
   surface.
+
+### Surface trials at 12–16 iterations
+
+I made 258 more renders through the control channel on 2026-12-26. These
+included 28 larger comparisons. The results informed the choices in UI-030.
+
+- **Texture.** At Amount 0.85, Grain and Pores were easy to tell apart on
+  *Fault Line*. Both carried across the gold cut. At Size 0.08, Grooves
+  barely showed on *Fossil Bloom* but changed the reflections on *The
+  Obsidian Engine*. Check each at normal viewing size.
+- **Range limits.** The build capped both Amount and Size at 1. I tested
+  the equivalent of Size 2 by halving the shape’s internal dimensions and
+  doubling Placement size. Seven control pairs matched pixel for pixel.
+  This checked spacing for Grain, Pores and Strata only. Verify the new
+  Size limit for Grooves and Amount above 1 in the updated renderer.
+- **Emission.** I tried all eight sources at High 0.025 and 0.25 in four
+  scene and lighting combinations. With Curvature on the launch scene,
+  High 3 washed out the facets. At 0.025 I could see both light and detail.
+  In low light I’d try 0.01. On *Fossil Bloom*, keeping High at 0.25 and
+  moving Min / Max from 0 / 1 to 0.825 / 0.90 lit the lips of the openings
+  while preserving the dark hollows.
 
 ## UI-032 · Presets and exploration
 
@@ -431,13 +462,20 @@ while the individual flecks stay put.
 
 ## UI-034 · Further material experiments
 
-**Decided** (recommended, owner OK’d, 2026-12-26). The polished cut is a check in
-[tweaks.md](../tweaks.md). The other three are parked in [ideas.md](../ideas.md):
-weathering over color and two patterns together with the masks, height and
-thickness under Look.
+**Use exterior texture · Chosen** (recommended by Lumen, owner OK’d,
+2026-12-26). The copper scoop and *Fault Line* confirmed the behavior
+flagged in [tweaks.md](../tweaks.md). I want to polish the inside of a
+geode and keep its rough shell.
 
-- **A polished cut.** In my copper scoop study the pores on the outside continued
-  across the cut. I’d like a rough stone with a perfectly smooth interior.
+Put the checkbox in **Surface → Cut Face** below the Emission bar and
+above the link to Transform. Default it **on**, including for older scenes.
+Turning it off skips Micro-bump only on the exposed face of a Slice or
+Sphere. Keep the exterior texture and the cut’s own color, roughness,
+metal, coat and emission intact.
+
+**Other experiments · Parked** (recommended, owner OK’d, 2026-12-26).
+See [ideas.md](../ideas.md).
+
 - **Weathering over color.** Let mineral bands show through a thin layer of patina.
 - **Two patterns together.** Combine Curvature and Veining for worn gold leaf, or
   Creases and Veining for luminous seams that flicker out along a fold.

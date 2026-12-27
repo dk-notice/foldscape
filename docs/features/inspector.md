@@ -393,6 +393,11 @@ Not verified:
   scene (`eyedropper highlight`). The tick following a real pointer, the crosshair cursor,
   Escape, and a pin lighting its band under a resting pointer wait in
   [hand-checks.md](../hand-checks.md).
+- No test draws the Material Mask's band bar (step 70e-2). Tried on the built app through the
+  control channel (at `310 pt`): the histogram with the band over it on Curvature, on Radial's
+  fitted span and with Show mask on, a band past both ends with its two arrows, and the
+  eyedropper button in the Band heading. A real drag on the bar and the tick under a moving
+  pointer wait in [hand-checks.md](../hand-checks.md).
 - A new button, picker, menu or stepper in an `Inspector*.swift` file is one of the registering types (`ControlButton`, `ControlPicker`, `ControlMenu`, `ControlStepper`; `InspectorControlTests`, which also reads `SectionKeys.swift` and `GradientTuneView.swift`), so the [control channel](control-channel.md) can list and work it. A button built in another file escapes that test; color swatch editors register under their own section prefixes while open, and inline `Tune` registers under `Tune Gradient/…` while expanded.
 - `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
   picker is one, with a tooltip per segment).

@@ -248,7 +248,9 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
   or half-written, and its two record files), and with `on-existing=` the finished movie replaces the file at the movie's
   path (step 65g; recommended, owner OK'd, 2026-12-24). It can also read the gradient ramp's
   readouts of the picture on screen and click in the picture with the ramp's eyedropper
-  (`eyedropper`, step 70b-2; recommended, owner OK'd, 2026-12-26). The palettes it saves,
+  (`eyedropper`, step 70b-2; recommended, owner OK'd, 2026-12-26), and the same for the
+  Material Mask's band bar: its readouts, and a click that centers the band (`eyedropper
+  mask`, step 70e-2; recommended, owner OK'd, 2026-12-26). The palettes it saves,
   renames or deletes through the Palette Library's menu are in a temporary folder of that
   launch, never the user's, and its Move to Trash deletes there instead of using the Trash
   (step 70d).

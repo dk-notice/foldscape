@@ -20,6 +20,8 @@ import simd
 /// - with the gradient ramp's eyedropper on (step 70b-2): the pointer shows on the ramp where the
 ///   surface under it gets its color, a click adds a stop there or finds the one that is there
 ///   (Shift-click always adds), Escape switches it off; drags and scrolling move the camera as ever
+/// - with the Material Mask's eyedropper on instead (step 70e-2): the pointer shows on the mask's
+///   band bar which value its pattern has under it, and a click centers the band there
 final class ViewportView: MTKView {
     private let state: AppState
 

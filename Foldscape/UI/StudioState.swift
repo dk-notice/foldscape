@@ -12,6 +12,9 @@ final class StudioState {
     /// 3×3 Variations & Scoped Mutate viewing choices (not saved in scene files).
     var variationsScope = Mutation.Scope.shape
     var mutationStrength = Mutation.Strength.gentle
+    /// What the Mutate bar on Color and Surface changes: all of the surface, or its colors or its
+    /// finish alone (step 70c). Opening Variations from there starts the grid on it.
+    var surfaceMutationScope = Mutation.Scope.surface
     var variationsSeed: UInt64 = 1
     /// Ephemeral pinned visual snapshots (`⌘B`) for this session (step 51a; not saved in files).
     var snapshots: [Snapshot] = []

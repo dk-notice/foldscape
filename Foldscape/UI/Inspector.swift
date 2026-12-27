@@ -104,7 +104,7 @@ struct Inspector: View {
                                 .padding(.top, 8)
                         }
                         // A split tab's halves share a scope, so both carry its Mutate bar.
-                        if !filters, let scope = state.workspace.inspectorTab.mutationScope {
+                        if !filters, let scope = state.inspectorMutationScope {
                             mutateBar(for: scope)
                         }
                         switch state.workspace.inspectorTab {
@@ -226,12 +226,25 @@ struct Inspector: View {
         return marks
     }
 
-    /// Compact per-tab Mutate bar (Shape, Surface, or Light) with Gentle / Medium / Wild strength
-    /// and a quick link to the 3×3 Variations grid. Every scene edit runs through `afterEditing`.
+    /// Compact per-tab Mutate bar (Shape, Surface or one of its halves, or Light) with Gentle / Medium / Wild strength
+    /// and a quick link to the 3×3 Variations grid. On Color and Surface a menu narrows Surface to
+    /// its colors or its finish (step 70c), and the button reads "Mutate" beside it: its name with
+    /// the scope didn't fit the panel at its narrowest even before the menu. Every scene edit runs
+    /// through `afterEditing`.
     private func mutateBar(for scope: Mutation.Scope) -> some View {
         HStack(spacing: 6) {
-            ControlButton("Mutate \(scope.name)", systemImage: "dice") { FileMenu.afterEditing { state.mutate(scope) } }
-                .help("Vary \(scope.name.lowercased()) settings at the chosen strength while keeping the rest of the scene intact (one undo step).")
+            ControlButton("Mutate \(scope.name)", action: { FileMenu.afterEditing { state.mutate(scope) } }) {
+                Label(scope.isSurface ? "Mutate" : "Mutate \(scope.name)", systemImage: "dice")
+            }
+            .help(Self.mutateHelp(scope))
+            if scope.isSurface {
+                ControlPicker("Mutate what", selection: Bindable(state.studio).surfaceMutationScope,
+                              Mutation.Scope.surfaceScopes, title: \.name)
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .fixedSize()
+                .help("What Mutate and Variations change here. Surface: colors and finish together. Colors: the palette and where it lands, keeping the finish. Finish: reflections, texture, light through and glow, keeping the colors.")
+            }
             ControlPicker("Strength", selection: Bindable(state.studio).mutationStrength,
                           Mutation.Strength.allCases, title: \.name)
             .pickerStyle(.menu)
@@ -249,5 +262,13 @@ struct Inspector: View {
         .background(.primary.opacity(0.05), in: .rect(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.08), lineWidth: 1))
         .padding(.top, 8)
+    }
+
+    private static func mutateHelp(_ scope: Mutation.Scope) -> String {
+        switch scope {
+        case .colours: "Vary the palette and where its colors land at the chosen strength, keeping the finish (one undo step)."
+        case .finish: "Vary the finish at the chosen strength (reflections, texture, light through and glow), keeping the palette and where its colors land (one undo step)."
+        case .shape, .surface, .light: "Vary \(scope.name.lowercased()) settings at the chosen strength while keeping the rest of the scene intact (one undo step)."
+        }
     }
 }

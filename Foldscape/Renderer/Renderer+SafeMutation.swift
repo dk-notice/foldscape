@@ -103,7 +103,7 @@ extension Renderer {
         case .shape:
             return await safeShapeMutation(of: base, strength: strength, seed: seed,
                                            aspect: aspect, shownScene: shownScene)
-        case .surface, .light:
+        case .surface, .colours, .finish, .light:
             let display = shownScene ?? { $0 }
             let floor = await brightnessFloor(for: display(base), aspect: aspect)
             return await safeLookMutation(scope: scope, of: base, strength: strength,
@@ -125,7 +125,7 @@ extension Renderer {
         case .shape:
             return await safeShapeVariations(of: base, strength: strength, baseSeed: baseSeed,
                                              count: count, aspect: aspect, shownScene: shownScene)
-        case .surface, .light:
+        case .surface, .colours, .finish, .light:
             let display = shownScene ?? { $0 }
             let floor: BrightnessFloor
             if let brightnessFloorOverride {

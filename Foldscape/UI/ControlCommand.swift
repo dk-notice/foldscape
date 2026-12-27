@@ -183,8 +183,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       eyedropper highlight <stop number>|off
       eyedropper histogram
       patch <json>
-      mutate shape|surface|light [gentle|medium|wild]
-      variations open [shape|surface|light]
+      mutate shape|surface|colors|finish|light [gentle|medium|wild]
+      variations open [shape|surface|colors|finish|light]
       variations close
       pin
       undo
@@ -423,7 +423,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
         case "mutate":
             guard (1...2).contains(words.count), let scope = Mutation.Scope(rawValue: words[0]) else {
-                return .failure(ControlError("usage: mutate shape|surface|light [gentle|medium|wild]"))
+                return .failure(ControlError("usage: mutate shape|surface|colors|finish|light [gentle|medium|wild]"))
             }
             var strength: Mutation.Strength?
             if words.count == 2 {
@@ -436,14 +436,14 @@ nonisolated enum ControlCommand: Equatable, Sendable {
 
         case "variations":
             guard (1...2).contains(words.count) else {
-                return .failure(ControlError("usage: variations open|close [shape|surface|light]"))
+                return .failure(ControlError("usage: variations open|close [shape|surface|colors|finish|light]"))
             }
             switch words[0] {
             case "open":
                 var scope: Mutation.Scope?
                 if words.count == 2 {
                     guard let parsed = Mutation.Scope(rawValue: words[1]) else {
-                        return .failure(ControlError("variations scope must be shape, surface, or light"))
+                        return .failure(ControlError("variations scope must be shape, surface, colors, finish, or light"))
                     }
                     scope = parsed
                 }
@@ -454,7 +454,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
                 }
                 return .success(.closeVariations)
             default:
-                return .failure(ControlError("usage: variations open|close [shape|surface|light]"))
+                return .failure(ControlError("usage: variations open|close [shape|surface|colors|finish|light]"))
             }
 
         case "mode":

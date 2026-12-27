@@ -33,21 +33,27 @@ extension Inspector {
             .marked("material.gradientColours", "material.gradientEmissions", "material.gradientCount",
                     "material.gradientPositions", "material.gradientMidpoints")
 
-            ControlPicker(
-                "Gradient curve",
-                selection: Binding<Material.GradientCurve>(
-                    get: { state.scene.material.gradientCurve },
-                    set: { newValue in
-                        FileMenu.afterEditing {
-                            state.set(\.material.gradientCurve, to: newValue, actionName: "Change Gradient Curve")
+            HStack(spacing: 6) {
+                Text("Curve")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                ControlPicker(
+                    "Gradient curve",
+                    selection: Binding<Material.GradientCurve>(
+                        get: { state.scene.material.gradientCurve },
+                        set: { newValue in
+                            FileMenu.afterEditing {
+                                state.set(\.material.gradientCurve, to: newValue, actionName: "Change Gradient Curve")
+                            }
                         }
-                    }
-                ),
-                Material.GradientCurve.allCases,
-                title: \.name
-            )
-            .pickerStyle(.segmented)
-            .controlSize(.small)
+                    ),
+                    Material.GradientCurve.allCases,
+                    title: \.name
+                )
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .controlSize(.small)
+            }
             .help("How colors blend between stops: Smooth (soft S-curve), Linear (even blend), or Step (hard bands cut at each midpoint).")
             .marked("material.gradientCurve")
 
@@ -62,8 +68,8 @@ extension Inspector {
                         FileMenu.afterEditing { showsGradientTune.toggle() }
                     }) {
                         Label("Tune", systemImage: "slider.horizontal.3")
+                            .foregroundStyle(showsGradientTune ? Color.accentColor : Color.primary)
                     }
-                    .tint(showsGradientTune ? .accentColor : nil)
                     .help("Show or hide inline Hue, Saturation, and Lightness adjustments across all active gradient colors in Oklab.")
 
                     Spacer(minLength: 4)

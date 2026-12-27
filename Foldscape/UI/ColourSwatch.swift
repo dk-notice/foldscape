@@ -234,7 +234,7 @@ struct ColourEditorPopover: View {
             }
         }
         .padding()
-        .frame(width: 230)
+        .frame(width: 254)
         .onAppear { hsb = HSBColour(linear: colour) }
         // If the popover closes while a slider is held, the slider may never report its
         // drag's end, and undo would stay waiting for it.

@@ -155,7 +155,7 @@ controls even when an effect’s current amount is zero. Keep Reset hidden there
 
 | Order | Section | What belongs here |
 | --- | --- | --- |
-| 1 | Material | Seven labeled sphere previews (UI-032). Show whether a choice changes my colors. No Reset. |
+| 1 | Material | Seven named materials as text buttons, with no sphere pictures (UI-032). Show whether a choice changes my colors. No Reset. |
 | 2 | Finish | Reflections, clear coat, sheen and glitter smoothing. |
 | 3 | Texture | Micro-bump in one row. **Pattern** (Grain, Pores, Strata or Grooves), **Amount** and **Size**. Keep the chosen pattern and size when Amount is zero. |
 | 4 | Light Through | Adjust Backlight, Glass and Subsurface separately and combine them freely. |
@@ -364,8 +364,12 @@ isolates one control at a time.
 
 **Seven materials · Chosen** (recommended, owner OK’d, 2026-12-26). This settles
 the preset list for [Step 70-2](../plan.md#step-70-2-surface-tab). Replace the
-quick chips and More finishes menu with a single browser of labeled spheres
-rendered in Foldscape. Keep the individual finish controls available.
+quick chips and More finishes menu with these seven. Keep the individual
+finish controls available.
+
+**No sphere pictures** (owner, 2026-12-26). The seven are text buttons, as
+today’s quick chips are. The first proposal was a browser of labeled spheres
+rendered in Foldscape; the owner liked the shorter list and not the pictures.
 
 | Material in browser order | Recipe and reason |
 | --- | --- |
@@ -378,7 +382,7 @@ rendered in Foldscape. Keep the individual finish controls available.
 | Glass | Keep Clear and Frosted together under Glass. They differ in absorption depth as well as roughness. I preferred Frosted in *A City Made of Glass*. |
 
 **Layout in the mockup.** Arrange the first six in two rows of three. Give
-Glass the last row with a Clear / Frosted selector beside its sphere. For
+Glass the last row with a Clear / Frosted selector beside it. For
 Metal and Coated Metal, show a **Metal color** row. **Palette** keeps the
 scene’s gradient. Gold, Copper and Steel (Brushed Steel) are optional colors
 outside the seven presets.

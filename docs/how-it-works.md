@@ -133,6 +133,7 @@ refuses the file; in a timeline key or the mixer, that key or the mixer is left 
 | `ViewportRenderer`, `ViewportOptions` | The window's drawing: when to restart, preview or refine, the denoiser, HDR; the viewing choices it reads each frame, as one value. |
 | `PreviewSize` | The moving preview's size: Auto (half, or down to a third when frames take too long), Full, or a fixed height. |
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
+| `DriverImage`, `DriverHistogram`, `DriverReadout`, `BandHighlight` | The gradient driver image (each pixel's driver value, written by the window's first sample) and what reads it for the gradient ramp: the histogram, the eyedropper, the band highlight in the present pass. |
 | `FinalRender`, `FinalImage` | Final renders, tile by tile, and their file formats. |
 | `ThumbnailRenderer` | Background 224 × 168 (progressive 4 → 16-sample, Retina `detailHeight`, draft-first) thumbnails for the Studio Drawer (Presets, Forms, 3×3 Vary grid) and bottom Pins strip; yields while the viewport orbits or plays. |
 | `Renderer+SurfaceProbe` | The 5 × 5 cursor ray-grid surface probe (exact center first, lacy-gap neighborhood fallback for focus, ⌘-double-click, and zoom) plus the aspect-matched forward-clearance zoom probe (`probeZoom`, 7 rows tall). |

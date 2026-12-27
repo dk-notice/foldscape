@@ -14,6 +14,20 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 70b-2 — Histogram, band highlight and the Pick eyedropper, by mouse**: in **Inspector →
+  Color → Palette**: (1) orbit the default scene — the histogram over the ramp should follow the
+  picture without stutter; (2) rest the pointer on each stop pin — the part of the fractal that
+  stop colors should keep its color while the rest dims, at once and without the sample count
+  starting over, and return when the pointer leaves; drag a pin and the lit band should follow;
+  (3) press **Pick** — the pointer over the picture should become a crosshair, and a white tick
+  should follow it along the histogram and ramp, vanishing over the sky; (4) click a spot — a
+  stop should appear there with the picture unchanged, and a second click on the same spot
+  should light that stop up instead (Shift-click adds another); one Undo per stop; (5) drag in
+  the picture with Pick on — the camera should orbit and no stop appear; (6) press **Escape**
+  with the pointer over the picture, and separately switch to another tab — Pick should go off
+  both times; (7) judge the dimming on a dark scene and on an HDR screen: is the lit band easy
+  to find, and is the rest still readable? Recorded on [surface.md](features/surface.md),
+  "Decisions".
 - [ ] **Step 70b-1 — Direct-manipulation gradient ramp & inline Tune, by mouse**: in **Inspector →
   Color → Palette** (try at `280 pt` with always-on scroll bars too): (1) click **Carmine** in
   Palette Library, switch Color Mapping to **Clamp**, and drag the left and right ivory pins

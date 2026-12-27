@@ -117,6 +117,20 @@ and [Surface tab](../controls.md#surface-tab).
   midpoints, and paired emissions in one undo step), the stop count (`5/8`), and **Tune** (toggles
   inline **Hue**, **Sat**, and **Light** Oklab LCH tiles right below the ramp so you can watch
   both the ramp and the fractal live without a popover covering the canvas).
+- **Seeing where the colors land** (step 70b-2). Three aids tie the ramp to the picture:
+  - The **histogram** over the ramp shows how much of the fractal in view each part of the ramp
+    colors: a peak stands over the stops that color the most. It follows the picture as the
+    camera, the shape or the mapping changes. In **Clamp** mode an orange bar at an end counts
+    the surface below Min or above Max, which the first or last stop colors flat.
+  - **Rest the pointer on a stop's pin** (or drag it) and the picture lights up the part that
+    stop colors: that part keeps its color and brightness, everything else goes dim and nearly
+    gray. Nothing is rendered again, and saved images never show it.
+  - **Pick** (the eyedropper under the ramp) turns the pointer over the picture into a probe: a
+    tick on the ramp and histogram shows where the surface under it gets its color. **Click**
+    to add a stop there, in the color the ramp already had, so the picture doesn't change until
+    you recolor it; a click where a stop already sits lights that stop up instead.
+    **Shift-click** always adds. Drags and scrolling still move the camera. **Escape**, or
+    **Pick** again, switches it off; so does leaving the Palette section.
 - **Palette Library:** collapsible **3 × 8** grid of 24 curated 3D-native Oklab palettes in
   family order — **Essentials** (`Graphite`, `Blue Hour`, `Carmine`), *Mineral & Stone*,
   *Ceramic & Patina*, *Organic & Reef*, *Luminous / Emissive*, and *Vivid* — with **Harmonize**
@@ -240,6 +254,23 @@ the surface color is read from that record at the point where a ray hits:
   fast path so existing scenes and presets keep every bit. During a Mixer or Timeline blend
   between two different sources, `gradientSourceA`, `gradientSourceB`, and `gradientSourceMix`
   crossfade the finished gradient outputs smoothly (color and emission).
+- **The driver image** (step 70b-2). `surfaceColour()` also hands out the driver's raw value
+  (before Wrap or Clamp) and the gradient's share of the color, 0…1: less under Upward Tint and
+  on a cut face with a color of its own; during a blend between two sources, the one that counts
+  for more. The window's first sample of a picture writes both for each pixel into the driver
+  image (`DriverImage`, two 32-bit floats a pixel, zero on the sky and the ground). Three readers:
+  - the **histogram** (`DriverHistogram`): the CPU reads about 24,000 pixels spread over the
+    image, puts each through the material's mapping (`GradientRamp.barPosition`) and counts it,
+    by its share, in one of 128 bins along the ramp; heights are drawn as square roots, so a
+    thin crease still shows beside a broad face. Worked out only while the ramp is on screen,
+    at most about 8 times a second while the picture moves;
+  - the **eyedropper**: one read of the pixel under the pointer, or the nearest of the 5 × 5
+    around it that the gradient colors, as the surface probe looks around a lacy shape's gaps;
+  - the **band highlight** in the present pass (`bandWeight()` in `Present.metal`): each pixel's
+    value goes through the mapping to a place along a 1024-entry table of the hovered stop's
+    weight (`BandHighlight`, built from the CPU's `GradientRamp`), and the pixel is dimmed by
+    what is missing from a full weight. It runs after the whole post stack and never restarts
+    the picture ([Rendering](rendering.md)).
 - **Emission** is carried alongside reflectance (`gradientEmissions`): linear emitted radiance
   is eased between neighbouring stops by the same shaped factor `f`; top color masks emission by
   `slopeAmount · slope`. In `radiance()`, emitted light is added as `throughput · emission` right
@@ -383,7 +414,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 - Model: `Foldscape/Model/Material.swift` (settings, ranges, defaults, what counts as shiny, Surface section resets), `CutFace.swift` (Cutout cross-section material override), `MaterialDriver.swift` (decoupled Roughness/Metal/Coat/Emission drivers), `GradientSet.swift` (curated 3D-native palettes by mood and optional emissions), `GradientTools.swift` (Reverse, individual stop move/remove with paired emission, Oklab LCH `GradientTune`, `harmonizedGradient`), `PhotoPaletteExtractor.swift` (ImageIO downsampled thumbnail + deterministic Oklab k-means extraction), `MaterialPreset.swift` (the named materials, `quickChips`/`chipName`, `Material.applying(_:)` and `Material.matches(_:)`), `GradientRamp.swift` (the ramp on the CPU, for the strip and tests), `Oklab.swift`,
   `ScreenColour.swift`; blending in `Blend.swift`.
-- Renderer: `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, emissions,
+- Renderer: `DriverImage.swift`, `DriverHistogram.swift`, `DriverReadout.swift` and
+  `BandHighlight.swift` (step 70b-2: the driver image and its three readers);
+  `MaterialUniforms+Material.swift` (sends the gradient colors in Oklab, emissions,
   `gradientSourceA`/`B`/`Mix`, `gradientClamp`/`Min`/`Max`,
   `cutFace*`, and `roughnessDriver`/`metalDriver`/`coatDriver`/`emissionDriver`).
 - Shaders: `colourSources()`, `cutoutDistance()`, and `isCutoutFace()` in `Foldscape/Shaders/DistanceEstimate.h` (the record and cut-face test, forwarded by `placedIsCutoutFace()` in `Placement.h`);
@@ -395,7 +428,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - Interface: `Foldscape/UI/Inspector+Colour.swift` (the Palette, Color Mapping, and Upward Tint
   sections and Photo Palette Drop), `GradientRampEditor.swift` (direct-manipulation 2–8 stop ramp,
   midpoint diamonds, bar click to add, pin drag/tear-off, and stop color/position/emission
-  popover), `GradientTuneView.swift` (inline Oklab LCH `Hue` / `Sat` / `Light` tiles),
+  popover), `GradientHistogramView.swift` (the histogram and the eyedropper's tick),
+  `AppState+Eyedropper.swift` (what the eyedropper's click does; the mouse itself is read in
+  `ViewportView`), `GradientTuneView.swift` (inline Oklab LCH `Hue` / `Sat` / `Light` tiles),
   `Inspector+PaletteLibrary.swift` (the inline 3 × 8 Palette Library grid, hover name strip, and
   arrow-key stepping), `Inspector+Finish.swift`
   (the Finish section and Material drivers disclosure), `Inspector+CutFace.swift` (the Cut Face
@@ -406,7 +441,9 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `SurfaceRealismTests` (all four micro-bump patterns in Normals view, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
   `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, and backlit volumetric SSS transmission),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
-  (same colors at any size), `HSBColourTests`, `FurnaceTests` (energy), `EverySettingTests`,
+  (same colors at any size), `GradientDriverModelTests`, `GradientDriverImageTests`,
+  `GradientDriverViewportTests` and `EyedropperTests` (the driver image, histogram, band
+  highlight and eyedropper), `HSBColourTests`, `FurnaceTests` (energy), `EverySettingTests`,
   `SceneFileTests`, `SceneModelTests`, `UndoTests`, `GlossTests` and `GlossRenderTests` (shine energy,
   highlights, speckles, Glitter smoothing, coat), `GuideImageTests` (denoiser guides), `FinishTests`
   (what counts as shiny for Glitter smoothing), `MaterialPresetTests`, `GalleryTests` and `ReferenceImageTests` (every preset's
@@ -420,6 +457,15 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - The metals mirror their surroundings, so under a pale sky they look paler; a preset is not
   adjusted to the scene's light. The coated presets (Glazed Ceramic, Lacquer, Car Paint) are
   grainier than the others at the same sample count (the coat's reflection settles slowly, below).
+- The histogram, eyedropper and band highlight read the camera ray's first hit of the picture's
+  first sample. Where depth of field blurs the picture, neighboring pixels' rays land far apart,
+  so a highlighted band looks grainy there; and what shows only in a reflection or through
+  glass isn't counted.
+- During a Mixer or Timeline blend between two gradient sources they follow the source that
+  counts for more, though the picture mixes both sources' colors; and the ramp shown is the
+  scene's own, not the blend's.
+- The band highlight's edge is placed to within a thousandth of the ramp's length (its table has
+  1024 entries): at Repeat 10 a hard `Step` edge can sit a hair off where the color changes.
 - At low iteration counts the gradient can come out speckled (3 iterations in the pictures on
   [Shape](shape.md)); not investigated.
 - Flat faces under a plain sky look much the same matte or polished, having little to
@@ -509,9 +555,43 @@ Not verified:
   they are still at the old mode's even spacing and preserves custom positions otherwise. When
   stops are evenly spaced, midpoints are `0.5`, and the curve is `Smooth`, `MaterialUniforms.gradientIsUniform`
   routes `gradientSample()` through the exact original arithmetic so every existing preset and
-  reference image stays bit-identical. Surface-value histogram, viewport eyedropper probe, and
-  post-pass stop-hover band highlight split into Step 70b-2 so UI-033's Material Mask can reuse
-  them cleanly.
+  reference image stays bit-identical.
+- **One driver image, three readers (step 70b-2; recommended, owner OK'd, 2026-12-26).** The
+  histogram, the eyedropper and the band highlight all read one per-pixel image of the
+  gradient driver, written by the picture's own first sample, instead of each measuring for
+  itself. What it holds and why:
+  - **Raw driver values, not ramp positions**, in 32-bit floats: a later feature with a mapping
+    of its own (the Material Mask of the [Surface review](../research/surface-review.md),
+    UI-033) can read the same image, and a half float's steps would show as stairs on a thin
+    band at Repeat 10.
+  - **Owned by the window's renderer, not the denoiser's guide images**: those are freed with
+    Denoise off, in debug views and past 128 samples, and the three readers must go on working.
+  - **Taken out of `surfaceColour()`**, not worked out again beside it: a second evaluation put
+    another copy of the formula's color sources into every kernel (compile time, step 67c-1;
+    [Rendering](rendering.md)). With the output added, the gallery sheet and every docs picture
+    are byte-identical to before, and 8 first samples at 1600 × 1000 take the same time with
+    and without the image (within the run's noise).
+  - **Shared with the CPU** (Apple Silicon's memory is one): the histogram and the eyedropper
+    are plain reads, with no GPU pass, kernel or wait of their own.
+- **The histogram sits on the ramp's own axis, with Clamp's overflow apart.** Each value is drawn
+  where it lands on the bar, so a peak stands over the pins that color it and one tick can mark
+  the pointer's value on both. Below Min and above Max are counted in two end caps: piled into
+  the end bins they would flatten everything between. A histogram of raw values beside the
+  Min/Max tiles was the other option; it would not line up with the pins.
+- **The band highlight dims the surround; it doesn't tint the band.** The stop's part keeps its
+  true color and brightness, so it can still be judged while it is being found; the rest keeps
+  `0.4` of its light and `0.3` of its colorfulness (`bandSurround…` in `Present.metal`, chosen
+  on the default scene and not yet tuned on others). A colored overlay on the band was the
+  other option. The stop's weight comes from a table built by the CPU's `GradientRamp`, which
+  `GradientAgreementTests` holds to the shader's ramp, so the present pass has no second copy
+  of the ramp's maths to drift.
+- **The eyedropper is a switch, a click is a click, and a drag is still the camera.** A button
+  under the ramp, not a modifier key (owner OK'd, 2026-12-26), in the tool row so the bar keeps
+  its full width for eight pins. It stays on until switched off, so several stops can be placed
+  in a row. A press and release within 3 points is its click; anything further moves the
+  camera as ever, so the view can be turned without leaving the tool. A click within 2 % of the
+  ramp of an existing stop lights that stop up instead of stacking a second one on it;
+  Shift-click adds anyway. With it on, a double-click doesn't focus the lens.
 - **Our own color popover, not the system color picker.** The system picker sends a stream of
   changes with no start or end, so a drag could not be one undo step. The popover keeps its own hue
   while open: worked out again from the color each time, the hue is lost whenever saturation or

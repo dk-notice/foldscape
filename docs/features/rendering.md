@@ -54,6 +54,12 @@ starts again at full size and adds one sample per frame up to the target, then p
 drag, resize or display change wakes it. The Motion view draws one more frame 0.15 s after the
 camera stops, so it goes back to gray.
 
+**The gradient driver image.** In the Shaded view the picture's first sample (every frame of a
+moving preview) also writes, per pixel, the gradient driver's value and the gradient's share of
+the color at the camera ray's first hit. The gradient ramp's histogram, eyedropper and band
+highlight read it ([Surface](surface.md), "How it works"). It is kept beside its accumulation
+image until the next restart, one for the preview's size and one for the full size.
+
 **A frame the GPU fails to draw** isn't counted: the picture starts again, up to 3 retries, then
 stops until something changes. Each failure is logged (subsystem `io.github.dk-notice.Foldscape`,
 category `viewport`).
@@ -116,7 +122,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
   kept picture again), `Renderer.swift` (`encodeSample`, `encodePresent`, `renderOffscreen`), `PipelineKey.swift`
   (which compiled kernel draws a shape), `PipelineCache.swift` (disk-backed `MTLBinaryArchive` cache),
   `KernelList.swift` (the kernels a full test run compiles ahead),
-  `Denoiser.swift`, `GuideImages.swift`, `PreviewSize.swift`, `ViewportOptions.swift` (the viewing choices
+  `Denoiser.swift`, `GuideImages.swift`, `DriverImage.swift` and `DriverReadout.swift` (the gradient
+  driver image and the histogram reported from it), `BandHighlight.swift`, `PreviewSize.swift`, `ViewportOptions.swift` (the viewing choices
   read each frame), `RenderProgress.swift` (the progress
   line's numbers), `OrbitBenchmark.swift` (an automatic orbit for measuring the frame rate, run via `scripts/benchmark.sh`).
 - Model: `Foldscape/Model/PreviewResolution.swift`, `PreviewFrameRateFloor.swift`,
@@ -139,6 +146,11 @@ flight were measured and dropped: the numbers are under Decisions, below.
   `ExtendedStackTests` and `GradientAgreementTests`, `SampleSheets` (opt-in).
 
 ## Known limits
+
+- The gradient driver image takes 8 bytes a pixel at the window's full size (about 43 MB in a
+  2366 × 2280 window) and as much again per preview pixel, for as long as the Shaded view shows,
+  whether or not the Color tab is open: written with the first sample, it can't be made later
+  without drawing the picture again.
 
 - With a wide aperture the denoiser does badly at first (its guides are a single ray per pixel
   while the picture is the blurred average of many), and the fade is slightly worse than raw between about 48 and 128

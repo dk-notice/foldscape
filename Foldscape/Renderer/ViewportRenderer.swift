@@ -429,6 +429,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private func reportHistogram(settled: Bool) {
         guard let driverReadout, !frameInFlight else { return }
         guard let presented = lastPresented, let driver = presented.driver else {
+            // A debug view, or no picture yet: nothing to count, and the last histogram is stale.
+            histogramIsDue = false
             if driverReadout.isWanted { driverReadout.report(nil) }
             return
         }

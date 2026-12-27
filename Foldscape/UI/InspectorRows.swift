@@ -74,8 +74,7 @@ extension Inspector {
         return ScrubField(label: label,
                           value: sceneValue(keyPath, actionName: actionName, clamp: clamp ?? { $0.clamped(to: range) }),
                           travel: bar, help: help,
-                          // Two decimals for an angle, as a number row shows one.
-                          format: .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)),
+                          format: NumberField.format(unit: unit),
                           defaultValue: defaultValue,
                           onReset: { state.set(keyPath, to: defaultValue, actionName: resetName ?? "Reset \(label)") },
                           onDrag: drag(actionName),

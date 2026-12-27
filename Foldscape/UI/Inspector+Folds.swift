@@ -255,7 +255,7 @@ extension Inspector {
                                              }
                                          }),
                           travel: bar ?? SliderTravel(range: range), help: help,
-                          format: .number.precision(.fractionLength(unit == "°" ? 0...2 : 0...3)),
+                          format: NumberField.format(unit: unit),
                           defaultValue: fallback,
                           onReset: {
                               changePlane(index, actionName: "Reset Plane \(index + 1) \(label)") { $0[keyPath: value] = fallback }

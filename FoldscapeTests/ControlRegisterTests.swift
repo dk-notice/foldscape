@@ -367,4 +367,50 @@ struct ControlRegisterViewTests {
         #expect(await state.respondToControl("press Color/Gradient Color 1").hasPrefix("ok press Color/Gradient Color 1"))
         #expect(movedRight == 0)
     }
+
+    /// A stop's editor stays open while it changes which stop it edits: its Position carries the
+    /// stop past a neighbor, or another pin is pressed. Its controls must follow under the new
+    /// number instead of leaving the register (they did, until the popover was reopened).
+    @Test func aStopEditorKeepsItsControlsWhenItsStopChangesNumber() async throws {
+        let state = AppState.forTests()
+        let register = ControlRegister()
+        state.controlRegister = register
+        state.undoManager = UndoManager()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 80),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(
+            rootView: GradientRampEditor(state: state, isDroppingPhoto: .constant(false),
+                                         onPhotoDrop: { _ in false }, onDrag: { _ in { _ in } })
+                .environment(\.controlRegister, register)
+                .environment(\.controlSection, "Palette")
+        )
+        // A popover needs its window on screen.
+        window.orderFrontRegardless()
+        defer { window.close() }
+
+        // The default ramp: five stops at 0, 20, 40, 60 and 80 %.
+        await Self.registered("Palette/Gradient Color 2", in: register)
+        #expect(await state.respondToControl("press Palette/Gradient Color 2").hasPrefix("ok press"))
+        await Self.registered("Gradient Color 2/Position", in: register)
+        try #require((try? register.find("Gradient Color 2/Position")) != nil, "the stop's editor opened")
+
+        // 20 % → 70 % passes stops 3 and 4: the stop is now the fourth.
+        let moved = state.scene.material.gradientColours[1]
+        #expect(await state.respondToControl("set Gradient Color 2/Position = 70").hasPrefix("ok set"))
+        #expect(state.scene.material.gradientColours[3] == moved)
+        await Self.registered("Gradient Color 4/Position", in: register)
+        #expect((try? register.find("Gradient Color 4/Position")) != nil, "the editor follows the stop it moved")
+        #expect((try? register.find("Gradient Color 2/Position")) == nil, "nothing is left under the old number")
+
+        // Pressing another pin turns the open editor to that stop.
+        #expect(await state.respondToControl("press Palette/Gradient Color 1").hasPrefix("ok press"))
+        await Self.registered("Gradient Color 1/Position", in: register)
+        #expect((try? register.find("Gradient Color 1/Position")) != nil, "the editor follows the pin pressed")
+
+        // Closed, it leaves nothing behind.
+        #expect(await state.respondToControl("press Palette/Gradient Color 1").hasPrefix("ok press"))
+        await AppState.viewsUpdated()
+        #expect((try? register.find("Gradient Color 1/Position")) == nil, "a closed editor's controls are gone")
+    }
 }

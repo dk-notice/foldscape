@@ -118,7 +118,8 @@ When a step leaves something that only a person can check, it adds an item here,
   up, set the accent's **Micro-bump** to 0: the band should be smooth in grainy stone; (5) open
   **Own Pattern** and give Metal a source: the accent's Metal tile and Finish's should dim;
   (6) open a scene of yours saved with material drivers: it should look as it did, with the
-  drivers as a mask where they shared a pattern and range; (7) pick **Basalt & Gold**,
+  drivers as a mask where they shared a pattern and range (a file whose keys or Mixer B
+  would convert differently keeps its drivers under Own Pattern, with the mask off); (7) pick **Basalt & Gold**,
   **Kintsugi** or **Verdigris** in Color → Palette Library, then a plain palette: the veins
   should come and go; (8) judge whether the accent's starting values (Roughness 0.15, Metal 1)
   and the section's layout suit you. *(A mask set, Show mask on and off, the View menu's item,

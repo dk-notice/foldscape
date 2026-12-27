@@ -622,8 +622,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   hand.
 - **Two separate files saved before the mask are each decided by themselves.** A preset whose
   drivers became a mask, crossfaded in the Mixer with one from another old file that kept an
-  own pattern for the same value or became a mask on another pattern, steps as the next
-  limit says.
+  own pattern for the same value, steps as the next limit says; with one that became a mask
+  on another pattern, the band changes pattern at 50 % ([Mixer](mixer.md)).
 - **In a blend between a mask at one end and an own pattern for the same value at the other**,
   that value steps at the masked end: the own pattern takes the value over for the whole
   blend, starting from the base finish, not from the accent's.
@@ -1124,8 +1124,9 @@ Not verified:
     own pattern, and with no two alike all stay. A scene saved since holds a `mask` key and
     is never converted again.
     **The file is decided as a whole** (recommended, owner OK'd, 2026-12-27): the scene, Mixer
-    B and every timeline key are converted only if the results blend into each other as the
-    drivers did (`Material.blendWithoutAStep(_:)`, asked by `SceneFile.contents(from:)`).
+    B and every timeline key are converted only if the results blend into each other without
+    a step the drivers didn't have (`Material.blendWithoutAStep(_:)`, asked by
+    `SceneFile.contents(from:)`).
     Otherwise every material in the file keeps its drivers. Drivers blend one value at a
     time, a mask as one band, so two things added a one-frame step to an old clip when each
     material was converted by itself: a value the mask sets at one key with an own pattern

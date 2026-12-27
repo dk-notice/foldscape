@@ -164,7 +164,7 @@ struct MaterialMaskTests {
         return largest
     }
 
-    /// A clip saved before the mask plays without a step (docs/bugs.md, 2026-12-26). Converted
+    /// A clip saved before the mask plays without a step (found 2026-12-26). Converted
     /// one material at a time, a key whose drivers agree became a mask while its neighbour's,
     /// which don't, stayed own patterns, and the accent dropped out in one frame; and two keys
     /// that became masks on different patterns jumped halfway. Such a file keeps its drivers.

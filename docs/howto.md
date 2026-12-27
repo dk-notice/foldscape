@@ -29,17 +29,20 @@ these.
 A second Foldscape, built from `main`, for making pictures while a step is being built in the
 project's own folder.
 
-- `scripts/art-copy.sh` copies `main`'s latest commit to `~/Library/Caches/Foldscape/Art/`,
-  builds it there if `main` has moved on since the last build, launches it with `--control`,
-  and prints its socket. `scripts/art-copy.sh build` stops before launching.
+- `scripts/art-copy.sh` keeps a built copy of `main` (this clone's branch, not GitHub's) in
+  `~/Library/Caches/Foldscape/Art/`: when `main` has moved on since its last build it copies
+  the latest commit there and builds it. Then it launches the copy with `--control` and prints
+  its socket. `scripts/art-copy.sh build` stops before launching.
 - Talk to it with `scripts/control.sh --socket <that socket> …`: its socket is
   `foldscape-art.sock`, beside the default `foldscape.sock`, which stays the step's own window's.
 - Its bundle ID is `io.github.dk-notice.Foldscape.Art`, so computer use, which finds an app by
   bundle ID, is given the step's build and not the art copy. It is signed by the same team.
   (Tried 2026-12-27: built, launched, answered `state` on its socket and quit, with another
-  Foldscape open. Not tried: computer use with both open.)
+  Foldscape open. Not tried: computer use with both open.) A copy built by hand before that
+  day has the app's own bundle ID until the script rebuilds it.
 - It is never rebuilt while it runs. Started when `main` has moved on, the script says which
-  commit the running copy is from and how to update it: quit it, then run the script again.
+  commit the running copy is from and how to update it (quit it, then run the script again),
+  and ends with exit code 2.
 - It shares the GPU with every other copy: a timing test can run slow, or a GPU test time
   out, while it renders (`scripts/test.sh` says when another copy is open).
 - Under `--control` it keeps no preferences and writes no crash backup, as any `--control`

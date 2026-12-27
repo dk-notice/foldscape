@@ -16,18 +16,21 @@
 #
 # The copy is rebuilt only here, when main has moved on, and never while it is running: then
 # the script says which commit it runs and how to update it. FOLDSCAPE_ART_DIR names another
-# folder (for trying the script itself). Both copies share the GPU: a timing test can run slow
-# while the art copy renders.
-# Exit code: 0 when the copy is built (and, unless `build`, running); 1 otherwise.
+# folder (for trying the script itself; that copy gets a socket of its own beside its folder's
+# build). Both copies share the GPU: a timing test can run slow while the art copy renders.
+# "main" is this clone's main branch, not GitHub's.
+# Exit code: 0 when the copy is main's latest (and, unless `build`, running and answering);
+# 2 when it is running an older main and was left as it is; 1 otherwise.
 
 set -u
 root=${0:A:h:h}
 art=${FOLDSCAPE_ART_DIR:-$HOME/Library/Caches/Foldscape/Art}
+art=${art:A}    # absolute, links resolved: a running copy is found by its binary's full path
 app=$art/build/Build/Products/Debug/Foldscape.app
 binary=$app/Contents/MacOS/Foldscape
 tmp=$(getconf DARWIN_USER_TEMP_DIR)
 socket=${tmp%/}/foldscape-art.sock
-control="scripts/control.sh --socket $socket"
+[[ -n ${FOLDSCAPE_ART_DIR:-} ]] && socket=$art/art.sock    # a trial copy never shares the real one's
 
 if [[ $# -gt 1 || ( $# -eq 1 && $1 != build ) ]]; then
     echo "usage: scripts/art-copy.sh [build]" >&2
@@ -37,17 +40,31 @@ fi
 want=$(git -C "$root" rev-parse --verify -q main) || { echo "No main branch in $root."; exit 1; }
 have=$(cat "$art/commit" 2>/dev/null)
 is_running() { pgrep -f "^$binary( |$)" >/dev/null }
-# The socket a copy started by hand listens on, if it was given another one.
-running_socket() { pgrep -fl "^$binary( |$)" | sed -n 's/.* --control \([^ ]*\).*/\1/p' | head -1 }
+answers() { "$root/scripts/control.sh" --socket "$socket" state >/dev/null 2>&1 }
+# A running copy may have been started by hand on another socket: `--control <path>`,
+# `--control=<path>`, or a bare `--control` (the default socket). Sets `socket` to the one it
+# was given; without --control it has none, and `answers` then fails.
+find_running_socket() {
+    local line=$(pgrep -fl "^$binary( |$)" | head -1)
+    case $line in
+        *" --control="*) socket=${${line##* --control=}%% *} ;;
+        *" --control "[^-]*) socket=${${line##* --control }%% *} ;;
+        *" --control"*) socket=${tmp%/}/foldscape.sock ;;
+    esac
+}
+say_how_to_reach() {
+    echo "Socket: $socket"
+    echo "Talk to it: scripts/control.sh --socket $socket state"
+    echo "Quit it:    scripts/control.sh --socket $socket quit"
+}
 
 if [[ $want != $have ]]; then
     if is_running; then
-        socket=${$(running_socket):-$socket}
-        control="scripts/control.sh --socket $socket"
+        find_running_socket
         echo "The art copy is running main as of ${have[1,7]:-an unknown commit}; main is now ${want[1,7]}."
-        echo "To update it: $control quit, then scripts/art-copy.sh again."
-        echo "Socket: $socket"
-        exit 0
+        echo "Left as it is. To update it: quit it, then scripts/art-copy.sh again."
+        say_how_to_reach
+        exit 2
     fi
     echo "Building the art copy from main (${want[1,7]}) in $art ..."
     mkdir -p "$art" || exit 1
@@ -72,22 +89,29 @@ fi
 [[ ${1:-} == build ]] && exit 0
 
 if is_running; then
-    socket=${$(running_socket):-$socket}
-    control="scripts/control.sh --socket $socket"
+    find_running_socket
+    if ! answers; then
+        echo "It is running, but nothing answers at $socket (started without --control?)."
+        echo "Quit it from its own menu, then scripts/art-copy.sh again."
+        exit 1
+    fi
     echo "It is already running."
 else
+    # A socket file alone proves nothing (a crashed copy leaves one), so ask for an answer.
+    if answers; then
+        echo "Something else is already listening at $socket: not launching."
+        exit 1
+    fi
     # -n: a new instance even if another Foldscape is open. -g: don't take the front.
     open -n -g "$app" --args --control "$socket" || { echo "Couldn't launch $app"; exit 1; }
     for _ in {1..100}; do
-        [[ -S $socket ]] && break
+        answers && break
         sleep 0.2
     done
-    if [[ ! -S $socket ]]; then
-        echo "Launched, but no control socket appeared at $socket within 20 s."
+    if ! answers; then
+        echo "Launched, but nothing answered at $socket within 20 s."
         exit 1
     fi
     echo "Launched."
 fi
-echo "Socket: $socket"
-echo "Talk to it: $control state"
-echo "Quit it:    $control quit"
+say_how_to_reach

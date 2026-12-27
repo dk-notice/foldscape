@@ -88,7 +88,7 @@ Inspector → Color tab (⌥⌘3): four full-width sections fitting the narrowes
 (`265 pt` with always-on scroll bars): **Palette** (direct-manipulation 2–8 stop gradient ramp
 with movable pins, midpoint diamonds, **Smooth / Linear / Step** curve, **Reverse**, and inline
 **Tune**), **Palette Library** (inline collapsible **3 × 8** grid of 24 built-in
-palettes with **Harmonize** and **From Photo…**), **Color Mapping** (**Source**, **Wrap / Clamp**,
+palettes with **Harmonize**, **From Photo…** and **Colors only**), **Color Mapping** (**Source**, **Wrap / Clamp**,
 and paired **Repeat / Offset** or **Min / Max** number tiles), and **Upward Tint** (collapsible,
 defaulting closed with **Slope amount** `0`, showing an active status pill when raised).
 Inspector → Surface tab (⌥⌘4), on number tiles: **Material** and **Finish** (open at first),
@@ -141,9 +141,10 @@ and [Surface tab](../controls.md#surface-tab).
   family order — **Essentials** (`Graphite`, `Blue Hour`, `Carmine`), *Mineral & Stone*,
   *Ceramic & Patina*, *Organic & Reef*, *Luminous / Emissive*, and *Vivid* — with **Harmonize**,
   **From Photo…** and the **Colors only** checkbox in its header. With **Colors only** on, a
-  tile, Harmonize or a photo replaces the colors alone: stop glow, the color Source and the
-  Roughness and Metal drivers stay as they are (try Verdigris over a scene whose drivers are
-  already tuned), and the tiles lose their marks, since a click then sets nothing else. Off, a
+  tile, Harmonize or a photo replaces the colors alone: stop glow, the color Source, the Curve
+  and the Roughness and Metal drivers stay as they are (try Verdigris over a scene whose drivers
+  are already tuned), the stops stay where you put them when the palette has as many stops
+  (with another number they are spaced evenly), and the tiles lose their marks, since a click then sets nothing else. Off, a
   palette also sets or clears those. The switch is remembered between launches. Each tile shows a live mini ramp and its name, carries a
   top-left mark when it also sets glow (`☀`) or Roughness/Metal drivers (`✦`), and highlights
   with an accent outline and top-right checkmark while its colors match the scene (clearing once
@@ -657,7 +658,7 @@ Not verified:
   `Material.defaultGradientColours`. Step 70-1 replaced step 63's `Palettes…` popover with the
   inline collapsible **Palette Library** section (named by owner, 2026-12-26) on the Color tab:
   3 × 8 tiles with active checkmark/outline (`Material.matchesGradient`), top-left glow/driver
-  badges, keyboard arrow stepping after clicking a tile, **Harmonize** and **From Photo…** in
+  badges, keyboard arrow stepping after clicking a tile, **Harmonize**, **From Photo…** and (step 70c) **Colors only** in
   the header, and a fixed-height hover name strip below without restarting renders on hover.
   Applying any palette writes its emissions (clearing stray glow on plain palettes); palettes with
   metallic veins or a patina (Basalt & Gold, Kintsugi, Verdigris) also set the gradient Source and
@@ -886,7 +887,10 @@ Not verified:
   Photo alike (`Material.applyGradientSet(_:coloursOnly:)`, `WorkspaceState.appliesColoursOnly`).
   One switch for all three, or a photo would clear a glow the tile beside it kept. It keeps the
   color Source too, which a vein palette would otherwise change: the Source is where colors
-  land, not which colors. The stops are still spaced evenly, as for any new palette. It sits on
+  land, not which colors. For the same reason it keeps the Curve, and the stops' positions and
+  midpoints when the palette has as many stops as the scene (`Material.recolourGradient(_:)`): a
+  red band narrowed on Carmine stays narrow under another three colors. With another number of
+  stops there is no placement to keep, and they are spaced evenly. It sits on
   a line of its own because Harmonize, From Photo… and it don't fit one row at 265 points.
 - **Every material writes Sheen and clears Backlight; none touches Micro-bump** (step 70-2a;
   recommended, owner OK'd, 2026-12-26). Before Velvet no preset set Sheen, so Chalk after Velvet

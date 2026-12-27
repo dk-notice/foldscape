@@ -500,9 +500,9 @@ reasons are under Decisions, below.
   15-point symbol (step 70a; sizes left to Claude, owner, 2026-12-26): "Transform", the widest,
   nearly fills its tab there in the selected tab's heavier weight. The second row makes the tab
   bar about 50 points taller than the one row was.
-- **The Mutate bar keeps its three scopes, Shape, Surface and Light** (step 68c): Mutate Light
+- **The Mutate bar has three scopes, Shape, Surface and Light, and Surface's two halves** (steps 68c, 70c): Mutate Light
   leaves fog and the ground alone, so World has nothing for it to vary. Both halves of a split
-  tab show their scope's bar, Mutate Shape on Fractal and Transform and Mutate Surface on Color
+  tab show their scope's bar, Mutate Shape on Fractal and Transform and Surface's on Color
   and Surface (recommended, owner OK'd, 2026-12-26; step 70a). Step 70c added the narrower
   scopes there: a menu of Surface, Colors or Finish, one choice shared by the two tabs
   (`StudioState.surfaceMutationScope`, not remembered between launches, as Strength isn't).
@@ -751,7 +751,7 @@ reasons are under Decisions, below.
   [Batch E foundation review](../research/batch-e-foundation-review.md) findings 4, 5, 9):
   - **Four full-width sections on Color** (recommended, owner OK'd, 2026-12-26; **Palette Library**
     named by owner, 2026-12-26): **Palette**, **Palette Library** (collapsible 3 × 8 grid of 24
-    palettes replacing the `Palettes…` popover, with `Harmonize` and `From Photo…` in its header
+    palettes replacing the `Palettes…` popover, with `Harmonize`, `From Photo…` and, since step 70c, `Colors only` in its header
     and a fixed-height hover name strip below), **Color Mapping**, and **Upward Tint** (collapsed
     by default with default `Slope amount = 0` and an active status pill). Dropping the 92-point
     left label column fits every Color control cleanly at `265 pt` (280 pt with always-on scroll

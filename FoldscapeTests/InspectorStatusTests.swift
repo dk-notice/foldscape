@@ -125,6 +125,9 @@ struct InspectorStatusTests {
         surface.translucency = 0.2
         surface.subsurface = 0.5
         #expect(InspectorStatus.lightThrough(surface) == "Backlight · Subsurface")
+        var everyEffect = surface
+        everyEffect.transmission = 0.1
+        #expect(InspectorStatus.lightThrough(everyEffect) == "All three")
         surface.metalDriver.source = .cavity
         surface.coatDriver.source = .curvature
         #expect(InspectorStatus.materialDrivers(surface) == "Metal · Coat")

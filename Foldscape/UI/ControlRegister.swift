@@ -155,7 +155,7 @@ import SwiftUI
         moved("glass depth", to: "light through/glass/absorption depth")
         moved("scatter depth", to: "light through/subsurface/depth")
         moved("emission driver color", to: "emission/glow color")
-        moved("brushed metal", to: "material/metal")
+        moved("brushed metal", to: "material/metal material")
         moved("car paint", to: "material/coated metal")
         // These kept their labels and changed section only, so the bare name still finds them.
         names["finish/ior"] = "light through/glass/ior"

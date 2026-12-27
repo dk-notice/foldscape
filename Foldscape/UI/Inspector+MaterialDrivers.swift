@@ -38,29 +38,32 @@ extension Inspector {
         let shows = driver.isEnabled || state.filtersInspector
         // Every driver has these four tiles, so the control channel names them by driver.
         let group = "Material Drivers/\(label)"
-        ScrubFieldRow(marks: ["material.\(key).source", "material.\(key).rangeMin", "material.\(key).rangeMax"]) {
-            driverSourceTile(label, name: "\(label) driver", key: key, keyPath, help: help)
+        groupRows(marks: ["material.\(key).source", "material.\(key).rangeMin", "material.\(key).rangeMax",
+                          "material.\(key).low", "material.\(key).high"]) {
+            ScrubFieldRow(marks: ["material.\(key).source", "material.\(key).rangeMin", "material.\(key).rangeMax"]) {
+                driverSourceTile(label, name: "\(label) driver", key: key, keyPath, help: help)
+                if shows {
+                    driverTile("Min", of: label, mark: "material.\(key).rangeMin", keyPath.appending(path: \.rangeMin),
+                               range: Material.gradientBoundRange, bar: .gradientBound,
+                               help: "Driver value mapped to Low (set Max below Min to invert).")
+                        .environment(\.controlSection, group)
+                    driverTile("Max", of: label, mark: "material.\(key).rangeMax", keyPath.appending(path: \.rangeMax),
+                               range: Material.gradientBoundRange, bar: .gradientBound,
+                               help: "Driver value mapped to High (set Max below Min to invert).")
+                        .environment(\.controlSection, group)
+                }
+            }
             if shows {
-                driverTile("Min", of: label, mark: "material.\(key).rangeMin", keyPath.appending(path: \.rangeMin),
-                           range: Material.gradientBoundRange, bar: .gradientBound,
-                           help: "Driver value mapped to Low (set Max below Min to invert).")
-                    .environment(\.controlSection, group)
-                driverTile("Max", of: label, mark: "material.\(key).rangeMax", keyPath.appending(path: \.rangeMax),
-                           range: Material.gradientBoundRange, bar: .gradientBound,
-                           help: "Driver value mapped to High (set Max below Min to invert).")
-                    .environment(\.controlSection, group)
+                ScrubFieldRow(marks: ["material.\(key).low", "material.\(key).high"]) {
+                    driverTile("Low", of: label, mark: "material.\(key).low", keyPath.appending(path: \.low),
+                               range: valueRange, bar: valueBar,
+                               help: "\(label) value where the driver sits at or below Min.")
+                    driverTile("High", of: label, mark: "material.\(key).high", keyPath.appending(path: \.high),
+                               range: valueRange, bar: valueBar,
+                               help: "\(label) value where the driver sits at or above Max.")
+                }
+                .environment(\.controlSection, group)
             }
-        }
-        if shows {
-            ScrubFieldRow(marks: ["material.\(key).low", "material.\(key).high"]) {
-                driverTile("Low", of: label, mark: "material.\(key).low", keyPath.appending(path: \.low),
-                           range: valueRange, bar: valueBar,
-                           help: "\(label) value where the driver sits at or below Min.")
-                driverTile("High", of: label, mark: "material.\(key).high", keyPath.appending(path: \.high),
-                           range: valueRange, bar: valueBar,
-                           help: "\(label) value where the driver sits at or above Max.")
-            }
-            .environment(\.controlSection, group)
         }
     }
 
@@ -89,23 +92,27 @@ extension Inspector {
                 .marked("material.emissionDriverColour")
             }
             if driver.isEnabled || state.filtersInspector {
-                groupHeading("Where", marks: ["material.emissionDriver.rangeMin", "material.emissionDriver.rangeMax"])
-                ScrubFieldRow(marks: ["material.emissionDriver.rangeMin", "material.emissionDriver.rangeMax"]) {
-                    driverTile("Min", of: "Emission", mark: "material.emissionDriver.rangeMin",
-                               \.material.emissionDriver.rangeMin, range: Material.gradientBoundRange, bar: .gradientBound,
-                               help: "Where along the source the glow starts to change from Low to High (set Max below Min to invert).")
-                    driverTile("Max", of: "Emission", mark: "material.emissionDriver.rangeMax",
-                               \.material.emissionDriver.rangeMax, range: Material.gradientBoundRange, bar: .gradientBound,
-                               help: "Where along the source the glow reaches High (set Max below Min to invert).")
+                groupRows(marks: ["material.emissionDriver.rangeMin", "material.emissionDriver.rangeMax"]) {
+                    groupHeading("Where", marks: ["material.emissionDriver.rangeMin", "material.emissionDriver.rangeMax"])
+                    ScrubFieldRow(marks: ["material.emissionDriver.rangeMin", "material.emissionDriver.rangeMax"]) {
+                        driverTile("Min", of: "Emission", mark: "material.emissionDriver.rangeMin",
+                                   \.material.emissionDriver.rangeMin, range: Material.gradientBoundRange, bar: .gradientBound,
+                                   help: "Where along the source the glow starts to change from Low to High (set Max below Min to invert).")
+                        driverTile("Max", of: "Emission", mark: "material.emissionDriver.rangeMax",
+                                   \.material.emissionDriver.rangeMax, range: Material.gradientBoundRange, bar: .gradientBound,
+                                   help: "Where along the source the glow reaches High (set Max below Min to invert).")
+                    }
                 }
-                groupHeading("Brightness", marks: ["material.emissionDriver.low", "material.emissionDriver.high"])
-                ScrubFieldRow(marks: ["material.emissionDriver.low", "material.emissionDriver.high"]) {
-                    driverTile("Low", of: "Emission", mark: "material.emissionDriver.low",
-                               \.material.emissionDriver.low, range: Material.emissionRange, bar: .emission,
-                               help: "How much light the surface gives off where the source sits at or below Min.")
-                    driverTile("High", of: "Emission", mark: "material.emissionDriver.high",
-                               \.material.emissionDriver.high, range: Material.emissionRange, bar: .emission,
-                               help: "How much light the surface gives off where the source sits at or above Max.")
+                groupRows(marks: ["material.emissionDriver.low", "material.emissionDriver.high"]) {
+                    groupHeading("Brightness", marks: ["material.emissionDriver.low", "material.emissionDriver.high"])
+                    ScrubFieldRow(marks: ["material.emissionDriver.low", "material.emissionDriver.high"]) {
+                        driverTile("Low", of: "Emission", mark: "material.emissionDriver.low",
+                                   \.material.emissionDriver.low, range: Material.emissionRange, bar: .emission,
+                                   help: "How much light the surface gives off where the source sits at or below Min.")
+                        driverTile("High", of: "Emission", mark: "material.emissionDriver.high",
+                                   \.material.emissionDriver.high, range: Material.emissionRange, bar: .emission,
+                                   help: "How much light the surface gives off where the source sits at or above Max.")
+                    }
                 }
             }
         }

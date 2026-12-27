@@ -147,10 +147,12 @@ nonisolated enum InspectorStatus {
         return material.withDefaultTexture() != material ? "Modified" : nil
     }
 
-    /// The effects that are on, by their labels: "Backlight · Glass".
+    /// The effects that are on, by their labels: "Backlight · Glass". All three by name don't
+    /// fit the heading at the panel's narrowest.
     static func lightThrough(_ material: Material) -> String? {
         let on = [(material.translucency, "Backlight"), (material.transmission, "Glass"),
                   (material.subsurface, "Subsurface")].filter { $0.0 > 0 }.map(\.1)
+        if on.count == 3 { return "All three" }
         if !on.isEmpty { return on.joined(separator: " · ") }
         return material.withDefaultLightThrough() != material ? "Modified" : nil
     }

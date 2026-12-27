@@ -1055,13 +1055,17 @@ Not verified:
     Oculus): every scene within `1 %`, which is what two runs of one shader differ by.
   - **The built-ins.** Fossil Reliquary and Porcelain 4D convert exactly (Fossil Reliquary is
     stored the natural way round, stone as the base and metal in the creases as the accent,
-    the same picture). The vein palettes (Basalt & Gold, Kintsugi, Verdigris) each had a
+    the same picture). Shakudo Carapace and Spiral Oculus each had a Roughness and a Metal
+    driver with slightly different ranges and are stored as one mask at the Metal driver's
+    range (owner chose from a before/after sheet, 2026-12-26). The vein palettes (Basalt &
+    Gold, Kintsugi, Verdigris) each had a
     Roughness and a Metal driver with slightly different ranges and are now one mask at the
     Metal driver's range. The mask sets the accent only. The drivers' Lows had also overridden
     the surface around the veins (Roughness 0.88, or 0.48 for Kintsugi, and Metal 0) without
     touching the Finish tiles; a mask can't, and writing those into Finish would have left
     them there after a plain palette took the veins away, so the surface around the veins is
-    now the scene's own finish. A plain palette takes a palette's veins away again
+    now the scene's own finish (owner chose from the sheet, 2026-12-26: Kintsugi's stone
+    is a little more matte for it). A plain palette takes a palette's veins away again
     (`Material.removePaletteVeins()`: its mask, or in a scene saved before the mask its two
     drivers) and leaves a mask or an own pattern made by hand.
 - **Every material writes Sheen and clears Backlight; none touches Micro-bump** (step 70-2a;

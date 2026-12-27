@@ -377,35 +377,35 @@
       "ior" : 1.5,
       "mask" : {
         "bump" : 0,
-        "coat" : 0,
-        "feather" : 0.05,
-        "metal" : 1,
-        "position" : 0.5,
-        "roughness" : 0.15,
-        "source" : "off",
+        "coat" : 0.55,
+        "feather" : 0.6,
+        "metal" : 0.96,
+        "position" : 2.6750000000000003,
+        "roughness" : 0.1,
+        "source" : "cavity",
         "tint" : [
           1,
           0.5704815954749093,
           0.09462962659456918
         ],
         "tintAmount" : 0,
-        "width" : 0.25
+        "width" : 5.05
       },
-      "metal" : 0.82,
+      "metal" : 0.25,
       "metalDriver" : {
         "high" : 0.96,
         "low" : 0.25,
         "rangeMax" : 0.75,
         "rangeMin" : 0.15,
-        "source" : "cavity"
+        "source" : "off"
       },
-      "roughness" : 0.24,
+      "roughness" : 0.45,
       "roughnessDriver" : {
         "high" : 0.1,
         "low" : 0.45,
-        "rangeMax" : 0.8,
+        "rangeMax" : 0.75,
         "rangeMin" : 0.15,
-        "source" : "cavity"
+        "source" : "off"
       },
       "sheen" : 0,
       "sheenColour" : [

@@ -375,7 +375,7 @@ rendered in Foldscape; the owner liked the shorter list and not the pictures.
 | --- | --- |
 | Chalk | The fine spirals in *The Salt Monastery* read best to me in Chalk. Set Roughness to 0.5 for Satin or 0.2 for Polished Stone. Neither needs its own tile. |
 | Glazed Ceramic | Drop the separate Lacquer tile. I could barely tell the two apart on the fine bridges in *Porcelain Reef*. |
-| Velvet | Use Sheen. In *The Velvet Garden* it picked out the soft edges of the red strands. |
+| Velvet | Use Sheen. In *The Velvet Garden* it picked out the soft edges of the red strands. Recipe (owner, 2026-12-26): Roughness 0.90, Metal 0, Coat 0, Sheen 0.48, Sheen Width 0.29, Sheen Color `#FFF1ED`. |
 | Metal | Start with Brushed Metal. Lowering Roughness from 0.45 to 0.15 gives Polished Metal. |
 | Coated Metal | Rename Car Paint. At 16 iterations, switching Coat on in *The Obsidian Engine* made the sky visible across the wall while the small windows stayed distinct. |
 | Wax | Keep the subsurface preset. In *Amber Anatomy* I preferred a gentler effect than the preset gives. |

@@ -34,7 +34,7 @@ the side, outside the picture, so the halo doesn't show.
 
 ## How to use it
 
-Inspector → Light tab for the **Mood**, **Sky Light**, **Backdrop** and **Global** sections, World tab for **Fog**. Every row: [controls.md, Light tab](../controls.md#light-tab) and [World tab](../controls.md#world-tab).
+Inspector → Light tab for the **Mood**, **Sky Light** and **Global** sections, World tab for **Backdrop** and **Fog**. Every row: [controls.md, Light tab](../controls.md#light-tab) and [World tab](../controls.md#world-tab).
 
 - **Mood** section: **Warm / Neutral / Cool** set the sun's color and both sky colors together
   (one undo step); the four moods above them are on the [Lights](lights.md) page.
@@ -42,17 +42,22 @@ Inspector → Light tab for the **Mood**, **Sky Light**, **Backdrop** and **Glob
   (strength; 0 is off) and **Halo size** (dimmed while Halo is 0; degrees from the sun
   where it is half as bright). Its Reset puts those back; the sun's color (set by Warm /
   Neutral / Cool too) is the Lights section's Reset.
-- **Backdrop** section: the switch in its heading (off by default; applying a Mood turns it
-  off) gives the visible background a **Brightness** and **Horizon** and **Zenith** colors of
-  its own, independent of the sky's light. Its Reset puts the three back and leaves the switch.
 - **Global** section: **Bounces** (1–8: how many surfaces a light path may touch; 1 is direct
   light only, each step up adds one more bounce off other surfaces; more fills crevices, and
   costs time; a mirror bounce off a shiny [ground](ground.md) isn't counted) and **Emissive
   multiplier** (curved bar 0–8, typed 0–20, default 1: scales all per-color, Emission driver,
   and Cut Face emission together; 0 mutes all surface emission).
-- **Fog** section: inline header switch to show or hide fog, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40, a
-  log slider 1–1000, typed down to 0.1), **Hug ground** (0: even everywhere; higher: thick at the ground's height,
-  thinning above it and thicker still below, a low mist), **Light shafts** (0–1, default 0: volumetric single-scattering strength from the sun and extra lights through the fog), and, once Light shafts is above 0, **Directionality** (`−0.8…0.95`, default 0.6: Henyey–Greenstein phase asymmetry; higher values concentrate forward-scattered god rays toward the camera, 0 gives even isotropic mist, negative back-scatters). Hug ground measures from the ground's height even while the
+- **Backdrop** section (World): the switch in its heading (off by default) gives the visible
+  background a **Brightness** and **Horizon** and **Zenith** colors of its own, independent of
+  the sky's light. **Match Sky** copies the sky's brightness and two colors into the backdrop,
+  a starting point to darken or tint; the backdrop stays separate, so a later change to the
+  sky doesn't move it. A lighting mood switches a separate backdrop off (a notice on the
+  picture says so) unless **Keep when applying a Mood** is ticked: the checkbox shows with the
+  backdrop on or off, and the choice is remembered by the app, not saved in the scene. **Edit Sky Light →** opens Light → Sky Light. Its Reset
+  puts the three values back and leaves the switch.
+- **Fog** section (World): inline header switch to show or hide fog, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40,
+  0.1–1000, on a tile without a bar: a drag moves it 0.5 a point, Option-drag 0.05), **Hug ground** (0: even everywhere; higher: thick at the ground's height,
+  thinning above it and thicker still below, a low mist), **Light shafts** (0–1, default 0: volumetric single-scattering strength from the sun and extra lights through the fog), and **Directionality** (dimmed while Light shafts is 0; `−0.8…0.95`, default 0.6: Henyey–Greenstein phase asymmetry; higher values concentrate forward-scattered god rays toward the camera, 0 gives even isotropic mist, negative back-scatters). Hug ground measures from the ground's height even while the
   ground is hidden. Its Reset keeps whether fog shows, resets Distance, Hug ground, Light shafts and Directionality, and makes a fog left half-thinned by a blend whole.
 
 Sky, halo and fog are part of the light, so they are saved, undone, carried by the mixer's B and
@@ -126,7 +131,7 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 - Tests: `FogModelTests` (defaults, clamping, blends), `FogClearanceTests` (thickness along a ray against the integral and `sampleFogDistance()` optical-depth inversion), `FogRenderTests` (fog against a numeric
   reference, horizon, furnace, halo, volumetric sun shafts/shadows/anisotropy, and local/headlight scattering), `FogUndoTests`, `DecoupledBackdropTests` (one-sided backdrop
   blending, Mood/Solo interaction, GPU sky vs. backdrop decoupling, fog into backdrop, linear
-  emissive scaling and mute at 0), `LightHandlingTests` (Solo turns fog off),
+  emissive scaling and mute at 0), `LightingMoodTests` (a mood keeps or relinks a separate backdrop; Match Sky), `LightHandlingTests` (Solo turns fog off),
   `FurnaceTests` (white world stays white), `LightColoursTests` (Warm / Neutral / Cool); the gallery
   and reference pictures cover the default sky and halo.
 
@@ -173,6 +178,17 @@ Not verified:
   keeping its sky illumination; blending a coupled end against a decoupled end interpolates from the
   coupled end's sky color and brightness into the backdrop so neither end pops and Swap A/B stays
   symmetric.
+- **Match Sky copies; it doesn't relink** (step 71-2; recommended, owner OK'd, 2026-12-27).
+  Switching Backdrop off already makes the backdrop the sky, so a button doing the same would
+  be a second switch. `Lighting.withBackdropMatchingSky()` writes the sky's brightness and
+  colors into the backdrop's three values and leaves it separate, one undo step.
+- **Whether a mood keeps a separate backdrop is the app's choice, not the scene's** (step
+  71-2; recommended, owner OK'd, 2026-12-27): `WorkspaceState.keepsBackdropWithMood`, off at
+  first, remembered across launches like Colors Only. A saved setting would have needed a
+  key, a track, a blend rule and every built-in preset rewritten for something that only says
+  how a button behaves. Off, the mood relinks the backdrop as before and now shows a notice,
+  since the switch it turned off is on another tab. Rejected: never touching a backdrop that
+  is on, which leaves no way to get a mood's whole look in one click.
 - **Emissive multiplier lives on `Lighting` (Light → Global) rather than `Material`** (step 65a). It
   balances self-emission alongside sun, extra lights, and sky fill in one place, scales every
   emissive source uniformly (per-color, Emission driver, and Cut Face), and lets Solo mute surface

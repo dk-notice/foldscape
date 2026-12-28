@@ -590,10 +590,24 @@ final class AppState {
         set(\.material, to: scene.material.applying(preset), actionName: "\(preset.name) Material")
     }
 
-    /// Applies a studio or outdoor lighting mood as one undo step, pausing playback first.
+    /// Applies a studio or outdoor lighting mood as one undo step, pausing playback first. A
+    /// separate backdrop is kept when the Backdrop section says so; otherwise the mood makes
+    /// the backdrop the sky again and a notice says it did, since the switch is on another tab.
     func applyLightingMood(_ mood: LightingMood) {
         pause()
-        set(\.lighting, to: scene.lighting.applying(mood), actionName: "\(mood.name) Mood")
+        let hadBackdrop = scene.lighting.separateBackground
+        let keeps = workspace.keepsBackdropWithMood
+        set(\.lighting, to: scene.lighting.applying(mood, keepingBackdrop: keeps),
+            actionName: "\(mood.name) Mood")
+        if hadBackdrop, !keeps { viewport.showNotice(Self.backdropRelinkedNotice) }
+    }
+
+    static let backdropRelinkedNotice = "Backdrop switched off by the mood · to keep it: World → Backdrop"
+
+    /// Match Sky (step 71-2): the backdrop takes the sky's brightness and colors and stays a
+    /// separate one, as one undo step.
+    func matchBackdropToSky() {
+        change(\.lighting, actionName: "Match Backdrop to Sky") { $0 = $0.withBackdropMatchingSky() }
     }
 
     // MARK: Edits, with undo

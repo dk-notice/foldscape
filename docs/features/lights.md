@@ -82,7 +82,9 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
   halo together with `Follows camera` on so they light the subject consistently from any camera
   angle while leaving Fog and Bounces untouched; **Warm**, **Neutral**, and **Cool** below them set
-  only the sun and sky colors. Each is one undo step.
+  only the sun and sky colors. Each is one undo step. A mood switches a separate backdrop
+  (World → Backdrop) off, so the backdrop is the mood's sky, and a notice on the picture says
+  so; with that section's **Keep when applying a Mood** ticked it leaves the backdrop alone.
 - **The headlight's tiles:**
   - **Distance:** how far ahead of the camera the light is carried, along the view, as a share
     of the way to the point the camera orbits (0 at the camera, 1 at that point; the box takes
@@ -284,6 +286,11 @@ Not verified:
   Setting `followsCamera = true` on `Pure Black`, `Charcoal`, `Rim Lit`, and `Golden Hour` keeps key
   and rim lighting predictable from any camera orbit angle while leaving Fog, Bounces, and the
   tint-only Warm / Neutral / Cool buttons intact.
+- **A mood is the lights and the sky; the backdrop is not part of what it matches** (step
+  71-2). A mood's chip stays lit with a separate backdrop on, kept through the mood or switched
+  on afterwards (until then it went out): the backdrop is World's, and a chip that went out
+  would say the lights had changed. Whether a mood keeps the backdrop:
+  [Sky and fog](sky-and-fog.md), Decisions.
 - **Azimuth and Elevation are two tiles under the light's other numbers** (step 71-1; a
   collapsed Angles group of two number boxes from step 52c until then). The ball stays the way
   to aim by eye; the tiles take no more room than the closed group did and need no opening.

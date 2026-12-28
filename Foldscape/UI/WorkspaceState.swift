@@ -154,6 +154,13 @@ final class WorkspaceState {
         didSet { userDefaults.set(appliesColoursOnly, forKey: "appliesColoursOnly") }
     }
 
+    /// The Backdrop section's "Keep when applying a Mood" (step 71-2): a mood then leaves a
+    /// separate backdrop on, where it otherwise makes the backdrop the sky again. How an action
+    /// behaves, like Colors Only, so remembered across launches and not saved in a scene.
+    var keepsBackdropWithMood: Bool {
+        didSet { userDefaults.set(keepsBackdropWithMood, forKey: "keepsBackdropWithMood") }
+    }
+
     @ObservationIgnored private let userDefaults: UserDefaults
 
     init(userDefaults: UserDefaults) {
@@ -179,6 +186,7 @@ final class WorkspaceState {
         showsTimeline = remembered("showsTimeline", mode.defaultShowsTimeline)
         showsMixerWeights = userDefaults.bool(forKey: "showsMixerWeights")
         appliesColoursOnly = userDefaults.bool(forKey: "appliesColoursOnly")
+        keepsBackdropWithMood = userDefaults.bool(forKey: "keepsBackdropWithMood")
         prefersInspectorWhenCompact = (mode != .explore) || (!showsStudioBrowser && showsInspector)
     }
 

@@ -63,7 +63,7 @@ nonisolated enum InspectorTab: String, CaseIterable, Sendable {
         case .colour: "gradient, palettes, color source and range, top color"
         case .surface: "material, finish, texture, light through, mask, emission, cut face"
         case .light: "lights, sky"
-        case .world: "fog, ground"
+        case .world: "backdrop, fog, ground"
         case .camera: "camera, lens"
         case .post: "exposure, tone, grading, bloom, film effects"
         }
@@ -99,9 +99,15 @@ nonisolated enum InspectorTab: String, CaseIterable, Sendable {
         "gradientOffset", "top", "slopeAmount", "slopeAngle",
     ]
 
+    /// The lighting's settings whose rows are on World (the Backdrop section's, step 71-2);
+    /// its others on the Sky track are on Light.
+    static let backdropSettings: Set<Substring> = [
+        "separateBackground", "backgroundBrightness", "backgroundHorizon", "backgroundZenith",
+    ]
+
     /// The tab holding the row of a saved-value path in `SettingName`'s form ("camera.yaw",
     /// "lights[1].colour", "fog"). It goes by the setting, not its timeline track: the Sky track
-    /// holds the sky (Light) and also fog and the ground (World), the Shape track both Fractal
+    /// holds the sky (Light) and also the backdrop, fog and the ground (World), the Shape track both Fractal
     /// and Transform, the Surface track both Color and Surface. A path that names the whole
     /// fractal or material goes to the first of its two tabs. Nil for a path that names no
     /// setting.
@@ -114,7 +120,7 @@ nonisolated enum InspectorTab: String, CaseIterable, Sendable {
         case .shape: fractalSettingsOnTransform.contains(part) ? .transform : .fractal
         case .surface: materialSettingsOnColour.contains(part) ? .colour : .surface
         case .lights: .light
-        case .sky: setting == "fog" || setting == "ground" ? .world : .light
+        case .sky: setting == "fog" || setting == "ground" || backdropSettings.contains(setting) ? .world : .light
         case .camera, .lens: .camera
         case .post: .post
         }

@@ -47,6 +47,9 @@ struct SectionKeysTests {
         #expect(InspectorTab.materialSettingsOnColour.isSubset(of: parts(of: "material")))
         #expect(InspectorTab.showing("fog.density") == .world)
         #expect(InspectorTab.showing("ground") == .world)
+        // The backdrop's rows are World's since step 71-2; the sky that lights stays on Light.
+        #expect(InspectorTab.showing("backgroundBrightness") == .world)
+        #expect(InspectorTab.showing("separateBackground") == .world)
         #expect(InspectorTab.showing("skyBrightness") == .light)
         #expect(InspectorTab.showing("lights[1].colour") == .light)
         #expect(InspectorTab.showing("lens") == .camera)

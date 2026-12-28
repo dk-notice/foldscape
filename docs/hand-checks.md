@@ -15,16 +15,28 @@ When a step leaves something that only a person can check, it adds an item here,
 ## Inspector
 
 - [ ] **Step 71-1 — The Light tab on tiles, by eye and by mouse**: in **Inspector → Light**:
-  (1) say whether the five sections (**Mood**, **Lights**, **Sky Light**, **Backdrop**,
+  (1) say whether the four sections (**Mood**, **Lights**, **Sky Light**,
   **Global**) read well and whether "Global" is the right name; (2) scrub the sun's
   **Brightness**, **Size**, **Azimuth** and **Elevation** tiles (Option-drag for fine,
   Option-click to reset) — say if any is hard to aim, and whether Azimuth stopping at ±180°
   gets in the way; (3) add a light, make it **Local**, and scrub **Distance** and **Radius**;
-  switch the **Headlight** on and scrub **Beam width**; (4) switch **Backdrop** on in its
-  heading and scrub its **Brightness**. *(Layout at 280 and 310 pt for the sun, a local light
+  switch the **Headlight** on and scrub **Beam width**. *(Layout at 280 and 310 pt for the sun, a local light
   and a headlight, Only Animated, every Reset and its undo name, and the Sky rows' older
   control names verified by `agent via --control`, 2026-12-27.)*
   → `docs/features/inspector.md`, `docs/features/lights.md`
+- [ ] **Step 71-2 — The World tab on tiles, by eye and by mouse**: in **Inspector → World**:
+  (1) say whether **Backdrop**, **Fog**, **Ground** read well in that order, and Ground's rows
+  in theirs (Height, Shape and Radius, Color and finish, Ripples); (2) switch **Backdrop** on,
+  press **Match Sky**, scrub its **Brightness**, and say whether the wording of **Keep when
+  applying a Mood** and of the notice a mood shows without it is clear; (3) switch **Fog** on
+  and drag **Distance** — say whether 0.5 a point is too fast near 1 or too slow near 200;
+  (4) switch **Ground** on and drag **Height** (0.01 a point) — too slow for a big scene?
+  (5) raise **Ripples** from 0 and watch the rows that appear under it. *(All three sections at
+  280 and 310 pt, every tile set and clamped, Match Sky and its undo, a mood with Keep off
+  (backdrop off, notice shown, one undo) and on (backdrop kept, chip lit), the link to Sky
+  Light, each Reset and its undo, Only Animated with a keyed backdrop and World's red dot
+  verified by `agent via --control`, 2026-12-27; no agent can drag a tile.)*
+  → `docs/features/inspector.md`, `docs/features/sky-and-fog.md`, `docs/features/ground.md`
 - [ ] **Color wheel — a typed number, then a drag**: click any color swatch (Color tab), type a
   new number in the popover's **H** box and, without pressing Return or Tab, drag on the wheel.
   You should see the wheel set hue and saturation; **Edit → Undo** once takes back only the

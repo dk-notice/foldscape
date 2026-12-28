@@ -64,7 +64,7 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 the eight-tab choice and the order of work the Color and Surface steps started from.
 
 What is built so far (the number tile, the eight tabs, and the Fractal, Transform, Color,
-Surface and Light tabs with the Palette Library, the gradient ramp editor and the Material Mask) and
+Surface, Light and World tabs with the Palette Library, the gradient ramp editor and the Material Mask) and
 why is in [inspector.md](features/inspector.md) and [surface.md](features/surface.md),
 "Decisions". Rules for every step still to come:
 
@@ -73,8 +73,8 @@ why is in [inspector.md](features/inspector.md) and [surface.md](features/surfac
   2026-12-24; the list: [inspector.md](features/inspector.md), "Decisions").
 - Every step keeps precise entry, live preview, Undo and Timeline marks, and leaves document
   keys and animation tracks independent of where a control appears.
-- **World, Camera, Post and the rest of the window have not been reviewed** (Fractal,
-  Transform, Color, Surface and Light have). Each of their steps starts with a walkthrough with the
+- **Camera, Post and the rest of the window have not been reviewed** (Fractal,
+  Transform, Color, Surface, Light and World have). Each of their steps starts with a walkthrough with the
   owner, recorded in the review, just before the step, so it is judged on the real number field
   and tabs and not on sketches (recommended, owner OK'd, 2026-12-24).
 - **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24): a
@@ -90,15 +90,6 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 [finished.md](finished.md).
 
 The steps, each building on the one before.
-
-#### Step 71-2: World, on tiles (`W1`, `W7`)
-
-Starts with the World walkthrough. World's numbers move onto tiles, with barless tiles for
-the ground's Height and fog's Distance. The Backdrop section, which Step 71-1 made on Light,
-arrives whole, with a
-**Match Sky** action linked to Light's sky editor (the review's note), and **Keep backdrop**:
-applying a mood can leave a separate backdrop as it is (`LightingMood.applying` relinks it
-today).
 
 #### Step 71-3: Light and World range trials (`UI-002`, `L5`, `L19`)
 

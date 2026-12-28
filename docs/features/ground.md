@@ -36,7 +36,7 @@ Inspector → World tab, **Ground** section. Every row: [controls.md, World tab]
 - **Header switch (Show ground):** flipping the **Ground** header switch on puts the ground at the shape's lowest point (measured on the picture
   shown). If no shape is in sight, or it keeps changing while it is measured (more than three
   times), the ground keeps its old height; a lowest point below −20 is held at −20.
-- **Height** (±5 on the slider, ±20 typed) and **Touch Shape**, which measures the lowest point
+- **Height** (±20, on a tile without a bar: a drag moves it 0.01 a point) and **Touch Shape**, which measures the lowest point
   again: use it after moving or changing the fractal.
 - **Color** (mid grey by default).
 - **Roughness** (0–1; 1 is matte) and **Metal** (0–1), which work as on the
@@ -44,9 +44,9 @@ Inspector → World tab, **Ground** section. Every row: [controls.md, World tab]
   light color (the color tints the reflection, and a dark one dims it); raise Roughness for
   brushed metal; still water or polished stone is Metal 0, Roughness 0 with a dark color, whose
   reflection is faint seen from above and strong from a low camera.
-- **Ripples** (0–0.3 on the slider, up to 1 typed): how steep the waves are; 0 is flat. Once above 0, **Ripple
+- **Ripples** (0–0.3 on the slider, up to 1 typed): how steep the waves are; 0 is flat. Beside it, **Ripple
   size** (0.02–5 on the slider, 0.01–10 typed; the length of the longest waves, in the scene's
-  units), **Pattern**, **Wind direction** (shown for Waves and Choppy), and **Water drift** appear underneath: Waves run along
+  units; dimmed while Ripples is 0). Once Ripples is above 0, **Pattern**, **Wind direction** (dimmed for Rings), and **Water drift** appear underneath: Waves run along
   the chosen **Wind direction** (`−180°…180°`, default `0°` along `+x`); Rings spread from under
   the fractal and flatten outwards; Choppy has no wave-crest alignment and drifts downwind along
   **Wind direction**. **Water drift** (bar `0–10` wave cycles, typed `±1000`, keyframeable on the
@@ -55,7 +55,7 @@ Inspector → World tab, **Ground** section. Every row: [controls.md, World tab]
   where the sun glitters on them at any Roughness. On a matte ground they show as light and shade,
   like rippled sand.
 - **Shape** (Endless or Disc) and the disc's **Radius** (0.5–50 on
-  the slider, 0.1–50 typed). A disc is centered under the fractal's [placement](placement.md), so it
+  the slider, 0.1–50 typed; dimmed for an endless ground). A disc is centered under the fractal's [placement](placement.md), so it
   moves with it.
 - Reset puts color, roughness, metal, ripples, ripple size, pattern, shape and radius back and keeps whether it shows and its height (it also makes
   a half-dissolved ground whole).

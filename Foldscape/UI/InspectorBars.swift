@@ -32,10 +32,12 @@ nonisolated extension SliderTravel {
     static let emissiveMultiplier = SliderTravel(range: 0...8, scale: .curved)
     static let halo = SliderTravel(range: 0...5)
     static let haloSize = SliderTravel(range: 2...45)
+    /// The range sheets' row only: the tile has no bar since step 71-2 (`Inspector+Fog`).
     static let fogDistance = SliderTravel(range: 1...1000, scale: .logarithmic)
     static let fogHug = SliderTravel(range: 0...4)
     static let fogScatter = SliderTravel(range: Fog.scatterRange)
     static let fogAnisotropy = SliderTravel(range: Fog.anisotropyRange)
+    /// The range sheets' row only: the tile has no bar since step 71-2 (`Inspector+Ground`).
     static let groundHeight = SliderTravel(range: -5...5)
     static let groundRoughness = SliderTravel(range: Ground.shineRange)
     static let groundMetal = SliderTravel(range: Ground.shineRange)

@@ -142,15 +142,16 @@ struct Inspector: View {
                             cutFaceSection
                         case .light:
                             // Step 71-1: a mood to start from, the lights, then the sky's
-                            // light, what is seen behind the shape (World's, from its step
-                            // on) and what holds for all the light.
+                            // light and what holds for all the light.
                             moodSection
                             lightsSection
                             skyLightSection
-                            backdropSection
                             globalLightSection
+                        // What is seen behind the shape (step 71-2 brought the backdrop
+                        // here from Light), then what lies between and under.
                         // No Mutate bar: Mutate Light leaves fog and the ground alone.
                         case .world:
+                            backdropSection
                             fogSection
                             groundSection
                         case .camera:

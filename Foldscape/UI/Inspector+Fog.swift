@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Distance fog (step 25a), in the Light tab between Sky and Ground: off by default. The fog takes
-/// the sky's color in each direction, so it has no color of its own. Every change is one undo step.
+/// Distance fog (step 25a), on the World tab between Backdrop and Ground: off by default. The
+/// fog takes the visible background's color in each direction, so it has no color of its own.
+/// Two rows of number tiles (step 71-2). Every change is one undo step.
 extension Inspector {
     var fogSection: some View {
         let fog = state.scene.lighting.fog
@@ -19,29 +20,43 @@ extension Inspector {
             marks: ["fog"]
         ) {
             if fog.isShown || state.filtersInspector {
-                numberRow("Distance", \.lighting.fog.distance, range: Fog.distanceRange, bar: .fogDistance,
-                          actionName: "Change Fog Distance",
-                          help: "How far away things are half hidden. Smaller: thicker fog.")
-                    .marked("fog.distance")
-                numberRow("Hug ground", \.lighting.fog.hug, range: Fog.hugRange, bar: .fogHug,
-                          actionName: "Change Fog Hug",
-                          help: "0: even haze everywhere. Higher: mist that lies low at the ground's height and thins upward, even with the ground hidden.")
-                    .marked("fog.hug")
-                numberRow("Light shafts", \.lighting.fog.scatter, range: Fog.scatterRange, bar: .fogScatter,
-                          actionName: "Change Light Shafts",
-                          help: "Volumetric scattering from the sun and extra lights through the fog, casting 3D god rays and backlit haze planes. 0: off.")
-                    .marked("fog.scatter")
-                if fog.scatter > 0 || state.filtersInspector {
-                    numberRow("Directionality", \.lighting.fog.anisotropy, range: Fog.anisotropyRange, bar: .fogAnisotropy,
-                              actionName: "Change Shaft Directionality",
-                              help: "Higher values concentrate bright forward-scattered sunbeams toward the camera; 0 is even isotropic mist; negative back-scatters.")
+                ScrubFieldRow(marks: ["fog.distance", "fog.hug"]) {
+                    // How far is far depends on the scene's size, so the tile has no bar and
+                    // scrubs by a fixed amount a point, as Placement's Position does.
+                    scrubField("Distance", \.lighting.fog.distance, range: Fog.distanceRange,
+                               bar: SliderTravel(range: Fog.distanceRange), showsBar: false,
+                               scrubPerPoint: Self.fogDistancePerPoint, nudgeAmount: Self.fogDistanceNudge,
+                               owner: "Fog",
+                               help: "How far away things are half hidden. Smaller: thicker fog.")
+                        .marked("fog.distance")
+                    scrubField("Hug ground", \.lighting.fog.hug, range: Fog.hugRange, bar: .fogHug,
+                               actionName: "Change Fog Hug", resetName: "Reset Fog Hug",
+                               help: "0: even haze everywhere. Higher: mist that lies low at the ground's height and thins upward, even with the ground hidden.")
+                        .marked("fog.hug")
+                }
+                ScrubFieldRow(marks: ["fog.scatter", "fog.anisotropy"]) {
+                    scrubField("Light shafts", \.lighting.fog.scatter, range: Fog.scatterRange, bar: .fogScatter,
+                               actionName: "Change Light Shafts", resetName: "Reset Light Shafts",
+                               help: "Volumetric scattering from the sun and extra lights through the fog, casting 3D god rays and backlit haze planes. 0: off.")
+                        .marked("fog.scatter")
+                    // In place whatever Light shafts is, so its tile keeps its width while it
+                    // is scrubbed up from 0 (as Halo size beside Halo).
+                    scrubField("Directionality", \.lighting.fog.anisotropy, range: Fog.anisotropyRange,
+                               bar: .fogAnisotropy,
+                               actionName: "Change Shaft Directionality", resetName: "Reset Shaft Directionality",
+                               help: "Higher values concentrate bright forward-scattered sunbeams toward the camera; 0 is even isotropic mist; negative back-scatters. Grayed out while Light shafts is 0.")
+                        .disabled(fog.scatter <= 0 && dimsInertControls)
                         .marked("fog.anisotropy")
                 }
             } else {
-                note("Turn on above to add distance fog.")
+                tileNote("Turn on above to add distance fog.")
             }
         }
     }
+
+    /// A guess (step 71-2), to tune in use: half a unit a point crosses the default 40 in
+    /// eighty points; Option makes it a twentieth.
+    static let fogDistancePerPoint = 0.5, fogDistanceNudge = 1.0
 
     /// Distance and hug back to their defaults; whether it shows stays.
     private func resetFog() {

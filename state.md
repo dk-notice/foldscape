@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 71-1, Light on tiles, done; 71-2, World, next)
+Updated: 2026-12-27 (Step 71-2, World on tiles, done; 71-3, the Light and World range trials, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -34,8 +34,7 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1, 69b-2, 69c, 69d,
   70a (eight tabs), 70-1 (Color tab & inline Palette Library),
   70b-1 (8-stop gradient ramp editor & inline Tune),
-  70b-2 (ramp histogram, eyedropper & band highlight; its mouse feel and the highlight's
-  dimming wait in `docs/hand-checks.md`),
+  70b-2 (ramp histogram, eyedropper & band highlight; mouse feel and dimming wait for the owner),
   70-2a (Surface's six sections on tiles and the seven materials),
   70-2b (Cut Face on tiles, the Surface ranges and the Grooves fix; the owner hasn't yet judged
   the Surface tab or its new bars in the app),
@@ -46,16 +45,16 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   and Undo wait in `docs/hand-checks.md`),
   70e-1 (Material Mask: an accent finish inside a band of a pattern, replacing Material
   Drivers; the owner hasn't yet judged the accent's look or the section in the app),
-  70e-2 (the mask's band bar, histogram and eyedropper; no agent could make a real mouse
-  drag on the bar, so the drag, the tick and the bar's look wait for the owner in
-  `docs/hand-checks.md`),
-  71-1 (Light on tiles: Mood, Lights, Sky Light, Backdrop, Global; the layout, the name
-  "Global" and the mouse feel wait for the owner in `docs/hand-checks.md`).
+  70e-2 (the mask's band bar, histogram and eyedropper; the drag, the tick and the bar's
+  look wait for the owner),
+  71-1 (Light on tiles; its layout, the name "Global" and the mouse feel wait for the owner),
+  71-2 (World on tiles, with the Backdrop from Light; its layout, mouse feel and two guessed
+  drag speeds wait for the owner).
   Hand checks: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
   `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 71-2 (World, on tiles, `docs/plan.md`), which starts with its walkthrough.
+- **Next:** Step 71-3 (Light and World range trials, `docs/plan.md`).
 
 ## Where things are
 

@@ -87,21 +87,37 @@ nonisolated struct LightingMood: Equatable {
 
 nonisolated extension Lighting {
     /// Returns a copy of this lighting with `mood`'s lights, sky and halo applied, preserving
-    /// `fog` and `bounces`.
-    func applying(_ mood: LightingMood) -> Lighting {
+    /// `fog` and `bounces`. A separate backdrop goes back to being the sky, the mood's whole
+    /// look, unless `keepingBackdrop` (step 71-2: a series of pictures lit differently against
+    /// one background); its brightness and colours stay stored either way.
+    func applying(_ mood: LightingMood, keepingBackdrop: Bool = false) -> Lighting {
         var lighting = self
         lighting.sun = mood.sun
         lighting.lights = mood.extraLights
         lighting.skyBrightness = mood.skyBrightness
         lighting.skyHorizon = mood.skyHorizon
         lighting.skyZenith = mood.skyZenith
-        lighting.separateBackground = false
+        if !keepingBackdrop { lighting.separateBackground = false }
         lighting.haloStrength = mood.haloStrength
         lighting.haloSize = mood.haloSize
         return lighting.clamped()
     }
 
-    /// Whether this lighting matches `mood` closely enough to highlight its quick chip.
+    /// A separate backdrop that starts as the sky looks now (step 71-2, Match Sky): the sky's
+    /// brightness and colours copied into the backdrop's, to darken or tint from there while
+    /// the sky goes on lighting the shape.
+    func withBackdropMatchingSky() -> Lighting {
+        var lighting = self
+        lighting.separateBackground = true
+        lighting.backgroundBrightness = skyBrightness
+        lighting.backgroundHorizon = skyHorizon
+        lighting.backgroundZenith = skyZenith
+        return lighting
+    }
+
+    /// Whether this lighting matches `mood` closely enough to highlight its quick chip. A mood
+    /// is the lights and the sky: a separate backdrop, kept or switched on afterwards, doesn't
+    /// unmatch it (step 71-2).
     func matches(_ mood: LightingMood) -> Bool {
         func lightMatches(_ a: Light, _ b: Light) -> Bool {
             a.kind == b.kind
@@ -118,7 +134,6 @@ nonisolated extension Lighting {
               abs(skyBrightness - mood.skyBrightness) < 1e-3,
               simd_distance(skyHorizon, mood.skyHorizon) < 1e-3,
               simd_distance(skyZenith, mood.skyZenith) < 1e-3,
-              !separateBackground,
               abs(haloStrength - mood.haloStrength) < 1e-3,
               mood.haloStrength == 0 || abs(haloSize - mood.haloSize) < 1e-3 else {
             return false

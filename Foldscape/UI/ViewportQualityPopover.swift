@@ -69,16 +69,23 @@ struct ViewportQualityPopover: View {
         .preferredColorScheme(state.workspace.windowAppearance.colorScheme)
     }
 
-    /// One labelled pop-up menu of the popover, all the same width.
+    /// One labelled pop-up menu of the popover, all the same width and ending at the popover's
+    /// right edge.
     private func menuRow<Value: Hashable>(_ title: String, selection: Binding<Value>, _ values: [Value],
                                           name: @escaping (Value) -> String) -> some View {
-        LabeledContent(title) {
+        // An HStack with a Spacer, not LabeledContent: outside a Form that puts the menu
+        // straight after its label, so each started where its label ended.
+        HStack(spacing: 8) {
+            Text(title)
+            Spacer(minLength: 0)
             Picker(title, selection: selection) {
                 ForEach(values, id: \.self) { Text(name($0)).tag($0) }
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            .frame(width: 146, alignment: .trailing)
+            // Without this the pop-up button is only as wide as its own title.
+            .buttonSizing(.flexible)
+            .frame(width: 146)
         }
     }
 }

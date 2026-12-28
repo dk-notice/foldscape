@@ -175,10 +175,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   switches the sun on and leaves the headlight alone. The new bulb's start (the camera's
   distance, Fall-off 0, the fill light's brightness): recommended, owner OK'd on
   `NewBulbSheets`, 2026-12-27.
-- Step 71b-2a's choices (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): Solo
-  a click that stays on, and showing a light that is off; stops measured against brightness 1.
-- Step 71b-2b (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): Sky off is
-  exactly brightness 0, so a backdrop that is the sky goes black too.
+- Steps 71b-2a and 71b-2b (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions):
+  Solo stays on and shows a row that is off; stops against brightness 1; Sky off is
+  brightness 0 (a sky backdrop goes black).
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
   starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
 - The default launch look (`SceneModel()`, 17b, kept unchanged in 51b on owner's OK 2026-12-16): the

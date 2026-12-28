@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 71b-1, each light's On switch, the headlight's torch and the new local bulb, done; 71b-2, the Light Stack, next)
+Updated: 2026-12-27 (Step 71b-2a, the Light Stack with Solo as a switch and brightness in stops, done; 71b-2b, On switches for Sky and Emissive, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -35,13 +35,14 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   ramp editor, histogram, eyedropper), 70-2a and 70-2b (Surface on tiles, Cut Face, ranges),
   70c (Colors and Finish scopes), 70d (My Palettes), 70e-1 and 70e-2 (Material Mask and its
   band bar), 71-1 (Light on tiles), 71-2 (World on tiles), 71-3 (Size to 90°, Fog Distance
-  to 0.01), 71b-1 (an On switch for every light, the headlight on the picker's torch and
-  kept in the scene when off, + adding a local bulb).
+  to 0.01), 71b-1 (an On switch for every light, the headlight
+  kept in the scene when off, + adding a local bulb), 71b-2a (the Light Stack in place of
+  the light picker, Solo as a switch on every row, brightness in stops with halve and double).
   What each still waits on from the owner's eye or mouse: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
   `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 71b-2 (the Light Stack; `docs/plan.md`).
+- **Next:** Step 71b-2b (On switches for the stack's Sky and Emissive rows; `docs/plan.md`).
 
 ## Where things are
 
@@ -167,14 +168,18 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   HUD notice instead of silently orbiting (recommended, owner OK'd, 2026-12-19; `lights.md`).
 - The sun stays the main light; at most three extra lights (`lights.md`). The headlight has
   a switch of its own and is one of the three (owner asked, 2026-12-02); since step 71b-1
-  that is the picker's torch and the On switch every light has, and off keeps it in the
-  scene (recommended, owner OK'd, 2026-12-27).
+  that is the On switch every light has, and off keeps it in the scene; since step 71b-2a
+  its place is the Light Stack's Headlight row (recommended, owner OK'd, 2026-12-27).
 - Step 71b-1's choices (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): one On
   switch per light and no separate Mute; Kind as a `Local | Directional` picker, not a
   `Parallel` checkbox; older files open with every light on, with no conversion; a mood
   switches the sun on and leaves the headlight alone. The new bulb's start (the camera's
   distance, Fall-off 0, the fill light's brightness): recommended, owner OK'd on
   `NewBulbSheets`, 2026-12-27.
+- Step 71b-2a's choices (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): the
+  step split in two, with Sky's and Emissive's On switches left to 71b-2b; Solo is a click
+  that stays on, with a notice on the picture, not a button held down; Solo shows a light
+  that is switched off; stops are measured against brightness 1, not against the sun.
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
   starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
 - The default launch look (`SceneModel()`, 17b, kept unchanged in 51b on owner's OK 2026-12-16): the

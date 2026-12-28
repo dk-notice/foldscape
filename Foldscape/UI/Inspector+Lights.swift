@@ -27,11 +27,13 @@ extension Inspector {
             }
             row("", help: "The light the rows below set, and where it shines from.") {
                 VStack(alignment: .leading, spacing: 4) {
+                    // The name has a line of its own: beside the switch and Solo a long one
+                    // ("Headlight 2: at the camera") broke into four.
+                    Text(shownLightName)
+                        .fixedSize(horizontal: false, vertical: true)
                     HStack {
-                        Text(shownLightName)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 4)
                         lightSwitch(state.shownLight)
+                        Spacer(minLength: 4)
                         SoloButton(state: state)
                     }
                     Text("Drag to aim · Double-click dot to flip.")
@@ -40,7 +42,10 @@ extension Inspector {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            // A light switched off keeps its settings and they can still be set: dimmed, to say
+            // they show nowhere for now.
             lightRows(state.shownLight)
+                .opacity(state.scene.lighting.light(state.shownLight)?.isOn == false ? 0.45 : 1)
         }
     }
 
@@ -84,6 +89,9 @@ extension Inspector {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
+            // A new picker whenever the segments change: reused, AppKit's control kept the
+            // torch on the segment where the headlight had been, beside the light now there.
+            .id(items.map { "\($0.title) \($0.symbol ?? "")" })
             Spacer(minLength: 0)
             if case .extra(let index) = state.shownLight {
                 ControlButton("Remove Light", action: { FileMenu.afterEditing { state.removeLight(at: index) } }) {

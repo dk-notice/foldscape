@@ -124,7 +124,7 @@ recommended, owner OK'd.
 - **Popovers: two wording fixes** (Step 73-3). Shortcuts & Gestures still describes the old
   bars ("Drag bar", "Drag away vertically") and misses the tile's Option-click reset and the Up/Down nudge
   it has while its number is open for typing. Viewport Quality's "Not saved" becomes "Not saved with the scene".
-  **Built in Step 73-3**, with a line for the two bars left (Mix, Brightness).
+  **Built in Step 73-3**, with a line for the bars left (Mix and a color swatch's).
 - **A one-line description under each section heading: not built.** Every row has hover text,
   and a line under each heading costs height at the inspector's narrowest, 280 pt.
 

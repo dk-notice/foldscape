@@ -28,7 +28,9 @@ struct ShortcutsPopover: View {
                             ("Click tile", "Type an exact value"),
                             ("Up / Down", "Nudge while typing (Shift ×10, Option ÷10)"),
                             ("Option-click tile", "Reset to default"),
-                            ("Bars", "Mix, Brightness: click to jump, Option-drag for fine, double-click to reset"),
+                            // The bars left: Mix, and a color swatch's Brightness, Position and Emission. Only
+                            // Mix and Emission have a default to go back to.
+                            ("Bars", "Mix and a color swatch's bars: click to jump, Option-drag for fine; double-click resets Mix"),
                             ("⌥⌘1 – ⌥⌘8", "Inspector tabs, Fractal to Post"),
                             ("⌃⌘I", "Show or hide Inspector"),
                         ])

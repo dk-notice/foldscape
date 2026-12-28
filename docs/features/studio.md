@@ -63,7 +63,7 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
   Foldscape plays the system beep and leaves the scene unchanged.
 - **Shortcuts & Gestures (`⌘/`):** click `?` in the toolbar or choose **Help → Shortcuts & Gestures**
   to view all viewport gestures, the number tile's gestures (drag, Option-drag for fine, click
-  to type, Up/Down to nudge while typing, Option-click to reset), the bars' (Mix, Brightness)
+  to type, Up/Down to nudge while typing, Option-click to reset), the bars' (Mix and a color swatch's)
   and the menu shortcuts.
 
 ## How it works

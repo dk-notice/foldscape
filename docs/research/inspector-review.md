@@ -112,7 +112,8 @@ recommended, owner OK'd.
   command also setting weights ([mixer.md](../features/mixer.md), Decisions).
 - **Timeline: the layout stays.** Time, Length, a key's Time and Turns stay typed boxes: they
   sit in a one-line bar where a tile doesn't fit, and the ruler is already the drag. The Curve
-  Editor and the ruler get one shared time scale, with nothing changing on screen (Step 73-4).
+  Editor and the ruler get one shared time scale, with nothing changing on screen (built in
+  Step 73-4, where one thing did change: the Curve Editor's small ticks took the ruler's opacity).
   The timeline extras (behaviors, modulation, oscillators: [ideas.md](../ideas.md),
   "Timeline lanes, later") are new features and stay parked.
 - **Menus: a small tidy** (Step 73-3). The five show/hide items for the panels go together in

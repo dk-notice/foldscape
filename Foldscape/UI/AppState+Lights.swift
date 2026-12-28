@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 /// Picking, adding and removing lights (steps 23a, 23b), and switching the headlight on and off
 /// (step 29). Each is one undo step; the new light is picked.
@@ -19,12 +20,19 @@ extension AppState {
 
     var canAddLight: Bool { scene.lighting.lights.count < Lighting.maxExtraLights }
 
+    /// What a new bulb starts as, here and now (`Light.bulb`): also what its tiles go back to.
+    var newBulb: Light {
+        let camera = activeViewportCamera
+        return .bulb(for: scene.lighting, reach: simd_length(camera.position - scene.placement.position))
+    }
+
     /// Adds a local bulb where a fill light would shine from, opposite the sun (`Light.bulb`).
     /// The headlight has its own place in the picker (below).
     func addLight() {
         pause()  // the lights of the frame shown, not of where Play began
         guard canAddLight else { return }
-        change(\.lighting, actionName: "Add Light") { $0.lights.append(Light.bulb(for: $0)) }
+        let bulb = newBulb
+        change(\.lighting, actionName: "Add Light") { $0.lights.append(bulb) }
         viewport.selectedLight = .extra(scene.lighting.lights.count - 1)
     }
 

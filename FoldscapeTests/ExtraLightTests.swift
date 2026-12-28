@@ -489,7 +489,7 @@ struct ExtraLightTests {
     /// light's are zero, which the shader skips, so the picture is the one without that light.
     @Test(.tags(.model)) func aLightSwitchedOffIsSentAsNoLight() {
         var scene = SceneModel()
-        scene.lighting.lights = [Light.bulb(for: scene.lighting), .headlight]
+        scene.lighting.lights = [Light.bulb(for: scene.lighting, reach: 4), .headlight]
         scene.lighting.sunIsOn = false
         scene.lighting.lights[0].isOn = false
         let sent = LightingUniforms(scene)
@@ -537,14 +537,20 @@ struct ExtraLightTests {
         #expect(!dark.sunIsOn && dark.sunBrightness == 3.5)
     }
 
-    /// + adds a local bulb where the fill light would be (step 71b-1).
-    @Test(.tags(.model)) func aNewLightIsALocalBulbOppositeTheSun() {
-        var lighting = Lighting()
-        lighting.sunFollowsCamera = true
-        let bulb = Light.bulb(for: lighting), fill = Light.fill(for: lighting)
+    /// + adds a local bulb where the fill light would be, as far out as the camera, so it
+    /// lights a big shape as it does a small one (step 71b-1).
+    @Test(.tags(.model)) func aNewLightIsALocalBulbOppositeTheSunAsFarOutAsTheCamera() {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        state.scene.lighting.sunFollowsCamera = true
+        state.scene.placement.position = [1, 0, 0]
+        let reach = simd_length(state.scene.camera.position - state.scene.placement.position)
+        undoManager.asOneEvent { state.addLight() }
+        let bulb = state.scene.lighting.lights[0], fill = Light.fill(for: state.scene.lighting)
         #expect(bulb.kind == .local && bulb.isOn && bulb.followsCamera)
-        #expect(bulb.azimuth == fill.azimuth && bulb.elevation == fill.elevation)
-        #expect(bulb.brightness > 0)
+        #expect(bulb.azimuth == fill.azimuth && bulb.elevation == fill.elevation && bulb.brightness == fill.brightness)
+        #expect(abs(bulb.localDistance - reach) < 1e-9)
+        #expect(bulb.falloff == 0, "near and far alike, so its strength doesn't hang on the shape's size")
+        #expect(Light.bulb(for: Lighting(), reach: 1e6).localDistance == Light.localDistanceRange.upperBound)
     }
 
     // MARK: A headlight carried ahead of the camera (step 29b)

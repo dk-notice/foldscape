@@ -135,17 +135,18 @@ nonisolated struct Light: Codable, Equatable {
               followsCamera: lighting.sunFollowsCamera)
     }
 
-    /// The light **+** adds (step 71b-1): a local bulb where the fill light would shine from,
-    /// opposite the sun and at least 15° up, following the camera if the sun does.
-    static func bulb(for lighting: Lighting) -> Light {
+    /// The light **+** adds (step 71b-1): a local bulb where the fill light would shine from
+    /// (opposite the sun, at least 15° up, as bright), as far from the shape's middle as the
+    /// camera is (`reach`), lighting near and far alike. Chosen on `NewBulbSheets`: a bulb at
+    /// a fixed distance with a real lamp's fall-off lit a small shape well and a big one
+    /// (Megastructure, seen from 48 units) not at all, at any brightness the bar allows.
+    static func bulb(for lighting: Lighting, reach: Double) -> Light {
         var light = fill(for: lighting)
         light.kind = .local
-        light.brightness = newBulbBrightness
+        light.localDistance = reach.clamped(to: localDistanceRange)
+        light.falloff = 0
         return light
     }
-
-    /// A new bulb's brightness, at `localReferenceDistance` from it.
-    static let newBulbBrightness = 1.0
 
     /// A new headlight is a gentle fill light: all round, lighting near and far alike, a
     /// quarter as bright as a surface in full light. Chosen on sheets of views from inside

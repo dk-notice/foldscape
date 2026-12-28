@@ -324,7 +324,7 @@ extension Inspector {
         case .extra:
             switch state.scene.lighting.light(choice)?.kind {
             case .headlight: Light.headlight
-            case .local: Light(kind: .local)
+            case .local: state.newBulb
             default: Light()
             }
         }

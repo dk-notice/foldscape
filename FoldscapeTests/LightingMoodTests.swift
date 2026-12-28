@@ -48,7 +48,7 @@ struct LightingMoodTests {
         var headlight = Light.headlight
         headlight.beamWidth = 40
         headlight.isOn = false
-        before.lights = [Light.bulb(for: before), headlight, Light.fill(for: before)]
+        before.lights = [Light.bulb(for: before, reach: 4), headlight, Light.fill(for: before)]
 
         let after = before.applying(mood)
         #expect(after.sunIsOn)

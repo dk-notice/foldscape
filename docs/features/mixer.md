@@ -32,13 +32,16 @@ Click **Mix** in the toolbar (or View → Show / Hide Mixer, ⌥⌘M) to toggle 
 - **B** menu: Current Scene (a copy of A as it is now, named "Copy of A"), any built-in or saved
   preset, any pinned snapshot, or Empty.
 - **Shuffle B** (⇧⌘B, button beside the B menu): loads a different built-in preset, user preset or
-  pinned snapshot into B without repeating the current B. If the Mix slider is at 0 %, it nudges
+  pinned snapshot into B without repeating the current B. If the Mix bar is at 0 %, it nudges
   Mix to 50 % so a blend appears immediately (otherwise Mix stays where you put it); one Undo
   reverts both B and Mix.
-- **A ━●━ B** slider and the % box: how far the picture has moved towards B.
+- The **Mix** bar between **A** and **B**, with its number: how far the picture has moved towards
+  B. A click jumps to the pointer and a drag follows it; with Option held the drag starts from
+  where the value is and is ten times finer; a double-click goes back to A (0 %).
 - **Tracks** opens a second line with a weight for each of the four timeline tracks B carries:
-  **Shape**, **Surface**, **Lights** and **Sky** (0–100 %, all 100 % to start). A track moves its
-  weight's share of the main slider: Shape at 0 % keeps A's shape wherever the slider is; Shape at
+  **Shape**, **Surface**, **Lights** and **Sky** (0–100 %, all 100 % to start), each on a number
+  tile: drag it sideways (Option for fine), click to type, Option-click for 100 %. A track moves its
+  weight's share of the Mix bar: Shape at 0 % keeps A's shape wherever the bar is; Shape at
   50 % with Mix at 80 % takes the shape 40 % of the way. Each weight drag is one undo step.
 - While mixing, a note on the picture says `Showing mix · 40 % towards Brain Coral · the inspector shows
   A`; with a track below 100 % it says `Showing mix · 40 % towards Brain Coral · Shape stays A, Sky 50 % ·
@@ -237,8 +240,10 @@ tile ("towards Ring"); scrubbing it to 0 or 100, or choosing another shape, ends
 
 Not verified:
 
-- The Tracks line's two-by-two layout in a narrow window was not seen on screen (the test window
-  was wide enough for one line).
+- Dragging the Mix bar and the weight tiles with the mouse, Option's fine drag and the resets
+  were not tried on screen in step 73-2 ([hand-checks.md](../hand-checks.md)); the bar and the
+  tiles were seen in window pictures at 1440 and 900 points wide, with values set through the
+  control channel.
 - How long a mix with four different shares takes per frame (up to four blends on the CPU instead
   of one) was not timed; orbiting with uneven weights felt no different on screen.
 
@@ -279,6 +284,12 @@ Not verified:
   tracks are the timeline's (Shape, Surface, Lights, Sky), so the mixer and the lanes split a scene
   the same way. Owner chose bars over on/off switches (2026-12-05): 0 % covers off, and part-way
   shares are possible.
+- **The amount is on the inspector's bar, the weights on number tiles** (step 73-2;
+  recommended, owner OK'd, 2026-12-28). The amount was a system slider, which has no fine
+  control; it is a `SliderBar` and not a tile because a crossfader is a place between two ends,
+  so a click should jump there. The weights were four full-width bars, in two rows in a narrow
+  window; as tiles (no wider than 130 points each, and shrinking) they take one row at any window
+  width (seen at 900 points). The bar carries the name "Mix", so the strip's heading went.
 - **Swap works track by track** (step 39). Each track's share becomes 1 − its share; the new
   amount is the largest share and each weight its share of that, so the picture stays the same
   (with every weight at 1 this is 1 − amount and weights of exactly 1, as before). A track at

@@ -412,6 +412,9 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse("pins on").get() == .pins(true))
         #expect(try ControlCommand.parse("pins off").get() == .pins(false))
         #expect(try ControlCommand.parse("mixer on 0.5").get() == .mixer(true, amount: 0.5))
+        #expect(try ControlCommand.parse("mixer-tracks off").get() == .mixerTracks(false, weights: [:]))
+        #expect(try ControlCommand.parse("mixer-tracks on shape=0 sky=0.5").get()
+                == .mixerTracks(true, weights: [.shape: 0, .sky: 0.5]))
         #expect(try ControlCommand.parse("timeline on").get() == .timeline(true))
         #expect(try ControlCommand.parse("mixer-b Shakudo Carapace").get() == .mixerB(presetName: "Shakudo Carapace"))
         #expect(try ControlCommand.parse("shuffle-b").get() == .shuffleB)
@@ -480,6 +483,12 @@ struct ControlCommandTests {
         "browser on pins",
         "pins maybe",
         "mixer on 1.5",
+        "mixer-tracks",
+        "mixer-tracks maybe",
+        "mixer-tracks on shape=1.5",
+        "mixer-tracks on shape",
+        "mixer-tracks on camera=0.5",
+        "mixer-tracks on shape=0.2 shape=0.4",
         "timeline maybe",
         "key delete",
         "quick-loop bogus",
@@ -700,11 +709,27 @@ struct ControlDispatchTests {
         #expect(state.scene.material != beforeMutate)
         #expect((await state.respondToControl("history-jump 99")).hasPrefix("error:"))
 
+        // With B empty the Tracks tiles are off in the window, so a weight is refused whole.
+        #expect((await state.respondToControl("mixer-tracks on shape=0")).hasPrefix("error:"))
+        #expect(state.mixer.weights.areFull && !state.workspace.showsMixerWeights)
+
         #expect(await state.respondToControl("mixer-b Sample Specimen") == "ok mixer-b Sample Specimen")
         #expect(state.mixer.b?.name == "Sample Specimen")
 
         #expect(await state.respondToControl("mixer on 0.4") == "ok mixer on mix=0.40")
         #expect(state.workspace.showsMixer && abs(state.mixer.amount - 0.4) < 1e-6)
+
+        // The Tracks line: shown, and two weights set as one undo step that Undo takes back.
+        #expect(await state.respondToControl("mixer-tracks on shape=0 sky=0.5")
+                == "ok mixer-tracks on shape=0.00 surface=1.00 lights=1.00 sky=0.50")
+        #expect(state.workspace.showsMixerWeights)
+        #expect(state.mixer.weights.shape == 0 && state.mixer.weights.sky == 0.5)
+        #expect((await state.respondToControl("state")).contains("mixer-tracks=on mixer-weights=shape=0.00,surface=1.00,lights=1.00,sky=0.50"))
+        #expect(await state.respondToControl("undo") == "ok undo Change Mixer Weights")
+        #expect(state.mixer.weights.areFull && abs(state.mixer.amount - 0.4) < 1e-6)
+        #expect(await state.respondToControl("mixer-tracks off")
+                == "ok mixer-tracks off shape=1.00 surface=1.00 lights=1.00 sky=1.00")
+        #expect(!state.workspace.showsMixerWeights)
 
         let pinReply = await state.respondToControl("pin")
         #expect(pinReply.contains("pins=1"))

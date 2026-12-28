@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The standalone Mixer bar under the picture: the A↔B crossfader (`Mixer`) with what B holds,
-/// Shuffle B, the amount slider, Keep Mix, Swap, and optional per-track weights. View → Show/Hide
+/// Shuffle B, the amount bar, Keep Mix, Swap, and optional per-track weights. View → Show/Hide
 /// Mixer (`⌥⌘M`) shows and hides it independently of the Timeline. Every change goes through
 /// `AppState.setMixer` (or its siblings), so it can be undone. The inspector keeps editing A.
 /// Between keys and while playing the mixer rests: the picture is the timeline's alone.
@@ -27,14 +27,12 @@ struct MixerStrip: View {
     private var mixerRow: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
-                Text("Mix").font(.headline).fixedSize()
                 sourceControls
                 sliderControls
                 actionControls
             }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 10) {
-                    Text("Mix").font(.headline).fixedSize()
                     sliderControls
                     tracksToggle
                 }
@@ -70,24 +68,35 @@ struct MixerStrip: View {
             .help("Load a different preset or pinned snapshot into B (⇧⌘B). If Mix is at 0 %, nudges it to 50 %.")
     }
 
+    /// The amount on the app's own bar (`SliderBar`), as a crossfader: a click jumps to the
+    /// pointer, Option drags finely from where it is, a double-click goes back to A. The bar
+    /// carries the strip's name, "Mix".
     @ViewBuilder private var sliderControls: some View {
         Text("A").foregroundStyle(.secondary).fixedSize()
             .help("A is the current scene: what the inspector edits and Save writes.")
-        Slider(value: amount, in: 0...100) { Text("Mix") } onEditingChanged: { began in
-            began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change Mix")
-        }
-        .labelsHidden()
-        .controlSize(.small)
-        .frame(minWidth: 110)
-        .disabled(state.mixer.b == nil)
+        SliderBar(label: "Mix", value: amount, travel: Self.amountBar,
+                  valueText: "\(amount.wrappedValue.formatted(Self.amountFormat)) %",
+                  defaultValue: 0,
+                  onDrag: { began in
+                      began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change Mix")
+                  })
+            .frame(minWidth: 110)
+            .disabled(state.mixer.b == nil)
+            .help("How far the picture has moved from A towards B. Hold Option to drag finely; double-click to go back to A.")
         Text("B").foregroundStyle(.secondary).fixedSize()
         HStack(spacing: 2) {
-            NumberField(label: "Mix", value: amount, format: .number.precision(.fractionLength(0...1)))
-                .frame(width: 48)
+            NumberField(label: "Mix", value: amount, format: Self.amountFormat)
+                .textFieldStyle(.plain)
+                .monospacedDigit()
+                .frame(width: 40)
             Text("%").foregroundStyle(.secondary).fixedSize()
         }
         .disabled(state.mixer.b == nil)
     }
+
+    /// 0–100 %, straight: every part of the way from A to B matters alike.
+    private static let amountBar = SliderTravel(range: 0...100)
+    private static let amountFormat = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1))
 
     @ViewBuilder private var actionControls: some View {
         keepAndSwapButtons

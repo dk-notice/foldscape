@@ -132,7 +132,6 @@ Use these gallery concepts to judge the ideas above alongside the planned
      (https://github.com/buh/CompactSlider, MIT).
   1. A dial-style slider (scale moves under a fixed handle) for looping values (angles, sun azimuth,
      Gradient Offset); two handles for the video dialog's seconds from/to.
-  2. The same bar for the mixer's A–B slider and the color popover's brightness (system sliders today).
 
 ## Camera
 

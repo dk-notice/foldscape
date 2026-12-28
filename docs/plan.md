@@ -94,21 +94,9 @@ The steps, each building on the one before.
 
 The walkthrough is done (Step 73-1, 2026-12-28) and its choices are in the
 [review](research/inspector-review.md), "Settled in Step 73-1". Three sub-steps build what it
-chose (recommended, owner OK'd, 2026-12-28). Left as they are: the Studio Drawer, the Pins
+chose (recommended, owner OK'd, 2026-12-28); the Mixer's (73-2) is built. Left as they are: the Studio Drawer, the Pins
 strip, the Timeline's typed boxes, and the render dialogs (Steps 74 and 75 redo their size
 rows).
-
-##### Step 73-2: The Mixer's amount bar and weight tiles
-
-- The A–B amount: the app's own bar and number in place of the system slider and its percent
-  box, with fine control on Option and one undo step per drag.
-- The Tracks line: the four weights (Shape, Surface, Lights, Sky) on number tiles, in place
-  of the older full-width bars.
-- To settle in its proposal: whether the color swatch popover's Brightness, the other system
-  slider still drawn ([ideas.md](ideas.md), "More for the inspector's slider"), changes with
-  it. Not agreed.
-- A control-channel command that shows and hides the Tracks line, so the step can be checked
-  through it.
 
 ##### Step 73-3: Menus and popover wording
 

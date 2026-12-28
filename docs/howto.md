@@ -321,8 +321,9 @@ access below in its proposal, so one OK covers the plan and the check.
 - Sliders (the inspector's own bars since step 28a): `app_drag` along a bar works in the background
   (a press jumps to the pointer, then the value follows). A plain `app_click` on a bar goes through
   accessibility and lands near, not on, the clicked value (the middle of Scale's 1–3 bar gave 2.008).
-  The mixer's A–B slider and the color popover's brightness are still system sliders, where drags
-  don't register in the background. Holding Option for a fine drag can't be sent: the owner checks it.
+  The mixer's Mix bar and the color popover's Brightness are the same bars since step 73-2. The
+  mixer's Tracks line is shown, and its weights set, with `scripts/control.sh mixer-tracks`.
+  Holding Option for a fine drag can't be sent: the owner checks it.
   (Full-screen control can't either: a drag sent with Option still jumps, because the bar reads the
   keyboard's own state, `NSEvent.modifierFlags`.) A real double-click on a bar or a panel divider
   needs full-screen control (`double_click`).

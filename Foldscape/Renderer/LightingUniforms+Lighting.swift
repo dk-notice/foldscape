@@ -13,8 +13,9 @@ extension LightingUniforms {
         sunDirection = simd_float3(lighting.sunDirection(cameraYaw: camera.yaw))
         // A light switched off is sent at brightness 0, which the shader skips.
         sunLight = simd_float3(lighting.sunColour * lighting.sun.effectiveBrightness)
-        skyHorizon = simd_float3(lighting.skyHorizon * lighting.skyBrightness)
-        skyZenith = simd_float3(lighting.skyZenith * lighting.skyBrightness)
+        // The sky and the glow switched off are sent at brightness 0 too (step 71b-2b).
+        skyHorizon = simd_float3(lighting.skyHorizon * lighting.effectiveSkyBrightness)
+        skyZenith = simd_float3(lighting.skyZenith * lighting.effectiveSkyBrightness)
         sunCosRadius = Float(cos((lighting.sunSize / 2).radians))
         bounces = UInt32(clamping: lighting.bounces)
         haloStrength = Float(0.08 * lighting.haloStrength)
@@ -29,7 +30,7 @@ extension LightingUniforms {
         }
         ground = GroundUniforms(scene.ground, placement: scene.placement)
         fog = FogUniforms(lighting.fog, groundHeight: scene.ground.height)
-        emissiveMultiplier = Float(lighting.emissiveMultiplier)
+        emissiveMultiplier = Float(lighting.effectiveEmissiveMultiplier)
         separateBackground = lighting.separateBackground ? 1 : 0
         backgroundHorizon = simd_float3(lighting.backgroundHorizon * lighting.backgroundBrightness)
         backgroundZenith = simd_float3(lighting.backgroundZenith * lighting.backgroundBrightness)

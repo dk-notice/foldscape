@@ -108,6 +108,14 @@ struct LightHandlingTests {
         let fillAlone = lighting.soloed(.extra(0))
         #expect(fillAlone.lights[0].effectiveBrightness == lighting.lights[0].brightness)
         #expect(fillAlone.sun.effectiveBrightness == 0)
+
+        // The Sky and Emissive rows the same (step 71b-2b), and a light alone stays alone.
+        lighting.skyIsOn = false
+        lighting.emissiveIsOn = false
+        #expect(lighting.soloed(.sky).effectiveSkyBrightness == lighting.skyBrightness)
+        #expect(lighting.soloed(.emissive).effectiveEmissiveMultiplier == lighting.emissiveMultiplier)
+        #expect(lighting.soloed(.sky).effectiveEmissiveMultiplier == 0)
+        #expect(lighting.soloed(.emissive).effectiveSkyBrightness == 0)
     }
 
     /// The stack's Sky and Emissive rows solo too: the sky alone keeps its fog and backdrop,

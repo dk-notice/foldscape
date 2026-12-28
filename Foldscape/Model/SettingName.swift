@@ -235,6 +235,7 @@ nonisolated struct SettingName: Sendable {
     ]
 
     private static let sky: [SettingName] = [
+        SettingName("skyIsOn", "Sky", .onOff),
         SettingName("skyBrightness", "Sky brightness"),
         SettingName("skyHorizon", "Sky horizon color", .colour),
         SettingName("skyZenith", "Sky zenith color", .colour),
@@ -242,6 +243,7 @@ nonisolated struct SettingName: Sendable {
         SettingName("backgroundBrightness", "Backdrop brightness"),
         SettingName("backgroundHorizon", "Backdrop horizon color", .colour),
         SettingName("backgroundZenith", "Backdrop zenith color", .colour),
+        SettingName("emissiveIsOn", "Emissive", .onOff),
         SettingName("emissiveMultiplier", "Emissive multiplier"),
         SettingName("haloStrength", "Halo"),
         SettingName("haloSize", "Halo size", degrees),

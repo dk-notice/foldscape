@@ -41,6 +41,20 @@ extension AppState {
         }
     }
 
+    /// The Sky row's On switch (step 71b-2b): off, the sky's brightness and colors are kept.
+    func switchSky(on: Bool) {
+        pause()
+        guard scene.lighting.skyIsOn != on else { return }
+        set(\.lighting.skyIsOn, to: on, actionName: "Switch Sky \(on ? "On" : "Off")")
+    }
+
+    /// The Emissive row's On switch (step 71b-2b): off, the multiplier is kept.
+    func switchEmissive(on: Bool) {
+        pause()
+        guard scene.lighting.emissiveIsOn != on else { return }
+        set(\.lighting.emissiveIsOn, to: on, actionName: "Switch Emissive \(on ? "On" : "Off")")
+    }
+
     // MARK: Solo, halve and double (step 71b-2a)
 
     /// The stack row shown alone in the picture, nil when no Solo is on or its light isn't in

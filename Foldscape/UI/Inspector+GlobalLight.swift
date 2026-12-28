@@ -7,7 +7,7 @@ extension Inspector {
         InspectorSection(title: "Global", isExpanded: $showsGlobalLight, reset: {
             state.change(\.lighting, actionName: "Reset Global Light") { $0 = $0.withDefaults(.global) }
         }, status: InspectorStatus.globalLight(state.scene.lighting),
-                         marks: ["bounces", "emissiveMultiplier"]) {
+                         marks: ["bounces", "emissiveIsOn", "emissiveMultiplier"]) {
             ScrubFieldRow(marks: ["bounces", "emissiveMultiplier"]) {
                 wholeNumberField("Bounces", \.lighting.bounces, range: Lighting.bounceRange,
                                  help: "How many surfaces light may touch on its way to the camera: 1 is direct light only, each step up adds one more bounce between surfaces. More: deep crevices and insides fill with light, but the picture takes longer to clear.")
@@ -15,7 +15,7 @@ extension Inspector {
                 scrubField("Emissive multiplier", \.lighting.emissiveMultiplier,
                            range: Lighting.emissiveMultiplierRange, bar: .emissiveMultiplier,
                            actionName: "Change Emissive Multiplier", resetName: "Reset Emissive Multiplier",
-                           help: "Master scale for all glowing surfaces (color stops, Emission driver, and Cut Face). 1 is as set; 0 mutes all surface emission.")
+                           help: "Master scale for all glowing surfaces (color stops, Emission driver, and Cut Face). 1 is as set; 0 mutes all surface emission. Shows nowhere while Emissive is switched off in the list of lights.")
                     .marked("emissiveMultiplier")
             }
             stopsRow(.emissive, name: "Emissive", mark: "emissiveMultiplier")

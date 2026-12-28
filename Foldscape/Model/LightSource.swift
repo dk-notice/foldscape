@@ -22,7 +22,16 @@ nonisolated extension Lighting {
         }
     }
 
-    /// How bright the row is: a light's own Brightness whether it is on or off, the sky's, or
+    /// Whether the row's switch is on. False for a light that isn't there.
+    func isOn(_ source: LightSource) -> Bool {
+        switch source {
+        case .light(let choice): light(choice)?.isOn ?? false
+        case .sky: skyIsOn
+        case .emissive: emissiveIsOn
+        }
+    }
+
+    /// How bright the row is, whether it is on or off: a light's own Brightness, the sky's, or
     /// the Emissive multiplier. Nil for a light that isn't there.
     func brightness(of source: LightSource) -> Double? {
         switch source {
@@ -48,7 +57,7 @@ nonisolated extension Lighting {
         }
     }
 
-    /// The same lighting with only that row's light in the picture (Solo). A light is shown
+    /// The same lighting with only that row's light in the picture (Solo). A row is shown
     /// even when it is switched off: asked for alone, a black picture would say nothing. The
     /// sky alone keeps the fog and the backdrop, which are the sky's; glowing surfaces alone
     /// are seen against black.
@@ -59,12 +68,14 @@ nonisolated extension Lighting {
         case .sky:
             var solo = withoutLights(except: nil)
             solo.emissiveMultiplier = 0
+            solo.skyIsOn = true
             return solo
         case .emissive:
             var solo = withoutLights(except: nil)
             solo.skyBrightness = 0
             solo.backgroundBrightness = 0
             solo.fog.isShown = false
+            solo.emissiveIsOn = true
             return solo
         }
     }

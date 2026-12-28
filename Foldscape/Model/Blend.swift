@@ -782,9 +782,19 @@ nonisolated extension Lighting {
         if t >= 1 { return b }
         var mix = a
         mix.sun = Light.blend(a.sun, b.sun, t, cameraYaws: cameraYaws)
-        mix.skyBrightness = Blend.value(a.skyBrightness, b.skyBrightness, t)
-        mix.skyHorizon = Blend.vector(a.skyHorizon, b.skyHorizon, t)
-        mix.skyZenith = Blend.vector(a.skyZenith, b.skyZenith, t)
+        // The sky and the glow, switched off at one end only, fade by their brightness where
+        // the lit end has them, as a light does (step 71b-2b): blending the switch would pop.
+        switch (a.skyIsOn, b.skyIsOn) {
+        case (true, true), (false, false):
+            mix.skyBrightness = Blend.value(a.skyBrightness, b.skyBrightness, t)
+            mix.skyHorizon = Blend.vector(a.skyHorizon, b.skyHorizon, t)
+            mix.skyZenith = Blend.vector(a.skyZenith, b.skyZenith, t)
+        case (true, false):
+            mix.skyBrightness = a.skyBrightness * (1 - t)
+        case (false, true):
+            (mix.skyIsOn, mix.skyHorizon, mix.skyZenith) = (true, b.skyHorizon, b.skyZenith)
+            mix.skyBrightness = b.skyBrightness * t
+        }
         if a.separateBackground == b.separateBackground {
             mix.separateBackground = a.separateBackground
             mix.backgroundBrightness = Blend.value(a.backgroundBrightness, b.backgroundBrightness, t)
@@ -794,8 +804,8 @@ nonisolated extension Lighting {
             // One end uses the sky as its backdrop, the other a separate backdrop: blend from the
             // sky end's visible sky into the separate backdrop so there is no pop at either end.
             mix.separateBackground = true
-            let aBrightness = a.separateBackground ? a.backgroundBrightness : a.skyBrightness
-            let bBrightness = b.separateBackground ? b.backgroundBrightness : b.skyBrightness
+            let aBrightness = a.separateBackground ? a.backgroundBrightness : a.effectiveSkyBrightness
+            let bBrightness = b.separateBackground ? b.backgroundBrightness : b.effectiveSkyBrightness
             let aHorizon = a.separateBackground ? a.backgroundHorizon : a.skyHorizon
             let bHorizon = b.separateBackground ? b.backgroundHorizon : b.skyHorizon
             let aZenith = a.separateBackground ? a.backgroundZenith : a.skyZenith
@@ -804,7 +814,14 @@ nonisolated extension Lighting {
             mix.backgroundHorizon = Blend.vector(aHorizon, bHorizon, t)
             mix.backgroundZenith = Blend.vector(aZenith, bZenith, t)
         }
-        mix.emissiveMultiplier = Blend.value(a.emissiveMultiplier, b.emissiveMultiplier, t)
+        switch (a.emissiveIsOn, b.emissiveIsOn) {
+        case (true, true), (false, false):
+            mix.emissiveMultiplier = Blend.value(a.emissiveMultiplier, b.emissiveMultiplier, t)
+        case (true, false):
+            mix.emissiveMultiplier = a.emissiveMultiplier * (1 - t)
+        case (false, true):
+            (mix.emissiveIsOn, mix.emissiveMultiplier) = (true, b.emissiveMultiplier * t)
+        }
         mix.bounces = Blend.whole(a.bounces, b.bounces, t)
         mix.haloStrength = Blend.value(a.haloStrength, b.haloStrength, t)
         mix.haloSize = Blend.value(a.haloSize, b.haloSize, t)

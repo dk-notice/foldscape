@@ -9,11 +9,11 @@ extension Inspector {
         return InspectorSection(title: "Sky Light", isExpanded: $showsSky, reset: {
             state.change(\.lighting, actionName: "Reset Sky Light") { $0 = $0.withDefaults(.sky) }
         }, status: InspectorStatus.sky(lighting),
-                                marks: ["skyBrightness", "skyHorizon", "skyZenith", "haloStrength", "haloSize"]) {
+                                marks: ["skyIsOn", "skyBrightness", "skyHorizon", "skyZenith", "haloStrength", "haloSize"]) {
             ScrubFieldRow(marks: ["skyBrightness", "skyHorizon", "skyZenith"]) {
                 scrubField("Brightness", \.lighting.skyBrightness, range: Lighting.skyBrightnessRange,
                            bar: .skyBrightness, owner: "Sky",
-                           help: "How bright the sky is. The sky lights the scene too, filling in the shadows; 0 leaves only the lights, against black.")
+                           help: "How bright the sky is. The sky lights the scene too, filling in the shadows; 0 leaves only the lights, against black. Shows nowhere while Sky is switched off in the list of lights.")
                     .marked("skyBrightness")
                 colourTile("Horizon", title: "Sky Horizon", \.lighting.skyHorizon, range: Lighting.colourRange,
                            help: "Horizon: the sky's color low down. " + Self.skyHelp)

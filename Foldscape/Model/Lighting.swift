@@ -26,6 +26,10 @@ nonisolated struct Lighting: Codable, Equatable {
     var sunBrightness = 2.6
     var sunColour = Colours.cool.sun
     var skyBrightness = 0.55
+    /// The sky's switch (step 71b-2b): off, the sky gives no light and, where it is the
+    /// backdrop too, shows black, exactly as at brightness 0; its brightness and colours are
+    /// kept for when it is switched on again. A separate backdrop is not the sky's and stays.
+    var skyIsOn = true
     /// The sky fades from `skyHorizon` below to `skyZenith` above: half of each at the horizon,
     /// all `skyHorizon` from about 56° down, all `skyZenith` from about 56° up.
     var skyHorizon = Colours.cool.skyHorizon
@@ -59,6 +63,9 @@ nonisolated struct Lighting: Codable, Equatable {
     var backgroundZenith = SIMD3<Double>(0, 0, 0)
     /// Master multiplier for all self-emitting surfaces (per-colour emission, Emission driver, and Cut Face).
     var emissiveMultiplier = 1.0
+    /// The switch of all glowing surfaces (step 71b-2b): off, none glows, as at multiplier 0,
+    /// and the multiplier is kept.
+    var emissiveIsOn = true
     /// Distance fog, coloured like the sky (step 25a). Off by default.
     var fog = Fog()
 
@@ -120,6 +127,11 @@ nonisolated struct Lighting: Codable, Equatable {
         }
     }
 
+    /// What the renderer gets: the sky's brightness, 0 while it is switched off.
+    var effectiveSkyBrightness: Double { skyIsOn ? skyBrightness : 0 }
+    /// What the renderer gets: the Emissive multiplier, 0 while glowing surfaces are switched off.
+    var effectiveEmissiveMultiplier: Double { emissiveIsOn ? emissiveMultiplier : 0 }
+
     var colours: Colours {
         get { Colours(sun: sunColour, skyHorizon: skyHorizon, skyZenith: skyZenith) }
         set { sunColour = newValue.sun; skyHorizon = newValue.skyHorizon; skyZenith = newValue.skyZenith }
@@ -142,6 +154,7 @@ nonisolated extension Lighting {
         sunBrightness = try c.decodeIfPresent(Double.self, forKey: .sunBrightness) ?? d.sunBrightness
         sunColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .sunColour) ?? d.sunColour
         skyBrightness = try c.decodeIfPresent(Double.self, forKey: .skyBrightness) ?? d.skyBrightness
+        skyIsOn = try c.decodeIfPresent(Bool.self, forKey: .skyIsOn) ?? d.skyIsOn
         skyHorizon = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyHorizon) ?? d.skyHorizon
         skyZenith = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyZenith) ?? d.skyZenith
         bounces = try c.decodeIfPresent(Int.self, forKey: .bounces) ?? d.bounces
@@ -155,6 +168,7 @@ nonisolated extension Lighting {
         backgroundHorizon = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .backgroundHorizon) ?? d.backgroundHorizon
         backgroundZenith = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .backgroundZenith) ?? d.backgroundZenith
         emissiveMultiplier = try c.decodeIfPresent(Double.self, forKey: .emissiveMultiplier) ?? d.emissiveMultiplier
+        emissiveIsOn = try c.decodeIfPresent(Bool.self, forKey: .emissiveIsOn) ?? d.emissiveIsOn
         fog = try c.decodeIfPresent(Fog.self, forKey: .fog) ?? d.fog
     }
 

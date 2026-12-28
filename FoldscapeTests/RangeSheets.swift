@@ -15,6 +15,8 @@ import Testing
 /// `TEST_RUNNER_RANGE_ROWS=Halo,Fog` renders only the numbers whose name contains one of those.
 /// `TEST_RUNNER_RANGE_TILE=640` renders tiles that many pixels wide (two thirds as tall), for a
 /// setting whose effect is too fine to see in the usual 240 × 160 (a lens's blur, a soft shadow).
+/// `TEST_RUNNER_RANGE_SAMPLES=256` renders each tile with that many samples instead of 48, for a
+/// wide lens, whose blur is grainy at 48.
 /// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeRanges/<number>.png`.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["RANGE_SHEETS"] != nil))
@@ -22,7 +24,8 @@ struct RangeSheets {
     static let renderer = ReferenceImageTests.renderer
     static let output = URL(filePath: NSTemporaryDirectory()).appending(path: "FoldscapeRanges")
     static let tileWidth = ProcessInfo.processInfo.environment["RANGE_TILE"].flatMap { Int($0) }.flatMap { $0 >= 16 ? $0 : nil } ?? 240
-    static let tileHeight = tileWidth * 2 / 3, samples = 48, places = 7
+    static let tileHeight = tileWidth * 2 / 3, places = 7
+    static let samples = ProcessInfo.processInfo.environment["RANGE_SAMPLES"].flatMap { Int($0) }.flatMap { $0 >= 1 ? $0 : nil } ?? 48
 
     /// One inspector number: its bar, in the units the row shows (percent for the rows that
     /// show percent), and how to put a value into a scene.
@@ -169,8 +172,10 @@ struct RangeSheets {
         Row(name: "Ground water drift", bar: .groundRipplePhase,
             prepare: { $0.ground.isShown = true; $0.ground.roughness = 0.05; $0.ground.ripples = 0.12; $0.ground.ripplePattern = .waves },
             set: { $0.ground.ripplePhase = $1 }),
+        // Two presets that focus on part of the shape (step 72-3): on the two usual scenes the
+        // whole shape is near the plane of focus, so only a wide lens shows.
         Row(name: "Aperture (%)", bar: .aperture,
-            set: { $0.lens.aperture = $1 / 100 }),
+            set: { $0.lens.aperture = $1 / 100 }, presets: ["Salt Garden", "Shakudo Carapace"]),
         Row(name: "Bokeh angle", bar: .bokehRotation,
             prepare: { $0.lens.aperture = 0.02; $0.lens.bokehBlades = 6 },
             set: { $0.lens.bokehRotation = $1 }),
@@ -187,8 +192,9 @@ struct RangeSheets {
             set: { $0.post.bloomRadius = $1 }),
         Row(name: "Vignette", bar: .vignette,
             set: { $0.post.vignette = $1 }),
+        // Brain Coral's pale edge against black shows a fringe most plainly (step 72-3).
         Row(name: "Chromatic aberration (%)", bar: .chromaticAberration,
-            set: { $0.post.chromaticAberration = $1 / 100 }),
+            set: { $0.post.chromaticAberration = $1 / 100 }, presets: ["Brain Coral"]),
         Row(name: "Depth aberration (%)", bar: .depthAberration,
             set: { $0.post.depthAberration = $1 / 100 }),
         Row(name: "Lens distortion", bar: .lensDistortion,

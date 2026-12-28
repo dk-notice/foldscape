@@ -91,12 +91,6 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 71-3: Light and World range trials (`UI-002`, `L5`, `L19`)
-
-The Sun Size trial: Sun and Directional Size up to about 90° on a curved bar that keeps
-0–15° fine. Fog Distance's lower end, below 0.1, for close-up haze (the range only; fog that
-scales with the camera is Step 88).
-
 #### Step 71b-1: Sun toggle, the Headlight's row, Local by default, Mute (`L1`)
 
 Owner asked 2026-12-24. The Sun gets an On/Off switch that keeps its brightness and angles

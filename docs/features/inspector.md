@@ -271,9 +271,10 @@ All in `Foldscape/UI/`:
   the scene is and have a tile without a bar instead: Position (step 69c), the ground's
   Height and fog's Distance (step 71-2).
 - A tile without a bar still stops at the range its setting is clamped to (Position ±5,
-  Height ±20, Distance 0.1–1000) and has no bar to show that an end was reached. Their
-  amounts a point are first guesses, not chosen on sheets; fog's 0.5 a point is coarse below
-  about 5, where Option-drag (0.05) or typing is the way.
+  Height ±20, Distance 0.01–1000) and has no bar to show that an end was reached. Their
+  speeds are first guesses, not chosen on sheets. Position and Height move by an amount a
+  point; fog's Distance by a share of its value (1 % a point, 5 % an arrow key), so it is as
+  fine at 0.05 as at 500.
 - A Spacing tile is off while its axis doesn't repeat (unless the clip has keys, the Mixer holds
   a scene B, or Only Animated is on: `dimsInertControls`): the number is kept.
 - A file saved with Mirror Repeat's mode on and no axis ticked opens with all three buttons
@@ -599,13 +600,18 @@ reasons are under Decisions, below.
   its right end is the all-round light a new headlight starts as. Soft edge and Fall-off are
   even from 0 to 1: their seven tiles looked evenly different (step 29). Its Distance is curved,
   0 to 1 (the box takes up to 2): inside a hollow the useful values are small. Its Size runs
-  to the 45° limit, where a far light's bar stops at 15° (step 29b).
-- **A far light's Size bar (the sun's, and a directional extra light's) is curved, 0–15°**
-  (2026-12-05). Its 240 × 160 tiles showed nothing, because in both sheet scenes the sun is
-  behind the camera and casts almost no visible shadow. With the ground on and the sun low at the
-  side (the sheet's "Sun size on the ground" row) and 640-pixel tiles, Megastructure's
-  shadows went from sharp to soft in the first seventh of the even bar, and the right half looked
-  alike. On the curved bar the seven tiles soften about evenly.
+  straight to its own 45° limit; a far light's bar is curved (step 29b).
+- **A far light's Size bar (the sun's, and a directional extra light's) is curved, 0–90°,
+  and so is its limit** (step 71-3; it was a 0–15° bar under a 45° limit since 2026-12-05).
+  In 13 of 83 lit gallery pictures the size had been typed past the bar's 15° end. A sheet at
+  15°, 25°, 35°, 45°, 60° and 90° with the ground on and the sun low at the side, on the
+  default scene, Megastructure, Brain Coral and Sierpinski Octahedron, showed a different
+  shadow at every step: a shaped one at 45°, a soft pool at 60°, almost none at 90°, with
+  more grain in the shadow the wider the light. The bar's curve is a cube, not the usual
+  square, so 0–15°, where a shadow's edge changes most, keeps 55 % of the bar (the square
+  would leave it 41 %). A headlight's Size is its bulb and keeps 45°. The sheet's "Sun size
+  on the ground" row is the one to look at: with the sun behind the camera, as in both sheet
+  scenes, almost no shadow shows.
 - **Looked at with 640-pixel tiles and kept** (2026-12-05), after 240 × 160 tiles showed no difference:
   - Aperture (0–2 %): the blur grows evenly along the bar on both scenes.
   - Chromatic aberration (0–0.5 %): the fringes at the frame's edge grow evenly.
@@ -633,8 +639,7 @@ reasons are under Decisions, below.
     ±20), Exposure (±4 of ±10 EV), Vignette (0–2 of 4), Lift (±0.2 of ±0.5), Gamma (0.5–2 of
     0.2–5), Gain (0.5–1.5 of 0–4).
   - No reason found; each was set when its row was first added and may be chosen again on a
-    sheet: the camera's Distance (0.01–20), Focus (0.1–10), the low ends of Fog Distance (1)
-    and the ground's Radius (0.5), and among the shape's settings Thickness
+    sheet: the camera's Distance (0.01–20), Focus (0.1–10), the low end of the ground's Radius (0.5), and among the shape's settings Thickness
     (0.01–1 of 2), Rounding (0–0.5 of 1) and Cut radius (0–1 of 2), which wait for steps 41–42.
 - **The Shape tab's bars were left alone in step 28b:** a range that is right for one shape is
   wrong for another, so they need sheets across the presets (the shape review, steps 41–42).
@@ -771,8 +776,12 @@ reasons are under Decisions, below.
     no axes" would have marked the section Modified after on and off again.
   - **Position is the first tile without a bar** (owner, 2026-12-25: Position only): 0.01 a
     point, Blender's speed for a location, and 0.05 an arrow key. Step 71-2 added the two
-    the plan named for World: the ground's Height at Position's amounts, and fog's Distance
-    at 0.5 a point and 1 an arrow key, both guesses to tune in use (owner, 2026-12-25). The other candidates (Cutout's
+    the plan named for World: the ground's Height at Position's amounts, and fog's Distance,
+    a guess to tune in use (owner, 2026-12-25). Step 71-3 made fog's a share of the value,
+    1 % a point and 5 % an arrow key, because its first 0.5 a point could not reach anything
+    below about 1, and lowered its floor from 0.1 to 0.01: on a sheet from about 1.5 units
+    away, 0.03 was the thickest fog that still showed the shape and 0.01 a flat wash, which
+    a view ten times closer turns into haze (fog scales with distance exactly). The other candidates (Cutout's
     Offset and Center, the inversion's Center, Spacing, Max Distance) keep the bars chosen on
     range sheets.
   - **Cutout's mode is three buttons, not the system's segmented control,** which keeps its

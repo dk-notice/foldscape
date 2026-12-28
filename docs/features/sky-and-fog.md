@@ -56,7 +56,7 @@ Inspector → Light tab for the **Mood**, **Sky Light** and **Global** sections,
   backdrop on or off, and the choice is remembered by the app, not saved in the scene. **Edit Sky Light →** opens Light → Sky Light. Its Reset
   puts the three values back and leaves the switch.
 - **Fog** section (World): inline header switch to show or hide fog, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40,
-  0.1–1000, on a tile without a bar: a drag moves it 0.5 a point, Option-drag 0.05), **Hug ground** (0: even everywhere; higher: thick at the ground's height,
+  0.01–1000, on a tile without a bar: a drag changes it by 1 % a point and an arrow key by 5 %, Option a tenth of that, so a close-up's 0.05 is set as easily as a landscape's 500), **Hug ground** (0: even everywhere; higher: thick at the ground's height,
   thinning above it and thicker still below, a low mist), **Light shafts** (0–1, default 0: volumetric single-scattering strength from the sun and extra lights through the fog), and **Directionality** (dimmed while Light shafts is 0; `−0.8…0.95`, default 0.6: Henyey–Greenstein phase asymmetry; higher values concentrate forward-scattered god rays toward the camera, 0 gives even isotropic mist, negative back-scatters). Hug ground measures from the ground's height even while the
   ground is hidden. Its Reset keeps whether fog shows, resets Distance, Hug ground, Light shafts and Directionality, and makes a fog left half-thinned by a blend whole.
 

@@ -24,12 +24,21 @@ When a step leaves something that only a person can check, it adds an item here,
   and a headlight, Only Animated, every Reset and its undo name, and the Sky rows' older
   control names verified by `agent via --control`, 2026-12-27.)*
   → `docs/features/inspector.md`, `docs/features/lights.md`
+- [ ] **Step 71-3 — The wide Size bar and fog's Distance, by mouse**: (1) in **Inspector →
+  Light**, scrub the sun's **Size** from 0 to 90° — say whether the small sizes (0–15°, the
+  first half of the travel) are still easy to aim and whether the top end comes too fast;
+  (2) in **World → Fog**, drag **Distance** from 40 down to about 0.05 and back up to 500 —
+  say whether one drag speed serves both ends, and press the arrow keys (5 % a press).
+  *(Size set to 60, 80 and 90° on the sun and a directional light, a headlight's Size stopped
+  at 45°, Distance stopped at 0.01, and the window's picture at each, verified by `agent via
+  --control`, 2026-12-27; a drag can't be sent with its real speed.)*
+  → `docs/features/inspector.md`
 - [ ] **Step 71-2 — The World tab on tiles, by eye and by mouse**: in **Inspector → World**:
   (1) say whether **Backdrop**, **Fog**, **Ground** read well in that order, and Ground's rows
   in theirs (Height, Shape and Radius, Color and finish, Ripples); (2) switch **Backdrop** on,
   press **Match Sky**, scrub its **Brightness**, and say whether the wording of **Keep when
   applying a Mood** and of the notice a mood shows without it is clear; (3) switch **Fog** on
-  and drag **Distance** — say whether 0.5 a point is too fast near 1 or too slow near 200;
+  and drag **Distance** — say whether 1 % of its value a point (step 71-3) is too fast or too slow, near 0.1 and near 200;
   (4) switch **Ground** on and drag **Height** (0.01 a point) — too slow for a big scene?
   (5) raise **Ripples** from 0 and watch the rows that appear under it. *(All three sections at
   280 and 310 pt, every tile set and clamped, Match Sky and its undo, a mood with Keep off

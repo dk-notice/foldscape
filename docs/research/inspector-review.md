@@ -436,7 +436,7 @@ separate [gradient](https://www.ultrafractal.com/help/gradients/editing.html) an
 
 | ID | Control | Evidence and next check |
 | --- | --- | --- |
-| UI-002 | Light → Sun Size | In 13 of 83 lit gallery examples the size exceeded the slider's 15° end. Compare 15°, 25° and 35° on *Dog Rose* while preserving fine control for small lights. |
+| UI-002 | Light → Sun Size | In 13 of 83 lit gallery examples the size exceeded the slider's 15° end. Compare 15°, 25° and 35° on *Dog Rose* while preserving fine control for small lights. **Decided (recommended, owner OK'd on the sheets, 2026-12-27; step 71-3):** the limit and the bar go to 90°, on a cubed bar that keeps 0–15° at 55 % of its travel. *Dog Rose* is not in the repository, so the sheet used the default scene, Megastructure, Brain Coral and Sierpinski Octahedron. Why: [inspector.md](../features/inspector.md), "Decisions". |
 | UI-003 | Camera → Aperture and Bokeh | Five blades are clear on *Marquee* and subtle on *Scarab*. Compare circle and five blades at fixed focus. Test blade visibility separately from widening the 2% slider. *Marquee* uses 3.2%. |
 | UI-004 | Post → Chromatic Aberration | The bar reaches 0.5% and typing reaches 5%. *Afterimage* uses 2.2% radial aberration. Hold depth aberration fixed. Compare *The Night Garden* and *Afterimage* while keeping 0.1–0.2% easy to reach. |
 

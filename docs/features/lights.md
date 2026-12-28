@@ -64,8 +64,9 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
 - **The tiles:** for extra lights other than the headlight, **Kind** switches between
   **Directional** and **Local** (keeping Azimuth, Elevation, Follows camera, Brightness, and Color).
   Every light starts with Brightness and Color; the sun and a directional light have Size
-  between them (softer shadows; its bar is curved, so the small sizes, where shadows change
-  most, get half of it), a local light and a headlight Fall-off. The sun, directional and local
+  between them (softer shadows, 0 to 90°; its bar is curved, so the small sizes, where shadows
+  change most, get half of it, and its right end is a light a quarter of the sky wide, a
+  scrim overhead), a local light and a headlight Fall-off. The sun, directional and local
   lights end with **Azimuth** and **Elevation** tiles and **Follows camera**. A scrub on Azimuth
   stops at ±180°; a typed Azimuth wraps round: 270 becomes −90, the same direction.
 - **The local light's tiles:**
@@ -214,6 +215,8 @@ timings):
 
 ## Known limits
 
+- A wide sun or directional light (Size past about 45°) leaves more grain in its shadows at
+  the same sample count: its samples are spread over a bigger part of the sky.
 - An extra light's Azimuth and Elevation tiles have no default: no modified dot, and
   Option-click does nothing. A new light is placed against the sun as it then is, not at fixed
   angles. The sun's two go back to the default scene's.
@@ -375,6 +378,10 @@ Not verified:
 - **Extra lights have no halo in the sky,** like studio lights: only the sun shows there. (step 23a)
 - **The sun's brightness doesn't change with its Size** (as in the Shadertoy reference): Size only
   softens shadows. The same holds for extra directional lights. (step 5)
+- **The sun and a directional light may be 90° wide; a headlight's bulb stops at 45°**
+  (`Lighting.sunSizeRange`, `Light.headlightSizeRange`; step 71-3). The sheets and the bar's
+  curve: [inspector.md](inspector.md), "Decisions". A wide light is drawn nowhere in the sky
+  and in no reflection yet: only its shadows and shading show it.
 - **Solo darkens the sky too, and changes only the window's picture** (`AppState.pictureScene`):
   the scene, undo, final renders, presets and Keep Mix never see it. (step 23b)
 - **A headlight can't be dragged; trying to drag one in Move: Light (or with Option-drag) leaves the

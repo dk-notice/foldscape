@@ -3,7 +3,8 @@ import Testing
 @testable import Foldscape
 
 /// Range sheets (step 28b): for one inspector number, a row of small renders at places evenly
-/// spaced along its bar, on the default scene and on the Megastructure preset. A bar whose
+/// spaced along its bar, on the default scene and on the Megastructure preset (a row may name
+/// its own values and add built-in presets). A bar whose
 /// useful values are bunched at one end shows as a row of tiles that look alike (or all blown
 /// out). The bars are the inspector's own (`Foldscape/UI/InspectorBars.swift`): to judge a new
 /// range or curve, change it there, run the sheet, look.
@@ -31,17 +32,15 @@ struct RangeSheets {
         /// What the scene needs for the number to show at all (the fog switched on, a headlight added).
         var prepare: (inout SceneModel) -> Void = { _ in }
         let set: (inout SceneModel, Double) -> Void
-        /// The values to render, for a trial of values the bar doesn't reach yet (step 71-3).
-        /// Nil: `places` values evenly spaced along the bar.
+        /// The values to render, for values no bar reaches (Fog Distance from close by, step
+        /// 71-3: its tile has no bar). Nil: `places` values evenly spaced along the bar.
         var values: [Double]? = nil
         /// Built-in presets to render under the two usual scenes.
         var presets: [String] = []
     }
 
-    /// The trial rows of step 71-3: a wide sun, and thick fog seen from close by.
-    static let wideSun = [15.0, 25, 35, 45, 60, 90]
+    /// Thick fog seen from close by (step 71-3), down to the floor of `Fog.distanceRange`.
     static let nearFog = [3.0, 1, 0.3, 0.1, 0.03, 0.01]
-    static let trialPresets = ["Brain Coral", "Sierpinski Octahedron"]
 
     /// A close-up: the camera a quarter of the way out, so the picture is a unit or so deep.
     nonisolated static func closeUp(_ scene: inout SceneModel) {
@@ -118,10 +117,6 @@ struct RangeSheets {
             set: { $0.lighting.sunSize = $1 }),
         Row(name: "Sun size on the ground", bar: .lightSize,
             prepare: castsShadow, set: { $0.lighting.sunSize = $1 }),
-        Row(name: "Sun size wide", bar: .lightSize,
-            set: { $0.lighting.sunSize = $1 }, values: wideSun, presets: trialPresets),
-        Row(name: "Sun size wide on the ground", bar: .lightSize,
-            prepare: castsShadow, set: { $0.lighting.sunSize = $1 }, values: wideSun, presets: trialPresets),
         Row(name: "Sky brightness", bar: .skyBrightness,
             set: { $0.lighting.skyBrightness = $1 }),
         Row(name: "Halo", bar: .halo,

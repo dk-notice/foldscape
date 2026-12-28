@@ -80,6 +80,14 @@ When a step leaves something that only a person can check, it adds an item here,
   and Only Animated with keys on Vignette and Red gain verified by `agent via --control`,
   2026-12-27; no agent can drag a tile.)*
   → `docs/features/lens-and-post.md`, `docs/features/inspector.md`
+- [ ] **Step 72-3 — The Aperture and Chromatic aberration bars, by mouse**: (1) in
+  **Inspector → Camera**, on a close-up (Salt Garden), drag **Aperture** from 0 to its end
+  (8 %): does the blur grow at an even pace, and is a slight blur (under 1 %) easy to hold?
+  (2) in **Post → Optics**, drag **Chromatic aberration** to its end (2.5 %): is 0.1–0.2 %
+  easy to hold, and is the top end strong enough? *(The bar's fill at 2 % (half) and 0.15 %
+  (a quarter), values typed past each bar (12 % kept, 9 % stopping at 5 %), Optics' Reset and
+  undo verified by `agent via --control`, 2026-12-27; no agent can drag a tile.)*
+  → `docs/features/lens-and-post.md`
 - [ ] **Step 72-1 — The Camera tab on tiles, by eye and by mouse**: in **Inspector → Camera**:
   (1) say whether the Camera section reads well with its numbers always showing (Field of view
   and Distance, Yaw and Pitch, Target, Position), or whether they should fold away again;

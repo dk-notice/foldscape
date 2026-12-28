@@ -218,10 +218,30 @@ Use these gallery concepts to judge the ideas above alongside the planned
   as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → any time (video is built).
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour
   noisy, then flat (13b); understand why before offering a "band size" slider → materials pass.
-- **External HDRI environment maps (`.hdr`/`.exr`)** (dropped from Step 65, owner 2026-12-22): image
+- **External HDRI environment maps (`.hdr`/`.exr`)** (dropped from Step 65, owner 2026-12-22;
+  talked through again and kept parked with these notes, owner, 2026-12-27): image
   files add 2D importance-sampling CDF/MIS complexity, a new `AGENTS.md` Exposure boundary, external
   file-path management, and poor Mixer/Timeline morphing. The studio dome and softboxes deferred
   with them are now planned ([plan.md](plan.md), Steps 93–98 and 113–114).
+  - **What it would add.** Mostly reflections: metal, polished, coated and glass surfaces look
+    like what they reflect, which today is a horizon-to-zenith fade and a sun. Also a whole
+    lighting rig in one pick (many sources of different color and size, relit by rotating the
+    map), and a fractal standing in a real place, lit to match the backdrop behind it.
+  - **Where it adds little.** Matte surfaces (diffuse light averages the map, so a photo and a
+    three-color fade give nearly the same picture), and insides and deep crevices, which see
+    almost none of the sky.
+  - **What it costs.** A small bright sun in a map is rarely found by a random bounce, so every
+    surface sparkles until the map is importance-sampled (a table of its bright parts, built when
+    the map loads). Glitter smoothing doesn't stand in for that: it roughens the surface where
+    detail is finer than a pixel, and here the surface isn't the cause. A scene lit by the user's
+    own file looks different on a Mac without the file; built-in maps avoid that but add megabytes
+    and need free-licence sources (Poly Haven's are CC0). **Guess, to check first:** Apple's
+    ImageIO decodes both `.hdr` and `.exr`, so no decoder of our own.
+  - **If it comes back:** after the softboxes and the studio dome, which give most of the
+    reflection gain with no files and no new noise, and after Step 77 (light sampling in one
+    place), where the map's sampling would live. A first version: a few built-in maps with
+    rotation and brightness; the user's own files later. Fractal Lab has both
+    ([references.md](references.md)).
 - **A brushed highlight** (the [Surface review](research/surface-review.md), UI-032; parked,
   recommended, owner OK'd, 2026-12-26): the Brushed Steel preset is Metal 1 with Roughness
   0.45, with no highlight stretched along a grain. That needs a grain direction at every

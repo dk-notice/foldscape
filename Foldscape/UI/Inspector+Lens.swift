@@ -12,8 +12,7 @@ extension Inspector {
                          marks: ["lens"]) {
             ScrubFieldRow(marks: ["lens.aperture", "lens.focus"]) {
                 // Shown as a percentage: 1 % is a lens whose radius is a hundredth of the focus
-                // distance, which already blurs the far background by tens of pixels; 2 % turns
-                // most of the default view to soft patches, so the bar stops there.
+                // distance. The bar's range and curve: `InspectorBars.swift`, `aperture`.
                 ScrubField(label: "Aperture", value: aperturePercent, travel: .aperture,
                            help: "How blurry things in front of and behind the focus get. 0: all sharp. A little makes the fractal look small, like a macro photo.",
                            format: lensFormat, defaultValue: Self.defaultScene.lens.aperture * 100,

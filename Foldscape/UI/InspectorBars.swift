@@ -53,7 +53,10 @@ nonisolated extension SliderTravel {
     static let groundRipplePhase = SliderTravel(range: 0...10)
 
     // Lens and post.
-    static let aperture = SliderTravel(range: 0...2)
+    /// Curved, to 8 % (step 72-3; it was straight, 0…2): on the sheets' 480-pixel tiles little showed
+    /// below about 1 % and a close-up wants 3–6 %. A cube, the "stop-like" spacing
+    /// first planned, left the first four of seven tiles alike.
+    static let aperture = SliderTravel(range: 0...8, scale: .curved)
     static let bokehRotation = SliderTravel(range: Lens.bokehRotationRange)
     static let exposure = SliderTravel(range: -4...4)
     /// Curved: 0 is off, subtle halos (0.05…0.5) get half the bar, up to 2 for strong glow.
@@ -63,7 +66,9 @@ nonisolated extension SliderTravel {
     static let bloomRadius = SliderTravel(range: Post.bloomRadiusRange)
     static let vignette = SliderTravel(range: 0...2)
     static let grain = SliderTravel(range: 0...5)
-    static let chromaticAberration = SliderTravel(range: 0...0.5)
+    /// Curved, to 2.5 % (step 72-3; it was straight, 0…0.5): the subtle 0.1–0.2 % sits a
+    /// quarter of the way along, and the strong fringes typed before are on the bar.
+    static let chromaticAberration = SliderTravel(range: 0...2.5, scale: .curved)
     static let depthAberration = SliderTravel(range: 0...0.5)
     static let lensDistortion = SliderTravel(range: Post.lensDistortionRange)
     static let gradeLift = SliderTravel(range: -0.2...0.2)

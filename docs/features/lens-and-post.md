@@ -26,7 +26,7 @@ Inspector → Camera tab for the **Lens** section, Post tab for **Post**; **HDR 
 toolbar's **Viewport Quality** popover. Every row: [controls.md, Camera tab](../controls.md#camera-tab)
 and [Post tab](../controls.md#post-tab).
 
-- **Lens**, on number tiles: **Aperture** (0 = everything sharp; the bar covers 0–2 %, typed up
+- **Lens**, on number tiles: **Aperture** (0 = everything sharp; a curved bar, 0–8 %, typed up
   to 50 %) and **Focus** (a multiple of the camera's distance to its target: 1 keeps the target
   sharp; a logarithmic bar, 0.1–10). The **Focus at** line shows what that is in world units for
   the picture's camera (the Custom Camera's while that is on). **Bokeh** picks between
@@ -155,9 +155,26 @@ Not verified:
   Saved files, the Post track and its settings' names are unchanged, and the control channel
   finds every row under the name it had (`Post/Bloom`, `Tone Curve group`:
   `ControlRegister.olderNames`); `Post/Reset` is gone.
-- **Aperture's bar is 0–2 %:** 2 % already turns most of the default view into soft patches. Typing
-  takes up to 50 %. Chromatic aberration's bar is 0–0.5 % (typing to 5 %): 1 % already fringes the
-  corners by about 15 pixels (steps 8, 9).
+- **Aperture's bar is curved, 0–8 %** (typing takes up to 50 %; step 72-3; it was straight,
+  0–2 %, since step 8). On sheets of seven evenly spaced places (the default scene,
+  Megastructure, Salt Garden, Shakudo Carapace) the old bar's tiles looked nearly alike and a
+  close-up's useful blur, 3–6 %, could only be typed. Compared: 0–4 % squared (the first four
+  tiles alike), 0–8 % cubed, the "stop-like" spacing first planned (the first four alike, 0
+  to 1 %, then three big jumps), and 0–8 % squared, the most even. 2 % is at the bar's middle.
+- **Chromatic aberration's bar is curved, 0–2.5 %** (typing to 5 %; step 72-3; it was
+  straight, 0–0.5 %). The reference look's 0.15 % sits a quarter of the way along, and the
+  fringe grows evenly from about 0.6 % up (the default scene, Megastructure, Night Lantern
+  and Brain Coral, Depth aberration at 0; the kept sheet row has Brain Coral, whose pale
+  edge against black shows a fringe most plainly). A 0–5 % cubed bar spent two of seven tiles on a smeared
+  picture. Depth aberration's bar is unchanged.
+- **Circle against five blades shows no difference in any built-in scene** (one-off sheet
+  rows of step 72-3, not kept: Aperture 1–8 %, also with the focus pulled to half its distance, on the default
+  scene, Megastructure, Salt Garden, Night Lantern and Bioluminescent Cavern). A guess at
+  why: a blade shape needs small, very bright, isolated points out of focus, and these
+  scenes have none. Nothing was changed.
+- **The Curve Editor's span for Aperture and Chromatic aberration is the bar's** (0–8 %,
+  0–2.5 %; step 72-3's review): a flat curve at a value the bar reaches is drawn on that
+  span, not on the far wider one a value outside it falls to.
 - **The lens and post are uniforms, not function constants.** Measured at 2304 × 1800 on the then
   default scene: a pinhole costs the same as before the lens; Aperture 3 % took 50 ms a sample
   against 44, from rays scattered through the blur, not the lens maths. The present pass took

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 72-2, Post on tiles, done; 72-3, Camera and Post range trials, next)
+Updated: 2026-12-27 (Step 72-3, Camera and Post range trials, done; 73, the rest of the window, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -31,12 +31,12 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Its housekeeping is done** (2026-12-26): the tweaks set aside moved to `docs/plan.md`
   (Step 73's rider; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a to 71b-2b, 72-1 and 72-2: the eight tabs, all on tiles.
+  68a to 72-3: the eight tabs, all on tiles.
   What each still waits on from the owner's eye or mouse: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
   `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 72-3 (Camera and Post range trials, chosen on render sheets; `docs/plan.md`).
+- **Next:** Step 73 (the rest of the window, from a walkthrough; `docs/plan.md`).
 
 ## Where things are
 

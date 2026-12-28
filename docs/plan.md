@@ -98,11 +98,15 @@ chose (recommended, owner OK'd, 2026-12-28). Left as they are: the Studio Drawer
 strip, the Timeline's typed boxes, and the render dialogs (Steps 74 and 75 redo their size
 rows).
 
-##### Step 73-2: The Mixer on the app's own controls
+##### Step 73-2: The Mixer's amount bar and weight tiles
 
 - The A–B amount: the app's own bar and number in place of the system slider and its percent
   box, with fine control on Option and one undo step per drag.
-- The Tracks line: the four weights (Shape, Surface, Lights, Sky) on number tiles.
+- The Tracks line: the four weights (Shape, Surface, Lights, Sky) on number tiles, in place
+  of the older full-width bars.
+- To settle in its proposal: whether the color swatch popover's Brightness, the other system
+  slider still drawn ([ideas.md](ideas.md), "More for the inspector's slider"), changes with
+  it. Not agreed.
 - A control-channel command that shows and hides the Tracks line, so the step can be checked
   through it.
 
@@ -112,7 +116,7 @@ rows).
   Mixer, Timeline); Studio keeps its other items.
 - The eight tab items move into a submenu of View and keep their shortcuts.
 - Shortcuts & Gestures describes the number tile (drag, Option for fine, click to type, Up/Down
-  to nudge, Option-click to reset) instead of the old bars.
+  to nudge while typing, Option-click to reset) instead of the old bars.
 - Viewport Quality's "Not saved" reads "Not saved with the scene".
 
 ##### Step 73-4: One time scale for the ruler and the Curve Editor

@@ -102,10 +102,11 @@ channel and from the control channel's list of the menus; open menus, tooltips, 
 menus and the Mixer's Tracks line were not pictured. Nothing was built. Every choice below:
 recommended, owner OK'd.
 - **Studio Drawer and Pins: no change.** They hold no numbers and already match the tabs.
-- **Mixer: onto the app's own controls** (Step 73-2). The A–B amount is the window's last
-  system slider, beside a plain percent box; it becomes the app's own bar and number, so
+- **Mixer: the A–B amount on the app's own bar, the weights on tiles** (Step 73-2). The A–B
+  amount is a system slider beside a plain percent box (the only other system slider drawn is
+  Brightness in the color swatch's popover); it becomes the app's own bar and number, so
   Option gives fine control as it does elsewhere. The Tracks line's four weights (Shape,
-  Surface, Lights, Sky) become number tiles. The control channel gets a command that shows
+  Surface, Lights, Sky), on the app's older full-width bars, become number tiles. The control channel gets a command that shows
   and hides the Tracks line, which it could not open.
 - **Timeline: the layout stays.** Time, Length, a key's Time and Turns stay typed boxes: they
   sit in a one-line bar where a tile doesn't fit, and the ruler is already the drag. The Curve
@@ -119,10 +120,10 @@ recommended, owner OK'd.
 - **Dialogs and export: no change now.** Both render dialogs are standard macOS forms and
   match each other; Steps 74 and 75 redo their size rows, so anything else waits for them.
 - **Popovers: two wording fixes** (Step 73-3). Shortcuts & Gestures still describes the old
-  bars ("Drag bar", "Drag away vertically") and misses the tile's Up/Down nudge and
-  Option-click reset. Viewport Quality's "Not saved" becomes "Not saved with the scene".
+  bars ("Drag bar", "Drag away vertically") and misses the tile's Option-click reset and the Up/Down nudge
+  it has while its number is open for typing. Viewport Quality's "Not saved" becomes "Not saved with the scene".
 - **A one-line description under each section heading: not built.** Every row has hover text,
-  and a line under each heading costs height at the inspector's 280 pt width.
+  and a line under each heading costs height at the inspector's narrowest, 280 pt.
 
 **Next discussion.** The Surface order (UI-027) and the
 [Surface trials and mask proposals](surface-review.md) (UI-030–034) were gone through on

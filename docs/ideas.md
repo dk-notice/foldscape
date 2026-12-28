@@ -121,7 +121,7 @@ Use these gallery concepts to judge the ideas above alongside the planned
 - **A one-line description under each section heading** of the inspector (ray, 2026-11-30).
   Weighed in Step 73-1's walkthrough and not built (recommended, owner OK'd, 2026-12-28):
   every row has hover text (steps 34c and 34c-2), and a line under each heading costs height
-  at the inspector's 280 pt width.
+  at the inspector's narrowest, 280 pt.
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
   zero; `docs/features/inspector.md`). Left out, parked:
   0. Scroll to nudge a number tile while the pointer rests on it (left out of step 68b,

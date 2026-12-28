@@ -29,13 +29,13 @@ Keeping it short without losing anything:
 **Batch D — 3D Color, Materials, Studio Lighting & Optics** (Steps 63–67b) is finished and its end
 checks are done (`docs/finished.md`; no release: last public release `v2.2`, after Step 66b).
 - **Its housekeeping is done** (2026-12-26): the tweaks set aside moved to `docs/plan.md`
-  (Step 73's rider; the Polish batch's known inputs).
+  (Step 73-4; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
   68a to 72-3: the eight tabs, all on tiles; 73-1: the rest of the window walked through.
   What each still waits on from the owner's eye or mouse: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks", has its scope);
   what it left is in `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 73-2 (the Mixer on the app's own controls), then 73-3, 73-4, the owner's hand
+- **Next:** Step 73-2 (the Mixer's bar and tiles), then 73-3, 73-4, the owner's hand
   checks and the batch-end checks (`docs/plan.md`).
 
 ## Where things are

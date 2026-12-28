@@ -121,6 +121,37 @@ struct ViewportNoticeBanner: View {
     }
 }
 
+/// Shown while a Solo is on (the Light Stack, step 71b-2a): the picture then lacks every other
+/// light, which must not be mistaken for the scene's own look. It stays until Solo ends; End
+/// does that from here, so it also works with the inspector closed.
+struct SoloBanner: View {
+    let state: AppState
+
+    var body: some View {
+        if let name = state.soloName {
+            HStack(spacing: 8) {
+                Image(systemName: "s.square.fill")
+                    .font(.caption)
+                    .foregroundStyle(.yellow)
+                Text("Solo: \(name) · preview only")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.primary)
+                Button("End") { state.viewport.soloedSource = nil }
+                    .font(.caption.weight(.semibold))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.yellow)
+                    .help("Show every light again")
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 5)
+            .background(.regularMaterial, in: .capsule)
+            .overlay(Capsule().strokeBorder(.yellow.opacity(0.45), lineWidth: 1))
+            .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+    }
+}
+
 /// Translucent banner shown while `Custom Camera` preview override is active, making it obvious
 /// that orbiting/zooming is inspecting freely and won't overwrite animated Camera keys.
 struct CustomCameraBanner: View {

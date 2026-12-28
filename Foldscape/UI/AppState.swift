@@ -306,13 +306,14 @@ final class AppState {
         }
         return result
     }
-    /// What the window draws: `shownScene`, with only the shown light on while Solo is held.
+    /// What the window draws: `shownScene`, with only the soloed light in it while a Solo is on.
     var pictureScene: SceneModel {
         var scene = shownScene
-        if viewport.solosLight {
-            // While playing, the picture may lack an extra light the cursor's scene has.
-            let light = scene.lighting.light(shownLight) == nil ? LightChoice.sun : shownLight
-            scene.lighting = scene.lighting.soloed(light)
+        if let solo = soloedSource {
+            // While playing, the picture may lack an extra light the cursor's scene has: then
+            // the whole picture shows, not a black one.
+            if case .light(let choice) = solo, scene.lighting.light(choice) == nil { return scene }
+            scene.lighting = scene.lighting.soloed(solo)
         }
         return scene
     }

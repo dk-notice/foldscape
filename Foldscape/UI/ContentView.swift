@@ -58,12 +58,14 @@ struct ContentView: View {
                                     }
                                 }
                                 CustomCameraBanner(state: state)
+                                SoloBanner(state: state)
                                 ViewportNoticeBanner(message: state.viewport.notice)
                             }
                             .padding(.top, hasTopRenderStrip ? 0 : 10)
                         }
                         .animation(.easeOut(duration: 0.18), value: state.viewport.notice)
                         .animation(.easeOut(duration: 0.18), value: state.usesCustomCamera)
+                        .animation(.easeOut(duration: 0.18), value: state.soloName)
                     }
                 // Collapsible bottom strips: Pins (auto-opens on Pin), Mixer, and Timeline.
                 if state.workspace.showsPinsStrip {

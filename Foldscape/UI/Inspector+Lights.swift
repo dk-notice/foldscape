@@ -1,19 +1,19 @@
 import SwiftUI
 
 /// The lights (steps 21b, 23a, 23b, 65b): the sun and up to three extra lights, each a
-/// directional light, a free-standing local bulb, or a headlight. A picker (Sun, 1, 2, then the
-/// headlight's torch) chooses the light shown, the light ball shows them all, + adds a local
-/// bulb, − removes the one shown, and each light has an On switch (step 71b-1); then the shown
-/// light's settings on number tiles (step 71-1). Every change is one undo step (through `AppState.set`).
+/// directional light, a free-standing local bulb, or a headlight. The Light Stack
+/// (`Inspector+LightStack.swift`, step 71b-2a; a picker until then) lists them with the sky and
+/// glowing surfaces, each with its On switch (step 71b-1), Solo and brightness, and chooses the
+/// light shown; the light ball shows them all; then the shown light's settings on number tiles
+/// (step 71-1). Every change is one undo step (through `AppState.set`).
 extension Inspector {
     var lightsSection: some View {
         InspectorSection(title: "Lights", isExpanded: $showsLighting, reset: resetLights,
                          status: InspectorStatus.lights(state.scene.lighting),
                          marks: ["sunIsOn", "sunAzimuth", "sunElevation", "sunFollowsCamera", "sunSize", "sunBrightness",
                                  "sunColour", "lights"]) {
-            // The row's whole width, without a label: beside one, Sun · 1 · 2 and three
-            // buttons wanted more than the panel has, and every row shifted sideways.
-            lightPicker
+            // The panel's whole width, without a label column: its rows need all of it.
+            lightStack
                 .modifier(ShowsAnimatedLight(state: state))
             row("Direction", help: LightBall.help) {
                 VStack(alignment: .center, spacing: 6) {
@@ -27,15 +27,8 @@ extension Inspector {
             }
             row("", help: "The light the rows below set, and where it shines from.") {
                 VStack(alignment: .leading, spacing: 4) {
-                    // The name has a line of its own: beside the switch and Solo a long one
-                    // ("Headlight 2: at the camera") broke into four.
                     Text(shownLightName)
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack {
-                        lightSwitch(state.shownLight)
-                        Spacer(minLength: 4)
-                        SoloButton(state: state)
-                    }
                     Text("Drag to aim · Double-click dot to flip.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -46,83 +39,6 @@ extension Inspector {
             // they show nowhere for now.
             lightRows(state.shownLight)
                 .opacity(state.scene.lighting.light(state.shownLight)?.isOn == false ? 0.45 : 1)
-        }
-    }
-
-    /// What a segment of the light picker stands for: a light in the scene, or the place of a
-    /// headlight the scene doesn't have yet.
-    private enum LightSegment: Hashable {
-        case light(LightChoice)
-        case newHeadlight
-    }
-
-    /// Sun, the extra lights by their place in the list, the headlight last; then remove and add.
-    /// The headlight's segment is always there (step 71b-1; a flashlight button at the row's end
-    /// until then): with no headlight in the scene, picking it adds one, switched on.
-    private var lightPicker: some View {
-        let lighting = state.scene.lighting
-        let camera = state.activeViewportCamera
-        let headlights = lighting.choices.filter { lighting.light($0)?.kind == .headlight }
-        var items = lighting.choices.filter { !headlights.contains($0) }.map { choice in
-            ControlPicker<LightSegment>.Item(title: choice.shortName, value: .light(choice),
-                                             help: lighting.describe(choice, seenFrom: camera))
-        }
-        items += headlights.map { choice in
-            .init(title: "Headlight", value: .light(choice),
-                  help: lighting.describe(choice, seenFrom: camera) + (lighting.light(choice)?.isOn == true ? "" : " (off)"),
-                  symbol: lighting.light(choice)?.isOn == true ? "flashlight.on.fill" : "flashlight.off.fill")
-        }
-        if headlights.isEmpty && state.canAddLight {
-            items.append(.init(title: "Headlight", value: .newHeadlight,
-                               help: "Switch the headlight on: a gentle light at the camera that reaches crevices and insides.",
-                               symbol: "flashlight.off.fill"))
-        }
-        return HStack(spacing: 6) {
-            // The boxes below are the picked light's: a half-typed number goes to its own light first.
-            ControlPicker("Light", selection: Binding(get: { LightSegment.light(state.shownLight) },
-                                                      set: { segment in
-                switch segment {
-                case .light(let choice): FileMenu.afterEditing { state.viewport.selectedLight = choice }
-                case .newHeadlight: FileMenu.afterEditing { state.switchHeadlight(on: true) }
-                }
-            }), items: items)
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            // A new picker whenever the segments change: reused, AppKit's control kept the
-            // torch on the segment where the headlight had been, beside the light now there.
-            .id(items.map { "\($0.title) \($0.symbol ?? "")" })
-            Spacer(minLength: 0)
-            if case .extra(let index) = state.shownLight {
-                ControlButton("Remove Light", action: { FileMenu.afterEditing { state.removeLight(at: index) } }) {
-                    Image(systemName: "minus")
-                }
-                .help(lighting.lights[index].kind == .headlight
-                      ? "Remove the headlight, to make room for another light. Switched on again it comes back as it was."
-                      : "Remove light \(index + 1).")
-                .accessibilityLabel("Remove Light")
-            }
-            ControlButton("Add Light", action: { FileMenu.afterEditing { state.addLight() } }) {
-                Image(systemName: "plus")
-            }
-            .help("Add a light: a bulb beside the shape, opposite the sun. Kind makes it a light from far away instead.")
-            .accessibilityLabel("Add Light")
-            .disabled(!state.canAddLight)
-        }
-        .controlSize(.small)
-    }
-
-    /// The shown light's switch (step 71b-1): off, it lights nothing and keeps its settings.
-    @ViewBuilder private func lightSwitch(_ choice: LightChoice) -> some View {
-        if let light = state.scene.lighting.light(choice) {
-            checkbox("On", isOn: light.isOn,
-                     help: "Switch this light off to see the picture without it. Its settings are kept, and saved with the scene.") {
-                state.switchLight(choice, on: $0)
-            }
-            .toggleStyle(.checkbox)
-            .labeledContentStyle(.automatic)
-            .fixedSize()
-            .marked(lightMark(choice, "sunIsOn", "lights[#].isOn"))
         }
     }
 
@@ -163,6 +79,8 @@ extension Inspector {
         state.change(\.lighting, actionName: "Reset Lights") { $0 = $0.withDefaults(.lights) }
         state.viewport.selectedLight = .sun
         state.viewport.lastHeadlight = nil
+        // The extra lights are gone: a Solo on one would come back on whatever takes its place.
+        if case .light(.extra) = state.viewport.soloedSource { state.viewport.soloedSource = nil }
     }
 
     /// The shown light's settings on tiles (step 71-1): what every light has first (Brightness,
@@ -225,6 +143,7 @@ extension Inspector {
                 }
                 .marked(lightMark(choice, "sunColour", "lights[#].colour"))
             }
+            stopsRow(.light(choice), name: "Brightness", mark: lightMark(choice, "sunBrightness", "lights[#].brightness"))
             if !isSun && (light.kind == .local || filters) {
                 ScrubFieldRow(marks: [lightMark(choice, extra: "lights[#].localDistance"),
                                       lightMark(choice, extra: "lights[#].localRadius")]) {
@@ -325,7 +244,7 @@ extension Inspector {
     }
 
     /// Resting default for `choice`, used by light slider modified dots and double-click reset.
-    private func defaultLight(for choice: LightChoice) -> Light {
+    func defaultLight(for choice: LightChoice) -> Light {
         switch choice {
         case .sun:
             Self.defaultScene.lighting.sun
@@ -342,7 +261,7 @@ extension Inspector {
     /// ("sunAzimuth"), or an extra light's with its index in place of `#` ("lights[1].azimuth").
     /// The sun is always directional, so a headlight's value has no sun name: both are the extra
     /// light's then (`extra:` alone).
-    private func lightMark(_ choice: LightChoice, _ sun: String, _ extra: String) -> String {
+    func lightMark(_ choice: LightChoice, _ sun: String, _ extra: String) -> String {
         switch choice {
         case .sun: sun
         case .extra(let index): extra.replacingOccurrences(of: "#", with: "\(index)")

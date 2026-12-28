@@ -1196,7 +1196,7 @@ struct ControlDispatchTests {
         var mixed = state.mixer
         mixed.amount = 0.4
         state.setMixer(mixed, actionName: "Mix")
-        state.viewport.solosLight = true
+        state.viewport.soloedSource = .light(.sun)
         let expectedScene = state.shownScene
         #expect(expectedScene != state.liveScene)
 

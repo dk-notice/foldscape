@@ -41,6 +41,40 @@ extension AppState {
         }
     }
 
+    // MARK: Solo, halve and double (step 71b-2a)
+
+    /// The stack row shown alone in the picture, nil when no Solo is on or its light has gone
+    /// (removed, undone, another key).
+    var soloedSource: LightSource? {
+        guard let solo = viewport.soloedSource else { return nil }
+        if case .light(let choice) = solo, scene.lighting.light(choice) == nil { return nil }
+        return solo
+    }
+
+    /// "Sun", "Local 1", "Sky": the soloed row's name, for the notice on the picture.
+    var soloName: String? { soloedSource.map(scene.lighting.name(of:)) }
+
+    /// A row's Solo button: on for that row, off again if it was on. One row at a time.
+    /// Nothing is undone: only the window's picture changes.
+    func toggleSolo(_ source: LightSource) {
+        viewport.soloedSource = soloedSource == source ? nil : source
+    }
+
+    /// Halve (`factor` 0.5) or double (2) a row's brightness: one stop down or up, one undo
+    /// step ("Halve Sun Brightness", "Double Sky Brightness").
+    func scaleBrightness(of source: LightSource, by factor: Double) {
+        pause()
+        let what = switch source {
+        case .light(let choice): scene.lighting.light(choice)?.kind == .headlight ? "Headlight" : choice.name
+        case .sky: "Sky"
+        case .emissive: "Emissive"
+        }
+        var lighting = scene.lighting
+        lighting.scaleBrightness(of: source, by: factor)
+        guard lighting != scene.lighting else { return }
+        set(\.lighting, to: lighting, actionName: "\(factor < 1 ? "Halve" : "Double") \(what) Brightness")
+    }
+
     // MARK: The headlight (steps 29, 71b-1)
 
     /// The scene's headlight, on or off: the shown light if that is one, otherwise the last
@@ -83,6 +117,8 @@ extension AppState {
         var lights = scene.lighting.lights
         guard lights.indices.contains(index) else { return }
         if lights[index].kind == .headlight { viewport.lastHeadlight = lights[index] }
+        // The lights after it move up a place: a Solo on an extra light would land on another.
+        if case .light(.extra) = viewport.soloedSource { viewport.soloedSource = nil }
         lights.remove(at: index)
         set(\.lighting.lights, to: lights, actionName: actionName)
         // A light that isn't shown may be removed (the control channel can): the shown one

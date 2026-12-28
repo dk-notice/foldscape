@@ -22,6 +22,7 @@ extension Inspector {
                            help: "Zenith: the sky's color overhead. " + Self.skyHelp)
                     .marked("skyZenith")
             }
+            stopsRow(.sky, name: "Sky Brightness", mark: "skyBrightness")
             ScrubFieldRow(marks: ["haloStrength", "haloSize"]) {
                 scrubField("Halo", \.lighting.haloStrength, range: Lighting.haloStrengthRange, bar: .halo,
                            help: "A glow around the sun, in the sky and in fog. 0: off.")

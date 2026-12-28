@@ -107,7 +107,7 @@ struct UnsavedChangesTests {
         #expect(state.workspace.showsVariations)
         state.viewport.moveTarget = .light
         state.viewport.debugView = .normals
-        state.viewport.solosLight = true
+        state.viewport.soloedSource = .light(.sun)
         state.workspace.showsOnlyAnimated = true
 
         state.resetToNewScene()
@@ -124,7 +124,7 @@ struct UnsavedChangesTests {
         #expect(state.workspace.showsVariations == false)
         #expect(state.viewport.moveTarget == .camera)
         #expect(state.viewport.debugView == .shaded)
-        #expect(state.viewport.solosLight == false)
+        #expect(state.viewport.soloedSource == nil)
         #expect(state.workspace.showsOnlyAnimated == false)
         #expect(state.viewport.selectedLight == .sun)
         #expect(state.selectedRow == .allKeys)

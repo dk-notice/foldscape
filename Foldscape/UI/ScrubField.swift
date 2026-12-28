@@ -47,6 +47,9 @@ struct ScrubField: View {
     /// on the scene), which then shows no fill and scrubs by `scrubPerPoint`, as Blender's
     /// plain number fields do. `travel` still gives the limits a scrub stops at.
     var showsBar = true
+    /// False for a tile in a row that names it already (the Light Stack's brightness): the
+    /// number alone, one line high. `label` is still its name to VoiceOver and the control channel.
+    var showsLabel = true
 
     /// A press that moves less than this far sideways is a click.
     private static let clickSlop = 3.0
@@ -107,13 +110,15 @@ struct ScrubField: View {
     var body: some View {
         let isActive = isEnabled && (isHovering || isScrubbing || isTyping)
         VStack(alignment: .leading, spacing: 1) {
-            HStack(spacing: 4) {
-                Text(label).font(.caption).foregroundStyle(.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                if SliderTravel.isModified(value, from: defaultValue) {
-                    Circle().fill(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.45)))
-                        .frame(width: 4, height: 4)
-                        .accessibilityLabel("Modified")
+            if showsLabel {
+                HStack(spacing: 4) {
+                    Text(label).font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    if SliderTravel.isModified(value, from: defaultValue) {
+                        Circle().fill(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.45)))
+                            .frame(width: 4, height: 4)
+                            .accessibilityLabel("Modified")
+                    }
                 }
             }
             NumberField(label: label, value: $value, format: format, registers: false,
@@ -131,7 +136,7 @@ struct ScrubField: View {
                 }
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 4)
+        .padding(.vertical, showsLabel ? 4 : 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { rangeFill(isActive: isActive) }
         .clipShape(.rect(cornerRadius: 5))

@@ -346,6 +346,27 @@ struct CurveEditorTests {
         #expect(timeline.curvePlot(for: azimuth, over: SceneModel()).keys.map(\.isAbsent) == [false, false, false])
     }
 
+    /// A flat curve outside its setting's usual span is drawn on an axis as tall as that span,
+    /// centered on the value. The axis used to be at least ±0.5 in the model's units, which for
+    /// a fraction shown as a percentage is ±50 points: Aperture typed to 12 % sat on a line
+    /// between −38 % and 62 %.
+    @Test func aFlatCurvePastItsUsualSpanKeepsThatSpansHeight() throws {
+        for id in ["lens.aperture", "post.chromaticAberration", "post.grain", "sunBrightness", "sunElevation"] {
+            let parameter = try #require(CurveParameter.parameter(id: id))
+            let usual = parameter.defaultDisplayRange
+            let height = usual.upperBound - usual.lowerBound
+            #expect(!parameter.isLogarithmic, "\(id): the heights below are in model units")
+
+            let inside = parameter.flatPlotSpan(around: usual.lowerBound + 0.25 * height)
+            #expect(inside == usual, "\(id): a value inside the usual span shows that span")
+
+            let anchor = usual.upperBound + 0.5 * height
+            let past = parameter.flatPlotSpan(around: anchor)
+            #expect(abs((past.upperBound - past.lowerBound) - height) < 1e-12 * max(1, height), "\(id)")
+            #expect(abs(0.5 * (past.lowerBound + past.upperBound) - anchor) < 1e-12 * max(1, abs(anchor)), "\(id)")
+        }
+    }
+
     /// A key with fewer fold planes than another has no such offset: its dot is marked absent (drawn
     /// faded, moves in time only) and holds the nearest real key's value, not a made-up 0. Between
     /// two keys that both lack the plane the curve holds too.

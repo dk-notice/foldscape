@@ -8,13 +8,3 @@ fixed bug is deleted from here in the commit that fixes it. Limits accepted on p
 bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
-
-- **Curve Editor: a flat curve of a percent setting, typed past its usual span, is drawn on
-  an axis of about ±50 %** (noticed 2026-12-27 in step 72-3's review; read from the code,
-  not reproduced in the app). `YScale.fit` (`TimelineCurveEditor.swift`) gives a flat curve
-  outside the setting's `defaultDisplayRange` a span of at least ±0.5 in model units, which
-  for a fraction shown as a percentage (Aperture, Grain, Chromatic and Depth aberration) is
-  ±50 percentage points. Step 72-3 widened Aperture's and Chromatic aberration's spans to
-  their bars, so only typed values reach it (Aperture past 8 %, Chromatic aberration past
-  2.5 %, Grain past 5 %, Depth aberration past 0.5 %). First guess at the fix: make the
-  floor a share of the setting's default span, not 0.5.

@@ -67,6 +67,19 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         isLogarithmic ? log(max(value, max(valueRange.lowerBound, 1e-9))) : value
     }
 
+    /// The vertical span, in plotting space, for a curve that is flat at `anchor` (or has no keys
+    /// yet): the setting's usual span when the value is inside it, else a span of the same
+    /// height centered on the value.
+    func flatPlotSpan(around anchor: Double) -> ClosedRange<Double> {
+        let low = toPlotSpace(defaultDisplayRange.lowerBound)
+        let high = toPlotSpace(defaultDisplayRange.upperBound)
+        if anchor >= low && anchor <= high { return low...high }
+        // No fixed least height: 0.5 in the model's units is ±50 points of a setting shown as
+        // a percentage (Aperture's usual span is 8 %). Only a span of no height needs one.
+        let halfSpan = high > low ? 0.5 * (high - low) : 0.5
+        return (anchor - halfSpan)...(anchor + halfSpan)
+    }
+
     /// Maps a plotting-space coordinate back to a model value (wrapping angles stay unrolled until `set`).
     func fromPlotSpace(_ plotValue: Double) -> Double {
         let raw = isLogarithmic ? exp(plotValue) : plotValue

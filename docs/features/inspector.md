@@ -369,7 +369,7 @@ Not verified:
   channel (step 70a, as step 68c did for six tabs): each tab listing its own sections and Mutate
   bar, the names at 280, 310 and 420 points, keys that change only Rotation Step and only the
   gradient's Offset putting dots on Transform and Color alone, the empty tab's line under Only
-  Animated, and the View menu's eight items. Pressing ⌥⌘1–⌥⌘8 and clicking a key in the
+  Animated, and the View menu's eight tab items (in **View → Inspector Tab** since step 73-3). Pressing ⌥⌘1–⌥⌘8 and clicking a key in the
   timeline wait in [hand-checks.md](../hand-checks.md).
 - That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
   its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside

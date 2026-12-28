@@ -32,11 +32,10 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   (Step 73's rider; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
   68a to 69d; 70a (eight tabs), 70-1 (Color tab, Palette Library), 70b-1 and 70b-2 (gradient
-  ramp editor, histogram, eyedropper), 70-2a and 70-2b (Surface on tiles, Cut Face, ranges),
-  70c (Colors and Finish scopes), 70d (My Palettes), 70e-1 and 70e-2 (Material Mask and its
-  band bar), 71-1 (Light on tiles), 71-2 (World on tiles), 71-3 (Size to 90°, Fog Distance
-  to 0.01), 71b-1 (an On switch for every light, the headlight
-  kept in the scene when off, + adding a local bulb), 71b-2a (the Light Stack, Solo as a switch, brightness in stops).
+  ramp editor, histogram, eyedropper), 70-2a and 70-2b (Surface on tiles), 70c (Colors and
+  Finish scopes), 70d (My Palettes), 70e-1 and 70e-2 (Material Mask), 71-1 (Light on tiles),
+  71-2 (World on tiles), 71-3 (range trials), 71b-1 (light switches, the new local bulb),
+  71b-2a (the Light Stack, Solo as a switch, brightness in stops).
   What each still waits on from the owner's eye or mouse: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in

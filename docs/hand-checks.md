@@ -231,7 +231,7 @@ When a step leaves something that only a person can check, it adds an item here,
   its tile: Replace with Current Gradient… and Show Palettes Folder should do what they say, and
   Move to Trash… should put the file in the Trash; (2) click a saved tile, then press **→**, **↓**,
   **↑**, **←**: the arrows should step from the saved row into the built-in grid and back, one `⌘Z`
-  each (an agent's arrow presses did nothing: `docs/bugs.md`); (3) **Show Palettes Folder**, copy a
+  each; (3) **Show Palettes Folder**, copy a
   palette's `.json` under a new name in Finder, switch back to Foldscape: the copy should appear;
   (4) `⌘Z` after applying a saved palette should bring the old gradient back. *(Save, a taken name
   asking before replacing, apply with and without Colors only, Rename and Replace through the menu,
@@ -253,10 +253,7 @@ When a step leaves something that only a person can check, it adds an item here,
   `280 pt` and `310 pt`, and the five-scope row in Variations verified by `agent via
   --control`, 2026-12-26.)* → `docs/features/studio.md`, `docs/features/surface.md`
 - [ ] **Step 70-1 — Color tab and Palette Library, by mouse & keyboard**: in **Inspector →
-  Color**: (1) click `Graphite`, then press **→**, **↓**, **←**, **↑** — each arrow press should
-  step to the neighboring palette as one `⌘Z` undo step and move the checkmark and outline (an
-  agent's arrow presses after a real click did nothing: `docs/bugs.md`); edit a swatch color — the
-  checkmark should clear; (2) scrub **Repeat**, **Offset**, **Min**, **Max**, **Slope amount**, and
+  Color**: (1) apply a palette, then edit a swatch color — the checkmark should clear; (2) scrub **Repeat**, **Offset**, **Min**, **Max**, **Slope amount**, and
   **Slope angle** tiles with a mouse (and Option-drag / Option-click reset) and rest the pointer on
   tiles and palette swatches for their tooltips. *(Layout at `280 pt` with always-on scroll bars and
   `310 pt`, 5 swatches + stepper fit, 3 × 8 grid, active checkmark + top-left glow/driver badges,
@@ -264,7 +261,7 @@ When a step leaves something that only a person can check, it adds an item here,
   Detail Iterations 4-fold wrap, Fold Transforms `After`/`Before` headings + empty-row collapse
   under Only Animated, and `dimsInertControls` verified by `agent via --control`, 2026-12-26.)*
   *(The name strip under the grid showing a tile's full name, family and extra effects under the
-  pointer (Bioluminescence, Basalt & Gold): `agent via computer use`, 2026-12-28.)* →
+  pointer (Bioluminescence, Basalt & Gold), and, after the fix of 2026-12-28, a click on `Graphite` then **→**, **↓**, **←**, **↑** stepping to Blue Hour, Basalt & Gold, Travertine and back, one `⌘Z` going back one step and Shift-→ stepping nowhere: `agent via computer use`, 2026-12-28.)* →
   `docs/features/inspector.md`, `docs/features/surface.md`
 - [ ] **Step 69c — Space Warp, 4D Slice, Cutout and Placement, by mouse**: in **Inspector →
   Shape**: (1) in **Placement**, drag **Position X** — the shape should slide about 0.01 a

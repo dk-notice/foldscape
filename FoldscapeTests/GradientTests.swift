@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import simd
+import SwiftUI
 import Testing
 import UniformTypeIdentifiers
 @testable import Foldscape
@@ -243,6 +244,20 @@ struct GradientTests {
         #expect(GradientSet.neighborIndex(from: 0, by: 3) == 3)
         #expect(GradientSet.neighborIndex(from: 23, by: 1) == nil)
         #expect(GradientSet.neighborIndex(from: 21, by: 3) == nil)
+    }
+
+    /// The Palette Library steps on a plain arrow press. An arrow key's press always carries
+    /// the numeric-pad and function flags (raw value 96, logged from the app), which a test for
+    /// "no modifiers" took for held keys: the arrows did nothing. A held ⇧, ⌥, ⌃ or ⌘ still
+    /// leaves the press to others.
+    @Test func anArrowKeysOwnFlagsAreNotHeldKeys() {
+        let arrow = EventModifiers(rawValue: 96)
+        #expect(arrow == [.numericPad, .function])
+        #expect(arrow.holdNoKey)
+        #expect(EventModifiers().holdNoKey)
+        for held in [EventModifiers.shift, .option, .control, .command] {
+            #expect(!arrow.union(held).holdNoKey)
+        }
     }
 
     /// Reverse, move, and remove keep each stop's paired Emission attached.

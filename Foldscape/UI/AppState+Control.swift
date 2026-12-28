@@ -407,6 +407,14 @@ extension AppState {
             return "ok mixer \(onOff(on)) mix=\(format(mixer.amount, digits: 2))"
 
         case .mixerTracks(let on, let weights):
+            // The weights only where the window's tiles are on: B filled, and on a key or
+            // with no keys, not playing. Refused before anything changes.
+            if !weights.isEmpty {
+                guard mixer.b != nil else { throw ControlError("the mixer's B is empty: fill it first (mixer-b <preset>)") }
+                guard mixerApplies else {
+                    throw ControlError("the mixer works on a key: not between keys or while playing")
+                }
+            }
             workspace.showsMixerWeights = on
             if !weights.isEmpty {
                 var next = mixer

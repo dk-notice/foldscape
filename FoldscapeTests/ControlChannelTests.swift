@@ -709,6 +709,10 @@ struct ControlDispatchTests {
         #expect(state.scene.material != beforeMutate)
         #expect((await state.respondToControl("history-jump 99")).hasPrefix("error:"))
 
+        // With B empty the Tracks tiles are off in the window, so a weight is refused whole.
+        #expect((await state.respondToControl("mixer-tracks on shape=0")).hasPrefix("error:"))
+        #expect(state.mixer.weights.areFull && !state.workspace.showsMixerWeights)
+
         #expect(await state.respondToControl("mixer-b Sample Specimen") == "ok mixer-b Sample Specimen")
         #expect(state.mixer.b?.name == "Sample Specimen")
 

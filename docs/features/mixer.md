@@ -288,8 +288,8 @@ Not verified:
   recommended, owner OK'd, 2026-12-28). The amount was a system slider, which has no fine
   control; it is a `SliderBar` and not a tile because a crossfader is a place between two ends,
   so a click should jump there. The weights were four full-width bars, in two rows in a narrow
-  window; as tiles (no wider than 130 points each) they fit one row at the window's narrowest,
-  900 points. The bar carries the name "Mix", so the strip's heading went.
+  window; as tiles (no wider than 130 points each, and shrinking) they take one row at any window
+  width (seen at 900 points). The bar carries the name "Mix", so the strip's heading went.
 - **Swap works track by track** (step 39). Each track's share becomes 1 − its share; the new
   amount is the largest share and each weight its share of that, so the picture stays the same
   (with every weight at 1 this is 1 − amount and weights of exactly 1, as before). A track at

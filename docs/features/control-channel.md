@@ -90,7 +90,7 @@ and `2` on bad invocation):
 | | `browser on\|off [presets\|forms\|vary]` | Shows or hides the Studio Drawer (and optionally switches tab; `symmetries` is accepted as an alias for `forms`) |
 | | `pins on\|off` | Shows or hides the collapsible bottom Pins filmstrip |
 | | `mixer on\|off [<0..1>]` | Shows or hides the standalone mixer bar (and optionally sets mix amount as an undo step) |
-| | `mixer-tracks on\|off [shape\|surface\|lights\|sky=<0..1> ...]` | Shows or hides the mixer's Tracks line, and sets the weights named, together one undo step; the reply lists all four weights |
+| | `mixer-tracks on\|off [shape\|surface\|lights\|sky=<0..1> ...]` | Shows or hides the mixer's Tracks line (seen only while the mixer bar shows: `mixer on`), and sets the weights named, together one undo step, "Change Mixer Weights"; the reply lists all four weights. Weights are refused, with nothing changed, where the window's tiles are off: B empty, between keys, or while playing |
 | | `timeline on\|off` | Shows or hides the standalone timeline strip ([reading and directing it](#the-timeline) has its own commands) |
 | | `mixer-b <preset>` / `shuffle-b` | Loads a named preset into Mixer B, or runs Shuffle B |
 | | `key add` / `key duplicate` / `lanes on\|off` / `empty-lanes on\|off` | Adds or duplicates a timeline key at the cursor ([at an exact time](#editing-keys): `key add shape@3`) / shows or hides timeline lanes / shows or hides empty lanes |

@@ -31,7 +31,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     let get: @Sendable (SceneModel) -> Double
     let set: @Sendable (inout SceneModel, Double) -> Void
     /// For a setting that can be missing from a key (an extra light or fold plane the key doesn't have,
-    /// or the brightness of a sky switched off there): whether `scene` has it. A missing key's value isn't real, so the curve shows what playback does there
+    /// or the brightness of a sun, extra light, sky or Emissive switched off there): whether `scene` has it. A missing key's value isn't real, so the curve shows what playback does there
     /// instead (`valueWhenAbsent`, or the nearest real key's value) and the dot can't be dragged
     /// up or down. Nil for settings every scene has.
     var isPresent: (@Sendable (SceneModel) -> Bool)? = nil

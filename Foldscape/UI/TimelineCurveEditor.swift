@@ -6,8 +6,8 @@ import SwiftUI
 /// vertical value), draggable per-key cubic Bézier timing handles, `Smooth Tangents`, and
 /// `Init Keys [0,1]`.
 ///
-/// Shares the ruler's zoom, pinch, scroll anchoring, and zero-SwiftUI-churn `PlaybackCursor`
-/// (`ClockLayerView`) so playback stays at full frame rate.
+/// Drawn on the ruler's own strip of time (`TimeScroll`: zoom, pinch, scroll anchoring) with
+/// its zero-SwiftUI-churn `PlaybackCursor` (`ClockLayerView`), so playback stays at full frame rate.
 struct TimelineCurveEditor: View {
     @Bindable var state: AppState
     @Binding var zoom: CGFloat
@@ -22,11 +22,8 @@ struct TimelineCurveEditor: View {
     private static let keyHitSize: CGFloat = 20
     private static let handleSize: CGFloat = 7
     private static let handleHitSize: CGFloat = 18
-    private static let snapDistance: CGFloat = 6
 
-    @State private var scrollPosition = ScrollPosition(edge: .leading)
-    @State private var scrollX: CGFloat = 0
-    @State private var pinch: (zoom: CGFloat, anchor: CGFloat)?
+    /// What the cursor or key last snapped to: the trackpad ticks when it catches a new one.
     @State private var snapped: Double?
 
     /// Active 2D key drag state; freezes Y-axis bounds while dragging vertically so the curve
@@ -218,25 +215,10 @@ struct TimelineCurveEditor: View {
     }
 
     private var zoomButtons: some View {
-        let length = state.timeline.length
-        let current = TimelineRuler.clamped(zoom, width: rulerWidth, length: length)
-        let most = TimelineRuler.clamped(.infinity, width: rulerWidth, length: length)
-        return HStack(spacing: 4) {
-            Button { zoom = max(1, current / 2) } label: { Image(systemName: "minus.magnifyingglass") }
-                .disabled(current <= 1)
-                .help("Zoom the curve ruler out")
-                .accessibilityLabel("Zoom Out")
-            Button { zoom = min(most, current * 2) } label: { Image(systemName: "plus.magnifyingglass") }
-                .disabled(current >= most)
-                .help("Zoom the curve ruler in; scroll sideways or pinch to move and zoom")
-                .accessibilityLabel("Zoom In")
-            Button { zoom = 1 } label: { Image(systemName: "arrow.left.and.right") }
-                .disabled(current <= 1)
-                .help("Fit the whole clip in the curve editor")
-                .accessibilityLabel("Zoom to Fit")
-        }
-        .buttonStyle(.borderless)
-        .font(.system(size: 11))
+        RulerZoomButtons(zoom: $zoom, width: rulerWidth, length: state.timeline.length,
+                         help: ("Zoom the curve ruler out",
+                                "Zoom the curve ruler in; scroll sideways or pinch to move and zoom",
+                                "Fit the whole clip in the curve editor"))
     }
 
     // MARK: Y-Axis Gutter
@@ -265,66 +247,50 @@ struct TimelineCurveEditor: View {
     // MARK: Scrollable Graph Canvas
 
     private func graphArea(parameter: CurveParameter, plot: Timeline.CurvePlot, yScale: YScale) -> some View {
-        GeometryReader { geometry in
-            let visible = geometry.size.width
-            let scale = TimeScale(width: visible * TimelineRuler.clamped(zoom, width: visible, length: state.timeline.length),
-                                  length: state.timeline.length)
+        TimeScroll(state: state, zoom: $zoom, height: Self.totalHeight,
+                   isDragging: { keyDrag != nil || handleDrag != nil }) { scale, scrollX, visible in
             let selectedID = selectedKeyID(for: parameter, plot: plot)
+            let handles = handlePlaces(parameter: parameter, plot: plot, timeScale: scale, yScale: yScale,
+                                       selectedID: selectedID)
 
-            ScrollView(.horizontal) {
-                ZStack(alignment: .topLeading) {
-                    canvasLayer(parameter: parameter, plot: plot, timeScale: scale, yScale: yScale,
-                                selectedID: selectedID, from: scrollX, width: visible)
+            canvasLayer(parameter: parameter, plot: plot, timeScale: scale, yScale: yScale,
+                        handles: handles, from: scrollX, width: visible)
 
-                    scrubAndInsertSurface(parameter: parameter, timeScale: scale, yScale: yScale)
+            scrubAndInsertSurface(parameter: parameter, timeScale: scale, yScale: yScale)
 
-                    // Draggable cubic Bézier timing handles on non-flat segments.
-                    handleLayer(parameter: parameter, plot: plot, timeScale: scale, yScale: yScale,
-                                selectedID: selectedID)
-
-                    // Draggable key dots.
-                    ForEach(plot.keys) { key in
-                        keyDot(key, plot: plot, parameter: parameter, timeScale: scale, yScale: yScale,
-                               isSelected: key.id == selectedID)
-                    }
-
-                    // Empty-track quiet hint.
-                    if plot.keys.isEmpty {
-                        Text("Click Init Keys [0,1] or double-click to start animating \(parameter.label)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(.bar.opacity(0.85), in: .capsule)
-                            .frame(width: visible, height: Self.plotHeight)
-                            .offset(x: scrollX, y: TimelineRuler.rulerHeight)
-                            .allowsHitTesting(false)
-                    }
-
-                    // Zero-SwiftUI-churn playing cursor across ruler + plot height.
-                    PlaybackCursor(x: scale.x, time: state.currentTime, isPlaying: state.isPlaying,
-                                   playingTime: { [state] in state.time(at: .now) })
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-                .frame(width: scale.width, height: Self.totalHeight, alignment: .topLeading)
-                .simultaneousGesture(pinchGesture(visible: visible))
+            // Draggable cubic Bézier timing handles on non-flat segments.
+            ForEach(handles) { place in
+                handleKnob(place, track: parameter.track, yScale: yScale)
+                    .offset(x: place.position.x - Self.handleHitSize / 2, y: place.position.y - Self.handleHitSize / 2)
             }
-            .scrollPosition($scrollPosition)
-            .scrollIndicators(scale.width > visible ? .automatic : .never)
-            .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x }) { _, x in scrollX = x }
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { rulerWidth = $0 }
-            .onChange(of: scale.width) { old, new in
-                rescroll(fromWidth: old, toWidth: new, visible: visible)
+
+            // Draggable key dots.
+            ForEach(plot.keys) { key in
+                keyDot(key, plot: plot, parameter: parameter, timeScale: scale, yScale: yScale,
+                       isSelected: key.id == selectedID)
             }
-            .onChange(of: state.currentTime) { _, time in
-                keepInView(scale.x(time), visible: visible)
+
+            // Empty-track quiet hint.
+            if plot.keys.isEmpty {
+                Text("Click Init Keys [0,1] or double-click to start animating \(parameter.label)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(.bar.opacity(0.85), in: .capsule)
+                    .frame(width: visible, height: Self.plotHeight)
+                    .offset(x: scrollX, y: TimelineRuler.rulerHeight)
+                    .allowsHitTesting(false)
             }
-            .task(id: Follow(isPlaying: state.isPlaying, width: scale.width, visible: visible)) {
-                await followWhilePlaying(scale, visible: visible)
-            }
-            .sensoryFeedback(.alignment, trigger: snapped) { _, new in new != nil }
+
+            // Zero-SwiftUI-churn playing cursor across ruler + plot height.
+            PlaybackCursor(x: scale.x, time: state.currentTime, isPlaying: state.isPlaying,
+                           playingTime: { [state] in state.time(at: .now) })
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { rulerWidth = $0 }
+        .sensoryFeedback(.alignment, trigger: snapped) { _, new in new != nil }
         .background(.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.10), lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 6))
@@ -345,7 +311,7 @@ struct TimelineCurveEditor: View {
         plot: Timeline.CurvePlot,
         timeScale: TimeScale,
         yScale: YScale,
-        selectedID: UUID?,
+        handles: [HandlePlace],
         from left: CGFloat,
         width: CGFloat
     ) -> some View {
@@ -363,29 +329,11 @@ struct TimelineCurveEditor: View {
             context.stroke(rulerBorder, with: .color(.secondary.opacity(0.22)), lineWidth: 1)
 
             // Time ticks + vertical gridlines.
-            let step = timeScale.labelStep
-            let minor = step / (step >= 1 && step.truncatingRemainder(dividingBy: 5) == 0 ? 5 : 2)
-            let first = max(0, Int((timeScale.time(clampedLeft) / minor).rounded(.down)) - 1)
-            let last = timeScale.time(clampedLeft + drawWidth)
-            var index = first
-            var time = Double(index) * minor
-            while time <= last + 1e-9 {
-                let x = timeScale.x(time)
-                let isLabel = abs((time / step).rounded() * step - time) < 1e-6
-                var tick = Path()
-                tick.move(to: CGPoint(x: x, y: isLabel ? 14 : 17))
-                tick.addLine(to: CGPoint(x: x, y: topY))
-                context.stroke(tick, with: .color(.secondary.opacity(isLabel ? 0.8 : 0.35)), lineWidth: 1)
-                if isLabel {
-                    context.draw(Text(TimelineRuler.label(time)).font(.system(size: 9)).foregroundStyle(.secondary),
-                                 at: CGPoint(x: x, y: 6), anchor: time == 0 ? .leading : .center)
-                    var grid = Path()
-                    grid.move(to: CGPoint(x: x, y: topY))
-                    grid.addLine(to: CGPoint(x: x, y: Self.totalHeight))
-                    context.stroke(grid, with: .color(.secondary.opacity(0.10)), lineWidth: 1)
-                }
-                index += 1
-                time = Double(index) * minor
+            timeScale.drawTicks(in: context, from: clampedLeft, width: drawWidth, minorOpacity: 0.35) { x in
+                var grid = Path()
+                grid.move(to: CGPoint(x: x, y: topY))
+                grid.addLine(to: CGPoint(x: x, y: Self.totalHeight))
+                context.stroke(grid, with: .color(.secondary.opacity(0.10)), lineWidth: 1)
             }
 
             // Horizontal value gridlines.
@@ -439,33 +387,12 @@ struct TimelineCurveEditor: View {
                            style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
 
             // Tangent stems for visible Bézier handles.
-            for i in 0..<max(0, plot.keys.count - 1) {
-                let from = plot.keys[i], to = plot.keys[i + 1]
-                guard from.easing != .hold else { continue }
-                let p0 = CGPoint(x: timeScale.x(from.time), y: topY + yScale.y(forPlotValue: parameter.toPlotSpace(from.value)))
-                let p1 = CGPoint(x: timeScale.x(to.time), y: topY + yScale.y(forPlotValue: parameter.toPlotSpace(to.value)))
-                guard abs(p1.y - p0.y) >= 2, p1.x - p0.x >= 4 else { continue }
-
-                if from.id == selectedID || from.outHandle != nil {
-                    let h = from.effectiveOutHandle
-                    let hp = CGPoint(x: p0.x + h.dx * (p1.x - p0.x), y: p0.y + h.dy * (p1.y - p0.y))
-                    var stem = Path()
-                    stem.move(to: p0)
-                    stem.addLine(to: hp)
-                    let active = from.id == selectedID
-                    context.stroke(stem, with: .color(active ? Color.accentColor.opacity(0.85) : .secondary.opacity(0.45)),
-                                   lineWidth: active ? 1.25 : 1)
-                }
-                if to.id == selectedID || to.inHandle != nil {
-                    let h = to.effectiveInHandle
-                    let hp = CGPoint(x: p1.x - h.dx * (p1.x - p0.x), y: p1.y - h.dy * (p1.y - p0.y))
-                    var stem = Path()
-                    stem.move(to: p1)
-                    stem.addLine(to: hp)
-                    let active = to.id == selectedID
-                    context.stroke(stem, with: .color(active ? Color.accentColor.opacity(0.85) : .secondary.opacity(0.45)),
-                                   lineWidth: active ? 1.25 : 1)
-                }
+            for place in handles {
+                var stem = Path()
+                stem.move(to: place.key)
+                stem.addLine(to: place.position)
+                context.stroke(stem, with: .color(place.isSelected ? Color.accentColor.opacity(0.85) : .secondary.opacity(0.45)),
+                               lineWidth: place.isSelected ? 1.25 : 1)
             }
         }
         .frame(width: drawWidth, height: Self.totalHeight)
@@ -476,68 +403,63 @@ struct TimelineCurveEditor: View {
 
     // MARK: Interactive Handles
 
-    @ViewBuilder
-    private func handleLayer(
+    /// One Bézier timing handle that shows: where its key and its knob are in the graph, and
+    /// the segment it shapes. The stems and the knobs are both drawn from these.
+    private struct HandlePlace: Identifiable {
+        /// The segment's place among the curve's, and the side: steady while a handle is dragged.
+        struct ID: Hashable {
+            let segment: Int
+            let side: HandleDragState.Side
+        }
+        let id: ID
+        let keyID: UUID
+        let handle: CurveHandle
+        let key: CGPoint
+        let position: CGPoint
+        let segmentDx: CGFloat
+        let segmentDy: CGFloat
+        let isSelected: Bool
+        var side: HandleDragState.Side { id.side }
+    }
+
+    /// The handles of every segment that isn't held or flat: a key's outgoing and the next
+    /// key's incoming one, each only on the selected key or where it was changed by hand.
+    private func handlePlaces(
         parameter: CurveParameter,
         plot: Timeline.CurvePlot,
         timeScale: TimeScale,
         yScale: YScale,
         selectedID: UUID?
-    ) -> some View {
+    ) -> [HandlePlace] {
         let topY = TimelineRuler.rulerHeight
-        ForEach(0..<max(0, plot.keys.count - 1), id: \.self) { i in
-            let from = plot.keys[i]
-            let to = plot.keys[i + 1]
+        var places: [HandlePlace] = []
+        for i in 0..<max(0, plot.keys.count - 1) {
+            let from = plot.keys[i], to = plot.keys[i + 1]
+            guard from.easing != .hold else { continue }
             let p0 = CGPoint(x: timeScale.x(from.time), y: topY + yScale.y(forPlotValue: parameter.toPlotSpace(from.value)))
             let p1 = CGPoint(x: timeScale.x(to.time), y: topY + yScale.y(forPlotValue: parameter.toPlotSpace(to.value)))
-            let segDx = p1.x - p0.x
-            let segDy = p1.y - p0.y
+            let segDx = p1.x - p0.x, segDy = p1.y - p0.y
+            guard abs(segDy) >= 2, segDx >= 4 else { continue }
 
-            if from.easing != .hold, abs(segDy) >= 2, segDx >= 4 {
-                if from.id == selectedID || from.outHandle != nil {
-                    let handle = from.effectiveOutHandle
-                    let pos = CGPoint(x: p0.x + handle.dx * segDx, y: p0.y + handle.dy * segDy)
-                    handleKnob(
-                        keyID: from.id,
-                        track: parameter.track,
-                        side: .outgoing,
-                        handle: handle,
-                        segmentDx: segDx,
-                        segmentDy: segDy,
-                        yScale: yScale,
-                        isSelected: from.id == selectedID
-                    )
-                    .offset(x: pos.x - Self.handleHitSize / 2, y: pos.y - Self.handleHitSize / 2)
-                }
-                if to.id == selectedID || to.inHandle != nil {
-                    let handle = to.effectiveInHandle
-                    let pos = CGPoint(x: p1.x - handle.dx * segDx, y: p1.y - handle.dy * segDy)
-                    handleKnob(
-                        keyID: to.id,
-                        track: parameter.track,
-                        side: .incoming,
-                        handle: handle,
-                        segmentDx: segDx,
-                        segmentDy: segDy,
-                        yScale: yScale,
-                        isSelected: to.id == selectedID
-                    )
-                    .offset(x: pos.x - Self.handleHitSize / 2, y: pos.y - Self.handleHitSize / 2)
-                }
+            if from.id == selectedID || from.outHandle != nil {
+                let handle = from.effectiveOutHandle
+                places.append(HandlePlace(id: .init(segment: i, side: .outgoing), keyID: from.id, handle: handle, key: p0,
+                                          position: CGPoint(x: p0.x + handle.dx * segDx, y: p0.y + handle.dy * segDy),
+                                          segmentDx: segDx, segmentDy: segDy, isSelected: from.id == selectedID))
+            }
+            if to.id == selectedID || to.inHandle != nil {
+                let handle = to.effectiveInHandle
+                places.append(HandlePlace(id: .init(segment: i, side: .incoming), keyID: to.id, handle: handle, key: p1,
+                                          position: CGPoint(x: p1.x - handle.dx * segDx, y: p1.y - handle.dy * segDy),
+                                          segmentDx: segDx, segmentDy: segDy, isSelected: to.id == selectedID))
             }
         }
+        return places
     }
 
-    private func handleKnob(
-        keyID: UUID,
-        track: Track.Name,
-        side: HandleDragState.Side,
-        handle: CurveHandle,
-        segmentDx: CGFloat,
-        segmentDy: CGFloat,
-        yScale: YScale,
-        isSelected: Bool
-    ) -> some View {
+    private func handleKnob(_ place: HandlePlace, track: Track.Name, yScale: YScale) -> some View {
+        let keyID = place.keyID, side = place.side, handle = place.handle, isSelected = place.isSelected
+        let segmentDx = place.segmentDx, segmentDy = place.segmentDy
         let isDraggingThis = handleDrag?.id == keyID && handleDrag?.side == side
         let strokeColor: Color = (isSelected || isDraggingThis) ? .accentColor : .secondary.opacity(0.75)
         return Circle()
@@ -836,73 +758,12 @@ struct TimelineCurveEditor: View {
             .accessibilityValue("\(TimelineRuler.label(state.currentTime)) seconds")
     }
 
-    // MARK: Zoom & Scroll Helpers (matching TimelineRuler)
-
-    private struct Follow: Hashable {
-        let isPlaying: Bool
-        let width, visible: CGFloat
-    }
-
-    private func rescroll(fromWidth old: CGFloat, toWidth new: CGFloat, visible: CGFloat) {
-        let cursor = TimeScale(width: old, length: state.timeline.length).x(state.time(at: .now)) - scrollX
-        let anchor = pinch?.anchor ?? ((0...visible).contains(cursor) ? cursor : visible / 2)
-        scrollPosition.scrollTo(x: TimelineRuler.offset(keeping: anchor, at: scrollX, from: old, to: new, visible: visible))
-    }
-
-    private func keepInView(_ x: CGFloat, visible: CGFloat) {
-        guard keyDrag == nil, handleDrag == nil, x < scrollX || x > scrollX + visible else { return }
-        scrollPosition.scrollTo(x: max(0, x - visible / 2))
-    }
-
-    private func followWhilePlaying(_ scale: TimeScale, visible: CGFloat) async {
-        guard state.isPlaying, scale.width > visible else { return }
-        while !Task.isCancelled {
-            let x = scale.x(state.time(at: .now))
-            if x < scrollX || x > scrollX + visible - TimelineRuler.inset {
-                scrollPosition.scrollTo(x: max(0, x - 2 * TimelineRuler.inset))
-            }
-            try? await Task.sleep(for: .milliseconds(250))
-        }
-    }
-
-    private func pinchGesture(visible: CGFloat) -> some Gesture {
-        MagnifyGesture()
-            .onChanged { value in
-                if pinch == nil {
-                    pinch = (TimelineRuler.clamped(zoom, width: visible, length: state.timeline.length),
-                             value.startLocation.x - scrollX)
-                }
-                zoom = TimelineRuler.clamped(pinch!.zoom * value.magnification, width: visible, length: state.timeline.length)
-            }
-            .onEnded { _ in pinch = nil }
-    }
-
     private func snap(_ time: Double, to targets: [Double], _ scale: TimeScale) -> Double {
-        guard !NSEvent.modifierFlags.contains(.option),
-              let nearest = targets.min(by: { abs($0 - time) < abs($1 - time) }),
-              abs(nearest - time) * scale.pointsPerSecond <= Self.snapDistance else {
-            snapped = nil
-            return time
-        }
-        snapped = nearest
-        return nearest
+        snapped = scale.snapTarget(for: time, among: targets)
+        return snapped ?? time
     }
 
-    // MARK: Scales
-
-    private struct TimeScale {
-        let width: CGFloat
-        let length: Double
-
-        var pointsPerSecond: CGFloat { max(1, width - 2 * TimelineRuler.inset) / length }
-        func x(_ time: Double) -> CGFloat { TimelineRuler.inset + time * pointsPerSecond }
-        func time(_ x: CGFloat) -> Double { ((x - TimelineRuler.inset) / pointsPerSecond).clamped(to: 0...length) }
-
-        var labelStep: Double {
-            let steps = [0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800]
-            return steps.first { $0 * pointsPerSecond >= 44 } ?? 3600
-        }
-    }
+    // MARK: Value scale
 
     private struct YScale {
         struct Tick {

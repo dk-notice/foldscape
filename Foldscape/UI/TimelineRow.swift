@@ -559,29 +559,10 @@ struct TimelineRow: View {
     /// −, + and Fit over the labels, beside the ruler's seconds: each step halves or doubles how
     /// many seconds show; Fit shows the whole clip.
     private var zoomButtons: some View {
-        let length = state.timeline.length
-        let current = TimelineRuler.clamped(zoom, width: rulerWidth, length: length)
-        let most = TimelineRuler.clamped(.infinity, width: rulerWidth, length: length)
-        return HStack(spacing: 4) {
-            Button { press(.zoomOut) } label: { Image(systemName: "minus.magnifyingglass") }
-                .disabled(current <= 1)
-                .help("Zoom the ruler out")
-                .accessibilityLabel("Zoom Out")
-            Button { press(.zoomIn) } label: { Image(systemName: "plus.magnifyingglass") }
-                .disabled(current >= most)
-                .help("Zoom the ruler in, for keys close together; scroll sideways or pinch to move and zoom")
-                .accessibilityLabel("Zoom In")
-            Button { press(.fit) } label: { Image(systemName: "arrow.left.and.right") }
-                .disabled(current <= 1)
-                .help("Fit the whole clip in the ruler")
-                .accessibilityLabel("Zoom to Fit")
-        }
-        .buttonStyle(.borderless)
-        .font(.system(size: 11))
-    }
-
-    private func press(_ step: RulerZoomStep) {
-        zoom = TimelineRuler.zoom(after: step, from: zoom, width: rulerWidth, length: state.timeline.length)
+        RulerZoomButtons(zoom: $zoom, width: rulerWidth, length: state.timeline.length,
+                         help: ("Zoom the ruler out",
+                                "Zoom the ruler in, for keys close together; scroll sideways or pinch to move and zoom",
+                                "Fit the whole clip in the ruler"))
     }
 
     /// The zoom is this view's own state (a pinch changes it at gesture rate), so the control

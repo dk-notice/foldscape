@@ -28,9 +28,11 @@ When a step leaves something that only a person can check, it adds an item here,
   Lights**: (1) switch **Sky** off and on — say whether the backdrop going black with it
   (when there is no separate Backdrop) is what you expect, and whether the dimmed name is
   enough to show it is off; (2) on a glowing scene (**Bioluminescent Cavern**) switch
-  **Emissive** off and on. *(Both switches at 280 and 310 pt, the number kept, undo, save and
-  reopen, Solo of a sky that is off, a mood switching the sky on, and the Surface tab's
-  Muted note's source verified by `agent via --control` and tests, 2026-12-27.)*
+  **Emissive** off and on, and with it off open **Surface → Emission** on a scene with an
+  Emission source: its heading should read `Muted`, with a note naming the switch (not
+  checked by the agent or a test). *(Both switches at 280 and 310 pt, the number kept,
+  undo, save and reopen, Solo of a sky that is off, and a mood switching the sky on verified
+  by `agent via --control`, 2026-12-27.)*
   → `docs/features/lights.md`
 - [ ] **Step 71b-2a — The Light Stack, by eye and by mouse**: in **Inspector → Light →
   Lights**, with two or three lights added: (1) say whether the stack reads at a glance (On,

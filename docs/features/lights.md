@@ -51,7 +51,9 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   Brightness 0: the sky gives no light, and where the sky is the backdrop too, that goes
   black (a separate backdrop, World → Backdrop, stays). Emissive off is the Emissive
   multiplier at 0: no surface glows. Either number stays on its tile and comes back with the
-  switch. A mood switches the sky on and leaves Emissive as it is.
+  switch. A mood switches the sky on and leaves Emissive as it is. The two boxes belong to
+  the Sky Light and Global sections' settings: those sections' Reset switches them back on,
+  and the Lights section's Reset leaves them.
 - **The headlight** has the stack's Headlight row. With no headlight in the scene the row is
   dimmed, and a click on it adds one, switched on (it is one of the three extra lights, so with
   three others the row isn't offered). From then on it stays in the scene, and **On** switches it like any light;
@@ -287,6 +289,8 @@ timings):
   light.
 - With the sky switched off its dot in the stack keeps its colors; only the row's name is
   dimmed. The Sky Light and Global sections' rows are not dimmed while their row is off.
+- With "only animated" on, the Sky and Emissive boxes themselves show only when the Lights
+  section does (something on the Lights track changes in the clip).
 - A new bulb's Distance is the camera's distance when **+** is pressed: it doesn't follow the
   camera afterwards, and with the camera inside the shape the bulb may start inside a wall
   (pull it out, or use **Place at Camera**).
@@ -480,7 +484,12 @@ Not verified:
   brightness with the lit end's colors, the lights' rule (`Lighting.blend`). A mood sets the
   sky, so it switches it on and its chip needs it on; it leaves Emissive alone. Both are on
   the Sky track beside the numbers they switch, and a file without the keys opens with both
-  on. Match Sky copies the sky's stored brightness, also while the sky is off.
+  on. Match Sky copies the sky's stored brightness, also while the sky is off. On the
+  timeline the switch is in the stack, under the Lights heading, which belongs to another
+  track: so Sky Light's Brightness and Global's Emissive multiplier carry the switch's mark
+  as well, and "only animated" shows them for a clip that only switches the row. The Curve
+  Editor plots a key with the row off at 0, where the blend fades it
+  (`CurveParameter.isPresent`), not at its stored number.
 - **The stack lists Sky and Emissive but their settings stay in Sky Light and Global** (step
   71b-2a): their values are on the Sky track and a section's heading belongs to one track
   ([inspector.md](inspector.md), "Rules for a new control"), so the rows only open those

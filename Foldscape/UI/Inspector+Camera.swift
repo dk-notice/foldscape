@@ -65,13 +65,6 @@ extension Inspector {
                    scrubPerPoint: scrubPerPoint, nudgeAmount: nudgeAmount, unit: unit, showsBar: showsBar)
     }
 
-    static func cameraCoordinatesSummary(_ camera: OrbitCamera) -> String {
-        let distance = camera.distance.formatted(.number.precision(.significantDigits(1...3)))
-        let yaw = Int((abs(camera.yaw) < 0.5 ? 0.0 : camera.yaw).rounded())
-        let pitch = Int((abs(camera.pitch) < 0.5 ? 0.0 : camera.pitch).rounded())
-        return "\(distance) · \(yaw)° / \(pitch)°"
-    }
-
     /// A camera value, made safe by the camera's own `clamped()`: a typed yaw wraps round
     /// (270 → −90, the same direction) as dragging the picture does; the rest stop at their ends.
     /// Playback pauses before the camera is read: a camera written to `scene` while playing is

@@ -2,8 +2,8 @@ import SwiftUI
 import Testing
 @testable import Foldscape
 
-/// Collapsed section status pills (`InspectorStatus`) and disclosure helpers (`InspectorDisclosure`,
-/// `Inspector.cameraCoordinatesSummary`): resting defaults stay quiet and active or modified
+/// Collapsed section status pills (`InspectorStatus`) and disclosure helpers (`InspectorDisclosure`):
+/// resting defaults stay quiet and active or modified
 /// sections show concise labels.
 @Suite(.tags(.model))
 struct InspectorStatusTests {
@@ -204,19 +204,12 @@ struct InspectorStatusTests {
         #expect(InspectorStatus.post(scene.post) == "+\(formattedExposure) EV")
     }
 
-    @MainActor @Test func disclosureExpansionAndCameraSummaryNormalizeValues() {
+    @MainActor @Test func disclosureExpansionFollowsChoiceFilterAndAnimation() {
         typealias Disclosure = InspectorDisclosure<EmptyView>
         #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: false, anyAnimated: false) == false)
         #expect(Disclosure.shouldExpand(userExpanded: true, filtersInspector: false, anyAnimated: false))
         #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: false, anyAnimated: true))
         #expect(Disclosure.shouldExpand(userExpanded: true, filtersInspector: true, anyAnimated: false) == false)
         #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: true, anyAnimated: true))
-
-        var camera = OrbitCamera()
-        camera.distance = 5.6
-        camera.yaw = -0.1
-        camera.pitch = 20.2
-        let formattedDistance = (5.6).formatted(.number.precision(.significantDigits(1...3)))
-        #expect(Inspector.cameraCoordinatesSummary(camera) == "\(formattedDistance) · 0° / 20°")
     }
 }

@@ -173,7 +173,7 @@ struct InspectorSection<Content: View>: View {
     }
 }
 
-/// Collapsible sub-group inside an `InspectorSection` (Camera Coordinates, Post's
+/// Collapsible sub-group inside an `InspectorSection` (Post's
 /// Tone Curve, Folds' Mirror Planes, Material Mask's Own Pattern). Collapsed by default with an optional right-aligned
 /// summary; auto-opens whenever any of `animatedPaths` changes in the clip, and reveals animated
 /// rows directly when Show Only Animated Settings is active without overwriting `isExpanded`.

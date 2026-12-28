@@ -26,13 +26,16 @@ Inspector → Camera tab for the **Lens** section, Post tab for **Post**; **HDR 
 toolbar's **Viewport Quality** popover. Every row: [controls.md, Camera tab](../controls.md#camera-tab)
 and [Post tab](../controls.md#post-tab).
 
-- **Lens:** **Aperture** (0 = everything sharp; slider 0–2 %, typed up to 50 %) and **Focus** (a
-  multiple of the camera's distance to its target: 1 keeps the target sharp; log slider 0.1–10).
-  The **Focus at** row shows what that is in world units for the picture's camera (the Custom
-  Camera's while that is on). Once Aperture is above 0, **Bokeh** picks between **Circle** (the
-  default) and **5–9 blades** for polygonal out-of-focus highlights, with **Bokeh angle**
-  (`0°–360°`) turning the blades. **Double-click** the picture to
-  focus on the surface there (one undo step; shows a brief HUD notice over open sky).
+- **Lens**, on number tiles: **Aperture** (0 = everything sharp; the bar covers 0–2 %, typed up
+  to 50 %) and **Focus** (a multiple of the camera's distance to its target: 1 keeps the target
+  sharp; a logarithmic bar, 0.1–10). The **Focus at** line shows what that is in world units for
+  the picture's camera (the Custom Camera's while that is on). **Bokeh** picks between
+  **Circle** (the default) and **5–9 blades** for polygonal out-of-focus highlights, with
+  **Bokeh angle** (`0°–360°`) turning the blades; both stay in place and dim while they do
+  nothing (Aperture 0; for the angle, Circle too). **Double-click** the picture to
+  focus on the surface there (one undo step; shows a brief HUD notice over open sky). A link
+  at the foot of the section opens the Post tab, where the lens effects that never restart
+  the picture are (Lens distortion, Chromatic aberration, Depth aberration, Vignette).
 - **Post:** **Exposure** in stops (each +1 doubles the light; default +1.2), **Tone map** (AgX,
   the default; ACES, Filmic, Uchimura), **Bloom** (0–2 curved bar, default 0; once above 0,
   **Threshold** and **Radius** appear underneath for soft optical halos around emissive cavities
@@ -127,6 +130,11 @@ Not verified:
   falling back to the nearest ring hit for lacy fractal gaps). Same marcher, no extra pipelines. The
   distance is converted to "ahead along the view direction", because the plane of focus is
   perpendicular to it (steps 8, 56).
+- **The lens's effects on the finished picture stay on Post; the Lens section links there**
+  (step 72-1). Lens distortion, the two aberrations and Vignette are worked out by the present
+  pass from the kept samples, so they never restart the picture, and every Post control keeps
+  that promise only while they stay there. Bokeh and its angle stay in place and dim at
+  Aperture 0 instead of appearing with it, the rule the Light and World tabs' tiles follow.
 - **Aperture slider 0–2 %:** 2 % already turns most of the default view into soft patches. The box
   takes up to 50 %. Chromatic aberration slider 0–0.5 % (box to 5 %): 1 % already fringes the
   corners by about 15 pixels (steps 8, 9).

@@ -202,7 +202,7 @@ struct LightBallTests {
         #expect(state.scene.lighting.sun.inView(of: camera).z > 0.005)
     }
 
-    /// The rule every collapsible group in a section shares (Camera's Coordinates, Folds'
+    /// The rule every collapsible group in a section shares (Folds'
     /// Mirror Planes). It was tested through the light's Angles group until step 71-1 put
     /// Azimuth and Elevation on tiles.
     @Test func aDisclosureAutoOpensWhenFilteredOrAnimated() {

@@ -551,6 +551,9 @@ struct ExtraLightTests {
         #expect(abs(bulb.localDistance - reach) < 1e-9)
         #expect(bulb.falloff == 0, "near and far alike, so its strength doesn't hang on the shape's size")
         #expect(Light.bulb(for: Lighting(), reach: 1e6).localDistance == Light.localDistanceRange.upperBound)
+
+        // What its tiles go back to doesn't move with the camera or the sun.
+        #expect(Light.restingBulb.kind == .local && Light.restingBulb.falloff == bulb.falloff)
     }
 
     // MARK: A headlight carried ahead of the camera (step 29b)

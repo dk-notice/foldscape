@@ -148,6 +148,15 @@ nonisolated struct Light: Codable, Equatable {
         return light
     }
 
+    /// What a local light's tiles go back to (Option-click) and are compared with for their
+    /// modified dot: fixed values, not the bulb **+** would add now, which moves with the
+    /// camera and the sun. Fall-off 0 is the new bulb's.
+    static let restingBulb: Light = {
+        var light = Light(kind: .local)
+        light.falloff = 0
+        return light
+    }()
+
     /// A new headlight is a gentle fill light: all round, lighting near and far alike, a
     /// quarter as bright as a surface in full light. Chosen on sheets of views from inside
     /// hollows of sunlit shapes (step 29): with a real lamp's fall-off the near walls burnt out

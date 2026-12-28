@@ -392,8 +392,8 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   `beam-width.png`, `distance.png`, `size.png`, `soft-edge.png`). Its five views (`HeadlightSheets.caves`) are the ones to
   borrow for anything else that must look right in the dark inside a shape.
 - `NewBulbSheets` (the light **+** adds, step 71b-1): `TEST_RUNNER_NEW_BULB_SHEETS=1 scripts/test.sh NewBulbSheets`.
-  Writes `FoldscapeNewBulb/new-bulb.png`: four scenes of very different sizes down, the old
-  fill light, a lamp at a fixed distance and the bulb at three brightnesses across. The scenes
+  Writes `FoldscapeNewBulb/new-bulb.png`: four scenes of very different sizes down; the sun
+  alone, the old fill light, a lamp at a fixed distance and the bulb at three brightnesses across. The scenes
   to borrow for any light whose strength could hang on the shape's size.
 - `GroundSheets` (kinds of ground, colors and heights, step 24a; the ground's shine, step 30b; ripples, step 30c):
   `TEST_RUNNER_GROUND_SHEETS=1`. Writes `FoldscapeGround/ground-options.png` and

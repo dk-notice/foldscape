@@ -12,7 +12,7 @@ lantern). Every directional and local light can be placed by eye on a light ball
 picture, or typed in as angles; the headlight travels with the camera and shines where it looks.
 Every light, the sun too, has an **On** switch: off, it lights nothing and keeps its settings.
 
-| The sun alone (the default) | Plus a fill light (+) | Plus a headlight |
+| The sun alone (the default) | Plus a directional fill light | Plus a headlight |
 |---|---|---|
 | ![The default scene, lit by the sun](../images/feature-lights-sun.jpg) | ![A fill light lifts the shadow side](../images/feature-lights-fill.jpg) | ![A headlight lights the crevices](../images/feature-lights-headlight.jpg) |
 

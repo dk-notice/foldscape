@@ -199,6 +199,11 @@ rate. After a zoom the scroll offset is set so the time at an anchor stays put
 the middle. The ticks are drawn only for the stretch in view, and the cursor is a narrow layer that
 moves, since a ruler at 1000 points a second can be wider than one layer may be drawn.
 
+The Curve Editor's graph is drawn on the same strip of time, from the same code: `TimeScale`
+turns seconds into points, draws the ticks and labels and finds what a drag snaps to, and
+`TimeScroll` is the zoomed scroll view itself (pinch, the anchor after a zoom, keeping the cursor
+in view, turning the page while playing). Each panel puts its own rows or graph inside it.
+
 **What a key changes** (its tooltip). The two keys' settings are turned into their saved form
 (the JSON a key is written as) and compared value by value, so a setting added to the model is
 compared without a line of new code (until it is named it shows as its saved path, `fractal.foo
@@ -395,7 +400,8 @@ lighter than the PNGs.
   (what is already at the destination and the disk space: the questions the dialog asks before
   it starts).
 - Interface: `Foldscape/UI/TimelineRow.swift` (transport bar, Curves toggle, Quick Loops menu, contextual key controls, and lane labels),
-  `TimelineRuler.swift` (the ruler, taller rows of keys, shared `PlaybackCursor`, and debounced hover preview trigger),
+  `TimelineRuler.swift` (the ruler, taller rows of keys, shared `PlaybackCursor`, the zoom buttons, and debounced hover preview trigger),
+  `TimeScale.swift` (the scale of seconds and the zoomed scroll view the ruler and the Curve Editor share),
   `TimelineCurveEditor.swift` (toggleable graph view, parameter picker, 2D key drag, draggable Bézier handles, `Smooth Tangents`, `Init Keys [0,1]`),
   `KeyMark.swift`, `KeyRow+Display.swift`
   (rows' and lanes' names on screen, what each track's keys hold; a track's own name is
@@ -550,6 +556,7 @@ Not verified:
 - **Explicit Auto-Key with transient unkeyed preview** (step 57a, revisiting step 36's parked safe override). Auto-Key starts on to preserve direct keyframing; turning it off lets edits to keyed tracks between keys preview live at the cursor (`AppState.unkeyedPreview`) without inserting accidental keys or dirtying `hasUnsavedChanges`, committing on **Add Key** or discarding cleanly on scrub/Play/Discard.
 - **Custom Camera overrides `shownScene.camera` only** (step 57a). Keeping the free preview camera purely in `AppState` (`usesCustomCamera`, `customCamera`, `movingCamera` bypassed from `scene`) lets viewport drags/scrolls run at full frame rate during playback without pausing, without touching Camera keys or `hasUnsavedChanges`, and without affecting exported videos (`VideoRender` reads `timeline` directly).
 - **In-place Spline Curve Editor with whole-track `[0, 1]` cubic Bézier handles** (step 57b). Swapping the key-lanes area for a `176 pt` curve editor (`20 pt` time ruler + `156 pt` plot height) inside the Timeline strip preserves viewport height on compact windows while sharing ruler zoom and `PlaybackCursor`. Storing optional `inHandle` / `outHandle` clamped to `0…1` directly on `Track.Key` (omitted from JSON when `nil` or on first/last/Hold boundaries) keeps `Blend.swift` untouched, existing files byte-identical, and every blended scene safely clamped; `Smooth Tangents` uses Fritsch–Butland monotone slopes (`dx = 1/3`, `dy = (1/3) · m/s`) which always land inside `0…1` without overshoot; `Init Keys [0,1]` adds missing `0 s` and `Length` keys using current values so middle keys and existing work are preserved (owner OK'd 2026-12-19).
+- **The ruler and the Curve Editor share one time scale** (step 73-4). The Curve Editor was built with a copy of the ruler's scale, tick loop, snapping, scrolling and zoom buttons, and the copies had begun to drift: the minor ticks were at 40 % opacity on the ruler and 35 % in the Curve Editor. Both now draw from `TimeScale` and `TimeScroll`, with the ruler's 40 %; a change to how time is laid out is made once. The Curve Editor's handles are placed once for their stems and their knobs (`handlePlaces`).
 - **Hover key thumbnails render as a non-interactive viewport overlay** (step 57a). Using an `.allowsHitTesting(false)` overlay card (`KeyThumbnailPreviewCard`) directly over `MetalViewport` after a 220 ms hover dwell avoids macOS `NSPopover` focus-stealing/click-eating and `ScrollView` clipping while reusing `ThumbnailRenderer`'s draft-first cache.
 - **The key controls act on the selected key, not on every key at the cursor.** A lane's key
   is selected by clicking it; anything else that moves the cursor selects the All keys row, so

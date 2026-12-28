@@ -24,7 +24,6 @@ struct TimelineRuler: View {
     private static let keySize: CGFloat = 11
     /// A key's click target, bigger than the mark itself.
     private static let hitSize: CGFloat = keySize + 10
-    private static let snapDistance: CGFloat = 6
 
     static func height(rows: Int) -> CGFloat { rulerHeight + CGFloat(rows) * rowHeight }
 
@@ -51,16 +50,8 @@ struct TimelineRuler: View {
 
     // MARK: Zoom
 
-    /// How many times the visible width the whole clip is drawn: 1 shows it all. Kept by the
-    /// strip, whose −, + and Fit buttons change it; a pinch here does too. A viewing choice, not
-    /// saved; local view state rather than `AppState`, since a pinch changes it at gesture rate.
+    /// How far the ruler is zoomed in (`TimeScroll`, which scrolls and pinches it).
     @Binding var zoom: CGFloat
-    /// Where the zoomed ruler is scrolled to, and its offset as last reported.
-    @State private var scrollPosition = ScrollPosition(edge: .leading)
-    @State private var scrollX: CGFloat = 0
-    /// The zoom when the pinch began, and the point it is centred on (from the ruler's left
-    /// edge as seen); nil between pinches.
-    @State private var pinch: (zoom: CGFloat, anchor: CGFloat)?
 
     /// The most a zoom can show: 1000 points a second, where two keys at the closest they may be
     /// (`Timeline.minimumGap`, 0.02 s) are 20 points apart.
@@ -93,59 +84,8 @@ struct TimelineRuler: View {
         return offset.clamped(to: 0...max(0, newWidth - visible))
     }
 
-    /// After a zoom: the pinch's point stays put; for a button, the cursor if it is in view, else
-    /// the middle.
-    private func rescroll(fromWidth old: CGFloat, toWidth new: CGFloat, visible: CGFloat) {
-        let cursor = Scale(width: old, length: state.timeline.length).x(state.time(at: .now)) - scrollX
-        let anchor = pinch?.anchor ?? ((0...visible).contains(cursor) ? cursor : visible / 2)
-        scrollPosition.scrollTo(x: Self.offset(keeping: anchor, at: scrollX, from: old, to: new, visible: visible))
-    }
-
-    /// A cursor moved out of view (Next Key, a typed time) brings the ruler with it; not while a
-    /// key is dragged, which would jump the ruler away from under the mouse.
-    private func keepInView(_ x: CGFloat, visible: CGFloat) {
-        guard keyDrag == nil, x < scrollX || x > scrollX + visible else { return }
-        scrollPosition.scrollTo(x: max(0, x - visible / 2))
-    }
-
-    /// What the playing cursor's follower depends on, so it starts again when any changes.
-    private struct Follow: Hashable {
-        let isPlaying: Bool
-        let width, visible: CGFloat
-    }
-
-    /// While playing, a cursor that leaves the view turns the page, so it starts again near the
-    /// left. Checked four times a second and scrolled only then: following it every frame would
-    /// change what SwiftUI watches at frame rate (`docs/features/rendering.md`).
-    private func followWhilePlaying(_ scale: Scale, visible: CGFloat) async {
-        guard state.isPlaying, scale.width > visible else { return }
-        while !Task.isCancelled {
-            let x = scale.x(state.time(at: .now))
-            if x < scrollX || x > scrollX + visible - Self.inset {
-                scrollPosition.scrollTo(x: max(0, x - 2 * Self.inset))
-            }
-            try? await Task.sleep(for: .milliseconds(250))
-        }
-    }
-
-    /// Pinching zooms about the point between the fingers.
-    private func pinch(visible: CGFloat) -> some Gesture {
-        MagnifyGesture()
-            .onChanged { value in
-                // Once, at the start: the ruler scrolls under the fingers as it zooms.
-                if pinch == nil {
-                    pinch = (Self.clamped(zoom, width: visible, length: state.timeline.length), value.startLocation.x - scrollX)
-                }
-                zoom = Self.clamped(pinch!.zoom * value.magnification, width: visible, length: state.timeline.length)
-            }
-            .onEnded { _ in pinch = nil }
-    }
-
     var body: some View {
-        GeometryReader { geometry in
-            let visible = geometry.size.width
-            let scale = Scale(width: visible * Self.clamped(zoom, width: visible, length: state.timeline.length),
-                              length: state.timeline.length)
+        TimeScroll(state: state, zoom: $zoom, height: Self.height(rows: rows.count), isDragging: { keyDrag != nil }) { scale, scrollX, visible in
             // Each row's keys, worked out once per redraw, and the times a key's menu asks about
             // (whether it can be duplicated): asked of the timeline per mark, they were a fifth
             // of the main thread's time while a number on a key was dragged (step 68b-2).
@@ -155,37 +95,19 @@ struct TimelineRuler: View {
             let rowKeys = rows.map { timeline.moments(in: $0.tracks) }
             let rowTimes = rowKeys.map { $0.map(\.time) }
             let allTimes = timeline.moments(in: Track.Name.allCases, comparingKeys: false).map(\.time)
-            ScrollView(.horizontal) {
-                ZStack(alignment: .topLeading) {
-                    ticks(scale, rowKeys: rowKeys, from: scrollX, width: visible)
-                    scrubArea(scale)
-                    let selected = state.keyAtCursor?.id, selectedRow = state.selectedKeyRow
-                    ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                        ForEach(Array(rowKeys[index].enumerated()), id: \.element.id) { place, key in
-                            keyMark(key, row: row, index: index, scale, visible: visible,
-                                    isSelected: row == selectedRow && key.id == selected,
-                                    menu: KeyMenuFacts(timeline: timeline, place: place, rowTimes: rowTimes[index], allTimes: allTimes))
-                        }
-                    }
-                    cursor(scale)
+            ticks(scale, rowKeys: rowKeys, from: scrollX, width: visible)
+            scrubArea(scale)
+            let selected = state.keyAtCursor?.id, selectedRow = state.selectedKeyRow
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                ForEach(Array(rowKeys[index].enumerated()), id: \.element.id) { place, key in
+                    keyMark(key, row: row, index: index, scale, scrollX: scrollX, visible: visible,
+                            isSelected: row == selectedRow && key.id == selected,
+                            menu: KeyMenuFacts(timeline: timeline, place: place, rowTimes: rowTimes[index], allTimes: allTimes))
                 }
-                .frame(width: scale.width, height: Self.height(rows: rows.count), alignment: .topLeading)
-                .simultaneousGesture(pinch(visible: visible))
             }
-            .scrollPosition($scrollPosition)
-            .scrollIndicators(scale.width > visible ? .automatic : .never)
-            .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x }) { _, x in scrollX = x }
-            .onChange(of: scale.width) { old, new in
-                rescroll(fromWidth: old, toWidth: new, visible: visible)
-            }
-            .onChange(of: state.currentTime) { _, time in
-                keepInView(scale.x(time), visible: visible)
-            }
-            .task(id: Follow(isPlaying: state.isPlaying, width: scale.width, visible: visible)) {
-                await followWhilePlaying(scale, visible: visible)
-            }
-            .sensoryFeedback(.alignment, trigger: snapped) { _, new in new != nil }
+            cursor(scale)
         }
+        .sensoryFeedback(.alignment, trigger: snapped) { _, new in new != nil }
         .onChange(of: keyGestureIsLive) { _, live in
             if !live { endKeyDrag() }
         }
@@ -199,53 +121,16 @@ struct TimelineRuler: View {
         .accessibilityLabel("Timeline")
     }
 
-    // MARK: Seconds ↔ points
-
-    private struct Scale {
-        let width: CGFloat
-        let length: Double
-
-        var pointsPerSecond: CGFloat { max(1, width - 2 * TimelineRuler.inset) / length }
-        func x(_ time: Double) -> CGFloat { TimelineRuler.inset + time * pointsPerSecond }
-        func time(_ x: CGFloat) -> Double { ((x - TimelineRuler.inset) / pointsPerSecond).clamped(to: 0...length) }
-
-        /// Seconds between labelled ticks: the smallest of 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5,
-        /// 10 … that leaves at least 44 points between labels.
-        var labelStep: Double {
-            let steps = [0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800]
-            return steps.first { $0 * pointsPerSecond >= 44 } ?? 3600
-        }
-    }
-
     // MARK: Drawing
 
     /// Only the part in view (`width` points from `left`), plus a margin: zoomed in, the whole
     /// ruler can be tens of thousands of points wide, too big to draw at once.
-    private func ticks(_ scale: Scale, rowKeys: [[Timeline.Moment]], from left: CGFloat, width: CGFloat) -> some View {
+    private func ticks(_ scale: TimeScale, rowKeys: [[Timeline.Moment]], from left: CGFloat, width: CGFloat) -> some View {
         let left = max(0, min(left, scale.width - width) - Self.inset)
         let width = min(width + 2 * Self.inset, scale.width - left)
         return Canvas { context, size in
             context.translateBy(x: -left, y: 0)
-            let step = scale.labelStep
-            let minor = step / (step >= 1 && step.truncatingRemainder(dividingBy: 5) == 0 ? 5 : 2)
-            let first = max(0, Int((scale.time(left) / minor).rounded(.down)) - 1)
-            let last = scale.time(left + width)
-            var index = first
-            var time = Double(index) * minor
-            while time <= last + 1e-9 {
-                let x = scale.x(time)
-                let isLabel = abs((time / step).rounded() * step - time) < 1e-6
-                var line = Path()
-                line.move(to: CGPoint(x: x, y: isLabel ? 14 : 17))
-                line.addLine(to: CGPoint(x: x, y: Self.rulerHeight))
-                context.stroke(line, with: .color(.secondary.opacity(isLabel ? 0.8 : 0.4)), lineWidth: 1)
-                if isLabel {
-                    context.draw(Text(Self.label(time)).font(.system(size: 9)).foregroundStyle(.secondary),
-                                 at: CGPoint(x: x, y: 6), anchor: time == 0 ? .leading : .center)
-                }
-                index += 1
-                time = Double(index) * minor
-            }
+            scale.drawTicks(in: context, from: left, width: width)
             // The line each row's keys sit on; a row with no keys is dimmed.
             for index in rows.indices {
                 let isEmpty = rowKeys[index].isEmpty
@@ -270,7 +155,7 @@ struct TimelineRuler: View {
 
     /// The cursor. While playing it follows the clock, drawn by a layer that moves with the screen's
     /// refresh (`ClockLayerView`), so SwiftUI doesn't lay out the window every frame.
-    private func cursor(_ scale: Scale) -> some View {
+    private func cursor(_ scale: TimeScale) -> some View {
         PlaybackCursor(x: scale.x, time: state.currentTime, isPlaying: state.isPlaying,
                        playingTime: { [state] in state.time(at: .now) })
             .allowsHitTesting(false)
@@ -287,7 +172,7 @@ struct TimelineRuler: View {
         let allTimes: [Double]
     }
 
-    private func keyMark(_ key: Timeline.Moment, row: KeyRow, index: Int, _ scale: Scale, visible: CGFloat, isSelected: Bool,
+    private func keyMark(_ key: Timeline.Moment, row: KeyRow, index: Int, _ scale: TimeScale, scrollX: CGFloat, visible: CGFloat, isSelected: Bool,
                          menu: KeyMenuFacts) -> some View {
         let colour = isSelected ? Color.accentColor : Color.primary.opacity(0.75)
         return keyMarkShape(key, colour: colour)
@@ -296,7 +181,7 @@ struct TimelineRuler: View {
             .contentShape(.rect)
             .help(tooltip(key, row: row))
             .onHover { hovering in
-                updateHoverPreview(hovering: hovering, key: key, row: row, scale: scale, visible: visible)
+                updateHoverPreview(hovering: hovering, key: key, row: row, scale: scale, scrollX: scrollX, visible: visible)
             }
             .gesture(drag(key, row: row, scale))
             .contextMenu { keyMenu(key, row: row, menu) }
@@ -330,7 +215,7 @@ struct TimelineRuler: View {
             .offset(x: scale.x(key.time) - Self.hitSize / 2, y: Self.rowY(index) - Self.hitSize / 2)
     }
 
-    private func updateHoverPreview(hovering: Bool, key: Timeline.Moment, row: KeyRow, scale: Scale, visible: CGFloat) {
+    private func updateHoverPreview(hovering: Bool, key: Timeline.Moment, row: KeyRow, scale: TimeScale, scrollX: CGFloat, visible: CGFloat) {
         guard hovering else {
             if let hovered = hoveredMark, hovered.id == key.id, hovered.row == row {
                 clearHoverPreview()
@@ -433,7 +318,7 @@ struct TimelineRuler: View {
     /// The ruler's own surface under the keys: click or drag to move the cursor. Its own
     /// accessibility element ("Time ruler", adjustable by a tenth of a second), so a click on the
     /// ruler is never taken for a click on a key.
-    private func scrubArea(_ scale: Scale) -> some View {
+    private func scrubArea(_ scale: TimeScale) -> some View {
         Color.clear
             .contentShape(.rect)
             .gesture(scrub(scale))
@@ -447,7 +332,7 @@ struct TimelineRuler: View {
 
     /// Click or drag on the ruler: the cursor follows, snapping to keys. Each move waits for a
     /// half-typed number to be sent first, so it lands at the old cursor; the moves stay in order.
-    private func scrub(_ scale: Scale) -> some Gesture {
+    private func scrub(_ scale: TimeScale) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 // Snapped now, so `snapped` is settled before `onEnded` clears it.
@@ -459,7 +344,7 @@ struct TimelineRuler: View {
 
     /// Drag a key: it follows the mouse (stopping short of its neighbours), snapping to half
     /// seconds, the cursor and, on a lane or track, the other keys. A click without moving selects it.
-    private func drag(_ key: Timeline.Moment, row: KeyRow, _ scale: Scale) -> some Gesture {
+    private func drag(_ key: Timeline.Moment, row: KeyRow, _ scale: TimeScale) -> some Gesture {
         // In window coordinates: the key moves under the mouse, so in its own coordinates the
         // drag would seem to shrink as it goes.
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
@@ -507,15 +392,9 @@ struct TimelineRuler: View {
     }
 
     /// The nearest target within a few points of `time`, or `time` itself (always with Option held).
-    private func snap(_ time: Double, to targets: [Double], _ scale: Scale) -> Double {
-        guard !NSEvent.modifierFlags.contains(.option),
-              let nearest = targets.min(by: { abs($0 - time) < abs($1 - time) }),
-              abs(nearest - time) * scale.pointsPerSecond <= Self.snapDistance else {
-            snapped = nil
-            return time
-        }
-        snapped = nearest
-        return nearest
+    private func snap(_ time: Double, to targets: [Double], _ scale: TimeScale) -> Double {
+        snapped = scale.snapTarget(for: time, among: targets)
+        return snapped ?? time
     }
 }
 
@@ -570,4 +449,39 @@ nonisolated enum RulerZoomStep: String, Sendable {
     case zoomIn = "in"
     case zoomOut = "out"
     case fit
+}
+
+/// −, + and Fit for a strip of time `width` points wide: each step halves or doubles how many
+/// seconds show; Fit shows the whole clip. The Timeline's bar and the Curve Editor each have
+/// a set, with tooltips of their own.
+struct RulerZoomButtons: View {
+    @Binding var zoom: CGFloat
+    let width: CGFloat
+    let length: Double
+    let help: (zoomOut: String, zoomIn: String, fit: String)
+
+    var body: some View {
+        let current = TimelineRuler.clamped(zoom, width: width, length: length)
+        let most = TimelineRuler.clamped(.infinity, width: width, length: length)
+        HStack(spacing: 4) {
+            Button { press(.zoomOut) } label: { Image(systemName: "minus.magnifyingglass") }
+                .disabled(current <= 1)
+                .help(help.zoomOut)
+                .accessibilityLabel("Zoom Out")
+            Button { press(.zoomIn) } label: { Image(systemName: "plus.magnifyingglass") }
+                .disabled(current >= most)
+                .help(help.zoomIn)
+                .accessibilityLabel("Zoom In")
+            Button { press(.fit) } label: { Image(systemName: "arrow.left.and.right") }
+                .disabled(current <= 1)
+                .help(help.fit)
+                .accessibilityLabel("Zoom to Fit")
+        }
+        .buttonStyle(.borderless)
+        .font(.system(size: 11))
+    }
+
+    private func press(_ step: RulerZoomStep) {
+        zoom = TimelineRuler.zoom(after: step, from: zoom, width: width, length: length)
+    }
 }

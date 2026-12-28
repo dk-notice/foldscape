@@ -66,30 +66,41 @@ struct ViewMenu: Commands {
             Toggle("Denoise", isOn: Binding(get: { denoise }, set: { state.viewport.denoise = $0 }))
                 .keyboardShortcut("d", modifiers: .command)
             Divider()
-            // Independent panel toggles matching the toolbar's Studio, Mix, Edit, and Animate pills.
+            // The five panels' show/hide items together (step 73-3): the toolbar's Studio, Mix,
+            // Edit and Animate pills in their order, then the Pins strip. Each toggles only itself.
+            let showsBrowser = state.workspace.showsStudioBrowser
+            Button(showsBrowser ? "Hide Studio Drawer" : "Show Studio Drawer") { state.workspace.showsStudioBrowser.toggle() }
+                .keyboardShortcut("b", modifiers: [.command, .option])
+            Button(state.workspace.showsMixer ? "Hide Mixer" : "Show Mixer") { state.workspace.showsMixer.toggle() }
+                .keyboardShortcut("m", modifiers: [.command, .option])
             let showsInspector = state.workspace.showsInspector
             Button(showsInspector ? "Hide Inspector" : "Show Inspector") { state.workspace.showsInspector.toggle() }
                 .keyboardShortcut("i", modifiers: [.command, .control])
-            Button(state.workspace.showsMixer ? "Hide Mixer" : "Show Mixer") { state.workspace.showsMixer.toggle() }
-                .keyboardShortcut("m", modifiers: [.command, .option])
             Button(state.workspace.showsTimeline ? "Hide Timeline" : "Show Timeline") { state.workspace.showsTimeline.toggle() }
                 .keyboardShortcut("t", modifiers: [.command, .control])
+            let showsPins = state.workspace.showsPinsStrip
+            Button(showsPins ? "Hide Pins Strip" : "Show Pins Strip") { state.workspace.showsPinsStrip.toggle() }
+                .keyboardShortcut("p", modifiers: [.command, .option])
             let isCleanCanvas = state.workspace.isCleanCanvas
             Button(isCleanCanvas ? "Exit Clean Canvas" : "Clean Canvas") {
                 FileMenu.afterEditing { state.workspace.toggleCleanCanvas() }
             }
             Divider()
-            // ⌥⌘1–8, in the tab bar's reading order, like Xcode's inspector tabs; they open the inspector if it's hidden.
+            // ⌥⌘1–8, in the tab bar's reading order, like Xcode's inspector tabs; they open the
+            // inspector if it's hidden. In a submenu since step 73-3, to shorten the menu; a submenu's
+            // items keep their shortcuts.
             let tab = state.workspace.inspectorTab
-            ForEach(Array(InspectorTab.allCases.enumerated()), id: \.offset) { index, choice in
-                Toggle(choice.name, isOn: Binding(
-                    get: { tab == choice },
-                    set: { _ in
-                        state.workspace.inspectorTab = choice
-                        state.workspace.showsInspector = true
-                    }
-                ))
-                .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
+            Menu("Inspector Tab") {
+                ForEach(Array(InspectorTab.allCases.enumerated()), id: \.offset) { index, choice in
+                    Toggle(choice.name, isOn: Binding(
+                        get: { tab == choice },
+                        set: { _ in
+                            state.workspace.inspectorTab = choice
+                            state.workspace.showsInspector = true
+                        }
+                    ))
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
+                }
             }
             // Step 40b: also Only Animated in the inspector's footer.
             let onlyAnimated = state.filtersInspector

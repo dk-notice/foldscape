@@ -14,6 +14,14 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 73-3 — The moved menu items' shortcuts, by keyboard**: press **⌥⌘B** (Studio
+  Drawer) and **⌥⌘P** (Pins Strip), each twice: the panel should hide and come back; press
+  **⌥⌘1** to **⌥⌘8**: the inspector should go through its tabs as before. Open **View** and
+  say whether the panels' order and the **Inspector Tab** submenu suit you. *(Each of the
+  five show/hide items and a tab item invoked through the menu, the titles flipping between
+  Show and Hide, and both popovers' wording in window pictures: `agent via --control`,
+  2026-12-28. No key was pressed: background control can't send ⌘-shortcuts.)* →
+  `docs/features/inspector.md`
 - [ ] **Step 73-2 — The Mixer's bar and tiles, and the swatch's Brightness, by mouse**:
   (1) show the **Mixer** (⌥⌘M), put a preset in **B**, and drag the **Mix** bar: a click
   should jump to the pointer, Option-drag should move finely from where it is, a

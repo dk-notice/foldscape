@@ -55,10 +55,10 @@ The window opens in **Darkroom** chrome (dark appearance so mineral colors and d
 | Item | What it does |
 |---|---|
 | **Studio**, **Mix**, **Edit**, **Animate** | Four distinct independent panel toggle pills: **Studio** (left 3-tab Studio Drawer, `⌥⌘B`), **Mix** (bottom A↔B Mixer bar, `⌥⌘M`), **Edit** (right-hand Inspector, `⌃⌘I`), and **Animate** (bottom Timeline strip, `⌃⌘T`). Each pill lights up when open, toggles only itself without closing other panels, and is remembered across launches. |
-| **Viewport Quality** | A summary pill (`32 · Denoise`, `32 · Raw`, or the active debug view's name) that opens a popover with six viewing-only controls: **View** (Shaded or a debug view, ⌘1–⌘8), **Samples** (16 to 1024; 32 default, remembered across launches), **Preview** (`Auto`, `Full`, `720p`, `540p`, `360p`, `180p`; remembered), **Target fps** (`30`, `60`, `120 fps` adaptive floor in Auto mode; remembered), **MetalFX Denoise** (⌘D; fades out by 128 samples), and **HDR Highlights** (on HDR displays; never restarts the picture). |
+| **Viewport Quality** | A summary pill (`32 · Denoise`, `32 · Raw`, or the active debug view's name) that opens a popover with six viewing-only controls (its heading says "Not saved with the scene"): **View** (Shaded or a debug view, ⌘1–⌘8), **Samples** (16 to 1024; 32 default, remembered across launches), **Preview** (`Auto`, `Full`, `720p`, `540p`, `360p`, `180p`; remembered), **Target fps** (`30`, `60`, `120 fps` adaptive floor in Auto mode; remembered), **MetalFX Denoise** (⌘D; fades out by 128 samples), and **HDR Highlights** (on HDR displays; never restarts the picture). |
 | **Render…** | Opens the Render Final Image dialog (⌘R). |
 | **Undo History** | Opens a collapsible chronological history popover (`⌥⌘Z`) listing every recorded edit since launch; click any row to jump directly to that state while keeping the popover open to compare live. |
-| **Shortcuts & Gestures (`?`)** | Opens a quick-reference popover of viewport gestures, slider tips and keyboard shortcuts (⌘/). |
+| **Shortcuts & Gestures (`?`)** | Opens a quick-reference popover of viewport gestures, the number tile's and the bars' gestures, and keyboard shortcuts (⌘/). |
 
 None of these are part of the scene: they aren't saved and aren't undone.
 
@@ -125,10 +125,8 @@ While a number box is being typed in, Undo steps back through the typing instead
 
 | Command | Key | What it does |
 |---|---|---|
-| Show / Hide Studio Drawer | ⌥⌘B | Resizable left drawer with three tabs: **Presets** (Museum Specimens, Macros & Environments, and Your Presets with right-click Rename… and Delete), **Forms** (all twelve Platonic symmetries), and **Vary** (docked 3×3 Variations grid). |
 | Variations Grid | ⌥⌘V | Opens the Studio Drawer straight to the docked 3×3 **Vary** tab around the current scene (Shape, Surface, Colors, Finish or Light, by the inspector tab showing: Fractal and Transform are Shape, Color and Surface are what their Mutate bar's menu says, Surface, Colors or Finish; Gentle, Medium or Wild), auto-widening comfortably beside the canvas. |
 | Pin Snapshot | ⌘B | Pins the current on-screen picture (mix included) to the collapsible bottom **Pins** strip for this session (opening the strip automatically). |
-| Show / Hide Pins Strip | ⌥⌘P | Shows or hides the collapsible bottom **Pins** filmstrip without losing pinned snapshots. |
 | Mutate Shape / Surface / Colors / Finish / Light | | Applies one scoped mutation at the current Mutate strength, as one undo step. Colors and Finish are Surface's two halves: each keeps what the other varies. |
 
 ### Mixer
@@ -173,11 +171,13 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Navigation → Invert Mouse Scroll Zoom | | Flip mouse scroll-wheel zoom direction (remembered across launches). |
 | Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion, Material Mask | ⌘1–⌘8 | What the picture shows ([debug views](how-it-works.md#debug-views)). |
 | Denoise | ⌘D | As in the Viewport Quality popover. |
-| Show / Hide Inspector | ⌃⌘I | The panel on the right (also the toolbar's **Edit** pill). |
+| Show / Hide Studio Drawer | ⌥⌘B | The resizable left drawer (also the toolbar's **Studio** pill) with three tabs: **Presets** (Museum Specimens, Macros & Environments, and Your Presets with right-click Rename… and Delete), **Forms** (all twelve Platonic symmetries), and **Vary** (docked 3×3 Variations grid). |
 | Show / Hide Mixer | ⌥⌘M | The standalone A↔B Mixer bar under the picture (also the toolbar's **Mix** pill). |
+| Show / Hide Inspector | ⌃⌘I | The panel on the right (also the toolbar's **Edit** pill). |
 | Show / Hide Timeline | ⌃⌘T | The standalone Timeline strip under the picture (also the toolbar's **Animate** pill). |
+| Show / Hide Pins Strip | ⌥⌘P | Shows or hides the collapsible bottom **Pins** filmstrip without losing pinned snapshots. |
 | Clean Canvas / Exit Clean Canvas | Tab (bare) | Hides every docked panel and floating viewport HUD pill for an unobstructed canvas, restoring your exact layout when pressed again (opening any panel manually exits Clean Canvas automatically). |
-| Fractal / Transform / Color / Surface / Light / World / Camera / Post | ⌥⌘1–⌥⌘8 | Show that inspector tab (and the inspector, if hidden). |
+| Inspector Tab → Fractal / Transform / Color / Surface / Light / World / Camera / Post | ⌥⌘1–⌥⌘8 | Show that inspector tab (and the inspector, if hidden). |
 | Show Only Animated Settings | | The inspector shows only the settings that change in the clip, as **Only Animated** in the footer under its sections. Off while nothing changes. |
 | Follow System Appearance | | Off (default) uses Darkroom dark chrome; on follows macOS Light/Dark mode. |
 

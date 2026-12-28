@@ -23,7 +23,7 @@ bottom **Pins** filmstrip (`⌘B` / `⌥⌘P`):
 
 Every toolbar button, menu command and shortcut is listed in [controls.md](../controls.md).
 
-- **Studio Drawer (`⌥⌘B`):** toggle from the toolbar or **Studio → Show / Hide Studio Drawer**.
+- **Studio Drawer (`⌥⌘B`):** toggle from the toolbar or **View → Show / Hide Studio Drawer**.
   Drag its trailing divider (`220–480 pt`, default `256 pt`, remembered across launches) to resize,
   or double-click the divider to reset width. Switching to **Vary** automatically widens the drawer
   to `336 pt` (unless you already dragged wider; capped at `340 pt` on compact windows under
@@ -62,7 +62,9 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
   in which case Undo restores both shape and camera together). If no usable mutation can be found,
   Foldscape plays the system beep and leaves the scene unchanged.
 - **Shortcuts & Gestures (`⌘/`):** click `?` in the toolbar or choose **Help → Shortcuts & Gestures**
-  to view all viewport gestures, slider tips and menu shortcuts.
+  to view all viewport gestures, the number tile's gestures (drag, Option-drag for fine, click
+  to type, Up/Down to nudge while typing, Option-click to reset), the bars' (Mix and a color swatch's)
+  and the menu shortcuts.
 
 ## How it works
 

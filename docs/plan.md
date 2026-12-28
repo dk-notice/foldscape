@@ -94,18 +94,9 @@ The steps, each building on the one before.
 
 The walkthrough is done (Step 73-1, 2026-12-28) and its choices are in the
 [review](research/inspector-review.md), "Settled in Step 73-1". Three sub-steps build what it
-chose (recommended, owner OK'd, 2026-12-28); the Mixer's (73-2) is built. Left as they are: the Studio Drawer, the Pins
+chose (recommended, owner OK'd, 2026-12-28); the Mixer's (73-2) and the menus' (73-3) are built. Left as they are: the Studio Drawer, the Pins
 strip, the Timeline's typed boxes, and the render dialogs (Steps 74 and 75 redo their size
 rows).
-
-##### Step 73-3: Menus and popover wording
-
-- View holds the show/hide items of all five panels (Inspector, Studio Drawer, Pins strip,
-  Mixer, Timeline); Studio keeps its other items.
-- The eight tab items move into a submenu of View and keep their shortcuts.
-- Shortcuts & Gestures describes the number tile (drag, Option for fine, click to type, Up/Down
-  to nudge while typing, Option-click to reset) instead of the old bars.
-- Viewport Quality's "Not saved" reads "Not saved with the scene".
 
 ##### Step 73-4: One time scale for the ruler and the Curve Editor
 

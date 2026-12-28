@@ -21,11 +21,16 @@ struct ShortcutsPopover: View {
                             ("Double-click", "Focus lens on surface"),
                             ("⌘-double-click", "Orbit around surface"),
                         ])
-                        group("Inspector & Sliders", items: [
-                            ("Drag bar", "Adjust setting smoothly"),
-                            ("Option-drag bar", "10× finer adjustment (no jump)"),
-                            ("Drag away vertically", "Fine adjustment speed"),
-                            ("Click number", "Type an exact value"),
+                        // The number tile's gestures are `ScrubField`'s; the bar's, `SliderBar`'s.
+                        group("Inspector & Number Tiles", items: [
+                            ("Drag tile", "Change the value from where it is"),
+                            ("Option-drag tile", "10× finer adjustment"),
+                            ("Click tile", "Type an exact value"),
+                            ("Up / Down", "Nudge while typing (Shift ×10, Option ÷10)"),
+                            ("Option-click tile", "Reset to default"),
+                            // The bars left: Mix, and a color swatch's Brightness, Position and Emission. Only
+                            // Mix and Emission have a default to go back to.
+                            ("Bars", "Mix and a color swatch's bars: click to jump, Option-drag for fine; double-click resets Mix"),
                             ("⌥⌘1 – ⌥⌘8", "Inspector tabs, Fractal to Post"),
                             ("⌃⌘I", "Show or hide Inspector"),
                         ])

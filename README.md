@@ -129,7 +129,7 @@ The floating **Move** pill at the top center of the picture makes a drag move a 
 
 ### The inspector
 
-Eight tabs in two rows (View menu, ⌥⌘1–8):
+Eight tabs in two rows (View → Inspector Tab, ⌥⌘1–8):
 
 - **Fractal:** Fractal (symmetry and form, iterations, scale, softness), Base Shape, Folds (Menger,
   Box and Sphere folds, and collapsible Mirror Planes), and Detail Iterations (macro vs. detail

@@ -23,11 +23,11 @@ struct ViewportQualityPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
+            // The note is a line of its own: beside the heading it wrapped at this width.
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Viewport Quality")
                     .font(.headline)
-                Spacer()
-                Text("Not saved")
+                Text("Not saved with the scene")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

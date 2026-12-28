@@ -369,7 +369,7 @@ Not verified:
   channel (step 70a, as step 68c did for six tabs): each tab listing its own sections and Mutate
   bar, the names at 280, 310 and 420 points, keys that change only Rotation Step and only the
   gradient's Offset putting dots on Transform and Color alone, the empty tab's line under Only
-  Animated, and the View menu's eight items. Pressing ⌥⌘1–⌥⌘8 and clicking a key in the
+  Animated, and the View menu's eight tab items (in **View → Inspector Tab** since step 73-3). Pressing ⌥⌘1–⌥⌘8 and clicking a key in the
   timeline wait in [hand-checks.md](../hand-checks.md).
 - That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
   its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
@@ -579,6 +579,14 @@ reasons are under Decisions, below.
   2026-12-26; step 70a). ⌥⌘8 is also macOS's Accessibility Zoom toggle, which is off unless
   someone turns its shortcuts on; then macOS takes the key and Post is reached by a click or
   the View menu.
+- **The View menu holds every panel's show/hide item, and the eight tabs in a submenu**
+  (step 73-3; recommended, owner OK'd, 2026-12-28). Studio Drawer, Mixer, Inspector and
+  Timeline come in the toolbar pills' order, then the Pins Strip; before, the Studio Drawer's
+  and the Pins Strip's were in the Studio menu, so "where do I show a panel" had two answers.
+  The tab items sit in **View → Inspector Tab** to shorten the menu; a submenu's items keep
+  their shortcuts (⌥⌘1–⌥⌘8). A control-channel script that named `Studio > Show Studio
+  Drawer` or `View > Camera` uses `View > Show Studio Drawer` and `View > Inspector Tab >
+  Camera`.
 - **Number rows are one strip with the name on the bar,** drawn by Foldscape instead of the system
   slider. Before, each was two lines (label and box, then a slider), which made every tab about
   twice as long. Three looks were compared on screen: the two-line rows, this strip, and a strip

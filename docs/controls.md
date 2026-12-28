@@ -243,7 +243,7 @@ The rows work the same everywhere:
   - The unit (°, %, ×, EV) sits after the number. A row that is off is dimmed.
   - The camera's Target and a light's Azimuth and Elevation are boxes only; Bounces is a stepper.
 - **Color swatches:** click one for a color wheel (hue around, saturation from the middle out), a
-  brightness slider and boxes for exact hue, saturation and brightness.
+  **Brightness** bar (Option-drag for fine) and boxes for exact hue, saturation and brightness.
 - **Checkboxes and section switches** turn a feature on or off. **4D Slice**, **Detail Iterations**,
   **Fog**, **Ground** and **Cut Face** (while there is a cutout) use an inline switch on their section header; Menger, Box, Sphere and
   Mid-fold hide their numbers while off and keep them.
@@ -348,10 +348,10 @@ The **Mixer** (`⌥⌘M`, **Mix** pill) and **Timeline** (`⌃⌘T`, **Animate**
 |---|---|
 | **B** menu | What B holds: Current Scene (a copy of A as it is now), any preset, any pinned snapshot, or Empty. |
 | **Shuffle B** | Loads a different preset or pinned snapshot into B (⇧⌘B), nudging Mix from 0 % to 50 % when Mix was at 0 %. |
-| **A ━●━ B** slider and % box | Off while B is empty. How far the picture blends from A to B: shape, colors, light (with fog) and ground. Camera, placement, lens and post stay A's, so mixing never moves the view. The inspector keeps editing A, and a note on the picture says it is showing a mix. |
+| **A**, the **Mix** bar, **B** and the % number | Off while B is empty. Click or drag the bar (Option-drag for fine, double-click for 0 %), or click the number to type. How far the picture blends from A to B: shape, colors, light (with fog) and ground. Camera, placement, lens and post stay A's, so mixing never moves the view. The inspector keeps editing A, and a note on the picture says it is showing a mix. |
 | **Keep Mix** | As Mixer → Keep Mix (⌘K). |
 | **Swap** | As Mixer → Swap A and B (⇧⌘K). Greyed out while every track's weight is 0 %. |
-| **Tracks** | Shows or hides a second line with a weight for each part B carries: **Shape**, **Surface**, **Lights** (the sun and extra lights) and **Sky** (sky, halo, bounces, fog and ground), 0–100 %, all 100 % to start. A part moves its weight's share of the slider: Shape at 0 % gives B's colors and light on A's shape. Its bars are off while B is empty. Whether the line shows is remembered, not saved. |
+| **Tracks** | Shows or hides a second line with a weight for each part B carries: **Shape**, **Surface**, **Lights** (the sun and extra lights) and **Sky** (sky, halo, bounces, fog and ground), 0–100 %, all 100 % to start. Each weight is a number tile (drag sideways, Option for fine, click to type, Option-click for 100 %). A part moves its weight's share of the Mix bar: Shape at 0 % gives B's colors and light on A's shape. Its tiles are off while B is empty. Whether the line shows is remembered, not saved. |
 
 The mixer works with no keys or on a key: between keys and while playing, the picture is the timeline's alone.
 

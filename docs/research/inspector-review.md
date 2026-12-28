@@ -107,7 +107,9 @@ recommended, owner OK'd.
   Brightness in the color swatch's popover); it becomes the app's own bar and number, so
   Option gives fine control as it does elsewhere. The Tracks line's four weights (Shape,
   Surface, Lights, Sky), on the app's older full-width bars, become number tiles. The control channel gets a command that shows
-  and hides the Tracks line, which it could not open.
+  and hides the Tracks line, which it could not open. **Built in Step 73-2**, with Brightness
+  in the color swatch's popover on the same bar (recommended, owner OK'd, 2026-12-28) and the
+  command also setting weights ([mixer.md](../features/mixer.md), Decisions).
 - **Timeline: the layout stays.** Time, Length, a key's Time and Turns stay typed boxes: they
   sit in a one-line bar where a tile doesn't fit, and the ruler is already the drag. The Curve
   Editor and the ruler get one shared time scale, with nothing changing on screen (Step 73-4).

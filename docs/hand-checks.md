@@ -14,6 +14,17 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 73-2 — The Mixer's bar and tiles, and the swatch's Brightness, by mouse**:
+  (1) show the **Mixer** (⌥⌘M), put a preset in **B**, and drag the **Mix** bar: a click
+  should jump to the pointer, Option-drag should move finely from where it is, a
+  double-click should go back to 0 %, and one Undo should take back one whole drag;
+  (2) press **Tracks** and scrub a weight tile (Option-drag for fine, Option-click for
+  100 %, click to type) — say if the tiles are hard to aim or too narrow; (3) click a color
+  swatch in **Inspector → Color** and drag its **Brightness** bar, plain and with Option —
+  say whether you miss the sun symbols at its ends. *(The bar, the tiles at 1440 and 900 pt
+  wide, the weights' values and the Brightness bar seen in window pictures by `agent via
+  --control`, 2026-12-28; no drag was sent.)*
+  → `docs/features/mixer.md`
 - [ ] **Step 71-1 — The Light tab on tiles, by eye and by mouse**: in **Inspector → Light**:
   (1) say whether the four sections (**Mood**, **Lights**, **Sky Light**,
   **Global**) read well and whether "Global" is the right name; (2) scrub the sun's

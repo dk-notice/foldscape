@@ -312,6 +312,40 @@ struct CurveEditorTests {
         #expect(rises == 0, "the curve only falls, to stay at 0")
     }
 
+    /// The same for the sun and for an extra light switched off at a key (step 71b-1's blend
+    /// fades each to nothing there): the brightness curve falls to 0 and stays, where it used
+    /// to drop and then leap to the key's stored brightness, a value the picture never shows.
+    @Test func aSunOrLightSwitchedOffPlotsAtNothing() throws {
+        var lit = SceneModel(), off = SceneModel()
+        lit.lighting.sunBrightness = 2
+        off.lighting.sunBrightness = 4
+        off.lighting.sunIsOn = false
+        var bulb = Light()
+        bulb.brightness = 2
+        lit.lighting.lights = [bulb]
+        bulb.brightness = 4
+        bulb.isOn = false
+        off.lighting.lights = [bulb]
+
+        var timeline = Timeline(length: 4)
+        timeline.addKey(lit, at: 0, in: [.lights])
+        timeline.addKey(off, at: 2, in: [.lights])
+        timeline.addKey(off, at: 4, in: [.lights])
+
+        for id in ["sunBrightness", "lights[0].brightness"] {
+            let brightness = try #require(CurveParameter.parameter(id: id))
+            let plot = timeline.curvePlot(for: brightness, over: SceneModel())
+            #expect(plot.keys.map(\.value) == [2, 0, 0], "\(id)")
+            #expect(plot.keys.map(\.isAbsent) == [false, true, true], "\(id)")
+            let rises = zip(plot.samples, plot.samples.dropFirst()).count { $1.value > $0.value + 1e-9 }
+            #expect(rises == 0, "\(id): the curve only falls, to stay at 0")
+        }
+
+        // A light that is off still has a direction, and its curve keeps the stored one.
+        let azimuth = try #require(CurveParameter.parameter(id: "lights[0].azimuth"))
+        #expect(timeline.curvePlot(for: azimuth, over: SceneModel()).keys.map(\.isAbsent) == [false, false, false])
+    }
+
     /// A key with fewer fold planes than another has no such offset: its dot is marked absent (drawn
     /// faded, moves in time only) and holds the nearest real key's value, not a made-up 0. Between
     /// two keys that both lack the plane the curve holds too.

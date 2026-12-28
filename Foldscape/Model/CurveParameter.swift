@@ -482,8 +482,11 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                range: Lighting.sunElevationRange, \.lighting.sunElevation),
         scalar("sunSize", .lights, "Sun size", unit: "°",
                range: Lighting.sunSizeRange, display: 0...15, \.lighting.sunSize),
+        // A key with the sun switched off plots at 0, where `Light.blend` fades it (step
+        // 71b-1), not at its stored brightness: that showed as a jump at the key.
         scalar("sunBrightness", .lights, "Sun brightness",
-               range: Lighting.sunBrightnessRange, display: 0...8, \.lighting.sunBrightness),
+               range: Lighting.sunBrightnessRange, display: 0...8, \.lighting.sunBrightness,
+               isPresent: { $0.lighting.sunIsOn }, valueWhenAbsent: 0),
     ]
 
     private static let sky: [CurveParameter] = [
@@ -669,7 +672,13 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                     guard value.isFinite, scene.lighting.lights.indices.contains(index) else { return }
                     scene.lighting.lights[index][keyPath: path] = wrapsAngle ? remainder(value, 360) : value.clamped(to: range)
                 },
-                isPresent: { $0.lighting.lights.indices.contains(index) },
+                // Brightness is also missing where the light is switched off: the blend fades
+                // it to 0 there, as it does towards a key without the light. Its other settings
+                // are kept while it is off, so their curves show the stored values.
+                isPresent: { scene in
+                    guard scene.lighting.lights.indices.contains(index) else { return false }
+                    return field != "brightness" || scene.lighting.lights[index].isOn
+                },
                 valueWhenAbsent: field == "brightness" ? 0 : nil
             )
         }

@@ -361,7 +361,7 @@ Not verified:
 - No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
   sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
 - `InspectorCheckboxTests` reads only the `Inspector*` files for its checkbox and button checks: a
-  checkbox in another file escapes it. A button in another file (such as `SoloButton.swift`) is
+  checkbox in another file escapes it. A button in another file (such as the Solo notice's End in `ViewportHUD.swift`) is
   checked only where it moves the timeline's cursor, opens a Render dialog, or calls a
   scene-changing `AppState` method on the test's list.
 - Writing the shown tab and the open sections to the preferences.
@@ -508,6 +508,11 @@ reasons are under Decisions, below.
   both fit at 280 points, and the control channel still `choose`s from them under the names
   they had. A key that changes only the backdrop opens World, and its red dot is World's
   (`InspectorTab.backdropSettings`).
+- **A number tile can go without its name** (`ScrubField.showsLabel`, step 71b-2a): in the
+  Light Stack each row names its light, so the brightness tile is the number alone, one line
+  high. It is the same value as the named tile further down, under a name of its own for the
+  control channel (`Sun Brightness` beside `Lights/Brightness`). The stack and why Sky and
+  Emissive only open their sections: [lights.md](lights.md), Decisions.
 - **Light is four sections on tiles: Mood, Lights, Sky Light, Global** (step 71-1, which made
   Backdrop a fifth; step 71-2 moved it to World.
   From the Light walkthrough: [inspector review](../research/inspector-review.md)). The Sky

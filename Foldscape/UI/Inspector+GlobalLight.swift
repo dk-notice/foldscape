@@ -18,6 +18,7 @@ extension Inspector {
                            help: "Master scale for all glowing surfaces (color stops, Emission driver, and Cut Face). 1 is as set; 0 mutes all surface emission.")
                     .marked("emissiveMultiplier")
             }
+            stopsRow(.emissive, name: "Emissive", mark: "emissiveMultiplier")
         }
     }
 }

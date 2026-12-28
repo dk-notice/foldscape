@@ -37,12 +37,17 @@ nonisolated extension Lighting {
     /// the Light tab's title for the shown light and the light ball's VoiceOver text.
     func describe(_ choice: LightChoice, seenFrom camera: OrbitCamera) -> String {
         guard let light = light(choice) else { return choice.name }
-        let title = switch light.kind {
-        case .directional: choice.name
+        return "\(title(of: choice)): \(light.placeName(seenFrom: camera).lowercased())"
+    }
+
+    /// The light's name by its kind and place in the list: "Sun", "Light 2", "Local 1",
+    /// "Headlight 3".
+    func title(of choice: LightChoice) -> String {
+        switch light(choice)?.kind {
         case .local: choice.name.replacing("Light", with: "Local")
         case .headlight: choice.name.replacing("Light", with: "Headlight")
+        case .directional, nil: choice.name
         }
-        return "\(title): \(light.placeName(seenFrom: camera).lowercased())"
     }
 
     /// Replaces the chosen light; an extra light that isn't there is left alone.
@@ -63,16 +68,15 @@ nonisolated extension Lighting {
     /// The same lighting with only the chosen light on: every other light and the sky at
     /// brightness 0, so the picture shows what that one light adds (Solo, step 23b). No fog: it
     /// takes the sky's colour, so with the sky dark it would black out far surfaces (step 25a).
+    /// A light that is switched off is shown as if on (step 71b-2a): soloed, it would
+    /// otherwise leave a black picture. The sky and glowing surfaces alone: `LightSource`.
     func soloed(_ choice: LightChoice) -> Lighting {
-        var solo = self
+        var solo = withoutLights(except: choice)
         solo.skyBrightness = 0
         solo.backgroundBrightness = 0
         solo.emissiveMultiplier = 0
         solo.fog.isShown = false
-        if choice != .sun { solo.sunBrightness = 0 }
-        for index in solo.lights.indices where choice != .extra(index) {
-            solo.lights[index].brightness = 0
-        }
+        solo.changeLight(choice) { $0.isOn = true }
         return solo
     }
 }

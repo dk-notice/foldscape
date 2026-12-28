@@ -226,16 +226,16 @@ struct LightBall: View {
     private var shading: Shading {
         let lighting = state.scene.lighting
         let camera = state.activeViewportCamera
-        let shown = state.shownLight
-        let soloing = state.viewport.solosLight
+        let solo = state.soloedSource
         let inputs: [Shading.LightInput] = lighting.choices.compactMap { choice in
-            if soloing && choice != shown { return nil }
+            if let solo, solo != .light(choice) { return nil }
             guard let light = lighting.light(choice) else { return nil }
             let inView = liveDrag.flatMap { $0.light == choice ? $0.inView : nil } ?? light.inView(of: camera)
             return Shading.LightInput(
                 inView: inView,
                 colour: light.colour,
-                brightness: light.effectiveBrightness,
+                // Soloed, a light shows even when it is switched off (`Lighting.soloed`).
+                brightness: solo == nil ? light.effectiveBrightness : light.brightness,
                 isHeadlight: light.kind == .headlight
             )
         }
@@ -243,7 +243,7 @@ struct LightBall: View {
             lights: inputs,
             skyHorizon: lighting.skyHorizon,
             skyZenith: lighting.skyZenith,
-            skyBrightness: soloing ? 0 : lighting.skyBrightness
+            skyBrightness: solo == nil || solo == .sky ? lighting.skyBrightness : 0
         )
     }
 

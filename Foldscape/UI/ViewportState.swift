@@ -126,10 +126,12 @@ final class ViewportState {
     /// brings back its beam, brightness and colour. For this run of the app only: not saved,
     /// not undone (undoing the switch brings the light back by itself).
     var lastHeadlight: Light?
-    /// While the Solo button is held: the window shows only the shown light
-    /// (`AppState.pictureScene`). A viewing choice; the scene, final renders and presets never
+    /// The Light Stack's row whose Solo is on (step 71b-2a; a button held down until then):
+    /// the window shows that light alone (`AppState.pictureScene`), until Solo is clicked
+    /// again or another scene is opened. Read it through `AppState.soloedSource`, which is nil
+    /// once the light has gone. A viewing choice; the scene, final renders and presets never
     /// see it.
-    var solosLight = false
+    var soloedSource: LightSource?
 
     /// Brief HUD notice shown below the top Move pill (e.g. when attempting to drag a Headlight
     /// in Move: Light or recalling an empty camera slot). Viewing state: not saved, not undone.

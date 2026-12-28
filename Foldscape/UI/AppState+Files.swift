@@ -54,7 +54,7 @@ extension AppState {
         workspace.showsOnlyAnimated = false
         viewport.moveTarget = .camera
         viewport.selectedLight = .sun
-        viewport.solosLight = false
+        viewport.soloedSource = nil
         viewport.debugView = .shaded
         viewport.clearNotice()
         closeVariations()

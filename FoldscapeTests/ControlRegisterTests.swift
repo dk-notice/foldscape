@@ -207,8 +207,18 @@ struct ControlRegisterViewTests {
         state.undoManager?.undo()
         #expect(state.scene.lighting.lights.first?.brightness == before)
 
-        #expect(await state.respondToControl("choose Light = Sun") == "ok choose Lights/Light = Sun")
+        // The Light Stack (step 71b-2a; a picker until then): a row's name shows that light, its
+        // own tile sets its brightness whichever light is shown, and Solo is a switch.
+        #expect(await state.respondToControl("press Show Sun") == "ok press Lights/Show Sun = selected")
         #expect(state.viewport.selectedLight == .sun)
+        _ = await state.respondToControl("set Light 1 Brightness = 0.25")
+        #expect(state.scene.lighting.lights.first?.brightness == 0.25)
+        _ = await state.respondToControl("press Light 1 On")
+        #expect(state.scene.lighting.lights.first?.isOn == false)
+        _ = await state.respondToControl("press Solo Sky Light")
+        #expect(state.soloedSource == .sky)
+        _ = await state.respondToControl("press Halve Sky Brightness")
+        #expect(state.scene.lighting.skyBrightness == Lighting().skyBrightness / 2)
     }
 
     /// With every setting changed (so every optional row shows: all four material drivers, a

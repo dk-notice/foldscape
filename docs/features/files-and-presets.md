@@ -129,7 +129,7 @@ Timeline menu's Play and key commands (Add, Delete, Previous, Next, Go to Start)
 strip's Play, Add Key, Delete Key and + buttons, and the ruler (a click or drag on it, a click on a
 key, a key's right-click menu) first send a half-typed number, then act, so nothing typed is lost
 or lands on the wrong row or key. Quit commits it too, even while another app is active. The
-pickers that change what the number boxes show (the light picker, a press on a light ball's dot,
+pickers that change what the number boxes show (a click on a light's name in the Light Stack, a press on a light ball's dot,
 the Grade channel, Custom Camera) wait like buttons. Other pickers and the Loop switch don't need
 to, since they leave the cursor where it is (Smooth Camera Path and the View menu's camera commands do wait through
 `FileMenu.afterEditing`). Dragging a key, or
@@ -238,7 +238,7 @@ Not verified:
   value only when it loses focus, and clicking a Mac button doesn't take focus: 45 typed in Plane
   3's box followed by Remove on Plane 2 was lost or landed on the wrong plane. Pickers are left
   alone: the typed value and the choice are both kept, in either order. The exceptions are choices
-  that change what the number boxes show (the light picker, a press on a light ball's dot, the Grade
+  that change what the number boxes show (a click on a light's name in the Light Stack, a press on a light ball's dot, the Grade
   channel, Custom Camera): they wait like buttons, or a number typed for the sun would be set on
   light 1. `endTyping` looks for the
   window whose first responder is the field editor, not `NSApp.keyWindow`, which is nil while the

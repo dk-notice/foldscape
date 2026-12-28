@@ -91,14 +91,13 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 71b-2: The Light Stack (`L21`, `L12`)
+#### Step 71b-2b: On switches for Sky and Emissive (`L21`)
 
-Sun, the extra lights, Sky and Emissive in one compact stack (on/off, Solo, color dot, name,
-brightness); a row opens that light's settings below. Solo changes the preview only and
-never an export. Brightness also reads in stops, with halve and double actions; the bars'
-curved travel is already built (`SliderTravel`).
-- Found in step 71b-1, to settle here: Solo of a light that is switched off shows a black
-  picture ([lights.md](features/lights.md), Known limits).
+The Light Stack (step 71b-2a) gives every light an On box; its Sky and Emissive rows have
+none, because neither has a saved switch (split off: recommended, owner OK'd, 2026-12-27).
+Two new saved settings, each with the whole checklist (`state.md`, "Rules a step in any area
+can break"): off keeps the brightness, as a light's switch does, and the built-in presets are
+written out again.
 
 #### Step 72-1: Camera, on tiles
 

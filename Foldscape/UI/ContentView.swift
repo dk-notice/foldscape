@@ -58,12 +58,16 @@ struct ContentView: View {
                                     }
                                 }
                                 CustomCameraBanner(state: state)
+                                SoloBanner(state: state)
                                 ViewportNoticeBanner(message: state.viewport.notice)
                             }
                             .padding(.top, hasTopRenderStrip ? 0 : 10)
                         }
                         .animation(.easeOut(duration: 0.18), value: state.viewport.notice)
                         .animation(.easeOut(duration: 0.18), value: state.usesCustomCamera)
+                        // The stored choice, not `soloName`: that reads the scene, and this view would
+                        // then be worked out again at every step of a scrub made while a Solo is on.
+                        .animation(.easeOut(duration: 0.18), value: state.viewport.soloedSource)
                     }
                 // Collapsible bottom strips: Pins (auto-opens on Pin), Mixer, and Timeline.
                 if state.workspace.showsPinsStrip {

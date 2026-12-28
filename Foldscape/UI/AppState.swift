@@ -39,10 +39,17 @@ final class AppState {
     var document: SceneDocument {
         get { SceneDocument(liveScene: liveScene, mixer: mixer, timeline: timeline, cameraSlots: cameraSlots) }
         set {
+            // A Solo on an extra light is kept by the light's place in the list. When the number
+            // of extra lights changes (one added or removed, an undo, another scene) that place
+            // may hold another light, or hold one again later: the Solo ends here, for good,
+            // instead of coming back by itself on a light nobody soloed.
+            var soloedAmong: Int?
+            if case .light(.extra) = viewport.soloedSource { soloedAmong = scene.lighting.lights.count }
             if newValue.liveScene != liveScene { liveScene = newValue.liveScene }
             if newValue.mixer != mixer { mixer = newValue.mixer }
             if newValue.timeline != timeline { timeline = newValue.timeline }
             if newValue.cameraSlots != cameraSlots { cameraSlots = newValue.cameraSlots }
+            if let soloedAmong, soloedAmong != scene.lighting.lights.count { viewport.soloedSource = nil }
         }
     }
     /// Where the timeline's cursor is, in seconds. A viewing choice: not saved, not undone.
@@ -306,13 +313,14 @@ final class AppState {
         }
         return result
     }
-    /// What the window draws: `shownScene`, with only the shown light on while Solo is held.
+    /// What the window draws: `shownScene`, with only the soloed light in it while a Solo is on.
     var pictureScene: SceneModel {
         var scene = shownScene
-        if viewport.solosLight {
-            // While playing, the picture may lack an extra light the cursor's scene has.
-            let light = scene.lighting.light(shownLight) == nil ? LightChoice.sun : shownLight
-            scene.lighting = scene.lighting.soloed(light)
+        if let solo = soloedSource {
+            // While playing, the picture may lack an extra light the cursor's scene has: then
+            // the whole picture shows, not a black one.
+            if case .light(let choice) = solo, scene.lighting.light(choice) == nil { return scene }
+            scene.lighting = scene.lighting.soloed(solo)
         }
         return scene
     }
@@ -529,6 +537,7 @@ final class AppState {
         timelineView.hoveredKey = nil
         timelineView.selectedCurveParameterID = nil
         viewport.lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
+        viewport.soloedSource = nil  // a Solo belongs to the scene it was switched on in
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
         // One group, so the scene and the file are undone together even when no event's
@@ -597,6 +606,8 @@ final class AppState {
         pause()
         let hadBackdrop = scene.lighting.separateBackground
         let keeps = workspace.keepsBackdropWithMood
+        // A mood replaces the extra lights: a Solo on one would pass to the mood's light in its place.
+        if case .light(.extra) = viewport.soloedSource { viewport.soloedSource = nil }
         set(\.lighting, to: scene.lighting.applying(mood, keepingBackdrop: keeps),
             actionName: "\(mood.name) Mood")
         if hadBackdrop, !keeps { viewport.showNotice(Self.backdropRelinkedNotice) }

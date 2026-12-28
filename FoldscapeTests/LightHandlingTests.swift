@@ -89,12 +89,113 @@ struct LightHandlingTests {
     @Test func soloOnlyChangesThePicture() {
         undoManager.asOneEvent { state.addLight() }
         let scene = state.scene
-        state.viewport.solosLight = true
+        state.toggleSolo(.light(.extra(0)))
         #expect(state.scene == scene && state.shownScene == scene)
         #expect(state.pictureScene.lighting == scene.lighting.soloed(.extra(0)))
         #expect(undoManager.undoActionName == "Add Light")
-        state.viewport.solosLight = false
+        state.toggleSolo(.light(.extra(0)))
         #expect(state.pictureScene == scene)
+    }
+
+    /// Asked for alone, a light that is switched off is shown: a black picture would say
+    /// nothing (step 71b-2a; it was black in step 71b-1).
+    @Test func soloShowsALightThatIsSwitchedOff() {
+        var lighting = Lighting()
+        lighting.sunIsOn = false
+        lighting.lights = [Light.fill(for: Lighting())]
+        lighting.lights[0].isOn = false
+        #expect(lighting.soloed(.sun).sun.effectiveBrightness == lighting.sunBrightness)
+        let fillAlone = lighting.soloed(.extra(0))
+        #expect(fillAlone.lights[0].effectiveBrightness == lighting.lights[0].brightness)
+        #expect(fillAlone.sun.effectiveBrightness == 0)
+    }
+
+    /// The stack's Sky and Emissive rows solo too: the sky alone keeps its fog and backdrop,
+    /// glowing surfaces alone are seen against black.
+    @Test func soloOfTheSkyAndOfGlowingSurfaces() {
+        var lighting = Lighting()
+        lighting.lights = [Light.fill(for: lighting)]
+        lighting.fog.isShown = true
+        let sky = lighting.soloed(.sky)
+        #expect(sky.sun.effectiveBrightness == 0 && sky.lights.allSatisfy { $0.brightness == 0 })
+        #expect(sky.skyBrightness == lighting.skyBrightness && sky.emissiveMultiplier == 0)
+        #expect(sky.fog.isShown && sky.backgroundBrightness == lighting.backgroundBrightness)
+        let glow = lighting.soloed(.emissive)
+        #expect(glow.sun.effectiveBrightness == 0 && glow.lights.allSatisfy { $0.brightness == 0 })
+        #expect(glow.emissiveMultiplier == lighting.emissiveMultiplier)
+        #expect(glow.skyBrightness == 0 && glow.backgroundBrightness == 0 && glow.fog.isShown == false)
+        #expect(lighting.soloed(LightSource.light(.sun)) == lighting.soloed(LightChoice.sun))
+    }
+
+    /// Solo stays on until clicked again, one row at a time, and ends when its light goes:
+    /// the lights after a removed one move up a place, so it would land on another light.
+    @Test func soloIsOneRowAtATimeAndEndsWithItsLight() {
+        undoManager.asOneEvent { state.addLight() }
+        undoManager.asOneEvent { state.addLight() }
+        state.toggleSolo(.sky)
+        state.toggleSolo(.light(.extra(1)))
+        #expect(state.soloedSource == .light(.extra(1)))
+        #expect(state.soloName == "Local 2")
+        undoManager.asOneEvent { state.removeLight(at: 0) }
+        #expect(state.soloedSource == nil && state.pictureScene == state.shownScene)
+        // Gone by undo instead: the Solo ends for good, and doesn't come back by itself on
+        // the next light to take that place.
+        state.toggleSolo(.light(.extra(0)))
+        undoManager.undo()
+        undoManager.undo()
+        undoManager.undo()
+        #expect(state.scene.lighting.lights.isEmpty)
+        #expect(state.soloedSource == nil && state.pictureScene == state.shownScene)
+        undoManager.asOneEvent { state.addLight() }
+        #expect(state.viewport.soloedSource == nil && state.pictureScene == state.shownScene)
+        // The sun's place never moves: its Solo stays through a change to the extra lights.
+        state.toggleSolo(.light(.sun))
+        undoManager.asOneEvent { state.addLight() }
+        #expect(state.soloedSource == .light(.sun))
+    }
+
+    /// A Solo belongs to the scene it was switched on in: another scene or a preset ends it,
+    /// whichever row it is on, and a mood, which replaces the extra lights, ends one on those.
+    @Test func soloEndsWithAnotherSceneOrAMoodsLights() {
+        state.toggleSolo(.sky)
+        state.load(SceneModel(), from: nil, actionName: "Load Preset")
+        #expect(state.viewport.soloedSource == nil)
+
+        undoManager.asOneEvent { state.addLight() }
+        state.toggleSolo(.light(.extra(0)))
+        undoManager.asOneEvent { state.applyLightingMood(LightingMood.all[0]) }
+        #expect(state.viewport.soloedSource == nil)
+        state.toggleSolo(.emissive)
+        undoManager.asOneEvent { state.applyLightingMood(LightingMood.all[1]) }
+        #expect(state.soloedSource == .emissive, "a mood leaves a Solo that isn't on an extra light")
+    }
+
+    /// Halve and double are one stop each and one undo step, and stop where the number box
+    /// does; at 0 there is nothing to double.
+    @Test func halveAndDoubleMoveOneStop() {
+        let sun = state.scene.lighting.sunBrightness
+        undoManager.asOneEvent { state.scaleBrightness(of: .light(.sun), by: 0.5) }
+        #expect(state.scene.lighting.sunBrightness == sun / 2)
+        #expect(undoManager.undoActionName == "Halve Sun Brightness")
+        undoManager.asOneEvent { state.scaleBrightness(of: .sky, by: 2) }
+        #expect(state.scene.lighting.skyBrightness == Lighting().skyBrightness * 2)
+        #expect(undoManager.undoActionName == "Double Sky Brightness")
+        undoManager.asOneEvent { state.scaleBrightness(of: .emissive, by: 2) }
+        #expect(state.scene.lighting.emissiveMultiplier == 2)
+
+        var lighting = Lighting()
+        lighting.sunBrightness = Lighting.sunBrightnessRange.upperBound * 0.75
+        lighting.scaleBrightness(of: .light(.sun), by: 2)
+        #expect(lighting.sunBrightness == Lighting.sunBrightnessRange.upperBound)
+        lighting.skyBrightness = 0
+        lighting.scaleBrightness(of: .sky, by: 2)
+        #expect(lighting.skyBrightness == 0)
+    }
+
+    @Test(arguments: [(1.0, "0 stops"), (2.0, "+1.0 stops"), (0.5, "−1.0 stops"), (0.33, "−1.6 stops"),
+                      (8.0, "+3.0 stops"), (0.98, "0 stops"), (0.0, "no light")])
+    func brightnessReadsInStops(brightness: Double, text: String) {
+        #expect(Stops.text(brightness) == text)
     }
 
     /// A drag in the picture with Move: Light moves the picked extra light in camera view space,

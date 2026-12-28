@@ -148,7 +148,7 @@ Eight tabs in two rows (View menu, ⌥⌘1–8):
   Emission, and Cut Face (the look of a cutout's exposed faces).
 - **Light:** Mood (camera-relative lighting moods and Warm / Neutral / Cool colors), Lights (the
   sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and Azimuth and
-  Elevation tiles, Solo to see one alone), Sky Light (the sky's brightness and colors, the sun's halo),
+  Elevation tiles; the Light Stack lists every light with the sky and glowing surfaces, each with Solo and its brightness (read in stops too), the lights with an On box), Sky Light (the sky's brightness and colors, the sun's halo),
   Global (bounces, emissive multiplier).
 - **World:** Backdrop (a separate one behind the shape, which a lighting mood can keep), Fog, Ground.
 - **Camera:** Camera (Field of view and collapsible **Coordinates**), Lens (aperture and focus).

@@ -31,7 +31,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     let get: @Sendable (SceneModel) -> Double
     let set: @Sendable (inout SceneModel, Double) -> Void
     /// For a setting that can be missing from a key (an extra light or fold plane the key doesn't have,
-    /// or the brightness of a sky switched off there): whether `scene` has it. A missing key's value isn't real, so the curve shows what playback does there
+    /// or the brightness of a sun, extra light, sky or Emissive switched off there): whether `scene` has it. A missing key's value isn't real, so the curve shows what playback does there
     /// instead (`valueWhenAbsent`, or the nearest real key's value) and the dot can't be dragged
     /// up or down. Nil for settings every scene has.
     var isPresent: (@Sendable (SceneModel) -> Bool)? = nil
@@ -65,6 +65,19 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     /// Maps `value` into the curve editor's linear plotting space (log space for logarithmic settings).
     func toPlotSpace(_ value: Double) -> Double {
         isLogarithmic ? log(max(value, max(valueRange.lowerBound, 1e-9))) : value
+    }
+
+    /// The vertical span, in plotting space, for a curve that is flat at `anchor` (or has no keys
+    /// yet): the setting's usual span when the value is inside it, else a span of the same
+    /// height centered on the value.
+    func flatPlotSpan(around anchor: Double) -> ClosedRange<Double> {
+        let low = toPlotSpace(defaultDisplayRange.lowerBound)
+        let high = toPlotSpace(defaultDisplayRange.upperBound)
+        if anchor >= low && anchor <= high { return low...high }
+        // No fixed least height: 0.5 in the model's units is ±50 points of a setting shown as
+        // a percentage (Aperture's usual span is 8 %). Only a span of no height needs one.
+        let halfSpan = high > low ? 0.5 * (high - low) : 0.5
+        return (anchor - halfSpan)...(anchor + halfSpan)
     }
 
     /// Maps a plotting-space coordinate back to a model value (wrapping angles stay unrolled until `set`).
@@ -482,8 +495,11 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                range: Lighting.sunElevationRange, \.lighting.sunElevation),
         scalar("sunSize", .lights, "Sun size", unit: "°",
                range: Lighting.sunSizeRange, display: 0...15, \.lighting.sunSize),
+        // A key with the sun switched off plots at 0, where `Light.blend` fades it (step
+        // 71b-1), not at its stored brightness: that showed as a jump at the key.
         scalar("sunBrightness", .lights, "Sun brightness",
-               range: Lighting.sunBrightnessRange, display: 0...8, \.lighting.sunBrightness),
+               range: Lighting.sunBrightnessRange, display: 0...8, \.lighting.sunBrightness,
+               isPresent: { $0.lighting.sunIsOn }, valueWhenAbsent: 0),
     ]
 
     private static let sky: [CurveParameter] = [
@@ -669,7 +685,13 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                     guard value.isFinite, scene.lighting.lights.indices.contains(index) else { return }
                     scene.lighting.lights[index][keyPath: path] = wrapsAngle ? remainder(value, 360) : value.clamped(to: range)
                 },
-                isPresent: { $0.lighting.lights.indices.contains(index) },
+                // Brightness is also missing where the light is switched off: the blend fades
+                // it to 0 there, as it does towards a key without the light. Its other settings
+                // are kept while it is off, so their curves show the stored values.
+                isPresent: { scene in
+                    guard scene.lighting.lights.indices.contains(index) else { return false }
+                    return field != "brightness" || scene.lighting.lights[index].isOn
+                },
                 valueWhenAbsent: field == "brightness" ? 0 : nil
             )
         }

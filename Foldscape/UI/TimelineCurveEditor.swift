@@ -799,9 +799,6 @@ struct TimelineCurveEditor: View {
         }
 
         static func fit(plot: Timeline.CurvePlot, parameter: CurveParameter, height: CGFloat) -> YScale {
-            let defaultLow = parameter.toPlotSpace(parameter.defaultDisplayRange.lowerBound)
-            let defaultHigh = parameter.toPlotSpace(parameter.defaultDisplayRange.upperBound)
-
             var allPlotValues = plot.keys.map { parameter.toPlotSpace($0.value) }
             allPlotValues += plot.samples.map { parameter.toPlotSpace($0.value) }
 
@@ -813,15 +810,9 @@ struct TimelineCurveEditor: View {
                 lo = minV
                 hi = maxV
             } else {
-                let anchor = allPlotValues.first ?? parameter.toPlotSpace(plot.liveValue)
-                if anchor >= defaultLow && anchor <= defaultHigh {
-                    lo = defaultLow
-                    hi = defaultHigh
-                } else {
-                    let halfSpan = max(0.5 * (defaultHigh - defaultLow), 0.5)
-                    lo = anchor - halfSpan
-                    hi = anchor + halfSpan
-                }
+                let span = parameter.flatPlotSpan(around: allPlotValues.first ?? parameter.toPlotSpace(plot.liveValue))
+                lo = span.lowerBound
+                hi = span.upperBound
             }
             return YScale(plotMin: lo, plotMax: hi, height: height, isLogarithmic: parameter.isLogarithmic)
         }

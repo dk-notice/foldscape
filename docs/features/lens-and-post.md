@@ -174,7 +174,7 @@ Not verified:
   scenes have none. Nothing was changed.
 - **The Curve Editor's span for Aperture and Chromatic aberration is the bar's** (0–8 %,
   0–2.5 %; step 72-3's review): a flat curve at a value the bar reaches is drawn on that
-  span, not on the far wider one a value outside it falls to.
+  span; a typed value past it is drawn on a span of the same height centered on the value.
 - **The lens and post are uniforms, not function constants.** Measured at 2304 × 1800 on the then
   default scene: a pinhole costs the same as before the lens; Aperture 3 % took 50 ms a sample
   against 44, from rays scattered through the blur, not the lens maths. The present pass took

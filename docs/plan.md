@@ -100,7 +100,6 @@ rows).
 
 What is left of the batch: the owner goes through its items in
 [hand-checks.md](hand-checks.md) in one sitting ("Done when", above), then the batch-end checks.
-The Curve Editor's two open bugs ([bugs.md](bugs.md)) suit a `/light-step`.
 
 ### Batch F — Framing and the macro light
 

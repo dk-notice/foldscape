@@ -44,6 +44,9 @@ nonisolated struct Lighting: Codable, Equatable {
     /// from the same side (step 21a). Only the turn: elevation stays the world's, so tilting the
     /// view never drops the sun below the horizon or turns the sky upside down.
     var sunFollowsCamera = false
+    /// The sun's switch (step 71b-1): off, the sun and its halo are out, and its brightness,
+    /// angles and colour are kept for when it is switched on again.
+    var sunIsOn = true
     /// Extra lights beside the sun, up to `maxExtraLights` (step 23a). Older files have none.
     var lights: [Light] = []
     /// Whether camera rays and fog see a separate backdrop instead of the illumination sky
@@ -106,12 +109,14 @@ nonisolated struct Lighting: Codable, Equatable {
     var sun: Light {
         get {
             Light(kind: .directional, azimuth: sunAzimuth, elevation: sunElevation, size: sunSize,
-                  brightness: sunBrightness, colour: sunColour, followsCamera: sunFollowsCamera)
+                  brightness: sunBrightness, colour: sunColour, followsCamera: sunFollowsCamera,
+                  isOn: sunIsOn)
         }
         set {
             sunAzimuth = newValue.azimuth; sunElevation = newValue.elevation; sunSize = newValue.size
             sunBrightness = newValue.brightness; sunColour = newValue.colour
             sunFollowsCamera = newValue.followsCamera
+            sunIsOn = newValue.isOn
         }
     }
 
@@ -141,6 +146,7 @@ nonisolated extension Lighting {
         skyZenith = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyZenith) ?? d.skyZenith
         bounces = try c.decodeIfPresent(Int.self, forKey: .bounces) ?? d.bounces
         sunFollowsCamera = try c.decodeIfPresent(Bool.self, forKey: .sunFollowsCamera) ?? d.sunFollowsCamera
+        sunIsOn = try c.decodeIfPresent(Bool.self, forKey: .sunIsOn) ?? d.sunIsOn
         lights = try c.decodeIfPresent([Light].self, forKey: .lights) ?? d.lights
         haloStrength = try c.decodeIfPresent(Double.self, forKey: .haloStrength) ?? d.haloStrength
         haloSize = try c.decodeIfPresent(Double.self, forKey: .haloSize) ?? d.haloSize

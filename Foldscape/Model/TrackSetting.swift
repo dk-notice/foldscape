@@ -40,6 +40,7 @@ nonisolated struct TrackSetting: Sendable {
         TrackSetting("placement", .placement, \.placement),
         TrackSetting("fractal", .shape, \.fractal),
         TrackSetting("material", .surface, \.material),
+        TrackSetting("sunIsOn", .lights, \.lighting.sunIsOn),
         TrackSetting("sunAzimuth", .lights, \.lighting.sunAzimuth),
         TrackSetting("sunElevation", .lights, \.lighting.sunElevation),
         TrackSetting("sunSize", .lights, \.lighting.sunSize),

@@ -1,15 +1,15 @@
 import SwiftUI
 
 /// The lights (steps 21b, 23a, 23b, 65b): the sun and up to three extra lights, each a
-/// directional light, a free-standing local bulb, or a headlight. A picker (Sun, 1, 2, 3) chooses
-/// the light shown, the light ball shows them all, + adds a fill light, the flashlight switches
-/// the headlight on and off, − removes the one shown; then the shown light's settings on number
-/// tiles (step 71-1). Every change is one undo step (through `AppState.set`).
+/// directional light, a free-standing local bulb, or a headlight. A picker (Sun, 1, 2, then the
+/// headlight's torch) chooses the light shown, the light ball shows them all, + adds a local
+/// bulb, − removes the one shown, and each light has an On switch (step 71b-1); then the shown
+/// light's settings on number tiles (step 71-1). Every change is one undo step (through `AppState.set`).
 extension Inspector {
     var lightsSection: some View {
         InspectorSection(title: "Lights", isExpanded: $showsLighting, reset: resetLights,
                          status: InspectorStatus.lights(state.scene.lighting),
-                         marks: ["sunAzimuth", "sunElevation", "sunFollowsCamera", "sunSize", "sunBrightness",
+                         marks: ["sunIsOn", "sunAzimuth", "sunElevation", "sunFollowsCamera", "sunSize", "sunBrightness",
                                  "sunColour", "lights"]) {
             // The row's whole width, without a label: beside one, Sun · 1 · 2 and three
             // buttons wanted more than the panel has, and every row shifted sideways.
@@ -31,6 +31,7 @@ extension Inspector {
                         Text(shownLightName)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)
+                        lightSwitch(state.shownLight)
                         SoloButton(state: state)
                     }
                     Text("Drag to aim · Double-click dot to flip.")
@@ -43,54 +44,78 @@ extension Inspector {
         }
     }
 
-    /// Sun, 1, 2, 3, then add and remove.
+    /// What a segment of the light picker stands for: a light in the scene, or the place of a
+    /// headlight the scene doesn't have yet.
+    private enum LightSegment: Hashable {
+        case light(LightChoice)
+        case newHeadlight
+    }
+
+    /// Sun, the extra lights by their place in the list, the headlight last; then remove and add.
+    /// The headlight's segment is always there (step 71b-1; a flashlight button at the row's end
+    /// until then): with no headlight in the scene, picking it adds one, switched on.
     private var lightPicker: some View {
-        HStack(spacing: 6) {
+        let lighting = state.scene.lighting
+        let camera = state.activeViewportCamera
+        let headlights = lighting.choices.filter { lighting.light($0)?.kind == .headlight }
+        var items = lighting.choices.filter { !headlights.contains($0) }.map { choice in
+            ControlPicker<LightSegment>.Item(title: choice.shortName, value: .light(choice),
+                                             help: lighting.describe(choice, seenFrom: camera))
+        }
+        items += headlights.map { choice in
+            .init(title: "Headlight", value: .light(choice),
+                  help: lighting.describe(choice, seenFrom: camera) + (lighting.light(choice)?.isOn == true ? "" : " (off)"),
+                  symbol: lighting.light(choice)?.isOn == true ? "flashlight.on.fill" : "flashlight.off.fill")
+        }
+        if headlights.isEmpty && state.canAddLight {
+            items.append(.init(title: "Headlight", value: .newHeadlight,
+                               help: "Switch the headlight on: a gentle light at the camera that reaches crevices and insides.",
+                               symbol: "flashlight.off.fill"))
+        }
+        return HStack(spacing: 6) {
             // The boxes below are the picked light's: a half-typed number goes to its own light first.
-            ControlPicker("Light", selection: Binding(get: { state.shownLight },
-                                                      set: { choice in FileMenu.afterEditing { state.viewport.selectedLight = choice } }),
-                          items: state.scene.lighting.choices.map { choice in
-                .init(title: choice.shortName, value: choice,
-                      help: state.scene.lighting.describe(choice, seenFrom: state.activeViewportCamera))
-            })
+            ControlPicker("Light", selection: Binding(get: { LightSegment.light(state.shownLight) },
+                                                      set: { segment in
+                switch segment {
+                case .light(let choice): FileMenu.afterEditing { state.viewport.selectedLight = choice }
+                case .newHeadlight: FileMenu.afterEditing { state.switchHeadlight(on: true) }
+                }
+            }), items: items)
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            // Add and the headlight's switch keep their places at the row's end while the picker
-            // grows and Remove comes and goes, so pressing the switch twice is on, then off.
             Spacer(minLength: 0)
             if case .extra(let index) = state.shownLight {
                 ControlButton("Remove Light", action: { FileMenu.afterEditing { state.removeLight(at: index) } }) {
                     Image(systemName: "minus")
                 }
-                .help("Remove light \(index + 1).")
+                .help(lighting.lights[index].kind == .headlight
+                      ? "Remove the headlight, to make room for another light. Switched on again it comes back as it was."
+                      : "Remove light \(index + 1).")
                 .accessibilityLabel("Remove Light")
             }
             ControlButton("Add Light", action: { FileMenu.afterEditing { state.addLight() } }) {
                 Image(systemName: "plus")
             }
-            .help("Add a light from far away, like a second sun: a fill light opposite the sun, a third as bright.")
+            .help("Add a light: a bulb beside the shape, opposite the sun. Kind makes it a light from far away instead.")
             .accessibilityLabel("Add Light")
             .disabled(!state.canAddLight)
-            headlightSwitch
         }
         .controlSize(.small)
     }
 
-    /// On / off for the headlight: blue with a lit torch while there is one. A button, not a
-    /// `Toggle`, because the inspector's toggles are its checkboxes (`InspectorCheckboxTests`).
-    @ViewBuilder private var headlightSwitch: some View {
-        let isOn = state.hasHeadlight
-        let button = ControlButton("Headlight", isOn: isOn,
-                                   action: { FileMenu.afterEditing { state.switchHeadlight(on: !isOn) } }) {
-            Image(systemName: isOn ? "flashlight.on.fill" : "flashlight.off.fill")
+    /// The shown light's switch (step 71b-1): off, it lights nothing and keeps its settings.
+    @ViewBuilder private func lightSwitch(_ choice: LightChoice) -> some View {
+        if let light = state.scene.lighting.light(choice) {
+            checkbox("On", isOn: light.isOn,
+                     help: "Switch this light off to see the picture without it. Its settings are kept, and saved with the scene.") {
+                state.switchLight(choice, on: $0)
+            }
+            .toggleStyle(.checkbox)
+            .labeledContentStyle(.automatic)
+            .fixedSize()
+            .marked(lightMark(choice, "sunIsOn", "lights[#].isOn"))
         }
-        .help(isOn ? "Switch the headlight off. Its settings come back when it is switched on again."
-                   : "Switch the headlight on: a gentle light at the camera that reaches crevices and insides.")
-        .accessibilityLabel("Headlight")
-        .accessibilityValue(isOn ? "On" : "Off")
-        .disabled(!state.canSwitchHeadlight)
-        if isOn { button.buttonStyle(.borderedProminent) } else { button }
     }
 
     private var shownLightName: String {
@@ -154,7 +179,7 @@ extension Inspector {
                                     updateLight(choice, actionName: "Change Light Kind") { $0.kind = newKind }
                                 }
                             }
-                        ), ["Directional": Light.Kind.directional, "Local": .local])
+                        ), ["Local": Light.Kind.local, "Directional": .directional])
                         .pickerStyle(.segmented)
                         .labelsHidden()
                         .controlSize(.small)
@@ -239,7 +264,7 @@ extension Inspector {
                 ScrubFieldRow(marks: [lightMark(choice, "sunAzimuth", "lights[#].azimuth"),
                                       lightMark(choice, "sunElevation", "lights[#].elevation")]) {
                     // Only the sun has an aim to go back to: a new light is placed against the
-                    // sun as it then is (`Light.fill`), not at fixed angles.
+                    // sun as it then is (`Light.bulb`), not at fixed angles.
                     lightTile("Azimuth", choice, \.azimuth, noun: noun, bar: Self.azimuthBar, unit: "°",
                               hasDefault: isSun, mark: lightMark(choice, "sunAzimuth", "lights[#].azimuth"),
                               help: "Which way round the light comes from, like a compass bearing. With Follows camera on, 0 is from behind the camera.")

@@ -240,6 +240,7 @@
           "elevation" : -35,
           "falloff" : 1,
           "followsCamera" : false,
+          "isOn" : true,
           "kind" : "directional",
           "localDistance" : 3.5,
           "localRadius" : 0.25,
@@ -259,6 +260,7 @@
           "elevation" : 22,
           "falloff" : 1,
           "followsCamera" : false,
+          "isOn" : true,
           "kind" : "directional",
           "localDistance" : 3.5,
           "localRadius" : 0.25,
@@ -286,6 +288,7 @@
       ],
       "sunElevation" : 37,
       "sunFollowsCamera" : false,
+      "sunIsOn" : true,
       "sunSize" : 12
     },
     "material" : {

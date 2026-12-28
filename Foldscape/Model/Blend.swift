@@ -879,11 +879,18 @@ nonisolated extension Ground {
 nonisolated extension Light {
     /// Two lights of the same kind. The cameras' turns matter only when one end follows the camera
     /// and the other doesn't (step 21a): then both blend in the world, and the switch flips at the
-    /// halfway point with the light kept where it is, so it never jumps.
+    /// halfway point with the light kept where it is, so it never jumps. A light switched off at
+    /// one end only stays where the lit end has it and fades by its brightness (step 71b-1), so
+    /// a switch never pops and Keep Mix halfway gives a light that is on at half its brightness.
     static func blend(_ a: Light, _ b: Light, _ t: Double,
                       cameraYaws: (a: Double, b: Double, mix: Double)) -> Light {
-        if t <= 0 { return a }
-        if t >= 1 { return b }
+        Blend.fading(a, b, t, isShown: \.isOn, fade: \.brightness) {
+            blendSettings(a, b, t, cameraYaws: cameraYaws)
+        }
+    }
+
+    private static func blendSettings(_ a: Light, _ b: Light, _ t: Double,
+                                      cameraYaws: (a: Double, b: Double, mix: Double)) -> Light {
         var mix = a
         if a.followsCamera == b.followsCamera {
             mix.azimuth = Blend.angle(a.azimuth, b.azimuth, t)

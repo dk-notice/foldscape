@@ -55,11 +55,21 @@ struct SettingReachesGPUTests {
         return scene
     }()
 
+    /// `changed` with the sun and every light switched on: switched off as they are there, a
+    /// light is sent at brightness 0 whatever its brightness and colour say. `source`'s are
+    /// off, so each switch has another value to try.
+    static let lit: SceneModel = {
+        var scene = EverySettingTests.changed
+        scene.lighting.sunIsOn = true
+        for index in scene.lighting.lights.indices { scene.lighting.lights[index].isOn = true }
+        return scene
+    }()
+
     /// The three runs: cycling every light slot across directional, local, and headlight kinds.
     static let runs = [
-        (EverySettingTests.changed, source),
-        (lightKindsRotated(EverySettingTests.changed, by: 1), lightKindsRotated(source, by: 1)),
-        (lightKindsRotated(EverySettingTests.changed, by: 2), lightKindsRotated(source, by: 2)),
+        (lit, source),
+        (lightKindsRotated(lit, by: 1), lightKindsRotated(source, by: 1)),
+        (lightKindsRotated(lit, by: 2), lightKindsRotated(source, by: 2)),
     ]
 
     /// What one frame of `scene` sends to the GPU, as `Renderer.encodeSample` and

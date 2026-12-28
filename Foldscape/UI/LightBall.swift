@@ -235,7 +235,7 @@ struct LightBall: View {
             return Shading.LightInput(
                 inView: inView,
                 colour: light.colour,
-                brightness: light.brightness,
+                brightness: light.effectiveBrightness,
                 isHeadlight: light.kind == .headlight
             )
         }
@@ -250,7 +250,7 @@ struct LightBall: View {
     /// The light's colour at full strength (brightness is a separate number); nil when it's off.
     private static func colour(of light: Light) -> Color? {
         let strongest = light.colour.max()
-        guard light.brightness > 0, strongest >= 0.002 else { return nil }
+        guard light.effectiveBrightness > 0, strongest >= 0.002 else { return nil }
         let c = light.colour / strongest
         return Color(.sRGBLinear, red: c.x, green: c.y, blue: c.z)
     }

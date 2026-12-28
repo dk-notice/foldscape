@@ -172,7 +172,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - Step 71b-1's choices (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): one On
   switch per light and no separate Mute; Kind as a `Local | Directional` picker, not a
   `Parallel` checkbox; older files open with every light on, with no conversion; a mood
-  switches the sun on and leaves the headlight alone.
+  switches the sun on and leaves the headlight alone. The new bulb's start (the camera's
+  distance, Fall-off 0, the fill light's brightness): recommended, owner OK'd on
+  `NewBulbSheets`, 2026-12-27.
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
   starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
 - The default launch look (`SceneModel()`, 17b, kept unchanged in 51b on owner's OK 2026-12-16): the

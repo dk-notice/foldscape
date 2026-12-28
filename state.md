@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 71b-2b, On switches for the Light Stack's Sky and Emissive rows, done; 72-1, Camera on tiles, next)
+Updated: 2026-12-27 (Step 72-1, Camera on tiles, done; 72-2, Post, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -31,17 +31,13 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Its housekeeping is done** (2026-12-26): the tweaks set aside moved to `docs/plan.md`
   (Step 73's rider; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a to 69d; 70a (eight tabs), 70-1 (Color tab, Palette Library), 70b-1 and 70b-2 (gradient
-  ramp editor, histogram, eyedropper), 70-2a and 70-2b (Surface on tiles), 70c (Colors and
-  Finish scopes), 70d (My Palettes), 70e-1 and 70e-2 (Material Mask), 71-1 (Light on tiles),
-  71-2 (World on tiles), 71-3 (range trials), 71b-1 (light switches, the new local bulb),
-  71b-2a (the Light Stack, Solo as a switch, brightness in stops), 71b-2b (Sky's and
-  Emissive's On switches).
+  68a to 71b-2b and 72-1: the eight tabs, with Fractal, Transform, Color, Surface, Light,
+  World and Camera on tiles.
   What each still waits on from the owner's eye or mouse: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
   `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 72-1 (Camera, on tiles; starts with the Camera walkthrough; `docs/plan.md`).
+- **Next:** Step 72-2 (Post, on tiles; starts with the Post walkthrough; `docs/plan.md`).
 
 ## Where things are
 
@@ -175,6 +171,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   switches the sun on and leaves the headlight alone. The new bulb's start (the camera's
   distance, Fall-off 0, the fill light's brightness): recommended, owner OK'd on
   `NewBulbSheets`, 2026-12-27.
+- Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
+  always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Steps 71b-2a and 71b-2b (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions):
   Solo stays on and shows a row that is off; stops against brightness 1; Sky off is
   brightness 0 (a sky backdrop goes black).

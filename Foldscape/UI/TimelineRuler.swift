@@ -130,7 +130,7 @@ struct TimelineRuler: View {
         let width = min(width + 2 * Self.inset, scale.width - left)
         return Canvas { context, size in
             context.translateBy(x: -left, y: 0)
-            scale.drawTicks(in: context, from: left, width: width, minorOpacity: 0.4)
+            scale.drawTicks(in: context, from: left, width: width)
             // The line each row's keys sit on; a row with no keys is dimmed.
             for index in rows.indices {
                 let isEmpty = rowKeys[index].isEmpty

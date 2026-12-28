@@ -21,10 +21,10 @@ struct TimeScale {
         return steps.first { $0 * pointsPerSecond >= 44 } ?? 3600
     }
 
-    /// The band of seconds: a tick and a label at each `labelStep`, and shorter ticks between
-    /// (`minorOpacity` strong), for the part from `left` that is `width` points wide. `atLabel`
-    /// is called with each labelled tick's x after it is drawn (the Curve Editor's gridlines).
-    func drawTicks(in context: GraphicsContext, from left: CGFloat, width: CGFloat, minorOpacity: Double,
+    /// The band of seconds: a tick and a label at each `labelStep`, and shorter, fainter ticks
+    /// between, for the part from `left` that is `width` points wide. `atLabel` is called with
+    /// each labelled tick's x after it is drawn (the Curve Editor's gridlines).
+    func drawTicks(in context: GraphicsContext, from left: CGFloat, width: CGFloat,
                    atLabel: (CGFloat) -> Void = { _ in }) {
         let step = labelStep
         let minor = step / (step >= 1 && step.truncatingRemainder(dividingBy: 5) == 0 ? 5 : 2)
@@ -38,7 +38,7 @@ struct TimeScale {
             var line = Path()
             line.move(to: CGPoint(x: x, y: isLabel ? 14 : 17))
             line.addLine(to: CGPoint(x: x, y: TimelineRuler.rulerHeight))
-            context.stroke(line, with: .color(.secondary.opacity(isLabel ? 0.8 : minorOpacity)), lineWidth: 1)
+            context.stroke(line, with: .color(.secondary.opacity(isLabel ? 0.8 : 0.4)), lineWidth: 1)
             if isLabel {
                 context.draw(Text(TimelineRuler.label(time)).font(.system(size: 9)).foregroundStyle(.secondary),
                              at: CGPoint(x: x, y: 6), anchor: time == 0 ? .leading : .center)

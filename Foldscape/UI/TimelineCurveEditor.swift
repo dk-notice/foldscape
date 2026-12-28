@@ -329,7 +329,7 @@ struct TimelineCurveEditor: View {
             context.stroke(rulerBorder, with: .color(.secondary.opacity(0.22)), lineWidth: 1)
 
             // Time ticks + vertical gridlines.
-            timeScale.drawTicks(in: context, from: clampedLeft, width: drawWidth, minorOpacity: 0.35) { x in
+            timeScale.drawTicks(in: context, from: clampedLeft, width: drawWidth) { x in
                 var grid = Path()
                 grid.move(to: CGPoint(x: x, y: topY))
                 grid.addLine(to: CGPoint(x: x, y: Self.totalHeight))

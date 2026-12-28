@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import Foldscape
 
-/// The timeline ruler's zoom (step 40a): its limits, and the scroll offset that keeps the time
-/// under the pinch (or the cursor) in place. Checked on screen as in `docs/features/timeline-and-video.md`.
+/// The timeline ruler's zoom (step 40a): its limits, the scroll offset that keeps the time
+/// under the pinch (or the cursor) in place, and the scale it shares with the Curve Editor. Checked on screen as in `docs/features/timeline-and-video.md`.
 @Suite(.tags(.model))
 @MainActor
 struct RulerZoomTests {
@@ -45,5 +45,28 @@ struct RulerZoomTests {
         #expect(TimelineRuler.offset(keeping: 390, at: 1200, from: 1600, to: 800, visible: 400) == 400)
         #expect(TimelineRuler.offset(keeping: 200, at: 300, from: 800, to: 400, visible: 400) == 0)
         #expect(TimelineRuler.offset(keeping: 8, at: 0, from: 800, to: 1600, visible: 400) == 0)  // time 0 stays at the left
+    }
+
+    /// The scale the ruler and the Curve Editor share: at any zoom a time comes back from its
+    /// place on the strip, and the labels are as close as they can be without crowding.
+    @Test func atEveryZoomTimesComeBackFromTheirPlaceAndLabelsKeepTheirRoom() {
+        let length = 10.0, visible: CGFloat = 600
+        let most = TimelineRuler.clamped(.infinity, width: visible, length: length)
+        var zoom: CGFloat = 1
+        var steps: [Double] = []
+        while true {
+            let scale = TimeScale(width: visible * zoom, length: length)
+            #expect(abs(scale.time(scale.x(3.7)) - 3.7) < 1e-9)
+            #expect(scale.labelStep * scale.pointsPerSecond >= 44)
+            steps.append(scale.labelStep)
+            if zoom >= most { break }
+            zoom = TimelineRuler.zoom(after: .zoomIn, from: zoom, width: visible, length: length)
+        }
+        // Zooming in never spaces the labels' seconds wider, and ends well under a second apart.
+        #expect(steps == steps.sorted(by: >))
+        #expect(steps.first == 1 && steps.last! < 0.1)
+        // Outside the clip there is no time: a point past either end is the end.
+        let scale = TimeScale(width: visible, length: length)
+        #expect(scale.time(-50) == 0 && scale.time(visible + 50) == length)
     }
 }

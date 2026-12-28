@@ -250,6 +250,10 @@ extension Inspector {
                          help: "Turns this light with the camera as you orbit, so the same side stays lit. Azimuth 0 is then behind the camera.") {
                     state.setFollowsCamera(choice, $0)
                 }
+                // Outside a labelled row a checkbox would take the inspector's row style
+                // itself, its title in the label column (as `foldSwitch` says).
+                .toggleStyle(.checkbox)
+                .labeledContentStyle(.automatic)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .marked(lightMark(choice, "sunFollowsCamera", "lights[#].followsCamera"))
             }

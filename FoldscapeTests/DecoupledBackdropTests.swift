@@ -65,13 +65,14 @@ struct DecoupledBackdropTests {
         #expect(simd_distance(midAB.backgroundZenith, midBA.backgroundZenith) < 1e-12)
     }
 
-    /// Applying a LightingMood turns Separate backdrop off; turning it on unmatches the mood;
+    /// Applying a LightingMood turns Separate backdrop off; turning it on leaves the mood
+    /// matched, a mood being the lights and the sky (step 71-2; it unmatched before);
     /// Solo zeros both backdrop brightness and surface emission.
     @Test(.tags(.model)) func moodsClearSeparateBackdropAndSoloMutesBackdropAndEmission() {
         var lighting = Lighting().applying(.goldenHour)
         #expect(lighting.matches(.goldenHour))
         lighting.separateBackground = true
-        #expect(!lighting.matches(.goldenHour))
+        #expect(lighting.matches(.goldenHour))
 
         let reapplied = lighting.applying(.goldenHour)
         #expect(!reapplied.separateBackground)

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Backdrop section (step 71-1; Sky rows before): what the camera sees behind the shape,
-/// when that isn't the sky that lights it. Off, the backdrop is the sky. On the Light tab
-/// until World's step moves it there.
+/// The Backdrop section (step 71-1; Sky rows before), first on the World tab since step 71-2:
+/// what the camera sees behind the shape, when that isn't the sky that lights it. Off, the
+/// backdrop is the sky, which is edited on Light: the link goes there.
 extension Inspector {
     var backdropSection: some View {
         let lighting = state.scene.lighting
@@ -18,7 +18,7 @@ extension Inspector {
                 help: "Use a separate backdrop color and brightness behind the shape while keeping the sky's light on the surface and reflections.",
                 mark: "separateBackground",
                 set: { state.set(\.lighting.separateBackground, to: $0,
-                                 actionName: $0 ? "Use Separate Backdrop" : "Match Backdrop to Sky") }
+                                 actionName: $0 ? "Use Separate Backdrop" : "Use Sky as Backdrop") }
             ),
             marks: ["separateBackground", "backgroundBrightness", "backgroundHorizon", "backgroundZenith"]
         ) {
@@ -40,7 +40,42 @@ extension Inspector {
             } else {
                 tileNote("The backdrop is the sky. Turn on above to give it a brightness and colors of its own.")
             }
+            if !state.filtersInspector {
+                HStack(spacing: 8) {
+                    if lighting.separateBackground {
+                        ControlButton("Match Sky", action: { FileMenu.afterEditing { state.matchBackdropToSky() } }) {
+                            Text("Match Sky")
+                        }
+                        .controlSize(.small)
+                        .help("Copies the sky's brightness and colors into the backdrop, to darken or tint from there. The backdrop stays separate: later changes to the sky don't move it.")
+                    }
+                    Spacer(minLength: 4)
+                    skyLightLink
+                }
+                if lighting.separateBackground {
+                    checkbox("Keep when applying a Mood", isOn: state.workspace.keepsBackdropWithMood,
+                             help: "On: a Light → Mood changes the lights and the sky and leaves this backdrop as it is. Off: a mood switches the separate backdrop off, so the backdrop is the mood's sky. Remembered by the app, not saved in the scene.") {
+                        state.workspace.keepsBackdropWithMood = $0
+                    }
+                }
+            }
         }
+    }
+
+    /// The sky has one editor, on Light: the backdrop's section points at it instead of
+    /// repeating its rows.
+    private var skyLightLink: some View {
+        ControlButton("Edit Sky Light", action: {
+            FileMenu.afterEditing {
+                showsSky = true
+                state.workspace.inspectorTab = .light
+            }
+        }) {
+            Text("Edit Sky Light →")
+        }
+        .buttonStyle(.link)
+        .controlSize(.small)
+        .help("Opens Light → Sky Light, where the sky's brightness and colors are set. Changes nothing in the scene.")
     }
 
     private static let backdropHelp = "The visible backdrop's colors near the horizon and overhead. Only camera rays and fog see it; the sky above still lights the shape."

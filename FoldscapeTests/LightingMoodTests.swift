@@ -59,4 +59,75 @@ struct LightingMoodTests {
         #expect(state.scene.lighting == before)
         #expect(undoManager.canUndo == false)
     }
+
+    /// Keep when applying a Mood (step 71-2): on, a mood changes the lights and the sky and
+    /// leaves a separate backdrop as it was, its chip still lit; off, it makes the backdrop
+    /// the sky again and says so, the switch being on another tab.
+    @Test func aMoodKeepsASeparateBackdropOnlyWhenAsked() {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        undoManager.asOneEvent {
+            state.change(\.lighting, actionName: "Backdrop") {
+                $0.separateBackground = true
+                $0.backgroundBrightness = 0.7
+                $0.backgroundHorizon = [0.2, 0.1, 0.4]
+            }
+        }
+        let backdrop = state.scene.lighting
+
+        state.workspace.keepsBackdropWithMood = true
+        undoManager.asOneEvent { state.applyLightingMood(.rimLit) }
+        let kept = state.scene.lighting
+        #expect(kept.separateBackground)
+        #expect(kept.backgroundBrightness == backdrop.backgroundBrightness)
+        #expect(kept.backgroundHorizon == backdrop.backgroundHorizon)
+        #expect(kept.sun == LightingMood.rimLit.sun, "the mood still set the lights")
+        #expect(kept.matches(.rimLit))
+        #expect(state.viewport.lastNotice == nil, "nothing was switched off, so nothing to say")
+
+        state.workspace.keepsBackdropWithMood = false
+        undoManager.asOneEvent { state.applyLightingMood(.goldenHour) }
+        #expect(!state.scene.lighting.separateBackground)
+        #expect(state.viewport.lastNotice == AppState.backdropRelinkedNotice)
+        undoManager.undo()
+        #expect(state.scene.lighting == kept, "the relink is part of the mood's one undo step")
+    }
+
+    /// A mood applied with no separate backdrop has nothing to relink, and says nothing.
+    @Test func aMoodWithoutASeparateBackdropShowsNoNotice() {
+        let state = AppState.forTests()
+        state.applyLightingMood(.charcoal)
+        #expect(state.viewport.lastNotice == nil)
+    }
+
+    /// Match Sky (step 71-2): the backdrop takes the sky's brightness and colors and stays a
+    /// separate one, so a later change to the sky leaves it; one undo step.
+    @Test func matchSkyCopiesTheSkyIntoASeparateBackdropAsOneUndoStep() {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        undoManager.asOneEvent {
+            state.change(\.lighting, actionName: "Sky") {
+                $0.separateBackground = true
+                $0.skyBrightness = 1.3
+                $0.skyHorizon = [0.9, 0.5, 0.2]
+                $0.skyZenith = [0.1, 0.2, 0.6]
+            }
+        }
+        undoManager.removeAllActions()
+        let before = state.scene.lighting
+
+        undoManager.asOneEvent { state.matchBackdropToSky() }
+        let matched = state.scene.lighting
+        #expect(matched.separateBackground)
+        #expect(matched.backgroundBrightness == before.skyBrightness)
+        #expect(matched.backgroundHorizon == before.skyHorizon)
+        #expect(matched.backgroundZenith == before.skyZenith)
+        var expected = before
+        expected.backgroundBrightness = before.skyBrightness
+        expected.backgroundHorizon = before.skyHorizon
+        expected.backgroundZenith = before.skyZenith
+        #expect(matched == expected, "nothing but the backdrop's three values changed")
+
+        undoManager.undo()
+        #expect(state.scene.lighting == before)
+        #expect(undoManager.canUndo == false)
+    }
 }

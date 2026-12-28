@@ -133,8 +133,9 @@ import SwiftUI
     /// Names scripts may still use, each with the control's name now, both in lower case.
     /// Step 70-2a split the Surface tab's Finish section in five and relabelled rows of it
     /// (the saved keys didn't change), so every name a Finish row had is here, with and without
-    /// its section; step 71-1 did the same to the Light tab's Sky section. A control that is
-    /// gone (the Satin button) has no entry.
+    /// its section; step 71-1 did the same to the Light tab's Sky section, whose Backdrop
+    /// part step 71-2 moved to World under the same names. A control that is gone (the Satin
+    /// button) has no entry.
     static let olderNames: [String: String] = {
         var names: [String: String] = [:]
         /// A row that was "Finish/<old>", and alone under that name.

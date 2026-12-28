@@ -649,11 +649,19 @@ specific UX patterns worth borrowing for Foldscape:
   rebalancing light groups live on a converged render.
 * **Fractal Lab** *(a fractal explorer in the browser, https://fractalab.paradizerender.com/;
   added 2026-12-27):* the owner rates its lighting "really good". The only program in this list
-  that lights fractals, so its results compare directly with ours. Its script shows named studio
-  rigs (`three-point`, `rim`) with one intensity and a "visible" switch, glass with an index of
-  refraction and a depth, fog with light shafts and a sun glow, and switches for reflections and
-  bounce light. Not yet studied: which of its looks we can't make today, and how its light
-  controls are laid out.
+  that lights fractals, so its results compare directly with ours. Read from its script, the app
+  not run: it is not a path tracer by default. It shades with direct light, ambient occlusion
+  (a darkening of crevices worked out from the shape, a strength per scene) and a prefiltered
+  environment; soft shadows from the environment, reflections of the fractal and one bounce of
+  light are three settings, off by default, each described as about 2× slower. What it has
+  that Foldscape doesn't yet: a studio room (wall, floor and a curved sweep between them) with
+  softbox, strip and round panels placed by angle, in four rigs (Three-point, Rim, Product
+  white, Dark studio: our `L20`, `L24`); HDR environment maps, built in or the user's own file,
+  with the map's main light found and drawn with a sharp shadow; a shadow strength per sun
+  (0 to 1), so a fill sun can light without casting a full shadow (our `L23`); sky presets
+  (Day, Overcast, Sunset, Night). What Foldscape has that it doesn't: light that bounces more
+  than once. Not yet studied: its pictures side by side with ours, and how its light controls
+  are laid out.
 
 ---
 

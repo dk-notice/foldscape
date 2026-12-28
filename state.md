@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-28 (Step 73-1, the rest of the window's walkthrough, done; 73-2, the Mixer, next)
+Updated: 2026-12-28 (Step 73-2, the Mixer's bar and tiles, done; 73-3, the menus, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -31,11 +31,12 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Its housekeeping is done** (2026-12-26): the tweaks set aside moved to `docs/plan.md`
   (Step 73-4; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a to 72-3: the eight tabs, all on tiles; 73-1: the rest of the window walked through.
+  68a to 72-3: the eight tabs, all on tiles; 73-1: the rest of the window walked through;
+  73-2: the Mixer's bar and tiles.
   What each still waits on from the owner's eye or mouse: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks", has its scope);
   what it left is in `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 73-2 (the Mixer's bar and tiles), then 73-3, 73-4, the owner's hand
+- **Next:** Step 73-3 (menus and popover wording), then 73-4, the owner's hand
   checks and the batch-end checks (`docs/plan.md`).
 
 ## Where things are

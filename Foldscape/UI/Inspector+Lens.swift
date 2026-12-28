@@ -61,20 +61,20 @@ extension Inspector {
                 set: { state.set(\.lens.aperture, to: ($0 / 100).clamped(to: Lens.apertureRange), actionName: "Change Aperture") })
     }
 
-    /// What a lens does to the finished picture is on Post, where a change never restarts the
-    /// render: the Lens section points there instead of repeating those rows.
+    /// What a lens does to the finished picture is in Post's Optics section, where a change
+    /// never restarts the render: the Lens section points there instead of repeating those rows.
     private var postLink: some View {
         ControlButton("Lens Effects on Post", action: {
             FileMenu.afterEditing {
-                showsPost = true
+                showsPostOptics = true
                 state.workspace.inspectorTab = .post
             }
         }) {
-            Text("Distortion, aberration, vignette: Post →")
+            Text("Distortion, aberration, vignette: Post → Optics")
         }
         .buttonStyle(.link)
         .controlSize(.small)
-        .help("Opens Post, where Lens distortion, Chromatic aberration, Depth aberration and Vignette are. Changes nothing in the scene.")
+        .help("Opens Post with its Optics section open, where Lens distortion, Chromatic aberration, Depth aberration and Vignette are. Changes nothing in the scene.")
     }
 
     /// How far from the picture's camera the sharpest place is.

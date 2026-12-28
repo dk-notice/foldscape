@@ -246,6 +246,7 @@ struct ControlRegisterViewTests {
             let showing = Set(names.map { $0.lowercased() })
             let lost = ControlRegister.olderNames
                 .filter { !$0.value.hasPrefix("cutout/") && !$0.value.hasPrefix("backdrop/") && !Self.isOnLight($0.value)
+                          && !$0.key.hasPrefix("post/") && !Self.postOnlyNames.contains($0.key)
                           && !showing.contains($0.value) }
                 .keys.sorted()
             #expect(lost.isEmpty, "older names that lead to no control on the Surface tab: \(lost)")
@@ -282,12 +283,28 @@ struct ControlRegisterViewTests {
                     && names.contains("Backdrop/Keep when applying a Mood"), "and its three new controls")
         }
         if tab == "post" {
-            #expect(names.contains("Post/Reset"), "the Post section is on Post")
+            // Step 72-2: six sections, each with a Reset of its own.
+            for section in ["Tone", "Grade", "Tone Curve", "Bloom", "Optics", "Grain"] {
+                #expect(names.contains("\(section)/Reset"), "\(section) is on Post")
+            }
+            // Every name a row of the one Post section had still leads to a control; the
+            // tiles of a channel that isn't picked aren't showing.
+            let showing = Set(names.map { $0.lowercased() })
+            let older = ControlRegister.olderNames.filter { $0.key.hasPrefix("post/") }
+            let otherChannel = { (name: String) in ["red", "green", "blue"].contains { name.hasSuffix(" \($0)") } }
+            let lost = (older.filter { !otherChannel($0.value) }.map(\.value)
+                        + Self.postOnlyNames.compactMap { ControlRegister.olderNames[$0] })
+                .filter { !showing.contains($0) }.sorted()
+            #expect(older.count >= 20, "Post's rows are listed")
+            #expect(lost.isEmpty, "older names that lead to no control on the Post tab: \(lost)")
         }
         if tab == "camera" {
             #expect(names.contains("Camera/Next Camera key"), "a keyed track's heading shows its key buttons")
         }
     }
+
+    /// The Post tab's older names that don't start with "post/" (step 72-2).
+    private static let postOnlyNames = ["tone curve group", "reset curve", "post section"]
 
     /// Whether an older name's control now is in one of the sections the Light tab's Sky
     /// section became (step 71-1) and that are still on Light (Backdrop went to World in

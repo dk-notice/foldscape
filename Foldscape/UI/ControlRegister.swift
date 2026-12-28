@@ -162,6 +162,30 @@ import SwiftUI
         for kept in ["pure black", "charcoal", "rim lit", "golden hour", "warm", "neutral", "cool"] {
             names["sky/\(kept)"] = "mood/\(kept)"
         }
+        // Step 72-2 split the Post tab's one section in six and put its rows on tiles. Every
+        // row kept its label, so the bare name still finds it; Post's own Reset is gone (each
+        // section has one), and the Tone Curve group and its Reset became that section's.
+        for (section, rows) in ["tone": ["exposure", "tone map"],
+                                "grade": ["grade", "lift", "gamma", "gain"],
+                                "tone curve": ["curve", "blacks", "shadows", "midtones", "highlights", "whites"],
+                                "bloom": ["bloom", "threshold", "radius"],
+                                "optics": ["lens distortion", "vignette", "chromatic aberration", "depth aberration"],
+                                "grain": ["grain"]] {
+            for row in rows {
+                names["post/\(row)"] = "\(section)/\(row)"
+                // The picked channel is in a Grade or Tone Curve tile's name.
+                guard section == "grade" && row != "grade" || section == "tone curve" && row != "curve" else { continue }
+                for channel in ["red", "green", "blue"] {
+                    names["post/\(row) \(channel)"] = "\(section)/\(row) \(channel)"
+                }
+            }
+        }
+        names["post/tone curve group"] = "tone curve/tone curve section"
+        names["tone curve group"] = "tone curve/tone curve section"
+        names["post/reset curve"] = "tone curve/reset"
+        names["reset curve"] = "tone curve/reset"
+        names["post/post section"] = "tone/tone section"
+        names["post section"] = "tone/tone section"
         // Step 70-2b relabelled Cutout's link.
         names["cutout/edit cut face material"] = "cutout/edit cut face in surface"
         names["edit cut face material"] = "cutout/edit cut face in surface"

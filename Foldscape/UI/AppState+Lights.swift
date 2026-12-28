@@ -43,8 +43,9 @@ extension AppState {
 
     // MARK: Solo, halve and double (step 71b-2a)
 
-    /// The stack row shown alone in the picture, nil when no Solo is on or its light has gone
-    /// (removed, undone, another key).
+    /// The stack row shown alone in the picture, nil when no Solo is on or its light isn't in
+    /// the scene at the cursor (another key's lights). A Solo on an extra light ends when the
+    /// number of extra lights changes (`document`'s setter).
     var soloedSource: LightSource? {
         guard let solo = viewport.soloedSource else { return nil }
         if case .light(let choice) = solo, scene.lighting.light(choice) == nil { return nil }
@@ -117,8 +118,6 @@ extension AppState {
         var lights = scene.lighting.lights
         guard lights.indices.contains(index) else { return }
         if lights[index].kind == .headlight { viewport.lastHeadlight = lights[index] }
-        // The lights after it move up a place: a Solo on an extra light would land on another.
-        if case .light(.extra) = viewport.soloedSource { viewport.soloedSource = nil }
         lights.remove(at: index)
         set(\.lighting.lights, to: lights, actionName: actionName)
         // A light that isn't shown may be removed (the control channel can): the shown one

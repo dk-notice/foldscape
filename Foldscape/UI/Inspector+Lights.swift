@@ -79,8 +79,6 @@ extension Inspector {
         state.change(\.lighting, actionName: "Reset Lights") { $0 = $0.withDefaults(.lights) }
         state.viewport.selectedLight = .sun
         state.viewport.lastHeadlight = nil
-        // The extra lights are gone: a Solo on one would come back on whatever takes its place.
-        if case .light(.extra) = state.viewport.soloedSource { state.viewport.soloedSource = nil }
     }
 
     /// The shown light's settings on tiles (step 71-1): what every light has first (Brightness,

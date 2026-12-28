@@ -138,13 +138,36 @@ struct LightHandlingTests {
         #expect(state.soloName == "Local 2")
         undoManager.asOneEvent { state.removeLight(at: 0) }
         #expect(state.soloedSource == nil && state.pictureScene == state.shownScene)
-        // Gone by undo instead: the Solo is no longer in force, and the whole picture shows.
+        // Gone by undo instead: the Solo ends for good, and doesn't come back by itself on
+        // the next light to take that place.
         state.toggleSolo(.light(.extra(0)))
         undoManager.undo()
         undoManager.undo()
         undoManager.undo()
         #expect(state.scene.lighting.lights.isEmpty)
         #expect(state.soloedSource == nil && state.pictureScene == state.shownScene)
+        undoManager.asOneEvent { state.addLight() }
+        #expect(state.viewport.soloedSource == nil && state.pictureScene == state.shownScene)
+        // The sun's place never moves: its Solo stays through a change to the extra lights.
+        state.toggleSolo(.light(.sun))
+        undoManager.asOneEvent { state.addLight() }
+        #expect(state.soloedSource == .light(.sun))
+    }
+
+    /// A Solo belongs to the scene it was switched on in: another scene or a preset ends it,
+    /// whichever row it is on, and a mood, which replaces the extra lights, ends one on those.
+    @Test func soloEndsWithAnotherSceneOrAMoodsLights() {
+        state.toggleSolo(.sky)
+        state.load(SceneModel(), from: nil, actionName: "Load Preset")
+        #expect(state.viewport.soloedSource == nil)
+
+        undoManager.asOneEvent { state.addLight() }
+        state.toggleSolo(.light(.extra(0)))
+        undoManager.asOneEvent { state.applyLightingMood(LightingMood.all[0]) }
+        #expect(state.viewport.soloedSource == nil)
+        state.toggleSolo(.emissive)
+        undoManager.asOneEvent { state.applyLightingMood(LightingMood.all[1]) }
+        #expect(state.soloedSource == .emissive, "a mood leaves a Solo that isn't on an extra light")
     }
 
     /// Halve and double are one stop each and one undo step, and stop where the number box

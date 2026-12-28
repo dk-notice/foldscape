@@ -454,7 +454,7 @@ lighter than the PNGs.
 
 - **Spline Curve Editor timing handles are per-track and clamped to `0…1`:** because keys hold whole tracks (`Blend.swift`), custom cubic Bézier handles reshape the timing of every setting on that track's segment and never overshoot beyond the key values. On a segment where the plotted parameter is flat (same value at both keys), handle knobs are hidden because easing timing does not move a constant value.
 - With the inspector filtered and the cursor at a time before an extra light is added (on a key
-  that doesn't have it), the Lights section is left as its heading and the light picker: the
+  that doesn't have it), the Lights section is left as its heading and the Light Stack: the
   light that changes isn't in the scene there.
 
 Not verified:

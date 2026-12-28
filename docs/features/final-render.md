@@ -41,7 +41,7 @@ render unless a caption says otherwise (`scripts/docs-pictures.sh`).
 - **Scripted exact-size PNGs:** when launched with `--control`, `scripts/control.sh render <path.png> <width> <height> <samples> [adaptive|uniform]` runs the same `FinalRender` pipeline at any size without opening a dialog ([Control channel](control-channel.md)).
 
 What gets rendered is the scene as it is once you have chosen where to save (always the Shaded
-view, with every light even while Solo is held): the scene as the inspector shows
+view, with every light even while a Solo is on): the scene as the inspector shows
 it, blended towards the mixer's B if you are mixing ([Mixer](mixer.md)). Edits made after that
 don't change the render.
 

@@ -123,7 +123,7 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   a time. A light that is switched off is shown as if on. **Sky** alone keeps the fog and the
   backdrop; **Emissive** alone shows glowing surfaces against black. While a Solo is on, a
   notice on the picture says which ("Solo: Sun · preview only") with **End** to switch it off;
-  opening another scene ends it too. Only the window's picture changes: nothing is saved or undone, and
+  opening another scene or a preset ends it too, and adding or removing a light ends one on an extra light. Only the window's picture changes: nothing is saved or undone, and
   final renders and videos never see it.
 - **Stops:** under a light's tiles, its Brightness also reads in stops ("−1.6 stops"): each
   stop is a doubling, and 0 stops is brightness 1. **½** and **×2** move it one stop down or
@@ -285,8 +285,8 @@ timings):
   camera afterwards, and with the camera inside the shape the bulb may start inside a wall
   (pull it out, or use **Place at Camera**).
 - A scene may hold several headlights (a file from before step 29, or a Keep Mix between ends
-  whose headlights sit in different places in the list). They all stay, each with a torch in
-  the picker and its own switch; picking a torch never adds a second.
+  whose headlights sit in different places in the list). They all stay, each with a numbered row in
+  the stack ("Headlight 2") and its own switch; the row that adds a headlight is offered only when there is none.
 - VoiceOver reads every light's name from the ball but can't move them; the number boxes can.
 
 Not verified:
@@ -425,8 +425,9 @@ Not verified:
   is curved, 0 to 1 (`RangeSheets`: even steps from 0.03 to 0.7). (step 29b)
 - **Brightness is measured one orbit distance from the light,** wherever the light is, so
   carrying it ahead changes where it shines from, not how strong it is. (step 29b)
-- **The picker's torch stands for one headlight,** not "add another": it adds one only when
-  the scene has none. A headlight removed with **−** is remembered in
+- **The stack's Headlight row stands for one headlight,** not "add another": the dimmed row
+  that adds one is there only while the scene has none (the picker's torch from step 71b-1
+  until step 71b-2a). A headlight removed with **−** is remembered in
   `ViewportState.lastHeadlight` (not saved, not undone) until another scene is loaded or the
   Lights section is Reset. The headlight stays one of the three extra lights: a fourth light
   in the shader would cost every scene and shift every later random number (`Random.h`), and
@@ -440,10 +441,9 @@ Not verified:
   shadow ray's start a few pixel widths off it: that moved the beam's edge by up to half a
   degree on a face seen square on
   (`ExtraLightTests.theBeamLightsItsConeAndFadesAtTheEdge`). (step 29)
-- **The Light row has no label.** Beside a label, the picker and its buttons wanted more than
-  the panel's width and every row shifted sideways (step 29). The picker is made anew
-  whenever its segments change: reused, AppKit's control kept the torch on the segment where
-  the headlight had been (step 71b-1).
+- **The Light Stack has no label column** (step 71b-2a): its rows need the panel's whole
+  width at 280 points. The picker it replaced had none either: beside a label it wanted more
+  than the panel's width and every row shifted sideways (step 29).
 - **Extra lights have no halo in the sky,** like studio lights: only the sun shows there. (step 23a)
 - **The sun's brightness doesn't change with its Size** (as in the Shadertoy reference): Size only
   softens shadows. The same holds for extra directional lights. (step 5)
@@ -457,8 +457,10 @@ Not verified:
   step 23b until then). With a Solo on every row the use is to scrub a light while seeing it
   alone, which a held button can't do. What a held button made impossible, forgetting it is
   on, is covered by the notice on the picture, which stays as long as the Solo does. A Solo
-  ends when its light is removed (the lights after it move up a place) and is not in force
-  while its light is gone by undo.
+  on an extra light is kept by the light's place in the list, so it ends whenever the number
+  of extra lights changes (one added or removed, an undo) or a mood replaces them: otherwise
+  it came back by itself on whichever light next took that place. Another scene or a preset
+  ends any Solo (`AppState.load`).
 - **Solo shows a light that is switched off** (`Lighting.soloed`; step 71b-2a, a black picture
   in step 71b-1): asked for alone, black says nothing. The switch itself is not changed.
 - **The stack lists Sky and Emissive but their settings stay in Sky Light and Global** (step

@@ -185,6 +185,23 @@ extension Inspector {
         }
     }
 
+    /// A number the section works out and shows but doesn't set (the camera's Position, the
+    /// lens's Focus at), in a section laid out in number tiles: its name small, as a tile's
+    /// is, then the value. Not with "only animated" on, as `tileNote`.
+    @ViewBuilder func tileReadout(_ label: String, _ value: String, help: String) -> some View {
+        if !state.filtersInspector {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(label).font(.caption).foregroundStyle(.secondary)
+                Text(value).font(.callout).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 6)
+            .accessibilityElement(children: .combine)
+            .help(help)
+        }
+    }
+
     private func noteText(_ text: String) -> some View {
         Text(text)
             .font(.callout)

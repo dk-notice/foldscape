@@ -53,7 +53,7 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   `~/Library/Application Support/Foldscape/Palettes/`: [Surface](surface.md), "My Palettes".
 - **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
   typed value, one click, one Reset, one preset or one Open is one step. The camera is never undone:
-  not its moves in the picture, its rows in the Camera tab, or its Reset. The two exceptions are
+  not its moves in the picture, its tiles in the Camera tab, or its Reset. The two exceptions are
   a timeline's Camera key (a camera move that adds a Camera key is undoable, and undoing it removes
   the key with its camera; [Timeline and video](timeline-and-video.md)) and a **Mutate Shape** or
   **Pick Shape Variation** fallback that had to back out or re-frame the camera (one Undo restores

@@ -199,6 +199,7 @@ Gathered from the feature pages; each page has the details.
 
 ## Renamed
 
+- `disclosureExpansionAndCameraSummaryNormalizeValues` -> `disclosureExpansionFollowsChoiceFilterAndAnimation`: in `InspectorStatusTests`; the Camera section's collapsed Coordinates group and its one-line summary are gone, and with them the test's check of that summary (step 72-1; owner, 2026-12-27)
 - `anglesDisclosureAutoOpensWhenFilteredOrAnimated` -> `aDisclosureAutoOpensWhenFilteredOrAnimated`: in `LightBallTests`; the light's Angles group became two tiles, and the rule it tested is the one every collapsible group shares (`InspectorDisclosure.shouldExpand`), with the same six cases (step 71-1)
 - `matchesDetectsAppliedQuickChipsAndRejectsEdits` -> `matchesDetectsAnAppliedMaterialAndRejectsEdits`: in `MaterialPresetTests`; the quick chips became the Material section's buttons, and it now runs for every material and metal color, not six (step 70-2a)
 - `nothingOrUnknownOpensShape` -> `nothingOrUnknownOpensFractal`: in `InspectorTabTests`; the Shape tab was split into Fractal and Transform, and Fractal is the tab an unknown name opens (step 70a)

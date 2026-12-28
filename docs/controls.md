@@ -107,7 +107,7 @@ close button while there are unsaved changes.
 
 Undo and Redo, with the name of what they undo ("Undo Change Scale"). One drag, one typed value,
 one click, one Reset, one preset or one Open is one undo step. The camera is never undone: not its
-moves in the picture, its rows in the Camera tab, or its Reset. The exceptions are a camera change
+moves in the picture, its tiles in the Camera tab, or its Reset. The exceptions are a camera change
 that adds a Camera key on the timeline (Undo takes it back with the key) and a Mutate Shape or
 Pick Shape Variation fallback that moved the camera (Undo restores shape and camera together).
 While a number box is being typed in, Undo steps back through the typing instead. **Show / Hide Undo History** (`⌥⌘Z`) opens the toolbar's chronological history popover to jump to any recorded state in one click.
@@ -231,7 +231,7 @@ The rows work the same everywhere:
   - **Click the number** to type an exact value (sent on Return or when you click elsewhere). The
     box may take more than the bar's range: a bar pinned at its end means the value is past it.
   - Not every bar is even. A **logarithmic** bar gives each power of ten the same travel
-    (distances, sizes and ratios: the camera's Distance, Focus, Space Warp's Max Distance, the ground's Radius and Ripple size, Placement's
+    (distances, sizes and ratios: Focus, Space Warp's Max Distance, the ground's Radius and Ripple size, Placement's
     Size, a grade's Gamma, the gradient's Repeat, a headlight's Beam width). A **curved** bar starts
     at zero and spreads the small values out: its middle is a quarter of its top, or less on three steeper bars: a sixteenth for the Emission driver's Low and High, an eighth for Cut Face Emission and for the sun's and a directional light's Size (every light's
     Brightness, Sky Light's and Backdrop's Brightness, Emissive multiplier, a local light's Distance
@@ -322,8 +322,8 @@ All five start closed.
 
 | Section | Settings |
 |---|---|
-| **Camera** | **Field of view** sits at the top above a collapsible **Coordinates** disclosure (collapsed by default with a `distance · yaw° / pitch°` summary; auto-opens when animated) holding Target x, y, z (what the camera orbits), Distance, Yaw, Pitch, and Position (read only). Reset puts the camera back where it starts. Camera changes are never undone (unless one adds a timeline Camera key). |
-| **Lens** | Aperture (0 = everything sharp; as a percentage of the focus distance), Focus (as a multiple of the camera's distance), the distance it gives (Focus at), and (once Aperture is above 0) **Bokeh** (Circle or 5–9 blades) and **Bokeh angle** (`0°–360°`, when polygonal). Double-click the picture to focus there. |
+| **Camera** | Three rows of number tiles: **Field of view** and **Distance** (no bar; a drag moves it 1 % of its value a point); **Yaw** and **Pitch**; **Target X, Y, Z** (what the camera orbits; no bar, and a drag moves it by a share of the camera's distance). Under them, **Position** (read only). Reset puts the camera back where it starts. Camera changes are never undone (unless one adds a timeline Camera key). |
+| **Lens** | Number tiles: **Aperture** (0 = everything sharp; as a percentage of the focus distance) and **Focus** (as a multiple of the camera's distance), with the distance it gives under them (Focus at); then **Bokeh** (Circle or 5–9 blades) and **Bokeh angle** (`0°–360°`), which dim while they do nothing (Aperture 0; for the angle, Circle too). Double-click the picture to focus there. A link opens Post, where Lens distortion, Chromatic aberration, Depth aberration and Vignette are. |
 
 ### Post tab
 

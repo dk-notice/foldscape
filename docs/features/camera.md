@@ -58,8 +58,10 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
   direction and its distance from the middle, and only moves so it orbits the middle again. For both, a beep and a brief HUD notice mean there was nothing to do (for Frame Shape:
   no shape in sight; double-clicking or ⌘-double-clicking empty sky likewise shows a brief HUD notice).
 - **View → Reset Camera (⌘0):** back to the default view.
-- **Camera tab → Camera section:** **Field of view** sits at the top above a collapsible
-  **Coordinates** disclosure holding Target x, y, z, Distance, Yaw, Pitch, and Position (read only).
+- **Camera tab → Camera section:** number tiles for **Field of view** and **Distance**, **Yaw**
+  and **Pitch**, and **Target X, Y, Z**, with **Position** (read only) under them. Distance and Target have
+  no bar. A drag on Distance moves it 1 % of its value a point; one on a Target tile, 0.5 % of
+  the camera's distance a point, so both are as fine in a close-up as far out.
   A typed Yaw wraps round, as orbiting does: 270 becomes −90, the same direction. Its Reset is the same as ⌘0.
 - Any camera move, Frame Shape and Get Out pause timeline playback first.
 
@@ -107,7 +109,7 @@ instead of plunging inside the fractal at mid-blend.
 
 **Orbit pivot reticle.** `ViewportView` draws the brief center crosshair on a `CALayer` sublayer
 triggered by an unobserved `AppState.onPivotMoved` callback whenever `moveCamera` or `resetCamera`
-moves `camera.target` (not when typing Target x/y/z in the Inspector, scrubbing, or loading a file),
+moves `camera.target` (not when typing Target X/Y/Z in the Inspector, scrubbing, or loading a file),
 adding zero SwiftUI observation or layout work during drags and scrolls.
 
 **Frame Shape** measures the shape actually seen, not its [bounding ball](../math.md#the-bounding-ball)
@@ -236,3 +238,12 @@ Not verified:
   be valid when it arrived (steps 22b, 23c).
 - **The probe distances scale with the placement's size**, so a shape placed at size 4 or ¼ is
   measured from as far away, in its own terms, as an unplaced one (step 23c).
+- **The Camera section's numbers are always-visible tiles** (step 72-1). They were a collapsed
+  Coordinates group of full-width bars under Field of view (step 58a); as tiles they take three
+  rows where the bars took five, and Light's Azimuth and Elevation are always visible too. The
+  Target tiles have no bar and scrub by a share of the camera's distance (0.5 % a point, an
+  arrow key 2.5 %), not Placement's fixed 0.01: the camera's distance may be anything from 0.000001 to 10000
+  (`OrbitCamera.distanceRange`), and a fixed amount would be right at one distance only. The
+  share is a first guess, not yet tuned by hand. Distance has no bar either and scrubs by 1 %
+  of its value a point (an arrow key 5 %), fog's Distance's speeds: its bar covered 0.01–20,
+  and a scrub from a camera closer than 0.01 jumped to the bar's end.

@@ -75,12 +75,21 @@ The owner raised nothing else about the tab. Not judged yet in the app: the layo
 the tiles under the mouse, and the two guessed drag speeds
 ([hand-checks.md](../hand-checks.md)).
 
+**Settled in Step 72-1 (2026-12-27).** The Camera walkthrough, on the tab as it stood (Field
+of view over a collapsed Coordinates group, and Lens, on full-width bars), and the layout built
+from it: [inspector.md](../features/inspector.md), "Decisions". Two sections on tiles. One
+choice (recommended, owner OK'd): the camera's Distance, Yaw, Pitch and Target are
+always-visible tiles, which reopens the 2026-12-19 choice to keep them collapsed, made when
+they were bars. The owner raised nothing else about the tab. Not judged yet in the app: the
+layout by eye, the tiles under the mouse, and Target's guessed drag speed
+([hand-checks.md](../hand-checks.md)).
+
 **Next discussion.** The Surface order (UI-027) and the
 [Surface trials and mask proposals](surface-review.md) (UI-030–034) were gone through on
 2026-12-26, and Color and Surface are built (the Step 70 rows in
-[finished.md](../finished.md)). Light had its walkthrough in Step 71-1 and World in Step 71-2 (above). Camera and
-Post have individual observations only: each gets a walkthrough at the start of its step
-(72-1 and 72-2). The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
+[finished.md](../finished.md)). Light had its walkthrough in Step 71-1, World in Step 71-2 and Camera in Step 72-1 (above).
+Post has individual observations only: it gets a walkthrough at the start of its step
+(72-2). The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
 still need a walkthrough (Step 73).
 
 ## How the inspector should feel

@@ -67,6 +67,20 @@ When a step leaves something that only a person can check, it adds an item here,
   at 45°, Distance stopped at 0.01, and the window's picture at each, verified by `agent via
   --control`, 2026-12-27; a drag can't be sent with its real speed.)*
   → `docs/features/inspector.md`
+- [ ] **Step 72-1 — The Camera tab on tiles, by eye and by mouse**: in **Inspector → Camera**:
+  (1) say whether the Camera section reads well with its numbers always showing (Field of view
+  and Distance, Yaw and Pitch, Target, Position), or whether they should fold away again;
+  (2) drag a **Target** tile, far from the shape and deep in a close-up — it moves 0.5 % of the
+  camera's distance a point: too fast or too slow? (3) drag **Distance** (1 % of its value a
+  point: too fast or too slow, and is its bar missed?), **Yaw** and **Pitch** and watch the
+  picture follow; (4) raise **Aperture** from 0 and watch **Bokeh** light up, then pick a blade
+  count and watch **Bokeh angle** light up; (5) say whether the link's wording, "Distortion, aberration, vignette:
+  Post →", is clear. *(Both sections at 280 and 310 pt, every tile set and clamped (Yaw 270
+  wrapping to −90, Pitch stopping at 89), Bokeh and its angle dimmed at Aperture 0, both Resets,
+  undo of the lens edits, the link opening Post, Only Animated with Camera keys, and a Custom
+  Camera edit leaving the clip's camera alone verified by `agent via --control`, 2026-12-27;
+  no agent can drag a tile.)*
+  → `docs/features/inspector.md`, `docs/features/camera.md`, `docs/features/lens-and-post.md`
 - [ ] **Step 71-2 — The World tab on tiles, by eye and by mouse**: in **Inspector → World**:
   (1) say whether **Backdrop**, **Fog**, **Ground** read well in that order, and Ground's rows
   in theirs (Height, Shape and Radius, Color and finish, Ripples); (2) switch **Backdrop** on,

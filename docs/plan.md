@@ -64,7 +64,7 @@ holds the owner's choices (**Chosen**) and what each step's proposal still has t
 the eight-tab choice and the order of work the Color and Surface steps started from.
 
 What is built so far (the number tile, the eight tabs, and the Fractal, Transform, Color,
-Surface, Light and World tabs with the Palette Library, the gradient ramp editor and the Material Mask) and
+Surface, Light, World and Camera tabs with the Palette Library, the gradient ramp editor and the Material Mask) and
 why is in [inspector.md](features/inspector.md) and [surface.md](features/surface.md),
 "Decisions". Rules for every step still to come:
 
@@ -73,8 +73,8 @@ why is in [inspector.md](features/inspector.md) and [surface.md](features/surfac
   2026-12-24; the list: [inspector.md](features/inspector.md), "Decisions").
 - Every step keeps precise entry, live preview, Undo and Timeline marks, and leaves document
   keys and animation tracks independent of where a control appears.
-- **Camera, Post and the rest of the window have not been reviewed** (Fractal,
-  Transform, Color, Surface, Light and World have). Each of their steps starts with a walkthrough with the
+- **Post and the rest of the window have not been reviewed** (Fractal,
+  Transform, Color, Surface, Light, World and Camera have). Each of their steps starts with a walkthrough with the
   owner, recorded in the review, just before the step, so it is judged on the real number field
   and tabs and not on sketches (recommended, owner OK'd, 2026-12-24).
 - **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24): a
@@ -91,16 +91,12 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 72-1: Camera, on tiles
-
-Starts with the Camera walkthrough. Camera and Lens numbers move onto tiles, with a one-line
-pointer to Post's Optics.
-
 #### Step 72-2: Post, on tiles
 
 Starts with the Post walkthrough. Post's numbers move onto tiles. Lens Distortion, Chromatic
 Aberration, Depth Aberration and Vignette stay on Post, grouped as **Optics**, so every Post
-control keeps "never restarts the picture".
+control keeps "never restarts the picture". The Camera tab's Lens section links to Post
+(step 72-1): the link then opens Optics and names it.
 
 #### Step 72-3: Camera and Post range trials (`UI-003`, `C14`, `UI-004`)
 

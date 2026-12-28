@@ -151,7 +151,7 @@ Eight tabs in two rows (View menu, ⌥⌘1–8):
   Elevation tiles; the Light Stack lists every light with the sky and glowing surfaces, each with an On box, Solo and its brightness (read in stops too)), Sky Light (the sky's brightness and colors, the sun's halo),
   Global (bounces, emissive multiplier).
 - **World:** Backdrop (a separate one behind the shape, which a lighting mood can keep), Fog, Ground.
-- **Camera:** Camera (Field of view and collapsible **Coordinates**), Lens (aperture and focus).
+- **Camera:** Camera (field of view, distance, angles and target), Lens (aperture, focus and bokeh).
 - **Post:** exposure, tone map, bloom, grade and film effects.
 
 Every section has a Reset button. Every change can be undone (⌘Z) except camera moves (one that adds a timeline Camera key can be); one drag,

@@ -14,25 +14,22 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
-- [ ] **Step 73-3 — The moved menu items' shortcuts, by keyboard**: press **⌥⌘B** (Studio
-  Drawer) and **⌥⌘P** (Pins Strip), each twice: the panel should hide and come back; press
-  **⌥⌘1** to **⌥⌘8**: the inspector should go through its tabs as before. Open **View** and
-  say whether the panels' order and the **Inspector Tab** submenu suit you. *(Each of the
-  five show/hide items and a tab item invoked through the menu, the titles flipping between
-  Show and Hide, and both popovers' wording in window pictures: `agent via --control`,
-  2026-12-28. No key was pressed: background control can't send ⌘-shortcuts.)* →
-  `docs/features/inspector.md`
-- [ ] **Step 73-2 — The Mixer's bar and tiles, and the swatch's Brightness, by mouse**:
-  (1) show the **Mixer** (⌥⌘M), put a preset in **B**, and drag the **Mix** bar: a click
-  should jump to the pointer, Option-drag should move finely from where it is, a
-  double-click should go back to 0 %, and one Undo should take back one whole drag;
-  (2) press **Tracks** and scrub a weight tile (Option-drag for fine, Option-click for
-  100 %, click to type) — say if the tiles are hard to aim or too narrow; (3) click a color
-  swatch in **Inspector → Color** and drag its **Brightness** bar, plain and with Option —
-  say whether you miss the sun symbols at its ends. *(The bar, the tiles at 1440 and 900 pt
-  wide, the weights' values and the Brightness bar seen in window pictures by `agent via
-  --control`, 2026-12-28; no drag was sent.)*
-  → `docs/features/mixer.md`
+- [ ] **Step 73-3 — The moved menu items' shortcuts, by keyboard**: open **View** and say whether
+  the panels' order and the **Inspector Tab** submenu suit you. *(Each of the five show/hide items
+  and a tab item invoked through the menu, the titles flipping between Show and Hide, and both
+  popovers' wording in window pictures: `agent via --control`, 2026-12-28.)* *(⌥⌘B and ⌥⌘P pressed twice each, the Studio Drawer
+  and Pins Strip hiding and coming back, and ⌥⌘1 to ⌥⌘8 going through the eight tabs in order:
+  `agent via computer use`, 2026-12-28.)* → `docs/features/inspector.md`
+- [ ] **Step 73-2 — The Mixer's bar and tiles, and the swatch's Brightness, by mouse**: (1) show
+  the **Mixer** (⌥⌘M), put a preset in **B**, and Option-drag the **Mix** bar: it should move finely
+  from where it is; (2) press **Tracks** and scrub a weight tile (Option-drag for fine, Option-click
+  for 100 %, click to type) — say if the tiles are hard to aim or too narrow; (3) click a color
+  swatch in **Inspector → Color** and drag its **Brightness** bar, plain and with Option — say
+  whether you miss the sun symbols at its ends. *(The bar, the tiles at 1440 and 900 pt wide, the
+  weights' values and the Brightness bar seen in window pictures by `agent via --control`,
+  2026-12-28; no drag was sent.)* *(⌥⌘M showing the Mixer, a click on the Mix bar jumping to the
+  pointer, a drag as one undo step and a double-click going back to 0 %: `agent via computer use`,
+  2026-12-28; an agent's mouse events carry no Option key.)* → `docs/features/mixer.md`
 - [ ] **Step 71-1 — The Light tab on tiles, by eye and by mouse**: in **Inspector → Light**:
   (1) say whether the four sections (**Mood**, **Lights**, **Sky Light**,
   **Global**) read well and whether "Global" is the right name; (2) scrub the sun's
@@ -134,14 +131,6 @@ When a step leaves something that only a person can check, it adds an item here,
   Light, each Reset and its undo, Only Animated with a keyed backdrop and World's red dot
   verified by `agent via --control`, 2026-12-27; no agent can drag a tile.)*
   → `docs/features/inspector.md`, `docs/features/sky-and-fog.md`, `docs/features/ground.md`
-- [ ] **Color wheel — a typed number, then a drag**: click any color swatch (Color tab), type a
-  new number in the popover's **H** box and, without pressing Return or Tab, drag on the wheel.
-  You should see the wheel set hue and saturation; **Edit → Undo** once takes back only the
-  wheel's drag (the typed hue shows), a second Undo the typed number. *(The wheel's drag can't
-  be sent by an agent; the rule it uses is tested, `EditDragTests`, and the tone curve, built
-  the same way, kept a typed Gamma and its drag as two undo steps: `agent via computer use`,
-  2026-12-27.)*
-  → `docs/features/surface.md`
 - [ ] **Step 70-2b — Cut Face and the Surface ranges, by mouse**: in **Inspector → Surface**:
   (1) with Transform → Cutout on **Slice**, switch **Cut Face** on and scrub **Emission** from
   0 — a faint glow should be easy to hold; say if the bar is too slow or too fast further up;
@@ -174,61 +163,52 @@ When a step leaves something that only a person can check, it adds an item here,
   control names verified by `agent via --control`, 2026-12-26.)* →
   `docs/features/surface.md`, `docs/features/inspector.md`
 - [ ] **Step 70b-2 — Histogram, band highlight and the eyedropper, by mouse**: in **Inspector →
-  Color → Palette** (try at `280 pt` with always-on scroll bars too: Reverse, Tune, the
-  eyedropper button and the stop count should fit on one row): (1) orbit the default scene —
-  the histogram over the ramp should follow the picture without stutter or blanking; (2) rest
-  the pointer on each stop pin — the part of the fractal that stop colors should keep its color
-  while the rest dims, at once and without the sample count starting over, and return when the
-  pointer leaves; drag a pin and the lit band should follow; drag a pin down off the bar to
-  remove it and nothing should stay lit; (3) press the **eyedropper** button — the pointer over
-  the picture should become a crosshair, and a white tick should follow it along the histogram
-  and ramp, vanishing over the sky; (4) click a spot — a stop should appear there and its band
-  light up until the pointer moves; a second click on the same spot should light that stop up
-  again without adding one (Shift-click adds another); one Undo per stop; (5) drag in the
-  picture with the eyedropper on — the camera should orbit and no stop appear; (6) click a
-  spot, then press **Escape** without moving the pointer — the eyedropper should go off and
-  the picture return to normal; separately switch to another tab — it should go off too;
-  (7) judge the dimming on a dark scene and on an HDR screen: is the lit band easy to find, and
-  is the rest still readable? Recorded on [surface.md](features/surface.md), "Decisions".
+  Color → Palette**: (1) orbit the default scene — the histogram over the ramp should follow the
+  picture without stutter or blanking; (2) rest the pointer on a stop pin and drag it — the lit band
+  should follow; drag a pin down off the bar to remove it and nothing should stay lit; (3) with the
+  **eyedropper** on, the pointer over the picture should be a crosshair; **Shift-click** a spot
+  already picked — it should add another stop; one Undo per stop; (4) judge the dimming on a dark
+  scene and on an HDR screen: is the lit band easy to find, and is the rest still readable? *(A pin
+  under the pointer dimming the rest of the fractal, the eyedropper's white tick following the
+  pointer along the histogram and ramp, a click adding a stop there and a second click on the same
+  spot adding none, a drag in the picture orbiting with no stop added, a click then Escape switching
+  the eyedropper off, and the histogram changing with the orbit: `agent via computer use`,
+  2026-12-28; switching tabs switching it off: `agent via --control`, 2026-12-28.)* Recorded on
+  [surface.md](features/surface.md), "Decisions".
 - [ ] **Step 70b-1 — Direct-manipulation gradient ramp & inline Tune, by mouse**: in **Inspector →
-  Color → Palette** (try at `280 pt` with always-on scroll bars too): (1) click **Carmine** in
-  Palette Library, switch Color Mapping to **Clamp**, and drag the left and right ivory pins
-  inward around crimson — the crimson band should narrow smoothly in the viewport and undo in one
-  `⌘Z` step; try **Option-drag** for 10× finer movement; (2) drag a pin past its neighbor — it
-  should cross cleanly carrying its color and glow; (3) click an empty spot on the ramp bar to
-  insert a stop (up to 8), then drag a pin downward off the bar — it should fade with a red border
-  and white `×` and remove on release (down to 2 stops); (4) drag a **midpoint diamond** above the
-  bar to widen or narrow a band (try **Step** curve too, where the diamond moves the sharp cut) and
-  double-click a diamond to reset it to 50%; (5) right-click the bar (**Distribute Stops Evenly**,
-  **Reset Midpoints**, **Reverse Gradient**) and a pin (**Edit Color…**, **Move Left**, **Move
-  Right**, **Duplicate Stop**, **Remove Stop**); (6) drop an image file (`.png`, `.jpg`, or
-  `.heic`) from Finder onto the ramp bar and try **From Photo…** in Palette Library; (7) toggle
-  **Tune** on and scrub **Hue**, **Sat**, and **Light** tiles (plus **Option-click** reset). *(Layout at
-  `280 pt` with always-on scroll bars = `265 pt` and `310 pt`, default 5-stop and 8-stop ramps
-  with glow badge and midpoint diamonds, Curve switching Smooth/Linear/Step, Carmine thin-band
-  Clamp render, stop popover with Position % + Emission + Move/Duplicate/Remove, and inline Tune
-  Hue/Sat/Light + Reset verified by `agent via --control`, 2026-12-26.)* →
-  `docs/features/surface.md`, `docs/features/inspector.md`
-- [ ] **Step 70e-2 — The mask's band bar, by mouse**: in **Inspector → Surface → Material
-  Mask**, with a **Source** chosen (try Curvature): (1) **drag the band** along the bar: it
-  should slide with the pointer, the accent moving across the shape, and Position follow;
-  (2) **drag one edge**: only that edge should move (Position and Band width both change),
-  and it should stop at the other edge; a click near an edge without moving should change
-  nothing; (3) **press on the bar away from the band**: its
-  middle should jump to the pointer; (4) **⌘Z** after each: one drag, one undo step, named
-  Move Mask Band or Resize Mask Band; (5) press the **eyedropper** in the Band heading: over
-  the picture the pointer should be a crosshair and a tick on the bar follow the value under
-  it; **click** a spot: the band should center there; a drag should still orbit; Escape
-  (after a click in the picture) should switch it off, and so should closing the section or
-  switching tabs; (6) tick **Show mask** and repeat
-  (1) and (5); (7) choose Source **Radial**: the numbers under the bar's ends should fit the
-  shape, and stay put while you drag the band; (8) judge whether the bar's height, the band's
-  blue over the gray histogram and the edge's 5-point grab suit you. *(The histogram on
-  Curvature and on Radial's fitted span, the click centering the band, Show mask with the
-  bar, a band past both ends with its arrows, and the layout at `310 pt` verified by `agent
-  via --control`, 2026-12-27. No real drag on the bar was made by an agent: the drag's
-  arithmetic is tested, the gesture is not.)*
-  → `docs/features/surface.md`
+  Color → Palette**: (1) click **Carmine** in Palette Library, switch Color Mapping to **Clamp**,
+  and drag the left and right ivory pins inward around crimson — the crimson band should narrow
+  smoothly in the viewport and undo in one `⌘Z` step; try **Option-drag** for 10× finer movement;
+  (2) with the **Step** curve, drag a **midpoint diamond** — it should move the sharp cut; (3) drop
+  an image file (`.png`, `.jpg`, or `.heic`) from Finder onto the ramp bar and try **From Photo…**
+  in Palette Library; (4) toggle **Tune** on and scrub **Hue**, **Sat**, and **Light** tiles (plus
+  **Option-click** reset). *(Layout at `280 pt` with always-on scroll bars = `265 pt` and `310 pt`,
+  default 5-stop and 8-stop ramps with glow badge and midpoint diamonds, Curve switching
+  Smooth/Linear/Step, Carmine thin-band Clamp render, stop popover with Position % + Emission +
+  Move/Duplicate/Remove, and inline Tune Hue/Sat/Light + Reset verified by `agent via --control`,
+  2026-12-26.)* *(A pin dragged along the bar and past its neighbor, a click on the bar adding a
+  stop, a pin dragged down off the bar showing the red border and × and going on release, a midpoint
+  diamond dragged and reset by double-click, and both right-click menus (the bar's Distribute Stops
+  Evenly, Reset Midpoints, Reverse Gradient; a pin's Edit Color…, Move Left, Move Right, Duplicate
+  Stop, Remove Stop): `agent via computer use`, 2026-12-28.)* → `docs/features/surface.md`,
+  `docs/features/inspector.md`
+- [ ] **Step 70e-2 — The mask's band bar, by mouse**: in **Inspector → Surface → Material Mask**,
+  with a **Source** chosen (try Curvature): (1) **drag the band** along the bar and watch the
+  picture: the accent should move across the shape; (2) **drag one edge** towards the other: it
+  should stop there; a click near an edge without moving should change nothing; (3) with the
+  **eyedropper** on, the pointer over the picture should be a crosshair, a drag should still orbit,
+  and closing the section or switching tabs should switch it off; (4) tick **Show mask** and drag
+  the band and use the eyedropper again; (5) choose Source **Radial**: the numbers under the bar's
+  ends should fit the shape, and stay put while you drag the band; (6) judge whether the bar's
+  height, the band's blue over the gray histogram and the edge's 5-point grab suit you. *(The
+  histogram on Curvature and on Radial's fitted span, the click centering the band, Show mask with
+  the bar, a band past both ends with its arrows, and the layout at `310 pt` verified by `agent via
+  --control`, 2026-12-27. No real drag on the bar was made by an agent: the drag's arithmetic is
+  tested, the gesture is not.)* *(The band dragged along the bar with Position following (undo named
+  Move Mask Band), one edge dragged with the other staying put (Resize Mask Band), a press away from
+  the band jumping its middle to the pointer, the eyedropper's tick following the pointer, a click
+  centering the band there, and Escape switching it off: `agent via computer use`, 2026-12-28.)* →
+  `docs/features/surface.md`
 - [ ] **Step 70e-1 — Material Mask, by eye and mouse**: in **Inspector → Surface → Material
   Mask**: (1) choose a **Source** (try Curvature), then scrub **Position**, **Band width** and
   **Feather**: the accent (polished metal at first) should move across the shape with no
@@ -247,18 +227,20 @@ When a step leaves something that only a person can check, it adds an item here,
   opening as a mask verified by `agent via --control`, 2026-12-26.)*
   → `docs/features/surface.md`
 - [ ] **Step 70d — My Palettes, by mouse and keyboard**: in **Inspector → Color → Palette
-  Library**: (1) **My Palettes → Save Current Gradient…**, type a name: the tile should appear
-  under a **My Palettes** heading above the grid, checked; (2) **right-click** the tile: Rename…,
-  Replace with Current Gradient…, Move to Trash… and Show Palettes Folder should each do what
-  they say (the Trash one puts the file in the Trash); (3) click a saved tile, then press
-  **→**, **↓**, **↑**, **←**: the arrows should step from the saved row into the built-in grid
-  and back, one `⌘Z` each; (4) rest the pointer on a saved tile: the name strip should read its
-  name and "My Palettes"; (5) **Show Palettes Folder**, copy a palette's `.json` under a new
-  name in Finder, switch back to Foldscape: the copy should appear; (6) `⌘Z` after applying a
-  saved palette should bring the old gradient back. *(Save, a taken name asking before
-  replacing, apply with and without Colors only, Rename and Replace through the menu, the
-  Trash question, and the layout at `280 pt` verified by `agent via --control`, 2026-12-26.)*
-  → `docs/features/surface.md`
+  Library**, with a palette saved (**My Palettes → Save Current Gradient…**): (1) **right-click**
+  its tile: Replace with Current Gradient… and Show Palettes Folder should do what they say, and
+  Move to Trash… should put the file in the Trash; (2) click a saved tile, then press **→**, **↓**,
+  **↑**, **←**: the arrows should step from the saved row into the built-in grid and back, one `⌘Z`
+  each (an agent's arrow presses did nothing: `docs/bugs.md`); (3) **Show Palettes Folder**, copy a
+  palette's `.json` under a new name in Finder, switch back to Foldscape: the copy should appear;
+  (4) `⌘Z` after applying a saved palette should bring the old gradient back. *(Save, a taken name
+  asking before replacing, apply with and without Colors only, Rename and Replace through the menu,
+  the Trash question, and the layout at `280 pt` verified by `agent via --control`, 2026-12-26.)*
+  *(Save Current Gradient… with a typed name putting a checked tile under a My Palettes heading, the
+  tile's right-click menu (Rename…, Replace with Current Gradient…, Move to Trash…, Show Palettes
+  Folder), Rename… renaming it, Move to Trash… asking and removing the tile (in the control launch's
+  temporary folder, not the real Trash), and the name strip reading the name and “My Palettes”:
+  `agent via computer use`, 2026-12-28.)* → `docs/features/surface.md`
 - [ ] **Step 70c — Colors Only and the Mutate bar's menu, by eye**: (1) in **Inspector →
   Color**, judge the Mutate bar: a dice button alone beside the **Surface / Colors / Finish**
   menu (its title didn't fit); is the dice clear enough without a word? (2) on a scene with a
@@ -270,20 +252,19 @@ When a step leaves something that only a person can check, it adds an item here,
   on, Finish and Colors each leaving the other half's saved values alone, the layout at
   `280 pt` and `310 pt`, and the five-scope row in Variations verified by `agent via
   --control`, 2026-12-26.)* → `docs/features/studio.md`, `docs/features/surface.md`
-- [ ] **Step 70-1 — Color tab and Palette Library, by mouse & keyboard**: in **Inspector → Color**
-  (try at `280 pt` with always-on scroll bars too): (1) move the mouse across several tiles in
-  **Palette Library** (including `Bioluminescence` and `Basalt & Gold`) — the name strip under
-  the grid should show each tile's full name, family, and extra effects without restarting the
-  render or shifting **Color Mapping** below; (2) click `Graphite`, then press **→**, **↓**,
-  **←**, **↑** — each arrow press should step to the neighboring palette as one `⌘Z` undo step
-  and move the checkmark and outline; edit a swatch color — the checkmark should clear;
-  (3) scrub **Repeat**, **Offset**, **Min**, **Max**, **Slope amount**, and **Slope angle** tiles
-  with a mouse (and Option-drag / Option-click reset) and rest the pointer on tiles and palette
-  swatches for their tooltips. *(Layout at `280 pt` with always-on scroll bars and `310 pt`,
-  5 swatches + stepper fit, 3 × 8 grid, active checkmark + top-left glow/driver badges, collapsed
-  Palette Library and `45%` Upward Tint pills, Wrap/Clamp switching, separate Resets, Detail
-  Iterations 4-fold wrap, Fold Transforms `After`/`Before` headings + empty-row collapse under
-  Only Animated, and `dimsInertControls` verified by `agent via --control`, 2026-12-26.)* →
+- [ ] **Step 70-1 — Color tab and Palette Library, by mouse & keyboard**: in **Inspector →
+  Color**: (1) click `Graphite`, then press **→**, **↓**, **←**, **↑** — each arrow press should
+  step to the neighboring palette as one `⌘Z` undo step and move the checkmark and outline (an
+  agent's arrow presses after a real click did nothing: `docs/bugs.md`); edit a swatch color — the
+  checkmark should clear; (2) scrub **Repeat**, **Offset**, **Min**, **Max**, **Slope amount**, and
+  **Slope angle** tiles with a mouse (and Option-drag / Option-click reset) and rest the pointer on
+  tiles and palette swatches for their tooltips. *(Layout at `280 pt` with always-on scroll bars and
+  `310 pt`, 5 swatches + stepper fit, 3 × 8 grid, active checkmark + top-left glow/driver badges,
+  collapsed Palette Library and `45%` Upward Tint pills, Wrap/Clamp switching, separate Resets,
+  Detail Iterations 4-fold wrap, Fold Transforms `After`/`Before` headings + empty-row collapse
+  under Only Animated, and `dimsInertControls` verified by `agent via --control`, 2026-12-26.)*
+  *(The name strip under the grid showing a tile's full name, family and extra effects under the
+  pointer (Bioluminescence, Basalt & Gold): `agent via computer use`, 2026-12-28.)* →
   `docs/features/inspector.md`, `docs/features/surface.md`
 - [ ] **Step 69c — Space Warp, 4D Slice, Cutout and Placement, by mouse**: in **Inspector →
   Shape**: (1) in **Placement**, drag **Position X** — the shape should slide about 0.01 a
@@ -298,80 +279,102 @@ When a step leaves something that only a person can check, it adds an item here,
   at 280 pt, every axis selection, Max Distance, the wrap of a typed Azimuth, Flip Side twice,
   To Origin and Scoop Front keeping Radius, the link, Placement's Reset and Only Animated
   verified by `agent via --control`, 2026-12-25.)* → `docs/features/inspector.md`
-- [ ] **Step 69b-2 — a mirror plane's arrows, by mouse**: in **Inspector → Fractal → Folds**, open
-  **Mirror Planes** and rest the pointer on a plane's **↑** and **↓** — each should say which
-  way it moves the mirror; click one on a preset with one pass (**Sierpinski Octahedron**) —
-  the plane's numbers should change places with its neighbour's, and ⌘Z should put them back.
-  *(The move, its undo and redo, Split After and Symmetry reading Custom were checked by an agent
-  via `--control`; tooltips and ⌘Z can't be reached that way.)* Records in
-  [inspector.md](features/inspector.md).
 - [ ] **Step 69b-1 — Folds, Fold Transforms and Detail Iterations, by mouse**: in **Inspector →
-  Shape**: (1) in **Folds**, tick **Menger**, **Box** and **Sphere** — each should show its
-  numbers beside it; drag **Limit** and **Outer** — the shape should follow without a jump;
-  (2) open **Mirror Planes** and drag a plane's **Azimuth** and **Offset** — say if either is
-  too fast or too slow to aim; (3) in **Fold Transforms**, drag **After → Shift X** and
-  **Rotation X** — same question; rest the pointer on a tile for its tooltip; (4) turn on
-  **Detail Iterations**, tick its **Menger** — a **Split** tile should appear under the
-  switches, and with Folds' Menger on too both sections should say it is shared; drag
-  **After** — the "3 main · 9 detail" line should follow. *(The layout at 280 pt, each
-  switch's numbers, the shared value and its one undo, both Resets, Between kept across
-  Mid-fold off and on, the count and Only Animated verified by `agent via --control`,
-  2026-12-25.)* → `docs/features/inspector.md`
+  Fractal**: (1) open **Mirror Planes** and drag a plane's **Azimuth** and **Offset** — say if
+  either is too fast or too slow to aim (an agent's drags moved them about 1.4° and 0.0044 a point);
+  (2) in **Fold Transforms**, drag **After → Shift X** and **Rotation X** — same question; rest the
+  pointer on a tile for its tooltip; (3) turn on **Detail Iterations**, tick its **Menger** — a
+  **Split** tile should appear under the switches, and with Folds' Menger on too both sections
+  should say it is shared; drag **After** — the "3 main · 9 detail" line should follow. *(The layout
+  at 280 pt, each switch's numbers, the shared value and its one undo, both Resets, Between kept
+  across Mid-fold off and on, the count and Only Animated verified by `agent via --control`,
+  2026-12-25.)* *(Menger, Box and Sphere each showing its numbers beside it, and **Limit** and
+  **Outer** dragged with the picture following: `agent via computer use`, 2026-12-28.)* →
+  `docs/features/inspector.md`
 - [ ] **Step 69a-2 — How the Fractal tiles feel under the hand**: in **Inspector → Fractal →
-  Fractal** on the default scene: (1) drag **Center Y** slowly — the shape should change
-  gently, about 0.005 a point, with no jump (it was four times as fast); hold **Option** — ten
-  times finer still; (2) click **Center Y** and press **Up** — it should move by 0.025;
-  (3) drag **Softness** from 0 to the right — the shape should soften evenly along the drag
-  and stop at 0.3; type 0.6 into it — it should take it, with the bar full; (4) drag
-  **Iterations** down to 0 — the tile should read "Base shape" and Scale and Center should
-  dim; click the tile — the box should open showing 0. *(The label, the dimming, the names
-  and each tile's range verified by `agent via --control`, 2026-12-25; the speeds by
-  `SliderTravelTests`.)* → `docs/features/inspector.md`
+  Fractal** on the default scene: drag **Center Y** with **Option** held — it should move ten times
+  more finely than a plain drag. *(The label, the dimming, the names and each tile's range verified
+  by `agent via --control`, 2026-12-25; the speeds by `SliderTravelTests`.)* *(A plain drag of
+  Center Y at about 0.005 a point with no jump, Up moving it by 0.025, Softness stopping at 0.3
+  under the drag and taking a typed 0.6 with the bar full, and Iterations dragged to 0 reading “Base
+  shape” with Scale and Center dimmed and the box opening on 0: `agent via computer use`,
+  2026-12-28; an agent's mouse events carry no Option key.)* → `docs/features/inspector.md`
 - [ ] **Step 69d — The Sphere, by mouse**: in **Inspector → Fractal → Base Shape**, choose
-  **Sphere** with Iterations at 0: (1) a round ball should show, with one tile, **Radius**;
-  (2) rest the pointer on **Radius** — a tooltip should come up; (3) Option-drag **Radius** —
-  it should move ten times more slowly; (4) Undo — the shape before should come back.
-  *(The menu item, the single tile, the ball at 0, 3 and 12 iterations, Reset, and a save
-  and reopen verified by `agent via --control`, 2026-12-26.)* → `docs/features/shape.md`
-- [ ] **Step 69a-1 — The Symmetry and Form menus, by mouse**: in **Inspector → Fractal →
-  Fractal**, with the panel dragged to its narrowest: (1) click **Symmetry** — the menu should
-  open with Tetrahedral, Octahedral and Icosahedral, and picking one should change the shape;
-  (2) click **Form** — its four items should each name a solid ("Face: Icosahedron"), and the
-  button should show only the short name; (3) rest the pointer on each menu — a tooltip should
-  come up; (4) in **Base Shape**, Option-drag **Rounding** — it should move ten times more
-  slowly. *(Each menu's choices and Custom, Form off under hand-edited mirrors, the undo steps,
-  every shape's tiles at 280 pt, a Rounding scrub from its limit on Undertow, the Morph % tile
-  and Only Animated verified by `agent via --control` and `agent via computer use`,
-  2026-12-25.)* → `docs/features/inspector.md`
+  **Sphere** with Iterations at 0: (1) rest the pointer on **Radius** — a tooltip should come up (an
+  agent resting the pointer there 2.5 s saw none); (2) Option-drag **Radius** — it should move ten
+  times more slowly. *(The menu item, the single tile, the ball at 0, 3 and 12 iterations, Reset,
+  and a save and reopen verified by `agent via --control`, 2026-12-26.)* *(The ball with its one
+  Radius tile, a drag of Radius, and Undo bringing back the shape before: `agent via computer use`,
+  2026-12-28.)* → `docs/features/shape.md`
+- [ ] **Step 69a-1 — The Symmetry and Form menus, by mouse**: in **Inspector → Fractal**: (1) with
+  the panel dragged to its narrowest, click **Symmetry** and **Form** — each menu should still open
+  and fit; (2) in **Base Shape**, Option-drag **Rounding** — it should move ten times more slowly.
+  *(Each menu's choices and Custom, Form off under hand-edited mirrors, the undo steps, every
+  shape's tiles at 280 pt, a Rounding scrub from its limit on Undertow, the Morph % tile and Only
+  Animated verified by `agent via --control` and `agent via computer use`, 2026-12-25.)* *(At the
+  panel's width as launched: Symmetry opening with Tetrahedral, Octahedral and Icosahedral and a
+  pick changing the shape, Form's four items each naming a solid with the button showing only the
+  short name, and a tooltip coming up on the menus: `agent via computer use`, 2026-12-28.)* →
+  `docs/features/inspector.md`
 
-- [ ] **Steps 68c and 70a — The eight tabs**: (1) press **⌥⌘1** to **⌥⌘8** — the inspector
-  should show Fractal, Transform, Color, Surface, Light, World, Camera and Post in turn, the
-  top row and then the bottom (if ⌥⌘8 zooms the screen instead, macOS's Accessibility Zoom
-  shortcuts are on); with a Shape key that changes only Twist, click it in the timeline — the
-  inspector should open **Transform**; with a Surface key that changes only a gradient color,
-  **Color**; (2) rest the pointer on a tab — a tooltip should say what it holds; (3) with fog keyed
-  on the Sky track (turn Fog on, add a Sky key, move the cursor, change Fog Distance, add
-  another), click that key in the timeline — the inspector should open **World**; a Sky key that
-  changes Sky brightness should open **Light**; a Look-lane key that only changes Exposure should
-  open **Post**; (4) Tab through the window with Full Keyboard Access on — the eight tabs should
-  each take the focus and Space should choose one. *(Each tab's sections, the names at 280, 300,
-  310 and 420 pt, the red dot on World alone for a fog key, the Only Animated footer appearing
-  with keys and going without, the empty-tab line, and View → World verified by `agent via
-  --control`, 2026-12-25; the eight tabs' sections, names at 280, 310 and 420 pt and dots on
-  Transform and Color alone, 2026-12-26.)* → `docs/features/inspector.md`
+- [ ] **Steps 68c and 70a — The eight tabs**: (1) with a Shape key that changes only Twist, click
+  it in the timeline — the inspector should open **Transform**; with a Surface key that changes only
+  a gradient color, **Color**; (2) rest the pointer on a tab — a tooltip should say what it holds
+  (an agent resting the pointer 2 to 4 s on Transform, Color and Camera saw none, though tiles'
+  tooltips came up); (3) with fog keyed on the Sky track (turn Fog on, add a Sky key, move the
+  cursor, change Fog Distance, add another), click that key in the timeline — the inspector should
+  open **World**; a Sky key that changes Sky brightness should open **Light**; a Look-lane key that
+  only changes Exposure should open **Post**; (4) Tab through the window with Full Keyboard Access
+  on — the eight tabs should each take the focus and Space should choose one. *(Each tab's sections,
+  the names at 280, 300, 310 and 420 pt, the red dot on World alone for a fog key, the Only Animated
+  footer appearing with keys and going without, the empty-tab line, and View → World verified by
+  `agent via --control`, 2026-12-25; the eight tabs' sections, names at 280, 310 and 420 pt and dots
+  on Transform and Color alone, 2026-12-26.)* *(⌥⌘1 to ⌥⌘8 showing Fractal, Transform, Color,
+  Surface, Light, World, Camera and Post in turn: `agent via computer use`, 2026-12-28.)* →
+  `docs/features/inspector.md`
 
-- [ ] **Step 68b — Number tiles: Option, the pointer and a held key**:
-  In **Inspector → Fractal → Fractal**: (0) with the window against the right edge of the screen, drag **Softness** from 0 to the right with a real mouse or trackpad — the pointer should vanish as soon as you press and stay gone until you let go, one drag should reach 0.3, dragging back left should lower it, and the pointer should reappear where you pressed; (1) hold **Option** and drag on **Scale** — it should move ten times more slowly than a plain drag, from where it was; (2) change **Center Y**, then **Option-click** it — it should go back to its default as one `⌘Z` step named "Reset Center Y", and the dot beside its name should go; (3) rest the pointer on a tile — it should become the left-right resize arrow, and a tooltip should come up; (4) click **Iterations** and hold **Up** — it should climb a step at a time and stop at 20; (5) drag a tile, switch apps mid-drag (`⌘Tab`) and come back — one `⌘Z` should undo the drag; (6) click **Scale**, press **Up**, type `2`, press **Up** again — it should read 2.02, and `⌘Z` should go back to 2, then to the nudged value before it. *(A scrub from the value with no jump, click to type with the value selected, Up, Up, Shift-Down, Escape cancelling a typed number, each change as one undo step, a number typed and then nudged (and one typed past the range left alone by Up), a dimmed tile taking no drag or click, a scrub with the app in front and the pointer free afterwards (scripted mouse events, which can't show the held pointer still reporting movement), Center dimmed at Scale 1, Reset on Brain Coral, an Octahedral form and the default scene, and the six tiles at 280 pt verified by `agent via computer use` and `agent via --control`, 2026-12-25.)* → `docs/features/inspector.md`
+- [ ] **Step 68b — Number tiles: Option, the pointer and a held key**: In **Inspector → Fractal →
+  Fractal**: (1) with the window against the right edge of the screen, drag **Softness** from 0 to
+  the right with a real mouse or trackpad — the pointer should vanish as soon as you press and stay
+  gone until you let go, one drag should reach 0.3, dragging back left should lower it, and the
+  pointer should reappear where you pressed; (2) hold **Option** and drag on **Scale** — it should
+  move ten times more slowly than a plain drag, from where it was; (3) change **Center Y**, then
+  **Option-click** it — it should go back to its default as one `⌘Z` step named "Reset Center Y",
+  and the dot beside its name should go; (4) rest the pointer on a tile — it should become the
+  left-right resize arrow; (5) drag a tile, switch apps mid-drag (`⌘Tab`) and come back — one `⌘Z`
+  should undo the drag. *(A scrub from the value with no jump, click to type with the value
+  selected, Up, Up, Shift-Down, Escape cancelling a typed number, each change as one undo step, a
+  number typed and then nudged (and one typed past the range left alone by Up), a dimmed tile taking
+  no drag or click, a scrub with the app in front and the pointer free afterwards (scripted mouse
+  events, which can't show the held pointer still reporting movement), Center dimmed at Scale 1,
+  Reset on Brain Coral, an Octahedral form and the default scene, and the six tiles at 280 pt
+  verified by `agent via computer use` and `agent via --control`, 2026-12-25.)* *(Iterations
+  climbing under repeated Up and stopping at 20, Scale nudged, typed 2 and nudged to 2.02 with `⌘Z`
+  going back to 2 and then to the nudged value, and a tile's tooltip coming up: `agent via computer
+  use`, 2026-12-28. An agent's mouse events carry no Option key and show no pointer, and it can't
+  switch apps with the button down.)* → `docs/features/inspector.md`
 - [ ] **Step 68a-2 — A slider drag cancelled by switching apps (nothing should have changed)**:
   Drag a slider, switch to another app mid-drag (`⌘Tab`) and come back — the drag should have ended, and one `⌘Z` should undo it. *(A plain drag as one undo step, a drag started while a number box is being typed in as two steps, `⌘Z` of each, double-click reset of a slider as one "Reset Scale" step with no jump, dragging and double-click reset of both panel dividers, and the resize cursor over a divider, during a drag and gone afterwards, verified by `agent via computer use`, 2026-12-25; Option-drag for a fine move checked by `owner`, 2026-12-25.)* → `docs/features/inspector.md`
-- [ ] **Step 66a — Interactive Tone Curve graph drag & double-click reset**:
-  In **Inspector → Post → Tone Curve**, drag any of the five handles vertically on the curve graph (in `All`, `R`, `G`, and `B`) and verify smooth live updates without restarting samples and one-step `⌘Z` undo; double-click the graph to reset that channel back to the diagonal identity. *(Bloom, Uchimura, Depth aberration, Lens distortion, Bokeh blades/angle, and Tone Curve numbers verified by `agent via --control`, 2026-12-23.)* → `docs/features/lens-and-post.md`
-- [ ] **Step 65b — Local light pointer drags (`LightBall` & `Move: Light`)**:
-  In **Inspector → Light → Lights**, add a **Local** light and drag its halo dot on the **LightBall** (plus **Front | Rim** and **Option-drag** / **Move: Light**) — the bulb should orbit smoothly around the shape at its **Distance**, updating both the live-lit ball and viewport. *(Controls, `Distance`/`Radius`/`Fall-off` sweeps, and `Place at Camera` verified by `agent via --control`, 2026-12-22.)* → `docs/features/lights.md`
-- [ ] **Step 58b — Hover-only Studio/Vary badges, bare `Tab` Clean Canvas & live orbit Preview presets**:
-  1. In **Studio → Presets** and **Vary**, verify `B` and `Pin` badges stay hidden until hovered, appear smoothly on hover, and clicking a preset highlights it with the `2 pt` accent border (keeping the highlight when you orbit, clearing it when you edit a slider).
-  2. Press bare `Tab` in the main window to enter and exit Clean Canvas; click inside any Inspector number box and press `Tab` — focus should move between number fields instead of toggling Clean Canvas. *(Menu `View → Clean Canvas`, toast notice, and `Undo History` live jump verified by `agent via --control`, 2026-12-22.)*
-  3. Open **Viewport Quality** (`32 · Denoise ⌄`), switch **Preview** between `Auto`, `720p`, `360p`, and `180p` (and **Target fps** between `30`, `60`, `120 fps` in `Auto`) while orbiting a heavy preset like *Gossamer Cage* — confirm smooth denoised orbiting and matching `preview (360p)` status readout. → `docs/features/inspector.md`, `docs/features/studio.md`, `docs/features/rendering.md`
+- [ ] **Step 65b — Local light pointer drags (`LightBall` & `Move: Light`)**: In **Inspector →
+  Light → Lights**, add a **Local** light and try **Front | Rim** on its **LightBall**, then drag in
+  the picture with **Option** held or **Move: Light** — the bulb should orbit smoothly around the
+  shape at its **Distance**, updating both the live-lit ball and viewport. *(Controls,
+  `Distance`/`Radius`/`Fall-off` sweeps, and `Place at Camera` verified by `agent via --control`,
+  2026-12-22.)* *(The halo dot dragged on the LightBall: Azimuth and Elevation following, Distance
+  kept, the picture relit, one undo step (Move Light): `agent via computer use`, 2026-12-28.)* →
+  `docs/features/lights.md`
+- [ ] **Step 58b — Hover-only Studio/Vary badges, bare `Tab` Clean Canvas & live orbit Preview
+  presets**: (1) In **Studio → Presets** and **Vary**, verify `B` and `Pin` badges stay hidden until
+  hovered, appear smoothly on hover, and clicking a preset highlights it with the `2 pt` accent
+  border (keeping the highlight when you orbit, clearing it when you edit a slider). (2) Open
+  **Viewport Quality** (`32 · Denoise ⌄`), switch **Preview** between `Auto`, `720p`, `360p`, and
+  `180p` (and **Target fps** between `30`, `60`, `120 fps` in `Auto`) while orbiting a heavy preset
+  like *Gossamer Cage* — confirm smooth denoised orbiting and matching `preview (360p)` status
+  readout. *(Menu `View → Clean Canvas`, toast notice, and `Undo History` live jump verified by
+  `agent via --control`, 2026-12-22.)* *(Bare Tab entering Clean Canvas (with its notice) and
+  leaving it, and Tab inside an Inspector number box moving the focus to the next box with the
+  panels staying: `agent via computer use`, 2026-12-28.)* → `docs/features/inspector.md`,
+  `docs/features/studio.md`, `docs/features/rendering.md`
 - [ ] **Step 58a — Slider hover tint, double-click reset & collapsed status pills**:
   1. Hover over and drag any Inspector slider (e.g. `Scale` or `Exposure`) — resting bars should stay neutral graphite, light up with the accent tint only while hovered or dragged, and reset cleanly to default when double-clicked (one undo step for scene sliders).
   2. Collapse modified sections (`4D Slice`, `Folds`, `Fog`, `Ground`) and confirm each shows its short monochrome status pill (`45°`, `Box · Sphere`, `Rippled`, etc.) while untouched sections show none. *(Inline enable switches, non-default dots, and hidden-at-zero secondary rows verified by `agent via --control`, 2026-12-22.)* → `docs/features/inspector.md`
@@ -386,18 +389,20 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Timeline and video
 
-- [ ] **Step 73-4 — pinch and snapping after the shared time scale**: open **Animate** with a
-  few keys. On the ruler, and again with **Curves** on: (1) pinch to zoom in and out: the point
-  under the fingers should stay put; (2) drag the cursor along the ruler: it should catch each
-  key with a tick of the trackpad, and not with Option held; (3) drag a key sideways: it should
-  catch half seconds, the cursor (unless the cursor is on that key and moves with it) and, on
-  a lane's or track's row and in the Curve Editor, other keys (not on the All keys row);
-  (4) zoomed in, press Play: when the cursor leaves the view the strip should turn the page.
-  You should see no difference from before, but for the Curve Editor's small ticks, a touch
-  stronger. *(The window captured at 18 moments on the old and new builds, the same in the
-  strip pixel for pixel before the ticks' change and differing only in those ticks after it,
-  and the zoom buttons through `zoom`, verified by `agent via --control`, 2026-12-28; a pinch
-  and a real drag can't be sent.)* → `docs/features/timeline-and-video.md`
+- [ ] **Step 73-4 — pinch and snapping after the shared time scale**: open **Animate** with a few
+  keys. On the ruler, and again with **Curves** on: (1) pinch to zoom in and out: the point under
+  the fingers should stay put; (2) drag the cursor along the ruler: it should catch each key with a
+  tick of the trackpad, and not with Option held; (3) drag a key sideways: it should catch the
+  cursor (unless the cursor is on that key and moves with it) and, on a lane's or track's row and in
+  the Curve Editor, other keys (not on the All keys row); (4) zoomed in, press Play: when the cursor
+  leaves the view the strip should turn the page. You should see no difference from before, but for
+  the Curve Editor's small ticks, a touch stronger. *(The window captured at 18 moments on the old
+  and new builds, the same in the strip pixel for pixel before the ticks' change and differing only
+  in those ticks after it, and the zoom buttons through `zoom`, verified by `agent via --control`,
+  2026-12-28; a pinch and a real drag can't be sent.)* *(On the ruler: the cursor let go 2 points
+  from a key landing on the key and 7 points away staying where it was, and a key let go 3 points
+  from a half second landing on it, as one undo step: `agent via computer use`, 2026-12-28.)* →
+  `docs/features/timeline-and-video.md`
 - [ ] **Housekeeping, 2026-12-26 — a stretch to a kept video's movie**: render a short clip as
   a movie with **Keep frames** on. Then **Render Video…** again with **Seconds** set to part of
   it, choose the same movie in the Save panel and agree to replace it. You should see the
@@ -409,28 +414,41 @@ When a step leaves something that only a person can check, it adds an item here,
   `docs/features/timeline-and-video.md`
 
 - [ ] **Step 68b-2 — Scrubbing and dragging on a keyed scene feel smoother, and nothing looks
-  different**: open a scene with a dozen keys (or run **Quick Loops → Turntable 360°** and add
-  keys on a few tracks), then (1) drag the cursor along the ruler, (2) drag **Scale** on a key,
-  (3) rest the pointer on a key mark and read its tooltip, (4) right-click a key: **Duplicate
-  Key** should be dimmed only where there is no room beside the key, and **Full Turns to Next
-  Key** should show on a Camera or Shape lane's key that has a key after it (never on the
-  All keys row). *(The window captured
-  at six moments on the old and new builds, the same but for the "ms per sample" readout, and
-  the profile of real drags, verified by `agent via computer use` and `agent via --control`,
-  2026-12-25; tooltips and right-click menus can't be opened in the background.)* →
-  `docs/features/timeline-and-video.md`
+  different**: open a scene with a dozen keys (or run **Quick Loops → Turntable 360°** and add keys
+  on a few tracks), then (1) drag the cursor along the ruler and (2) drag **Scale** on a key: both
+  should feel smooth; (3) rest the pointer on a key mark and read its tooltip; (4) right-click a
+  key: **Duplicate Key** should be dimmed only where there is no room beside the key, and **Full
+  Turns to Next Key** should never show on the All keys row. *(The window captured at six moments on
+  the old and new builds, the same but for the "ms per sample" readout, and the profile of real
+  drags, verified by `agent via computer use` and `agent via --control`, 2026-12-25; tooltips and
+  right-click menus can't be opened in the background.)* *(A right-click on a Camera lane's key with
+  a key after it listing Steady, Ease, Hold, Full Turns to Next Key, Duplicate Key and Delete Key; a
+  Shape lane's key that keys only the fractal listing no Full Turns (turns belong to the Camera and
+  Placement tracks): `agent via computer use`, 2026-12-28.)* → `docs/features/timeline-and-video.md`
 - [ ] **Light 2026-12-20 — Typing, then dragging a key keeps two undo steps**: type a new value in
   an Inspector number box (e.g. `Scale`) and, without pressing Return, drag a key on the timeline
   ruler; press ⌘Z once. You should see: the key move undone and the typed value kept; a second ⌘Z
-  undoes the typed value. Repeat with a key dot and a Bézier handle in the Curve Editor
-  (**Curves**). Records in `docs/features/timeline-and-video.md`.
+  undoes the typed value. Repeat with a Bézier handle in the Curve Editor (**Curves**). *(The same
+  with a key dot in the Curve Editor: a typed Scale, then the dot dragged; one ⌘Z undid the move and
+  kept the typed value, a second undid the typed value: `agent via computer use`, 2026-12-28.)*
+  Records in `docs/features/timeline-and-video.md`.
 - [ ] **Step 57b — Spline Curve Editor 2D key drag, Bézier handle feel & double-click insert**:
-  1. Open **Animate** (Timeline), toggle **Curves** on, pick `Scale` (or run **Quick Loops → 4D Unfold 0°→360°**), and click **Init Keys [0,1]** on an unkeyed parameter — two key dots at `0 s` and `Length` should appear on the graph with exact Y-axis ticks.
-  2. Drag a key dot horizontally and vertically (and try holding `Shift` to constrain to one axis, `Option` to turn off time snapping) — the curve and viewport should update smoothly, with `⌘Z` undoing the whole drag in one step. Double-click on the curve canvas to insert a middle key.
-  3. Click **Smooth Tangents** and drag a circular cubic Bézier handle knob extending from a selected key dot — the curve should bend smoothly without overshooting, **Reset Handles** should appear in the contextual key bar, and clicking **Reset Handles** (or switching to a different easing in the bar / choosing **Reset Custom Handles** from the key dot's right-click menu) should reset it cleanly. → `docs/features/timeline-and-video.md`
-- [ ] **Step 57a — Hover key thumbnail previews & live Custom Camera orbit during playback**:
-  1. Open **Animate** (Timeline), run **Quick Loops → Turntable 360°** and **4D Unfold 0°→360°**, and hover over a key mark on the ruler for ~0.2 s — a floating preview card with a crisp rendered thumbnail and change summary lines should appear above the timeline without blocking clicks or drags on the mark.
-  2. Press **Space** to play, toggle **Custom Camera** on, and orbit/zoom smoothly with the pointer while playback runs. *(Playback with Custom Camera banner/Return and Auto-Key OFF preview without adding keys verified by `agent via --control`, 2026-12-22.)* → `docs/features/timeline-and-video.md`
+  (1) Open **Animate** (Timeline), toggle **Curves** on, pick `Scale`, and click **Init Keys [0,1]**
+  on an unkeyed parameter — two key dots at `0 s` and `Length` should appear on the graph with exact
+  Y-axis ticks. (2) Drag a key dot holding `Shift` (it should keep to one axis) and holding `Option`
+  (no time snapping). (3) After dragging a handle knob, choose **Reset Custom Handles** from the key
+  dot's right-click menu (or switch to a different easing in the bar) — the handles should reset
+  cleanly. *(A key dot dragged sideways and down with the curve following and `⌘Z` undoing the whole
+  drag in one step, a double-click on the canvas inserting a key, Smooth Tangents, a handle knob
+  dragged with the curve bending and no overshoot, and Reset Handles appearing in the key bar and
+  resetting them: `agent via computer use`, 2026-12-28.)* → `docs/features/timeline-and-video.md`
+- [ ] **Step 57a — Hover key thumbnail previews & live Custom Camera orbit during playback**: Open
+  **Animate** (Timeline), run **Quick Loops → Turntable 360°**, press **Space** to play, toggle
+  **Custom Camera** on, and orbit/zoom smoothly with the pointer while playback runs. *(Playback
+  with Custom Camera banner/Return and Auto-Key OFF preview without adding keys verified by `agent
+  via --control`, 2026-12-22.)* *(The pointer resting on a key mark bringing up the preview card
+  with a rendered thumbnail and the change summary above the timeline: `agent via computer use`,
+  2026-12-28.)* → `docs/features/timeline-and-video.md`
 - [ ] *(Optional, hard to set up)* **Low disk space**: rendering a video to a nearly full disk
   asks before Render Anyway. → `docs/features/timeline-and-video.md`
 

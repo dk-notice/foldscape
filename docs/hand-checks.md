@@ -24,10 +24,22 @@ When a step leaves something that only a person can check, it adds an item here,
   and a headlight, Only Animated, every Reset and its undo name, and the Sky rows' older
   control names verified by `agent via --control`, 2026-12-27.)*
   → `docs/features/inspector.md`, `docs/features/lights.md`
-- [ ] **Step 71b-1 — Light switches, the torch and the new bulb, by eye**: in **Inspector →
+- [ ] **Step 71b-2a — The Light Stack, by eye and by mouse**: in **Inspector → Light →
+  Lights**, with two or three lights added: (1) say whether the stack reads at a glance (On,
+  **S**, dot, name, number) and whether the selected row is clear enough; (2) click **S** on a
+  light and scrub its number in the stack — say whether seeing it alone while scrubbing is
+  what you wanted, and whether the yellow notice on the picture is hard to miss; press its
+  **End**; (3) press **½** and **×2** under a light's tiles and say whether the stops line is
+  where you would look for it; (4) click **Sky** and **Emissive** with their sections closed
+  and open — say if a click that opens nothing visible is confusing. *(Rows for the sun, a
+  local, a directional and a headlight at 280 and 310 pt, a switched-off light soloed and
+  shown, Solo of the sky, a soloed light removed, halve and double, Show Sky Light opening a
+  closed section, and a render while soloed verified by `agent via --control`, 2026-12-27.)*
+  → `docs/features/lights.md`
+- [ ] **Step 71b-1 — Light switches, the headlight's row and the new bulb, by eye**: in **Inspector →
   Light**: (1) switch the **Sun** off and on with **On** — say whether dimmed rows and the
-  small gray dot on the ball say "off" clearly enough; (2) pick the **torch** in the picker
-  (it adds the headlight), switch it off with **On**, and say whether a torch that is off
+  small gray dot on the ball say "off" clearly enough; (2) click the dimmed **Headlight** row
+  in the stack (it adds the headlight), switch it off with **On**, and say whether a headlight that is off
   reads differently enough from one that is on; (3) press **+** on a small scene and on a big
   one (Megastructure) — say whether the new bulb is a useful start in both, and whether
   "Local" is what you expect **+** to add. *(Sun off and on with the picture at each, the

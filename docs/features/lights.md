@@ -33,23 +33,29 @@ Both local-light pictures dim the sun and sky so the bulb's close inverse-square
 
 Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab](../controls.md#light-tab).
 
-- **Pick a light:** the picker shows one light's rows: **Sun**, the extra lights by their
-  number, and last a torch for the headlight. **+** adds a local bulb where a fill light would
+- **The Light Stack** heads the section: a row for the sun, each extra light, the headlight,
+  the sky and glowing surfaces (**Emissive**). A row has an **On** box (the lights only), an
+  **S** for Solo, a dot in the light's color (a diamond for the headlight, a gray ring for a
+  light that gives nothing), its name, and its brightness as a small number tile, the same
+  number as the tile below. So the lights can be balanced against each other in one place.
+- **Pick a light:** click a light's name in the stack to show its rows below. **Sky** opens
+  the Sky Light section and **Emissive** the Global section, which hold their settings.
+  **+** adds a local bulb where a fill light would
   go (opposite the sun and at least 15° up, a third as bright, or brightness 1 with the sun
   off), as far from the shape's middle as the camera is, lighting near and far alike (Fall-off
   0). **−** removes the extra light shown.
-- **On**, under the light's name, switches the shown light off and on. Off, it lights nothing
+- **On**, the box at the start of a light's row, switches that light off and on. Off, it lights nothing
   (the sun's halo goes out with it), its rows are dimmed but can still be set, and its dot on
   the ball is small and gray. Its settings are kept and saved with the scene.
-- **The headlight** is the picker's torch. With no headlight in the scene, picking the torch
-  adds one, switched on (it is one of the three extra lights, so with three others the torch
-  isn't offered). From then on it stays in the scene, and **On** switches it like any light;
+- **The headlight** has the stack's Headlight row. With no headlight in the scene the row is
+  dimmed, and a click on it adds one, switched on (it is one of the three extra lights, so with
+  three others the row isn't offered). From then on it stays in the scene, and **On** switches it like any light;
   **−** removes it to make room, and picked again it comes back with the settings it had,
   until another scene or preset is loaded or the section is Reset. A new headlight is a fill
   light: at the camera, all round, fall-off 0, brightness 0.25, size 30°.
 - **The light ball** is a live-lit sphere standing for the scene as the camera sees it, shaded in
   real time by every active directional and local light (sun + extra lights), headlight fill, and
-  sky tint (and showing only the soloed light while **Solo** is held), with a dot per light in its
+  sky tint (and showing only the soloed light while a **Solo** is on), with a dot per light in its
   color. A solid dot lights the side you see; a hollow ring shines from behind, towards the camera
   (rim light, tracing a grazing crescent along the sphere's edge). A local bulb shows a subtle
   outer halo around its dot or ring; a headlight is a diamond in the middle. The shown light has a
@@ -111,9 +117,18 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   same side. Azimuth 0 then lights from behind the camera, 90 from the picture's right. Only the turn
   follows: elevation stays the world's, so tilting the view never drops a light below the horizon.
   Switching it on or off doesn't move the light in the picture, also with Custom Camera on.
-- **Solo:** hold it to see the shown light alone, with every other light and the sky dark, and the fog
-  off (it takes the sky's color, so it would black out far things). Only the window's picture changes: nothing is saved or undone, and
-  final renders never see it.
+- **Solo:** click a row's **S** to see that light alone, with every other light and the sky dark, and the fog
+  off (it takes the sky's color, so it would black out far things). It stays on until **S** is
+  clicked again, so the light's brightness can be scrubbed while it is seen alone; one row at
+  a time. A light that is switched off is shown as if on. **Sky** alone keeps the fog and the
+  backdrop; **Emissive** alone shows glowing surfaces against black. While a Solo is on, a
+  notice on the picture says which ("Solo: Sun · preview only") with **End** to switch it off;
+  opening another scene ends it too. Only the window's picture changes: nothing is saved or undone, and
+  final renders and videos never see it.
+- **Stops:** under a light's tiles, its Brightness also reads in stops ("−1.6 stops"): each
+  stop is a doubling, and 0 stops is brightness 1. **½** and **×2** move it one stop down or
+  up, as far as the number goes; each is one undo step. Sky Light's Brightness and Global's
+  Emissive multiplier have the same line.
 
 The Lights section's Reset puts the sun back to its default, removes the extra lights and shows the
 sun's rows. Each drag,
@@ -204,14 +219,16 @@ timings):
 - Model: `Foldscape/Model/Lighting.swift` (the sun, the list of lights, `sun` as a `Light`),
   `Light.swift` (kinds, the fill light, the headlight, clamping), `Light+View.swift` (the ball
   maths, swinging, names), `LightChoice.swift`, `LightingMood.swift` (camera-relative studio and
-  outdoor lighting moods); blending in `Blend.swift`.
+  outdoor lighting moods), `LightSource.swift` (a stack row and what Solo shows for it),
+  `Stops.swift`; blending in `Blend.swift`.
 - Renderer: `LightingUniforms+Lighting.swift` (world directions, local light world position and fixed reference distance, a headlight's place, bulb radius and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the direct and stochastic light
   loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march),
   `directionalLightWeight()` and `extraLightWeight()` (unbiased local culling and importance
   weights), `lightNearness()` (a local light's or headlight's fall-off with distance, written once), `towardsLight()` (a Sobol point on a light's disc).
-- Interface: `Foldscape/UI/Inspector+Lights.swift`, `Inspector+Mood.swift`, `LightBall.swift`, `SoloButton.swift`,
-  `AppState+Lights.swift` (adding, removing, the headlight's switch), `AppState+LightMove.swift`
+- Interface: `Foldscape/UI/Inspector+Lights.swift`, `Inspector+LightStack.swift` (the stack's
+  rows, Solo, the stops line), `Inspector+Mood.swift`, `LightBall.swift`,
+  `AppState+Lights.swift` (adding, removing, the headlight's switch, Solo, halve and double), `AppState+LightMove.swift`
   (the drags, Front/Rim flipping, Follows camera, and Place at Camera), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
   inside hollows), `NewBulbSheets.swift` (the light **+** adds, on four scenes of very
@@ -223,7 +240,7 @@ timings):
   (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
-  (Move → Light, Solo, names), `HeadlightSheets` (opt-in sheet), `RangeSheets` (local distance and
+  (Move → Light, names, Solo of a light, the sky and the glow, halve and double, stops), `HeadlightSheets` (opt-in sheet), `RangeSheets` (local distance and
   radius bars); `GalleryTests` and `ReferenceImageTests` cover the sun and sky in warm, neutral and
   orange colors.
 
@@ -258,7 +275,12 @@ timings):
 - A light that is switched off still holds one of the three places.
 - A headlight removed with **−** is remembered only while the app runs and the scene stays;
   switched off instead, it is saved with the scene.
-- Solo of a light that is switched off shows a dark picture.
+- A click on the stack's **Sky** or **Emissive** row opens its section but doesn't scroll to
+  it; with the section already open nothing changes on screen.
+- Stops are measured against brightness 1, not between lights: the sun, a local bulb, a
+  headlight and the sky each measure brightness their own way, so equal numbers are not equal
+  light.
+- Sky and Emissive have no On box yet (planned: Step 71b-2b); brightness 0 does it.
 - A new bulb's Distance is the camera's distance when **+** is pressed: it doesn't follow the
   camera afterwards, and with the camera inside the shape the bulb may start inside a wall
   (pull it out, or use **Place at Camera**).
@@ -269,7 +291,9 @@ timings):
 
 Not verified:
 
-- No test presses the inspector's Reset, which also forgets the remembered headlight.
+- No test presses the inspector's Reset, which also forgets the remembered headlight and ends
+  a Solo on an extra light.
+- No test draws the Solo notice on the picture or presses its End.
 - No test checks that a wider bulb softens a shadow: that was judged on `HeadlightSheets`
   (Size 0 to 45° at Distance 0.3).
 - No stored picture uses the default (Cool) colors.
@@ -429,6 +453,23 @@ Not verified:
   and in no reflection yet: only its shadows and shading show it.
 - **Solo darkens the sky too, and changes only the window's picture** (`AppState.pictureScene`):
   the scene, undo, final renders, presets and Keep Mix never see it. (step 23b)
+- **Solo is a switch that stays on, one row at a time** (step 71b-2a; a button held down from
+  step 23b until then). With a Solo on every row the use is to scrub a light while seeing it
+  alone, which a held button can't do. What a held button made impossible, forgetting it is
+  on, is covered by the notice on the picture, which stays as long as the Solo does. A Solo
+  ends when its light is removed (the lights after it move up a place) and is not in force
+  while its light is gone by undo.
+- **Solo shows a light that is switched off** (`Lighting.soloed`; step 71b-2a, a black picture
+  in step 71b-1): asked for alone, black says nothing. The switch itself is not changed.
+- **The stack lists Sky and Emissive but their settings stay in Sky Light and Global** (step
+  71b-2a): their values are on the Sky track and a section's heading belongs to one track
+  ([inspector.md](inspector.md), "Rules for a new control"), so the rows only open those
+  sections. The stack replaced the `Sun · 1 · 2 · torch` picker and the On and Solo row
+  under the ball.
+- **Stops are measured against brightness 1** (`Stops`; step 71b-2a). A ratio to the sun was
+  the other candidate, the photographer's "fill two stops under key"; it would mislead here,
+  because the kinds of light define brightness differently (a local bulb 2 units from it, a
+  headlight one orbit distance away, the sky as what it gives all round).
 - **A headlight can't be dragged; trying to drag one in Move: Light (or with Option-drag) leaves the
   camera still and shows a brief HUD notice** instead of silently orbiting the camera, so an
   unintended light drag never disturbs a framed view (updated in step 56 from step 23b).

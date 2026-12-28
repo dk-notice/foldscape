@@ -295,7 +295,7 @@ Why they are built this way (step 1c):
 ## Mixer and timeline
 
 The renderer never sees the mixer or the timeline. `AppState.shownScene` blends them on the CPU into
-one ordinary scene, and the window (with one light alone while Solo is held), final renders and the surface probe all
+one ordinary scene, and the window (with one light alone while a Solo is on), final renders and the surface probe all
 draw that (a video reads the timeline directly):
 
 - no keys: the scene blended towards B (`Mixer`); at A, the scene itself;

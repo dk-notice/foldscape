@@ -256,6 +256,8 @@ struct CurveEditorTests {
     /// at the nearest real key's, mark that key absent, and smooth from those values, not from
     /// `Light()`'s defaults (Batch B fresh-eyes review bug).
     @Test func absentExtraLightPlotsAsFadedAndHeldNotAsDefaultLight() throws {
+        try aSkySwitchedOffPlotsAtNothing()
+
         let brightness = try #require(CurveParameter.parameter(id: "lights[0].brightness"))
         let azimuth = try #require(CurveParameter.parameter(id: "lights[0].azimuth"))
 
@@ -287,6 +289,27 @@ struct CurveEditorTests {
         // Dragging the absent key's dot changes nothing: there is no light to edit.
         let absentID = timeline.track(.lights).keys[0].id
         #expect(timeline.setKeyValue(5, of: brightness, keyID: absentID) == false)
+    }
+
+    /// The same for a key with the sky switched off (step 71b-2b): the blend fades the sky to
+    /// nothing there, so the curve ends at 0 with the key marked, not at its stored brightness,
+    /// which showed as a jump at the key.
+    private func aSkySwitchedOffPlotsAtNothing() throws {
+        let brightness = try #require(CurveParameter.parameter(id: "skyBrightness"))
+        var timeline = Timeline(length: 4)
+        var lit = SceneModel(), off = SceneModel()
+        lit.lighting.skyBrightness = 2
+        off.lighting.skyBrightness = 4
+        off.lighting.skyIsOn = false
+        timeline.addKey(lit, at: 0, in: [.sky])
+        timeline.addKey(off, at: 2, in: [.sky])
+        timeline.addKey(off, at: 4, in: [.sky])
+
+        let plot = timeline.curvePlot(for: brightness, over: SceneModel())
+        #expect(plot.keys.map(\.value) == [2, 0, 0])
+        #expect(plot.keys.map(\.isAbsent) == [false, true, true])
+        let rises = zip(plot.samples, plot.samples.dropFirst()).count { $1.value > $0.value + 1e-9 }
+        #expect(rises == 0, "the curve only falls, to stay at 0")
     }
 
     /// A key with fewer fold planes than another has no such offset: its dot is marked absent (drawn

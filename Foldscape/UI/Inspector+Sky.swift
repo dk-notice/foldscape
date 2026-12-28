@@ -10,11 +10,14 @@ extension Inspector {
             state.change(\.lighting, actionName: "Reset Sky Light") { $0 = $0.withDefaults(.sky) }
         }, status: InspectorStatus.sky(lighting),
                                 marks: ["skyIsOn", "skyBrightness", "skyHorizon", "skyZenith", "haloStrength", "haloSize"]) {
-            ScrubFieldRow(marks: ["skyBrightness", "skyHorizon", "skyZenith"]) {
+            // Brightness carries the switch's mark too: the switch is in the Light Stack, under
+            // another track's heading, and "only animated" would leave this section empty for a
+            // clip that only switches the sky.
+            ScrubFieldRow(marks: ["skyIsOn", "skyBrightness", "skyHorizon", "skyZenith"]) {
                 scrubField("Brightness", \.lighting.skyBrightness, range: Lighting.skyBrightnessRange,
                            bar: .skyBrightness, owner: "Sky",
                            help: "How bright the sky is. The sky lights the scene too, filling in the shadows; 0 leaves only the lights, against black. Shows nowhere while Sky is switched off in the list of lights.")
-                    .marked("skyBrightness")
+                    .marked("skyBrightness", "skyIsOn")
                 colourTile("Horizon", title: "Sky Horizon", \.lighting.skyHorizon, range: Lighting.colourRange,
                            help: "Horizon: the sky's color low down. " + Self.skyHelp)
                     .marked("skyHorizon")

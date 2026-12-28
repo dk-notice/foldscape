@@ -6,7 +6,9 @@ light as it bounces, like a film renderer does) draws the result with soft shado
 depth of field. Scenes can be blended into each other, animated on a timeline and exported as stills
 or movies.
 
-![A six-second clip made in Foldscape: the camera flies in close to a pink fractal standing on rippled water, then back out](docs/images/hero.webp)
+![One Light by Lumen. A rotating fractal shifts through five colorful forms above rippled water, lit from within.](docs/images/hero.webp)
+
+[Download the *One Light* scene (ZIP)](https://github.com/dk-notice/foldscape/raw/refs/heads/main/docs/clips/one-light.zip) · Unzip, open the scene in Foldscape and press Space to play.
 
 Written in Swift with SwiftUI for the window and Metal for the graphics chip. Apple silicon Macs only.
 Open source under the MIT licence.

@@ -64,12 +64,23 @@ and stays on Light until Step 71-2 moves it to World with Match Sky and Keep bac
 owner raised nothing else about the tab. Not judged yet in the app: the layout by eye, and
 the tiles under the mouse ([hand-checks.md](../hand-checks.md)).
 
+**Settled in Step 71-2 (2026-12-27).** The World walkthrough, on the tab as it stood (two
+sections, Fog and Ground, on full-width bars), and the layout built from it:
+[inspector.md](../features/inspector.md), "Decisions". Three sections on tiles: Backdrop
+(from Light), Fog, Ground, with the ripple rows inside Ground and not a Water section of their
+own. Three choices (recommended, owner OK'd): Match Sky copies the sky into the backdrop and
+leaves it separate, the switch already being the way to relink; Keep backdrop is a checkbox,
+Keep when applying a Mood, off at first and remembered by the app; the layout as proposed.
+The owner raised nothing else about the tab. Not judged yet in the app: the layout by eye,
+the tiles under the mouse, and the two guessed drag speeds
+([hand-checks.md](../hand-checks.md)).
+
 **Next discussion.** The Surface order (UI-027) and the
 [Surface trials and mask proposals](surface-review.md) (UI-030–034) were gone through on
 2026-12-26, and Color and Surface are built (the Step 70 rows in
-[finished.md](../finished.md)). Light had its walkthrough in Step 71-1 (above). World, Camera and
+[finished.md](../finished.md)). Light had its walkthrough in Step 71-1 and World in Step 71-2 (above). Camera and
 Post have individual observations only: each gets a walkthrough at the start of its step
-(71-2 and 72). The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
+(72-1 and 72-2). The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
 still need a walkthrough (Step 73).
 
 ## How the inspector should feel
@@ -100,8 +111,8 @@ above each visible name, in this order. The last column is a proposed division o
 clip has animated settings, and the minimum width kept at 280 pt. Keyboard access to the tabs
 themselves (Full Keyboard Access) waits in [hand-checks.md](../hand-checks.md).
 
-**Open, for Step 71.** Try a Match Sky action in World with a link to the single sky lighting editor. Make it clear
-when a mood relinks the backdrop. Ask someone to ripple the water, change just the background,
+**Built in Step 71-2:** a Match Sky action in World with a link to the single sky lighting
+editor, and a notice when a mood relinks the backdrop. **Still open:** Ask someone to ripple the water, change just the background,
 dim all glowing surfaces and lift the shadows after rendering.
 
 **Integration check (done in Step 68c; the outcome is under "Settled in Step 68c" above).**

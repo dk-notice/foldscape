@@ -146,8 +146,8 @@ Eight tabs in two rows (View menu, ⌥⌘1–8):
 - **Light:** Mood (camera-relative lighting moods and Warm / Neutral / Cool colors), Lights (the
   sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and Azimuth and
   Elevation tiles, Solo to see one alone), Sky Light (the sky's brightness and colors, the sun's halo),
-  Backdrop (a separate one behind the shape), Global (bounces, emissive multiplier).
-- **World:** Fog, Ground.
+  Global (bounces, emissive multiplier).
+- **World:** Backdrop (a separate one behind the shape, which a lighting mood can keep), Fog, Ground.
 - **Camera:** Camera (Field of view and collapsible **Coordinates**), Lens (aperture and focus).
 - **Post:** exposure, tone map, bloom, grade and film effects.
 

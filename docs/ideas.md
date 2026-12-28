@@ -143,7 +143,10 @@ Use these gallery concepts to judge the ideas above alongside the planned
   10⁻¹², perturbation beyond), their sources and a check against the code are in
   `docs/research/deep-zoom-precision.md`. The double-float route is in the plan's backlog;
   perturbation is dropped there. A route that needs no extra precision: "Endless zoom from
-  self-similarity" (below).
+  self-similarity" (below). New since that decision (owner found it, 2026-12-27): Fractal Lab, a
+  browser app, zooms a Mandelbox and a Mandelbulb to ×10²⁰ with 3D perturbation, so it can be
+  done in real time; what its script shows is in the research page, "What existing programs do".
+  Not a reason by itself to reopen perturbation: the owner's call.
 - **Endless zoom from self-similarity** (owner asked, 2026-12-26; untested: worked out by reading
   `DistanceEstimate.h` and the presets, nothing run or rendered): the fold stack repeats itself
   exactly at every level, each one Scale times smaller, so a zoom of one level can end on the

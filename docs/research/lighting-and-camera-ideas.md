@@ -647,6 +647,13 @@ specific UX patterns worth borrowing for Foldscape:
   **Light Mixer** console.
 * **Corona Renderer / V-Ray (LightMix)** *(post-render freedom):* Audio-console-style faders for
   rebalancing light groups live on a converged render.
+* **Fractal Lab** *(a fractal explorer in the browser, https://fractalab.paradizerender.com/;
+  added 2026-12-27):* the owner rates its lighting "really good". The only program in this list
+  that lights fractals, so its results compare directly with ours. Its script shows named studio
+  rigs (`three-point`, `rim`) with one intensity and a "visible" switch, glass with an index of
+  refraction and a depth, fog with light shafts and a sun glow, and switches for reflections and
+  bounce light. Not yet studied: which of its looks we can't make today, and how its light
+  controls are laid out.
 
 ---
 

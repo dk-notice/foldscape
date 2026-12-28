@@ -84,6 +84,15 @@ No mainstream 3D renderer goes past FP64. The deep-zoom machinery (perturbation,
 
 A "10^100 zoom of Mandelbox" thread from 2013 exists but was offline, so how it was made is unverified ([fractalforums.com](<https://www.fractalforums.com/movies-showcase-(rate-my-movie)/10100-zoom-of-mandelbox>)). At that depth it must have used high or arbitrary precision. I found no sourced 3D deep-zoom records beyond the FP64 range.
 
+**Added 2026-12-27: a working 3D example.** [Fractal Lab](https://fractalab.paradizerender.com/) (PARADIZE Render Studio, a WebGL 2 app in the browser; no source link or licence, so ideas only) ships 3D presets far past FP64: "Box Craters ×10²⁰" (Mandelbox), "Pleated Fan ×10²⁰" and "Bulb Ridges ×10¹⁶" (Mandelbulb). So the statements above and under "Bottom line" that nobody has a 3D version are out of date as far as a working program goes; it is still not a published method. What follows was read from the page's minified script, not from documentation, and the app was not run:
+
+- It picks a precision mode per scene: plain `float`, a 3D perturbation mode (`pt3d` in the script) and a `lattice` mode. The 2D sets use perturbation with a reference orbit computed in a background worker.
+- A deep-zoom preset stores the camera as a high-precision origin (decimal strings of about 50 digits) plus a small `float` offset from it. That is the reference-plus-offset split described under "Perturbation theory".
+- The `lattice` mode applies only to its Menger sponge at scale 3, offset 1 and no rotation. The camera carries a "cell" address, a string with one letter per level, and lengths are scaled by 3 to the minus that string's length. **Guess:** it tracks which sub-cube the camera is in exactly, level by level, in place of extra precision. That is the same self-similarity the "Endless zoom" idea in `docs/ideas.md` leans on.
+- Its "KIFS" formula (octahedral folds with a rotation each iteration) is not in either deep mode as far as the script shows: the three deep-zoom presets are Mandelbox and Mandelbulb. The Mandelbox is a fold-and-scale formula like ours, so the case is close, but a rotated fold stack at these depths is not shown there.
+
+Worth doing before any deep-zoom step: run those presets and watch for where they break (seams, flat patches, slow starts), and read the script's `pt3d` shader text for how it handles a fold where the pixel and the reference land on different sides.
+
 ## Ray-marching at extreme zoom
 
 **Hit tolerance.** Established practice ties epsilon to the pixel footprint, about 0.5–1.5 pixels at distance t ([fractalforums: DE accuracy for IFS](https://www.fractalforums.com/programming/de-accuracy-for-ifs-fractals)); Mandelbulber does the same through its detail level. **Own derivation:** clamp it at max(pixelAngle·t, \~3·ulp(|p|)) in whatever coordinates you march in. In level-k or delta coordinates the ulp floor stops binding.

@@ -257,6 +257,7 @@
       ],
       "sunElevation" : 10,
       "sunFollowsCamera" : false,
+      "sunIsOn" : true,
       "sunSize" : 0.91
     },
     "material" : {

@@ -145,12 +145,12 @@ struct ExtraLightTests {
 
         undoManager.asOneEvent { state.addLight() }
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
-        #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .headlight])
+        #expect(state.scene.lighting.lights.map(\.kind) == [.local, .headlight])
         #expect(state.shownLight == .extra(1))
         undoManager.asOneEvent { state.removeLight(at: 0) }
         #expect(state.scene.lighting.lights.map(\.kind) == [.headlight])
         undoManager.undo()
-        #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .headlight])
+        #expect(state.scene.lighting.lights.map(\.kind) == [.local, .headlight])
         undoManager.undo()
         #expect(state.scene.lighting.lights.count == 1)
         undoManager.undo()
@@ -370,11 +370,13 @@ struct ExtraLightTests {
         }
     }
 
+    /// Off keeps the headlight in the scene with its settings (step 71b-1; until then off
+    /// removed it and the settings were remembered only while the app ran).
     @Test(.tags(.model)) func theSwitchKeepsTheHeadlightsSettingsAndIsOneUndoStepEachWay() {
         let (state, undoManager) = AppState.forTestsWithUndo()
 
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
-        #expect(state.scene.lighting.lights == [.headlight] && state.hasHeadlight)
+        #expect(state.scene.lighting.lights == [.headlight] && state.headlightIsOn)
         #expect(state.shownLight == .extra(0))
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(state.scene.lighting.lights.count == 1, "on twice is still one headlight")
@@ -384,26 +386,35 @@ struct ExtraLightTests {
         narrowed.brightness = 0.1
         undoManager.asOneEvent { state.set(\.lighting.lights, to: [narrowed], actionName: "Change Light Beam width") }
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
-        #expect(state.scene.lighting.lights.isEmpty && !state.hasHeadlight)
-        #expect(state.shownLight == .sun)
+        var off = narrowed
+        off.isOn = false
+        #expect(state.scene.lighting.lights == [off] && state.hasHeadlight && !state.headlightIsOn)
+        #expect(undoManager.undoActionName == "Switch Headlight Off")
+        #expect(state.shownLight == .extra(0), "it stays shown, so it can be set while off")
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(state.scene.lighting.lights == [narrowed], "it comes back as it was")
 
         undoManager.undo()
-        #expect(state.scene.lighting.lights.isEmpty)
+        #expect(state.scene.lighting.lights == [off])
         undoManager.undo()
         #expect(state.scene.lighting.lights == [narrowed])
 
-        // Another scene starts from a new headlight, not the last scene's.
+        // Removed to make room, it comes back as it was, switched on, until another scene is
+        // loaded: that one starts from a new headlight.
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
+        undoManager.asOneEvent { state.removeLight(at: 0) }
+        #expect(state.scene.lighting.lights.isEmpty && !state.hasHeadlight)
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
+        #expect(state.scene.lighting.lights == [narrowed])
+        undoManager.asOneEvent { state.removeLight(at: 0) }
         undoManager.asOneEvent { state.load(SceneModel(), from: nil, actionName: "Choose Preset") }
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
         #expect(state.scene.lighting.lights == [.headlight])
     }
 
-    /// The headlight is one of the three extra lights: with three others there is no room to
-    /// switch it on, but one that is on can always be switched off, and off takes the headlight
-    /// (the shown one first), never another light.
+    /// The headlight is one of the three extra lights: with three others there is no room for
+    /// a first one, but one in the scene can always be switched, and its switch takes the
+    /// headlight (the shown one first), never another light. Off, it keeps its place.
     @Test(.tags(.model)) func theSwitchSharesTheThreePlaces() {
         let (state, undoManager) = AppState.forTestsWithUndo()
 
@@ -415,32 +426,134 @@ struct ExtraLightTests {
 
         undoManager.asOneEvent { state.removeLight(at: 1) }
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
-        #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .directional, .headlight])
+        #expect(state.scene.lighting.lights.map(\.kind) == [.local, .local, .headlight])
         #expect(state.canSwitchHeadlight && !state.canAddLight)
         state.viewport.selectedLight = .extra(0)
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
-        #expect(state.scene.lighting.lights.map(\.kind) == [.directional, .directional])
-        #expect(state.shownLight == .extra(0), "the shown light stays shown when the headlight goes")
-        undoManager.undo()
-        state.viewport.selectedLight = .sun
-        undoManager.asOneEvent { state.switchHeadlight(on: false) }
-        #expect(state.shownLight == .sun, "so does the sun")
+        #expect(state.scene.lighting.lights.map(\.isOn) == [true, true, false], "only the headlight goes out")
+        #expect(!state.canAddLight, "switched off it still holds its place")
+        #expect(state.shownLight == .extra(0), "the shown light stays shown when the headlight goes out")
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
+        #expect(state.shownLight == .extra(2), "switched on, the headlight is shown")
 
-        // A headlight before the shown light: the shown light moves up a place with it.
-        undoManager.asOneEvent { state.set(\.lighting.lights, to: [.headlight, Light(azimuth: 10), Light(azimuth: 20)],
-                                           actionName: "Open") }
-        state.viewport.selectedLight = .extra(2)
-        undoManager.asOneEvent { state.switchHeadlight(on: false) }
-        #expect(state.shownLight == .extra(1) && state.scene.lighting.light(state.shownLight)?.azimuth == 20)
-
-        // An older file may hold two headlights: off takes the shown one.
+        // An older file may hold two headlights: the switch takes the shown one.
         var first = Light.headlight, second = Light.headlight
         first.brightness = 1
         second.brightness = 2
         undoManager.asOneEvent { state.set(\.lighting.lights, to: [first, second], actionName: "Open") }
         state.viewport.selectedLight = .extra(0)
         undoManager.asOneEvent { state.switchHeadlight(on: false) }
-        #expect(state.scene.lighting.lights == [second])
+        #expect(state.scene.lighting.lights.map(\.isOn) == [false, true])
+        #expect(state.headlightIsOn, "the other one still shines")
+    }
+
+    /// Removing a light before the shown one moves the shown light up a place with it.
+    @Test(.tags(.model)) func removingALightBeforeTheShownOneKeepsItShown() {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        undoManager.asOneEvent { state.set(\.lighting.lights, to: [.headlight, Light(azimuth: 10), Light(azimuth: 20)],
+                                           actionName: "Open") }
+        state.viewport.selectedLight = .extra(2)
+        undoManager.asOneEvent { state.removeLight(at: 0) }
+        #expect(state.shownLight == .extra(1) && state.scene.lighting.light(state.shownLight)?.azimuth == 20)
+    }
+
+    // MARK: Each light's switch (step 71b-1)
+
+    @Test(.tags(.model)) func aLightSwitchedOffKeepsItsSettingsAndIsSaved() throws {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        undoManager.asOneEvent { state.addLight() }
+        let lit = state.scene.lighting
+
+        undoManager.asOneEvent { state.switchLight(.sun, on: false) }
+        #expect(undoManager.undoActionName == "Switch Sun Off")
+        undoManager.asOneEvent { state.switchLight(.extra(0), on: false) }
+        #expect(undoManager.undoActionName == "Switch Light 1 Off")
+        var off = lit
+        off.sunIsOn = false
+        off.lights[0].isOn = false
+        #expect(state.scene.lighting == off, "nothing but the switches changed")
+
+        let saved = try SceneFile.scene(from: SceneFile.data(for: state.scene))
+        #expect(saved.lighting == off)
+        undoManager.undo()
+        undoManager.undo()
+        #expect(state.scene.lighting == lit)
+
+        // A file from before the switch: every light is on, also a sun saved at brightness 0.
+        let older = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "sunBrightness": 0, "lights": [{ "kind": "headlight" }] } } }"#
+        let opened = try SceneFile.scene(from: Data(older.utf8)).lighting
+        #expect(opened.sunIsOn && opened.lights[0].isOn && opened.sunBrightness == 0)
+    }
+
+    /// Off is sent as no light at all: the sun's light (which its halo multiplies) and an extra
+    /// light's are zero, which the shader skips, so the picture is the one without that light.
+    @Test(.tags(.model)) func aLightSwitchedOffIsSentAsNoLight() {
+        var scene = SceneModel()
+        scene.lighting.lights = [Light.bulb(for: scene.lighting, reach: 4), .headlight]
+        scene.lighting.sunIsOn = false
+        scene.lighting.lights[0].isOn = false
+        let sent = LightingUniforms(scene)
+        #expect(sent.sunLight == .zero)
+        #expect(sent.lights.0.light == .zero)
+        #expect(sent.lights.1.light != .zero, "the headlight is still on")
+
+        var dark = scene
+        dark.lighting.sunBrightness = 0
+        dark.lighting.lights[0].brightness = 0
+        dark.lighting.sunIsOn = true
+        dark.lighting.lights[0].isOn = true
+        #expect(SettingReachesGPUTests.sent(for: scene).fields == SettingReachesGPUTests.sent(for: dark).fields,
+                "off is the same to the renderer as brightness 0")
+    }
+
+    /// A light on at one end only fades by its brightness where the lit end has it, and Keep
+    /// Mix halfway stores a light that is on at half its brightness.
+    @Test(.tags(.model)) func aLightOnAtOneEndOnlyFadesWithoutAPop() {
+        let yaws = (a: 0.0, b: 0.0, mix: 0.0)
+        var a = Lighting(), b = Lighting()
+        a.sunIsOn = false
+        a.sunAzimuth = 100
+        a.sunBrightness = 5
+        b.sunAzimuth = -40
+        b.sunBrightness = 2
+        var bulb = Light(kind: .local, azimuth: 30, brightness: 3)
+        a.lights = [bulb]
+        bulb.isOn = false
+        bulb.azimuth = -90
+        b.lights = [bulb]
+
+        let half = Lighting.blend(a, b, 0.5, cameraYaws: yaws)
+        #expect(half.sunIsOn && half.sunBrightness == 1 && half.sunAzimuth == -40, "the lit end's sun, half as bright")
+        #expect(half.lights[0].isOn && half.lights[0].brightness == 1.5 && half.lights[0].azimuth == 30)
+        let nearlyA = Lighting.blend(a, b, 0.001, cameraYaws: yaws)
+        #expect(nearlyA.sun.effectiveBrightness < 0.01, "the sun comes in from nothing")
+        #expect(abs(nearlyA.lights[0].effectiveBrightness - 3) < 0.01)
+        #expect(Lighting.blend(a, b, 0, cameraYaws: yaws) == a && Lighting.blend(a, b, 1, cameraYaws: yaws) == b,
+                "the ends keep their stored brightness")
+
+        // Off at both ends, the stored settings blend, so Keep Mix and Swap lose nothing.
+        b.sunIsOn = false
+        let dark = Lighting.blend(a, b, 0.5, cameraYaws: yaws)
+        #expect(!dark.sunIsOn && dark.sunBrightness == 3.5)
+    }
+
+    /// + adds a local bulb where the fill light would be, as far out as the camera, so it
+    /// lights a big shape as it does a small one (step 71b-1).
+    @Test(.tags(.model)) func aNewLightIsALocalBulbOppositeTheSunAsFarOutAsTheCamera() {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        state.scene.lighting.sunFollowsCamera = true
+        state.scene.placement.position = [1, 0, 0]
+        let reach = simd_length(state.scene.camera.position - state.scene.placement.position)
+        undoManager.asOneEvent { state.addLight() }
+        let bulb = state.scene.lighting.lights[0], fill = Light.fill(for: state.scene.lighting)
+        #expect(bulb.kind == .local && bulb.isOn && bulb.followsCamera)
+        #expect(bulb.azimuth == fill.azimuth && bulb.elevation == fill.elevation && bulb.brightness == fill.brightness)
+        #expect(abs(bulb.localDistance - reach) < 1e-9)
+        #expect(bulb.falloff == 0, "near and far alike, so its strength doesn't hang on the shape's size")
+        #expect(Light.bulb(for: Lighting(), reach: 1e6).localDistance == Light.localDistanceRange.upperBound)
+
+        // What its tiles go back to doesn't move with the camera or the sun.
+        #expect(Light.restingBulb.kind == .local && Light.restingBulb.falloff == bulb.falloff)
     }
 
     // MARK: A headlight carried ahead of the camera (step 29b)

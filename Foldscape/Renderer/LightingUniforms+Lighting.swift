@@ -11,7 +11,8 @@ extension LightingUniforms {
         self.init()
         let lighting = scene.lighting, camera = scene.camera
         sunDirection = simd_float3(lighting.sunDirection(cameraYaw: camera.yaw))
-        sunLight = simd_float3(lighting.sunColour * lighting.sunBrightness)
+        // A light switched off is sent at brightness 0, which the shader skips.
+        sunLight = simd_float3(lighting.sunColour * lighting.sun.effectiveBrightness)
         skyHorizon = simd_float3(lighting.skyHorizon * lighting.skyBrightness)
         skyZenith = simd_float3(lighting.skyZenith * lighting.skyBrightness)
         sunCosRadius = Float(cos((lighting.sunSize / 2).radians))
@@ -46,7 +47,7 @@ extension FogUniforms {
 extension ExtraLightUniforms {
     nonisolated init(_ light: Light, camera: OrbitCamera, placement: Placement = Placement()) {
         self.init()
-        self.light = simd_float3(light.colour * light.brightness)
+        self.light = simd_float3(light.colour * light.effectiveBrightness)
         switch light.kind {
         case .directional:
             kind = .directional

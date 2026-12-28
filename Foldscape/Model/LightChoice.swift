@@ -83,7 +83,7 @@ nonisolated extension LightChoice {
     /// in the Lights section's `marks:` (`Inspector+Lights.swift`): a new sun setting goes in both.
     var settingPaths: [String] {
         switch self {
-        case .sun: ["sunAzimuth", "sunElevation", "sunFollowsCamera", "sunSize", "sunBrightness", "sunColour"]
+        case .sun: ["sunIsOn", "sunAzimuth", "sunElevation", "sunFollowsCamera", "sunSize", "sunBrightness", "sunColour"]
         case .extra(let index): ["lights[\(index)]"]
         }
     }

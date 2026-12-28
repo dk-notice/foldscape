@@ -155,6 +155,9 @@ struct ControlPicker<Value: Hashable>: View {
         let value: Value
         var help: String? = nil
         var startsGroup = false
+        /// An SF Symbol shown in place of the title (a segment too narrow for a word). The
+        /// title stays the item's name for VoiceOver and the control channel.
+        var symbol: String? = nil
     }
 
     let name: String
@@ -183,7 +186,9 @@ struct ControlPicker<Value: Hashable>: View {
             ForEach(items.indices, id: \.self) { index in
                 let item = items[index]
                 if item.startsGroup { Divider() }
-                if let help = item.help {
+                if let symbol = item.symbol {
+                    Image(systemName: symbol).accessibilityLabel(item.title).help(item.help ?? item.title).tag(item.value)
+                } else if let help = item.help {
                     Text(item.title).help(help).tag(item.value)
                 } else {
                     Text(item.title).tag(item.value)

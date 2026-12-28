@@ -140,6 +140,13 @@ struct InspectorStatusTests {
 
         scene.lighting.lights.append(Light.headlight)
         #expect(InspectorStatus.lights(scene.lighting) == "2 lights")
+        // Only lights that shine are counted (step 71b-1).
+        var dimmed = scene.lighting
+        dimmed.lights[0].isOn = false
+        #expect(InspectorStatus.lights(dimmed) == "1 light")
+        dimmed.lights = []
+        dimmed.sunIsOn = false
+        #expect(InspectorStatus.lights(dimmed) == "Sun off")
 
         scene.lighting.skyBrightness = 0
         #expect(InspectorStatus.sky(scene.lighting) == "Black")

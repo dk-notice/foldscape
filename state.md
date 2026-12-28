@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 71-3, the Light and World range trials, done; 71b-1, the Sun toggle and the Headlight's row, next)
+Updated: 2026-12-27 (Step 71b-1, each light's On switch, the headlight's torch and the new local bulb, done; 71b-2, the Light Stack, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -31,29 +31,17 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Its housekeeping is done** (2026-12-26): the tweaks set aside moved to `docs/plan.md`
   (Step 73's rider; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a, 68b, 68b-2, 68c, 69a-1, 69a-2, 69b-1, 69b-2, 69c, 69d,
-  70a (eight tabs), 70-1 (Color tab & inline Palette Library),
-  70b-1 (8-stop gradient ramp editor & inline Tune),
-  70b-2 (ramp histogram, eyedropper & band highlight; mouse feel and dimming wait for the owner),
-  70-2a (Surface's six sections on tiles and the seven materials),
-  70-2b (Cut Face on tiles, the Surface ranges and the Grooves fix; the owner hasn't yet judged
-  the Surface tab or its new bars in the app),
-  70c (Colors Only in the Palette Library; Colors and Finish scopes for Mutate and Variations;
-  the owner hasn't yet judged the dice-only Mutate button on Color and Surface, or whether
-  Finish variations differ enough),
-  70d (My Palettes in the Palette Library; its hand checks wait),
-  70e-1 (Material Mask, replacing Material Drivers; the owner hasn't yet judged its look),
-  70e-2 (the mask's band bar, histogram and eyedropper; the drag, the tick and the bar's
-  look wait for the owner),
-  71-1 (Light on tiles; its layout, the name "Global" and the mouse feel wait for the owner),
-  71-2 (World on tiles, with the Backdrop from Light; its layout, mouse feel and the ground
-  Height's guessed drag speed wait for the owner),
-  71-3 (Size to 90°, Fog Distance to 0.01; the two drags' feel waits for the owner).
-  Hand checks: `docs/hand-checks.md`.
+  68a to 69d; 70a (eight tabs), 70-1 (Color tab, Palette Library), 70b-1 and 70b-2 (gradient
+  ramp editor, histogram, eyedropper), 70-2a and 70-2b (Surface on tiles, Cut Face, ranges),
+  70c (Colors and Finish scopes), 70d (My Palettes), 70e-1 and 70e-2 (Material Mask and its
+  band bar), 71-1 (Light on tiles), 71-2 (World on tiles), 71-3 (Size to 90°, Fog Distance
+  to 0.01), 71b-1 (an On switch for every light, the headlight on the picker's torch and
+  kept in the scene when off, + adding a local bulb).
+  What each still waits on from the owner's eye or mouse: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
   `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 71b-1 (Sun toggle, the Headlight's row, Local by default, Mute; `docs/plan.md`).
+- **Next:** Step 71b-2 (the Light Stack; `docs/plan.md`).
 
 ## Where things are
 
@@ -177,8 +165,16 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   owner OK'd, 2026-12-19; `camera.md`, `files-and-presets.md`).
 - Dragging a Headlight in `Move: Light` (or with Option-drag) leaves the camera still and displays a
   HUD notice instead of silently orbiting (recommended, owner OK'd, 2026-12-19; `lights.md`).
-- The sun stays the main light; at most three extra lights (`lights.md`). The flashlight button
-  is an on/off switch for one headlight, which is one of the three (owner asked, 2026-12-02).
+- The sun stays the main light; at most three extra lights (`lights.md`). The headlight has
+  a switch of its own and is one of the three (owner asked, 2026-12-02); since step 71b-1
+  that is the picker's torch and the On switch every light has, and off keeps it in the
+  scene (recommended, owner OK'd, 2026-12-27).
+- Step 71b-1's choices (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): one On
+  switch per light and no separate Mute; Kind as a `Local | Directional` picker, not a
+  `Parallel` checkbox; older files open with every light on, with no conversion; a mood
+  switches the sun on and leaves the headlight alone. The new bulb's start (the camera's
+  distance, Fall-off 0, the fill light's brightness): recommended, owner OK'd on
+  `NewBulbSheets`, 2026-12-27.
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
   starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
 - The default launch look (`SceneModel()`, 17b, kept unchanged in 51b on owner's OK 2026-12-16): the

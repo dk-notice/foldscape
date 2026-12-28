@@ -93,7 +93,9 @@ nonisolated extension Lighting {
     func applying(_ mood: LightingMood, keepingBackdrop: Bool = false) -> Lighting {
         var lighting = self
         lighting.sun = mood.sun
-        lighting.lights = mood.extraLights
+        // The headlight is the camera's own lamp, with a switch of its own (step 71b-1): a
+        // mood sets the lights around the shape and leaves it as it is, on or off.
+        lighting.lights = mood.extraLights + lights.filter { $0.kind == .headlight }
         lighting.skyBrightness = mood.skyBrightness
         lighting.skyHorizon = mood.skyHorizon
         lighting.skyZenith = mood.skyZenith
@@ -117,10 +119,12 @@ nonisolated extension Lighting {
 
     /// Whether this lighting matches `mood` closely enough to highlight its quick chip. A mood
     /// is the lights and the sky: a separate backdrop, kept or switched on afterwards, doesn't
-    /// unmatch it (step 71-2).
+    /// unmatch it (step 71-2), and neither does a headlight, which a mood leaves alone (step
+    /// 71b-1). A mood's lights are on: one switched off unmatches it.
     func matches(_ mood: LightingMood) -> Bool {
         func lightMatches(_ a: Light, _ b: Light) -> Bool {
             a.kind == b.kind
+                && a.isOn == b.isOn
                 && a.followsCamera == b.followsCamera
                 && abs(remainder(a.azimuth - b.azimuth, 360)) < 1e-3
                 && abs(a.elevation - b.elevation) < 1e-3
@@ -128,9 +132,10 @@ nonisolated extension Lighting {
                 && abs(a.brightness - b.brightness) < 1e-3
                 && simd_distance(a.colour, b.colour) < 1e-3
         }
+        let placed = lights.filter { $0.kind != .headlight }
         guard lightMatches(sun, mood.sun),
-              lights.count == mood.extraLights.count,
-              zip(lights, mood.extraLights).allSatisfy(lightMatches),
+              placed.count == mood.extraLights.count,
+              zip(placed, mood.extraLights).allSatisfy(lightMatches),
               abs(skyBrightness - mood.skyBrightness) < 1e-3,
               simd_distance(skyHorizon, mood.skyHorizon) < 1e-3,
               simd_distance(skyZenith, mood.skyZenith) < 1e-3,

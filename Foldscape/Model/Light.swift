@@ -39,6 +39,10 @@ nonisolated struct Light: Codable, Equatable {
     var colour = SIMD3<Double>(1, 1, 1)
     /// As `Lighting.sunFollowsCamera`: the azimuth is then measured from the camera's turn.
     var followsCamera = false
+    /// The light's switch (step 71b-1). Off, it lights nothing and keeps every setting, so it
+    /// can be compared with and without, or kept in a scene for later. The renderer gets it at
+    /// brightness 0 (`effectiveBrightness`), which the shader skips.
+    var isOn = true
     /// Headlight only: the beam's whole cone angle in degrees, about the way the camera looks.
     /// `allRoundBeam` is a bare bulb shining every way (the only headlight before step 29).
     var beamWidth = Light.allRoundBeam
@@ -75,6 +79,9 @@ nonisolated struct Light: Codable, Equatable {
     /// World distance at which a local light's `brightness` delivers 1× arriving radiance
     /// (independent of camera zoom, roughly the radius of a standard specimen).
     static let localReferenceDistance = 2.0
+
+    /// What the light gives: its brightness, or nothing while it is switched off.
+    var effectiveBrightness: Double { isOn ? brightness : 0 }
 
     /// The way to the light in the world, for a camera turned to `cameraYaw`. Directional & local.
     func direction(cameraYaw: Double) -> SIMD3<Double> {
@@ -124,9 +131,31 @@ nonisolated struct Light: Codable, Equatable {
               elevation: max(lighting.sunElevation, 15),
               size: lighting.sunSize,
               // With the sun off, a third of nothing would add an invisible light.
-              brightness: lighting.sunBrightness > 0 ? lighting.sunBrightness / 3 : 1,
+              brightness: lighting.sun.effectiveBrightness > 0 ? lighting.sunBrightness / 3 : 1,
               followsCamera: lighting.sunFollowsCamera)
     }
+
+    /// The light **+** adds (step 71b-1): a local bulb where the fill light would shine from
+    /// (opposite the sun, at least 15° up, as bright), as far from the shape's middle as the
+    /// camera is (`reach`), lighting near and far alike. Chosen on `NewBulbSheets`: a bulb at
+    /// a fixed distance with a real lamp's fall-off lit a small shape well and a big one
+    /// (Megastructure, seen from 48 units) not at all, at any brightness the bar allows.
+    static func bulb(for lighting: Lighting, reach: Double) -> Light {
+        var light = fill(for: lighting)
+        light.kind = .local
+        light.localDistance = reach.clamped(to: localDistanceRange)
+        light.falloff = 0
+        return light
+    }
+
+    /// What a local light's tiles go back to (Option-click) and are compared with for their
+    /// modified dot: fixed values, not the bulb **+** would add now, which moves with the
+    /// camera and the sun. Fall-off 0 is the new bulb's.
+    static let restingBulb: Light = {
+        var light = Light(kind: .local)
+        light.falloff = 0
+        return light
+    }()
 
     /// A new headlight is a gentle fill light: all round, lighting near and far alike, a
     /// quarter as bright as a surface in full light. Chosen on sheets of views from inside
@@ -150,6 +179,8 @@ nonisolated extension Light {
         brightness = try c.decodeIfPresent(Double.self, forKey: .brightness) ?? d.brightness
         colour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .colour) ?? d.colour
         followsCamera = try c.decodeIfPresent(Bool.self, forKey: .followsCamera) ?? d.followsCamera
+        // A file from before step 71b-1 has no switch: its lights are on.
+        isOn = try c.decodeIfPresent(Bool.self, forKey: .isOn) ?? d.isOn
         beamWidth = try c.decodeIfPresent(Double.self, forKey: .beamWidth) ?? d.beamWidth
         beamEdge = try c.decodeIfPresent(Double.self, forKey: .beamEdge) ?? d.beamEdge
         falloff = try c.decodeIfPresent(Double.self, forKey: .falloff) ?? d.falloff

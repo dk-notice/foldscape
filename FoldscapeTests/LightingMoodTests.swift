@@ -38,6 +38,28 @@ struct LightingMoodTests {
         #expect(tweaked.matches(mood) == false)
     }
 
+    /// The headlight is the camera's own lamp (step 71b-1): a mood sets the sun (switched on)
+    /// and the lights around the shape, and leaves the headlight as it is, on or off, with the
+    /// mood's chip lit. Until then a mood removed it.
+    @Test(arguments: LightingMood.all)
+    func aMoodSwitchesTheSunOnAndLeavesTheHeadlight(_ mood: LightingMood) {
+        var before = Lighting()
+        before.sunIsOn = false
+        var headlight = Light.headlight
+        headlight.beamWidth = 40
+        headlight.isOn = false
+        before.lights = [Light.bulb(for: before, reach: 4), headlight, Light.fill(for: before)]
+
+        let after = before.applying(mood)
+        #expect(after.sunIsOn)
+        #expect(after.lights == mood.extraLights + [headlight])
+        #expect(after.matches(mood))
+
+        var switchedOff = after
+        switchedOff.sunIsOn = false
+        #expect(switchedOff.matches(mood) == false, "the mood's sun is on")
+    }
+
     @Test func applyingAMoodIsOneUndoStep() {
         let (state, undoManager) = AppState.forTestsWithUndo()
         state.addKey()

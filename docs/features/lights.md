@@ -10,8 +10,9 @@ hollow with **Place at Camera**, with physical distance fall-off and world-unit 
 when new, narrowed to a beam like a torch's, or carried a little ahead of the camera like a
 lantern). Every directional and local light can be placed by eye on a light ball, dragged in the
 picture, or typed in as angles; the headlight travels with the camera and shines where it looks.
+Every light, the sun too, has an **On** switch: off, it lights nothing and keeps its settings.
 
-| The sun alone (the default) | Plus a fill light (+) | Plus a headlight |
+| The sun alone (the default) | Plus a directional fill light | Plus a headlight |
 |---|---|---|
 | ![The default scene, lit by the sun](../images/feature-lights-sun.jpg) | ![A fill light lifts the shadow side](../images/feature-lights-fill.jpg) | ![A headlight lights the crevices](../images/feature-lights-headlight.jpg) |
 
@@ -32,15 +33,20 @@ Both local-light pictures dim the sun and sky so the bulb's close inverse-square
 
 Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab](../controls.md#light-tab).
 
-- **Pick a light:** the picker **Sun · 1 · 2 · 3** shows one light's rows. **+** adds a fill
-  light (opposite the sun and at least 15° up, a third as bright, or brightness 1 with the sun off),
-  **−** removes the extra light shown.
-- **The headlight's switch** is the flashlight button: filled with the accent color (blue by
-  default), with a lit torch, while the headlight is on. On adds the headlight (it is one of the three extra lights, so with three others there is
-  no room); off removes it. Switched on again it comes back with the settings it had, as the
-  last light in the list (also after **−** removed it), until another scene or preset is loaded
-  or the section is Reset. A new headlight is a fill light: at the camera, all
-  round, fall-off 0, brightness 0.25, size 30°.
+- **Pick a light:** the picker shows one light's rows: **Sun**, the extra lights by their
+  number, and last a torch for the headlight. **+** adds a local bulb where a fill light would
+  go (opposite the sun and at least 15° up, a third as bright, or brightness 1 with the sun
+  off), as far from the shape's middle as the camera is, lighting near and far alike (Fall-off
+  0). **−** removes the extra light shown.
+- **On**, under the light's name, switches the shown light off and on. Off, it lights nothing
+  (the sun's halo goes out with it), its rows are dimmed but can still be set, and its dot on
+  the ball is small and gray. Its settings are kept and saved with the scene.
+- **The headlight** is the picker's torch. With no headlight in the scene, picking the torch
+  adds one, switched on (it is one of the three extra lights, so with three others the torch
+  isn't offered). From then on it stays in the scene, and **On** switches it like any light;
+  **−** removes it to make room, and picked again it comes back with the settings it had,
+  until another scene or preset is loaded or the section is Reset. A new headlight is a fill
+  light: at the camera, all round, fall-off 0, brightness 0.25, size 30°.
 - **The light ball** is a live-lit sphere standing for the scene as the camera sees it, shaded in
   real time by every active directional and local light (sun + extra lights), headlight fill, and
   sky tint (and showing only the soloed light while **Solo** is held), with a dot per light in its
@@ -62,7 +68,7 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   a brief HUD notice instead of silently orbiting the camera. Rows and gestures:
   [The Move picker](../controls.md#the-move-picker).
 - **The tiles:** for extra lights other than the headlight, **Kind** switches between
-  **Directional** and **Local** (keeping Azimuth, Elevation, Follows camera, Brightness, and Color).
+  **Local** and **Directional** (keeping Azimuth, Elevation, Follows camera, Brightness, and Color).
   Every light starts with Brightness and Color; the sun and a directional light have Size
   between them (softer shadows, 0 to 90°; its bar is curved, so the small sizes, where shadows
   change most, get half of it, and its right end is a light a quarter of the sky wide, a
@@ -83,7 +89,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
   halo together with `Follows camera` on so they light the subject consistently from any camera
   angle while leaving Fog and Bounces untouched; **Warm**, **Neutral**, and **Cool** below them set
-  only the sun and sky colors. Each is one undo step. A mood switches a separate backdrop
+  only the sun and sky colors. Each is one undo step. A mood switches the sun on and replaces
+  the extra lights, but leaves a headlight as it is, on or off. A mood switches a separate backdrop
   (World → Backdrop) off, so the backdrop is the mood's sky, and a notice on the picture says
   so; with that section's **Keep when applying a Mood** ticked it leaves the backdrop alone.
 - **The headlight's tiles:**
@@ -117,7 +124,9 @@ press.
 **Mixer and timeline:** lights pair up by place in the list. Two of the same kind blend setting by
 setting (azimuth the short way round; a local light's distance, radius and fall-off straight; a
 headlight's distance, beam, edge and fall-off by value, so a spot widens smoothly into a flood). A
-light on one end only fades in from brightness 0. Two different kinds in one place (such as
+light on one end only fades in from brightness 0, and so does a light that is there at both
+ends but switched off at one: it stays where the lit end has it and fades by its brightness, so
+Keep Mix halfway keeps a light that is on at half its brightness. Two different kinds in one place (such as
 Directional ↔ Local): the first dims to 0 at halfway, then the second rises, so no light pops. Ends
 that differ in Follows camera blend in the world and switch at halfway without a jump.
 
@@ -169,7 +178,10 @@ nothing at 360, where the beam is switched off altogether. This is the spotlight
 programs (Blender's "spot size" and "blend"). A surface outside the beam sends no shadow ray.
 
 The extra lights are a plain loop over up to three lights in the shader, not a
-[function constant](../how-it-works.md#function-constants). A light at brightness 0 is skipped. Extra
+[function constant](../how-it-works.md#function-constants). A light at brightness 0 is skipped, and
+a light switched off is sent to the GPU at brightness 0 (`Light.effectiveBrightness`), so the
+switch needs nothing in the shader; the sun's halo is a multiple of the sun's light and goes
+out with it. Extra
 lights don't show in the sky (no halo), like studio lights; the sun does (the halo,
 [Sky and fog](sky-and-fog.md)).
 
@@ -202,10 +214,12 @@ timings):
   `AppState+Lights.swift` (adding, removing, the headlight's switch), `AppState+LightMove.swift`
   (the drags, Front/Rim flipping, Follows camera, and Place at Camera), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
-  inside hollows).
+  inside hollows), `NewBulbSheets.swift` (the light **+** adds, on four scenes of very
+  different sizes).
 - Tests: `ExtraLightTests` (extra lights, local light saving/clamping/blending, placement around
   `placement.position`, `Place at Camera`, zoom-independent inverse-square fall-off and occlusion,
-  the headlight's beam, fall-off, switch and carried distance, on the GPU too), `SamplingTests`
+  the headlight's beam, fall-off, switch and carried distance, on the GPU too; each light's On
+  switch saved, sent as no light and blended), `SamplingTests`
   (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
@@ -241,11 +255,16 @@ timings):
   goes dark. The bar is curved to give the small values room.
 - A wide bulb adds grain, and where it reaches into a wall that part of it is shut off.
 - The beam is round, whatever the picture's shape.
-- A scene saved with the headlight off doesn't hold its settings: they are remembered only while
-  the app runs and the scene stays.
+- A light that is switched off still holds one of the three places.
+- A headlight removed with **−** is remembered only while the app runs and the scene stays;
+  switched off instead, it is saved with the scene.
+- Solo of a light that is switched off shows a dark picture.
+- A new bulb's Distance is the camera's distance when **+** is pressed: it doesn't follow the
+  camera afterwards, and with the camera inside the shape the bulb may start inside a wall
+  (pull it out, or use **Place at Camera**).
 - A scene may hold several headlights (a file from before step 29, or a Keep Mix between ends
-  whose headlights sit in different places in the list). They all stay; the switch shows on
-  until the last is switched off, and never adds a second.
+  whose headlights sit in different places in the list). They all stay, each with a torch in
+  the picker and its own switch; picking a torch never adds a second.
 - VoiceOver reads every light's name from the ball but can't move them; the number boxes can.
 
 Not verified:
@@ -329,8 +348,32 @@ Not verified:
   subject equally lit. The fall-off is measured from the surface point, not from the shadow ray's start a few tolerances off the surface:
   that made it 7 % too bright, caught by
   `ExtraLightTests.headlightLightsWhatTheCameraSeesWithInverseSquareFalloff`. (step 23a)
-- **A new fill light is a third as bright as the sun,** and has brightness 1 when the sun is
-  off, because a third of nothing would add an invisible light. (step 23a)
+- **A new light is a third as bright as the sun,** and has brightness 1 when the sun is
+  off (switched off or at brightness 0), because a third of nothing would add an invisible
+  light. (step 23a)
+- **Every light has one On switch; there is no separate Mute** (step 71b-1). Off keeps every
+  setting, and the renderer gets the light at brightness 0, which the shader already skipped
+  before drawing random numbers: the picture is the one without that light, and no kernel
+  changes. The sun's is `sunIsOn`, an extra light's `isOn`; a file without the key opens with
+  the light on, so a sun saved at brightness 0 stays as it was.
+- **A light off at one end of a blend fades by its brightness where the lit end has it**
+  (`Light.blend`, through `Blend.fading`, the rule of the fog and the ground). Blending the
+  switch itself would pop at halfway. Off at both ends the stored settings blend, so Swap and
+  Keep Mix lose nothing. (step 71b-1)
+- **The headlight's switch mutes it in place** (step 71b-1; from step 29 until then, off
+  removed it). In the scene it is saved with its settings, and a mood leaves it alone
+  (`Lighting.applying`): it is the camera's own lamp, not part of the lights a mood arranges
+  around the shape, and a mood's chip stays lit with one present. The cost: off, it still
+  holds one of the three places, so **−** stays the way to free it.
+- **+ adds a local bulb at the camera's distance with Fall-off 0** (`Light.bulb`, step 71b-1;
+  a directional fill light until then). Chosen on `NewBulbSheets`: a bulb at a fixed 3.5
+  units with a real lamp's fall-off lit Brain Coral (camera 2.2 units out) well and
+  Megastructure (48 units) not at all, at any brightness the bar allows, because a local
+  light's brightness is measured 2 units from it. As far out as the camera it is outside
+  whatever the camera is outside of, and with Fall-off 0 its strength doesn't hang on the
+  shape's size, so it takes the fill light's brightness. Fall-off above 0 makes it a lamp.
+- **Kind reads Local · Directional,** the new light's kind first; a `Parallel` checkbox was
+  the other candidate, a second word for Directional. (step 71b-1)
 - **A new headlight is a fill light: all round, fall-off 0, brightness 0.25.** It is mostly used
   from inside a hollow of a sunlit shape, to lift the dark a little. On `HeadlightSheets` (five
   such views) the lamp of step 23a (inverse square, brightness 0.5) burnt the near walls white
@@ -358,11 +401,12 @@ Not verified:
   is curved, 0 to 1 (`RangeSheets`: even steps from 0.03 to 0.7). (step 29b)
 - **Brightness is measured one orbit distance from the light,** wherever the light is, so
   carrying it ahead changes where it shines from, not how strong it is. (step 29b)
-- **The flashlight button is a switch for one headlight,** not "add another". Off removes the
-  light, and its settings are remembered in `ViewportState.lastHeadlight` (not saved, not undone)
-  until another scene is loaded or the Lights section is Reset. The headlight stays one of the three extra lights: a fourth
-  light in the shader would cost every scene, and the file would need a second place for it.
-  (step 29)
+- **The picker's torch stands for one headlight,** not "add another": it adds one only when
+  the scene has none. A headlight removed with **−** is remembered in
+  `ViewportState.lastHeadlight` (not saved, not undone) until another scene is loaded or the
+  Lights section is Reset. The headlight stays one of the three extra lights: a fourth light
+  in the shader would cost every scene and shift every later random number (`Random.h`), and
+  the file would need a second place for it. (steps 29, 71b-1)
 - **Past 180° the soft edge shrinks to nothing at 360.** Otherwise a wide beam with a soft edge
   still dimmed what the camera sees (at Soft edge 1 a 359° beam faded all the way from the middle), the
   bar's right end was not the all-round light, and a blend through 360 jumped by about 6 %.
@@ -372,9 +416,10 @@ Not verified:
   shadow ray's start a few pixel widths off it: that moved the beam's edge by up to half a
   degree on a face seen square on
   (`ExtraLightTests.theBeamLightsItsConeAndFadesAtTheEdge`). (step 29)
-- **The Light row has no label and keeps + and the switch at its end.** Beside a label, Sun · 1 ·
-  2 and three buttons wanted more than the panel's width and every row shifted sideways; and a
-  switch that moves when pressed can't be pressed twice in one place. (step 29)
+- **The Light row has no label.** Beside a label, the picker and its buttons wanted more than
+  the panel's width and every row shifted sideways (step 29). The picker is made anew
+  whenever its segments change: reused, AppKit's control kept the torch on the segment where
+  the headlight had been (step 71b-1).
 - **Extra lights have no halo in the sky,** like studio lights: only the sun shows there. (step 23a)
 - **The sun's brightness doesn't change with its Size** (as in the Shadertoy reference): Size only
   softens shadows. The same holds for extra directional lights. (step 5)

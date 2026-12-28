@@ -191,8 +191,10 @@ nonisolated enum InspectorStatus {
 
     static func lights(_ lighting: Lighting) -> String? {
         guard lighting.withDefaults(.lights) != lighting else { return nil }
-        if !lighting.lights.isEmpty { return "\(lighting.lights.count + 1) lights" }
-        return "Modified"
+        // The lights that shine: one switched off is in the scene but not in the picture.
+        let lit = (lighting.sunIsOn ? 1 : 0) + lighting.lights.filter(\.isOn).count
+        if !lighting.lights.isEmpty { return lit == 1 ? "1 light" : "\(lit) lights" }
+        return lighting.sunIsOn ? "Modified" : "Sun off"
     }
 
     /// The mood the lighting matches, if any: the section stores nothing of its own.

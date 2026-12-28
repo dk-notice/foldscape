@@ -210,6 +210,7 @@ nonisolated struct SettingName: Sendable {
     // The Lights track: the sun, then the extra lights. A track key saves the lighting's
     // settings by their own names, not under `lighting` (`TrackSetting.all`).
     private static let lights: [SettingName] = [
+        SettingName("sunIsOn", "Sun", .onOff),
         SettingName("sunAzimuth", "Sun azimuth", degrees),
         SettingName("sunElevation", "Sun elevation", degrees),
         SettingName("sunFollowsCamera", "Sun follows camera", .onOff),
@@ -217,6 +218,7 @@ nonisolated struct SettingName: Sendable {
         SettingName("sunBrightness", "Sun brightness"),
         SettingName("sunColour", "Sun color", .colour),
         SettingName("lights", "Extra lights", .count),
+        SettingName("lights[#].isOn", "Light #", .onOff),
         SettingName("lights[#].kind", "Light # kind", word),
         SettingName("lights[#].azimuth", "Light # azimuth", degrees),
         SettingName("lights[#].elevation", "Light # elevation", degrees),

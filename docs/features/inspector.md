@@ -75,7 +75,7 @@ how the number rows, color swatches and checkboxes behave. In short:
 ## How it works
 
 Which tab a setting's row is on is `InspectorTab.showing(_:)`, by the setting and not by its
-timeline track: the Sky track holds the sky (Light) and also fog and the ground (World), the
+timeline track: the Sky track holds the sky (Light) and also the backdrop, fog and the ground (World), the
 Shape track is on Fractal and Transform (Placement's on Transform), and the Surface track on Color
 and Surface. For the fractal and the material, two lists of their parts' names in `InspectorTab`
 say which are on Transform and on Color. The tabs'
@@ -441,7 +441,7 @@ reasons are under Decisions, below.
   `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
 - A control that is relabelled or changes section keeps its old name in
   `ControlRegister.olderNames`, so scripts written for the control channel still find it
-  (`ControlRegisterTests.everyControlOnATabHasANameOfItsOwn` holds the Surface, Light and World lists).
+  (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn` holds the Surface, Light and World lists).
 - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
   and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
   A control moved to another section takes its mark into that heading's `marks:` (untested).

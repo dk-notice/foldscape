@@ -411,7 +411,7 @@ scripts/control.sh press Fog/Reset
 - **A name from before a control was relabelled or moved still finds it** (`ControlRegister.olderNames`):
   step 70-2a split Surface's Finish section and relabelled rows of it, so `set Translucency = 0.2`
   answers `ok set Light Through/Backlight = 0.2`, and `Finish/Metal driver/Min` or `Material Drivers/Metal/Min` (the section the Material
-  Mask replaced in step 70e-1) is `Material Mask/Metal/Min`. Step 71-1 split Light's Sky section in four, so `set Sky brightness = 1.4` answers `ok set Sky Light/Brightness = 1.4`, `Separate backdrop` is `Backdrop/Enable Backdrop` (on World since step 71-2, so `tab world` first), and two sections on Light have a `Brightness`: name the section (`Lights/Brightness`). A name now in use always wins over an older one. A control
+  Mask replaced in step 70e-1) is `Material Mask/Metal/Min`. Step 71-1 split Light's Sky section in four, so `set Sky brightness = 1.4` answers `ok set Sky Light/Brightness = 1.4`, `Separate backdrop` is `Backdrop/Enable Backdrop` (on World since step 71-2, so `tab world` first), and two sections on Light have a `Brightness`, the backdrop's being World's: name the section (`Lights/Brightness`). A name now in use always wins over an older one. A control
   that is gone has no older name: the Satin and Polished Stone buttons and the `More finishes…`
   menu; and Gold and Copper, once buttons, are items of a menu (`choose Metal colors = Gold`).
   The Metal and Glass materials' buttons are `Material/Metal material` and

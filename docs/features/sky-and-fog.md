@@ -52,8 +52,8 @@ Inspector → Light tab for the **Mood**, **Sky Light** and **Global** sections,
   the sky's light. **Match Sky** copies the sky's brightness and two colors into the backdrop,
   a starting point to darken or tint; the backdrop stays separate, so a later change to the
   sky doesn't move it. A lighting mood switches a separate backdrop off (a notice on the
-  picture says so) unless **Keep when applying a Mood** is ticked: the choice is remembered by
-  the app, not saved in the scene. **Edit Sky Light →** opens Light → Sky Light. Its Reset
+  picture says so) unless **Keep when applying a Mood** is ticked: the checkbox shows with the
+  backdrop on or off, and the choice is remembered by the app, not saved in the scene. **Edit Sky Light →** opens Light → Sky Light. Its Reset
   puts the three values back and leaves the switch.
 - **Fog** section (World): inline header switch to show or hide fog, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40,
   0.1–1000, on a tile without a bar: a drag moves it 0.5 a point, Option-drag 0.05), **Hug ground** (0: even everywhere; higher: thick at the ground's height,

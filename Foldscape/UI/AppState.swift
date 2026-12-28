@@ -602,7 +602,7 @@ final class AppState {
         if hadBackdrop, !keeps { viewport.showNotice(Self.backdropRelinkedNotice) }
     }
 
-    static let backdropRelinkedNotice = "Backdrop switched off by the mood · World → Backdrop keeps it"
+    static let backdropRelinkedNotice = "Backdrop switched off by the mood · to keep it: World → Backdrop"
 
     /// Match Sky (step 71-2): the backdrop takes the sky's brightness and colors and stays a
     /// separate one, as one undo step.

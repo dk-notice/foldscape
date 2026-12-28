@@ -84,12 +84,21 @@ they were bars. The owner raised nothing else about the tab. Not judged yet in t
 layout by eye, the tiles under the mouse, and Target's guessed drag speed
 ([hand-checks.md](../hand-checks.md)).
 
+**Settled in Step 72-2 (2026-12-27).** The Post walkthrough, on the tab as it stood (one
+section of full-width bars under one Reset, the four lens effects and Grain between Bloom and the
+Grade, Threshold and Radius appearing with Bloom), and the layout built from it:
+[lens-and-post.md](../features/lens-and-post.md), "Decisions". Six sections on tiles. The
+split into sections with a Reset each: recommended, owner OK'd. Two choices the owner made
+against or with the recommendation: the color work comes first (Tone, Grade, Tone Curve,
+then Bloom, Optics, Grain; the recommendation was the old top-to-bottom order), and Grain
+has a section of its own. The owner raised nothing else about the tab. Not judged yet in the
+app: the layout by eye and the tiles under the mouse ([hand-checks.md](../hand-checks.md)).
+
 **Next discussion.** The Surface order (UI-027) and the
 [Surface trials and mask proposals](surface-review.md) (UI-030–034) were gone through on
 2026-12-26, and Color and Surface are built (the Step 70 rows in
-[finished.md](../finished.md)). Light had its walkthrough in Step 71-1, World in Step 71-2 and Camera in Step 72-1 (above).
-Post has individual observations only: it gets a walkthrough at the start of its step
-(72-2). The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
+[finished.md](../finished.md)). Light had its walkthrough in Step 71-1, World in Step 71-2, Camera in Step 72-1 and Post in Step 72-2 (above).
+The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
 still need a walkthrough (Step 73).
 
 ## How the inspector should feel

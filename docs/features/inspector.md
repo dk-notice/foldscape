@@ -55,7 +55,7 @@ how the number rows, color swatches and checkboxes behave. In short:
   Glitter smoothing without shine, Roughness/Metal/Coat under a driver): they change nothing there,
   and all share one rule (`dimsInertControls`) that keeps them live while the clip has keys, the
   Mixer holds a scene B, or Only Animated is on. Base Shape shows only the chosen
-  shape's numbers. In **Folds**, Menger, Box and Sphere are checkboxes with their numbers beside them while on; **Fold Transforms** is rows of X, Y and Z tiles under the names After, Rotation Step, Between and Before (each group's heading stays visible under Only Animated while something in that group changes, and empty tile rows collapse); **Detail Iterations** says how the iterations divide ("3 main · 9 detail"). An angle's tile shows ° after the number, Placement's Size ×. In **Space Warp**, Mirror Repeat is three buttons, X, Y and Z, each over its Spacing tile: an axis that is off dims its spacing and keeps it, and all three off is no repetition. **Cutout** picks Off, Slice or Sphere with three buttons, and **Edit Cut Face Material →** jumps to Surface → Cut Face. **Placement**'s Position tiles have no bar: a drag moves them 0.01 a point however far the shape already is (the ground's Height likewise, and fog's Distance at 0.5 a point). **Color** has four full-width sections fitting `265 pt`: **Palette** (direct-manipulation 2–8 stop gradient ramp with movable pins, midpoint diamonds, `Smooth`/`Linear`/`Step` curve, Reverse, inline Tune tiles, a histogram over the ramp of where its colors land on the fractal, and the eyedropper), **Palette Library** (collapsible 3 × 8 grid of 24 palettes with active checkmark, top-left glow/driver badges, arrow-key stepping, hover name strip, Harmonize, From Photo… and the My Palettes menu, with the palettes you saved in rows above the grid), **Color Mapping** (Source + Wrap/Clamp over Repeat/Offset or Min/Max tiles), and collapsible **Upward Tint** (Slope amount, defaulting to 0, with Top color and Slope angle revealed when active and a collapsed status pill). The Post tab still has number rows; its step of the inspector redesign moves it to tiles.
+  shape's numbers. In **Folds**, Menger, Box and Sphere are checkboxes with their numbers beside them while on; **Fold Transforms** is rows of X, Y and Z tiles under the names After, Rotation Step, Between and Before (each group's heading stays visible under Only Animated while something in that group changes, and empty tile rows collapse); **Detail Iterations** says how the iterations divide ("3 main · 9 detail"). An angle's tile shows ° after the number, Placement's Size ×. In **Space Warp**, Mirror Repeat is three buttons, X, Y and Z, each over its Spacing tile: an axis that is off dims its spacing and keeps it, and all three off is no repetition. **Cutout** picks Off, Slice or Sphere with three buttons, and **Edit Cut Face Material →** jumps to Surface → Cut Face. **Placement**'s Position tiles have no bar: a drag moves them 0.01 a point however far the shape already is (the ground's Height likewise, and fog's Distance at 0.5 a point). **Color** has four full-width sections fitting `265 pt`: **Palette** (direct-manipulation 2–8 stop gradient ramp with movable pins, midpoint diamonds, `Smooth`/`Linear`/`Step` curve, Reverse, inline Tune tiles, a histogram over the ramp of where its colors land on the fractal, and the eyedropper), **Palette Library** (collapsible 3 × 8 grid of 24 palettes with active checkmark, top-left glow/driver badges, arrow-key stepping, hover name strip, Harmonize, From Photo… and the My Palettes menu, with the palettes you saved in rows above the grid), **Color Mapping** (Source + Wrap/Clamp over Repeat/Offset or Min/Max tiles), and collapsible **Upward Tint** (Slope amount, defaulting to 0, with Top color and Slope angle revealed when active and a collapsed status pill). **Post** has six sections on tiles, each with its own Reset: Tone, Grade, Tone Curve, Bloom, Optics and Grain ([Lens and post](lens-and-post.md)).
 - A number row is one strip: drag the bar, or click the number to type. Resting bars stay in neutral
   graphite and light up with the accent tint only on hover or drag; non-default values carry a subtle
   neutral dot beside the label (kept apart from the red timeline dot in the left margin), and
@@ -441,7 +441,7 @@ reasons are under Decisions, below.
   `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
 - A control that is relabelled or changes section keeps its old name in
   `ControlRegister.olderNames`, so scripts written for the control channel still find it
-  (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn` holds the Surface, Light and World lists).
+  (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn` holds the Surface, Light, World and Post lists).
 - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
   and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
   A control moved to another section takes its mark into that heading's `marks:` (untested).
@@ -468,8 +468,9 @@ reasons are under Decisions, below.
   list (step 34d; since step 68b the center is the one that depends on another section's, the
   planes: "Fractal's Reset puts Center…" below). Written by hand in each section, two had drifted: Fractal's Reset put back the
   whole fractal, and Base Shape's a box of size 1 where the default shape is 0.45. Ground,
-  Post, Lens, Placement and Camera each reset a whole part, keeping at most a field or two they
-  name (Show, the ground's height), so they need no list.
+  Lens, Placement and Camera each reset a whole part, keeping at most a field or two they
+  name (Show, the ground's height), so they need no list. Post's six sections each name their
+  few fields in place (step 72-2).
 - **Tooltips, not "?" buttons,** which would add a column of icons; tooltips are the Mac's way.
   They are written for someone making pictures, not someone who knows fractals or rendering: what
   you'll see, not how it is worked out; at most one technical word, explained; never the label
@@ -516,8 +517,12 @@ reasons are under Decisions, below.
   the rule every inert control shares (`dimsInertControls`: live while the clip has keys, the
   Mixer holds a scene B, or Only Animated is on). Distance, like Target, has no bar.
   The Lens section ends with a link that opens Post, hidden under Only Animated ([lens-and-post.md](lens-and-post.md),
-  Decisions); step 72-2 groups the rows it names as Optics. The control channel finds every
+  Decisions), with the Optics section open, which holds the rows it names (step 72-2). The control channel finds every
   tile under the name its row had (`Target X`, `Bokeh`); the Coordinates button is gone.
+- **Post is six sections on tiles** (step 72-2): Tone, Grade, Tone Curve, Bloom, Optics,
+  Grain. The order, the reasons and what the control channel still answers to:
+  [lens-and-post.md](lens-and-post.md), Decisions. A channel switch (All / R / G / B) is the
+  system's segmented picker inside a full-width tile, as Ground's Shape is.
 - **A number tile can go without its name** (`ScrubField.showsLabel`, step 71b-2a): in the
   Light Stack each row names its light, so the brightness tile is the number alone, one line
   high. It is the same value as the named tile further down, under a name of its own for the

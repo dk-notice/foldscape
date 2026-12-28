@@ -70,13 +70,18 @@ struct Inspector: View {
     @AppStorage("section.globalLight") var showsGlobalLight = true
     @AppStorage("section.fog") var showsFog = false
     @AppStorage("section.ground") var showsGround = false
+    // Post's six sections (step 72-2). Tone keeps the key the one Post section had.
     @AppStorage("section.post") var showsPost = true
+    @AppStorage("section.postGrade") var showsPostGrade = true
     @AppStorage("section.postCurve") var showsPostCurve = false
+    @AppStorage("section.postBloom") var showsPostBloom = true
+    @AppStorage("section.postOptics") var showsPostOptics = true
+    @AppStorage("section.postGrain") var showsPostGrain = true
     @AppStorage("section.camera") var showsCamera = true
     @AppStorage("section.lens") var showsLens = true
-    /// Which channel the post section's lift / gamma / gain sliders edit.
+    /// Which channel Grade's lift / gamma / gain tiles edit.
     @State var gradeChannel = GradeChannel.all
-    /// Which channel the post section's 5-point tone curve edits.
+    /// Which channel Tone Curve's graph and tiles edit.
     @State var curveChannel = GradeChannel.all
     /// Inline gradient tune controls and photo-drop highlight in `Inspector+Colour.swift`.
     @State var showsGradientTune = false
@@ -157,7 +162,7 @@ struct Inspector: View {
                             cameraSection
                             lensSection
                         case .post:
-                            postSection
+                            postSections
                         }
                     }
                     .labeledContentStyle(InspectorRow())

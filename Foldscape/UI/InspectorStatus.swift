@@ -250,16 +250,41 @@ nonisolated enum InspectorStatus {
         return "Modified"
     }
 
-    static func post(_ post: Post) -> String? {
-        guard post != defaultScene.post else { return nil }
+    // Post's six sections (step 72-2).
+
+    static func tone(_ post: Post) -> String? {
         if abs(post.exposure - defaultScene.post.exposure) > 0.01 {
             let normalized = abs(post.exposure) < 0.05 ? 0.0 : post.exposure
             let sign = normalized > 0 ? "+" : ""
             return "\(sign)\(format(normalized, decimals: 1)) EV"
         }
-        if post.bloom > 0 { return "Bloom" }
-        if post.toneMap != defaultScene.post.toneMap { return post.toneMap.name }
-        return "Modified"
+        return post.toneMap != defaultScene.post.toneMap ? post.toneMap.name : nil
+    }
+
+    static func grade(_ post: Post) -> String? {
+        post.grade != defaultScene.post.grade ? "Modified" : nil
+    }
+
+    static func toneCurve(_ post: Post) -> String? {
+        post.curve.isIdentity ? nil : "Active"
+    }
+
+    /// The amount while it blooms; Threshold or Radius changed under Bloom 0 is only Modified.
+    static func bloom(_ post: Post) -> String? {
+        if post.bloom > 0 { return format(post.bloom, decimals: 2) }
+        let d = defaultScene.post
+        return post.bloomThreshold != d.bloomThreshold || post.bloomRadius != d.bloomRadius ? "Modified" : nil
+    }
+
+    static func optics(_ post: Post) -> String? {
+        let d = defaultScene.post
+        let changed = post.lensDistortion != d.lensDistortion || post.vignette != d.vignette
+            || post.chromaticAberration != d.chromaticAberration || post.depthAberration != d.depthAberration
+        return changed ? "On" : nil
+    }
+
+    static func grain(_ post: Post) -> String? {
+        post.grain > 0 ? "\(format(post.grain * 100, decimals: 1))%" : nil
     }
 
     private static func format(_ value: Double, decimals: Int) -> String {

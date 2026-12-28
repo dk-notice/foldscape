@@ -34,19 +34,27 @@ and [Post tab](../controls.md#post-tab).
   **Bokeh angle** (`0°–360°`) turning the blades; both stay in place and dim while they do
   nothing (Aperture 0; for the angle, Circle too). **Double-click** the picture to
   focus on the surface there (one undo step; shows a brief HUD notice over open sky). A link
-  at the foot of the section opens the Post tab, where the lens effects that never restart
-  the picture are (Lens distortion, Chromatic aberration, Depth aberration, Vignette).
-- **Post:** **Exposure** in stops (each +1 doubles the light; default +1.2), **Tone map** (AgX,
-  the default; ACES, Filmic, Uchimura), **Bloom** (0–2 curved bar, default 0; once above 0,
-  **Threshold** and **Radius** appear underneath for soft optical halos around emissive cavities
-  and specular glints), **Vignette**, **Grain**, **Chromatic aberration** (radial spectral
-  fringing), **Depth aberration** (scales spectral fringing by distance from the focus plane),
-  **Lens distortion** (`−0.5` pincushion to `+0.5` barrel, with automatic edge-fit scaling so
-  corners never clip black), the **Grade** (pick All, R, G or B, then Lift, Gamma and Gain for
-  that channel), and a collapsible **Tone Curve** disclosure (All / R / G / B 5-point monotone
-  cubic spline with an interactive graph — drag points vertically, double-click to reset the
-  channel — plus numeric sliders for Blacks, Shadows, Midtones, Highlights, and Whites). Every
-  effect is off or neutral by default.
+  at the foot of the section opens the Post tab with its **Optics** section open, where the
+  lens effects that never restart the picture are (Lens distortion, Vignette, Chromatic
+  aberration, Depth aberration).
+- **Post**, six sections of number tiles, the color work first, each with its own Reset:
+  - **Tone:** **Exposure** in stops (each +1 doubles the light; default +1.2) and **Tone map**
+    (AgX, the default; ACES, Filmic, Uchimura).
+  - **Grade:** pick All, R, G or B, then **Lift**, **Gamma** and **Gain** for that channel.
+  - **Tone Curve** (closed at first; its collapsed heading says Active while a curve bends): All / R /
+    G / B, a 5-point monotone cubic curve on an interactive graph (drag points vertically,
+    double-click to reset the channel), and a tile each for Blacks, Shadows, Midtones,
+    Highlights and Whites.
+  - **Bloom:** **Bloom** (0–2 curved bar, default 0) for soft optical halos around emissive
+    cavities and specular glints, with **Threshold** and **Radius** beside it, dimmed while
+    Bloom is 0.
+  - **Optics:** **Lens distortion** (`−0.5` pincushion to `+0.5` barrel, with automatic
+    edge-fit scaling so corners never clip black), **Vignette**, **Chromatic aberration**
+    (radial spectral fringing) and **Depth aberration** (scales spectral fringing by distance
+    from the focus plane).
+  - **Grain:** film grain, in percent.
+
+  Every effect is off or neutral by default.
 - Post changes never restart the picture: the samples already gathered are shown again with the
   new settings, so you can drag Exposure on a finished picture. The lens restarts it, like any scene change.
 
@@ -130,13 +138,25 @@ Not verified:
   falling back to the nearest ring hit for lacy fractal gaps). Same marcher, no extra pipelines. The
   distance is converted to "ahead along the view direction", because the plane of focus is
   perpendicular to it (steps 8, 56).
-- **The lens's effects on the finished picture stay on Post; the Lens section links there**
-  (step 72-1). Lens distortion, the two aberrations and Vignette are worked out by the present
+- **The lens's effects on the finished picture stay on Post, in its Optics section; the Lens
+  section links there** (steps 72-1, 72-2). Lens distortion, the two aberrations and Vignette are worked out by the present
   pass from the kept samples, so they never restart the picture, and every Post control keeps
-  that promise only while they stay there. Bokeh and its angle stay in place and dim at
+  that promise only while they stay there. The link opens Optics; it doesn't scroll to it. Bokeh and its angle stay in place and dim at
   Aperture 0 instead of appearing with it, the rule the Light and World tabs' tiles follow.
-- **Aperture slider 0–2 %:** 2 % already turns most of the default view into soft patches. The box
-  takes up to 50 %. Chromatic aberration slider 0–0.5 % (box to 5 %): 1 % already fringes the
+- **Post is six sections on tiles, the color work first: Tone, Grade, Tone Curve, Bloom,
+  Optics, Grain** (step 72-2, from the Post walkthrough:
+  [inspector review](../research/inspector-review.md); the order and Grain's own section:
+  owner, 2026-12-27; the split: recommended, owner OK'd). It was one section of about 20
+  rows with one Reset, which put the exposure back along with the grade. Each Reset now
+  covers what its section shows, and there is no Reset for all of Post. Grain is alone
+  because a later step adds its size beside it; its tile is half the panel wide, as beside
+  another. Threshold and Radius stay in place and dim at Bloom 0 (they appeared with it as
+  rows). Tone Curve became a section instead of a group inside Post, still closed at first.
+  Saved files, the Post track and its settings' names are unchanged, and the control channel
+  finds every row under the name it had (`Post/Bloom`, `Tone Curve group`:
+  `ControlRegister.olderNames`); `Post/Reset` is gone.
+- **Aperture's bar is 0–2 %:** 2 % already turns most of the default view into soft patches. Typing
+  takes up to 50 %. Chromatic aberration's bar is 0–0.5 % (typing to 5 %): 1 % already fringes the
   corners by about 15 pixels (steps 8, 9).
 - **The lens and post are uniforms, not function constants.** Measured at 2304 × 1800 on the then
   default scene: a pinhole costs the same as before the lens; Aperture 3 % took 50 ms a sample

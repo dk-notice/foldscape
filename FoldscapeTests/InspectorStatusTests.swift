@@ -28,7 +28,12 @@ struct InspectorStatusTests {
         #expect(InspectorStatus.ground(scene.ground) == nil)
         #expect(InspectorStatus.camera(scene.camera) == nil)
         #expect(InspectorStatus.lens(scene.lens) == nil)
-        #expect(InspectorStatus.post(scene.post) == nil)
+        #expect(InspectorStatus.tone(scene.post) == nil)
+        #expect(InspectorStatus.grade(scene.post) == nil)
+        #expect(InspectorStatus.toneCurve(scene.post) == nil)
+        #expect(InspectorStatus.bloom(scene.post) == nil)
+        #expect(InspectorStatus.optics(scene.post) == nil)
+        #expect(InspectorStatus.grain(scene.post) == nil)
     }
 
     @Test func activeAndModifiedSectionsReportStatus() throws {
@@ -198,10 +203,27 @@ struct InspectorStatusTests {
 
         // Near-zero exposure has no stray sign.
         scene.post.exposure = -0.02
-        #expect(InspectorStatus.post(scene.post) == "0 EV")
+        #expect(InspectorStatus.tone(scene.post) == "0 EV")
         scene.post.exposure = 1.5
         let formattedExposure = (1.5).formatted(.number.precision(.fractionLength(0...1)))
-        #expect(InspectorStatus.post(scene.post) == "+\(formattedExposure) EV")
+        #expect(InspectorStatus.tone(scene.post) == "+\(formattedExposure) EV")
+        // Each Post section speaks for its own settings only.
+        #expect(InspectorStatus.grade(scene.post) == nil && InspectorStatus.bloom(scene.post) == nil)
+        scene.post.exposure = SceneModel().post.exposure
+        scene.post.toneMap = .filmic
+        #expect(InspectorStatus.tone(scene.post) == "Filmic")
+        scene.post.bloomRadius = 0.8
+        #expect(InspectorStatus.bloom(scene.post) == "Modified")
+        scene.post.bloom = 0.25
+        #expect(InspectorStatus.bloom(scene.post) == (0.25).formatted(.number.precision(.fractionLength(0...2))))
+        scene.post.vignette = 1
+        #expect(InspectorStatus.optics(scene.post) == "On")
+        scene.post.grain = 0.02
+        #expect(InspectorStatus.grain(scene.post) == "2%")
+        scene.post.grade.red.gain = 1.03
+        #expect(InspectorStatus.grade(scene.post) == "Modified")
+        scene.post.curve.all.midtones = 0.6
+        #expect(InspectorStatus.toneCurve(scene.post) == "Active")
     }
 
     @MainActor @Test func disclosureExpansionFollowsChoiceFilterAndAnimation() {

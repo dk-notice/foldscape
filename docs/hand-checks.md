@@ -67,6 +67,19 @@ When a step leaves something that only a person can check, it adds an item here,
   at 45°, Distance stopped at 0.01, and the window's picture at each, verified by `agent via
   --control`, 2026-12-27; a drag can't be sent with its real speed.)*
   → `docs/features/inspector.md`
+- [ ] **Step 72-2 — The Post tab on tiles, by eye and by mouse**: in **Inspector → Post**:
+  (1) say whether the six sections read well in their order (Tone, Grade, Tone Curve, Bloom,
+  Optics, Grain) and whether a Reset per section is missed as one Reset for all of Post;
+  (2) drag **Exposure** on a finished picture: it should follow without the samples starting
+  again; (3) raise **Bloom** from 0 and watch **Threshold** and **Radius** light up beside
+  it; (4) in **Grade**, pick **R** and drag **Gain**, then open **Tone Curve** and drag a
+  point on the graph and its tile; (5) drag **Chromatic aberration** and **Grain**: is the
+  low end easy to hold? *(All six sections at 280 pt, every tile set and clamped, the tone
+  map chosen, each channel's tiles under the names they had, each Reset and its undo,
+  Threshold and Radius dimmed at Bloom 0, the collapsed pills, the Lens link opening Optics,
+  and Only Animated with keys on Vignette and Red gain verified by `agent via --control`,
+  2026-12-27; no agent can drag a tile.)*
+  → `docs/features/lens-and-post.md`, `docs/features/inspector.md`
 - [ ] **Step 72-1 — The Camera tab on tiles, by eye and by mouse**: in **Inspector → Camera**:
   (1) say whether the Camera section reads well with its numbers always showing (Field of view
   and Distance, Yaw and Pitch, Target, Position), or whether they should fold away again;
@@ -75,7 +88,7 @@ When a step leaves something that only a person can check, it adds an item here,
   point: too fast or too slow, and is its bar missed?), **Yaw** and **Pitch** and watch the
   picture follow; (4) raise **Aperture** from 0 and watch **Bokeh** light up, then pick a blade
   count and watch **Bokeh angle** light up; (5) say whether the link's wording, "Distortion, aberration, vignette:
-  Post →", is clear. *(Both sections at 280 and 310 pt, every tile set and clamped (Yaw 270
+  Post → Optics" (step 72-2), is clear. *(Both sections at 280 and 310 pt, every tile set and clamped (Yaw 270
   wrapping to −90, Pitch stopping at 89), Bokeh and its angle dimmed at Aperture 0, both Resets,
   undo of the lens edits, the link opening Post, Only Animated with Camera keys, and a Custom
   Camera edit leaving the clip's camera alone verified by `agent via --control`, 2026-12-27;
@@ -325,7 +338,7 @@ When a step leaves something that only a person can check, it adds an item here,
 - [ ] **Step 68a-2 — A slider drag cancelled by switching apps (nothing should have changed)**:
   Drag a slider, switch to another app mid-drag (`⌘Tab`) and come back — the drag should have ended, and one `⌘Z` should undo it. *(A plain drag as one undo step, a drag started while a number box is being typed in as two steps, `⌘Z` of each, double-click reset of a slider as one "Reset Scale" step with no jump, dragging and double-click reset of both panel dividers, and the resize cursor over a divider, during a drag and gone afterwards, verified by `agent via computer use`, 2026-12-25; Option-drag for a fine move checked by `owner`, 2026-12-25.)* → `docs/features/inspector.md`
 - [ ] **Step 66a — Interactive Tone Curve graph drag & double-click reset**:
-  In **Inspector → Camera → Post → Tone Curve**, drag any of the five handles vertically on the curve graph (in `All`, `R`, `G`, and `B`) and verify smooth live updates without restarting samples and one-step `⌘Z` undo; double-click the graph to reset that channel back to the diagonal identity. *(Bloom, Uchimura, Depth aberration, Lens distortion, Bokeh blades/angle, and numeric Tone Curve sliders verified by `agent via --control`, 2026-12-23.)* → `docs/features/lens-and-post.md`
+  In **Inspector → Post → Tone Curve**, drag any of the five handles vertically on the curve graph (in `All`, `R`, `G`, and `B`) and verify smooth live updates without restarting samples and one-step `⌘Z` undo; double-click the graph to reset that channel back to the diagonal identity. *(Bloom, Uchimura, Depth aberration, Lens distortion, Bokeh blades/angle, and Tone Curve numbers verified by `agent via --control`, 2026-12-23.)* → `docs/features/lens-and-post.md`
 - [ ] **Step 65b — Local light pointer drags (`LightBall` & `Move: Light`)**:
   In **Inspector → Light → Lights**, add a **Local** light and drag its halo dot on the **LightBall** (plus **Front | Rim** and **Option-drag** / **Move: Light**) — the bulb should orbit smoothly around the shape at its **Distance**, updating both the live-lit ball and viewport. *(Controls, `Distance`/`Radius`/`Fall-off` sweeps, and `Place at Camera` verified by `agent via --control`, 2026-12-22.)* → `docs/features/lights.md`
 - [ ] **Step 58b — Hover-only Studio/Vary badges, bare `Tab` Clean Canvas & live orbit Preview presets**:

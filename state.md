@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 71-2, World on tiles, done; 71-3, the Light and World range trials, next)
+Updated: 2026-12-27 (Step 71-3, the Light and World range trials, done; 71b-1, the Sun toggle and the Headlight's row, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -41,20 +41,19 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   70c (Colors Only in the Palette Library; Colors and Finish scopes for Mutate and Variations;
   the owner hasn't yet judged the dice-only Mutate button on Color and Surface, or whether
   Finish variations differ enough),
-  70d (Custom palettes: My Palettes in the Palette Library; its right-click menu, arrow keys
-  and Undo wait in `docs/hand-checks.md`),
-  70e-1 (Material Mask: an accent finish inside a band of a pattern, replacing Material
-  Drivers; the owner hasn't yet judged the accent's look or the section in the app),
+  70d (My Palettes in the Palette Library; its hand checks wait),
+  70e-1 (Material Mask, replacing Material Drivers; the owner hasn't yet judged its look),
   70e-2 (the mask's band bar, histogram and eyedropper; the drag, the tick and the bar's
   look wait for the owner),
   71-1 (Light on tiles; its layout, the name "Global" and the mouse feel wait for the owner),
-  71-2 (World on tiles, with the Backdrop from Light; its layout, mouse feel and two guessed
-  drag speeds wait for the owner).
+  71-2 (World on tiles, with the Backdrop from Light; its layout, mouse feel and the ground
+  Height's guessed drag speed wait for the owner),
+  71-3 (Size to 90°, Fog Distance to 0.01; the two drags' feel waits for the owner).
   Hand checks: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
   `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 71-3 (Light and World range trials, `docs/plan.md`).
+- **Next:** Step 71b-1 (Sun toggle, the Headlight's row, Local by default, Mute; `docs/plan.md`).
 
 ## Where things are
 

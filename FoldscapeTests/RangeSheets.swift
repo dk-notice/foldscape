@@ -3,7 +3,8 @@ import Testing
 @testable import Foldscape
 
 /// Range sheets (step 28b): for one inspector number, a row of small renders at places evenly
-/// spaced along its bar, on the default scene and on the Megastructure preset. A bar whose
+/// spaced along its bar, on the default scene and on the Megastructure preset (a row may name
+/// its own values and add built-in presets). A bar whose
 /// useful values are bunched at one end shows as a row of tiles that look alike (or all blown
 /// out). The bars are the inspector's own (`Foldscape/UI/InspectorBars.swift`): to judge a new
 /// range or curve, change it there, run the sheet, look.
@@ -31,6 +32,20 @@ struct RangeSheets {
         /// What the scene needs for the number to show at all (the fog switched on, a headlight added).
         var prepare: (inout SceneModel) -> Void = { _ in }
         let set: (inout SceneModel, Double) -> Void
+        /// The values to render, for values no bar reaches (Fog Distance from close by, step
+        /// 71-3: its tile has no bar). Nil: `places` values evenly spaced along the bar.
+        var values: [Double]? = nil
+        /// Built-in presets to render under the two usual scenes.
+        var presets: [String] = []
+    }
+
+    /// Thick fog seen from close by (step 71-3), down to the floor of `Fog.distanceRange`.
+    static let nearFog = [3.0, 1, 0.3, 0.1, 0.03, 0.01]
+
+    /// A close-up: the camera a quarter of the way out, so the picture is a unit or so deep.
+    nonisolated static func closeUp(_ scene: inout SceneModel) {
+        scene.camera.distance *= 0.25
+        scene.lighting.fog.isShown = true
     }
 
     nonisolated static func facingTheSun(_ scene: inout SceneModel) {
@@ -110,6 +125,11 @@ struct RangeSheets {
             prepare: facingTheSun, set: { $0.lighting.haloSize = $1 }),
         Row(name: "Fog distance", bar: .fogDistance,
             prepare: { $0.lighting.fog.isShown = true }, set: { $0.lighting.fog.distance = $1 }),
+        Row(name: "Fog distance close up", bar: .fogDistance,
+            prepare: closeUp, set: { $0.lighting.fog.distance = $1 }, values: nearFog, presets: ["Sierpinski Octahedron"]),
+        Row(name: "Fog distance close up with light shafts", bar: .fogDistance,
+            prepare: { closeUp(&$0); facingTheSun(&$0); $0.lighting.fog.scatter = 0.8 },
+            set: { $0.lighting.fog.distance = $1 }, values: nearFog, presets: ["Sierpinski Octahedron"]),
         Row(name: "Fog hug ground", bar: .fogHug,
             prepare: { $0.lighting.fog.isShown = true; $0.lighting.fog.distance = 5; $0.ground.isShown = true },
             set: { $0.lighting.fog.hug = $1 }),
@@ -376,15 +396,16 @@ struct RangeSheets {
         let wanted = ProcessInfo.processInfo.environment["RANGE_ROWS"]?.components(separatedBy: ",")
         let megastructure = try SceneModel.megastructureFixture()
         for row in Self.rows where wanted?.contains(where: { row.name.localizedCaseInsensitiveContains($0) }) ?? true {
-            let strips = [("default scene", SceneModel()), ("Megastructure", megastructure)]
+            let strips = try [("default scene", SceneModel()), ("Megastructure", megastructure)]
+                + row.presets.map { ($0, try SceneModel.builtInPreset($0)) }
+            let values = row.values ?? (0..<Self.places).map { row.bar.value(at: Double($0) / Double(Self.places - 1)) }
             let labelHeight = 22, margin = 8
-            let canvas = Canvas(width: margin + Self.places * (Self.tileWidth + margin),
+            let canvas = Canvas(width: margin + values.count * (Self.tileWidth + margin),
                                 height: margin + strips.count * (2 * labelHeight + Self.tileHeight + margin))
             for (s, (title, base)) in strips.enumerated() {
                 let top = margin + s * (2 * labelHeight + Self.tileHeight + margin)
                 canvas.text("\(row.name): \(title)", x: margin, y: top + 2, size: 15)
-                for place in 0..<Self.places {
-                    let value = row.bar.value(at: Double(place) / Double(Self.places - 1))
+                for (place, value) in values.enumerated() {
                     var scene = base
                     row.prepare(&scene)
                     row.set(&scene, value)

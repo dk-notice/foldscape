@@ -204,6 +204,34 @@ struct SliderTravelTests {
         #expect(centre.nudged(5, by: -1, amount: 0.025) == 2)
     }
 
+    /// Fog Distance (step 71-3): on a logarithmic bar the tile's speeds are shares of the
+    /// value, so a scrub is as fine at 0.05 as at 500.
+    @Test func aLogarithmicTileScrubsAndNudgesByAShareOfItsValue() {
+        let fog = SliderTravel(range: 0.01...1000, scale: .logarithmic)
+        let distance = fog.scrubDistance(perPoint: 0.01)
+        for start in [0.05, 40, 500.0] {
+            let one = SliderTravel.fraction(fog.fraction(of: start), scrubbedBy: 1, fineKey: false, distance: distance)
+            #expect(abs(fog.value(at: one) / start - 1.01) < 1e-9)
+            let back = SliderTravel.fraction(fog.fraction(of: start), scrubbedBy: -10, fineKey: false, distance: distance)
+            #expect(abs(fog.value(at: back) / start - pow(1.01, -10)) < 1e-9)
+            #expect(abs(fog.nudged(start, by: 1, amount: 0.05) / start - 1.05) < 1e-12)
+            #expect(abs(fog.nudged(start, by: -1, amount: 0.05) * 1.05 / start - 1) < 1e-12)
+        }
+        #expect(fog.nudged(0.0101, by: -1, amount: 0.05) == 0.01)
+        #expect(fog.nudged(990, by: 1, amount: 0.05) == 1000)
+    }
+
+    /// Sun and Directional Size (step 71-3): the bar reaches 90°, and its small sizes keep
+    /// more than half of it.
+    @Test func theLightSizeBarReachesNinetyAndKeepsTheSmallSizesFine() {
+        let bar = SliderTravel.lightSize
+        #expect(bar.range == Lighting.sunSizeRange)
+        #expect(bar.value(at: 1) == 90)
+        #expect(bar.value(at: 0) == 0)
+        #expect(bar.fraction(of: 15) > 0.5)
+        #expect(bar.fraction(of: 45) < 0.8)
+    }
+
     @Test func modifiedDetectionIgnoresTinyFloatNoise() {
         #expect(SliderTravel.isModified(2.0, from: 2.0) == false)
         #expect(SliderTravel.isModified(2.0 + 1e-9, from: 2.0) == false)

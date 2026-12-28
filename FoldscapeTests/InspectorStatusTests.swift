@@ -166,6 +166,11 @@ struct InspectorStatusTests {
         scene.lighting.fog.isShown = true
         scene.lighting.fog.distance = 8
         #expect(InspectorStatus.fog(scene.lighting.fog) == "d 8")
+        // A close-up's thick fog still reads as a number, not "d 0" (step 71-3).
+        scene.lighting.fog.distance = 0.03
+        #expect(InspectorStatus.fog(scene.lighting.fog) == "d 0.03")
+        scene.lighting.fog.distance = 137.4
+        #expect(InspectorStatus.fog(scene.lighting.fog) == "d 140")
 
         scene.ground.isShown = true
         scene.ground.roughness = 0.05

@@ -59,6 +59,9 @@ nonisolated struct SliderTravel: Equatable {
         // On a curved bar the first points from zero are values a tile shows as 0 (a fourth
         // power's first 8%): they are 0, so a glow isn't on while its number reads off.
         if scale == .curved, value < Self.smallestNudge / 2 { return range.lowerBound }
+        // The right end is the range's top to the last bit: a cube root cubed is not (90
+        // came back as 89.99999999999996).
+        if scale == .curved, fraction >= 1 { return range.upperBound }
         guard let step else { return value.clamped(to: range) }
         return ((value / step).rounded() * step).clamped(to: range)
     }
@@ -139,10 +142,16 @@ nonisolated struct SliderTravel: Equatable {
     }
 
     /// The points a scrub takes to cross the whole range when one point is to move the value
-    /// by `perPoint` (a straight bar: on a curved one a point has no one amount).
+    /// by `perPoint`. On a straight bar that is an amount (0.5: half a unit a point). On a
+    /// logarithmic one it is a share of the value (0.01: one percent a point), so the scrub is
+    /// as fine at 0.05 as at 500 (step 71-3, Fog Distance). On a curved bar a point has no one
+    /// amount.
     func scrubDistance(perPoint: Double) -> Double {
-        precondition(scale == .linear, "a scrub by an amount per point needs a straight bar")
+        precondition(scale != .curved, "a scrub by an amount per point needs a straight or logarithmic bar")
         precondition(perPoint > 0, "a scrub's amount per point must be above zero")
+        if scale == .logarithmic {
+            return log(range.upperBound / range.lowerBound) / log(1 + perPoint)
+        }
         return (range.upperBound - range.lowerBound) / perPoint
     }
 
@@ -151,11 +160,13 @@ nonisolated struct SliderTravel: Equatable {
     /// so a curved or logarithmic one is nudged finely where the bar is fine, but by no less
     /// than `smallestNudge`. A value past the bar's end (typed: the box may allow more) stays
     /// where it is at a press further out. `amount`: what one press moves the value by, for a
-    /// tile with a nudge of its own, in place of the share of the bar.
+    /// tile with a nudge of its own, in place of the share of the bar; on a logarithmic bar it
+    /// is a share of the value, as in `scrubDistance(perPoint:)`.
     func nudged(_ value: Double, by presses: Double, amount: Double? = nil) -> Double {
         if let amount {
             // Past the bar's end a press further out leaves the value alone, as below.
             if presses > 0 ? value >= range.upperBound : value <= range.lowerBound { return value }
+            if scale == .logarithmic { return (value * pow(1 + amount, presses)).clamped(to: range) }
             return (value + presses * amount).clamped(to: range)
         }
         if let step {

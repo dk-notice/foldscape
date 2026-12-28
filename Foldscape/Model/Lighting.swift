@@ -63,7 +63,10 @@ nonisolated struct Lighting: Codable, Equatable {
     /// SharedTypes.h must agree). The sun stays the main light, always there.
     static let maxExtraLights = 3
     static let sunElevationRange: ClosedRange<Double> = -90...90
-    static let sunSizeRange: ClosedRange<Double> = 0...45
+    /// The sun's and a directional light's width in the sky, up to a quarter of it: past 45° a
+    /// light is a scrim or a softbox overhead (step 71-3). A headlight's bulb keeps
+    /// `Light.headlightSizeRange`.
+    static let sunSizeRange: ClosedRange<Double> = 0...90
     static let sunBrightnessRange: ClosedRange<Double> = 0...20
     static let skyBrightnessRange: ClosedRange<Double> = 0...10
     /// A plain setting with a fixed maximum loop in the shader, not a function constant

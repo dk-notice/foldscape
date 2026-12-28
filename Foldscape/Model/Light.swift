@@ -65,6 +65,9 @@ nonisolated struct Light: Codable, Equatable {
     static let beamEdgeRange: ClosedRange<Double> = 0...1
     static let falloffRange: ClosedRange<Double> = 0...1
     static let distanceAheadRange: ClosedRange<Double> = 0...2
+    /// A headlight's Size is its bulb's width as the camera sees it, not a width in the sky: it
+    /// keeps the 45° the sun had before step 71-3 widened the sun's.
+    static let headlightSizeRange: ClosedRange<Double> = 0...45
     static let defaultLocalDistance = 3.5
     static let defaultLocalRadius = 0.25
     static let localDistanceRange: ClosedRange<Double> = 0...100
@@ -162,7 +165,7 @@ nonisolated extension Light {
         // Wrapped like the camera's yaw: 270° is the same direction as −90°; non-finite becomes 0.
         light.azimuth = azimuth.isFinite ? remainder(azimuth, 360) : 0
         light.elevation = elevation.clamped(to: Lighting.sunElevationRange)
-        light.size = size.clamped(to: Lighting.sunSizeRange)
+        light.size = size.clamped(to: kind == .headlight ? Self.headlightSizeRange : Lighting.sunSizeRange)
         light.brightness = brightness.clamped(to: Self.brightnessRange)
         light.colour = colour.clampedComponents(to: Lighting.colourRange)
         light.beamWidth = beamWidth.clamped(to: Self.beamWidthRange)

@@ -32,7 +32,7 @@ raw average by 128 samples.
   (40 % size) · 12.5 ms per frame · 60 fps` (or `preview (Full)` / `preview (360p) · ...` when a non-Auto preview preset is active) while something moves.
 - **View → ⌘1–⌘8:** the shaded picture or a [debug view](../how-it-works.md#debug-views). Debug
   views have no noise: one sample is the finished picture, and they skip the preview.
-- Light bounces (Light tab → Sky → Bounces) set how many surfaces a light path may touch (1 is
+- Light bounces (Light tab → Global → Bounces) set how many surfaces a light path may touch (1 is
   direct light only): [Sky and fog](sky-and-fog.md).
 
 These are viewing choices: not saved in scene files, not undone (Samples, Preview, and Target fps

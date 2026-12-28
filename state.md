@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 70e-2, the mask's band bar, done; then the art copy, a simplify of Batch E's code so far, and the old-clip mask bug fixed; Step 71-1, Light on tiles, next)
+Updated: 2026-12-27 (Step 71-1, Light on tiles, done; 71-2, World, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -48,12 +48,14 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   Drivers; the owner hasn't yet judged the accent's look or the section in the app),
   70e-2 (the mask's band bar, histogram and eyedropper; no agent could make a real mouse
   drag on the bar, so the drag, the tick and the bar's look wait for the owner in
-  `docs/hand-checks.md`).
+  `docs/hand-checks.md`),
+  71-1 (Light on tiles: Mood, Lights, Sky Light, Backdrop, Global; the layout, the name
+  "Global" and the mouse feel wait for the owner in `docs/hand-checks.md`).
   Hand checks: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
   `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 71-1 (Light, on tiles, `docs/plan.md`), which starts with its walkthrough.
+- **Next:** Step 71-2 (World, on tiles, `docs/plan.md`), which starts with its walkthrough.
 
 ## Where things are
 

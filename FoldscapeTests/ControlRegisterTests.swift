@@ -235,8 +235,19 @@ struct ControlRegisterViewTests {
             // Every name a Finish row had before step 70-2a still leads to a control here.
             let showing = Set(names.map { $0.lowercased() })
             let lost = ControlRegister.olderNames
-                .filter { !$0.value.hasPrefix("cutout/") && !showing.contains($0.value) }.keys.sorted()
+                .filter { !$0.value.hasPrefix("cutout/") && !Self.isOnLight($0.value) && !showing.contains($0.value) }
+                .keys.sorted()
             #expect(lost.isEmpty, "older names that lead to no control on the Surface tab: \(lost)")
+        }
+        if tab == "light" {
+            // Every name a Sky row had before step 71-1 still leads to a control here.
+            let showing = Set(names.map { $0.lowercased() })
+            let older = ControlRegister.olderNames.filter { Self.isOnLight($0.value) }
+            #expect(older.count >= 24, "the Sky section's rows, swatches and heading are listed")
+            let lost = older.filter { !showing.contains($0.value) }.keys.sorted()
+            #expect(lost.isEmpty, "older names that lead to no control on the Light tab: \(lost)")
+            #expect(names.contains("Lights/Brightness") && names.contains("Sky Light/Brightness")
+                    && names.contains("Backdrop/Brightness"), "three sections have a Brightness of their own")
         }
         if tab == "transform" {
             // Cutout's link to the cut face, relabelled in step 70-2b.
@@ -254,6 +265,12 @@ struct ControlRegisterViewTests {
         if tab == "camera" {
             #expect(names.contains("Camera/Next Camera key"), "a keyed track's heading shows its key buttons")
         }
+    }
+
+    /// Whether an older name's control now is in one of the sections the Light tab's Sky
+    /// section became (step 71-1).
+    private static func isOnLight(_ fullName: String) -> Bool {
+        ["mood/", "sky light/", "backdrop/", "global/"].contains { fullName.hasPrefix($0) }
     }
 
     /// The same in the modes that scene isn't in, on the tabs whose rows depend on one: a

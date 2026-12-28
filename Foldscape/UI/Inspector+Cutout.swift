@@ -97,15 +97,4 @@ extension Inspector {
             }
         }
     }
-
-    /// A button as wide as a number tile, for a row that mixes the two. It waits for a
-    /// half-typed number (`FileMenu.afterEditing`) before `action`, which records the undo step.
-    private func tileButton(_ title: String, help: String, action: @escaping () -> Void) -> some View {
-        ControlButton(title, action: { FileMenu.afterEditing(action) }) {
-            Text(title).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
-        }
-        .controlSize(.small)
-        .frame(maxWidth: .infinity)
-        .help(help)
-    }
 }

@@ -288,7 +288,7 @@ and [Surface tab](../controls.md#surface-tab).
   color**, then **Where** (**Min** / **Max**, as above) and **Brightness** (**Low** / **High**,
   curved `0–12` / typed `0–100`, with the first 30% of the scrub for 0–0.1; High starts at
   `0.025`). Applying a material keeps it. With a source chosen, while
-  Light → Sky's Emissive multiplier is 0 the section says the glow is muted, and its collapsed
+  Light → Global's Emissive multiplier is 0 the section says the glow is muted, and its collapsed
   heading reads `Muted`.
 - **Cut Face** (the last section of the Surface tab, off by default): the finish of the
   cross-section that **Transform → Cutout** exposes. While Cutout is Off the section is one row

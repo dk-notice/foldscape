@@ -64,8 +64,10 @@ struct Inspector: View {
     @AppStorage("section.emission") var showsEmission = false
     @AppStorage("section.cutFace") var showsCutFace = false
     @AppStorage("section.lighting") var showsLighting = true
-    @AppStorage("section.lightAngles") var showsLightAngles = false
+    @AppStorage("section.mood") var showsMood = true
     @AppStorage("section.sky") var showsSky = true
+    @AppStorage("section.backdrop") var showsBackdrop = false
+    @AppStorage("section.globalLight") var showsGlobalLight = true
     @AppStorage("section.fog") var showsFog = false
     @AppStorage("section.ground") var showsGround = false
     @AppStorage("section.post") var showsPost = true
@@ -139,8 +141,14 @@ struct Inspector: View {
                             emissionSection
                             cutFaceSection
                         case .light:
+                            // Step 71-1: a mood to start from, the lights, then the sky's
+                            // light, what is seen behind the shape (World's, from its step
+                            // on) and what holds for all the light.
+                            moodSection
                             lightsSection
-                            skySection
+                            skyLightSection
+                            backdropSection
+                            globalLightSection
                         // No Mutate bar: Mutate Light leaves fog and the ground alone.
                         case .world:
                             fogSection

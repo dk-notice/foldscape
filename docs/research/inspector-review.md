@@ -54,12 +54,22 @@ buttons leave the saved mode and flags as they were; Cutout's selector is three 
 system's segmented control not stretching; Position has a tile without a bar (owner). The link
 back from Surface → Cut Face is Step 70's.
 
+**Settled in Step 71-1 (2026-12-27).** The Light walkthrough, on the tab as it stood, and the
+layout built from it: [inspector.md](../features/inspector.md), "Decisions". Five sections on
+tiles: Mood, Lights, Sky Light, Backdrop, Global. Three choices (recommended, owner OK'd):
+Azimuth and Elevation are always-visible tiles, not a collapsed Angles group; Halo stays
+under Sky Light, since its keys are on the Sky track; Bounces and Emissive multiplier are a
+section of their own named Global. The backdrop is a section with its switch in the heading
+and stays on Light until Step 71-2 moves it to World with Match Sky and Keep backdrop. The
+owner raised nothing else about the tab. Not judged yet in the app: the layout by eye, and
+the tiles under the mouse ([hand-checks.md](../hand-checks.md)).
+
 **Next discussion.** The Surface order (UI-027) and the
 [Surface trials and mask proposals](surface-review.md) (UI-030–034) were gone through on
 2026-12-26, and Color and Surface are built (the Step 70 rows in
-[finished.md](../finished.md)). Light, World, Camera and
+[finished.md](../finished.md)). Light had its walkthrough in Step 71-1 (above). World, Camera and
 Post have individual observations only: each gets a walkthrough at the start of its step
-(71 and 72). The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
+(71-2 and 72). The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
 still need a walkthrough (Step 73).
 
 ## How the inspector should feel

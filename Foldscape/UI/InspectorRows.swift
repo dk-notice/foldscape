@@ -238,6 +238,17 @@ extension Inspector {
         .help(help)
     }
 
+    /// A button as wide as a number tile, for a row that mixes the two. It waits for a
+    /// half-typed number (`FileMenu.afterEditing`) before `action`, which records the undo step.
+    func tileButton(_ title: String, help: String, action: @escaping () -> Void) -> some View {
+        ControlButton(title, action: { FileMenu.afterEditing(action) }) {
+            Text(title).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
+        }
+        .controlSize(.small)
+        .frame(maxWidth: .infinity)
+        .help(help)
+    }
+
     /// A scene colour as a tile, for a row of number tiles: its swatch under `name`, with one
     /// tooltip for the tile and the swatch. `title` names the colour in the popover and in undo.
     func colourTile(_ name: String, title: String, _ keyPath: WritableKeyPath<SceneModel, SIMD3<Double>>,

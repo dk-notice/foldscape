@@ -168,7 +168,7 @@ nonisolated enum InspectorStatus {
         return material.withDefaultMaterialMask() != material ? "Modified" : nil
     }
 
-    /// The Emission driver's source, or "Muted" while Light → Sky's Emissive multiplier is 0
+    /// The Emission driver's source, or "Muted" while Light → Global's Emissive multiplier is 0
     /// and so nothing glows.
     static func emission(_ material: Material, emissiveMultiplier: Double) -> String? {
         if let source = material.emissionDriver.source {
@@ -195,13 +195,25 @@ nonisolated enum InspectorStatus {
         return "Modified"
     }
 
+    /// The mood the lighting matches, if any: the section stores nothing of its own.
+    static func mood(_ lighting: Lighting) -> String? {
+        LightingMood.all.first { lighting.matches($0) }?.name
+    }
+
     static func sky(_ lighting: Lighting) -> String? {
         guard lighting.withDefaults(.sky) != lighting else { return nil }
-        if let mood = LightingMood.all.first(where: { lighting.matches($0) }) {
-            return mood.name
-        }
-        if lighting.separateBackground { return "Backdrop" }
         if lighting.skyBrightness <= 0 { return "Black" }
+        return "Modified"
+    }
+
+    static func backdrop(_ lighting: Lighting) -> String? {
+        guard lighting.separateBackground else { return nil }
+        return lighting.backgroundBrightness <= 0 ? "Black" : "Separate"
+    }
+
+    static func globalLight(_ lighting: Lighting) -> String? {
+        guard lighting.withDefaults(.global) != lighting else { return nil }
+        if lighting.bounces != Lighting().bounces { return "\(lighting.bounces) bounces" }
         return "Modified"
     }
 

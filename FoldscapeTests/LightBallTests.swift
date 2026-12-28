@@ -101,7 +101,7 @@ struct LightBallTests {
         }
     }
 
-    // MARK: Live-lit shading, Front / Rim toggle, and Angles disclosure (step 52c)
+    // MARK: Live-lit shading, Front / Rim toggle (step 52c), and the disclosure rule
 
     @Test func liveShadingLightsTheSideFacingAFrontLight() {
         let shading = LightBall.Shading(
@@ -202,13 +202,16 @@ struct LightBallTests {
         #expect(state.scene.lighting.sun.inView(of: camera).z > 0.005)
     }
 
-    @Test func anglesDisclosureAutoOpensWhenFilteredOrAnimated() {
-        typealias Disclosure = LightAnglesDisclosure<EmptyView>
-        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: false, anglesAnimated: false) == false)
-        #expect(Disclosure.shouldExpand(userExpanded: true, filtersInspector: false, anglesAnimated: false) == true)
-        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: false, anglesAnimated: true) == true)
-        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: true, anglesAnimated: false) == false)
-        #expect(Disclosure.shouldExpand(userExpanded: true, filtersInspector: true, anglesAnimated: false) == false)
-        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: true, anglesAnimated: true) == true)
+    /// The rule every collapsible group in a section shares (Camera's Coordinates, Folds'
+    /// Mirror Planes). It was tested through the light's Angles group until step 71-1 put
+    /// Azimuth and Elevation on tiles.
+    @Test func aDisclosureAutoOpensWhenFilteredOrAnimated() {
+        typealias Disclosure = InspectorDisclosure<EmptyView>
+        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: false, anyAnimated: false) == false)
+        #expect(Disclosure.shouldExpand(userExpanded: true, filtersInspector: false, anyAnimated: false) == true)
+        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: false, anyAnimated: true) == true)
+        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: true, anyAnimated: false) == false)
+        #expect(Disclosure.shouldExpand(userExpanded: true, filtersInspector: true, anyAnimated: false) == false)
+        #expect(Disclosure.shouldExpand(userExpanded: false, filtersInspector: true, anyAnimated: true) == true)
     }
 }

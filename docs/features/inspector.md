@@ -32,20 +32,21 @@ how the number rows, color swatches and checkboxes behave. In short:
   highlight when matched, above a **Metal Colors** menu; **Finish**, **Texture**, **Light
   Through**, **Material Mask** and **Emission** follow on number tiles, the last four closed
   at first with a summary in their headings ([Surface](surface.md)). On
-  **Light → Sky**, four camera-relative **Mood** chips (**Pure Black**, **Charcoal**, **Rim Lit**,
-  **Golden Hour**) sit above the **Warm / Neutral / Cool** color chips. On **Camera**, **Field of
+  **Light**, the **Mood** section's four camera-relative chips (**Pure Black**, **Charcoal**, **Rim Lit**,
+  **Golden Hour**) sit above the **Warm / Neutral / Cool** color chips; **Lights**, **Sky
+  Light**, **Backdrop** (a switch in its heading) and **Global** follow on number tiles ([Lights](lights.md), [Sky and fog](sky-and-fog.md)). On **Camera**, **Field of
   view** sits above a collapsed **Coordinates** disclosure (Target, Distance, Yaw, Pitch, Position);
   on **Shape**, **Placement** sits at the bottom and individual **Mirror Planes** sit inside a
   collapsed disclosure under **Folds**. Inactive secondary rows (**Ripple size** / **Pattern**
-  at `Ripples = 0`, **Halo size** at `Halo = 0`, **Top color** / **Slope angle** at `Slope amount = 0`)
-  stay hidden until their parent control is above zero.
+  at `Ripples = 0`, **Top color** / **Slope angle** at `Slope amount = 0`)
+  stay hidden until their parent control is above zero; **Halo size**, a tile beside Halo's, stays in place and dims at `Halo = 0`.
 - At the top of five tabs sits a **Mutate** bar (Gentle / Medium / Wild strength, plus a 3×3
   Variations button) for exploring visually in one undo step ([Visual hunting studio](studio.md)):
   **Mutate Shape** on Fractal and Transform, **Mutate Light** on Light, and on Color and Surface
   a dice button beside a menu of what it mutates: **Surface** (both tabs' settings), **Colors**
   or **Finish**. Mutate Shape varies its whole scope, so on Fractal it also moves settings that
   are on Transform.
-- The Fractal, Transform, and Color tabs' sections show their numbers as tiles, up to three
+- The Fractal, Transform, Color, Surface and Light tabs' sections show their numbers as tiles, up to three
   in a row (Detail Iterations wraps its four fold tiles into two 2-up rows when all three detail
   folds are on): drag sideways on a tile to change the value from where it is (Option: ten times
   finer), click it to type, press Up or Down while typing to nudge, Option-click to reset that one
@@ -55,7 +56,7 @@ how the number rows, color swatches and checkboxes behave. In short:
   Glitter smoothing without shine, Roughness/Metal/Coat under a driver): they change nothing there,
   and all share one rule (`dimsInertControls`) that keeps them live while the clip has keys, the
   Mixer holds a scene B, or Only Animated is on. Base Shape shows only the chosen
-  shape's numbers. In **Folds**, Menger, Box and Sphere are checkboxes with their numbers beside them while on; **Fold Transforms** is rows of X, Y and Z tiles under the names After, Rotation Step, Between and Before (each group's heading stays visible under Only Animated while something in that group changes, and empty tile rows collapse); **Detail Iterations** says how the iterations divide ("3 main · 9 detail"). An angle's tile shows ° after the number, Placement's Size ×. In **Space Warp**, Mirror Repeat is three buttons, X, Y and Z, each over its Spacing tile: an axis that is off dims its spacing and keeps it, and all three off is no repetition. **Cutout** picks Off, Slice or Sphere with three buttons, and **Edit Cut Face Material →** jumps to Surface → Cut Face. **Placement**'s Position tiles have no bar: a drag moves them 0.01 a point however far the shape already is. **Color** has four full-width sections fitting `265 pt`: **Palette** (direct-manipulation 2–8 stop gradient ramp with movable pins, midpoint diamonds, `Smooth`/`Linear`/`Step` curve, Reverse, inline Tune tiles, a histogram over the ramp of where its colors land on the fractal, and the eyedropper), **Palette Library** (collapsible 3 × 8 grid of 24 palettes with active checkmark, top-left glow/driver badges, arrow-key stepping, hover name strip, Harmonize, From Photo… and the My Palettes menu, with the palettes you saved in rows above the grid), **Color Mapping** (Source + Wrap/Clamp over Repeat/Offset or Min/Max tiles), and collapsible **Upward Tint** (Slope amount, defaulting to 0, with Top color and Slope angle revealed when active and a collapsed status pill). The Surface, Light, World, Camera and Post tabs still have number rows; each tab's step of the inspector redesign moves it to tiles.
+  shape's numbers. In **Folds**, Menger, Box and Sphere are checkboxes with their numbers beside them while on; **Fold Transforms** is rows of X, Y and Z tiles under the names After, Rotation Step, Between and Before (each group's heading stays visible under Only Animated while something in that group changes, and empty tile rows collapse); **Detail Iterations** says how the iterations divide ("3 main · 9 detail"). An angle's tile shows ° after the number, Placement's Size ×. In **Space Warp**, Mirror Repeat is three buttons, X, Y and Z, each over its Spacing tile: an axis that is off dims its spacing and keeps it, and all three off is no repetition. **Cutout** picks Off, Slice or Sphere with three buttons, and **Edit Cut Face Material →** jumps to Surface → Cut Face. **Placement**'s Position tiles have no bar: a drag moves them 0.01 a point however far the shape already is. **Color** has four full-width sections fitting `265 pt`: **Palette** (direct-manipulation 2–8 stop gradient ramp with movable pins, midpoint diamonds, `Smooth`/`Linear`/`Step` curve, Reverse, inline Tune tiles, a histogram over the ramp of where its colors land on the fractal, and the eyedropper), **Palette Library** (collapsible 3 × 8 grid of 24 palettes with active checkmark, top-left glow/driver badges, arrow-key stepping, hover name strip, Harmonize, From Photo… and the My Palettes menu, with the palettes you saved in rows above the grid), **Color Mapping** (Source + Wrap/Clamp over Repeat/Offset or Min/Max tiles), and collapsible **Upward Tint** (Slope amount, defaulting to 0, with Top color and Slope angle revealed when active and a collapsed status pill). The World, Camera and Post tabs still have number rows; each tab's step of the inspector redesign moves it to tiles.
 - A number row is one strip: drag the bar, or click the number to type. Resting bars stay in neutral
   graphite and light up with the accent tint only on hover or drag; non-default values carry a subtle
   neutral dot beside the label (kept apart from the red timeline dot in the left margin), and
@@ -192,7 +193,7 @@ tile edits its amount; at 0 or 100 the morph is over (`Fractal.clamped()` keeps 
 between its ends) and the tile goes, mid-scrub too.
 
 **Tooltips.** Every row function takes its tooltip as a required, non-optional `help:` argument: `SliderRow`,
-`ScrubField`, `scrubField`, `wholeNumberField` and `xyzTiles`, `numberRow`, `postRow`, `angleRow`, `toggleRow`, `checkbox` and `row`, which wraps
+`ScrubField`, `scrubField`, `wholeNumberField` and `xyzTiles`, `numberRow`, `postRow`, `toggleRow`, `checkbox` and `row`, which wraps
 `LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
 row, label and control; a control in it with its own `.help` (a plane's swatch, a fold plane's −
 button) shows that one instead. Every color swatch has its own, so `colourSwatch` requires
@@ -216,8 +217,8 @@ All in `Foldscape/UI/`:
   Mutate bar) and the timeline marks it passes to the rows.
 - `InspectorTabBar.swift`: the two rows of tabs and the Only Animated footer.
 - `InspectorRows.swift`: the row functions (`row`, `numberRow`, and for tiles `scrubField`,
-  `wholeNumberField`, `xyzTiles`, `groupHeading`, and `menuTile`, `controlTile` and `colourTile`
-  for a menu, any control or a color swatch in a tile's place), `note`, `tileNote`,
+  `wholeNumberField`, `xyzTiles`, `groupHeading`, and `menuTile`, `controlTile`, `colourTile` and `tileButton`
+  for a menu, any control, a color swatch or a button in a tile's place), `note`, `tileNote`,
   `colourSwatch`, `toggleRow`, `checkbox` and `drag`. `scrubField`'s `owner:` puts a word before
   the label in the undo names only ("Change Mask Roughness" for a tile labelled Roughness).
 - `EditDrag.swift` (one drag is one undo step), `PanelResizeHandle.swift` (the resize handle, shared with
@@ -436,6 +437,9 @@ reasons are under Decisions, below.
   `everyControlHasANameOfItsOwnInTheOtherModes` for a sphere base shape, a sphere cutout and a
   gradient that repeats). Every `NSAlert` runs through
   `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
+- A control that is relabelled or changes section keeps its old name in
+  `ControlRegister.olderNames`, so scripts written for the control channel still find it
+  (`ControlRegisterTests.everyControlOnATabHasANameOfItsOwn` holds the Surface and Light lists).
 - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
   and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
   A control moved to another section takes its mark into that heading's `marks:` (untested).
@@ -487,10 +491,20 @@ reasons are under Decisions, below.
   was the shortest tab). New light and sky-light settings go on Light, what
   surrounds the shape on World, color and gradient settings on Color, other material settings on Surface, lens settings on Camera, and what
   is done to the finished picture (bloom among it) on Post.
-- **The Sky section stays whole on Light until the Light and World step** (step 68c). It holds
-  the sky as a light (moods, colors, halo, bounces) and the visible backdrop, which belongs on
-  World; splitting it waits for that step's walkthrough, which also settles how a backdrop
-  links to the sky.
+- **Light is five sections on tiles: Mood, Lights, Sky Light, Backdrop, Global** (step 71-1,
+  from the Light walkthrough: [inspector review](../research/inspector-review.md)). The Sky
+  section, which step 68c left whole on Light, held four things. The mood and color chips set
+  the sun and the extra lights too, so they are a browser of their own above Lights, like
+  Surface's Material, with no Reset. The backdrop is a section with its switch in the heading,
+  so the World step can move it whole. Bounces and Emissive multiplier hold for all the light
+  at once and are Global. Halo stays with the sky: it is the sun's glow, but its keys are on
+  the Sky track, and a heading belongs to one track. Each Reset covers what its section shows;
+  Reset Backdrop keeps the switch, as Reset Fog keeps Fog's. Azimuth and Elevation are tiles
+  in place of the collapsed Angles group: two tiles are as tall as the closed group was.
+  Halo size keeps its place and dims at Halo 0 (it was hidden there as a row): appearing, it
+  would halve the Halo tile under the mouse in the middle of a scrub.
+  The control channel still takes every name a Sky row, swatch or heading had
+  (`ControlRegister.olderNames`); the Angles group's button is gone and has none.
 - **A tab goes by setting, not by timeline track** (step 68c): the Sky track is on Light and on
   World, and since step 70a the Shape track on Fractal and Transform and the Surface track on
   Color and Surface, so a dot per track would light both. A key that changes something on its

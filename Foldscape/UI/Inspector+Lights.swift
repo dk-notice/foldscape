@@ -3,8 +3,8 @@ import SwiftUI
 /// The lights (steps 21b, 23a, 23b, 65b): the sun and up to three extra lights, each a
 /// directional light, a free-standing local bulb, or a headlight. A picker (Sun, 1, 2, 3) chooses
 /// the light shown, the light ball shows them all, + adds a fill light, the flashlight switches
-/// the headlight on and off, − removes the one shown; then the shown light's settings. Every
-/// change is one undo step (through `AppState.set`).
+/// the headlight on and off, − removes the one shown; then the shown light's settings on number
+/// tiles (step 71-1). Every change is one undo step (through `AppState.set`).
 extension Inspector {
     var lightsSection: some View {
         InspectorSection(title: "Lights", isExpanded: $showsLighting, reset: resetLights,
@@ -125,17 +125,22 @@ extension Inspector {
         .frame(width: 132)
     }
 
-    /// The sun back to its default; the extra lights go. The sky stays (its own section).
+    /// The sun back to its default; the extra lights go. The sky stays (Sky Light's own Reset).
     private func resetLights() {
         state.change(\.lighting, actionName: "Reset Lights") { $0 = $0.withDefaults(.lights) }
         state.viewport.selectedLight = .sun
         state.viewport.lastHeadlight = nil
     }
 
+    /// The shown light's settings on tiles (step 71-1): what every light has first (Brightness,
+    /// how its shadows soften or its light fades, Color), then what its kind adds, then where
+    /// it shines from. With "only animated" on every kind's tiles are offered, since a key may
+    /// change the kind, and each row keeps only what changes in the clip.
     @ViewBuilder private func lightRows(_ choice: LightChoice) -> some View {
         if let light = state.scene.lighting.light(choice) {
             let isSun = choice == .sun
             let noun = isSun ? "Sun" : "Light"
+            let filters = state.filtersInspector
             if !isSun {
                 row("Kind", help: "Directional: light from far away, like the sun, falling the same way everywhere. Local: a free-standing 3D bulb placed around the shape or inside a hollow. Headlight: a lamp that travels with the camera.") {
                     if light.kind == .headlight {
@@ -157,116 +162,132 @@ extension Inspector {
                 }
                 .marked(lightMark(choice, extra: "lights[#].kind"))
             }
-            if light.hasDirection || state.filtersInspector {
-                LightAnglesDisclosure(
-                    azimuth: light.azimuth,
-                    elevation: light.elevation,
-                    anglePaths: [
-                        lightMark(choice, "sunAzimuth", "lights[#].azimuth"),
-                        lightMark(choice, "sunElevation", "lights[#].elevation"),
-                    ],
-                    isExpanded: $showsLightAngles
-                ) {
-                    angleRow("Azimuth", value: lightValue(choice, \.azimuth, actionName: "Change \(noun) Azimuth"),
-                             help: "Which way round the light comes from, like a compass bearing. With Follows camera on, 0 is from behind the camera.")
-                        .marked(lightMark(choice, "sunAzimuth", "lights[#].azimuth"))
-                    angleRow("Elevation", value: lightValue(choice, \.elevation, actionName: "Change \(noun) Elevation"),
-                             help: "How high the light is: 90 is straight overhead, 0 level with the horizon, below 0 from underneath. Low light gives long shadows.")
-                        .marked(lightMark(choice, "sunElevation", "lights[#].elevation"))
+            ScrubFieldRow(marks: [lightMark(choice, "sunBrightness", "lights[#].brightness"),
+                                  lightMark(choice, "sunSize", "lights[#].size"),
+                                  lightMark(choice, extra: "lights[#].falloff"),
+                                  lightMark(choice, "sunColour", "lights[#].colour")]) {
+                lightTile("Brightness", choice, \.brightness, noun: noun,
+                          bar: light.kind == .headlight ? .headlightBrightness : .lightBrightness,
+                          mark: lightMark(choice, "sunBrightness", "lights[#].brightness"),
+                          help: "How strong this light is. Turn it down to let another light lead; 0 puts it out without removing it.")
+                if light.kind == .directional || (light.kind == .local && filters) {
+                    lightTile("Size", choice, \.size, noun: noun, bar: .lightSize, unit: "°",
+                              mark: lightMark(choice, "sunSize", "lights[#].size"),
+                              help: "How big the light looks from the shape. Bigger: softer shadow edges, like a hazy sun. 0: crisp shadows.")
                 }
-                // After a half-typed azimuth is sent, so the switch keeps the typed light.
-                toggleRow("Follows camera", isOn: light.followsCamera,
-                          help: "Turns this light with the camera as you orbit, so the same side stays lit. Azimuth 0 is then behind the camera.") {
-                    state.setFollowsCamera(choice, $0)
+                if !isSun && (light.kind != .directional || filters) {
+                    lightTile("Fall-off", choice, \.falloff, noun: noun, bar: .headlightFalloff,
+                              mark: lightMark(choice, extra: "lights[#].falloff"),
+                              help: "0: near and far lit alike, a gentle fill light. 1: like a real lamp, bright up close and fading with distance.")
                 }
-                .marked(lightMark(choice, "sunFollowsCamera", "lights[#].followsCamera"))
-                if light.kind == .directional || (light.kind == .local && state.filtersInspector) {
-                    lightNumberRow("Size", choice, \.size, noun: noun, bar: .lightSize, unit: "°",
-                                   mark: lightMark(choice, "sunSize", "lights[#].size"),
-                                   help: "How big the light looks from the shape. Bigger: softer shadow edges, like a hazy sun. 0: crisp shadows.")
+                controlTile("Color", help: Self.lightColourHelp) {
+                    ColourSwatch(label: "\(noun) Color", colour: light.colour,
+                                 set: { colour in
+                                     updateLight(choice, actionName: "Change \(noun) Color") {
+                                         $0.colour = colour.clampedComponents(to: Lighting.colourRange)
+                                     }
+                                 },
+                                 onDrag: drag("Change \(noun) Color"),
+                                 help: Self.lightColourHelp)
                 }
+                .marked(lightMark(choice, "sunColour", "lights[#].colour"))
             }
-            if !isSun && (light.kind == .local || state.filtersInspector) {
-                lightNumberRow("Distance", choice, \.localDistance, noun: noun,
-                               bar: .localLightDistance,
-                               mark: lightMark(choice, extra: "lights[#].localDistance"),
-                               help: "How far the bulb sits from the shape's center, in world units. 0 puts it right at the center.")
-                if light.kind == .local && !state.filtersInspector {
-                    row("Place", help: "Drop this bulb at the camera's current position and turn Follows camera off, so you can back out and leave it inside a hollow.") {
-                        ControlButton("Place at Camera") { FileMenu.afterEditing { state.placeLightAtCamera(choice) } }
-                            .controlSize(.small)
+            if !isSun && (light.kind == .local || filters) {
+                ScrubFieldRow(marks: [lightMark(choice, extra: "lights[#].localDistance"),
+                                      lightMark(choice, extra: "lights[#].localRadius")]) {
+                    lightTile("Distance", choice, \.localDistance, noun: noun, bar: .localLightDistance,
+                              mark: lightMark(choice, extra: "lights[#].localDistance"),
+                              help: "How far the bulb sits from the shape's center, in world units. 0 puts it right at the center.")
+                    lightTile("Radius", choice, \.localRadius, noun: noun, bar: .localLightRadius,
+                              mark: lightMark(choice, extra: "lights[#].localRadius"),
+                              help: "The bulb's physical radius in world units. 0: crisp point shadows. Larger: softer shadow edges and wrap.")
+                    if light.kind == .local && !filters {
+                        tileButton("Place at Camera",
+                                   help: "Drop this bulb at the camera's current position and turn Follows camera off, so you can back out and leave it inside a hollow.") {
+                            // `tileButton` waits for typing too; said here for `InspectorCheckboxTests`.
+                            FileMenu.afterEditing { state.placeLightAtCamera(choice) }
+                        }
                     }
                 }
-                lightNumberRow("Radius", choice, \.localRadius, noun: noun,
-                               bar: .localLightRadius,
-                               mark: lightMark(choice, extra: "lights[#].localRadius"),
-                               help: "The bulb's physical radius in world units. 0: crisp point shadows. Larger: softer shadow edges and wrap.")
             }
-            if !isSun && (light.kind == .headlight || state.filtersInspector) {
-                lightNumberRow("Distance", choice, \.distanceAhead, noun: noun,
-                               bar: .headlightDistance,
-                               mark: lightMark(choice, extra: "lights[#].distanceAhead"),
-                               help: "How far ahead of the camera the headlight sits; 1 is at the target. 0: flat light, no shadows. Further: a lantern among the shapes, casting shadows.")
-                if light.kind == .headlight {
-                    lightNumberRow("Size", choice, \.size, noun: noun, bar: .headlightSize,
-                                   unit: "°",
-                                   mark: lightMark(choice, "sunSize", "lights[#].size"),
-                                   help: "The bulb's size: bigger gives softer shadows. Grayed out at Distance 0, where the headlight casts no shadows to soften.")
-                        .disabled(light.distanceAhead <= 0 && dimsInertControls)
-                        .opacity(light.distanceAhead <= 0 && dimsInertControls ? 0.5 : 1)
+            if !isSun && (light.kind == .headlight || filters) {
+                ScrubFieldRow(marks: [lightMark(choice, extra: "lights[#].distanceAhead"),
+                                      lightMark(choice, "sunSize", "lights[#].size")]) {
+                    lightTile("Distance", choice, \.distanceAhead, noun: noun, bar: .headlightDistance,
+                              mark: lightMark(choice, extra: "lights[#].distanceAhead"),
+                              help: "How far ahead of the camera the headlight sits; 1 is at the target. 0: flat light, no shadows. Further: a lantern among the shapes, casting shadows.")
+                    if light.kind == .headlight {
+                        lightTile("Size", choice, \.size, noun: noun, bar: .headlightSize, unit: "°",
+                              mark: lightMark(choice, "sunSize", "lights[#].size"),
+                                  help: "The bulb's size: bigger gives softer shadows. Grayed out at Distance 0, where the headlight casts no shadows to soften.")
+                            .disabled(light.distanceAhead <= 0 && dimsInertControls)
+                    }
                 }
-                lightNumberRow("Beam width", choice, \.beamWidth, noun: noun,
-                               bar: .beamWidth, unit: "°",
-                               mark: lightMark(choice, extra: "lights[#].beamWidth"),
-                               help: "How wide the beam spreads around the way the camera looks. Narrow: a spotlight. Wide: a floodlight. 360 lights every way.")
-                lightNumberRow("Soft edge", choice, \.beamEdge, noun: noun, bar: .beamEdge,
-                               mark: lightMark(choice, extra: "lights[#].beamEdge"),
-                               help: "0: the beam ends in a sharp circle. 1: it fades gently from the middle. Grayed out for a 360 beam, which has no edge.")
-                    .disabled(light.beamWidth >= Light.allRoundBeam && dimsInertControls)
-                    .opacity(light.beamWidth >= Light.allRoundBeam && dimsInertControls ? 0.5 : 1)
+                ScrubFieldRow(marks: [lightMark(choice, extra: "lights[#].beamWidth"),
+                                      lightMark(choice, extra: "lights[#].beamEdge")]) {
+                    lightTile("Beam width", choice, \.beamWidth, noun: noun, bar: .beamWidth, unit: "°",
+                              mark: lightMark(choice, extra: "lights[#].beamWidth"),
+                              help: "How wide the beam spreads around the way the camera looks. Narrow: a spotlight. Wide: a floodlight. 360 lights every way.")
+                    lightTile("Soft edge", choice, \.beamEdge, noun: noun, bar: .beamEdge,
+                              mark: lightMark(choice, extra: "lights[#].beamEdge"),
+                              help: "0: the beam ends in a sharp circle. 1: it fades gently from the middle. Grayed out for a 360 beam, which has no edge.")
+                        .disabled(light.beamWidth >= Light.allRoundBeam && dimsInertControls)
+                }
             }
-            if !isSun && (light.kind != .directional || state.filtersInspector) {
-                lightNumberRow("Fall-off", choice, \.falloff, noun: noun,
-                               bar: .headlightFalloff,
-                               mark: lightMark(choice, extra: "lights[#].falloff"),
-                               help: "0: near and far lit alike, a gentle fill light. 1: like a real lamp, bright up close and fading with distance.")
+            if light.hasDirection || filters {
+                // The ball above aims by eye; these two are the same aim as numbers.
+                ScrubFieldRow(marks: [lightMark(choice, "sunAzimuth", "lights[#].azimuth"),
+                                      lightMark(choice, "sunElevation", "lights[#].elevation")]) {
+                    // Only the sun has an aim to go back to: a new light is placed against the
+                    // sun as it then is (`Light.fill`), not at fixed angles.
+                    lightTile("Azimuth", choice, \.azimuth, noun: noun, bar: Self.azimuthBar, unit: "°",
+                              hasDefault: isSun, mark: lightMark(choice, "sunAzimuth", "lights[#].azimuth"),
+                              help: "Which way round the light comes from, like a compass bearing. With Follows camera on, 0 is from behind the camera.")
+                    lightTile("Elevation", choice, \.elevation, noun: noun, bar: Self.elevationBar, unit: "°",
+                              hasDefault: isSun, mark: lightMark(choice, "sunElevation", "lights[#].elevation"),
+                              help: "How high the light is: 90 is straight overhead, 0 level with the horizon, below 0 from underneath. Low light gives long shadows.")
+                }
+                // After a half-typed azimuth is sent, so the switch keeps the typed light.
+                checkbox("Follows camera", isOn: light.followsCamera,
+                         help: "Turns this light with the camera as you orbit, so the same side stays lit. Azimuth 0 is then behind the camera.") {
+                    state.setFollowsCamera(choice, $0)
+                }
+                // Outside a labelled row a checkbox would take the inspector's row style
+                // itself, its title in the label column (as `foldSwitch` says).
+                .toggleStyle(.checkbox)
+                .labeledContentStyle(.automatic)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .marked(lightMark(choice, "sunFollowsCamera", "lights[#].followsCamera"))
             }
-            lightNumberRow("Brightness", choice, \.brightness, noun: noun,
-                           bar: light.kind == .headlight ? .headlightBrightness : .lightBrightness,
-                           mark: lightMark(choice, "sunBrightness", "lights[#].brightness"),
-                           help: "How strong this light is. Turn it down to let another light lead; 0 puts it out without removing it.")
-            row("Color", help: Self.lightColourHelp) {
-                ColourSwatch(label: "\(noun) Color", colour: light.colour,
-                             set: { colour in
-                                 updateLight(choice, actionName: "Change \(noun) Color") {
-                                     $0.colour = colour.clampedComponents(to: Lighting.colourRange)
-                                 }
-                             },
-                             onDrag: drag("Change \(noun) Color"),
-                             help: Self.lightColourHelp)
-            }
-            .marked(lightMark(choice, "sunColour", "lights[#].colour"))
         }
     }
 
-    private static let lightColourHelp = "The light's color: everything it reaches takes on its tint. Sky's Warm, Neutral and Cool set the sun's too."
+    private static let lightColourHelp = "The light's color: everything it reaches takes on its tint. Mood's Warm, Neutral and Cool set the sun's too."
 
-    /// A slider row for one number of a light, undone as "Change <noun> <label>".
-    private func lightNumberRow(_ label: String, _ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
-                                noun: String, bar: SliderTravel,
-                                unit: String = "", mark: String, help: String) -> some View {
+    /// All the way round and from straight below to straight above. A typed azimuth past an end
+    /// wraps (`Light.clamped()`); a scrub stops at the end.
+    private static let azimuthBar = SliderTravel(range: -180...180)
+    private static let elevationBar = SliderTravel(range: Lighting.sunElevationRange)
+
+    /// One number of a light as a tile, undone as "Change <noun> <label>"; Option-click puts
+    /// back what a new light of its kind starts with, unless the number has no such value
+    /// (`hasDefault`: then no modified dot either).
+    private func lightTile(_ label: String, _ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
+                           noun: String, bar: SliderTravel, unit: String = "", hasDefault: Bool = true,
+                           mark: String, help: String) -> some View {
         let actionName = "Change \(noun) \(label)"
         let fallback = defaultLight(for: choice)[keyPath: keyPath]
-        return numberRow(label, value: lightValue(choice, keyPath, actionName: actionName),
-                         bar: bar, unit: unit, actionName: actionName,
-                         defaultValue: fallback,
-                         onReset: {
-                             updateLight(choice, actionName: "Reset \(noun) \(label)") {
-                                 $0[keyPath: keyPath] = fallback
-                                 $0 = $0.clamped()
-                             }
-                         },
-                         help: help)
+        let reset = {
+            updateLight(choice, actionName: "Reset \(noun) \(label)") {
+                $0[keyPath: keyPath] = fallback
+                $0 = $0.clamped()
+            }
+        }
+        return ScrubField(label: label, value: lightValue(choice, keyPath, actionName: actionName),
+                          travel: bar, help: help, format: NumberField.format(unit: unit),
+                          defaultValue: hasDefault ? fallback : nil,
+                          onReset: hasDefault ? reset : nil,
+                          onDrag: drag(actionName), unit: unit)
             .marked(mark)
     }
 
@@ -315,19 +336,6 @@ extension Inspector {
     private func updateLight(_ choice: LightChoice, actionName: String, _ change: (inout Light) -> Void) {
         state.change(\.lighting, actionName: actionName) { $0.changeLight(choice, change) }
     }
-
-    /// A number box in degrees over any binding (which keeps the value in range, wrapping an
-    /// azimuth round, and records the undo step).
-    func angleRow(_ label: String, value: Binding<Double>, help: String) -> some View {
-        row(label, help: help) {
-            HStack(spacing: 2) {
-                NumberField(label: label, value: value,
-                            format: .number.precision(.fractionLength(0...2)))
-                    .frame(width: 70)
-                Text("°").foregroundStyle(.secondary)
-            }
-        }
-    }
 }
 
 /// While "only animated" filters the inspector, picks a light that changes in the clip when the
@@ -345,42 +353,5 @@ private struct ShowsAnimatedLight: ViewModifier {
                   let light = state.scene.lighting.animatedLight(insteadOf: state.shownLight, animated: animated) else { return }
             state.viewport.selectedLight = light
         }
-    }
-}
-
-/// Collapsible container for a directional light's Azimuth and Elevation number boxes: collapsed by
-/// default (showing a compact degree readout) so the live-lit light ball stays primary, auto-opens
-/// whenever Azimuth or Elevation changes in the clip, and collapses static angles when Show Only
-/// Animated Settings is active—without overwriting the user's saved open/closed preference.
-struct LightAnglesDisclosure<Content: View>: View {
-    let azimuth: Double
-    let elevation: Double
-    let anglePaths: [String]
-    @Binding var isExpanded: Bool
-    @ViewBuilder let content: () -> Content
-
-    static func shouldExpand(userExpanded: Bool, filtersInspector: Bool, anglesAnimated: Bool) -> Bool {
-        InspectorDisclosure<Content>.shouldExpand(
-            userExpanded: userExpanded,
-            filtersInspector: filtersInspector,
-            anyAnimated: anglesAnimated
-        )
-    }
-
-    private static func formatWholeDegrees(_ angle: Double) -> String {
-        let normalized = abs(angle) < 0.5 ? 0.0 : angle
-        return "\(normalized.formatted(.number.precision(.fractionLength(0))))°"
-    }
-
-    var body: some View {
-        InspectorDisclosure(
-            title: "Angles",
-            summary: "\(Self.formatWholeDegrees(azimuth)) · \(Self.formatWholeDegrees(elevation))",
-            animatedPaths: anglePaths,
-            isExpanded: $isExpanded,
-            help: isExpanded ? "Hide exact Azimuth and Elevation number boxes."
-                             : "Show exact Azimuth and Elevation number boxes.",
-            content: content
-        )
     }
 }

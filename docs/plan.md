@@ -97,6 +97,8 @@ Sun, the extra lights, Sky and Emissive in one compact stack (on/off, Solo, colo
 brightness); a row opens that light's settings below. Solo changes the preview only and
 never an export. Brightness also reads in stops, with halve and double actions; the bars'
 curved travel is already built (`SliderTravel`).
+- Found in step 71b-1, to settle here: Solo of a light that is switched off shows a black
+  picture ([lights.md](features/lights.md), Known limits).
 
 #### Step 72-1: Camera, on tiles
 

@@ -284,6 +284,15 @@ access below in its proposal, so one OK covers the plan and the check.
 - Doesn't work in the background: pop-up menus (Tone map, Symmetry, Form, Shape: need full-screen control
   for that step), choosing a file in an Open panel, ⌘-shortcuts and reading menu checkmarks, Escape to
   close a popover, Shift/right-drag pan, Option-scroll, pinch. The owner checked those by hand.
+- Under full-screen control (tried 2026-12-28) real clicks, arrow keys, ⌘-shortcuts, pop-up
+  menus and right-click menus all work. To scrub a number tile, press, move in a few steps and
+  release (`left_mouse_down`, `mouse_move`, `left_mouse_up`): a one-call drag jumps straight to
+  its end and the tile doesn't move. Still out of reach: the Option key with the mouse (an
+  Option-click opened the box, an Option-drag moved at the plain speed), a key pressed while
+  the button is down (switching apps mid-drag), the pointer's shape and its hiding, and
+  pinch. Tooltips come up unreliably under a scripted pointer: one not seen proves nothing.
+  The window's close, minimize and zoom buttons sit at the left of the title bar: click
+  elsewhere on it.
 - Two menu presses sent back to back sometimes lose the second; repeat it.
 - An Open panel (choosing a folder, step 14): ask for full-screen control for that step, ⇧⌘G, type the
   path, Return, click the panel's button; then release full-screen control.

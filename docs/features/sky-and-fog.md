@@ -42,6 +42,8 @@ Inspector → Light tab for the **Mood**, **Sky Light** and **Global** sections,
   (strength; 0 is off) and **Halo size** (dimmed while Halo is 0; degrees from the sun
   where it is half as bright). Its Reset puts those back; the sun's color (set by Warm /
   Neutral / Cool too) is the Lights section's Reset.
+  The sky's **On** box is on its row of the Light Stack ([Lights](lights.md)): off is this
+  Brightness at 0, with the number kept.
 - **Global** section: **Bounces** (1–8: how many surfaces a light path may touch; 1 is direct
   light only, each step up adds one more bounce off other surfaces; more fills crevices, and
   costs time; a mirror bounce off a shiny [ground](ground.md) isn't counted) and **Emissive

@@ -24,6 +24,14 @@ When a step leaves something that only a person can check, it adds an item here,
   and a headlight, Only Animated, every Reset and its undo name, and the Sky rows' older
   control names verified by `agent via --control`, 2026-12-27.)*
   → `docs/features/inspector.md`, `docs/features/lights.md`
+- [ ] **Step 71b-2b — Sky's and Emissive's On boxes, by eye**: in **Inspector → Light →
+  Lights**: (1) switch **Sky** off and on — say whether the backdrop going black with it
+  (when there is no separate Backdrop) is what you expect, and whether the dimmed name is
+  enough to show it is off; (2) on a glowing scene (**Bioluminescent Cavern**) switch
+  **Emissive** off and on. *(Both switches at 280 and 310 pt, the number kept, undo, save and
+  reopen, Solo of a sky that is off, a mood switching the sky on, and the Surface tab's
+  Muted note's source verified by `agent via --control` and tests, 2026-12-27.)*
+  → `docs/features/lights.md`
 - [ ] **Step 71b-2a — The Light Stack, by eye and by mouse**: in **Inspector → Light →
   Lights**, with two or three lights added: (1) say whether the stack reads at a glance (On,
   **S**, dot, name, number) and whether the selected row is clear enough; (2) click **S** on a

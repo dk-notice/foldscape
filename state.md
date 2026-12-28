@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 72-1, Camera on tiles, done; 72-2, Post, next)
+Updated: 2026-12-27 (Step 72-2, Post on tiles, done; 72-3, Camera and Post range trials, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -31,13 +31,12 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Its housekeeping is done** (2026-12-26): the tweaks set aside moved to `docs/plan.md`
   (Step 73's rider; the Polish batch's known inputs).
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a to 71b-2b and 72-1: the eight tabs, with Fractal, Transform, Color, Surface, Light,
-  World and Camera on tiles.
+  68a to 71b-2b, 72-1 and 72-2: the eight tabs, all on tiles.
   What each still waits on from the owner's eye or mouse: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
   `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 72-2 (Post, on tiles; starts with the Post walkthrough; `docs/plan.md`).
+- **Next:** Step 72-3 (Camera and Post range trials, chosen on render sheets; `docs/plan.md`).
 
 ## Where things are
 
@@ -173,6 +172,10 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   `NewBulbSheets`, 2026-12-27.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
+- Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post is six sections with a Reset
+  each and no Reset for all of Post (recommended, owner OK'd); the color work comes first
+  (Tone, Grade, Tone Curve, then Bloom, Optics, Grain) and Grain has a section of its own
+  (owner).
 - Steps 71b-2a and 71b-2b (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions):
   Solo stays on and shows a row that is off; stops against brightness 1; Sky off is
   brightness 0 (a sky backdrop goes black).

@@ -61,16 +61,14 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   same whatever Move says. With a headlight shown, dragging leaves the camera still and displays
   a brief HUD notice instead of silently orbiting the camera. Rows and gestures:
   [The Move picker](../controls.md#the-move-picker).
-- **The rows:** for extra lights other than the headlight, **Kind** switches between
+- **The tiles:** for extra lights other than the headlight, **Kind** switches between
   **Directional** and **Local** (keeping Azimuth, Elevation, Follows camera, Brightness, and Color).
-  Directional and local lights share a collapsible **Angles** disclosure (showing a compact
-  `Azimuth° · Elevation°` summary in its header, expanding into exact Azimuth and Elevation degree
-  boxes, auto-opening whenever Azimuth or Elevation changes in the timeline, and showing animated
-  angle rows directly under **Show Only Animated Settings**) and **Follows camera**; directional
-  lights add Size (softer shadows; its bar is curved, so the small sizes, where shadows change
-  most, get half of it); Brightness and Color appear for every light.
-  A typed Azimuth wraps round: 270 becomes −90, the same direction.
-- **The local light's rows:**
+  Every light starts with Brightness and Color; the sun and a directional light have Size
+  between them (softer shadows; its bar is curved, so the small sizes, where shadows change
+  most, get half of it), a local light and a headlight Fall-off. The sun, directional and local
+  lights end with **Azimuth** and **Elevation** tiles and **Follows camera**. A scrub on Azimuth
+  stops at ±180°; a typed Azimuth wraps round: 270 becomes −90, the same direction.
+- **The local light's tiles:**
   - **Distance:** world units from the shape's placed center (`placement.position`) along the
     light's direction (`0` sits right at the center; curved bar `0…15`, typed `0…100`).
   - **Place at Camera:** drops the bulb at the viewport camera's current world position and turns
@@ -80,12 +78,12 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
     values soften shadow edges and close wrap; curved bar `0…2`, typed `0…10`).
   - **Fall-off:** how fast the light fades with distance (`0` constant, `1` physical inverse-square
     around a fixed 2-unit world reference distance, independent of camera zoom).
-- **Lighting Moods (Sky section):** four one-click camera-relative moods (**Pure Black**,
+- **Lighting Moods (Mood section, above Lights):** four one-click camera-relative moods (**Pure Black**,
   **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
   halo together with `Follows camera` on so they light the subject consistently from any camera
   angle while leaving Fog and Bounces untouched; **Warm**, **Neutral**, and **Cool** below them set
   only the sun and sky colors. Each is one undo step.
-- **The headlight's rows:**
+- **The headlight's tiles:**
   - **Distance:** how far ahead of the camera the light is carried, along the view, as a share
     of the way to the point the camera orbits (0 at the camera, 1 at that point; the box takes
     up to 2). Carried ahead it is a lantern in the scene: things near the camera get less of
@@ -197,7 +195,7 @@ timings):
   loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march),
   `directionalLightWeight()` and `extraLightWeight()` (unbiased local culling and importance
   weights), `lightNearness()` (a local light's or headlight's fall-off with distance, written once), `towardsLight()` (a Sobol point on a light's disc).
-- Interface: `Foldscape/UI/Inspector+Lights.swift`, `LightBall.swift`, `SoloButton.swift`,
+- Interface: `Foldscape/UI/Inspector+Lights.swift`, `Inspector+Mood.swift`, `LightBall.swift`, `SoloButton.swift`,
   `AppState+Lights.swift` (adding, removing, the headlight's switch), `AppState+LightMove.swift`
   (the drags, Front/Rim flipping, Follows camera, and Place at Camera), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
@@ -276,19 +274,17 @@ Not verified:
   hemisphere ambient, and Reinhard tone mapping—keeping `LightBall` free of Renderer/Metal imports,
   updating during drags via local `@State dragged` with zero `@Observable` writes, and making front
   vs rim shading directly unit-testable.
-- **Explicit Front / Rim toggle under the ball, and Angles tucked in a collapsible disclosure**
-  (step 52c). Double-click-to-flip stays, while the **Front | Rim** control makes switching sides
-  discoverable in one click (and handles exact side-on lights by nudging half a degree onto the
-  chosen side). Collapsing Azimuth/Elevation by default behind **Angles** (with a live degree
-  readout in its header) lets Lights and Sky fit together on screen while auto-opening (without
-  overwriting the saved preference) whenever either angle is animated, and revealing animated angle
-  rows directly under Show Only Animated Settings.
+- **Explicit Front / Rim toggle under the ball** (step 52c). Double-click-to-flip stays, while
+  the **Front | Rim** control makes switching sides discoverable in one click (and handles exact
+  side-on lights by nudging half a degree onto the chosen side).
 - **Camera-relative Lighting Moods (`LightingMood`) alongside Warm / Neutral / Cool** (step 52c).
   Setting `followsCamera = true` on `Pure Black`, `Charcoal`, `Rim Lit`, and `Golden Hour` keeps key
   and rim lighting predictable from any camera orbit angle while leaving Fog, Bounces, and the
   tint-only Warm / Neutral / Cool buttons intact.
-- **Azimuth and Elevation are number boxes, without sliders.** The ball does the sliders' job;
-  the boxes stay inside the collapsible **Angles** disclosure for exact values. (steps 21b, 52c)
+- **Azimuth and Elevation are two tiles under the light's other numbers** (step 71-1; a
+  collapsed Angles group of two number boxes from step 52c until then). The ball stays the way
+  to aim by eye; the tiles take no more room than the closed group did and need no opening.
+  (steps 21b, 52c, 71-1)
 - **Straight up or down keeps the old azimuth** (`Light.setInView`): azimuth means nothing there.
   Past the ball's rim a drag is held half a degree short of side-on, on the side it started
   (step 21b; `LightBall.Drag`). The side is decided once, at the press: read again from the

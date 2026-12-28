@@ -4,7 +4,7 @@
 
 The **sky** surrounds the scene: a fade from a horizon color to a zenith color overhead. It is a
 light in its own right (soft light from every direction, filling the shadows) and, by default, the
-background of the picture. With **Separate backdrop** on, camera rays and fog see an independent
+background of the picture. With the **Backdrop** section switched on, camera rays and fog see an independent
 backdrop color and brightness while bounced light and reflections still use the sky above — so a
 pure-black or tinted studio backdrop can sit behind a brightly sky-lit specimen. Around the sun the
 sky has a **halo**, a glow you see when looking towards the sun. **Fog** makes far things fade into
@@ -34,20 +34,22 @@ the side, outside the picture, so the halo doesn't show.
 
 ## How to use it
 
-Inspector → Light tab for the **Sky** section, World tab for **Fog**. Every row: [controls.md, Light tab](../controls.md#light-tab) and [World tab](../controls.md#world-tab).
+Inspector → Light tab for the **Mood**, **Sky Light**, **Backdrop** and **Global** sections, World tab for **Fog**. Every row: [controls.md, Light tab](../controls.md#light-tab) and [World tab](../controls.md#world-tab).
 
-- **Sky** section: **Warm / Neutral / Cool** set the sun's color and both sky colors together (one
-  undo step). Sky brightness, the horizon and zenith colors, **Separate backdrop** (off by default;
-  when on, reveals **Backdrop brightness** and **Backdrop** horizon/zenith swatches so the visible
-  background is independent of sky illumination; applying a Mood turns it off), **Emissive
-  multiplier** (curved bar 0–8, typed 0–20, default 1: scales all per-color, Emission driver, and
-  Cut Face emission together; 0 mutes all surface emission), **Halo** (strength; 0 is off) and
-  **Halo size** (shown while Halo is above 0; degrees from the sun where it is half as bright), and
-  **Bounces** (1–8: how many surfaces a light path may touch; 1 is direct light only, each step up
-  adds one more bounce off other surfaces; more fills crevices, and costs time; a mirror bounce off
-  a shiny [ground](ground.md) isn't counted). Its Reset puts back sky brightness, the sky colors,
-  the separate backdrop, Emissive multiplier, the halo and Bounces; the sun's color (set by Warm /
+- **Mood** section: **Warm / Neutral / Cool** set the sun's color and both sky colors together
+  (one undo step); the four moods above them are on the [Lights](lights.md) page.
+- **Sky Light** section: **Brightness**, the **Horizon** and **Zenith** colors, **Halo**
+  (strength; 0 is off) and **Halo size** (shown while Halo is above 0; degrees from the sun
+  where it is half as bright). Its Reset puts those back; the sun's color (set by Warm /
   Neutral / Cool too) is the Lights section's Reset.
+- **Backdrop** section: the switch in its heading (off by default; applying a Mood turns it
+  off) gives the visible background a **Brightness** and **Horizon** and **Zenith** colors of
+  its own, independent of the sky's light. Its Reset puts the three back and leaves the switch.
+- **Global** section: **Bounces** (1–8: how many surfaces a light path may touch; 1 is direct
+  light only, each step up adds one more bounce off other surfaces; more fills crevices, and
+  costs time; a mirror bounce off a shiny [ground](ground.md) isn't counted) and **Emissive
+  multiplier** (curved bar 0–8, typed 0–20, default 1: scales all per-color, Emission driver,
+  and Cut Face emission together; 0 mutes all surface emission).
 - **Fog** section: inline header switch to show or hide fog, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40, a
   log slider 1–1000, typed down to 0.1), **Hug ground** (0: even everywhere; higher: thick at the ground's height,
   thinning above it and thicker still below, a low mist), **Light shafts** (0–1, default 0: volumetric single-scattering strength from the sun and extra lights through the fog), and, once Light shafts is above 0, **Directionality** (`−0.8…0.95`, default 0.6: Henyey–Greenstein phase asymmetry; higher values concentrate forward-scattered god rays toward the camera, 0 gives even isotropic mist, negative back-scatters). Hug ground measures from the ground's height even while the
@@ -62,7 +64,7 @@ end only thins in.
 
 **The sky** in a direction is a blend from the horizon color (looking about 56° down or more) to the
 zenith color (about 56° up or more), halfway at the horizon itself. Rays that bounce off the shape and escape
-pick up the sky's light; that is what lights the shadows. When **Separate backdrop** is on
+pick up the sky's light; that is what lights the shadows. When the separate backdrop is on
 (`LightingUniforms.separateBackground != 0`), camera rays that miss the shape and ground — and
 camera-ray fog — sample `backgroundHorizon` / `backgroundZenith` instead, while every bounced ray
 still samples `skyHorizon` / `skyZenith`. The denoiser's albedo guide for missed pixels uses the
@@ -120,7 +122,7 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 - Renderer: `LightingUniforms+Lighting.swift` (the fog's height is the ground's).
 - Shaders: `sky()`, `volumetricFogLight()` and the fog step in `radiance()` in `Foldscape/Shaders/PathTracer.h`;
   `fogOpticalDepth()`, `fogClearance()`, `henyeyGreenstein()`, and `sampleFogDistance()` in `Fog.h`.
-- Interface: `Foldscape/UI/Inspector+Sky.swift`, `Inspector+Fog.swift`, `AppState+Fog.swift`.
+- Interface: `Foldscape/UI/Inspector+Sky.swift` (Sky Light), `Inspector+Backdrop.swift`, `Inspector+GlobalLight.swift`, `Inspector+Mood.swift`, `Inspector+Fog.swift`, `AppState+Fog.swift`.
 - Tests: `FogModelTests` (defaults, clamping, blends), `FogClearanceTests` (thickness along a ray against the integral and `sampleFogDistance()` optical-depth inversion), `FogRenderTests` (fog against a numeric
   reference, horizon, furnace, halo, volumetric sun shafts/shadows/anisotropy, and local/headlight scattering), `FogUndoTests`, `DecoupledBackdropTests` (one-sided backdrop
   blending, Mood/Solo interaction, GPU sky vs. backdrop decoupling, fog into backdrop, linear
@@ -167,11 +169,11 @@ Not verified:
   clearance), so the guide matches the picture it cleans (step 25a).
 - **Separate backdrop defaults to pure black and blends from the sky end's visible sky on a
   one-sided mix** (step 65a). Defaulting `backgroundBrightness = 0` and `[0, 0, 0]` colors makes
-  ticking **Separate backdrop** drop any lit scene straight onto a pure-black studio backdrop while
+  switching **Backdrop** on drop any lit scene straight onto a pure-black studio backdrop while
   keeping its sky illumination; blending a coupled end against a decoupled end interpolates from the
   coupled end's sky color and brightness into the backdrop so neither end pops and Swap A/B stays
   symmetric.
-- **Emissive multiplier lives on `Lighting` (Light → Sky) rather than `Material`** (step 65a). It
+- **Emissive multiplier lives on `Lighting` (Light → Global) rather than `Material`** (step 65a). It
   balances self-emission alongside sun, extra lights, and sky fill in one place, scales every
   emissive source uniformly (per-color, Emission driver, and Cut Face), and lets Solo mute surface
   emission cleanly.

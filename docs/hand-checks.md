@@ -14,6 +14,17 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **Step 71-1 — The Light tab on tiles, by eye and by mouse**: in **Inspector → Light**:
+  (1) say whether the five sections (**Mood**, **Lights**, **Sky Light**, **Backdrop**,
+  **Global**) read well and whether "Global" is the right name; (2) scrub the sun's
+  **Brightness**, **Size**, **Azimuth** and **Elevation** tiles (Option-drag for fine,
+  Option-click to reset) — say if any is hard to aim, and whether Azimuth stopping at ±180°
+  gets in the way; (3) add a light, make it **Local**, and scrub **Distance** and **Radius**;
+  switch the **Headlight** on and scrub **Beam width**; (4) switch **Backdrop** on in its
+  heading and scrub its **Brightness**. *(Layout at 280 and 310 pt for the sun, a local light
+  and a headlight, Only Animated, every Reset and its undo name, and the Sky rows' older
+  control names verified by `agent via --control`, 2026-12-27.)*
+  → `docs/features/inspector.md`, `docs/features/lights.md`
 - [ ] **Color wheel — a typed number, then a drag**: click any color swatch (Color tab), type a
   new number in the popover's **H** box and, without pressing Return or Tab, drag on the wheel.
   You should see the wheel set hue and saturation; **Edit → Undo** once takes back only the

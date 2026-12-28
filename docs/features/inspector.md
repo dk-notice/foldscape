@@ -38,8 +38,8 @@ how the number rows, color swatches and checkboxes behave. In short:
   view** sits above a collapsed **Coordinates** disclosure (Target, Distance, Yaw, Pitch, Position);
   on **Shape**, **Placement** sits at the bottom and individual **Mirror Planes** sit inside a
   collapsed disclosure under **Folds**. Inactive secondary rows (**Ripple size** / **Pattern**
-  at `Ripples = 0`, **Halo size** at `Halo = 0`, **Top color** / **Slope angle** at `Slope amount = 0`)
-  stay hidden until their parent control is above zero.
+  at `Ripples = 0`, **Top color** / **Slope angle** at `Slope amount = 0`)
+  stay hidden until their parent control is above zero; **Halo size**, a tile beside Halo's, stays in place and dims at `Halo = 0`.
 - At the top of five tabs sits a **Mutate** bar (Gentle / Medium / Wild strength, plus a 3×3
   Variations button) for exploring visually in one undo step ([Visual hunting studio](studio.md)):
   **Mutate Shape** on Fractal and Transform, **Mutate Light** on Light, and on Color and Surface
@@ -498,7 +498,10 @@ reasons are under Decisions, below.
   the Sky track, and a heading belongs to one track. Each Reset covers what its section shows;
   Reset Backdrop keeps the switch, as Reset Fog keeps Fog's. Azimuth and Elevation are tiles
   in place of the collapsed Angles group: two tiles are as tall as the closed group was.
-  The control channel still takes every name a Sky row had (`ControlRegister.olderNames`).
+  Halo size keeps its place and dims at Halo 0 (it was hidden there as a row): appearing, it
+  would halve the Halo tile under the mouse in the middle of a scrub.
+  The control channel still takes every name a Sky row, swatch or heading had
+  (`ControlRegister.olderNames`); the Angles group's button is gone and has none.
 - **A tab goes by setting, not by timeline track** (step 68c): the Sky track is on Light and on
   World, and since step 70a the Shape track on Fractal and Transform and the Surface track on
   Color and Surface, so a dot per track would light both. A key that changes something on its

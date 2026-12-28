@@ -238,11 +238,13 @@ extension Inspector {
                 // The ball above aims by eye; these two are the same aim as numbers.
                 ScrubFieldRow(marks: [lightMark(choice, "sunAzimuth", "lights[#].azimuth"),
                                       lightMark(choice, "sunElevation", "lights[#].elevation")]) {
+                    // Only the sun has an aim to go back to: a new light is placed against the
+                    // sun as it then is (`Light.fill`), not at fixed angles.
                     lightTile("Azimuth", choice, \.azimuth, noun: noun, bar: Self.azimuthBar, unit: "°",
-                              mark: lightMark(choice, "sunAzimuth", "lights[#].azimuth"),
+                              hasDefault: isSun, mark: lightMark(choice, "sunAzimuth", "lights[#].azimuth"),
                               help: "Which way round the light comes from, like a compass bearing. With Follows camera on, 0 is from behind the camera.")
                     lightTile("Elevation", choice, \.elevation, noun: noun, bar: Self.elevationBar, unit: "°",
-                              mark: lightMark(choice, "sunElevation", "lights[#].elevation"),
+                              hasDefault: isSun, mark: lightMark(choice, "sunElevation", "lights[#].elevation"),
                               help: "How high the light is: 90 is straight overhead, 0 level with the horizon, below 0 from underneath. Low light gives long shadows.")
                 }
                 // After a half-typed azimuth is sent, so the switch keeps the typed light.
@@ -268,21 +270,23 @@ extension Inspector {
     private static let elevationBar = SliderTravel(range: Lighting.sunElevationRange)
 
     /// One number of a light as a tile, undone as "Change <noun> <label>"; Option-click puts
-    /// back what a new light of its kind starts with.
+    /// back what a new light of its kind starts with, unless the number has no such value
+    /// (`hasDefault`: then no modified dot either).
     private func lightTile(_ label: String, _ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
-                           noun: String, bar: SliderTravel, unit: String = "", mark: String,
-                           help: String) -> some View {
+                           noun: String, bar: SliderTravel, unit: String = "", hasDefault: Bool = true,
+                           mark: String, help: String) -> some View {
         let actionName = "Change \(noun) \(label)"
         let fallback = defaultLight(for: choice)[keyPath: keyPath]
+        let reset = {
+            updateLight(choice, actionName: "Reset \(noun) \(label)") {
+                $0[keyPath: keyPath] = fallback
+                $0 = $0.clamped()
+            }
+        }
         return ScrubField(label: label, value: lightValue(choice, keyPath, actionName: actionName),
                           travel: bar, help: help, format: NumberField.format(unit: unit),
-                          defaultValue: fallback,
-                          onReset: {
-                              updateLight(choice, actionName: "Reset \(noun) \(label)") {
-                                  $0[keyPath: keyPath] = fallback
-                                  $0 = $0.clamped()
-                              }
-                          },
+                          defaultValue: hasDefault ? fallback : nil,
+                          onReset: hasDefault ? reset : nil,
                           onDrag: drag(actionName), unit: unit)
             .marked(mark)
     }

@@ -144,6 +144,25 @@ struct InspectorStatusTests {
         scene.lighting.skyBrightness = 0
         #expect(InspectorStatus.sky(scene.lighting) == "Black")
 
+        // Step 71-1's sections: a mood is named only while the lighting still matches it, the
+        // backdrop only while it is a separate one, and Global by its bounces first.
+        var mooded = scene.lighting.applying(LightingMood.all[0])
+        #expect(InspectorStatus.mood(mooded) == LightingMood.all[0].name)
+        mooded.sun.brightness += 1
+        #expect(InspectorStatus.mood(mooded) == nil)
+        #expect(InspectorStatus.backdrop(scene.lighting) == nil)
+        scene.lighting.backgroundBrightness = 0.5
+        #expect(InspectorStatus.backdrop(scene.lighting) == nil, "its values alone don't show")
+        scene.lighting.separateBackground = true
+        #expect(InspectorStatus.backdrop(scene.lighting) == "Separate")
+        scene.lighting.backgroundBrightness = 0
+        #expect(InspectorStatus.backdrop(scene.lighting) == "Black")
+        #expect(InspectorStatus.globalLight(scene.lighting) == nil)
+        scene.lighting.emissiveMultiplier = 2
+        #expect(InspectorStatus.globalLight(scene.lighting) == "Modified")
+        scene.lighting.bounces = 5
+        #expect(InspectorStatus.globalLight(scene.lighting) == "5 bounces")
+
         scene.lighting.fog.isShown = true
         scene.lighting.fog.distance = 8
         #expect(InspectorStatus.fog(scene.lighting.fog) == "d 8")

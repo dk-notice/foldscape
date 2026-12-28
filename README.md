@@ -143,9 +143,9 @@ Eight tabs in two rows (View menu, ⌥⌘1–8):
   (Backlight, Glass, Subsurface), Material Mask (an accent finish inside a band of a pattern, placed by dragging the band over a
   histogram of the pattern or by clicking the fractal),
   Emission, and Cut Face (the look of a cutout's exposed faces).
-- **Light:** Lights (the sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and
-  Azimuth and Elevation tiles, Solo to see one alone), Mood (camera-relative lighting moods and
-  Warm / Neutral / Cool colors), Sky Light (the sky's brightness and colors, the sun's halo),
+- **Light:** Mood (camera-relative lighting moods and Warm / Neutral / Cool colors), Lights (the
+  sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and Azimuth and
+  Elevation tiles, Solo to see one alone), Sky Light (the sky's brightness and colors, the sun's halo),
   Backdrop (a separate one behind the shape), Global (bounces, emissive multiplier).
 - **World:** Fog, Ground.
 - **Camera:** Camera (Field of view and collapsible **Coordinates**), Lens (aperture and focus).

@@ -26,12 +26,12 @@ extension Inspector {
                 scrubField("Halo", \.lighting.haloStrength, range: Lighting.haloStrengthRange, bar: .halo,
                            help: "A glow around the sun, in the sky and in fog. 0: off.")
                     .marked("haloStrength")
-                if lighting.haloStrength > 0 || state.filtersInspector {
-                    scrubField("Halo size", \.lighting.haloSize, range: Lighting.haloSizeRange, bar: .haloSize,
-                               unit: "°", actionName: "Change Halo Size", resetName: "Reset Halo Size",
-                               help: "How far the sun's glow spreads: the angle from the sun where it is half as bright.")
-                        .marked("haloSize")
-                }
+                // In place whatever Halo is, so Halo's tile keeps its width while it is scrubbed up from 0.
+                scrubField("Halo size", \.lighting.haloSize, range: Lighting.haloSizeRange, bar: .haloSize,
+                           unit: "°", actionName: "Change Halo Size", resetName: "Reset Halo Size",
+                           help: "How far the sun's glow spreads: the angle from the sun where it is half as bright. Grayed out while Halo is 0.")
+                    .disabled(lighting.haloStrength <= 0 && dimsInertControls)
+                    .marked("haloSize")
             }
         }
     }

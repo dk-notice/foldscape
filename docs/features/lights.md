@@ -212,6 +212,9 @@ timings):
 
 ## Known limits
 
+- An extra light's Azimuth and Elevation tiles have no default: no modified dot, and
+  Option-click does nothing. A new light is placed against the sun as it then is, not at fixed
+  angles. The sun's two go back to the default scene's.
 - Primary hits and 1st-bounce indirect hits (`bounce < 2`) still trace one shadow ray per active
   light (for noise-free direct lighting and 1st-bounce GI); deeper bounces (`bounce ≥ 2`) trace one
   stochastically chosen eligible light per bounce.

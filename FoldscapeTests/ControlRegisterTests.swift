@@ -243,7 +243,7 @@ struct ControlRegisterViewTests {
             // Every name a Sky row had before step 71-1 still leads to a control here.
             let showing = Set(names.map { $0.lowercased() })
             let older = ControlRegister.olderNames.filter { Self.isOnLight($0.value) }
-            #expect(older.count >= 18, "the Sky section's rows are listed")
+            #expect(older.count >= 24, "the Sky section's rows, swatches and heading are listed")
             let lost = older.filter { !showing.contains($0.value) }.keys.sorted()
             #expect(lost.isEmpty, "older names that lead to no control on the Light tab: \(lost)")
             #expect(names.contains("Lights/Brightness") && names.contains("Sky Light/Brightness")

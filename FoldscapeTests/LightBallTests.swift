@@ -101,7 +101,7 @@ struct LightBallTests {
         }
     }
 
-    // MARK: Live-lit shading, Front / Rim toggle, and Angles disclosure (step 52c)
+    // MARK: Live-lit shading, Front / Rim toggle (step 52c), and the disclosure rule
 
     @Test func liveShadingLightsTheSideFacingAFrontLight() {
         let shading = LightBall.Shading(

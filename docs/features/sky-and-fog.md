@@ -39,7 +39,7 @@ Inspector → Light tab for the **Mood**, **Sky Light**, **Backdrop** and **Glob
 - **Mood** section: **Warm / Neutral / Cool** set the sun's color and both sky colors together
   (one undo step); the four moods above them are on the [Lights](lights.md) page.
 - **Sky Light** section: **Brightness**, the **Horizon** and **Zenith** colors, **Halo**
-  (strength; 0 is off) and **Halo size** (shown while Halo is above 0; degrees from the sun
+  (strength; 0 is off) and **Halo size** (dimmed while Halo is 0; degrees from the sun
   where it is half as bright). Its Reset puts those back; the sun's color (set by Warm /
   Neutral / Cool too) is the Lights section's Reset.
 - **Backdrop** section: the switch in its heading (off by default; applying a Mood turns it

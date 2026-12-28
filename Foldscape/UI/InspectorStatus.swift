@@ -168,7 +168,7 @@ nonisolated enum InspectorStatus {
         return material.withDefaultMaterialMask() != material ? "Modified" : nil
     }
 
-    /// The Emission driver's source, or "Muted" while Light → Sky's Emissive multiplier is 0
+    /// The Emission driver's source, or "Muted" while Light → Global's Emissive multiplier is 0
     /// and so nothing glows.
     static func emission(_ material: Material, emissiveMultiplier: Double) -> String? {
         if let source = material.emissionDriver.source {

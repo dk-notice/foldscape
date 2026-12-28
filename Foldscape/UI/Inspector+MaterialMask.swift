@@ -224,7 +224,7 @@ extension Inspector {
                                 marks: ["material.emissionDriver", "material.emissionDriverColour"]) {
             // What the multiplier at 0 does is invisible from here: every glow is simply gone.
             if isMuted, driver.isEnabled {
-                tileNote("Muted: nothing glows while Light → Sky → Emissive multiplier is 0.")
+                tileNote("Muted: nothing glows while Light → Global → Emissive multiplier is 0.")
             }
             ScrubFieldRow(marks: ["material.emissionDriver.source", "material.emissionDriverColour"]) {
                 driverSourceTile("Source", name: "Emission driver", key: "emissionDriver", \.material.emissionDriver,

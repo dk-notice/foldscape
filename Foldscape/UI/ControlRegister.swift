@@ -151,7 +151,12 @@ import SwiftUI
             names["sky/\(old)"] = new
             names[old] = new
         }
-        for kept in ["halo", "halo size", "reset"] { names["sky/\(kept)"] = "sky light/\(kept)" }
+        for kept in ["halo", "halo size", "reset", "sky horizon", "sky zenith"] {
+            names["sky/\(kept)"] = "sky light/\(kept)"
+        }
+        for kept in ["backdrop horizon", "backdrop zenith"] { names["sky/\(kept)"] = "backdrop/\(kept)" }
+        names["sky/sky section"] = "sky light/sky light section"
+        names["sky section"] = "sky light/sky light section"
         for kept in ["emissive multiplier", "bounces"] { names["sky/\(kept)"] = "global/\(kept)" }
         for kept in ["pure black", "charcoal", "rim lit", "golden hour", "warm", "neutral", "cool"] {
             names["sky/\(kept)"] = "mood/\(kept)"

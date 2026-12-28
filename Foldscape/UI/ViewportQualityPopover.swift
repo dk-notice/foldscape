@@ -27,7 +27,7 @@ struct ViewportQualityPopover: View {
                 Text("Viewport Quality")
                     .font(.headline)
                 Spacer()
-                Text("Not saved")
+                Text("Not saved with the scene")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

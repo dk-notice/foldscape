@@ -231,7 +231,7 @@ The rows work the same everywhere:
   - **Click the number** to type an exact value (sent on Return or when you click elsewhere). The
     box may take more than the bar's range: a bar pinned at its end means the value is past it.
   - Not every bar is even. A **logarithmic** bar gives each power of ten the same travel
-    (distances, sizes and ratios: the camera's Distance, Focus, Space Warp's Max Distance, the ground's Radius and Ripple size, Placement's
+    (distances, sizes and ratios: Focus, Space Warp's Max Distance, the ground's Radius and Ripple size, Placement's
     Size, a grade's Gamma, the gradient's Repeat, a headlight's Beam width). A **curved** bar starts
     at zero and spreads the small values out: its middle is a quarter of its top, or less on three steeper bars: a sixteenth for the Emission driver's Low and High, an eighth for Cut Face Emission and for the sun's and a directional light's Size (every light's
     Brightness, Sky Light's and Backdrop's Brightness, Emissive multiplier, a local light's Distance
@@ -322,7 +322,7 @@ All five start closed.
 
 | Section | Settings |
 |---|---|
-| **Camera** | Three rows of number tiles: **Field of view** and **Distance**; **Yaw** and **Pitch**; **Target X, Y, Z** (what the camera orbits; no bar, and a drag moves it by a share of the camera's distance). Under them, **Position** (read only). Reset puts the camera back where it starts. Camera changes are never undone (unless one adds a timeline Camera key). |
+| **Camera** | Three rows of number tiles: **Field of view** and **Distance** (no bar; a drag moves it 1 % of its value a point); **Yaw** and **Pitch**; **Target X, Y, Z** (what the camera orbits; no bar, and a drag moves it by a share of the camera's distance). Under them, **Position** (read only). Reset puts the camera back where it starts. Camera changes are never undone (unless one adds a timeline Camera key). |
 | **Lens** | Number tiles: **Aperture** (0 = everything sharp; as a percentage of the focus distance) and **Focus** (as a multiple of the camera's distance), with the distance it gives under them (Focus at); then **Bokeh** (Circle or 5–9 blades) and **Bokeh angle** (`0°–360°`), which dim while they do nothing (Aperture 0; for the angle, Circle too). Double-click the picture to focus there. A link opens Post, where Lens distortion, Chromatic aberration, Depth aberration and Vignette are. |
 
 ### Post tab

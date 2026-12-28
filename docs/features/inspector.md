@@ -108,7 +108,7 @@ kind and step), which holds the bar's arithmetic and no views, so tests can chec
 
 A click jumps to the pointer; dragging starts immediately and moves the value from there; with Option the press
 doesn't jump; double-clicking resets that parameter to its default without jumping first. A row reports when a drag starts and ends (`Inspector.drag`; `EditDrag` decides when), so one drag is one
-undo step (the Camera section's rows don't: the camera isn't undone, except where an edit adds a Camera
+undo step (the Camera section's tiles don't: the camera isn't undone, except where an edit adds a Camera
 key; [Files and presets](files-and-presets.md)). A press on a bar first sends a number half-typed in any box.
 
 A number tile is a `ScrubField`: the name, a `NumberField` and behind them a fill drawn from the
@@ -512,8 +512,10 @@ reasons are under Decisions, below.
   always-visible tiles, no longer a collapsed Coordinates group ([camera.md](camera.md),
   Decisions). A value a section works out and doesn't set (Position, Focus at) is a line of
   its own under the tiles, its name small as a tile's is (`tileReadout`), hidden under Only
-  Animated as a note is. Bokeh is a menu tile beside its angle, both dimmed at Aperture 0.
-  The Lens section ends with a link that opens Post ([lens-and-post.md](lens-and-post.md),
+  Animated as a note is. Bokeh is a menu tile beside its angle, both dimmed at Aperture 0 by
+  the rule every inert control shares (`dimsInertControls`: live while the clip has keys, the
+  Mixer holds a scene B, or Only Animated is on). Distance, like Target, has no bar.
+  The Lens section ends with a link that opens Post, hidden under Only Animated ([lens-and-post.md](lens-and-post.md),
   Decisions); step 72-2 groups the rows it names as Optics. The control channel finds every
   tile under the name its row had (`Target X`, `Bokeh`); the Coordinates button is gone.
 - **A number tile can go without its name** (`ScrubField.showsLabel`, step 71b-2a): in the
@@ -653,7 +655,7 @@ reasons are under Decisions, below.
     ±20), Exposure (±4 of ±10 EV), Vignette (0–2 of 4), Lift (±0.2 of ±0.5), Gamma (0.5–2 of
     0.2–5), Gain (0.5–1.5 of 0–4).
   - No reason found; each was set when its row was first added and may be chosen again on a
-    sheet: the camera's Distance (0.01–20), Focus (0.1–10), the low end of the ground's Radius (0.5), and among the shape's settings Thickness
+    sheet: Focus (0.1–10; the camera's Distance was 0.01–20 until step 72-1 took its bar away), the low end of the ground's Radius (0.5), and among the shape's settings Thickness
     (0.01–1 of 2), Rounding (0–0.5 of 1) and Cut radius (0–1 of 2), which wait for steps 41–42.
 - **The Shape tab's bars were left alone in step 28b:** a range that is right for one shape is
   wrong for another, so they need sheets across the presets (the shape review, steps 41–42).

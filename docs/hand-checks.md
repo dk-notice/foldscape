@@ -71,9 +71,10 @@ When a step leaves something that only a person can check, it adds an item here,
   (1) say whether the Camera section reads well with its numbers always showing (Field of view
   and Distance, Yaw and Pitch, Target, Position), or whether they should fold away again;
   (2) drag a **Target** tile, far from the shape and deep in a close-up — it moves 0.5 % of the
-  camera's distance a point: too fast or too slow? (3) drag **Distance**, **Yaw** and **Pitch**
-  and watch the picture follow; (4) raise **Aperture** from 0 and watch **Bokeh** and **Bokeh
-  angle** light up; (5) say whether the link's wording, "Distortion, aberration, vignette:
+  camera's distance a point: too fast or too slow? (3) drag **Distance** (1 % of its value a
+  point: too fast or too slow, and is its bar missed?), **Yaw** and **Pitch** and watch the
+  picture follow; (4) raise **Aperture** from 0 and watch **Bokeh** light up, then pick a blade
+  count and watch **Bokeh angle** light up; (5) say whether the link's wording, "Distortion, aberration, vignette:
   Post →", is clear. *(Both sections at 280 and 310 pt, every tile set and clamped (Yaw 270
   wrapping to −90, Pitch stopping at 89), Bokeh and its angle dimmed at Aperture 0, both Resets,
   undo of the lens edits, the link opening Post, Only Animated with Camera keys, and a Custom

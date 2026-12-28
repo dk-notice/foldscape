@@ -15,8 +15,13 @@ extension Inspector {
                            bar: SliderTravel(range: OrbitCamera.fieldOfViewRange), unit: "°",
                            help: "Wide: more of the scene and stronger depth, like a wide-angle lens. Narrow: flatter and closer, like a telephoto.")
                     .marked("camera.fieldOfView")
+                // No bar: how far is far depends on the scene, from a crevice at 0.001 to a
+                // landscape at hundreds. A bar over part of that (0.01 to 20, until step 72-1)
+                // made the camera jump to its end when scrubbed from outside it. It scrubs by a
+                // share of its value a point, as fog's Distance does.
                 cameraTile("Distance", \.distance,
-                           bar: SliderTravel(range: 0.01...20, scale: .logarithmic),
+                           bar: SliderTravel(range: OrbitCamera.distanceRange, scale: .logarithmic),
+                           showsBar: false, scrubPerPoint: Self.distancePerPoint, nudgeAmount: Self.distanceNudge,
                            format: .number.precision(.significantDigits(1...4)),
                            help: "How far the camera is from its target. Scrolling in the picture moves it closer or further.")
                     .marked("camera.distance")
@@ -38,6 +43,7 @@ extension Inspector {
                                bar: SliderTravel(range: OrbitCamera.targetRange), showsBar: false,
                                scrubPerPoint: cam.distance * Self.targetPerPoint,
                                nudgeAmount: cam.distance * Self.targetNudge,
+                               format: .number.precision(.significantDigits(1...4)),
                                help: "The point the camera circles around and looks at. ⌘-double-click the picture to make a spot the target.")
                         .marked(axis: axis, of: "camera.target")
                 }
@@ -46,6 +52,10 @@ extension Inspector {
                         help: "Where the camera is, worked out from the target, distance, yaw and pitch. To change it, use the tiles above.")
         }
     }
+
+    /// Distance's speeds, as shares of its value, the ones fog's Distance has (step 71-3): one
+    /// percent a point halves or doubles it in seventy points, an arrow key moves it five percent.
+    static let distancePerPoint = 0.01, distanceNudge = 0.05
 
     /// The target's speeds, as shares of the camera's distance: half a percent a point crosses
     /// the distance in two hundred points, and an arrow key moves it five times that. First

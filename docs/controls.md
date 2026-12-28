@@ -323,13 +323,20 @@ All five start closed.
 | Section | Settings |
 |---|---|
 | **Camera** | Three rows of number tiles: **Field of view** and **Distance** (no bar; a drag moves it 1 % of its value a point); **Yaw** and **Pitch**; **Target X, Y, Z** (what the camera orbits; no bar, and a drag moves it by a share of the camera's distance). Under them, **Position** (read only). Reset puts the camera back where it starts. Camera changes are never undone (unless one adds a timeline Camera key). |
-| **Lens** | Number tiles: **Aperture** (0 = everything sharp; as a percentage of the focus distance) and **Focus** (as a multiple of the camera's distance), with the distance it gives under them (Focus at); then **Bokeh** (Circle or 5–9 blades) and **Bokeh angle** (`0°–360°`), which dim while they do nothing (Aperture 0; for the angle, Circle too). Double-click the picture to focus there. A link opens Post, where Lens distortion, Chromatic aberration, Depth aberration and Vignette are. |
+| **Lens** | Number tiles: **Aperture** (0 = everything sharp; as a percentage of the focus distance) and **Focus** (as a multiple of the camera's distance), with the distance it gives under them (Focus at); then **Bokeh** (Circle or 5–9 blades) and **Bokeh angle** (`0°–360°`), which dim while they do nothing (Aperture 0; for the angle, Circle too). Double-click the picture to focus there. A link opens Post with its **Optics** section open, where Lens distortion, Chromatic aberration, Depth aberration and Vignette are. |
 
 ### Post tab
 
 | Section | Settings |
 |---|---|
-| **Post** | Exposure (EV), Tone map (AgX, ACES, Filmic, Uchimura), **Bloom** (0–2 curved bar; reveals **Threshold** and **Radius** when above 0), Vignette, Grain, Chromatic aberration, **Depth aberration**, **Lens distortion** (`−0.5` pincushion to `+0.5` barrel), the **Grade** (All / R / G / B, then Lift, Gamma and Gain), and a collapsible **Tone Curve** disclosure (All / R / G / B 5-point interactive spline graph plus Blacks, Shadows, Midtones, Highlights, and Whites sliders). Post changes never restart the picture. |
+| **Tone** | Number tiles: **Exposure** (EV) and **Tone map** (AgX, ACES, Filmic, Uchimura). |
+| **Grade** | A **Channel** switch (All / R / G / B), then **Lift**, **Gamma** and **Gain** tiles for that channel. |
+| **Tone Curve** | Closed at first. A **Channel** switch (All / R / G / B), the 5-point interactive curve graph, then **Blacks**, **Shadows**, **Midtones**, **Highlights** and **Whites** tiles. The heading says Active while a curve bends. |
+| **Bloom** | **Bloom** (0–2 curved bar), **Threshold** and **Radius** in one row; the last two dim while Bloom is 0. |
+| **Optics** | **Lens distortion** (`−0.5` pincushion to `+0.5` barrel) and **Vignette**, then **Chromatic aberration** and **Depth aberration** (both in %). |
+| **Grain** | **Grain** (%). |
+
+Each section has its own Reset. Post changes never restart the picture.
 
 ## Mixer and timeline strip
 

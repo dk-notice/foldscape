@@ -57,6 +57,11 @@ extension Inspector {
                              help: "On: a Light → Mood changes the lights and the sky and leaves this backdrop as it is. Off: a mood switches the separate backdrop off, so the backdrop is the mood's sky. Remembered by the app, not saved in the scene.") {
                         state.workspace.keepsBackdropWithMood = $0
                     }
+                    // Outside a labelled row a checkbox would take the inspector's row style
+                    // itself, its title in the label column (as Light's Follows camera says).
+                    .toggleStyle(.checkbox)
+                    .labeledContentStyle(.automatic)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }

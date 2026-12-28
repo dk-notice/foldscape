@@ -346,19 +346,23 @@ struct EverySettingTests {
         #expect(reset[0] == ["iterations", "scale", "foldSmoothness"])
     }
 
-    /// The Light tab's Lights, Sky and Fog sections (step 34d) each put back their own part of
-    /// the lighting; whether the fog shows is kept by all three, as the other parts' Show is.
+    /// The Lights, Sky Light, Backdrop, Global and Fog sections (steps 34d, 71-1) each put back
+    /// their own part of the lighting; whether the fog shows and whether the backdrop is a
+    /// separate one are kept by all of them, as the other parts' switches are.
     @Test func theLightResetsSplitEveryLightingSetting() throws {
         let lighting = Self.changed.lighting
         let all = try Self.settings(of: lighting)
         let reset = try Lighting.Section.allCases.map {
             Set(Self.differences(all, try Self.settings(of: lighting.withDefaults($0))))
         }
-        Self.expectEachResetByExactlyOne(all: Set(all.keys).subtracting(["fog.isShown"]), reset: reset,
+        let kept: Set = ["fog.isShown", "separateBackground"]
+        #expect(lighting.separateBackground != Lighting().separateBackground, "the scene changes the switch")
+        Self.expectEachResetByExactlyOne(all: Set(all.keys).subtracting(kept), reset: reset,
                                          where: "Lighting.take(_:from:)")
-        #expect(reset.allSatisfy { !$0.contains("fog.isShown") })
+        #expect(reset.allSatisfy { $0.isDisjoint(with: kept) })
         var expected = Lighting()
         expected.fog.isShown = lighting.fog.isShown
+        expected.separateBackground = lighting.separateBackground
         #expect(Lighting.Section.allCases.reduce(lighting) { $0.withDefaults($1) } == expected)
     }
 

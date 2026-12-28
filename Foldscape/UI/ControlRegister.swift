@@ -133,13 +133,28 @@ import SwiftUI
     /// Names scripts may still use, each with the control's name now, both in lower case.
     /// Step 70-2a split the Surface tab's Finish section in five and relabelled rows of it
     /// (the saved keys didn't change), so every name a Finish row had is here, with and without
-    /// its section. A control that is gone (the Satin button) has no entry.
+    /// its section; step 71-1 did the same to the Light tab's Sky section. A control that is
+    /// gone (the Satin button) has no entry.
     static let olderNames: [String: String] = {
         var names: [String: String] = [:]
         /// A row that was "Finish/<old>", and alone under that name.
         func moved(_ old: String, to new: String) {
             names["finish/\(old)"] = new
             names[old] = new
+        }
+        // Step 71-1 split the Light tab's Sky section in four (Mood, Sky Light, Backdrop,
+        // Global) and put its rows on tiles. A row that kept its label is still found by the
+        // bare name; the three relabelled ones are listed bare too.
+        for (old, new) in ["sky brightness": "sky light/brightness",
+                           "separate backdrop": "backdrop/enable backdrop",
+                           "backdrop brightness": "backdrop/brightness"] {
+            names["sky/\(old)"] = new
+            names[old] = new
+        }
+        for kept in ["halo", "halo size", "reset"] { names["sky/\(kept)"] = "sky light/\(kept)" }
+        for kept in ["emissive multiplier", "bounces"] { names["sky/\(kept)"] = "global/\(kept)" }
+        for kept in ["pure black", "charcoal", "rim lit", "golden hour", "warm", "neutral", "cool"] {
+            names["sky/\(kept)"] = "mood/\(kept)"
         }
         // Step 70-2b relabelled Cutout's link.
         names["cutout/edit cut face material"] = "cutout/edit cut face in surface"

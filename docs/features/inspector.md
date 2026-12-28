@@ -634,8 +634,6 @@ reasons are under Decisions, below.
   on the ground" row is the one to look at: with the sun behind the camera, as in both sheet
   scenes, almost no shadow shows.
 - **Looked at with 640-pixel tiles and kept** (2026-12-05), after 240 × 160 tiles showed no difference:
-  - Aperture (0–2 %): the blur grows evenly along the bar on both scenes.
-  - Chromatic aberration (0–0.5 %): the fringes at the frame's edge grow evenly.
   - Slope angle (1–90°), with a red top color at Slope amount 1: nothing changes below about 30°
     on either shape, then it changes evenly to 90°. That comes from the shapes having few
     near-flat tops, not from the bar: a shape with flat tops uses the low end.
@@ -647,10 +645,8 @@ reasons are under Decisions, below.
   - Chosen on step 28b's sheets (the entries above): a headlight's Brightness (4) and Grain
     (5 %). For the other lights' Brightness (8) and Sky brightness (2) the
     sheets chose the curve and kept the end the bar already had.
-  - Aperture, 0–2 % of 50 %: 2 % already turns most of the default view into soft patches
-    (step 8a). Chromatic aberration, 0–0.5 % of 5 %: 1 % already fringes the corners by about
-    15 pixels on a Retina window (step 9; it was 0–1 %). Both are also on
-    [Lens and post](lens-and-post.md).
+  - Chosen on `RangeSheets` (step 72-3): Aperture (0–8 % of 50 %, curved) and Chromatic
+    aberration (0–2.5 % of 5 %, curved); [Lens and post](lens-and-post.md), Decisions.
   - Fold Transforms' rotations and Rotation Step, ±45° of ±180°: "the small twists that
     give useful shapes" (a comment in `Inspector+FoldTransforms.swift`; no comparison recorded).
     Rotation Step was widened from ±30° because Megastructure's −40.7° sat pinned at the end

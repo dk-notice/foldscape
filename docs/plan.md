@@ -90,12 +90,6 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 72-3: Camera and Post range trials (`UI-003`, `C14`, `UI-004`)
-
-Aperture: stop-like spacing and a higher ceiling than 2 %, with Circle against five blades
-judged separately. The Chromatic Aberration bar past 0.5 % with 0.1–0.2 % still easy to
-reach, Depth aberration held fixed.
-
 #### Step 73: The rest of the window
 
 Starts with the walkthrough of the Studio, Mixer, Timeline, menus, dialogs and export, which

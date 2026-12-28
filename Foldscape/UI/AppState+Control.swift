@@ -406,6 +406,15 @@ extension AppState {
             }
             return "ok mixer \(onOff(on)) mix=\(format(mixer.amount, digits: 2))"
 
+        case .mixerTracks(let on, let weights):
+            workspace.showsMixerWeights = on
+            if !weights.isEmpty {
+                var next = mixer
+                for (track, weight) in weights { next.weights[track] = weight.clamped(to: Mixer.Weights.range) }
+                setMixer(next, actionName: "Change Mixer Weights")
+            }
+            return "ok mixer-tracks \(onOff(on)) \(mixerWeightsText)"
+
         case .timeline(let on):
             workspace.showsTimeline = on
             return "ok timeline \(onOff(on))"
@@ -591,6 +600,8 @@ extension AppState {
             "mixer=\(onOff(workspace.showsMixer))",
             "mix=\(format(mixer.amount, digits: 2))",
             "mixer-b=\(quoteIfNeeded(mixer.b?.name ?? "none"))",
+            "mixer-tracks=\(onOff(workspace.showsMixerWeights))",
+            "mixer-weights=\(mixerWeightsText.replacingOccurrences(of: " ", with: ","))",
             "timeline=\(onOff(workspace.showsTimeline))",
             "lanes=\(onOff(timelineView.showsLanes))",
             "empty-lanes=\(onOff(timelineView.showsEmptyLanes))",
@@ -633,6 +644,11 @@ extension AppState {
     }
 
     private func onOff(_ on: Bool) -> String { on ? "on" : "off" }
+
+    /// The mixer's four weights, in the Tracks line's order: "shape=1.00 surface=0.50 …".
+    private var mixerWeightsText: String {
+        Mixer.Channel.tracks.map { "\($0.rawValue)=\(format(mixer.weights[$0], digits: 2))" }.joined(separator: " ")
+    }
 
     /// `eyedropper …` (step 70b-2): the gradient ramp's readouts and its click, as the mouse gets
     /// them; `eyedropper mask …` (step 70e-2): the same for the Material Mask's band bar.

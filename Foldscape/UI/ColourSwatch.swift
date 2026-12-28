@@ -179,14 +179,12 @@ struct ColourEditorPopover: View {
                 }
             }
             ColourWheel(hsb: Binding(get: { hsb }, set: { hsb = $0; set($0.linear) }), onDrag: ownDrag.tracking(onDrag))
-            Slider(value: component(\.brightness, scale: 1), in: 0...1,
-                   label: { Text("Brightness") },
-                   minimumValueLabel: { Image(systemName: "sun.min").foregroundStyle(.secondary) },
-                   maximumValueLabel: { Image(systemName: "sun.max").foregroundStyle(.secondary) },
-                   onEditingChanged: ownDrag.tracking(onDrag))
-            .labelsHidden()
-            .controlSize(.small)
-            .help("Brightness")
+            // The app's own bar, as Position and Emission below: Option drags finely.
+            SliderBar(label: "Brightness", value: component(\.brightness, scale: 100),
+                      travel: SliderTravel(range: 0...100),
+                      valueText: "\((hsb.brightness * 100).formatted(.number.precision(.fractionLength(0)))) %",
+                      onDrag: ownDrag.tracking(onDrag))
+            .help("Brightness. Hold Option to drag finely.")
             HStack(spacing: 10) {
                 numberBox("H", "Hue", \.hue, scale: 360, unit: "°")
                 numberBox("S", "Saturation", \.saturation, scale: 100, unit: "%")

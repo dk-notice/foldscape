@@ -1,42 +1,36 @@
 import SwiftUI
 
-/// The mixer's second line, shown by its Tracks button: one bar per track B carries,
+/// The mixer's second line, shown by its Tracks button: one number tile per track B carries,
 /// how much of the mix each takes (`Mixer.Weights`). Shape at 0 % gives B's colors and light on
-/// A's shape. Each drag is one undo step, like the main slider.
+/// A's shape. Each scrub is one undo step, like the main bar's drag.
 struct MixerWeightsRow: View {
     let state: AppState
 
     /// 0–100 %, straight: a weight is a share, with no part of the range that needs more room.
-    private static let bar = SliderTravel(range: 0...100)
+    private static let travel = SliderTravel(range: 0...100)
+    /// As wide as a tile gets: the strip spans the window, and four tiles sharing all of it
+    /// would each be wider than the inspector.
+    private static let widestTile = 130.0
 
     var body: some View {
-        // Four bars side by side, or two by two in a narrow window.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) { bars }
-            Grid(horizontalSpacing: 14, verticalSpacing: 6) {
-                let tracks = Mixer.Channel.tracks
-                GridRow { bar(tracks[0]); bar(tracks[1]) }
-                GridRow { bar(tracks[2]); bar(tracks[3]) }
-            }
+        HStack(spacing: 4) {
+            ForEach(Mixer.Channel.tracks, id: \.self) { tile($0) }
+            Spacer(minLength: 0)
         }
-        .controlSize(.small)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
     }
 
-    @ViewBuilder private var bars: some View {
-        ForEach(Mixer.Channel.tracks, id: \.self) { bar($0) }
-    }
-
-    private func bar(_ track: Track.Name) -> some View {
-        SliderRow(label: track.title, value: weight(of: track), bar: Self.bar,
-                  help: "How much of the mix \(track.contents) take: at 0 % they stay A's, at 100 % they follow the Mix slider.",
-                  format: .number.precision(.fractionLength(0)), unit: "%",
-                  defaultValue: 100,
-                  onDrag: { began in
-                      began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change \(track.title) Weight")
-                  })
-        .frame(minWidth: 170)
+    private func tile(_ track: Track.Name) -> some View {
+        ScrubField(label: track.title, value: weight(of: track), travel: Self.travel,
+                   help: "How much of the mix \(track.contents) take: at 0 % they stay A's, at 100 % they follow the Mix bar.",
+                   format: .number.precision(.fractionLength(0)),
+                   defaultValue: 100,
+                   onDrag: { began in
+                       began ? state.beginEditDrag() : state.endEditDrag(actionName: "Change \(track.title) Weight")
+                   },
+                   unit: "%")
+        .frame(maxWidth: Self.widestTile)
     }
 
     /// A track's weight as a percentage, clamped, through `setMixer` so it can be undone.

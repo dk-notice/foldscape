@@ -57,6 +57,8 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case browser(Bool, tab: StudioBrowserTab?)
     case pins(Bool)
     case mixer(Bool, amount: Double?)
+    /// Shows or hides the mixer's Tracks line, and sets the weights named (0…1 each).
+    case mixerTracks(Bool, weights: [Track.Name: Double])
     case timeline(Bool)
     case mixerB(presetName: String)
     case shuffleB
@@ -204,6 +206,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       browser on|off [presets|forms|vary]
       pins on|off
       mixer on|off [<0..1>]
+      mixer-tracks on|off [shape|surface|lights|sky=<0..1> ...]
       timeline on|off
       timeline info
       keys [<row>]
@@ -605,6 +608,27 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             }
             return .success(.mixer(on, amount: amount))
 
+        case "mixer-tracks":
+            let usage = "usage: mixer-tracks on|off [shape|surface|lights|sky=<0..1> ...]"
+            guard let first = words.first, let on = parseOnOff(first) else {
+                return .failure(ControlError(usage))
+            }
+            var weights: [Track.Name: Double] = [:]
+            for word in words.dropFirst() {
+                let parts = word.split(separator: "=", omittingEmptySubsequences: false)
+                guard parts.count == 2, let track = Track.Name(rawValue: String(parts[0])),
+                      Mixer.Channel.tracks.contains(track) else {
+                    return .failure(ControlError(usage))
+                }
+                guard let weight = parseFiniteDouble(String(parts[1])), Mixer.Weights.range.contains(weight) else {
+                    return .failure(ControlError("a mixer weight must be between 0 and 1"))
+                }
+                guard weights.updateValue(weight, forKey: track) == nil else {
+                    return .failure(ControlError("mixer-tracks names \(track.rawValue) twice"))
+                }
+            }
+            return .success(.mixerTracks(on, weights: weights))
+
         case "timeline":
             guard words.count == 1 else {
                 return .failure(ControlError("usage: timeline on|off|info"))
@@ -750,7 +774,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     var finishesTextEditing: Bool {
         switch self {
         case .render, .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut,
-             .probeCenter, .eyedropper, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerB, .shuffleB,
+             .probeCenter, .eyedropper, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerTracks, .mixerB, .shuffleB,
              .addKey, .duplicateKey, .closeLoop, .stretchKeys, .quickLoop, .time,
              .smoothTangents, .initKeys, .historyJump, .controls, .press, .setControl, .choose,
              .menus, .menu,

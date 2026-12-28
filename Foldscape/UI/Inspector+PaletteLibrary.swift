@@ -389,7 +389,7 @@ struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
     }
 
     private func handleArrowKey(_ press: KeyPress, tiles: [LibraryPalette], activeIndexes: [Int]) -> KeyPress.Result {
-        guard press.modifiers.isEmpty, !FileMenu.isTyping else { return .ignored }
+        guard press.modifiers.holdNoKey, !FileMenu.isTyping else { return .ignored }
         let delta: Int? = switch press.key {
         case .leftArrow: -1
         case .rightArrow: 1
@@ -408,4 +408,12 @@ struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
         apply(tiles[next])
         return .handled
     }
+}
+
+nonisolated extension EventModifiers {
+    /// Whether a key press came with none of the keys a person holds down (⌘, ⌥, ⌃, ⇧). Not
+    /// `isEmpty`: an arrow key always carries the numeric-pad and function flags, so a test for
+    /// no modifiers at all turned every arrow press away and the Palette Library's arrows
+    /// never stepped.
+    var holdNoKey: Bool { isDisjoint(with: [.command, .option, .control, .shift]) }
 }

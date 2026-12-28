@@ -153,7 +153,8 @@ extension Inspector {
         @ViewBuilder toggle: () -> Switch, @ViewBuilder name: () -> Name, @ViewBuilder level: () -> Level
     ) -> some View {
         HStack(spacing: 5) {
-            toggle().frame(width: 16)
+            // A place of its own even when empty (Sky, Emissive), or the row's columns shift left.
+            Color.clear.frame(width: 16, height: 16).overlay { toggle() }
             if let solo { soloButton(solo, controlName: controlName) } else { Color.clear.frame(width: 18, height: 16) }
             name()
                 .buttonStyle(.plain)

@@ -548,25 +548,28 @@ bottom left must say "done".
 
 ## The hero picture
 
-`docs/images/hero.webp`, at the top of the README, is an animated WebP made by hand from a video
-exported from the app (2026-12-03: 6 seconds, 1920 × 1080, 30 frames a second, ProRes 422 HQ). The
-video's scene is not in the repository. To replace it, export a video and convert it with `ffmpeg`
-and `img2webp` (from Homebrew's `webp` package; this `ffmpeg` could not write WebP itself):
+The README opens with [*One Light*](images/hero.webp) by Lumen. The [scene ZIP](clips/one-light.zip)
+contains the editable scene and timeline. The ZIP lets readers download the scene from GitHub
+without opening its JSON in the browser.
+
+To reproduce the loop, open the scene in Foldscape and render a PNG sequence to an empty
+`frames/` folder at 720 × 406, 30 fps, 64 samples with adaptive sampling on. The 100 frames
+cover one turn in 3⅓ seconds. WebP uses whole milliseconds, so repeat 33, 34, 33 ms to keep
+the timing. From the repository root, use `img2webp` from Homebrew's `webp` package.
 
 ```bash
-mkdir frames
-ffmpeg -i hero.mov -vf "fps=15,scale=720:406:flags=lanczos" -pix_fmt rgb24 frames/%04d.png
-img2webp -loop 0 -lossy -q 50 -m 6 -d 67 frames/*.png -o docs/images/hero.webp
+frames=()
+i=0
+for frame in frames/frame_*.png; do
+    frames+=(-d "$((33 + (i % 3 == 1)))" "$frame")
+    i=$((i + 1))
+done
+img2webp -loop 0 -sharp_yuv -lossy -m 6 -q 76 "${frames[@]}" -o docs/images/hero.webp
 ```
 
-That gives 90 frames, 720 × 406, 4.2 MB. An animated WebP stores a moving, finely detailed picture
-almost as separate stills, so the size is close to frames × size of one still: the same clip
-measured 18.1 MB at 960 wide and 30 frames a second, 9.1 MB at 960 wide and 15. Keep it small by
-keeping the clip short. Every version committed stays in the repository's history, so replace it
-rarely.
-
-Known limit: the clip's last frame does not match its first, so the loop restarts with a visible
-cut. A clip whose last timeline key equals its first would loop cleanly.
+The WebP is about 1.7 MB. Keep future loops short because every version stays in the repository's
+history. Match the end keys to the start, omit the duplicate endpoint from the export and update
+the scene ZIP and README alt text with the picture.
 
 <!-- template:start procedures -->
 <!-- Shared by every project made from the template; /update-from-template replaces it. This

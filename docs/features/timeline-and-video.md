@@ -479,6 +479,11 @@ Not verified:
 
 ## Decisions
 
+- **The strip's numbers stay typed boxes** (Step 73-1's walkthrough; recommended, owner OK'd,
+  2026-12-28): Time, Length, and a key's Time and Turns are not number tiles. They
+  sit in a one-line bar where a tile doesn't fit, and the ruler is already the drag. Not built
+  either: the extras parked in [ideas.md](../ideas.md), "Timeline lanes, later", which are
+  new features.
 - **The scene at the cursor is kept, and the moment lookups skip the key comparison** (step
   68b-2; measured, not guessed). On a clip of 10 keys with every track keyed, at 2 events a
   second, the Debug build's main thread was busy `253 ms` per cursor move between keys and

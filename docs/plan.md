@@ -73,9 +73,9 @@ why is in [inspector.md](features/inspector.md) and [surface.md](features/surfac
   2026-12-24; the list: [inspector.md](features/inspector.md), "Decisions").
 - Every step keeps precise entry, live preview, Undo and Timeline marks, and leaves document
   keys and animation tracks independent of where a control appears.
-- **The rest of the window has not been reviewed** (the eight tabs have). Its step starts with a walkthrough with the
-  owner, recorded in the review, just before the step, so it is judged on the real number field
-  and tabs and not on sketches (recommended, owner OK'd, 2026-12-24).
+- **The rest of the window had its walkthrough in Step 73-1**, after the eight tabs were built,
+  so it was judged on the real number tile and tabs and not on sketches (recommended, owner
+  OK'd, 2026-12-24). Step 73's sub-steps build what it chose.
 - **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24): a
   tab step rearranges what exists. The new features are Batches F to L.
 - **Which settings get a tile without a bar** is settled at each tab's step: a setting with no
@@ -92,16 +92,44 @@ The steps, each building on the one before.
 
 #### Step 73: The rest of the window
 
-Starts with the walkthrough of the Studio, Mixer, Timeline, menus, dialogs and export, which
-the review hasn't covered. Ideas to weigh there, none agreed: a one-line description
-under each section heading, and the timeline extras ("Timeline lanes, later"). Splits by
-what the walkthrough finds. The export dialogs' size rows are redone by Steps 74 and 75.
-- Rider (whole-project simplify, 2026-12-22; one of the candidates six read-only reviewers
+The walkthrough is done (Step 73-1, 2026-12-28) and its choices are in the
+[review](research/inspector-review.md), "Settled in Step 73-1". Three sub-steps build what it
+chose (recommended, owner OK'd, 2026-12-28). Left as they are: the Studio Drawer, the Pins
+strip, the Timeline's typed boxes, and the render dialogs (Steps 74 and 75 redo their size
+rows).
+
+##### Step 73-2: The Mixer on the app's own controls
+
+- The A–B amount: the app's own bar and number in place of the system slider and its percent
+  box, with fine control on Option and one undo step per drag.
+- The Tracks line: the four weights (Shape, Surface, Lights, Sky) on number tiles.
+- A control-channel command that shows and hides the Tracks line, so the step can be checked
+  through it.
+
+##### Step 73-3: Menus and popover wording
+
+- View holds the show/hide items of all five panels (Inspector, Studio Drawer, Pins strip,
+  Mixer, Timeline); Studio keeps its other items.
+- The eight tab items move into a submenu of View and keep their shortcuts.
+- Shortcuts & Gestures describes the number tile (drag, Option for fine, click to type, Up/Down
+  to nudge, Option-click to reset) instead of the old bars.
+- Viewport Quality's "Not saved" reads "Not saved with the scene".
+
+##### Step 73-4: One time scale for the ruler and the Curve Editor
+
+A cleanup with nothing changing on screen (`docs/howto.md`, "Checking a cleanup").
+- From the whole-project simplify (2026-12-22; one of the candidates six read-only reviewers
   found, not applied because each needs a look on screen, a timing run, or touches many
   docs): the Curve Editor's `TimeScale`, `Follow`, snapping,
   tick loop and zoom buttons copy `TimelineRuler`'s (already drifted: minor-tick opacity 0.4
   against 0.35); one shared scale type would save about 65 lines. Its handle geometry is
   also worked out twice (stems and knobs).
+- To settle in its proposal: which of the two minor-tick opacities both keep.
+- The Curve Editor's two open bugs ([bugs.md](bugs.md)) are not part of it: a cleanup changes
+  no behavior. They suit a `/light-step` after it.
+
+After Step 73-4, before the batch-end checks: the owner goes through this batch's items in
+[hand-checks.md](hand-checks.md) in one sitting ("Done when", above).
 
 ### Batch F — Framing and the macro light
 

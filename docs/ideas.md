@@ -57,7 +57,9 @@ Use these gallery concepts to judge the ideas above alongside the planned
 ## Exploring
 
 - **Timeline lanes, later** (from step 36's research, [research/timeline-lanes.md](research/timeline-lanes.md),
-  where each has its source; not part of Batch 4):
+  where each has its source; not part of Batch 4; weighed in Step 73-1's walkthrough and left
+  parked, as new features and not part of the inspector redesign: recommended, owner OK'd,
+  2026-12-28):
   - Behaviors on a lane: Spin, Sway, Breathe as bars with a speed and an amount, added on top of the
     keyed value (Apple Motion, Cavalry, EffectCraft's behavior presets, Cinema 4D's Vibrate tag). A
     Spin adds on top of full turns without clashing.
@@ -116,8 +118,10 @@ Use these gallery concepts to judge the ideas above alongside the planned
   "fake AO"; one sample, no denoiser). Today's nearest: Bounces 1, Samples 16, or the Normals view. Only if
   exploring feels slow; measure against Bounces 1 first. A plain uniform beside the debug views, not a
   function constant → any step, if needed. Not built in 18; would go with the parked quality modes (Rendering speed).
-- **A one-line description under each section heading** of the inspector (ray, 2026-11-30). Not
-  planned. (The same idea's hover text on every row was built in steps 34c and 34c-2.)
+- **A one-line description under each section heading** of the inspector (ray, 2026-11-30).
+  Weighed in Step 73-1's walkthrough and not built (recommended, owner OK'd, 2026-12-28):
+  every row has hover text (steps 34c and 34c-2), and a line under each heading costs height
+  at the inspector's 280 pt width.
 - **More for the inspector's slider** (built in step 28a: the one-strip bar with fine control and fill from
   zero; `docs/features/inspector.md`). Left out, parked:
   0. Scroll to nudge a number tile while the pointer rests on it (left out of step 68b,

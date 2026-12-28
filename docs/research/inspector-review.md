@@ -94,12 +94,43 @@ then Bloom, Optics, Grain; the recommendation was the old top-to-bottom order), 
 has a section of its own. The owner raised nothing else about the tab. Not judged yet in the
 app: the layout by eye and the tiles under the mouse ([hand-checks.md](../hand-checks.md)).
 
+**Settled in Step 73-1 (2026-12-28).** The walkthrough of the rest of the window, as it
+stood: the Studio Drawer (Presets, Forms, Vary), the Pins strip, the Mixer, the Timeline with
+its lanes and Curve Editor, the menu bar, the two render dialogs, and the Shortcuts, Viewport
+Quality and Undo History popovers. It was read from window pictures taken through the control
+channel and from the control channel's list of the menus; open menus, tooltips, right-click
+menus and the Mixer's Tracks line were not pictured. Nothing was built. Every choice below:
+recommended, owner OK'd.
+- **Studio Drawer and Pins: no change.** They hold no numbers and already match the tabs.
+- **Mixer: onto the app's own controls** (Step 73-2). The A–B amount is the window's last
+  system slider, beside a plain percent box; it becomes the app's own bar and number, so
+  Option gives fine control as it does elsewhere. The Tracks line's four weights (Shape,
+  Surface, Lights, Sky) become number tiles. The control channel gets a command that shows
+  and hides the Tracks line, which it could not open.
+- **Timeline: the layout stays.** Time, Length, a key's Time and Turns stay typed boxes: they
+  sit in a one-line bar where a tile doesn't fit, and the ruler is already the drag. The Curve
+  Editor and the ruler get one shared time scale, with nothing changing on screen (Step 73-4).
+  The timeline extras (behaviors, modulation, oscillators: [ideas.md](../ideas.md),
+  "Timeline lanes, later") are new features and stay parked.
+- **Menus: a small tidy** (Step 73-3). The five show/hide items for the panels go together in
+  View (the Studio Drawer's and the Pins strip's are under Studio today), and the eight tab
+  items move into a submenu of View, keeping their shortcuts. The items macOS adds itself
+  are left alone.
+- **Dialogs and export: no change now.** Both render dialogs are standard macOS forms and
+  match each other; Steps 74 and 75 redo their size rows, so anything else waits for them.
+- **Popovers: two wording fixes** (Step 73-3). Shortcuts & Gestures still describes the old
+  bars ("Drag bar", "Drag away vertically") and misses the tile's Up/Down nudge and
+  Option-click reset. Viewport Quality's "Not saved" becomes "Not saved with the scene".
+- **A one-line description under each section heading: not built.** Every row has hover text,
+  and a line under each heading costs height at the inspector's 280 pt width.
+
 **Next discussion.** The Surface order (UI-027) and the
 [Surface trials and mask proposals](surface-review.md) (UI-030–034) were gone through on
 2026-12-26, and Color and Surface are built (the Step 70 rows in
 [finished.md](../finished.md)). Light had its walkthrough in Step 71-1, World in Step 71-2, Camera in Step 72-1 and Post in Step 72-2 (above).
-The rest of the window, Studio, Mixer, Timeline, menus, dialogs and export
-still need a walkthrough (Step 73).
+The rest of the window (Studio, Mixer, Timeline, menus, dialogs and export) had its walkthrough
+in Step 73-1 (above). Nothing in the window is left to walk through; what Step 73 builds
+from it is in [plan.md](../plan.md).
 
 ## How the inspector should feel
 

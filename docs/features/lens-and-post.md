@@ -41,7 +41,7 @@ and [Post tab](../controls.md#post-tab).
   - **Tone:** **Exposure** in stops (each +1 doubles the light; default +1.2) and **Tone map**
     (AgX, the default; ACES, Filmic, Uchimura).
   - **Grade:** pick All, R, G or B, then **Lift**, **Gamma** and **Gain** for that channel.
-  - **Tone Curve** (closed at first; its heading says Active while a curve bends): All / R /
+  - **Tone Curve** (closed at first; its collapsed heading says Active while a curve bends): All / R /
     G / B, a 5-point monotone cubic curve on an interactive graph (drag points vertically,
     double-click to reset the channel), and a tile each for Blacks, Shadows, Midtones,
     Highlights and Whites.
@@ -146,7 +146,7 @@ Not verified:
 - **Post is six sections on tiles, the color work first: Tone, Grade, Tone Curve, Bloom,
   Optics, Grain** (step 72-2, from the Post walkthrough:
   [inspector review](../research/inspector-review.md); the order and Grain's own section:
-  owner, 2026-12-27; the split: recommended, owner OK'd). It was one section of about 25
+  owner, 2026-12-27; the split: recommended, owner OK'd). It was one section of about 20
   rows with one Reset, which put the exposure back along with the grade. Each Reset now
   covers what its section shows, and there is no Reset for all of Post. Grain is alone
   because a later step adds its size beside it; its tile is half the panel wide, as beside
@@ -155,8 +155,8 @@ Not verified:
   Saved files, the Post track and its settings' names are unchanged, and the control channel
   finds every row under the name it had (`Post/Bloom`, `Tone Curve group`:
   `ControlRegister.olderNames`); `Post/Reset` is gone.
-- **Aperture slider 0–2 %:** 2 % already turns most of the default view into soft patches. The box
-  takes up to 50 %. Chromatic aberration slider 0–0.5 % (box to 5 %): 1 % already fringes the
+- **Aperture's bar is 0–2 %:** 2 % already turns most of the default view into soft patches. Typing
+  takes up to 50 %. Chromatic aberration's bar is 0–0.5 % (typing to 5 %): 1 % already fringes the
   corners by about 15 pixels (steps 8, 9).
 - **The lens and post are uniforms, not function constants.** Measured at 2304 × 1800 on the then
   default scene: a pinhole costs the same as before the lens; Aperture 3 % took 50 ms a sample

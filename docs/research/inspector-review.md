@@ -85,7 +85,7 @@ layout by eye, the tiles under the mouse, and Target's guessed drag speed
 ([hand-checks.md](../hand-checks.md)).
 
 **Settled in Step 72-2 (2026-12-27).** The Post walkthrough, on the tab as it stood (one
-section of full-width bars under one Reset, the four lens effects between Bloom and the
+section of full-width bars under one Reset, the four lens effects and Grain between Bloom and the
 Grade, Threshold and Radius appearing with Bloom), and the layout built from it:
 [lens-and-post.md](../features/lens-and-post.md), "Decisions". Six sections on tiles. The
 split into sections with a Reset each: recommended, owner OK'd. Two choices the owner made

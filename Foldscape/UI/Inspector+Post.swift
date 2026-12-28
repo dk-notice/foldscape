@@ -216,20 +216,19 @@ extension Inspector {
                 }
                 .marked("post.curve")
             }
-            if !state.filtersInspector {
-                ToneCurveGraph(
-                    channel: state.scene[keyPath: channelPath],
-                    tint: curveChannel.curveTint,
-                    onPointChange: { pointPath, value in
-                        state.set(channelPath.appending(path: pointPath), to: value, actionName: "Edit Tone Curve")
-                    },
-                    onReset: {
-                        state.set(channelPath, to: ToneCurveSpline.Channel(), actionName: "Reset Tone Curve")
-                    },
-                    onDrag: drag("Edit Tone Curve")
-                )
-                .help("Drag any of the five control points vertically to shape tones; double-click to reset this channel.")
-            }
+            // Under Only Animated too: the section shows there only while a curve is keyed.
+            ToneCurveGraph(
+                channel: state.scene[keyPath: channelPath],
+                tint: curveChannel.curveTint,
+                onPointChange: { pointPath, value in
+                    state.set(channelPath.appending(path: pointPath), to: value, actionName: "Edit Tone Curve")
+                },
+                onReset: {
+                    state.set(channelPath, to: ToneCurveSpline.Channel(), actionName: "Reset Tone Curve")
+                },
+                onDrag: drag("Edit Tone Curve")
+            )
+            .help("Drag any of the five control points vertically to shape tones; double-click to reset this channel.")
             ScrubFieldRow(marks: ["post.curve"]) {
                 curvePoint("Blacks\(name)", channelPath.appending(path: \.blacks),
                            help: "Output level for the darkest blacks (input 0.0). Raising lifts blacks into soft matte shadows.")

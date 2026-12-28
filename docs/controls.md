@@ -331,7 +331,7 @@ All five start closed.
 |---|---|
 | **Tone** | Number tiles: **Exposure** (EV) and **Tone map** (AgX, ACES, Filmic, Uchimura). |
 | **Grade** | A **Channel** switch (All / R / G / B), then **Lift**, **Gamma** and **Gain** tiles for that channel. |
-| **Tone Curve** | Closed at first. A **Channel** switch (All / R / G / B), the 5-point interactive curve graph, then **Blacks**, **Shadows**, **Midtones**, **Highlights** and **Whites** tiles. The heading says Active while a curve bends. |
+| **Tone Curve** | Closed at first. A **Channel** switch (All / R / G / B), the 5-point interactive curve graph, then **Blacks**, **Shadows**, **Midtones**, **Highlights** and **Whites** tiles. Its collapsed heading says Active while a curve bends. |
 | **Bloom** | **Bloom** (0–2 curved bar), **Threshold** and **Radius** in one row; the last two dim while Bloom is 0. |
 | **Optics** | **Lens distortion** (`−0.5` pincushion to `+0.5` barrel) and **Vignette**, then **Chromatic aberration** and **Depth aberration** (both in %). |
 | **Grain** | **Grain** (%). |

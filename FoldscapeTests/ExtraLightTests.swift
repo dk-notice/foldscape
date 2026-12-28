@@ -282,6 +282,18 @@ struct ExtraLightTests {
         #expect(narrow.beamWidth == Light.beamWidthRange.lowerBound && narrow.beamEdge == 1 && narrow.falloff == 0)
     }
 
+    /// The sun and a directional light may be 90° wide (step 71-3); a headlight's Size is its
+    /// bulb and keeps 45°.
+    @Test(.tags(.model)) func sizeIsClampedByTheKindOfLight() {
+        #expect(Light(kind: .directional, size: 200).clamped().size == 90)
+        #expect(Light(kind: .directional, size: 60).clamped().size == 60)
+        #expect(Light(kind: .headlight, size: 60).clamped().size == Light.headlightSizeRange.upperBound)
+        #expect(Light(kind: .headlight, size: -3).clamped().size == 0)
+        var lighting = Lighting()
+        lighting.sunSize = 200
+        #expect(lighting.clamped().sunSize == Lighting.sunSizeRange.upperBound)
+    }
+
     @Test(.tags(.model)) func beamAndFalloffBlend() {
         var a = Lighting(), b = Lighting()
         a.lights = [Light(kind: .headlight, beamWidth: 40, beamEdge: 0, falloff: 0)]

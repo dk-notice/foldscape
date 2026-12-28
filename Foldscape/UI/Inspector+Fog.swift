@@ -21,10 +21,11 @@ extension Inspector {
         ) {
             if fog.isShown || state.filtersInspector {
                 ScrubFieldRow(marks: ["fog.distance", "fog.hug"]) {
-                    // How far is far depends on the scene's size, so the tile has no bar and
-                    // scrubs by a fixed amount a point, as Placement's Position does.
+                    // How far is far depends on the scene's size, so the tile has no bar. It
+                    // scrubs by a share of its value a point, not an amount: the same drag
+                    // serves a close-up's 0.05 and a landscape's 500.
                     scrubField("Distance", \.lighting.fog.distance, range: Fog.distanceRange,
-                               bar: SliderTravel(range: Fog.distanceRange), showsBar: false,
+                               bar: SliderTravel(range: Fog.distanceRange, scale: .logarithmic), showsBar: false,
                                scrubPerPoint: Self.fogDistancePerPoint, nudgeAmount: Self.fogDistanceNudge,
                                owner: "Fog",
                                help: "How far away things are half hidden. Smaller: thicker fog.")
@@ -54,9 +55,9 @@ extension Inspector {
         }
     }
 
-    /// A guess (step 71-2), to tune in use: half a unit a point crosses the default 40 in
-    /// eighty points; Option makes it a twentieth.
-    static let fogDistancePerPoint = 0.5, fogDistanceNudge = 1.0
+    /// Shares of the value (step 71-3): one percent a point halves or doubles the distance in
+    /// seventy points, and an arrow key moves it five percent. Option makes each a tenth.
+    static let fogDistancePerPoint = 0.01, fogDistanceNudge = 0.05
 
     /// Distance and hug back to their defaults; whether it shows stays.
     private func resetFog() {

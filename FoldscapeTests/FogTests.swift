@@ -171,6 +171,19 @@ struct FogRenderTests {
         #expect(GroundTests.averages(scene, ground: nil, samples: 1)[pixel] > 5 * normal)
     }
 
+    /// The thickest fog the model allows (step 71-3 lowered the floor to 0.01, a density near
+    /// 70 a unit), with and without light shafts, hugging the ground or not: every pixel is
+    /// still a number, and no brighter than the white sky and the sun's shafts could make it.
+    @Test(arguments: [0.0, 0.8], [0.0, 2.0])
+    func theThickestFogStillRendersNumbers(scatter: Double, hug: Double) {
+        var scene = GroundTests.sunLitScene()
+        scene.lighting.fog = Fog(isShown: true, distance: Fog.distanceRange.lowerBound, hug: hug,
+                                 scatter: scatter, anisotropy: 0.6)
+        let pixels = GroundTests.averages(scene.clamped(), ground: GroundTests.ground(), samples: 16)
+        let broken = pixels.filter { !$0.isFinite || $0 < 0 || $0 > 100 }
+        #expect(broken.isEmpty, "\(broken.count) of \(pixels.count) pixels broken, e.g. \(broken.prefix(3))")
+    }
+
     /// Volumetric sun shafts brighten open haze on sky-miss rays and ground hits, cast a darker
     /// shadow behind a solid box, and peak more strongly in the forward direction at higher anisotropy.
     @Test func volumetricSunShaftsBrightenHazeAndCastShadows() {

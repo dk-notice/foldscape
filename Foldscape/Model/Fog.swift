@@ -31,7 +31,9 @@ nonisolated struct Fog: Codable, Equatable {
     /// forward-scattered god rays when looking toward a light; 0 gives even isotropic mist.
     var anisotropy: Double = 0.6
 
-    static let distanceRange: ClosedRange<Double> = 0.1...1000
+    /// Down to a hundredth of a unit, for haze in a close-up where the whole picture is a
+    /// fraction of a unit deep (step 71-3).
+    static let distanceRange: ClosedRange<Double> = 0.01...1000
     static let hugRange: ClosedRange<Double> = 0...10
     static let amountRange: ClosedRange<Double> = 0...1
     static let scatterRange: ClosedRange<Double> = 0...1

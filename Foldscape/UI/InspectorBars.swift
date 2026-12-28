@@ -25,8 +25,11 @@ nonisolated extension SliderTravel {
     static let localLightRadius = SliderTravel(range: 0...2, scale: .curved)
     /// Wider than a far light's: a bulb carried ahead softens its shadows visibly up to the
     /// limit of 45°.
-    static let headlightSize = SliderTravel(range: Lighting.sunSizeRange)
-    static let lightSize = SliderTravel(range: 0...15, scale: .curved)
+    static let headlightSize = SliderTravel(range: Light.headlightSizeRange)
+    /// The sun's and a directional light's Size, to a quarter of the sky (chosen on step
+    /// 71-3's sheets). A cube, not the usual square: the bar's first half is 0–11° and 15°
+    /// sits at 55 %, so the small sizes, where a shadow's edge changes most, keep their room.
+    static let lightSize = SliderTravel(range: Lighting.sunSizeRange, scale: .curved, power: 3)
     static let skyBrightness = SliderTravel(range: 0...2, scale: .curved)
     /// Curved so 0 mutes all surface emission, 0…2 has room around default 1, and strong boosts stay reachable.
     static let emissiveMultiplier = SliderTravel(range: 0...8, scale: .curved)

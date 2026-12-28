@@ -62,7 +62,9 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
   in which case Undo restores both shape and camera together). If no usable mutation can be found,
   Foldscape plays the system beep and leaves the scene unchanged.
 - **Shortcuts & Gestures (`⌘/`):** click `?` in the toolbar or choose **Help → Shortcuts & Gestures**
-  to view all viewport gestures, slider tips and menu shortcuts.
+  to view all viewport gestures, the number tile's gestures (drag, Option-drag for fine, click
+  to type, Up/Down to nudge while typing, Option-click to reset), the bars' (Mix, Brightness)
+  and the menu shortcuts.
 
 ## How it works
 

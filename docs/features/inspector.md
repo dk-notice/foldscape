@@ -579,6 +579,14 @@ reasons are under Decisions, below.
   2026-12-26; step 70a). ⌥⌘8 is also macOS's Accessibility Zoom toggle, which is off unless
   someone turns its shortcuts on; then macOS takes the key and Post is reached by a click or
   the View menu.
+- **The View menu holds every panel's show/hide item, and the eight tabs in a submenu**
+  (step 73-3; recommended, owner OK'd, 2026-12-28). Studio Drawer, Mixer, Inspector and
+  Timeline come in the toolbar pills' order, then the Pins Strip; before, the Studio Drawer's
+  and the Pins Strip's were in the Studio menu, so "where do I show a panel" had two answers.
+  The tab items sit in **View → Inspector Tab** to shorten the menu; a submenu's items keep
+  their shortcuts (⌥⌘1–⌥⌘8). A control-channel script that named `Studio > Show Studio
+  Drawer` or `View > Camera` uses `View > Show Studio Drawer` and `View > Inspector Tab >
+  Camera`.
 - **Number rows are one strip with the name on the bar,** drawn by Foldscape instead of the system
   slider. Before, each was two lines (label and box, then a slider), which made every tab about
   twice as long. Three looks were compared on screen: the two-line rows, this strip, and a strip

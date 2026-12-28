@@ -118,12 +118,13 @@ recommended, owner OK'd.
 - **Menus: a small tidy** (Step 73-3). The five show/hide items for the panels go together in
   View (the Studio Drawer's and the Pins strip's are under Studio today), and the eight tab
   items move into a submenu of View, keeping their shortcuts. The items macOS adds itself
-  are left alone.
+  are left alone. **Built in Step 73-3**; the submenu is **Inspector Tab**.
 - **Dialogs and export: no change now.** Both render dialogs are standard macOS forms and
   match each other; Steps 74 and 75 redo their size rows, so anything else waits for them.
 - **Popovers: two wording fixes** (Step 73-3). Shortcuts & Gestures still describes the old
   bars ("Drag bar", "Drag away vertically") and misses the tile's Option-click reset and the Up/Down nudge
   it has while its number is open for typing. Viewport Quality's "Not saved" becomes "Not saved with the scene".
+  **Built in Step 73-3**, with a line for the two bars left (Mix, Brightness).
 - **A one-line description under each section heading: not built.** Every row has hover text,
   and a line under each heading costs height at the inspector's narrowest, 280 pt.
 

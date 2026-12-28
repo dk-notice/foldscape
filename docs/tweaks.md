@@ -10,3 +10,7 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   `docs/features/inspector.md`, "How to use it", says Cutout's link is **Edit Cut Face
   Material →**; step 70-2b relabelled it "Edit Cut Face in Surface" (`ControlRegister.olderNames`).
   Use the button's label as `Inspector+Cutout.swift` has it.
+- **Viewport Quality's four pop-up menus are different widths** (2026-12-28, seen in step
+  73-3's window picture): View, Samples, Preview and Target fps each end at a different place,
+  though `ViewportQualityPopover.menuRow` says "all the same width" (the 146 pt frame is on the
+  picker, which sizes to its title inside it). Make the four the same width and right-aligned.

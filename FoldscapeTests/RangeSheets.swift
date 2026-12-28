@@ -15,7 +15,7 @@ import Testing
 /// `TEST_RUNNER_RANGE_ROWS=Halo,Fog` renders only the numbers whose name contains one of those.
 /// `TEST_RUNNER_RANGE_TILE=640` renders tiles that many pixels wide (two thirds as tall), for a
 /// setting whose effect is too fine to see in the usual 240 × 160 (a lens's blur, a soft shadow).
-/// `TEST_RUNNER_RANGE_SAMPLES=256` renders each tile with that many samples instead of 48, for a
+/// `TEST_RUNNER_RANGE_SAMPLES=192` renders each tile with that many samples instead of 48, for a
 /// wide lens, whose blur is grainy at 48.
 /// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeRanges/<number>.png`.
 @MainActor

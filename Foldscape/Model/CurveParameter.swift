@@ -528,8 +528,10 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     ]
 
     private static let lens: [CurveParameter] = [
+        // The span of the inspector's bar (`InspectorBars.swift`, step 72-3), so a flat curve
+        // set from the bar is drawn on it; Chromatic aberration's below likewise.
         scalar("lens.aperture", .lens, "Aperture", unit: "%", isPercent: true,
-               range: Lens.apertureRange, display: 0...0.05, \.lens.aperture),
+               range: Lens.apertureRange, display: 0...0.08, \.lens.aperture),
         scalar("lens.focus", .lens, "Focus", unit: "×",
                range: Lens.focusRange, display: 0.1...5, \.lens.focus),
         whole("lens.bokehBlades", .lens, "Bokeh blades",
@@ -552,7 +554,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         scalar("post.grain", .post, "Grain", unit: "%", isPercent: true,
                range: Post.grainRange, display: 0...0.05, \.post.grain),
         scalar("post.chromaticAberration", .post, "Chromatic aberration", unit: "%", isPercent: true,
-               range: Post.chromaticAberrationRange, display: 0...0.005, \.post.chromaticAberration),
+               range: Post.chromaticAberrationRange, display: 0...0.025, \.post.chromaticAberration),
         scalar("post.depthAberration", .post, "Depth aberration", unit: "%", isPercent: true,
                range: Post.depthAberrationRange, display: 0...0.005, \.post.depthAberration),
         scalar("post.lensDistortion", .post, "Lens distortion",

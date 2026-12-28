@@ -163,14 +163,18 @@ Not verified:
   to 1 %, then three big jumps), and 0–8 % squared, the most even. 2 % is at the bar's middle.
 - **Chromatic aberration's bar is curved, 0–2.5 %** (typing to 5 %; step 72-3; it was
   straight, 0–0.5 %). The reference look's 0.15 % sits a quarter of the way along, and the
-  fringe grows evenly from about 0.6 % up (the same two scenes, Night Lantern and Brain
-  Coral, Depth aberration at 0). A 0–5 % cubed bar spent two of seven tiles on a smeared
+  fringe grows evenly from about 0.6 % up (the default scene, Megastructure, Night Lantern
+  and Brain Coral, Depth aberration at 0; the kept sheet row has Brain Coral, whose pale
+  edge against black shows a fringe most plainly). A 0–5 % cubed bar spent two of seven tiles on a smeared
   picture. Depth aberration's bar is unchanged.
-- **Circle against five blades shows no difference in any built-in scene** (step 72-3's
-  sheets: Aperture 1–8 %, also with the focus pulled to half its distance, on the default
+- **Circle against five blades shows no difference in any built-in scene** (one-off sheet
+  rows of step 72-3, not kept: Aperture 1–8 %, also with the focus pulled to half its distance, on the default
   scene, Megastructure, Salt Garden, Night Lantern and Bioluminescent Cavern). A guess at
   why: a blade shape needs small, very bright, isolated points out of focus, and these
   scenes have none. Nothing was changed.
+- **The Curve Editor's span for Aperture and Chromatic aberration is the bar's** (0–8 %,
+  0–2.5 %; step 72-3's review): a flat curve at a value the bar reaches is drawn on that
+  span, not on the far wider one a value outside it falls to.
 - **The lens and post are uniforms, not function constants.** Measured at 2304 × 1800 on the then
   default scene: a pinhole costs the same as before the lens; Aperture 3 % took 50 ms a sample
   against 44, from rays scattered through the blur, not the lens maths. The present pass took

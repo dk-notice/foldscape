@@ -53,8 +53,8 @@ nonisolated extension SliderTravel {
     static let groundRipplePhase = SliderTravel(range: 0...10)
 
     // Lens and post.
-    /// Curved, to 8 % (step 72-3; it was straight, 0…2): on the sheets nothing showed below
-    /// about 1 % at picture size and a close-up wants 3–6 %. A cube, the "stop-like" spacing
+    /// Curved, to 8 % (step 72-3; it was straight, 0…2): on the sheets' 480-pixel tiles little showed
+    /// below about 1 % and a close-up wants 3–6 %. A cube, the "stop-like" spacing
     /// first planned, left the first four of seven tiles alike.
     static let aperture = SliderTravel(range: 0...8, scale: .curved)
     static let bokehRotation = SliderTravel(range: Lens.bokehRotationRange)

@@ -65,10 +65,12 @@ extension Inspector {
     /// `owner` names whose number it is in undo, for a label several sections share (Finish,
     /// the mask and the cut face each have a Roughness): "Change Mask Roughness", "Reset Mask
     /// Roughness". `resetName` is the undo name of an Option-click where neither says which
-    /// number.
+    /// number. `format` is for a number the usual three decimals can't show (fog's Distance,
+    /// from 0.01 to 1000).
     func scrubField(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
                     range: ClosedRange<Double>, bar: SliderTravel, unit: String = "", defaultValue: Double? = nil,
                     showsBar: Bool = true, scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
+                    format: FloatingPointFormatStyle<Double>? = nil,
                     owner: String? = nil, actionName: String? = nil, resetName: String? = nil,
                     clamp: ((Double) -> Double)? = nil, help: String) -> ScrubField {
         let name = owner.map { "\($0) \(label)" } ?? label
@@ -77,7 +79,7 @@ extension Inspector {
         return ScrubField(label: label,
                           value: sceneValue(keyPath, actionName: actionName, clamp: clamp ?? { $0.clamped(to: range) }),
                           travel: bar, help: help,
-                          format: NumberField.format(unit: unit),
+                          format: format ?? NumberField.format(unit: unit),
                           defaultValue: defaultValue,
                           onReset: { state.set(keyPath, to: defaultValue, actionName: resetName ?? "Reset \(name)") },
                           onDrag: drag(actionName),

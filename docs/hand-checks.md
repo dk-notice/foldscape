@@ -25,8 +25,8 @@ When a step leaves something that only a person can check, it adds an item here,
   control names verified by `agent via --control`, 2026-12-27.)*
   → `docs/features/inspector.md`, `docs/features/lights.md`
 - [ ] **Step 71-3 — The wide Size bar and fog's Distance, by mouse**: (1) in **Inspector →
-  Light**, scrub the sun's **Size** from 0 to 90° — say whether the small sizes (0–15°, the
-  first half of the travel) are still easy to aim and whether the top end comes too fast;
+  Light**, scrub the sun's **Size** from 0 to 90° — say whether the small sizes (0–15°, a
+  little over half of the travel) are still easy to aim and whether the top end comes too fast;
   (2) in **World → Fog**, drag **Distance** from 40 down to about 0.05 and back up to 500 —
   say whether one drag speed serves both ends, and press the arrow keys (5 % a press).
   *(Size set to 60, 80 and 90° on the sun and a directional light, a headlight's Size stopped

@@ -233,7 +233,7 @@ The rows work the same everywhere:
   - Not every bar is even. A **logarithmic** bar gives each power of ten the same travel
     (distances, sizes and ratios: the camera's Distance, Focus, Space Warp's Max Distance, the ground's Radius and Ripple size, Placement's
     Size, a grade's Gamma, the gradient's Repeat, a headlight's Beam width). A **curved** bar starts
-    at zero and spreads the small values out: its middle is a quarter of its top, or less on the two glow bars: a sixteenth for the Emission driver's Low and High, an eighth for Cut Face Emission (every light's
+    at zero and spreads the small values out: its middle is a quarter of its top, or less on three steeper bars: a sixteenth for the Emission driver's Low and High, an eighth for Cut Face Emission and for the sun's and a directional light's Size (every light's
     Brightness, Sky Light's and Backdrop's Brightness, Emissive multiplier, a local light's Distance
     and Radius, a headlight's Distance, and a color swatch's
     Emission, 0–12). A headlight's Brightness bar ends at 4, the sun's,

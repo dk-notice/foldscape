@@ -27,6 +27,9 @@ extension Inspector {
                     scrubField("Distance", \.lighting.fog.distance, range: Fog.distanceRange,
                                bar: SliderTravel(range: Fog.distanceRange, scale: .logarithmic), showsBar: false,
                                scrubPerPoint: Self.fogDistancePerPoint, nudgeAmount: Self.fogDistanceNudge,
+                               // Three digits wherever the value is: at three decimals a
+                               // percent of 0.02 would not show, and the scrub would look stuck.
+                               format: .number.precision(.significantDigits(1...3)),
                                owner: "Fog",
                                help: "How far away things are half hidden. Smaller: thicker fog.")
                         .marked("fog.distance")

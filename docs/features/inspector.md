@@ -100,8 +100,8 @@ kind and step), which holds the bar's arithmetic and no views, so tests can chec
   stepped bar). A bar is one of three kinds: **linear** (even in the value), **logarithmic**
   (even in powers of ten, for a range that never reaches zero) or **curved** (the value is the
   range's top × place², so zero is still the left end and the bottom quarter of the range gets
-  half the bar; for a brightness or a strength, where 0 means off; two glow bars are steeper,
-  see Decisions);
+  half the bar; for a brightness or a strength, where 0 means off; two glow bars and a far light's
+  Size are steeper, see Decisions);
 - where the fill starts: at zero whenever zero is inside the bar's range, otherwise at the left end;
 - how far a drag moves the value: full speed near the bar, slower the further the pointer is above
   or below it (half speed about 54 points away, a quarter at 114, never below a twentieth), and
@@ -244,7 +244,7 @@ All in `Foldscape/UI/`:
   arithmetic (`isModified`). `NumberField.swift`: the box for typing. `InspectorBars.swift`: the range and
   curve of each bar the range sheets render.
 - `SpaceWarp.togglingRepeat(_:)` (`SpaceWarp.swift`): what a press of Mirror Repeat's X, Y or Z does.
-- Tests: `SpaceWarpModelTests.anAxisButtonChangesOnlyItsOwnAxisAndOffAgainLeavesNoTrace`, `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `SymmetryTests.resettingOneAxisOfTheCentreFollowsThePlanesAsTheyAre`, `SymmetryTests.theCentresFormIsNamedByItsDirectionAndPickedAlone`, `ExtendedStackTests.roundingPastItsLimitChangesNothing` (the Rounding tile's limit is the shader's), `EditDragTests` (when a drag
+- Tests: `SpaceWarpModelTests.anAxisButtonChangesOnlyItsOwnAxisAndOffAgainLeavesNoTrace`, `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, by an amount or by a share of the value, the far lights' Size bar, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `SymmetryTests.resettingOneAxisOfTheCentreFollowsThePlanesAsTheyAre`, `SymmetryTests.theCentresFormIsNamedByItsDirectionAndPickedAlone`, `ExtendedStackTests.roundingPastItsLimitChangesNothing` (the Rounding tile's limit is the shader's), `EditDragTests` (when a drag
   opens and closes its undo step), `UndoTests` (a drag is one step),
   `InspectorTabTests`, `SectionKeysTests` (every setting is on one tab; which tab a key opens), `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
@@ -581,7 +581,8 @@ reasons are under Decisions, below.
   70-2b's sheets; recommended, owner OK'd, 2026-12-26), because a glow's useful values are a
   hundredth of its range: the Emission driver's Low and High use a fourth power (on the square
   the second of seven tiles was already washed out; 0–0.1 now has the first 30% of the bar),
-  and Cut Face Emission a cube (with a fourth power its first two tiles matched). A gradient
+  and Cut Face Emission a cube (with a fourth power its first two tiles matched). A far
+  light's Size is a cube too (step 71-3, below). A gradient
   stop's Emission keeps the square.
 - **Backlight and Glitter smoothing are curved, 0–1** (step 70-2b; the Surface review, UI-031).
   Backlight's straight bar jumped at its first tile and then looked alike. Glitter smoothing

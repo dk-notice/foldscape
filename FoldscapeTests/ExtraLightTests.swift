@@ -506,6 +506,40 @@ struct ExtraLightTests {
                 "off is the same to the renderer as brightness 0")
     }
 
+    /// The Sky and Emissive rows' switches (step 71b-2b): off keeps the brightness, is undone
+    /// and saved, and is the same to the renderer as brightness 0, so no kernel knows of it.
+    /// A file from before the switches opens with both on.
+    @Test(.tags(.model)) func theSkyAndTheGlowSwitchedOffKeepTheirBrightnessAndAreSentAsNone() throws {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        state.scene.material.emissionDriver.source = .orbit
+        let lit = state.scene
+
+        undoManager.asOneEvent { state.switchSky(on: false) }
+        #expect(undoManager.undoActionName == "Switch Sky Off")
+        undoManager.asOneEvent { state.switchEmissive(on: false) }
+        #expect(undoManager.undoActionName == "Switch Emissive Off")
+        var off = lit
+        off.lighting.skyIsOn = false
+        off.lighting.emissiveIsOn = false
+        #expect(state.scene == off, "nothing but the switches changed")
+        #expect(try SceneFile.scene(from: SceneFile.data(for: off)).lighting == off.lighting)
+
+        var dark = lit
+        dark.lighting.skyBrightness = 0
+        dark.lighting.emissiveMultiplier = 0
+        let sent = SettingReachesGPUTests.sent(for: off).fields
+        #expect(sent == SettingReachesGPUTests.sent(for: dark).fields, "off is the same to the renderer as brightness 0")
+        #expect(sent != SettingReachesGPUTests.sent(for: lit).fields)
+
+        undoManager.undo()
+        undoManager.undo()
+        #expect(state.scene == lit)
+
+        let older = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "skyBrightness": 0, "emissiveMultiplier": 0 } } }"#
+        let opened = try SceneFile.scene(from: Data(older.utf8)).lighting
+        #expect(opened.skyIsOn && opened.emissiveIsOn && opened.skyBrightness == 0 && opened.emissiveMultiplier == 0)
+    }
+
     /// A light on at one end only fades by its brightness where the lit end has it, and Keep
     /// Mix halfway stores a light that is on at half its brightness.
     @Test(.tags(.model)) func aLightOnAtOneEndOnlyFadesWithoutAPop() {
@@ -535,6 +569,42 @@ struct ExtraLightTests {
         b.sunIsOn = false
         let dark = Lighting.blend(a, b, 0.5, cameraYaws: yaws)
         #expect(!dark.sunIsOn && dark.sunBrightness == 3.5)
+    }
+
+    /// The sky and the glow follow the lights' rule (step 71b-2b): on at one end only, each
+    /// fades by its brightness with the lit end's colours; the sky as a backdrop fades with it.
+    @Test(.tags(.model)) func theSkyAndTheGlowOnAtOneEndOnlyFadeWithoutAPop() {
+        let yaws = (a: 0.0, b: 0.0, mix: 0.0)
+        var a = Lighting(), b = Lighting()
+        a.skyIsOn = false
+        a.skyBrightness = 4
+        a.skyZenith = [1, 0, 0]
+        b.skyBrightness = 2
+        b.skyZenith = [0, 0, 1]
+        a.emissiveMultiplier = 6
+        b.emissiveIsOn = false
+        b.emissiveMultiplier = 2
+
+        let half = Lighting.blend(a, b, 0.5, cameraYaws: yaws)
+        #expect(half.skyIsOn && half.skyBrightness == 1 && half.skyZenith == b.skyZenith, "the lit end's sky, half as bright")
+        #expect(half.emissiveIsOn && half.emissiveMultiplier == 3)
+        let nearlyA = Lighting.blend(a, b, 0.001, cameraYaws: yaws)
+        #expect(nearlyA.effectiveSkyBrightness < 0.01, "the sky comes in from nothing")
+        #expect(abs(nearlyA.effectiveEmissiveMultiplier - 6) < 0.01)
+        let nearlyB = Lighting.blend(a, b, 0.999, cameraYaws: yaws)
+        #expect(abs(nearlyB.effectiveSkyBrightness - 2) < 0.01 && nearlyB.effectiveEmissiveMultiplier < 0.01)
+        #expect(Lighting.blend(a, b, 0, cameraYaws: yaws) == a && Lighting.blend(a, b, 1, cameraYaws: yaws) == b,
+                "the ends keep their stored brightness")
+
+        // Into a separate backdrop, the sky that is off counts as the black it shows.
+        b.separateBackground = true
+        b.backgroundBrightness = 3
+        #expect(Lighting.blend(a, b, 0.5, cameraYaws: yaws).backgroundBrightness == 1.5)
+
+        // Off at both ends, the stored settings blend, so Keep Mix and Swap lose nothing.
+        b.skyIsOn = false
+        let dark = Lighting.blend(a, b, 0.5, cameraYaws: yaws)
+        #expect(!dark.skyIsOn && dark.skyBrightness == 3)
     }
 
     /// + adds a local bulb where the fill light would be, as far out as the camera, so it

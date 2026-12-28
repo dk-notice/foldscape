@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The Light Stack (step 71b-2a; `L21` of the lighting ideas): every source of light in one
 /// compact list at the top of Lights, a row each for the sun, the extra lights, the headlight,
-/// the sky and glowing surfaces: On, Solo, a dot in its color, its name, its brightness. A
+/// the sky and glowing surfaces: On (the sky's and the glow's since step 71b-2b), Solo, a dot
+/// in its color, its name, its brightness. A
 /// click on a light's name shows that light's settings below (the picker's job until then);
 /// Sky and Emissive open their own sections, which keep their rows, since a section belongs
 /// to one timeline track. Balancing the lights against each other needs them side by side.
@@ -87,11 +88,17 @@ extension Inspector {
     private var skyStackRow: some View {
         let lighting = state.scene.lighting
         return stackRow(controlName: "Sky Light", isSelected: false, solo: .sky,
-                        help: "The light the sky gives, filling the shadows. Click to open Sky Light, below.") {
-            EmptyView()
+                        help: "The light the sky gives, filling the shadows" + (lighting.skyIsOn ? "" : " (off)") + ". Click to open Sky Light, below.") {
+            checkbox("Sky On", isOn: lighting.skyIsOn,
+                     help: "Switch the sky off to see the picture without its light. Where the sky is the backdrop too, that goes black; a separate backdrop (World) stays. Its settings are kept, and saved with the scene.") {
+                state.switchSky(on: $0)
+            }
+            .toggleStyle(.checkbox)
+            .labelsHidden()
+            .marked("skyIsOn")
         } name: {
             ControlButton("Show Sky Light", action: { FileMenu.afterEditing { showsSky = true } }) {
-                stackName("Sky", isDimmed: lighting.skyBrightness <= 0) {
+                stackName("Sky", isDimmed: lighting.effectiveSkyBrightness <= 0) {
                     Circle().fill(LinearGradient(colors: [LightStackDot.colour(lighting.skyZenith),
                                                           LightStackDot.colour(lighting.skyHorizon)],
                                                  startPoint: .top, endPoint: .bottom))
@@ -108,11 +115,17 @@ extension Inspector {
     private var emissiveStackRow: some View {
         let lighting = state.scene.lighting
         return stackRow(controlName: "Emissive", isSelected: false, solo: .emissive,
-                        help: "The light glowing surfaces give (Surface → Emission, color stops, Cut Face). Click to open Global, below.") {
-            EmptyView()
+                        help: "The light glowing surfaces give (Surface → Emission, color stops, Cut Face)" + (lighting.emissiveIsOn ? "" : " (off)") + ". Click to open Global, below.") {
+            checkbox("Emissive On", isOn: lighting.emissiveIsOn,
+                     help: "Switch every glowing surface off to see the picture without their light. The multiplier is kept, and saved with the scene.") {
+                state.switchEmissive(on: $0)
+            }
+            .toggleStyle(.checkbox)
+            .labelsHidden()
+            .marked("emissiveIsOn")
         } name: {
             ControlButton("Show Emissive", action: { FileMenu.afterEditing { showsGlobalLight = true } }) {
-                stackName("Emissive", isDimmed: lighting.emissiveMultiplier <= 0) {
+                stackName("Emissive", isDimmed: lighting.effectiveEmissiveMultiplier <= 0) {
                     Image(systemName: "sparkle").font(.caption2).foregroundStyle(.secondary)
                 }
             }
@@ -153,7 +166,7 @@ extension Inspector {
         @ViewBuilder toggle: () -> Switch, @ViewBuilder name: () -> Name, @ViewBuilder level: () -> Level
     ) -> some View {
         HStack(spacing: 5) {
-            // A place of its own even when empty (Sky, Emissive), or the row's columns shift left.
+            // A place of its own, whatever the switch's own size, so the rows' columns line up.
             Color.clear.frame(width: 16, height: 16).overlay { toggle() }
             if let solo { soloButton(solo, controlName: controlName) } else { Color.clear.frame(width: 18, height: 16) }
             name()

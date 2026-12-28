@@ -45,6 +45,8 @@ struct LightingMoodTests {
     func aMoodSwitchesTheSunOnAndLeavesTheHeadlight(_ mood: LightingMood) {
         var before = Lighting()
         before.sunIsOn = false
+        before.skyIsOn = false
+        before.emissiveIsOn = false
         var headlight = Light.headlight
         headlight.beamWidth = 40
         headlight.isOn = false
@@ -52,12 +54,17 @@ struct LightingMoodTests {
 
         let after = before.applying(mood)
         #expect(after.sunIsOn)
+        #expect(after.skyIsOn, "a mood sets the sky, so it switches it on (step 71b-2b)")
+        #expect(!after.emissiveIsOn, "glowing surfaces are not a mood's")
         #expect(after.lights == mood.extraLights + [headlight])
         #expect(after.matches(mood))
 
         var switchedOff = after
         switchedOff.sunIsOn = false
         #expect(switchedOff.matches(mood) == false, "the mood's sun is on")
+        var skyOff = after
+        skyOff.skyIsOn = false
+        #expect(skyOff.matches(mood) == false, "the mood's sky is on")
     }
 
     @Test func applyingAMoodIsOneUndoStep() {

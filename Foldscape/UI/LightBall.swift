@@ -243,7 +243,8 @@ struct LightBall: View {
             lights: inputs,
             skyHorizon: lighting.skyHorizon,
             skyZenith: lighting.skyZenith,
-            skyBrightness: solo == nil || solo == .sky ? lighting.skyBrightness : 0
+            // Soloed, the sky shows even when it is switched off, as a light does.
+            skyBrightness: solo == .sky ? lighting.skyBrightness : solo == nil ? lighting.effectiveSkyBrightness : 0
         )
     }
 

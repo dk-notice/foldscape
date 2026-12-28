@@ -408,7 +408,7 @@ nonisolated enum Mutation {
         let azStep = 65.0 * k
         let elStep = 28.0 * k
         l.sunAzimuth += rng.signed() * azStep
-        let minElevation = (l.skyBrightness < 0.08 && l.lights.isEmpty)
+        let minElevation = (l.effectiveSkyBrightness < 0.08 && l.lights.isEmpty)
             ? min(l.sunElevation, 5)
             : min(l.sunElevation, -5)
         l.sunElevation = clampNudge(l.sunElevation + rng.signed() * elStep,

@@ -49,6 +49,8 @@ struct EverySettingTests {
                                        repeatSpacing: [5.5, 3.2, 6.1], maxMarchDistance: 95)
         scene.lighting.sunFollowsCamera = true
         scene.lighting.sunIsOn = false
+        scene.lighting.skyIsOn = false
+        scene.lighting.emissiveIsOn = false
         scene.lighting.separateBackground = true
         scene.lighting.backgroundBrightness = 0.8
         scene.lighting.backgroundHorizon = [0.2, 0.3, 0.5]
@@ -160,6 +162,8 @@ struct EverySettingTests {
         // Switched off like `changed`'s, and the sun too: a light on at one end only keeps the
         // lit end's settings and fades (`Light.blend`), so its settings would not blend.
         scene.lighting.sunIsOn = false
+        scene.lighting.skyIsOn = false
+        scene.lighting.emissiveIsOn = false
         for index in scene.lighting.lights.indices { scene.lighting.lights[index].isOn = false }
         scene.lighting.fog = Fog(isShown: true, distance: 25, hug: 0.5, amount: 0.9, scatter: 0.35, anisotropy: -0.2)
         scene.ground = Ground(isShown: true, height: -0.5, colour: [0.6, 0.5, 0.2], roughness: 0.9, metal: 0.1, shape: .endless, radius: 2,
@@ -218,6 +222,7 @@ struct EverySettingTests {
         "material.cutFace.isEnabled",
         "ground.isShown", "lighting.fog.isShown", "lighting.separateBackground",
         "lighting.lights.0.kind", "lighting.lights.1.kind", "lighting.lights.2.kind",
+        "lighting.skyIsOn", "lighting.emissiveIsOn",
         "lighting.sunIsOn", "lighting.lights.0.isOn", "lighting.lights.1.isOn", "lighting.lights.2.isOn",
     ]
 

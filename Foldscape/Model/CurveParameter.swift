@@ -30,8 +30,8 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     let defaultDisplayRange: ClosedRange<Double>
     let get: @Sendable (SceneModel) -> Double
     let set: @Sendable (inout SceneModel, Double) -> Void
-    /// For a setting that can be missing from a key (an extra light or fold plane the key doesn't have): whether
-    /// `scene` has it. A missing key's value isn't real, so the curve shows what playback does there
+    /// For a setting that can be missing from a key (an extra light or fold plane the key doesn't have,
+    /// or the brightness of a sky switched off there): whether `scene` has it. A missing key's value isn't real, so the curve shows what playback does there
     /// instead (`valueWhenAbsent`, or the nearest real key's value) and the dot can't be dragged
     /// up or down. Nil for settings every scene has.
     var isPresent: (@Sendable (SceneModel) -> Bool)? = nil
@@ -172,7 +172,9 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
         wrapsAngle: Bool = false,
         range: ClosedRange<Double>,
         display: ClosedRange<Double>? = nil,
-        _ path: WritableKeyPath<SceneModel, Double> & Sendable
+        _ path: WritableKeyPath<SceneModel, Double> & Sendable,
+        isPresent: (@Sendable (SceneModel) -> Bool)? = nil,
+        valueWhenAbsent: Double? = nil
     ) -> CurveParameter {
         CurveParameter(
             id: id,
@@ -190,7 +192,9 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                 guard value.isFinite else { return }
                 let v = wrapsAngle ? remainder(value, 360) : value.clamped(to: range)
                 scene[keyPath: path] = v
-            }
+            },
+            isPresent: isPresent,
+            valueWhenAbsent: valueWhenAbsent
         )
     }
 
@@ -483,12 +487,17 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
     ]
 
     private static let sky: [CurveParameter] = [
+        // A key with the sky (or the glow) switched off plots at 0, where `Lighting.blend`
+        // fades it (step 71b-2b): its stored number shows nowhere, and plotted it would be a
+        // jump at the key.
         scalar("skyBrightness", .sky, "Sky brightness",
-               range: Lighting.skyBrightnessRange, display: 0...2, \.lighting.skyBrightness),
+               range: Lighting.skyBrightnessRange, display: 0...2, \.lighting.skyBrightness,
+               isPresent: { $0.lighting.skyIsOn }, valueWhenAbsent: 0),
         scalar("backgroundBrightness", .sky, "Backdrop brightness",
                range: Lighting.skyBrightnessRange, display: 0...2, \.lighting.backgroundBrightness),
         scalar("emissiveMultiplier", .sky, "Emissive multiplier",
-               range: Lighting.emissiveMultiplierRange, display: 0...8, \.lighting.emissiveMultiplier),
+               range: Lighting.emissiveMultiplierRange, display: 0...8, \.lighting.emissiveMultiplier,
+               isPresent: { $0.lighting.emissiveIsOn }, valueWhenAbsent: 0),
         scalar("haloStrength", .sky, "Halo",
                range: Lighting.haloStrengthRange, display: 0...5, \.lighting.haloStrength),
         scalar("haloSize", .sky, "Halo size", unit: "°",

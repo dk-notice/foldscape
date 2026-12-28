@@ -96,6 +96,8 @@ nonisolated extension Lighting {
         // The headlight is the camera's own lamp, with a switch of its own (step 71b-1): a
         // mood sets the lights around the shape and leaves it as it is, on or off.
         lighting.lights = mood.extraLights + lights.filter { $0.kind == .headlight }
+        // A mood sets the sky, so it switches it on, as it does the sun (step 71b-2b).
+        lighting.skyIsOn = true
         lighting.skyBrightness = mood.skyBrightness
         lighting.skyHorizon = mood.skyHorizon
         lighting.skyZenith = mood.skyZenith
@@ -136,6 +138,7 @@ nonisolated extension Lighting {
         guard lightMatches(sun, mood.sun),
               placed.count == mood.extraLights.count,
               zip(placed, mood.extraLights).allSatisfy(lightMatches),
+              skyIsOn,
               abs(skyBrightness - mood.skyBrightness) < 1e-3,
               simd_distance(skyHorizon, mood.skyHorizon) < 1e-3,
               simd_distance(skyZenith, mood.skyZenith) < 1e-3,

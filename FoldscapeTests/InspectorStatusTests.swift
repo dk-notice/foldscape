@@ -150,6 +150,11 @@ struct InspectorStatusTests {
 
         scene.lighting.skyBrightness = 0
         #expect(InspectorStatus.sky(scene.lighting) == "Black")
+        var switchedOff = Lighting()
+        switchedOff.skyIsOn = false
+        switchedOff.emissiveIsOn = false
+        #expect(InspectorStatus.sky(switchedOff) == "Off")
+        #expect(InspectorStatus.globalLight(switchedOff) == "Emissive off")
 
         // Step 71-1's sections: a mood is named only while the lighting still matches it, the
         // backdrop only while it is a separate one, and Global by its bounces first.

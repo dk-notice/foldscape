@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-27 (Step 71b-2a, the Light Stack with Solo as a switch and brightness in stops, done; 71b-2b, On switches for Sky and Emissive, next)
+Updated: 2026-12-27 (Step 71b-2b, On switches for the Light Stack's Sky and Emissive rows, done; 72-1, Camera on tiles, next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -35,12 +35,13 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
   ramp editor, histogram, eyedropper), 70-2a and 70-2b (Surface on tiles), 70c (Colors and
   Finish scopes), 70d (My Palettes), 70e-1 and 70e-2 (Material Mask), 71-1 (Light on tiles),
   71-2 (World on tiles), 71-3 (range trials), 71b-1 (light switches, the new local bulb),
-  71b-2a (the Light Stack, Solo as a switch, brightness in stops).
+  71b-2a (the Light Stack, Solo as a switch, brightness in stops), 71b-2b (Sky's and
+  Emissive's On switches).
   What each still waits on from the owner's eye or mouse: `docs/hand-checks.md`.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks"): everything changed
   since 2026-12-22 but the Light, World, Camera and Post sections; what it left is in
   `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Step 71b-2b (On switches for the stack's Sky and Emissive rows; `docs/plan.md`).
+- **Next:** Step 72-1 (Camera, on tiles; starts with the Camera walkthrough; `docs/plan.md`).
 
 ## Where things are
 
@@ -174,9 +175,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   switches the sun on and leaves the headlight alone. The new bulb's start (the camera's
   distance, Fall-off 0, the fill light's brightness): recommended, owner OK'd on
   `NewBulbSheets`, 2026-12-27.
-- Step 71b-2a's choices (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): Sky's
-  and Emissive's On switches split off to 71b-2b; Solo a click that stays on, and showing a
-  light that is off; stops measured against brightness 1.
+- Steps 71b-2a and 71b-2b (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions):
+  Solo stays on and shows a row that is off; stops against brightness 1; Sky off is
+  brightness 0 (a sky backdrop goes black).
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
   starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
 - The default launch look (`SceneModel()`, 17b, kept unchanged in 51b on owner's OK 2026-12-16): the

@@ -217,14 +217,17 @@ extension Inspector {
     var emissionSection: some View {
         let material = state.scene.material
         let driver = material.emissionDriver
-        let isMuted = state.scene.lighting.emissiveMultiplier <= 0
+        let isMuted = state.scene.lighting.effectiveEmissiveMultiplier <= 0
         return InspectorSection(title: "Emission", isExpanded: $showsEmission, reset: {
             state.change(\.material, actionName: "Reset Emission") { $0 = $0.withDefaultEmission() }
-        }, status: InspectorStatus.emission(material, emissiveMultiplier: state.scene.lighting.emissiveMultiplier),
+        }, status: InspectorStatus.emission(material, emissiveMultiplier: state.scene.lighting.effectiveEmissiveMultiplier),
                                 marks: ["material.emissionDriver", "material.emissionDriverColour"]) {
-            // What the multiplier at 0 does is invisible from here: every glow is simply gone.
+            // What the multiplier at 0, or Emissive switched off, does is invisible from here:
+            // every glow is simply gone.
             if isMuted, driver.isEnabled {
-                tileNote("Muted: nothing glows while Light → Global → Emissive multiplier is 0.")
+                tileNote(state.scene.lighting.emissiveIsOn
+                         ? "Muted: nothing glows while Light → Global → Emissive multiplier is 0."
+                         : "Muted: nothing glows while Emissive is switched off in Light → Lights.")
             }
             ScrubFieldRow(marks: ["material.emissionDriver.source", "material.emissionDriverColour"]) {
                 driverSourceTile("Source", name: "Emission driver", key: "emissionDriver", \.material.emissionDriver,

@@ -34,6 +34,7 @@ nonisolated extension Lighting {
             sun = other.sun
             lights = other.lights
         case .sky:
+            skyIsOn = other.skyIsOn
             skyBrightness = other.skyBrightness
             skyHorizon = other.skyHorizon
             skyZenith = other.skyZenith
@@ -44,6 +45,7 @@ nonisolated extension Lighting {
             backgroundHorizon = other.backgroundHorizon
             backgroundZenith = other.backgroundZenith
         case .global:
+            emissiveIsOn = other.emissiveIsOn
             emissiveMultiplier = other.emissiveMultiplier
             bounces = other.bounces
         case .fog:

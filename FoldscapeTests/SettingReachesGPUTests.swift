@@ -55,12 +55,14 @@ struct SettingReachesGPUTests {
         return scene
     }()
 
-    /// `changed` with the sun and every light switched on: switched off as they are there, a
-    /// light is sent at brightness 0 whatever its brightness and colour say. `source`'s are
+    /// `changed` with the sun, every light, the sky and the glow switched on: switched off as
+    /// they are there, each is sent at brightness 0 whatever its brightness and colour say. `source`'s are
     /// off, so each switch has another value to try.
     static let lit: SceneModel = {
         var scene = EverySettingTests.changed
         scene.lighting.sunIsOn = true
+        scene.lighting.skyIsOn = true
+        scene.lighting.emissiveIsOn = true
         for index in scene.lighting.lights.indices { scene.lighting.lights[index].isOn = true }
         return scene
     }()

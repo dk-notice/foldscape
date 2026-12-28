@@ -169,7 +169,7 @@ nonisolated enum InspectorStatus {
     }
 
     /// The Emission driver's source, or "Muted" while Light → Global's Emissive multiplier is 0
-    /// and so nothing glows.
+    /// or Emissive is switched off (`Lighting.effectiveEmissiveMultiplier`) and so nothing glows.
     static func emission(_ material: Material, emissiveMultiplier: Double) -> String? {
         if let source = material.emissionDriver.source {
             return emissiveMultiplier <= 0 ? "Muted" : source.name
@@ -204,6 +204,7 @@ nonisolated enum InspectorStatus {
 
     static func sky(_ lighting: Lighting) -> String? {
         guard lighting.withDefaults(.sky) != lighting else { return nil }
+        if !lighting.skyIsOn { return "Off" }
         if lighting.skyBrightness <= 0 { return "Black" }
         return "Modified"
     }
@@ -215,6 +216,7 @@ nonisolated enum InspectorStatus {
 
     static func globalLight(_ lighting: Lighting) -> String? {
         guard lighting.withDefaults(.global) != lighting else { return nil }
+        if !lighting.emissiveIsOn { return "Emissive off" }
         if lighting.bounces != Lighting().bounces { return "\(lighting.bounces) bounces" }
         return "Modified"
     }

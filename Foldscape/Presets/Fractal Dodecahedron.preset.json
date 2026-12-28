@@ -198,6 +198,7 @@
         0
       ],
       "bounces" : 4,
+      "emissiveIsOn" : true,
       "emissiveMultiplier" : 1,
       "fog" : {
         "amount" : 1,
@@ -258,6 +259,7 @@
         0.08,
         0.095
       ],
+      "skyIsOn" : true,
       "skyZenith" : [
         0.025,
         0.028,

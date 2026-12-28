@@ -91,14 +91,6 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 71b-2b: On switches for Sky and Emissive (`L21`)
-
-The Light Stack (step 71b-2a) gives every light an On box; its Sky and Emissive rows have
-none, because neither has a saved switch (split off: recommended, owner OK'd, 2026-12-27).
-Two new saved settings, each with the whole checklist (`state.md`, "Rules a step in any area
-can break"): off keeps the brightness, as a light's switch does, and the built-in presets are
-written out again.
-
 #### Step 72-1: Camera, on tiles
 
 Starts with the Camera walkthrough. Camera and Lens numbers move onto tiles, with a one-line

@@ -176,7 +176,7 @@ in the setting's range. The rules:
   channel from different sources, the source switches at 50 % while Min, Max, Low and High blend.
   Choosing a driver's source in the inspector, or applying a material preset, ends a fade that a
   kept mix left part-way.
-- **Lights:** the sky straight; extra lights pair up by place in the list. A light on one end only
+- **Lights:** the sky straight; extra lights pair up by place in the list. A light switched off at one end only (the sun too) stays where the lit end has it and fades by its brightness. A light on one end only
   fades in (or out); two different kinds in one place dim to nothing at halfway and swap there.
   When one end of a light follows the camera and the other doesn't, it blends in the world and the
   switch flips at halfway.

@@ -24,6 +24,18 @@ When a step leaves something that only a person can check, it adds an item here,
   and a headlight, Only Animated, every Reset and its undo name, and the Sky rows' older
   control names verified by `agent via --control`, 2026-12-27.)*
   → `docs/features/inspector.md`, `docs/features/lights.md`
+- [ ] **Step 71b-1 — Light switches, the torch and the new bulb, by eye**: in **Inspector →
+  Light**: (1) switch the **Sun** off and on with **On** — say whether dimmed rows and the
+  small gray dot on the ball say "off" clearly enough; (2) pick the **torch** in the picker
+  (it adds the headlight), switch it off with **On**, and say whether a torch that is off
+  reads differently enough from one that is on; (3) press **+** on a small scene and on a big
+  one (Megastructure) — say whether the new bulb is a useful start in both, and whether
+  "Local" is what you expect **+** to add. *(Sun off and on with the picture at each, the
+  torch adding a headlight, a headlight saved off and reopened off, + adding a Local bulb at
+  the camera's distance, Rim Lit keeping the headlight with its chip lit, a value set on a
+  light that is off, and the layout at 280 pt verified by `agent via --control`, 2026-12-27;
+  the bulb's starting values chosen on `NewBulbSheets`.)*
+  → `docs/features/lights.md`
 - [ ] **Step 71-3 — The wide Size bar and fog's Distance, by mouse**: (1) in **Inspector →
   Light**, scrub the sun's **Size** from 0 to 90° — say whether the small sizes (0–15°, a
   little over half of the travel) are still easy to aim and whether the top end comes too fast;

@@ -91,17 +91,6 @@ tab's walkthrough is recorded in the review; no item of this batch is left in
 
 The steps, each building on the one before.
 
-#### Step 71b-1: Sun toggle, the Headlight's row, Local by default, Mute (`L1`)
-
-Owner asked 2026-12-24. The Sun gets an On/Off switch that keeps its brightness and angles
-and mutes its disc and halo; the Headlight gets a row and switch of its own while staying
-one of the three extra lights (`state.md`; a fourth slot would shift every later random
-number, `Random.h`); a new extra light is **Local**, with Directional still offered; each
-light has Mute. No shader change: a light of zero power is already skipped.
-- Still to settle in the proposal: how old files and moods map, and whether Directional is a
-  compact `Parallel` toggle or a `Local | Directional` choice. A muted light is blended in
-  place, by its effective brightness.
-
 #### Step 71b-2: The Light Stack (`L21`, `L12`)
 
 Sun, the extra lights, Sky and Emissive in one compact stack (on/off, Solo, color dot, name,

@@ -73,7 +73,6 @@ struct Inspector: View {
     @AppStorage("section.post") var showsPost = true
     @AppStorage("section.postCurve") var showsPostCurve = false
     @AppStorage("section.camera") var showsCamera = true
-    @AppStorage("section.cameraCoordinates") var showsCameraCoordinates = false
     @AppStorage("section.lens") var showsLens = true
     /// Which channel the post section's lift / gamma / gain sliders edit.
     @State var gradeChannel = GradeChannel.all

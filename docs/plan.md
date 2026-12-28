@@ -93,26 +93,14 @@ The steps, each building on the one before.
 #### Step 73: The rest of the window
 
 The walkthrough is done (Step 73-1, 2026-12-28) and its choices are in the
-[review](research/inspector-review.md), "Settled in Step 73-1". Three sub-steps build what it
-chose (recommended, owner OK'd, 2026-12-28); the Mixer's (73-2) and the menus' (73-3) are built. Left as they are: the Studio Drawer, the Pins
+[review](research/inspector-review.md), "Settled in Step 73-1". The three sub-steps that built what it
+chose are done (73-2 the Mixer's, 73-3 the menus', 73-4 one time scale). Left as they are: the Studio Drawer, the Pins
 strip, the Timeline's typed boxes, and the render dialogs (Steps 74 and 75 redo their size
 rows).
 
-##### Step 73-4: One time scale for the ruler and the Curve Editor
-
-A cleanup with nothing changing on screen (`docs/howto.md`, "Checking a cleanup").
-- From the whole-project simplify (2026-12-22; one of the candidates six read-only reviewers
-  found, not applied because each needs a look on screen, a timing run, or touches many
-  docs): the Curve Editor's `TimeScale`, `Follow`, snapping,
-  tick loop and zoom buttons copy `TimelineRuler`'s (already drifted: minor-tick opacity 0.4
-  against 0.35); one shared scale type would save about 65 lines. Its handle geometry is
-  also worked out twice (stems and knobs).
-- To settle in its proposal: which of the two minor-tick opacities both keep.
-- The Curve Editor's two open bugs ([bugs.md](bugs.md)) are not part of it: a cleanup changes
-  no behavior. They suit a `/light-step` after it.
-
-After Step 73-4, before the batch-end checks: the owner goes through this batch's items in
-[hand-checks.md](hand-checks.md) in one sitting ("Done when", above).
+What is left of the batch: the owner goes through its items in
+[hand-checks.md](hand-checks.md) in one sitting ("Done when", above), then the batch-end checks.
+The Curve Editor's two open bugs ([bugs.md](bugs.md)) suit a `/light-step`.
 
 ### Batch F — Framing and the macro light
 

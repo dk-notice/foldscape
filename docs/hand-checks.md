@@ -386,6 +386,15 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Timeline and video
 
+- [ ] **Step 73-4 — pinch and snapping after the shared time scale**: open **Animate** with a
+  few keys. On the ruler, and again with **Curves** on: (1) pinch to zoom in and out: the point
+  under the fingers should stay put; (2) drag the cursor along the ruler: it should catch each
+  key with a tick of the trackpad, and not with Option held; (3) drag a key sideways: it should
+  catch half seconds, the cursor and other keys; (4) zoomed in, press Play: when the cursor
+  leaves the view the strip should turn the page. You should see no difference from before.
+  *(The window captured at 18 moments on the old and new builds, the same in the strip pixel
+  for pixel, and the zoom buttons through `zoom`, verified by `agent via --control`,
+  2026-12-28; a pinch and a real drag can't be sent.)* → `docs/features/timeline-and-video.md`
 - [ ] **Housekeeping, 2026-12-26 — a stretch to a kept video's movie**: render a short clip as
   a movie with **Keep frames** on. Then **Render Video…** again with **Seconds** set to part of
   it, choose the same movie in the Save panel and agree to replace it. You should see the

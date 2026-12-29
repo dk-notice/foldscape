@@ -30,7 +30,7 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 ## Upcoming steps (owner, 2026-12-27)
 
 Batches A to D are built ([finished.md](finished.md)). What is left before the Polish batch
-is the rest of Batch E and eight batches of photographic work, F to M: lights, world, camera
+is Batch E's hand checks and eight batches of photographic work, F to M: lights, world, camera
 and post for close-up pictures that are dramatic and soft at once, and a shutter for motion
 (Batch M, added 2026-12-29 and built after Batch H).
 
@@ -321,7 +321,7 @@ One number from creamy (lens samples drawn towards the center) to ringed (toward
 
 Built after Batch H and before Batch I; its letter and step numbers are out of order because
 it was added later (recommended, owner OK'd, 2026-12-29). Motion blur was dropped as Step 14c
-on 2026-11-30 (the owner disliked it in games, and videos were 60 fps); the owner reopened it
+on 2026-11-30 (the owner disliked it in games, and rendered mostly at 60 fps); the owner reopened it
 on 2026-12-29 as a tool for pictures: a shutter that stays open while the scene moves, for
 video and for long-exposure stills. Read [motion blur and long exposure](research/motion-blur.md)
 before proposing any step here: the method, the places in the code that assume a still scene,
@@ -333,7 +333,8 @@ Steps 145 to 148 are built only if Step 144's trial is kept.
 
 Whether a clip loops becomes part of the saved Timeline (today it is a viewing choice used for
 playback only), so a shutter window at a loop's seam can wrap around it, a clip that doesn't
-loop stops at its ends, and a file renders one way.
+loop stops at its ends, and a file renders one way. What an older file opens as (looping is
+on by default today) is settled in the proposal.
 
 #### Step 144: *Trial:* the shutter
 
@@ -343,8 +344,11 @@ window, even and centered on the frame's moment; no shader change. The beam prep
 adaptive sampling stand aside while it is on, every kernel the window needs is ready before
 the first sample, a resumed video keeps its shutter, and the time estimate measures a blurred
 frame. The owner judges sheets: a fast clockwork loop at four shutter speeds, and three or
-four long exposures (a whole loop, a swept light, drifting ripples). Where the setting is
-stored, and whether it has keys, is settled in the proposal.
+four long exposures (a whole loop, a swept light, drifting ripples). Settled in the proposal:
+where the setting is stored and whether it has keys; how a still's samples keep the Mixer's
+blend and a free camera, which the Timeline alone doesn't hold; and the rewording of
+`AGENTS.md`'s "a changed snapshot resets accumulation" for a render that takes a snapshot per
+sample, which is the owner's to agree.
 
 #### Step 145: Shutter timing and shapes
 
@@ -360,8 +364,9 @@ now.
 
 #### Step 147: Blur per track
 
-Choose what the shutter blurs: everything, everything but the camera, or lights and surface
-only. A track left out is held at the frame's moment.
+Choose what the shutter blurs, by Timeline track: everything, everything but the camera, or
+only the light and look of the scene (the Lights, Sky and Surface tracks, so drifting ripples
+and fog blur with them). A track left out is held at the frame's moment.
 
 #### Step 148: The shutter's controls
 

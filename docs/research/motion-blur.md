@@ -53,10 +53,11 @@ is easing in the Timeline.
    so a render repeats exactly (the rule in `state.md` that random numbers come from pixel and
    sample index only). A low-discrepancy sequence spreads the first few samples across the
    whole window, so a render stopped early still covers all of it.
-3. **Sum in linear light, post once.** The samples add up as they do now; post and the focus
-   distance come from the scene at the nominal moment (the frame's time, or the Timeline
-   cursor), never from the last sample's. Bright highlights then streak at full strength
-   before tone mapping.
+3. **Sum in linear light, post once.** The samples add up as they do now. Each sample's lens
+   (focus and aperture) is its own moment's, so a focus pull blurs too. Post, and the one
+   focus value the present pass uses for Depth aberration, come from the scene at the nominal
+   moment (the frame's time, or the Timeline cursor), never from the last sample's. Bright
+   highlights then streak at full strength before tone mapping.
 4. **Brightness does not depend on the window's length.** The sum is divided by the number of
    samples as now. A real camera gathers more light in a longer exposure; here the shutter is
    chosen for the look alone.
@@ -87,7 +88,8 @@ equivalent angle at the chosen frame rate: angle = 360 × seconds × frame rate.
 
 ## Traps in the code
 
-Places that assume the scene holds still during one picture. *Checked* in each case.
+Places that assume the scene holds still during one picture. What the code does today is
+*checked* in each case; what a shutter would do to it is reasoning, *untested*.
 
 - **The beam prepass** (`FinalRender`, `Renderer.canUseBeamPrepass`): one coarse pass, made
   from one scene before the first sample, tells every later sample where there is only sky.
@@ -106,16 +108,28 @@ Places that assume the scene holds still during one picture. *Checked* in each c
   window near the start or end of a loop should wrap around the seam; on a clip that doesn't
   loop it must stop at the end instead. Until the file says which, the same file would render
   two ways.
-- **The window's still picture** (`ViewportRenderer`): any change of scene restarts it, and
-  its denoiser's guide images are written on the first sample only. Showing a blurred picture
-  in the window means keying the restart on the nominal scene and leaving the denoiser out.
+- **The window's still picture** (`ViewportRenderer`): any change of scene but its post
+  settings restarts it, and the still denoiser's guide images and the gradient driver image
+  are written on the first sample only. Showing a blurred picture in the window means keying
+  the restart on the nominal scene, leaving the denoiser out, and taking the driver image
+  from the nominal moment.
+- **A still is not drawn from the Timeline alone.** Final Render draws `AppState.shownScene`:
+  the scene at the cursor with the Mixer's blend and, in free-camera preview, another camera.
+  Samples built from `Timeline.scene(at:over:)` alone would lose both, and the long exposure
+  would differ from the window. The trial's proposal needs a rule for it.
+- **Depth is averaged.** The picture's fourth channel sums each sample's depth, and Depth
+  aberration reads the mean. At a moving edge that mean mixes near and far.
+- **One snapshot per picture is an architecture rule** (`AGENTS.md`, "Architecture": a changed
+  snapshot resets accumulation), and `FinalRender` takes one scene. A shutter render feeds
+  one picture a snapshot per sample, so the rule needs rewording for it.
 - **A key holds its whole track.** A shutter stored in `Lens` is keyed with focus and aperture;
   a shutter key must not disturb a focus pull.
 - **Settings checklist:** a setting the GPU never sees goes in `SettingReachesGPUTests`'
   `staysOnTheCPU`, with the rest of "Rules a step in any area can break" in `state.md`.
 - **Records:** the video folder's record must hold the shutter, so a resumed video matches
-  (`VideoFolder.Record`). A picture's stored scene is one moment, so reopening a long-exposure
-  still gives back its nominal scene, not the exposure. The export's time estimate must measure
+  (`VideoFolder.Record`). A picture's stored scene is one moment with no Timeline, so
+  reopening a long-exposure still gives back its nominal scene, and rendering that again gives
+  no blur. The export's time estimate must measure
   a blurred frame.
 
 ## What it could make

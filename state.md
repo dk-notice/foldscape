@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-28 (Batch E built; the owner's hand checks next)
+Updated: 2026-12-29 (Batch E built; hand checks next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -209,8 +209,8 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
   `docs/features/inspector.md`, Decisions.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
   Click to light a spot is Step 82 (owner, 2026-12-27).
-- **Batches F to L: all agreed, built before Polish, none dropped untried, sessions no
-  limit** (owner, 2026-12-27; `docs/plan.md`).
+- **Batches F to M: all agreed, built before Polish, none dropped untried, sessions no
+  limit** (owner, 2026-12-27; M, the shutter, 2026-12-29; `docs/plan.md`).
 - **The control channel should be as capable as agents need** to check their own work, instead
   of handing checks to the owner (owner, 2026-12-22): a gap an agent meets there is worth
   proposing as a step or an idea (`docs/features/control-channel.md`).

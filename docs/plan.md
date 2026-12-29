@@ -30,8 +30,9 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 ## Upcoming steps (owner, 2026-12-27)
 
 Batches A to D are built ([finished.md](finished.md)). What is left before the Polish batch
-is the rest of Batch E and seven batches of photographic work, F to L: lights, world, camera
-and post for close-up pictures that are dramatic and soft at once.
+is the rest of Batch E and eight batches of photographic work, F to M: lights, world, camera
+and post for close-up pictures that are dramatic and soft at once, and a shutter for motion
+(Batch M, added 2026-12-29 and built after Batch H).
 
 Where the new steps came from, and the findings each one starts from, is
 [the lighting and camera ideas](research/lighting-and-camera-ideas.md): the ideas keep their
@@ -40,7 +41,7 @@ lists three costs every step here must count: light sampling is written in four 
 Step 77, every saved setting has a fixed checklist (`state.md`, "Rules a step in any area can
 break"), and each new `march()` call is another copy of the distance function in every kernel.
 
-Rules for Batches F to L:
+Rules for Batches F to M:
 
 - **Every idea listed is agreed, and all of it is built before Polish** (owner, 2026-12-27),
   so the Polish audit covers the final lights, camera and post code. Dropped: a headlight off
@@ -77,7 +78,7 @@ why is in [inspector.md](features/inspector.md) and [surface.md](features/surfac
   so it was judged on the real number tile and tabs and not on sketches (recommended, owner
   OK'd, 2026-12-24). Step 73's sub-steps build what it chose.
 - **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24): a
-  tab step rearranges what exists. The new features are Batches F to L.
+  tab step rearranges what exists. The new features are Batches F to M.
 - **Which settings get a tile without a bar** is settled at each tab's step: a setting with no
   natural range (the ground's Height, fog's Distance) is scrubbed by a fixed amount per point,
   a guess when the step lays it out and tuned later (owner, 2026-12-25;
@@ -316,6 +317,62 @@ focus, peaking, the lock and Depth aberration follow the tilted plane.
 One number from creamy (lens samples drawn towards the center) to ringed (towards the rim), in
 `lensOffset()`, for the circle and the blades.
 
+### Batch M — Shutter
+
+Built after Batch H and before Batch I; its letter and step numbers are out of order because
+it was added later (recommended, owner OK'd, 2026-12-29). Motion blur was dropped as Step 14c
+on 2026-11-30 (the owner disliked it in games, and videos were 60 fps); the owner reopened it
+on 2026-12-29 as a tool for pictures: a shutter that stays open while the scene moves, for
+video and for long-exposure stills. Read [motion blur and long exposure](research/motion-blur.md)
+before proposing any step here: the method, the places in the code that assume a still scene,
+and what is untested.
+
+Steps 145 to 148 are built only if Step 144's trial is kept.
+
+#### Step 143: Looping saved with the Timeline
+
+Whether a clip loops becomes part of the saved Timeline (today it is a viewing choice used for
+playback only), so a shutter window at a loop's seam can wrap around it, a clip that doesn't
+loop stops at its ends, and a file renders one way.
+
+#### Step 144: *Trial:* the shutter
+
+One setting, the shutter in seconds of Timeline time (0 is off, and older files open with it
+off). In Render Video and Final Render each sample sees the scene at its own moment inside the
+window, even and centered on the frame's moment; no shader change. The beam prepass and
+adaptive sampling stand aside while it is on, every kernel the window needs is ready before
+the first sample, a resumed video keeps its shutter, and the time estimate measures a blurred
+frame. The owner judges sheets: a fast clockwork loop at four shutter speeds, and three or
+four long exposures (a whole loop, a swept light, drifting ripples). Where the setting is
+stored, and whether it has keys, is settled in the proposal.
+
+#### Step 145: Shutter timing and shapes
+
+The window trailing, centered or leading; and its shape: even, soft, rear curtain (a sharp
+final pose with its trail) and strobe (a few short pulses), made by spacing the samples'
+moments, with every sample's weight unchanged. The default shape is chosen on sheets.
+
+#### Step 146: Seeing the exposure before rendering
+
+The picture at the cursor through the shutter, without a full render: in the paused window or
+as a small preview, decided in the proposal. Dragging, playing and scrubbing stay as fast as
+now.
+
+#### Step 147: Blur per track
+
+Choose what the shutter blurs: everything, everything but the camera, or lights and surface
+only. A track left out is held at the frame's moment.
+
+#### Step 148: The shutter's controls
+
+The Lens tab's tile, read and typed as a photographer's fraction (1/120); the video dialog's
+equivalent angle at the chosen frame rate, and off for this render; a mark in the Timeline;
+and the control channel's commands for all of it, which need the owner's OK under
+`AGENTS.md`, "Exposure".
+
+- Not yet agreed: Final Render sample choices above 2048 for long exposures (the choices are
+  the owner's, 2026-12-18). Asked in Step 144's proposal if its sheets show the need.
+
 ### Batch I — Darkroom
 
 Everything here runs in the present pass and never restarts the picture.
@@ -526,7 +583,7 @@ Starts when the owner says building is done. Steps are written then, from the au
 
 Factors, with scores from a Claude review on 2026-12-20 and the targets (done when every factor
 meets its target). The scores are taken again at the start of the batch, before the audit, since
-Batches E to L will have changed the code they describe; the ten factors stay as the areas the batch
+Batches E to M will have changed the code they describe; the ten factors stay as the areas the batch
 works on (owner, 2026-12-24):
 
 | # | Factor | 2026-12-20 | Target |

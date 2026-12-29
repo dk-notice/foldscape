@@ -507,9 +507,6 @@ Kept so they aren't suggested again; the owner decided against them.
 - Over-relaxed sphere tracing, MetalFX frame interpolation and two frames in flight: measured in
   18a, little or no gain for a frame of lag (owner, 2026-12-01; `features/rendering.md`, Decisions).
 
-- Motion blur (dropped as 14c, owner 2026-11-30: dislikes it in games, renders mostly at 60 fps): each
-  sample at a moment within the shutter, per-sample scene on the CPU, no shader change. Only if a fast
-  clip at 24/30 fps ever strobes → video.
 - Denoised video drafts (dropped as 14d): quicker but smeared and can flicker; raw 12–16 samples
   already look finished (owner, 2026-11-30; `features/rendering.md`, Decisions).
 - Thermal / Low Power governor: the window already idles and shrinks its moving picture, and a

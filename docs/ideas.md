@@ -504,6 +504,12 @@ again without a new reason. One line each.
 - One shared `warpPoint()` for the Space Warp chain of the distance and the colors: the two differ, and merging could change a float's last bit (`ColourSourcesTests` holds them in step; recommended, owner OK'd, 2026-12-22).
 - Separate sphere-fold radii for main and detail iterations: two more uniforms read every iteration; the shared radii blend (`features/mixer.md`; review 2026-12-21; owner, 2026-12-24).
 - `video wait` answering a stopped video with an error line, as it does a failed one: stopping is the caller's own act, the reply's `state` says `stopped`, and the stop-and-resume flow relies on it (`ControlVideoTests`; Batch D end review, 2026-12-24).
+- Outside review, 2026-12-30, found wrong on checking: #12 (`video check from=1e20` is refused before `VideoFrames`), T2 #8 (the command parser refuses negative key times).
+- A per-renderer compile hold for `PipelineCacheTests`: the shared hold is on purpose and lasts milliseconds (outside review #37, 2026-12-31).
+- A gate for `ControlVideoTests`' stop-and-resume test: no flake seen from it (outside review #38, 2026-12-31).
+- Cancelling the ground probe from Show Ground or a drag: its main case can't happen from the UI (outside review #26, 2026-12-31).
+- Publishing `shownDriver` only when the GPU is done: reading during a write is accepted in `ViewportRenderer` (outside review #7, 2026-12-31).
+- Deferring `isThumbnailRendererReady` and separate bloom caches: no symptom (outside review T2 #11 and #8, 2026-12-31).
 
 ## Not wanted
 

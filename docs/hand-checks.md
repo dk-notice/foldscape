@@ -22,6 +22,19 @@ Nothing waiting.
 
 ## Timeline and video
 
+- [ ] **Zoom in while a clip plays** (the fixes of 2026-12-31): play a Turntable 360° loop, then
+  scroll the mouse wheel, or pinch, in towards the shape. You should see the clip pause and the camera move
+  closer. With **Custom Camera** on, the clip keeps playing and the camera still moves.
+  → `docs/features/timeline-and-video.md`
+- [ ] **Space right after a mouse-wheel scroll**: with a clip paused, scroll the mouse wheel to
+  zoom and press Space within a quarter second. You should see the clip play on from the
+  zoomed view. → `docs/features/timeline-and-video.md`
+- [ ] **A pinch on the ruler cut short**: start a pinch on the timeline ruler and switch apps
+  (⌘Tab) mid-pinch; come back and, with the cursor in view, press the strip's Zoom In button (the magnifier with a
+  +). You should see the zoom centered on the cursor, not on where the pinch was. → `docs/features/timeline-and-video.md`
+- [ ] **Undo while dragging a curve handle**: in the Curve Editor, drag a key's handle and press
+  ⌘Z with the button held, then move on. You should see no other key's handle change.
+  → `docs/features/timeline-and-video.md`
 - [ ] *(Optional, hard to set up)* **Low disk space**: rendering a video to a nearly full disk
   asks before Render Anyway. → `docs/features/timeline-and-video.md`
 

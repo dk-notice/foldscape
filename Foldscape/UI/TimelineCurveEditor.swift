@@ -406,9 +406,11 @@ struct TimelineCurveEditor: View {
     /// One Bézier timing handle that shows: where its key and its knob are in the graph, and
     /// the segment it shapes. The stems and the knobs are both drawn from these.
     private struct HandlePlace: Identifiable {
-        /// The segment's place among the curve's, and the side: steady while a handle is dragged.
+        /// The key the handle belongs to, and the side: a key has one handle a side, and its
+        /// id stays its own when a key before it comes or goes mid-drag (an Undo), where a
+        /// place among the segments would pass the drag on to another key's handle.
         struct ID: Hashable {
-            let segment: Int
+            let keyID: UUID
             let side: HandleDragState.Side
         }
         let id: ID
@@ -443,13 +445,13 @@ struct TimelineCurveEditor: View {
 
             if from.id == selectedID || from.outHandle != nil {
                 let handle = from.effectiveOutHandle
-                places.append(HandlePlace(id: .init(segment: i, side: .outgoing), keyID: from.id, handle: handle, key: p0,
+                places.append(HandlePlace(id: .init(keyID: from.id, side: .outgoing), keyID: from.id, handle: handle, key: p0,
                                           position: CGPoint(x: p0.x + handle.dx * segDx, y: p0.y + handle.dy * segDy),
                                           segmentDx: segDx, segmentDy: segDy, isSelected: from.id == selectedID))
             }
             if to.id == selectedID || to.inHandle != nil {
                 let handle = to.effectiveInHandle
-                places.append(HandlePlace(id: .init(segment: i, side: .incoming), keyID: to.id, handle: handle, key: p1,
+                places.append(HandlePlace(id: .init(keyID: to.id, side: .incoming), keyID: to.id, handle: handle, key: p1,
                                           position: CGPoint(x: p1.x - handle.dx * segDx, y: p1.y - handle.dy * segDy),
                                           segmentDx: segDx, segmentDy: segDy, isSelected: to.id == selectedID))
             }
@@ -498,10 +500,11 @@ struct TimelineCurveEditor: View {
                         let updated = CurveHandle(dx: nextDx, dy: nextDy)
                         drag.currentHandle = updated
                         handleDrag = drag
+                        // The key the drag began on, whatever this knob now stands for.
                         if drag.side == .outgoing {
-                            state.setCurveHandle(ofKeyID: keyID, in: track, outHandle: .some(updated))
+                            state.setCurveHandle(ofKeyID: drag.id, in: track, outHandle: .some(updated))
                         } else {
-                            state.setCurveHandle(ofKeyID: keyID, in: track, inHandle: .some(updated))
+                            state.setCurveHandle(ofKeyID: drag.id, in: track, inHandle: .some(updated))
                         }
                     }
                     .onEnded { _ in

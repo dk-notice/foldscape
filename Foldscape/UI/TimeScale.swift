@@ -80,6 +80,10 @@ struct TimeScroll<Content: View>: View {
     /// The zoom when the pinch began, and the point it is centred on (from the strip's left
     /// edge as seen); nil between pinches.
     @State private var pinch: (zoom: CGFloat, anchor: CGFloat)?
+    /// Goes back to false when the pinch ends or macOS cancels it (an app switch, an alert),
+    /// which `onEnded` doesn't report: `pinch` left set would anchor the zoom buttons, and
+    /// start the next pinch, at the old one's point.
+    @GestureState private var pinchIsLive = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -101,6 +105,9 @@ struct TimeScroll<Content: View>: View {
             }
             .onChange(of: state.currentTime) { _, time in
                 keepInView(scale.x(time), visible: visible)
+            }
+            .onChange(of: pinchIsLive) { _, live in
+                if !live { pinch = nil }
             }
             .task(id: Follow(isPlaying: state.isPlaying, width: scale.width, visible: visible)) {
                 await followWhilePlaying(scale, visible: visible)
@@ -146,6 +153,7 @@ struct TimeScroll<Content: View>: View {
     /// Pinching zooms about the point between the fingers.
     private func pinch(visible: CGFloat) -> some Gesture {
         MagnifyGesture()
+            .updating($pinchIsLive) { _, live, _ in live = true }
             .onChanged { value in
                 // Once, at the start: the strip scrolls under the fingers as it zooms.
                 if pinch == nil {

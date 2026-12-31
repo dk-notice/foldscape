@@ -32,7 +32,7 @@ and [Timeline menu](../controls.md#timeline).
   - **Close Loop** copies Key 1's settings of every keyed track to the end (`length`) as one undo step so any custom animation loops back seamlessly.
   - **Stretch Keys to Length** proportionally rescales every key's timestamp so keys fill `0…length` (one undo step).
 - **Spline Curve Editor (`Curves`):** click **Curves** on the transport bar (or `Timeline → Show Curve Editor`, remembered across launches, off by default) to swap the key-lanes area in place for a graph of any numeric parameter over time (sharing the ruler's zoom, pinch, and playhead, with its own horizontal scroll offset).
-  - **Parameter picker:** lists every animated numeric parameter under **Animated** at the top (auto-selecting the first animated one before you pick one explicitly or after opening a file, falling back to **Scale** when nothing is animated), followed by **All Parameters** grouped by track underneath (including per-color Surface emissions). Logarithmic settings (such as `Distance`, `Size`, `Fog distance`, `Ripple size`) plot on a log vertical axis, and wrapping angles (including `Turntable 360°` yaw turns and Placement turns) unroll continuously without `±180°` jumps.
+  - **Parameter picker:** lists every animated numeric parameter under **Animated** at the top, going by what playback shows (a light that fades in or out by its **On** switch is animated; the unchanged settings of a light only one key has are not) (auto-selecting the first animated one before you pick one explicitly or after opening a file, falling back to **Scale** when nothing is animated), followed by **All Parameters** grouped by track underneath (including per-color Surface emissions). Logarithmic settings (such as `Distance`, `Size`, `Fog distance`, `Ripple size`) plot on a log vertical axis, and wrapping angles (including `Turntable 360°` yaw turns and Placement turns) unroll continuously without `±180°` jumps.
   - **Direct 2D key dragging & double-click insert:** click a key dot to select its track key, drag horizontally to retime (snapping to half-seconds, cursor, and other keys; hold `Option` to disable snap) and vertically to edit the parameter's value (hold `Shift` to lock horizontal or vertical motion), or double-click the canvas to insert a key at that time and value. Right-click a key dot for its easing, **Reset Custom Handles** (shown when custom handles are active), **Duplicate Key**, and **Delete Key**.
   - **Cubic Bézier timing handles:** drag the circular handle knobs extending from the selected key (or any key with custom handles on a non-flat, non-Hold segment) to shape acceleration and deceleration between keys. Switching to a different easing in the contextual bar, clicking **Reset Handles**, or choosing an easing / **Reset Custom Handles** in the key-dot context menu clears custom handles back to standard easing.
   - **`Smooth Tangents`:** computes overshoot-free Fritsch–Butland monotone slopes across the plotted parameter's keys and sets matching cubic Bézier handles in one undo step—flat at endpoints and peaks/valleys, and continuous through rising or falling middle keys (Hold segments are left stepped).
@@ -55,7 +55,7 @@ and [Timeline menu](../controls.md#timeline).
   saved.
 - **Key marks:** click one to select it (it takes the accent color); the contextual key bar acts on
   it, so a selected Surface key changes only Surface. Drag one to retime it (it snaps to half
-  seconds, the cursor and, on a lane or track row, other keys; Option places it freely). A lane's or track's key can pass
+  seconds, the cursor and, on a lane or track row, other keys, where they stood when the drag began; Option places it freely). Moved less than a gap (0.02 s) off a moment another row's key still holds, it rejoins that moment. A lane's or track's key can pass
   other rows' keys but never its neighbour in the same row. Right-click for its easing, Full Turns (where supported), **Duplicate Key**, and **Delete Key**. **Duplicate Key** places a copy up to 1 s after the key (or halfway to the next key, falling back before the key when at the end) and selects the copy. The mark's shape is its **easing**: a diamond for Steady (through the key at an even speed),
   an hourglass for Ease (slows to a stop at the key), a circle for Hold (stays as this key until
   the next, then jumps). A **hollow** mark changes nothing from its track's key before.
@@ -322,7 +322,12 @@ the cursor), so nothing SwiftUI watches changes 60 times a second (the cursor li
 apart) and a slow frame skips ahead: playback keeps to
 real time. It plays the window's moving preview: smaller, denoised ([Rendering](rendering.md)).
 Touching an inspector slider, a menu or strip edit, or a camera move (unless Custom Camera is on) pauses playback at the shown
-frame first, and starting a final render pauses it too.
+frame first, and starting a final render pauses it too. So do Undo and Redo, a double-click in
+the picture, zooming in towards the pointer (it asks the picture for the surface there, and the
+answer only fits the frame it was measured on), and a click of the gradient's or the mask's
+eyedropper. With Custom Camera on, zooming in and a ⌘-double-click leave the clip playing, as
+its other camera moves do; a plain double-click sets the focus, an edit, and pauses. Play first
+writes a camera move still on its way into the scene (a mouse wheel's waits a quarter second).
 
 **A video** renders one [final render](final-render.md) per frame. Frame `n` shows the timeline at
 `n ÷ frame rate` seconds, never the playback clock, so an 8-second video at 30 frames a second is

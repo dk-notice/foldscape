@@ -32,7 +32,7 @@ struct TimelineRuler: View {
 
     /// The dragged key and its row, its time when its drag began, and whether the cursor sat on it then (then
     /// it moves with it); nil while no key is being dragged.
-    @State private var keyDrag: (id: Timeline.Moment.ID, row: KeyRow, start: Double, movesCursor: Bool)?
+    @State private var keyDrag: (id: Timeline.Moment.ID, row: KeyRow, start: Double, movesCursor: Bool, keyTimes: [Double])?
     /// Resets automatically to `false` if SwiftUI cancels a key drag (e.g. app switch mid-drag),
     /// ensuring `AppState.beforeDrag` is always closed even when `.onEnded` never fires.
     @GestureState private var keyGestureIsLive = false
@@ -98,7 +98,7 @@ struct TimelineRuler: View {
             ticks(scale, rowKeys: rowKeys, from: scrollX, width: visible)
             scrubArea(scale)
             let selected = state.keyAtCursor?.id, selectedRow = state.selectedKeyRow
-            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+            ForEach(Array(rows.enumerated()), id: \.element) { index, row in
                 ForEach(Array(rowKeys[index].enumerated()), id: \.element.id) { place, key in
                     keyMark(key, row: row, index: index, scale, scrollX: scrollX, visible: visible,
                             isSelected: row == selectedRow && key.id == selected,
@@ -146,11 +146,16 @@ struct TimelineRuler: View {
         .accessibilityHidden(true)
     }
 
-    /// "0", "2.5", "1:30": seconds, or minutes and seconds past a minute.
+    /// "0", "2.5", "1:30", "1:05.5": seconds, or minutes and seconds past a minute, to a
+    /// hundredth either way (the ruler labels down to every 0.02 s). Rounded before it is
+    /// split, so 119.999 reads "2:00", not "1:60".
     static func label(_ time: Double) -> String {
-        guard time >= 60 else { return time.formatted(.number.precision(.fractionLength(0...2))) }
-        let seconds = Int(time.rounded())
-        return "\(seconds / 60):\((seconds % 60).formatted(.number.precision(.integerLength(2))))"
+        let hundredths = Int((time * 100).rounded())
+        guard hundredths >= 6000 else { return time.formatted(.number.precision(.fractionLength(0...2))) }
+        let seconds = Double(hundredths % 6000) / 100
+        let style = FloatingPointFormatStyle<Double>.number
+            .precision(.integerAndFractionLength(integerLimits: 2...2, fractionLimits: 0...2))
+        return "\(hundredths / 6000):\(seconds.formatted(style))"
     }
 
     /// The cursor. While playing it follows the clock, drawn by a layer that moves with the screen's
@@ -363,18 +368,19 @@ struct TimelineRuler: View {
                         break
                     }
                     clearHoverPreview()
-                    keyDrag = (key.id, row, key.time, Timeline.isSameMoment(state.currentTime, key.time))
+                    // The other keys it may snap to, as they stand now: read again while it
+                    // moves, they would hold the key's own last position, and it stuck to it.
+                    let keyTimes = row == .allKeys ? [] : state.timeline.snapTimes(forKeyAt: key.time, in: row.tracks)
+                    keyDrag = (key.id, row, key.time, Timeline.isSameMoment(state.currentTime, key.time), keyTimes)
                     state.beginEditDrag()
                 }
-                let (_, _, start, movesCursor) = keyDrag!
+                let (_, _, start, movesCursor, keyTimes) = keyDrag!
                 let wanted = (start + value.translation.width / scale.pointsPerSecond).clamped(to: 0...scale.length)
                 // The two half seconds either side: the only ones that can be nearest.
                 let halfBelow = (wanted * 2).rounded(.down) / 2
                 var targets = [halfBelow, halfBelow + 0.5].filter { $0 <= scale.length }
                 if !movesCursor { targets.append(state.currentTime) }
-                if row != .allKeys {
-                    targets += state.timeline.moments.map(\.time).filter { !Timeline.isSameMoment($0, start) }
-                }
+                targets += keyTimes
                 if movesCursor { state.selectedRow = row }
                 state.retimeKey(id: key.id, in: row, to: snap(wanted, to: targets, scale), cursorFollows: movesCursor)
             }

@@ -482,8 +482,9 @@ final class ViewportView: MTKView {
     /// the click, measured along its forward axis (the focus plane faces the camera). A dolly while
     /// the probe runs would shift the plane slightly; too short to matter. Sky or inside: brief notice.
     private func focus(at point: CGPoint) {
+        state.pause()  // an edit; and a probe's answer is about one picture (`answerStillHolds`)
         probe(at: point) { [state] scene, surface in
-            guard state.pictureStillShows(scene) else { return }
+            guard Self.answerStillHolds(for: scene, in: state) else { return }
             guard let surface else {
                 state.viewport.showNotice("No surface under pointer to focus")
                 return
@@ -498,8 +499,9 @@ final class ViewportView: MTKView {
     /// Turns the camera to the surface under `point` and makes it the orbit target. A camera
     /// move, so not undone (⌘0 resets). Sky or inside: brief notice.
     private func orbitAround(_ point: CGPoint) {
+        pauseForCameraProbe()
         probe(at: point) { [state] scene, surface in
-            guard state.pictureStillShows(scene) else { return }
+            guard Self.answerStillHolds(for: scene, in: state) else { return }
             guard let surface else {
                 state.viewport.showNotice("No surface under pointer to orbit around")
                 return
@@ -537,7 +539,24 @@ final class ViewportView: MTKView {
     /// The cursor may drift this far (points) and keep the surface found for the scroll.
     private let anchorSlack = 3.0
 
+    /// Before a probe whose answer moves the camera: a playing clip stops, as it does for a
+    /// drag (`AppState.moveCamera`). Its picture changes every frame, so an answer measured on
+    /// one frame was out of date when it came back, and zooming in or a double-click did
+    /// nothing. Not with Custom Camera on, whose moves leave the clip playing.
+    private func pauseForCameraProbe() {
+        if !state.usesCustomCamera { state.pause() }
+    }
+
+    /// Whether a probe's answer, measured on `scene`, is still about the picture. With Custom
+    /// Camera on over a playing clip the shape may animate under a camera that stays put: the
+    /// answer moves only that camera, so only it has to be unchanged.
+    private static func answerStillHolds(for scene: SceneModel, in state: AppState) -> Bool {
+        if state.usesCustomCamera, state.isPlaying { return state.shownScene.camera == scene.camera }
+        return state.pictureStillShows(scene)
+    }
+
     private func zoom(by factor: Double, at cursor: CGPoint) {
+        pauseForCameraProbe()
         // Zooming out backs away from the orbit target (gently drifting toward the shape's placed
         // middle), so it needs no probe, and the surface found for zooming in is no longer under
         // the cursor: zooming in again looks afresh.
@@ -576,7 +595,7 @@ final class ViewportView: MTKView {
             pendingZoom = nil
             let commit = pendingCommit
             pendingCommit = .none
-            guard state.pictureStillShows(scene) else { return }
+            guard Self.answerStillHolds(for: scene, in: state) else { return }
             let beforePos = state.shownScene.camera.position
             let after = dolly(by: factor, towards: result.surface, nearestAhead: result.nearestAhead)
             if factor >= 1 {

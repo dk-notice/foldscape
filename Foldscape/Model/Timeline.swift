@@ -318,12 +318,24 @@ nonisolated struct Timeline: Equatable {
         // Neighbours already closer than two gaps (a hand-edited file): stay where it is.
         guard lower <= upper else { return old }
         var new = time.clamped(to: lower...upper)
-        let others = self.moments.map(\.time).filter { !Self.isSameMoment($0, old) }
+        // The keys of the tracks that stay: one of them may be at the old time, a moment these
+        // keys shared, and is as much a neighbour as any other.
+        let staying = Track.Name.allCases.filter { !names.contains($0) }
+        let others = self.moments(in: staying, comparingKeys: false).map(\.time)
         if let near = others.min(by: { abs($0 - new) < abs($1 - new) }), abs(near - new) < Self.minimumGap {
             new = near.clamped(to: lower...upper)
         }
         changeKeys(at: old, in: names) { $0.keys[$1].time = new }
         return new
+    }
+
+    /// What a key of `names` dragged from `time` may snap to: the other tracks' keys (one it
+    /// shared its moment with too) and its own tracks' other keys. Taken once when the drag
+    /// begins: read again as the key moves, the list would hold the key's own last position.
+    func snapTimes(forKeyAt time: Double, in names: [Track.Name]) -> [Double] {
+        let others = Track.Name.allCases.filter { !names.contains($0) }
+        return moments(in: others, comparingKeys: false).map(\.time)
+            + moments(in: names, comparingKeys: false).map(\.time).filter { !Self.isSameMoment($0, time) }
     }
 
     /// The keys of `names` (every track unless given) at their moment `index` take `easing`,

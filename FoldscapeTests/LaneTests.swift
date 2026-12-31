@@ -151,4 +151,29 @@ struct LaneTests {
         let empty = KeyRow.shown(lanes: true, open: [], timeline: Timeline(), showEmptyLanes: false)
         #expect(empty == [.allKeys])
     }
+
+    /// A lane's key moved a little way off a moment it shared: the other lane's key is still
+    /// there, so it rejoins it rather than standing closer than a gap.
+    @Test func aLaneKeyMovedALittleOffASharedMomentRejoinsIt() {
+        var document = Self.twoSchedules()
+        document.addKey(Self.a, at: 2, in: [.camera, .surface])
+        var timeline = document.timeline
+        let surface = Lane.surface.tracks
+        #expect(timeline.retimeMoment(at: 1, in: surface, to: 2 + Timeline.minimumGap * 0.6) == 2)
+        #expect(timeline.moments.map(\.time) == [0, 1, 2, 3, 4])
+        // A full gap away it stands on its own.
+        let apart = 2 + Timeline.minimumGap * 1.5
+        #expect(timeline.retimeMoment(at: 1, in: surface, to: apart) == apart)
+        #expect(timeline.track(.camera).keys.map(\.time) == [0, 2, 4])
+    }
+
+    /// What a dragged lane key snaps to: the other lanes' keys (the one it shared a moment
+    /// with too) and its own lane's other keys, never the place it started from.
+    @Test func aDraggedLaneKeySnapsToOtherKeysNotToItself() {
+        var document = Self.twoSchedules()
+        document.addKey(Self.a, at: 2, in: [.camera, .surface])
+        let surface = Lane.surface.tracks
+        #expect(Set(document.timeline.snapTimes(forKeyAt: 2, in: surface)) == [0, 1, 2, 3, 4])
+        #expect(Set(document.timeline.snapTimes(forKeyAt: 1, in: surface)) == [0, 2, 3, 4])
+    }
 }

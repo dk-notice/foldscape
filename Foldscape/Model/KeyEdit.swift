@@ -137,7 +137,7 @@ nonisolated enum KeyEdit: Equatable, Sendable {
             let ids = found.keys.map { Stored(track: $0.track, id: timeline.track($0.track).keys[$0.index].id) }
             let time = outcome.document.timeline.retimeMoment(at: index, in: tracks, to: asked)
             outcome.keys = ids
-            outcome.notes += Self.timeNotes(asked: asked, stored: time, before: timeline, moving: found.time)
+            outcome.notes += Self.timeNotes(asked: asked, stored: time, before: timeline, moving: tracks)
 
         case .copy(let reference, let asked):
             let found = try Self.find(reference, in: timeline)
@@ -349,11 +349,11 @@ nonisolated enum KeyEdit: Equatable, Sendable {
 
     /// Why a key isn't at the time asked: it joined a moment already there (a new key within
     /// half a gap of one, a moved key within a gap of another track's, or either with no room
-    /// to stand apart), or was kept a gap from one. `moving`: the key's own old time, which is
-    /// not a neighbour to itself.
-    private static func timeNotes(asked: Double, stored: Double, before: Timeline, moving: Double? = nil) -> [String] {
+    /// to stand apart), or was kept a gap from one. `moving`: the tracks of a key that was
+    /// moved, whose own keys it can't join (`Timeline.retimeMoment` has the same rule).
+    private static func timeNotes(asked: Double, stored: Double, before: Timeline, moving: [Track.Name] = []) -> [String] {
         guard stored != asked else { return [] }
-        let others = before.moments.map(\.time).filter { time in moving.map { !Timeline.isSameMoment($0, time) } ?? true }
+        let others = before.moments(in: Track.Name.allCases.filter { !moving.contains($0) }, comparingKeys: false).map(\.time)
         if others.contains(stored) {
             return ["asked \(seconds(asked)) s: joined the keys already at \(seconds(stored)) s (two moments are never closer than \(seconds(Timeline.minimumGap)) s)"]
         }

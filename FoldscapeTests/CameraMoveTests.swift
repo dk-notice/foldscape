@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Foldscape
@@ -258,5 +259,37 @@ struct CameraMoveTests {
         macroSlots[0] = macro
         #expect(macroSlots.matches(macro, at: 0))
         #expect(macroSlots.matches(macroZoomed, at: 0) == false)
+    }
+
+    /// Space pressed before a mouse wheel's move is written: the move is written first, so its
+    /// timer has nothing left to write. It used to write into the playing clip, which paused it
+    /// and dropped the move.
+    @Test func playingRightAfterAWheelClickKeepsTheMoveAndPlaysOn() async {
+        undoManager.asOneEvent { state.addKey() }
+        state.moveCamera { $0.dolly(by: 2) }
+        state.commitMovingCamera(afterStillFor: .milliseconds(20))
+        let wait = state.stillWheelCommit
+        state.play()
+        await wait?.value
+        #expect(state.isPlaying)
+        #expect(state.movingCamera == nil)
+        #expect(state.timeline.sceneAtKey(0).camera.distance == OrbitCamera().distance * 2)
+        state.pause()
+    }
+
+    /// A double-click in the picture while a clip plays stops it first, as a drag does: the
+    /// probe's answer was measured on a picture that playback had already moved on from, and
+    /// was dropped.
+    @Test func aDoubleClickWhilePlayingPausesTheClip() throws {
+        undoManager.asOneEvent { state.applyQuickLoop(.turntable360) }
+        let view = ViewportView(state: state)
+        view.frame = CGRect(x: 0, y: 0, width: 400, height: 300)
+        let click = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: CGPoint(x: 100, y: 100),
+                                                    modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                                                    eventNumber: 0, clickCount: 2, pressure: 1))
+        state.play()
+        #expect(state.isPlaying)
+        view.mouseDown(with: click)
+        #expect(state.isPlaying == false)
     }
 }

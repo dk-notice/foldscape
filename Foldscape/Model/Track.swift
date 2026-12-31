@@ -144,7 +144,11 @@ nonisolated struct Track: Equatable {
         if let (i, t) = segment(at: key.time), keys[i].turns != 0 {
             (keys[i].turns, key.turns) = splitTurns(after: i, at: t, into: key.scene, yawTurned: yawTurned)
         }
-        keys.insert(key, at: keys.firstIndex { $0.time > key.time } ?? keys.count)
+        let place = keys.firstIndex { $0.time > key.time } ?? keys.count
+        keys.insert(key, at: place)
+        // Nothing arrives along a curve after a Hold (`canArrive`): the next key's in-handle
+        // goes, as when Hold is set on a key already there (`Timeline.setEasing`).
+        if key.easing == .hold, place + 1 < keys.count { keys[place + 1].inHandle = nil }
     }
 
     /// Whether key `k`'s in-handle counts: there is a key before it, and that key doesn't Hold.
@@ -189,8 +193,10 @@ nonisolated struct Track: Equatable {
         let played = name == .camera ? shortWay(from.scene, to.scene) * t
             : shortWay(from.scene, SceneModel.blend(from.scene, to.scene, t))
         let covered = yawTurned ?? (played + spin * t)
+        // Held to what a key can store: near the end of a spin at the limit, a key facing the
+        // other way would take one turn more, which the next load would clamp away.
         func wholeTurns(covering angle: Double, shortWay: Double) -> Int {
-            Int(((angle - shortWay) / 360).rounded())
+            Int(((angle - shortWay) / 360).rounded()).clamped(to: Key.turnsRange)
         }
         return (wholeTurns(covering: covered, shortWay: shortWay(from.scene, middle)),
                 wholeTurns(covering: whole - covered, shortWay: shortWay(middle, to.scene)))

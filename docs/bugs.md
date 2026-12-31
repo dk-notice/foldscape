@@ -35,7 +35,16 @@ bugs: they are under "Known limits" on the feature's page in
   hung before establishing connection"); a run of every suite by name, which skips that
   warm-up, stops after a few tests because the app stops on a kernel that fails to compile
   twice. At the end of Batch D the same crash stopped one test and the run took 77 minutes.
-  A guess at the cause: the instrumented kernels need more memory than the compiler service
-  gets, worse with several compiling at once. To try: no warm-up and one compile at a time
+  What the 15 crash reports say (`~/Library/Logs/DiagnosticReports/MTLCompilerService-2026-12-30-22*.ips`,
+  all read): every one is the compiler ending itself on a failed memory allocation
+  (`operator new` or `llvm::report_bad_alloc_error`) in the code-generation stage of a
+  compute kernel (`AGCLLVMUserObject::compile` → `llvm::MachineFunctionPass::runOnFunction`);
+  each compiler process had 14 to 16 compiles running at once, had 10.2 to 11.2 GB of malloc
+  address space when it stopped, and lived 33 to 50 s before the next one started and failed
+  the same way. The Mac had 64 GB with most of it free, so the likely cause (not proven: the
+  reports don't name a limit) is a ceiling of about 11 GB on the one compiler process that
+  all of an app's compiles share, reached because instrumented kernels are far bigger and
+  some 15 compile together. Ruled out by timing: another copy of Foldscape open at the time
+  (an art copy started after 13 of the 15 crashes). To try: no warm-up and one compile at a time
   under shader validation, and letting a failed compile fail its test there instead of
   stopping the app; or the run split into groups of suites. API validation is not affected.

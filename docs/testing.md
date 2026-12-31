@@ -173,7 +173,7 @@ Gathered from the feature pages; each page has the details.
   not), nor the tick under a moving pointer, nor the mask eyedropper's mouse in the picture, nor the
   renderer keeping the bar's span while the picture moves. The histogram, the click on the fractal, Show mask with the bar, a fitted
   span and a band past the bar's end were tried in the built app through the control channel;
-  the drag waits in [hand-checks.md](hand-checks.md).
+  the drag was checked by hand (`owner`, 2026-12-30).
 
 - **The window itself:** no test clicks the interface. Pop-up menus (Shape, Symmetry, Form, Tone map, the
   mixer's B, the video dialog's), raw AppKit `NSEvent` mouse pan / Option-scroll / pinch delivery (trackpad scroll routing is unit-tested via `ViewportView.scrollAction`), Space and ⇧⌘R, right-click

@@ -99,8 +99,8 @@ chose are done (73-2 the Mixer's, 73-3 the menus', 73-4 one time scale). Left as
 strip, the Timeline's typed boxes, and the render dialogs (Steps 74 and 75 redo their size
 rows).
 
-What is left of the batch: the owner goes through its items in
-[hand-checks.md](hand-checks.md) in one sitting ("Done when", above), then the batch-end checks.
+What is left of the batch: the batch-end checks. The owner went through its items in
+[hand-checks.md](hand-checks.md) on 2026-12-30 and none is left ("Done when", above).
 
 ### Batch F — Framing and the macro light
 
@@ -144,6 +144,11 @@ files don't move their lights. The falloff reference is saved with the light, an
 close-up floor in `lightNearness()` moves from a tenth of the reference to the bulb's radius.
 Pictures with a Local light nearer than 0.2 units change: their references are re-approved
 with the owner.
+
+Owner asked (2026-12-30), not yet agreed: a closer look at the Light tab's layout, put off
+from Batch E's hand checks because Batches F and G change the tab. Still to settle: what
+about the layout the owner wants changed, and whether this step is the place or a later one,
+once the new lights' rows exist (Step 81, or Step 95 for softboxes).
 
 #### Step 79: That light in the Timeline and Mixer, and Leave it here (`L2`, `L27`)
 
@@ -580,6 +585,12 @@ Starts when the owner says building is done. Steps are written then, from the au
   not take), and one simplify candidate (whole-project simplify, 2026-12-22; not applied): `Fractal`'s
   bounding radius repeats its main-stage sums for the detail stage (about 20 lines). Left
   alone because the number goes to the GPU and the order of additions is its last digit.
+  And one finding from Batch E's hand checks (owner, 2026-12-30): the eight **Finish**
+  variations at Wild are too alike to tell apart. A likely cause, not yet tested on a picture:
+  Finish never switches on Sheen, Micro-bump, Backlight, Glass or Subsurface
+  ([Studio](features/studio.md)), so on a scene without them it varies little beyond
+  Roughness, Coat and (at Wild) Metal. How far
+  it should go is a look, chosen by the owner on render sheets.
 - **Triage:** findings go to `docs/bugs.md`, `docs/tweaks.md` and `docs/ideas.md`; the owner
   picks fix / keep / drop with `/triage`.
 - **Fix in priority order** (factors 1–3 first), each fix a normal step or light session with a

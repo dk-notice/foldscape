@@ -130,7 +130,9 @@ and [Surface tab](../controls.md#surface-tab).
     the surface below Min or above Max, which the first or last stop colors flat.
   - **Rest the pointer on a stop's pin** (or drag it) and the picture lights up the part that
     stop colors: that part keeps its color and brightness, everything else goes dim and nearly
-    gray. Nothing is rendered again, and saved images never show it.
+    gray. Nothing is rendered again, and saved images never show it. When a drag that carried
+    a pin past a neighbor ends, the lit stop is the dragged pin's if the pointer is still on
+    it, else none (`GradientRampEditor.pinFrame`).
   - The **eyedropper** button under the ramp turns the pointer over the picture into a probe: a
     tick on the ramp and histogram shows where the surface under it gets its color. **Click**
     to add a stop there, in the color the ramp already has at that place (the blend to either

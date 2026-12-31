@@ -66,7 +66,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   color. A solid dot lights the side you see; a hollow ring shines from behind, towards the camera
   (rim light, tracing a grazing crescent along the sphere's edge). A local bulb shows a subtle
   outer halo around its dot or ring; a headlight is a diamond in the middle. The shown light has a
-  white ring. Click a dot to show its light, drag it to move it, click elsewhere on the ball to
+  white ring. Click a dot to show its light, drag it to move it (if the ball goes away with
+  the button down, its tab switched with ⌥⌘1–8, the light is written where it was left), click elsewhere on the ball to
   move the shown light there, click **Front** or **Rim** directly under the ball (or double-click
   a dot) to flip it front ↔ behind. A press while a number box is still being typed in waits a
   moment for that number to land, so the typed value is kept and is its own undo step
@@ -289,8 +290,11 @@ timings):
   light.
 - With the sky switched off its dot in the stack keeps its colors; only the row's name is
   dimmed. The Sky Light and Global sections' rows are not dimmed while their row is off.
-- With "only animated" on, the Sky and Emissive boxes themselves show only when the Lights
-  section does (something on the Lights track changes in the clip).
+- With "only animated" on, the Light Stack keeps a light's row only while one of that light's
+  values changes in the clip (the row is also the way to its settings below), and the Sky and
+  Emissive rows only while their switch or brightness does; the headlight's empty place and
+  **+** and **−** go (owner, 2026-12-31). In a row that stays, the On box shows only when the
+  switch itself is animated.
 - A new bulb's Distance is the camera's distance when **+** is pressed: it doesn't follow the
   camera afterwards, and with the camera inside the shape the bulb may start inside a wall
   (pull it out, or use **Place at Camera**).

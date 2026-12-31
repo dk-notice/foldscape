@@ -41,44 +41,8 @@ code on 2026-12-31 by reading; none has been reproduced in the app, so a fix sta
 reproducing it (a failing test where one is possible). The numbers are the review's (`T2` is its
 second tier). Where its suggested fix was found wrong or incomplete, the entry says what to do
 instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31), grouped into
-the sessions below, one after another. Session A (playback and the timeline) is done. Points found wrong or left on purpose are in
+the sessions below, one after another. Sessions A (playback and the timeline) and B (typed numbers and drags in the inspector) are done. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
-
-### Session B: typed numbers and drags in the inspector
-
-- **#24 Switching inspector tab loses a half-typed number,** by the tab bar or by View →
-  Inspector Tab (⌥⌘1–8): the tab changes at once and the old tab's fields go before they
-  commit. Fix: `FileMenu.afterEditing` in both places, as the Only Animated footer does. Try it
-  once in the app first.
-- **#29 In a gradient stop's popover, Move Left, Move Right and Duplicate lose a number typed
-  without Return:** the popover closes in the same turn as the action that waits for typing
-  (`ColourSwatch.swift`). Fix: close inside `FileMenu.afterEditing`.
-- **#23 A gradient pin or midpoint dragged right after typing uses the old value for its first
-  event** (`GradientRampEditor.swift` captures the target before `prepare()`); a quick flick
-  can leave it. Fix: read the running value inside `apply`.
-- **#22 The Light Ball hidden mid-drag** (⌥⌘1–8 with the button held) strands the light being
-  moved: later light edits look dead and are overwritten at the next click in the picture.
-  Fix: `.onDisappear` that ends the drag, the rule in `EditDrag.swift`.
-- **#31 After a gradient pin is dragged past its neighbor, the neighbor is lit** until the
-  mouse next moves. Fix: at release set the hovered stop to the dragged pin's new index when
-  released on it, else none (always clearing it, as the review suggests, unlights a pin the
-  pointer rests on).
-- **#28 Studio → Vary's center tile freezes on a drag's first tick** instead of the scene
-  before the drag. Fix: read `dragStartScene`, as `StudioBrowser` does, with the mixer
-  captured beside it.
-- **#30 Only Animated on the Light tab:** the Light Stack keeps its unanimated rows and its
-  + and − while their On boxes vanish, and an animated Size on a light that isn't a headlight
-  leaves an empty row. The second is one line (`Inspector+Lights.swift`). The first is a layout
-  choice: ask the owner in the session's proposal, with the open Light-tab question under
-  Step 78 in [plan.md](plan.md).
-- **T2 #14 Under Only Animated, Grade and Tone Curve keep rows with no tiles**
-  (`Inspector+Post.swift` marks whole rows `post.grade` and `post.curve`). Fix: the selected
-  channel's tile marks.
-- **T2 #12 A deleted or renamed palette's name stays in the Palette Library's name strip**
-  until another tile is hovered. Fix: clear `hovered` when the saved palettes change; clear the
-  last-clicked index only when names change.
-- **T2 #10 Quit during a retried final-render save** shows the old "couldn't be written" alert
-  and can end mid-write. Fix: wait for the retry, and don't quit if it fails.
 
 ### Session C: the renderer and the tests' own guards
 

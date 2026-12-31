@@ -69,4 +69,14 @@ struct RulerZoomTests {
         let scale = TimeScale(width: visible, length: length)
         #expect(scale.time(-50) == 0 && scale.time(visible + 50) == length)
     }
+
+    /// Past a minute the seconds keep their fraction, as below it: zoomed in, the ruler labels
+    /// every half second or finer, and whole seconds read "1:06" twice in a row.
+    @Test func labelsKeepTheirFractionPastAMinute() {
+        #expect(TimelineRuler.label(66) == "1:06")
+        #expect(TimelineRuler.label(65.5) == "1:0" + TimelineRuler.label(5.5))
+        #expect(TimelineRuler.label(60.02) == "1:0" + TimelineRuler.label(0.02))
+        #expect(TimelineRuler.label(119.999) == "2:00")  // the rounding carries into the minute
+        #expect(TimelineRuler.label(3600) == "60:00")
+    }
 }

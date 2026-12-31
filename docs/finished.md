@@ -182,6 +182,7 @@ that has them is tagged `step-notes-archive`.
 | 73-4 | A cleanup: the Timeline's ruler and the Curve Editor draw on one shared time scale (`TimeScale`, `TimeScroll`, `RulerZoomButtons`) where each had its own copy of the scale, the tick loop, snapping, the zoomed scroll view and the zoom buttons, and the Curve Editor places its handles once for stems and knobs. Nothing changes on screen but the Curve Editor's minor ticks, now at the ruler's 40 % opacity (they were at 35 %; recommended, owner OK'd, 2026-12-28) ([Timeline and video](features/timeline-and-video.md), Decisions). |
 | Housekeeping | Batch D's housekeeping, which emptied [bugs](bugs.md) and [tweaks](tweaks.md) (2026-12-26). The Inspector and the Studio browser keep their left margin when macOS always shows scroll bars. A stretch rendered to the path of a movie whose frames were kept no longer quietly replaces the longer movie or removes the stretch's frames ([Timeline and video](features/timeline-and-video.md), Decisions). A kernel compile that fails is tried once more before the app stops ([Rendering](features/rendering.md), Decisions). Fractal's Reset leaves a Center already at its default alone, so it adds no empty undo step on the Fractal Dodecahedron preset. The unused `normalAtEnd()` is gone from the debug views. The tweaks set aside for later moved to [the plan](plan.md), Step 73 and the Polish batch's known inputs, and what the tests-still-lean pass left to [ideas](ideas.md) |
 | Bug (2026-12-27) | An old clip no longer steps where its keys convert differently, outside the step sequence: a file saved before the Material Mask is now decided as a whole. Its scene, Mixer B and timeline keys become masks only if those blend into each other without a step the drivers didn't have; otherwise the whole file keeps its drivers as own patterns. Covers a mask at one key beside an own pattern at the next, and two keys whose masks are on different patterns. ([Surface](features/surface.md)) |
+| Bug (2026-12-31) | The shader-validation run of the tests completes again: launched with Metal shader validation, Foldscape compiles one kernel at a time, where 16 side by side ended Apple's compiler on a failed memory allocation; a plain run still compiles a lane per core ([Rendering](features/rendering.md)) |
 
 ## Batch-end checks
 
@@ -637,4 +638,18 @@ One line per check: when, what it covered, how many points came back and where e
   launch all failed and the test host did not connect. Every suite named, which skips the
   warm-up (`296 s`): 5 tests passed, then the app stopped on a kernel that failed to
   compile twice, and the other 1,116 are reported as crashed. No `Invalid Metal usage`
-  report in either log, which says little with so few tests run. Parked in `docs/bugs.md`.
+  report in either log, which says little with so few tests run. Fixed the next day (below).
+- 2026-12-31, Metal validation run, shader validation (end of Batch E, after the fix: kernels
+  compile one at a time in that mode, `docs/features/rendering.md`, "One compile at a time
+  under shader validation"): the whole suite ran to its end in `1588 s` (`Metal GPU Validation
+  Enabled`), 1,150 tests / 1,124 active, with zero `Invalid Metal usage` faults, no failed
+  compile and no crash of Apple's compiler. 1,118 passed and 6 failed, none a shader fault and
+  all of kinds seen at the end of Batch D: `PipelineCacheTests`'s three hit assertions
+  (validation compiles past the binary archive), `GalleryTests` on the emissive `Bioluminescent
+  Cavern` (`0.97` of 255) and the `0.00014` in
+  `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene` (the instrumented shaders round
+  differently), and `ViewportRendererTests/aShapeThatNeedsANewKernelNeverCompilesOnTheMainThread`,
+  which ran out of its 30 s in the full run and passed alone under validation (`18 s`). The
+  time is not a cold one: `Slice4DTests` and `PipelineKeyTests` had run under validation just
+  before (`1271 s` and `135 s`), and macOS's shader cache kept their kernels. API validation
+  was not run again (clean on 2026-12-30, before the fix).

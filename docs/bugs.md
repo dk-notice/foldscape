@@ -45,6 +45,17 @@ bugs: they are under "Known limits" on the feature's page in
   reports don't name a limit) is a ceiling of about 11 GB on the one compiler process that
   all of an app's compiles share, reached because instrumented kernels are far bigger and
   some 15 compile together. Ruled out by timing: another copy of Foldscape open at the time
-  (an art copy started after 13 of the 15 crashes). To try: no warm-up and one compile at a time
-  under shader validation, and letting a failed compile fail its test there instead of
-  stopping the app; or the run split into groups of suites. API validation is not affected.
+  (an art copy started after 13 of the 15 crashes). API validation is not affected.
+  Others report the same crash (looked up 2026-12-30; no fix or statement from Apple found):
+  `report_bad_alloc_error` aborts of `MTLCompilerService` on very large Metal functions
+  (github.com/bendlang/bend/issues/1979, fixed there by splitting the function), on parallel
+  pipeline compiles (github.com/fxgl/steamac/issues/50), and under validation
+  (github.com/Legoless/GodotNext/issues/383); one report warns that a crash report's malloc
+  total is address space, not memory used (github.com/Lulzx/cuda-metal/issues/124).
+  To try, cheapest first: one or two compiles at a time under shader validation (the tests
+  run in parallel and each asks for its kernel, so skipping the warm-up alone was not
+  enough), with a failed compile failing its test there instead of stopping the app;
+  validating only some kernels per run (`MTL_SHADER_VALIDATION_DEFAULT_STATE=none` with
+  `MTL_SHADER_VALIDATION_ENABLE_PIPELINES`, names from `…_DUMP_PIPELINES`; `man
+  MetalValidation`); switching single checks off (`…_STACK_OVERFLOW`, `…_NAN_INF`,
+  `…_TEXTURE_USAGE`), which Apple says shortens compiles at the cost of those checks.

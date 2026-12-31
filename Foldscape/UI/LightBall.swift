@@ -301,6 +301,11 @@ struct LightBall: View {
             .onChanged { dragChanged($0) }
             .onEnded { _ in endDrag() })
         .onChange(of: gestureIsLive) { if !gestureIsLive { endDrag() } }
+        // The ball can go away with the button still down (its tab switched with ⌥⌘1–8, its
+        // section closed): no gesture then ends, and the light being moved stayed out of the
+        // scene, so later light edits looked dead (`EditDrag.swift`'s rule; the outside
+        // review's #22).
+        .onDisappear { ballWentAway() }
         .accessibilityElement()
         .accessibilityLabel("Light directions")
         .accessibilityValue(accessibilityText)
@@ -466,6 +471,18 @@ struct LightBall: View {
         }
         lastDotClick = nil
         FileMenu.afterEditing { state.commitMovingLight() }
+    }
+
+    /// The ball left the window: a press still waiting for a typed number is called off, and a
+    /// light being moved is written into the scene, as at mouse-up.
+    private func ballWentAway() {
+        typingHandoff = TypingHandoff()
+        releasedWhileWaiting = false
+        pressIsUsedUp = false
+        lastDotClick = nil
+        let wasMoving = liveDrag != nil
+        dragged = nil
+        if wasMoving, state.movingLighting != nil { state.commitMovingLight() }
     }
 
     private var accessibilityText: String {

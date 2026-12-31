@@ -327,6 +327,31 @@ struct StudioTests {
         #expect(evaluatedLive == true)
     }
 
+    /// The outside review's #28: Vary's center tile froze on the scene after a drag's first
+    /// movement. A slider's first movement follows `beginEditDrag()` in the same turn, so the
+    /// base must be the one kept there, with the mixer blend as it was.
+    @Test func varyBaseIsTheSceneAndMixerFromBeforeADrag() {
+        let state = AppState.forTests()
+        var sceneB = state.scene
+        sceneB.fractal.scale = 2.4
+        state.fillMixerB(named: "B", from: sceneB, actionName: "Fill B")
+        var mixer = state.mixer
+        mixer.amount = 0.5
+        state.setMixer(mixer, actionName: "Mix")
+        let before = StudioVaryView.base(of: state)
+        #expect(before.scene == state.scene)
+        #expect(before.mixer?.amount == 0.5)
+
+        state.beginEditDrag()
+        state.scene.fractal.scale = 2.0
+        let during = StudioVaryView.base(of: state)
+        #expect(during.scene == before.scene, "the scene from before the drag's first movement")
+        #expect(during.mixer == before.mixer, "and the mixer blend as it was")
+
+        state.endEditDrag(actionName: "Scale")
+        #expect(StudioVaryView.base(of: state).scene.fractal.scale == 2.0)
+    }
+
     @Test func presetMatchesIgnoresCameraButClearsWhenAnySceneSettingChanges() {
         let (state, undo) = AppState.forTestsWithUndo()
 

@@ -162,7 +162,8 @@ What the reference and gallery tests render and their tolerance: [testing.md](te
 ## Metal validation run
 
 Apple's two runtime checks, run on the whole test suite at the end of each batch (`docs/plan.md`,
-Part 2) or after a risky renderer change. Not every run: the second is about four times slower.
+Part 2) or after a risky renderer change. Not every run: the second took `1588 s` on 2026-12-31
+against `36 s` for a plain run, and longer when its kernels are new to macOS's shader cache.
 `man MetalValidation` lists every setting; the test host needs the `TEST_RUNNER_` prefix.
 
 ```bash
@@ -174,6 +175,23 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
 
 - Check that it was on: `build/test.log` says "Metal API Validation Enabled" or "Metal GPU
   Validation Enabled".
+- Under shader validation Foldscape compiles one kernel at a time and a full run doesn't warm
+  its kernels first (`docs/features/rendering.md`, "One compile at a time under shader
+  validation"): side by side, the instrumented kernels ended Apple's compiler. A kernel takes
+  `11`–`115 s` there the first time; macOS's shader cache keeps it for the next validated run
+  (`Slice4DTests` and `PipelineKeyTests` together: `1271 s`; `Slice4DTests` again right
+  after: `135 s`). Start the run in the background: it outlasts a 10-minute command.
+- A full validated run forgets the recorded pass when it starts, like any full run ("Guards"),
+  and the tests below fail in it: before a merge, a plain full `scripts/test.sh` comes last.
+- Tests that fail only under shader validation, none a shader fault (2026-12-31; the same
+  kinds on 2026-12-24): `PipelineCacheTests`'s three hit assertions (validation compiles past
+  the binary archive), `GalleryTests` on `Bioluminescent Cavern` and
+  `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene` (the instrumented shaders round
+  differently), and a `ViewportRendererTests` test that can run out of its 30 s in a full run:
+  run that one again alone.
+- Another copy of Foldscape being started or quit during the run may end it: on 2026-12-31 the
+  test host quit with exit code 0 twenty minutes in, when another tool restarted its art copy
+  (the cause was not proven; the next two runs were left alone and finished).
 - A shader fault doesn't fail a test by itself: the command buffer still completes and an invalid
   read returns 0. The report ("Invalid Metal usage: Invalid load in … executing compute function
   …", with the shader file and line) is only in the log, so `scripts/test.sh` looks for it and

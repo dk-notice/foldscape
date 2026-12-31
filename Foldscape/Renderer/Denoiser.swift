@@ -53,7 +53,7 @@ final class Denoiser {
                                        width: inputWidth, height: inputHeight),
               let library = device.makeDefaultLibrary(),
               let prepareFunction = library.makeFunction(name: "prepareDenoiserInput"),
-              let preparePipeline = try? device.makeComputePipelineState(function: prepareFunction),
+              let preparePipeline = CompileLimit.shared.run({ try? device.makeComputePipelineState(function: prepareFunction) }),
               let input = device.makeTexture2D(Renderer.accumulationPixelFormat, width: inputWidth, height: inputHeight,
                                                usage: scaler.colorTextureUsage.union([.shaderRead, .shaderWrite]))
         else { return nil }

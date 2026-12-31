@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-30 (Batch E finished; shader validation's fix next, then `/triage` and Batch F)
+Updated: 2026-12-31 (Batch E finished, its end checks all done; `/triage` next, then Batch F)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -27,16 +27,14 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch E — Inspector redesign** (Steps 68a to 73-4) is finished and its end checks are done
-but one: the shader-validation run did not complete (`docs/bugs.md`)
 (`docs/finished.md`, "Finished batches" and "Batch-end checks"; no release: the last public
-release is `v2.2`, after Step 66b).
+release is `v2.2`, after Step 66b). The shader-validation run completes again
+(`docs/howto.md`, "Metal validation run").
 - **Left open:** what the hand checks and the end review found and didn't fix is in
   `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known inputs) and
   `docs/ideas.md` ("Checks between the model and the GPU"); one optional older hand check
   (`docs/hand-checks.md`).
-- **Next:** the shader-validation run's fix, in a session of its own, before Batch F
-  (recommended, owner OK'd, 2026-12-30; the plan is in its entry in `docs/bugs.md`). Then
-  `/triage` with the owner (`docs/howto.md`, "Picking the next batch"), then
+- **Next:** `/triage` with the owner (`docs/howto.md`, "Picking the next batch"), then
   **Batch F — Framing and the macro light**, Step 74 first (`docs/plan.md`).
 
 ## Where things are
@@ -113,6 +111,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   `scripts/scrub-benchmark.py` (`docs/howto.md`).
 - **A new input to `AppState.scene` or `keyIndexAtCursor`** clears the kept value in its
   `didSet` and gets an `access(keyPath:)` (`SceneAtCursorTests`).
+- **A new place that compiles a kernel goes through `CompileLimit.shared.run`**
+  (`docs/features/rendering.md`, "One compile at a time under shader validation").
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.
 - **Matte keeps its own statements in `radiance()`** (`if (glossy) … else …`), so matte pictures
   keep every bit; a matte ground likewise (`GroundModeMatte`), a flat one (`hasRipples`), and a surface without a coat (`coated`). A change to the path tracer is checked with the gallery sheet *and*

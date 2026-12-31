@@ -122,7 +122,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
 - Renderer: `Foldscape/Renderer/ViewportRenderer.swift` (preview and refine, the fade, showing the
   kept picture again), `Renderer.swift` (`encodeSample`, `encodePresent`, `renderOffscreen`), `PipelineKey.swift`
   (which compiled kernel draws a shape), `PipelineCache.swift` (disk-backed `MTLBinaryArchive` cache),
-  `KernelList.swift` (the kernels a full test run compiles ahead),
+  `KernelList.swift` (the kernels a full test run compiles ahead), `CompileLimit.swift` (one
+  compile at a time under Metal shader validation),
   `Denoiser.swift`, `GuideImages.swift`, `DriverImage.swift` and `DriverReadout.swift` (the gradient
   driver image and the histogram reported from it), `BandHighlight.swift`, `PreviewSize.swift`, `ViewportOptions.swift` (the viewing choices
   read each frame), `RenderProgress.swift` (the progress
@@ -140,7 +141,8 @@ flight were measured and dropped: the numbers are under Decisions, below.
   `SamplingTests` (Owen-scrambled Sobol `(0, 2)`-net stratification, Russian Roulette dark
   multi-bounce boundedness, and 4-light stochastic indirect transport linearity; `SamplingCheck.metal`),
   `PipelineCacheTests` (`MTLBinaryArchive` round-trip, key invalidation, corruption recovery, a full archive started afresh, a cache folder deleted during a flush, no compiles while encoding in background jobs, one compile for jobs wanting the same kernel at once, an urgent request raising the queued compile it joins, a failed compile tried once more, test isolation),
-  `KernelListTests` (the list a full test run warms from),
+  `KernelListTests` (the list a full test run warms from), `CompileLimitTests` (when kernels
+  compile one at a time),
   `PipelineKeyTests` (every function constant's condition), `ViewportRendererTests` (failed frames, the Motion view, a new kernel compiled off the main thread),
   `DenoiserTests`, `GuideImageTests`, `PreviewSizeTests`, `SampleSettingsTests`,
   `CameraMoveTests`, `SettingReachesGPUTests` (every setting reaches the GPU),
@@ -171,7 +173,9 @@ Not verified:
 
 - A shape's kernel that fails to compile twice in a row stops the app (with the crash backup, at most
   15 s of edits are lost). Seen only under Metal shader validation, where Apple's compiler
-  process (`MTLCompilerService`) ran out of memory mid-compile; never in a plain run. The retry
+  process (`MTLCompilerService`) ran out of memory with many kernels compiling at once; never
+  in a plain run, and not under validation since kernels compile one at a time there ("One
+  compile at a time under shader validation"). The retry
   itself is tested, not a real compiler failure, which no test can cause. The few fixed kernels
   built at launch (present, bloom, adaptive sampling) are tried once.
 - No stored picture of the denoiser's output: MetalFX is Apple's code and may change with macOS, so
@@ -707,7 +711,8 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
 - **One compile per kernel at a time, for every caller:** a caller that wants a kernel another
   thread is compiling waits for that compile, then gets the kernel from macOS's cache, instead of
   compiling it a second time beside the first. It waits only for a compile that is running, and a
-  running compile waits for nothing, so the wait always ends. This holds in the app too (a frame
+  running compile waits for no other kernel's caller (under shader validation only for its turn,
+  "One compile at a time under shader validation"), so the wait always ends. This holds in the app too (a frame
   that needs a kernel a background job is compiling).
 - **A test that needs many slow kernels compiles them without holding the main thread.**
   `Slice4DTests/unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle` turns the 4D slice on for
@@ -738,3 +743,50 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   picture and a notice), because the viewport, final renders, videos, thumbnails and probes all
   assume a kernel exists, and each would need its own answer for a failure never seen in a plain
   run.
+
+### One compile at a time under shader validation
+
+- **Launched with Metal shader validation (`MTL_SHADER_VALIDATION`), Foldscape compiles one
+  kernel at a time** (recommended, owner OK'd, 2026-12-30). Every compile of an app goes to one
+  process of Apple's compiler (`MTLCompilerService`), validation makes each kernel far bigger
+  to compile, and side by side they ended that process on a failed memory allocation: at the
+  end of Batch E the validated test run could no longer complete. A plain run is untouched and
+  still compiles a lane per core.
+- **Measured before the change** (2026-12-30, M4 Max, 64 GB, under shader validation, a
+  stand-alone tool compiling `renderSample` from the app's built shader library, the
+  compiler's memory read once a second as `footprint` reports it):
+
+  | Compiled | Time | Compiler's peak memory | Result |
+  |---|---|---|---|
+  | 6 planes, no options | `11.4 s` (`1.8 s` plain) | `0.5 GB` | compiled |
+  | 6 planes, megastructure options, smooth folds, 4D slice, Menger fold, space warp, alone | `49 s` (`9.5 s` plain) | `1.5 GB` | compiled |
+  | five of the tests' kernels, one after another | `13`–`115 s` each | `2.5 GB` at most | compiled |
+  | every option (no test asks for it) | `491 s` | `6.8 GB` | compiled |
+  | 16 of the tests' kernels side by side | all failed at `190 s` | `5.8`–`6.3 GB` when last read | the compiler ended 4 times |
+
+  Between compiles the compiler's memory fell back to about `0.3 GB`, so compiles in a row
+  don't add up. Side by side, each compiler process lived `35`–`40 s`, and Metal had already
+  tried again by itself before giving up ("after multiple retries"), each time with all 16.
+  Where the compiler's limit is was not found: the readings were about 6 s apart there, and
+  its crash reports give address space (`10`–`11 GB`), not memory used.
+- **How:** `CompileLimit.shared` is one lock that every compile Foldscape starts takes in that mode: the
+  renderer's shape kernels (queued or on the calling thread), its fixed kernels, the binary
+  archive's, the denoiser's, and the tests' own (`TestGPU`). The compile queue has one lane
+  then, so the window's compile still goes ahead of thumbnails'. A full test run doesn't warm
+  its learned kernels in that mode, and adds nothing to the list (`KernelList.forTestRun`): the
+  times there would be the instrumented kernels'.
+- **Measured after** (2026-12-31, same Mac): the whole suite under shader validation ran to its
+  end in `1588 s` with no failed compile and no crash of the compiler, the first complete run
+  since the end of Batch D (`4644 s` then, with 15 crashes of the compiler, one of which
+  stopped a test); part of its kernels were in macOS's shader cache from validated runs of two
+  suites just before.
+- **Not done:** letting a failed compile fail its test instead of stopping the app (the
+  2026-12-26 rule above stays); validating only some kernels by pipeline name
+  (`MTL_SHADER_VALIDATION_ENABLE_PIPELINES`: the kernels are built without a label, so every
+  variant has one name).
+- **Limits, in that mode only:** what Apple's frameworks compile for themselves (MetalFX's
+  denoiser, SwiftUI) is outside the limit. A caller on the main thread waits for the kernel
+  being compiled: a new renderer's fixed kernels, a new denoiser, a flush of the binary
+  archive. A test with a time limit can run out there.
+- **Not tried:** two or three at a time. The largest of the tests' kernels took `2.5 GB` alone
+  and the compiler's limit is not known.

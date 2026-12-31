@@ -135,7 +135,7 @@ struct ColourEditorPopover: View {
                     HStack(spacing: 3) {
                         ControlButton("Move Left") {
                             stopActions.moveLeft()
-                            close()
+                            closeAfterTyping()
                         } label: {
                             Image(systemName: "arrow.left")
                         }
@@ -145,7 +145,7 @@ struct ColourEditorPopover: View {
 
                         ControlButton("Move Right") {
                             stopActions.moveRight()
-                            close()
+                            closeAfterTyping()
                         } label: {
                             Image(systemName: "arrow.right")
                         }
@@ -156,7 +156,7 @@ struct ColourEditorPopover: View {
                         if let duplicate = stopActions.duplicate {
                             ControlButton("Duplicate Stop") {
                                 duplicate()
-                                close()
+                                closeAfterTyping()
                             } label: {
                                 Image(systemName: "plus.square.on.square")
                             }
@@ -228,6 +228,13 @@ struct ColourEditorPopover: View {
         .onChange(of: colour) {
             if !Self.matches(hsb.linear, colour) { hsb = HSBColour(linear: colour) }
         }
+    }
+
+    /// Closes the popover once a number typed in it without Return has landed and the button's
+    /// own action has run: that action waits a turn for the number (`FileMenu.afterEditing`),
+    /// and a popover closed in the turn of the click took its boxes away before they sent it.
+    private func closeAfterTyping() {
+        FileMenu.afterEditing { close() }
     }
 
     /// A small box for typing one component exactly: "H 30 °".

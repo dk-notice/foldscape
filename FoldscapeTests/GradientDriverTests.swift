@@ -522,6 +522,37 @@ struct GradientDriverViewportTests {
         #expect(histogram.bins.count { $0 > 0 } > 8, "the shape's colors land in only a few places")
     }
 
+    /// A view that starts showing the histogram while the picture's first frame is still on the
+    /// GPU must wait for that frame: counted at once, it read an image half written, and the
+    /// count the finished frame owed was cancelled, so the wrong histogram stayed up (seen on
+    /// opening the Color tab a fifth of a second after loading a preset, 2026-12-30).
+    @Test func aHistogramAskedForMidFrameIsCountedWhenTheFrameIsDone() async throws {
+        let viewport = await Viewport.compiled(debugView: .shaded, sampleTarget: 2, scene: .reference)
+        defer { viewport.close() }
+        _ = try await viewport.drawUntilSettled().get()
+
+        var completed = false
+        viewport.renderer.onFrameCompleted = { completed = true }
+        let deadline = ContinuousClock.now + .seconds(30)
+        viewport.scene.camera.yaw += 40
+        while !viewport.renderer.frameInFlight, ContinuousClock.now < deadline {
+            viewport.renderer.draw(in: viewport.view)  // now and then the view has no drawable to give
+            if !viewport.renderer.frameInFlight { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+        try #require(viewport.renderer.frameInFlight)
+        viewport.driverReadout.isWanted = true
+        #expect(viewport.driverReadout.histogram == nil, "counted from a picture the GPU was still drawing")
+
+        while !completed, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
+        try #require(completed)
+        let reported = try #require(viewport.driverReadout.histogram, "the finished frame reported nothing")
+        // No frame is out now: asking again counts the finished picture.
+        viewport.driverReadout.isWanted = false
+        viewport.driverReadout.isWanted = true
+        #expect(reported == viewport.driverReadout.histogram)
+        #expect(reported.total > 0)
+    }
+
     /// With Show mask on (step 70e-2) the mask's band bar has its histogram and its value under
     /// the pointer, along a span fitted to the view, and the gradient ramp's readers stay
     /// silent as in every debug view: a click on the black-and-white mask adds no gradient stop.

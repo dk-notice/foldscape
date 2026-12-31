@@ -171,8 +171,13 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         super.init()
         view.delegate = self
         driverReadout?.refresh = { [weak self] in
-            self?.histogramIsDue = true  // if a frame is on the GPU, its completion reports
-            self?.reportHistogram(settled: true)
+            guard let self else { return }
+            histogramIsDue = true
+            // A frame that is writing the image reports when it is done. Counting now would read
+            // half a picture, and by clearing `histogramIsDue` cancel that report: the wrong
+            // histogram then stayed up until the next change (the Color tab opened a fifth of a
+            // second after a preset was loaded, 2026-12-30).
+            if !driverWriteInFlight { reportHistogram(settled: true) }
         }
     }
 
@@ -334,6 +339,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                   jitter: jitter, guides: previewDenoiser.guides, previousCamera: previousCamera,
                                   beamDepth: activeBeamDepth, driver: driver?.texture)
             histogramIsDue = true
+            driverWriteInFlight = driver != nil
             samplePass.commit()
             previewDenoiser.encode(colour: accumulation, sampleCount: 1, camera: inputs.scene.camera, jitter: jitter,
                                    resetHistory: !previewHistoryIsValid || self.previewDenoiser.isNew,
@@ -358,7 +364,10 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                   guides: writesGuides ? stillDenoiser?.guides : nil,
                                   previousCamera: writesGuides ? nil : previousCamera,
                                   beamDepth: activeBeamDepth, driver: sampleCount == 0 ? driver?.texture : nil)
-            if sampleCount == 0 { histogramIsDue = true }
+            if sampleCount == 0 {
+                histogramIsDue = true
+                driverWriteInFlight = driver != nil
+            }
             samplePass.commit()
             if let stillDenoiser {
                 stillDenoiser.encode(colour: accumulation, sampleCount: sampleCount + 1, camera: inputs.scene.camera,
@@ -404,6 +413,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     private var previewDriver: DriverImage?
     /// True from a frame that writes the driver image until its histogram has been reported.
     private var histogramIsDue = false
+    /// True while a frame on the GPU is writing the driver image: nothing reads it until then.
+    private var driverWriteInFlight = false
     /// The last band highlight built, and what it was built from: the table is 1024 ramp
     /// samples, not worth building again every frame a pointer rests on a stop.
     private var lastHighlight: (material: Material, stop: Int, highlight: BandHighlight?)?
@@ -596,6 +607,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             let frameMilliseconds = validTiming && startedAt > 0 ? max((end - startedAt) * 1000, 0) : 0
             Task { @MainActor in
                 self?.frameInFlight = false
+                self?.driverWriteInFlight = false
                 if let failure = failure ?? self?.simulatedFailure?() { self?.frameFailed(failure) }
                 self?.notifySampleWaitersIfReady()
                 if failure == nil, let self, self.histogramIsDue { self.reportHistogram(settled: !self.isPreview) }

@@ -95,8 +95,11 @@ struct ViewMenu: Commands {
                     Toggle(choice.name, isOn: Binding(
                         get: { tab == choice },
                         set: { _ in
-                            state.workspace.inspectorTab = choice
-                            state.workspace.showsInspector = true
+                            // After a half-typed number is sent: the old tab's boxes go with the switch.
+                            FileMenu.afterEditing {
+                                state.workspace.inspectorTab = choice
+                                state.workspace.showsInspector = true
+                            }
                         }
                     ))
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])

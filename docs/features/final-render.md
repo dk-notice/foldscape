@@ -137,6 +137,10 @@ both are seen at the same size.
 - One render at a time, and not while a video renders.
 - During a final render the window stops refining at 128 samples.
 - The quit question during a final render doesn't close with Escape.
+- Quit while a kept render is being saved again from the strip waits for that file, then goes on
+  quitting; if the save fails again the app stays open with the strip
+  (`FinalRenderTests.aRetriedSaveUnderWayTellsQuitHowItEnded` holds the answer Quit waits for,
+  not the quit itself).
 - If the file can't be written, the render is kept and the strip offers **Save as PNG 16-bit…**;
   closing the strip gives it up. That dated name uses the time of the retry, not of the render.
 - Above about 8K the memory adds up quickly: the dialog's estimate says how much.

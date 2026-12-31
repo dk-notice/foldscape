@@ -449,6 +449,10 @@ final class AppState {
     /// mutates `scene`, so live-scene thumbnail grids (`StudioBrowser` Forms) stay frozen on the
     /// pre-drag scene without observing `scene` at drag rate. Nil when no drag is under way.
     @ObservationIgnored private(set) var dragStartScene: SceneModel?
+    /// The camera and the mixer blend the picture showed at that same moment, for the grid that
+    /// shows them too (`StudioVaryView`). Read only while `dragStartScene` is set.
+    @ObservationIgnored private(set) var dragStartViewportCamera: OrbitCamera?
+    @ObservationIgnored private(set) var dragStartViewportMixer: Mixer?
     /// Observed mirror of `beforeDrag != nil` (flips only at drag start and end, never per tick),
     /// so `Inspector`, `TimelineRuler`, and `StudioBrowser` skip live work mid-drag and refresh once on release.
     private(set) var isEditingDrag = false
@@ -796,6 +800,8 @@ final class AppState {
         cancelShapeMutation()
         beforeDrag = document.withoutLiveCamera
         dragStartScene = scene
+        dragStartViewportCamera = activeViewportCamera
+        dragStartViewportMixer = activeViewportMixer
         isEditingDrag = true
     }
 
@@ -803,6 +809,8 @@ final class AppState {
         guard let before = beforeDrag else { return }
         beforeDrag = nil
         dragStartScene = nil
+        dragStartViewportCamera = nil
+        dragStartViewportMixer = nil
         isEditingDrag = false
         registerUndo(back: before, actionName: actionName)
     }
@@ -813,6 +821,8 @@ final class AppState {
         guard let before = beforeDrag else { return }
         beforeDrag = nil
         dragStartScene = nil
+        dragStartViewportCamera = nil
+        dragStartViewportMixer = nil
         isEditingDrag = false
         document = before.keepingCameras(of: document)
     }

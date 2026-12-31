@@ -48,7 +48,6 @@ struct InspectorCheckboxTests {
 
     /// Buttons that change only what is shown, not the scene, so they have nothing to wait for.
     static let viewingButtonActions = [
-        "state.workspace.inspectorTab = tab",   // InspectorTabBar.swift: the tab buttons
         "isExpanded.toggle()",        // InspectorSection.swift: a section's fold arrow
     ]
 
@@ -173,6 +172,24 @@ struct InspectorCheckboxTests {
             }
         }
         #expect(seen >= 6, "found the light picker, the light ball, the grade channels, both Custom Camera buttons and the menu item")
+    }
+
+    /// Switching the inspector's tab takes the old tab's number boxes away before a half-typed
+    /// number is sent, so it is lost (the outside review's #24). So every place a view or a menu
+    /// switches the tab has `FileMenu.afterEditing` on its line or the few before it (the links
+    /// between tabs set a section open first).
+    @Test func everyTabSwitchWaitsForTyping() throws {
+        var seen = 0
+        for file in try Self.viewFiles() + Self.appFiles {
+            let lines = try Self.text(of: file).components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() where line.contains("state.workspace.inspectorTab = ") {
+                seen += 1
+                let nearby = lines[max(0, i - 4)...i].joined(separator: "\n")
+                #expect(nearby.contains("FileMenu.afterEditing {"),
+                        "\(file.lastPathComponent):\(i + 1) switches the inspector tab without FileMenu.afterEditing")
+            }
+        }
+        #expect(seen >= 8, "found the tab bar, the View menu, the four links and the two key selections")
     }
 
     /// While playing, `state.scene` is still the scene where Play began, until an edit pauses. A value

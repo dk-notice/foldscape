@@ -128,6 +128,17 @@ extension AppState {
         }
     }
 
+    /// A save retried from the strip that is still writing, for Quit to wait on: true once the
+    /// file is written, false when the retry failed too (the render is still kept, and the
+    /// strip still offers to save it). Nil when no retry is under way.
+    var retriedSaveOutcome: Task<Bool, Never>? {
+        guard let retry = retrySaveTask else { return nil }
+        return Task {
+            await retry.value
+            return unsavedFinalRender == nil
+        }
+    }
+
     /// Finishes the sample under way, then saves what's done.
     func stopFinalRender() { finalRender?.stop() }
 

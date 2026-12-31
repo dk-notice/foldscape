@@ -14,7 +14,34 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
-Nothing waiting.
+From the fixes of 2026-12-31 (the outside review's session B). An agent checked the tab switch,
+the stop popover's Move Right and Only Animated on the Light and Post tabs through `--control`
+and background control; these need a real pointer or a key pressed mid-drag.
+
+- [ ] **A gradient pin dragged past its neighbor** (**Color → Palette**): drag the second pin
+  to the right of the third and release without moving on. You should see the pin you dragged
+  outlined in the accent color and its part of the fractal lit, not the neighbor's. Page:
+  [Surface](features/surface.md).
+- [ ] **A pin dragged right after typing:** on the default ramp click the second pin to open
+  its editor, type Position 50 without Return, then at once drag that pin a little with a
+  quick flick. You should see that same pin (the pink one) move from near 50 %, not from 20 %
+  and not the green pin beside it, and one **Undo** put back the drag only. If the green pin
+  moves instead, the click that closed the editor came before the typed number: say so, it is
+  a known doubt. Page: [Surface](features/surface.md).
+- [ ] **The Light Ball hidden mid-drag** (**Light**): drag the sun's dot on the ball and, with
+  the button still down, press ⌥⌘1. Come back with ⌥⌘5. You should see the sun where you left
+  it, the Azimuth and Elevation tiles still working, and one **Undo** ("Move Sun") putting it
+  back. Page: [Lights](features/lights.md).
+- [ ] **A deleted palette's name** (**Color → Palette Library**): save a palette, rest the
+  pointer on its tile, right-click → **Move to Trash…**, and confirm. You should see the strip
+  under the grid no longer show the deleted palette's name (it shows the tile now under the
+  pointer, or the active palette's). Page: [Surface](features/surface.md).
+- [ ] **Quit during a retried save:** start a large final render (8K, so writing the file
+  takes seconds) into a new folder, and while it renders take away the folder's write
+  permission in Finder's Get Info, so the save fails. Choose the strip's **Save as PNG
+  16-bit…**, pick another folder, and press ⌘Q while the strip says "saving…". You should see
+  no "couldn't be written" question; the app quits once the file is there. Page:
+  [Final render](features/final-render.md).
 
 ## Camera and navigation
 
@@ -40,4 +67,7 @@ Nothing waiting.
 
 ## Visual hunting studio
 
-Nothing waiting.
+- [ ] **Vary's tiles during a slider drag** (the fix of 2026-12-31): open **Studio → Vary**,
+  then drag Fractal's Scale slowly. You should see all nine tiles stay as they were before the
+  drag until you let go (the center one used to jump to the drag's first step). Page:
+  [Visual hunting studio](features/studio.md).

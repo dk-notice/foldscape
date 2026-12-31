@@ -19,9 +19,6 @@ struct StudioVaryView: View {
     /// stay `nil` and render as empty, non-clickable tiles.
     @State private var resolvedVariants: [SceneModel?]?
     @State private var resolvedKey: VariationsKey?
-    /// Snapshot of End A and any active Mixer blend captured when an Inspector slider drag starts,
-    /// keeping all nine tiles steady across Shape, Surface, and Light scopes until the drag finishes.
-    @State private var frozenDragBase: (scene: SceneModel, mixer: Mixer?)?
 
     private struct VariationsKey: Equatable {
         var scope: Mutation.Scope
@@ -33,14 +30,23 @@ struct StudioVaryView: View {
         var isEditingDrag: Bool
     }
 
-    private func currentLiveBase() -> (scene: SceneModel, mixer: Mixer?) {
+    /// End A as the picture's camera sees it, and any active Mixer blend: what the nine tiles
+    /// are made from. During an Inspector slider drag it is the scene from before the drag
+    /// (`AppState.dragStartScene`, as `StudioBrowser.formsBaseScene`), so the tiles stay steady
+    /// until the drag finishes. (Taken when `isEditingDrag` was seen to change, as it was until
+    /// the outside review's #28, it was the scene after the drag's first movement.)
+    static func base(of state: AppState) -> (scene: SceneModel, mixer: Mixer?) {
+        if state.isEditingDrag, var frozen = state.dragStartScene {
+            frozen.camera = state.dragStartViewportCamera ?? frozen.camera
+            return (frozen, state.dragStartViewportMixer)
+        }
         var baseScene = state.scene
         baseScene.camera = state.activeViewportCamera
         return (baseScene, state.activeViewportMixer)
     }
 
     var body: some View {
-        let activeBase = state.isEditingDrag ? (frozenDragBase ?? currentLiveBase()) : currentLiveBase()
+        let activeBase = Self.base(of: state)
         let base = activeBase.scene
         let activeMixer = activeBase.mixer
         let display: (SceneModel) -> SceneModel = { candidate in
@@ -107,9 +113,6 @@ struct StudioVaryView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-        .onChange(of: state.isEditingDrag) { _, dragging in
-            frozenDragBase = dragging ? currentLiveBase() : nil
         }
         .task(id: key) {
             guard let key, !key.isEditingDrag, resolvedKey != key else { return }

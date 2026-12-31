@@ -13,14 +13,21 @@ extension Inspector {
         let headlights = lighting.choices.filter { lighting.light($0)?.kind == .headlight }
         // The headlight last among the lights, as in the picker before: it is the camera's own.
         let lights = lighting.choices.filter { !headlights.contains($0) } + headlights
+        // With "only animated" on, a row stays only while something of its own changes in the
+        // clip: any value of a light (its row is also the way to its settings below), the
+        // sky's or the glow's switch or brightness. The buttons that add and remove go
+        // (recommended, owner OK'd, 2026-12-31; until then every row stayed, without its switch).
+        let filters = state.filtersInspector
         return VStack(spacing: 2) {
             ForEach(lights, id: \.self) { choice in
-                if let light = lighting.light(choice) { lightStackRow(choice, light) }
+                if let light = lighting.light(choice) {
+                    lightStackRow(choice, light).shownWhenAnimated(choice.settingPaths)
+                }
             }
-            if headlights.isEmpty && state.canAddLight { newHeadlightRow }
-            skyStackRow
-            emissiveStackRow
-            lightCountButtons
+            if headlights.isEmpty && state.canAddLight && !filters { newHeadlightRow }
+            skyStackRow.shownWhenAnimated(["skyIsOn", "skyBrightness"])
+            emissiveStackRow.shownWhenAnimated(["emissiveIsOn", "emissiveMultiplier"])
+            if !filters { lightCountButtons }
         }
     }
 

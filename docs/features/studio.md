@@ -45,6 +45,9 @@ Every toolbar button, menu command and shortcut is listed in [controls.md](../co
     - Click any surrounding tile to adopt it as one undo step and re-center the grid around it so
       you can steer visually. Hover any tile to reveal its **Pin** and **B** badges (or use the
       right-click menu) to bookmark a variation or send it to Mixer B without leaving the grid.
+    - While an inspector slider is dragged, all nine tiles stay on the scene (and the Mixer
+      blend) from before the drag, and follow it when the drag ends
+      (`StudioVaryView.base(of:)`, `StudioTests.varyBaseIsTheSceneAndMixerFromBeforeADrag`).
   - **Pins strip (`⌘B` to pin, `⌥⌘P` to toggle):** press `⌘B` or click the floating **Pin** pill at
     the bottom right of the picture to bookmark the current on-screen picture (mix included); the
     bottom **Pins** strip opens automatically so the new thumbnail appears right away. Once pins

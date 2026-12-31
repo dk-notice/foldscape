@@ -161,8 +161,10 @@ extension Inspector {
                 }
             }
             if !isSun && (light.kind == .headlight || filters) {
-                ScrubFieldRow(marks: [lightMark(choice, extra: "lights[#].distanceAhead"),
-                                      lightMark(choice, "sunSize", "lights[#].size")]) {
+                // Size is on this row for a headlight only: marked for every kind, an animated
+                // Size on another kind left the row here with no tiles under Only Animated.
+                ScrubFieldRow(marks: [lightMark(choice, extra: "lights[#].distanceAhead")]
+                              + (light.kind == .headlight ? [lightMark(choice, "sunSize", "lights[#].size")] : [])) {
                     lightTile("Distance", choice, \.distanceAhead, noun: noun, bar: .headlightDistance,
                               mark: lightMark(choice, extra: "lights[#].distanceAhead"),
                               help: "How far ahead of the camera the headlight sits; 1 is at the target. 0: flat light, no shadows. Further: a lantern among the shapes, casting shadows.")

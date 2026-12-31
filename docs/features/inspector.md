@@ -206,7 +206,9 @@ everywhere: `Inspector.roughnessHelp` serves Finish's Roughness and the ground's
 Menus and checkboxes are `LabeledContent` rows in the `InspectorRow` style: the label
 right-aligned in a fixed 92-point column. Checkboxes go through `toggleRow` (or `checkbox`, the box alone, for a fold's switch beside its tiles), and every checkbox and
 every button that changes the scene through `FileMenu.afterEditing`, so a half-typed number arrives before the click
-([Files and presets](files-and-presets.md)).
+([Files and presets](files-and-presets.md)). Switching tab waits the same way, from the tab bar and from
+View → Inspector Tab (⌥⌘1–8): the old tab's boxes go with the switch, and a number typed without Return was lost until
+2026-12-31 (`InspectorCheckboxTests.everyTabSwitchWaitsForTyping`).
 
 ## Files
 
@@ -317,7 +319,9 @@ All in `Foldscape/UI/`:
 - Form is off under mirrors edited by hand: no place among them has a name.
 - The Morph % tile has no default, so no modified dot and no Option-click.
 - With Show Only Animated Settings on, the tiles that aren't animated go and the rest of their
-  row widen.
+  row widen. Grade and Tone Curve show the picked channel's tiles only: when another channel is
+  the animated one, the section is its Channel switch (and the curve's graph) until that
+  channel is picked.
 - After all the Fractal and Transform tabs' Resets, Center is the default scene's only if Fractal's Reset comes
   after Folds': it follows the planes it finds.
 

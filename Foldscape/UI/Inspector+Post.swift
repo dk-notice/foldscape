@@ -181,7 +181,9 @@ extension Inspector {
             let channel = grade.appending(path: gradeChannel.keyPath)
             let name = gradeChannel == .all ? "" : " \(gradeChannel.rawValue)"
             let file = gradeChannel.rawValue.lowercased()  // the channel's key in the saved grade
-            ScrubFieldRow(marks: ["post.grade"]) {
+            // The row's marks are its tiles': marked for every channel, it stayed under Only
+            // Animated with no tiles while another channel's numbers changed in the clip.
+            ScrubFieldRow(marks: ["post.grade.\(file).lift", "post.grade.\(file).gamma", "post.grade.\(file).gain"]) {
                 scrubField("Lift\(name)", channel.appending(path: \.lift), range: Grade.Channel.liftRange, bar: .gradeLift,
                            help: "Raises the shadows above 0, sinks them below. On one channel it tints the shadows.")
                     .marked("post.grade.\(file).lift")
@@ -229,7 +231,8 @@ extension Inspector {
                 onDrag: drag("Edit Tone Curve")
             )
             .help("Drag any of the five control points vertically to shape tones; double-click to reset this channel.")
-            ScrubFieldRow(marks: ["post.curve"]) {
+            // The rows' marks are their tiles', as Grade's.
+            ScrubFieldRow(marks: ["post.curve.\(file).blacks", "post.curve.\(file).shadows", "post.curve.\(file).midtones"]) {
                 curvePoint("Blacks\(name)", channelPath.appending(path: \.blacks),
                            help: "Output level for the darkest blacks (input 0.0). Raising lifts blacks into soft matte shadows.")
                     .marked("post.curve.\(file).blacks")
@@ -240,7 +243,7 @@ extension Inspector {
                            help: "Output level for midtones (input 0.50). Shifts overall brightness smoothly without clipping ends.")
                     .marked("post.curve.\(file).midtones")
             }
-            ScrubFieldRow(marks: ["post.curve"]) {
+            ScrubFieldRow(marks: ["post.curve.\(file).highlights", "post.curve.\(file).whites"]) {
                 curvePoint("Highlights\(name)", channelPath.appending(path: \.highlights),
                            help: "Output level for upper highlights (input 0.75). Shapes highlight punch or gentle roll-off.")
                     .marked("post.curve.\(file).highlights")

@@ -29,8 +29,9 @@ extension Inspector {
 
     private func tabButton(_ tab: InspectorTab, animated: Bool) -> some View {
         let isSelected = state.workspace.inspectorTab == tab
+        // After a half-typed number is sent: the old tab's boxes go with the switch.
         return ControlButton("\(tab.name) tab", value: isSelected ? "selected" : nil,
-                             action: { state.workspace.inspectorTab = tab }) {
+                             action: { FileMenu.afterEditing { state.workspace.inspectorTab = tab } }) {
             VStack(spacing: 2) {
                 Image(systemName: tab.symbol)
                     .font(.system(size: 15))

@@ -143,6 +143,35 @@ struct FinalRenderTests {
         await state.finalRenderTask?.value
     }
 
+    /// Quit during a save retried from the strip (the outside review's T2 #10): the kept render
+    /// was still "unsaved" until its file was written, so Quit showed the "couldn't be written"
+    /// alert and could end mid-write. Quit now waits for `retriedSaveOutcome`: true once the
+    /// file is there, false when the retry failed too and the render is still kept.
+    @Test func aRetriedSaveUnderWayTellsQuitHowItEnded() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let state = AppState.forTests()
+        #expect(state.retriedSaveOutcome == nil, "nothing to wait for")
+
+        // A render that never ran can't be written: the retry fails.
+        let unrun = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
+        state.unsavedFinalRender = unrun
+        state.retrySaveFinalRender(unrun, to: try file("fails-again.png"))
+        let failed = try #require(state.retriedSaveOutcome)
+        #expect(await failed.value == false)
+        #expect(state.unsavedFinalRender === unrun, "still kept for the strip")
+        #expect(state.retriedSaveOutcome == nil)
+
+        let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 1)
+        try await render.run()
+        state.unsavedFinalRender = render
+        let url = try file("saved-on-retry.png")
+        state.retrySaveFinalRender(render, to: url)
+        let saved = try #require(state.retriedSaveOutcome)
+        #expect(await saved.value == true)
+        #expect(state.unsavedFinalRender == nil)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
     /// Without the user's yes, a finished render that couldn't be written stays, with its strip,
     /// and no new render starts (owner, 2026-12-21: ask first).
     @Test func withoutConfirmationTheUnsavedRenderStaysAndNothingStarts() throws {

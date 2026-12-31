@@ -28,10 +28,8 @@ Keeping it short without losing anything:
 
 **Batch E — Inspector redesign** (Steps 68a to 73-4) is finished and its end checks are done
 (`docs/finished.md`, "Finished batches" and "Batch-end checks"; no release: the last public
-release is `v2.2`, after Step 66b). The shader-validation run completes again: under Metal
-shader validation kernels compile one at a time (`docs/features/rendering.md`, "One compile at
-a time under shader validation"; how to run it and which tests fail only there:
-`docs/howto.md`, "Metal validation run").
+release is `v2.2`, after Step 66b). The shader-validation run completes again
+(`docs/howto.md`, "Metal validation run").
 - **Left open:** what the hand checks and the end review found and didn't fix is in
   `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known inputs) and
   `docs/ideas.md` ("Checks between the model and the GPU"); one optional older hand check
@@ -113,8 +111,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   `scripts/scrub-benchmark.py` (`docs/howto.md`).
 - **A new input to `AppState.scene` or `keyIndexAtCursor`** clears the kept value in its
   `didSet` and gets an `access(keyPath:)` (`SceneAtCursorTests`).
-- **A new place that compiles a kernel goes through `CompileLimit.shared.run`,** or it compiles
-  beside the others under Metal shader validation, where that ended Apple's compiler
+- **A new place that compiles a kernel goes through `CompileLimit.shared.run`**
   (`docs/features/rendering.md`, "One compile at a time under shader validation").
 - **Random numbers come from pixel and sample index only,** so renders repeat exactly.
 - **Matte keeps its own statements in `radiance()`** (`if (glossy) … else …`), so matte pictures

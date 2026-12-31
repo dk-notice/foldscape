@@ -590,3 +590,40 @@ One line per check: when, what it covered, how many points came back and where e
   hand now use `AppState.forTests`, so they no longer read the user's Palettes folder. What
   was found and left is in [ideas.md](ideas.md), "Profiling and code cleanup"; one fault
   noticed and not fixed is in `docs/bugs.md` (a typed number and a curve or wheel drag).
+- 2026-12-30, "Is the part done?" check (end of Batch E, Steps 68a to 73-4), by its "Done
+  when": every tab's numbers are on tiles (read in the code: no inspector section calls the
+  old number row, whose three functions are left unused, `docs/tweaks.md`; the slider row
+  remains only in a gradient stop's popover); each tab's walkthrough is in
+  [research/inspector-review.md](research/inspector-review.md) ("Settled in Step …", Shape's
+  sections under their own headings, Surface's in the Surface walkthrough notes); the owner
+  went through the batch's items in `docs/hand-checks.md` on 2026-12-30 and none is left.
+  The full test run passed (below).
+- 2026-12-30, fresh-eyes code review (end of Batch E, one Opus helper reading only the code,
+  the README and `AGENTS.md`): 9 points, all confirmed in the code, the first also on the
+  built app. Fixed, three, each with a test that failed before the fix: a stop the
+  eyedropper adds stays lit with the ramp on screen (the ramp cleared every highlight when
+  the number of stops changed; `EyedropperTests` had no ramp mounted); a final render
+  cancelled during its last GPU job is no longer written to the file; a pin, or two pins
+  sent to the Mixer, ends a Solo as opening a scene does. One test added for a fourth
+  (`SavedPaletteTests/aPaletteFileHoldsEverythingTakePaletteMoves`: a palette file's keys
+  were kept in step with `Material.takePalette` by hand). To `docs/bugs.md`, one (a palette
+  from a slow photo lands on the scene open by then). To `docs/tweaks.md`, two (a test over
+  every part `patch` copies back; Match Sky with the sky switched off, the owner's choice).
+  Parked in `docs/ideas.md`, two ("Checks between the model and the GPU": lens distortion
+  and the Tone Curve are each written in Swift and in the shader).
+- 2026-12-30, Metal validation run, API validation (end of Batch E, whole suite, 1,145 tests
+  / 1,119 active, before the review's fixes): clean (`202 s`, `Metal API Validation
+  Enabled`, all passed; warnings only of the known kinds in `docs/howto.md`).
+- 2026-12-30, trimming `state.md` and `docs/plan.md` (end of Batch E, one Sonnet helper's
+  list of 45 lines): `state.md` 241 lines before, 236 after ("Now" rewritten for Batch F; two
+  lines no longer true reworded: the default look and presets no longer say "Gradient
+  coloring", the only coloring since 2026-12-22, and "the feature pages don't say whose
+  choice it was"). Its 28 "repeats another doc" and 5 "a test enforces it" findings are all
+  in the rule sections, which are not cut to save space, and were left. `docs/plan.md` 595
+  lines before, 581 after (Batch E's section deleted; Step 91 now says its test scene
+  *Scarab* is not a built-in preset).
+- 2026-12-30, test time (end of Batch E, measured only; the lean pass ran on 2026-12-25):
+  1,145 tests (1,119 active, 26 opt-in skipped) in `46 s` including the build, against
+  1,027 in `34`–`35 s` on 2026-12-25. The slowest groups alone: `MutationTests` `7 s`,
+  `ControlRegisterViewTests` `5 s`, `CameraProbeTests` and `ExtraLightTests` `3 s` each.
+  No test failed.

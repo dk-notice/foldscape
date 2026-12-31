@@ -27,6 +27,12 @@ bugs: they are under "Known limits" on the feature's page in
   opening another scene or moving to another key meanwhile recolors that one, and Auto-Key
   may add a key. A fix: keep the task on `AppState`, cancel it in `cancelTransientWork()` and
   when the cursor leaves the moment, as Mutate and the ground probe are.
+- **An Undo while a key, a curve handle or a slider is being dragged leaves the rest of that
+  drag recording a step per movement** (seen in the code while fixing the review's #34,
+  2026-12-31; not reproduced). The undo discards the open drag (`discardActiveEditDrag`), but
+  the view's own drag state lives on, so each later movement is an edit of its own and clears
+  Redo. The Light Ball already guards against it (`pictureDragDiscards`); the ruler, the Curve
+  Editor and the sliders don't.
 
 ## From the outside review of 2026-12-30
 
@@ -35,58 +41,8 @@ code on 2026-12-31 by reading; none has been reproduced in the app, so a fix sta
 reproducing it (a failing test where one is possible). The numbers are the review's (`T2` is its
 second tier). Where its suggested fix was found wrong or incomplete, the entry says what to do
 instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31), grouped into
-the sessions below, one after another. Points found wrong or left on purpose are in
+the sessions below, one after another. Session A (playback and the timeline) is done. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
-
-### Session A: playback and the timeline
-
-- **#19 Undo while playing leaves Play dead.** Quick Loops → Turntable 360°, Space, ⌘Z: the
-  timeline is empty but playback is still on, so Space and Timeline → Pause do nothing, the key
-  commands are greyed and the picture stays in preview until another edit. `registerUndo`'s
-  closure runs `discardWorkInFlight()` and `set`, and neither pauses (only `jumpToUndoHistory`
-  does). Fix: `pause()` in `discardWorkInFlight()`, together with #25, or a pending wheel move
-  could be written inside the undo.
-- **#25 Space within 250 ms of a mouse-wheel scroll stops playback again** and the scroll is
-  lost: `play()` doesn't commit moves, and the wheel's commit timer then writes the scene, which
-  pauses. Fix: `commitMoves()` at the start of `play()`.
-- **#20 Zoom in, double-click focus and ⌘-double-click do nothing while a clip plays** that
-  animates the camera, shape or placement (a Turntable, a 4D clip); zooming out and orbiting
-  pause it. `focus(at:)`, `orbitAround(_:)` and `zoom(by:at:)` in `ViewportView.swift` start a
-  probe without pausing, and its answer is dropped by `pictureStillShows`. Fix: pause first, as
-  Frame Shape and Get Out do.
-- **#21 A lane or track key sticks to its own position while dragged** (not on All keys): the
-  ruler's `drag` re-reads the snap targets from the live timeline on each event, so the key's
-  last position is one. Fix: the Curve Editor's rule (`TimelineCurveEditor.swift`: other tracks'
-  moments, plus this row's keys except the dragged one), taken once when the drag begins.
-- **#32 Ruler labels are wrong past one minute:** `TimelineRuler.label` rounds to whole seconds
-  from 60 s up while the label step goes down to 0.02 s, so 65.5 and 66 both read "1:06"; key
-  tooltips and Curve Editor readouts are off by up to half a second. Fix: keep hundredths,
-  carrying the rounding (119.999 reads "2:00"); `label` has no test.
-- **#11 Moving one track's key off a shared moment can leave keys closer than the minimum gap:**
-  `Timeline.retimeMoment` drops the old moment from the times to keep clear of even when other
-  tracks stay there (`KeyEdit`'s `timeNotes` has the same filter). Fix: take the other times
-  from the tracks that aren't moving. The review's "breaks video resume" is wrong.
-- **#17 The Curve Editor's Animated list** leaves out a sun, sky, glow or light that fades by
-  its On switch, and lists flat settings of a light that one key alone has:
-  `CurveParameter.animated(in:)` compares raw values where the plotted curve uses
-  `unrolledValues`. Fix: compare those; keep the turns check.
-- **#27 The gradient eyedropper, clicked during playback,** maps the playing frame's value
-  through the ramp of the moment before Play (`AppState+Eyedropper.swift`). Fix: `pause()`
-  first in `pickGradientStop` and `centerMaskBand`. Not the review's `shownScene.material`:
-  paused, that holds the Mixer's blend, which the ramp doesn't edit.
-- **#33 A pinch that macOS cancels leaves the timeline's zoom anchor stale** until the next
-  pinch (`TimeScroll` in `TimeScale.swift`). Fix: a `@GestureState` guard, as
-  `TimelineCurveEditor.swift` has.
-- **#34 A curve handle dragged across an Undo can edit another key's handle:** `HandlePlace` is
-  identified by segment number. Fix: identify by key; also end the handle drag when the edit
-  drag is discarded, or each later movement records an undo step.
-- **T2 #7 A Hold key inserted before a key leaves that key's in-handle,** which comes back if
-  the Hold is changed in the same session (`Track.insert`). Fix: clear it. The review's
-  endpoint half isn't needed.
-- **T2 #9 `Track`'s `splitTurns` can give 21 turns** (range ±20) until the file is reopened.
-  Fix: clamp.
-- **T2 #13 The ruler's rows are identified by position** (`id: \.offset`); no symptom found.
-  Fix: `id: \.element`.
 
 ### Session B: typed numbers and drags in the inspector
 

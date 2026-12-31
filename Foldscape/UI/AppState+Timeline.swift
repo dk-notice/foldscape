@@ -290,6 +290,9 @@ extension AppState {
     func play() {
         guard canPlay, !isPlaying else { return }
         FileMenu.endTyping()  // a box being typed in sends its value first
+        // A camera still on its way into the scene (a mouse wheel's move waits a quarter second)
+        // is written first: written once the clip plays, it would pause it and be dropped.
+        commitMoves()
         clearUnkeyedPreview()
         timelineView.hoveredKey = nil
         if currentTime >= timeline.length - Timeline.minimumGap { currentTime = 0 }

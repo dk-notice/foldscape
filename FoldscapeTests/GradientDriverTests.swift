@@ -160,6 +160,17 @@ struct EyedropperTests {
         #expect(AppState.stop(near: 0.995, in: material) == nil)
     }
 
+    /// A click while a clip plays stops it before the ramp is read: the value under the pointer
+    /// is the playing picture's, and the ramp it is looked up on must be that picture's too.
+    @Test func aClickWhilePlayingPausesBeforeReadingTheRamp() {
+        undoManager.asOneEvent { state.addKey() }
+        pointer.value = 1 + state.scene.material.clamped().gradientPositions[1]
+        state.play()
+        #expect(state.isPlaying)
+        #expect(state.pickGradientStop(atImageX: 0.5, y: 0.5, forcingNew: false) == .found(1))
+        #expect(state.isPlaying == false)
+    }
+
     @Test func nothingIsAddedOverTheSkyOrToAFullRamp() {
         pointer.value = nil
         #expect(state.pickGradientStop(atImageX: 0.5, y: 0.5, forcingNew: false) == .nothing)

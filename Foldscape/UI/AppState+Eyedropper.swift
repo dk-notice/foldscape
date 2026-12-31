@@ -31,6 +31,9 @@ extension AppState {
     /// surface gets its color, or adds one there (always, with `forcingNew`). One undo step.
     @discardableResult
     func pickGradientStop(atImageX x: Double, y: Double, forcingNew: Bool) -> EyedropperPick {
+        // The value under the pointer is the picture's, the ramp the scene's at the cursor:
+        // paused, they are the same moment. (Playing, the cursor is where Play was pressed.)
+        pause()
         guard let position = rampPosition(atImageX: x, y: y) else {
             viewport.showNotice("No gradient color under the pointer")
             return .nothing
@@ -75,6 +78,7 @@ extension AppState {
     /// False where there is no fractal under the point, or with the mask off.
     @discardableResult
     func centerMaskBand(atImageX x: Double, y: Double) -> Bool {
+        pause()  // as `pickGradientStop`
         guard scene.material.mask.isEnabled, let value = readMaskValue?(x, y) else {
             viewport.showNotice("No fractal under the pointer")
             return false

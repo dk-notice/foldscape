@@ -431,4 +431,15 @@ struct TimelineUndoTests {
             #expect(state.timeline.track(.camera).keys[0].turns == 0)
         }
     }
+
+    /// Undo used to leave playback on over the timeline it had just emptied: Space and Pause
+    /// did nothing (`canPlay` was false), and the picture stayed in preview.
+    @Test func undoWhilePlayingStopsPlayback() {
+        undoManager.asOneEvent { state.applyQuickLoop(.turntable360) }
+        state.play()
+        #expect(state.isPlaying)
+        undoManager.undo()
+        #expect(state.timeline.isEmpty)
+        #expect(state.isPlaying == false)
+    }
 }

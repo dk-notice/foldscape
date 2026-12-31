@@ -829,6 +829,9 @@ final class AppState {
     /// Before an undo, a redo or a history jump replaces the document: drops what was still on
     /// its way into the one that goes (a probe's answer, tweaks not keyed, a drag under way).
     private func discardWorkInFlight() {
+        // Playback stops first, as for any edit: left on over a timeline the undo emptied, Play
+        // and Pause were both dead (`canPlay` was false) and the picture stayed in preview.
+        pause()
         cancelGroundProbe()
         cancelShapeMutation()
         clearUnkeyedPreview()

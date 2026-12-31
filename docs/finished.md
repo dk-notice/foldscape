@@ -629,3 +629,12 @@ One line per check: when, what it covered, how many points came back and where e
   1,027 in `34`–`35 s` on 2026-12-25. The slowest groups alone: `MutationTests` `7 s`,
   `ControlRegisterViewTests` `5 s`, `CameraProbeTests` and `ExtraLightTests` `3 s` each.
   No test failed.
+- 2026-12-30, Metal validation run, shader validation (end of Batch E): **not completed**, so
+  the batch has no shader-validation result. Two tries, both stopped by Apple's shader
+  compiler (`MTLCompilerService`) crashing while it compiled the instrumented kernels, the
+  fault that stopped one test at the end of Batch D (`docs/features/rendering.md`, Known
+  limits). The full run (`343 s`) never started a test: the kernels warmed side by side at
+  launch all failed and the test host did not connect. Every suite named, which skips the
+  warm-up (`296 s`): 5 tests passed, then the app stopped on a kernel that failed to
+  compile twice, and the other 1,116 are reported as crashed. No `Invalid Metal usage`
+  report in either log, which says little with so few tests run. Parked in `docs/bugs.md`.

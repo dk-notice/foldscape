@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-30 (Batch E finished, its batch-end checks done; `/triage`, then Batch F)
+Updated: 2026-12-30 (Batch E finished; batch-end checks done but shader validation; `/triage`, then Batch F)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -27,6 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch E — Inspector redesign** (Steps 68a to 73-4) is finished and its end checks are done
+but one: the shader-validation run did not complete (`docs/bugs.md`)
 (`docs/finished.md`, "Finished batches" and "Batch-end checks"; no release: the last public
 release is `v2.2`, after Step 66b).
 - **Left open:** what the hand checks and the end review found and didn't fix is in

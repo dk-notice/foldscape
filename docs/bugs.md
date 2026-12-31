@@ -27,3 +27,15 @@ bugs: they are under "Known limits" on the feature's page in
   opening another scene or moving to another key meanwhile recolors that one, and Auto-Key
   may add a key. A fix: keep the task on `AppState`, cancel it in `cancelTransientWork()` and
   when the cursor leaves the moment, as Mutate and the ground probe are.
+- **The shader-validation run of the tests no longer completes** (Batch E's batch-end checks,
+  2026-12-30; seen twice, in two ways). Under `TEST_RUNNER_MTL_SHADER_VALIDATION=1`
+  (`docs/howto.md`, "Metal validation run") Apple's `MTLCompilerService` crashes while
+  compiling the instrumented kernels (15 crash reports that evening). A full run fails at
+  launch, where the test host compiles its learned kernels side by side ("The test runner
+  hung before establishing connection"); a run of every suite by name, which skips that
+  warm-up, stops after a few tests because the app stops on a kernel that fails to compile
+  twice. At the end of Batch D the same crash stopped one test and the run took 77 minutes.
+  A guess at the cause: the instrumented kernels need more memory than the compiler service
+  gets, worse with several compiling at once. To try: no warm-up and one compile at a time
+  under shader validation, and letting a failed compile fail its test there instead of
+  stopping the app; or the run split into groups of suites. API validation is not affected.

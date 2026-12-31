@@ -52,10 +52,31 @@ bugs: they are under "Known limits" on the feature's page in
   pipeline compiles (github.com/fxgl/steamac/issues/50), and under validation
   (github.com/Legoless/GodotNext/issues/383); one report warns that a crash report's malloc
   total is address space, not memory used (github.com/Lulzx/cuda-metal/issues/124).
-  To try, cheapest first: one or two compiles at a time under shader validation (the tests
-  run in parallel and each asks for its kernel, so skipping the warm-up alone was not
-  enough), with a failed compile failing its test there instead of stopping the app;
-  validating only some kernels per run (`MTL_SHADER_VALIDATION_DEFAULT_STATE=none` with
-  `MTL_SHADER_VALIDATION_ENABLE_PIPELINES`, names from `…_DUMP_PIPELINES`; `man
-  MetalValidation`); switching single checks off (`…_STACK_OVERFLOW`, `…_NAN_INF`,
-  `…_TEXTURE_USAGE`), which Apple says shortens compiles at the cost of those checks.
+  **To be fixed before Batch F** (recommended, owner OK'd, 2026-12-30), in a session of its
+  own. The plan, after a read-only second opinion from Gemini and ChatGPT Astra the same day
+  (their claims below were checked in the code unless marked):
+  1. Measure first: one heavy kernel compiled alone under shader validation, cold, watching
+     the compiler's real memory (`footprint -p` or `vmmap -summary` on `MTLCompilerService`),
+     then a few in a row. That tells one oversized kernel from too many at once.
+  2. Under shader validation, one compile at a time through one shared limit over every
+     path: `Renderer`'s compile queue (one lane per core), its synchronous compiles
+     (`pipeline(_:)`, `beamPipeline(_:)`), the tests' own `TestGPU.kernel` and
+     `TestGPU.kernels` (`DispatchQueue.concurrentPerform`), and the window's
+     `warmPipelinesInBackground`; no learned warm-up there (`KernelList.forTestRun`). The
+     retry (`Renderer.tryingTwice`) is likely part of the failure today: every compile in
+     flight fails together and retries together into the new compiler process.
+  3. Check on `Slice4DTests` and `PipelineKeyTests` first, then the whole suite.
+  Not to do: let a failed compile fail its test instead of stopping the app (that reverses
+  the 2026-12-26 decision in `rendering.md` for a failure that serial compiles should end);
+  validate a subset by pipeline name (`MTL_SHADER_VALIDATION_ENABLE_PIPELINES`: the kernels
+  are built without a label, so every variant has one name; groups of suites do the same).
+  If one kernel alone is too big: the Debug build's `MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE`
+  overridden to `YES` for the validated run (untested), then single checks off
+  (`…_STACK_OVERFLOW`, `…_NAN_INF`, `…_TEXTURE_USAGE`), then `noinline` on
+  `distanceEstimate()` for that run only (`rendering.md`, "Fewer copies of the distance
+  function": far smaller compiles, slower and slightly different pictures).
+  Not checked: that step 67c-4a's parallel compile waves are what tipped it (Gemini, from
+  `finished.md`: the validated run passed in `401 s` at the end of Batch C); that a hard
+  memory limit exists (Apple's `Info.plist` for the service names none); whether the
+  validated runs of 2026-12-30 left slow timings in `build/…/test-kernels.txt` (the learned
+  list; delete it if a plain run turns slow).

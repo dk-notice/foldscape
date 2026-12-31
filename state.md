@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-30 (Batch E finished; batch-end checks done but shader validation; `/triage`, then Batch F)
+Updated: 2026-12-30 (Batch E finished; shader validation's fix next, then `/triage` and Batch F)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -34,7 +34,9 @@ release is `v2.2`, after Step 66b).
   `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known inputs) and
   `docs/ideas.md` ("Checks between the model and the GPU"); one optional older hand check
   (`docs/hand-checks.md`).
-- **Next:** `/triage` with the owner (`docs/howto.md`, "Picking the next batch"), then
+- **Next:** the shader-validation run's fix, in a session of its own, before Batch F
+  (recommended, owner OK'd, 2026-12-30; the plan is in its entry in `docs/bugs.md`). Then
+  `/triage` with the owner (`docs/howto.md`, "Picking the next batch"), then
   **Batch F — Framing and the macro light**, Step 74 first (`docs/plan.md`).
 
 ## Where things are

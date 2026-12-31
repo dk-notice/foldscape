@@ -33,7 +33,7 @@ release is `v2.2`, after Step 66b). The shader-validation run completes again
 - **Left open:** what the hand checks and the end review found and didn't fix is in
   `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known inputs) and
   `docs/ideas.md` ("Checks between the model and the GPU"); one optional older hand check
-  (`docs/hand-checks.md`).
+  (`docs/hand-checks.md`). Not filed: Gemini's review, `build/outside-review-2026-12-30.md`.
 - **Next:** `/triage` with the owner (`docs/howto.md`, "Picking the next batch"), then
   **Batch F — Framing and the macro light**, Step 74 first (`docs/plan.md`).
 

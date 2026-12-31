@@ -99,7 +99,9 @@ stood: the Studio Drawer (Presets, Forms, Vary), the Pins strip, the Mixer, the 
 its lanes and Curve Editor, the menu bar, the two render dialogs, and the Shortcuts, Viewport
 Quality and Undo History popovers. It was read from window pictures taken through the control
 channel and from the control channel's list of the menus; open menus, tooltips, right-click
-menus and the Mixer's Tracks line were not pictured. Nothing was built. Every choice below:
+menus and the Mixer's Tracks line were not pictured. Nothing was built. It came after the
+eight tabs were built, so the rest of the window was judged on the real number tile and tabs
+and not on sketches (recommended, owner OK'd, 2026-12-24). Every choice below:
 recommended, owner OK'd.
 - **Studio Drawer and Pins: no change.** They hold no numbers and already match the tabs.
 - **Mixer: the A–B amount on the app's own bar, the weights on tiles** (Step 73-2). The A–B
@@ -134,8 +136,8 @@ recommended, owner OK'd.
 2026-12-26, and Color and Surface are built (the Step 70 rows in
 [finished.md](../finished.md)). Light had its walkthrough in Step 71-1, World in Step 71-2, Camera in Step 72-1 and Post in Step 72-2 (above).
 The rest of the window (Studio, Mixer, Timeline, menus, dialogs and export) had its walkthrough
-in Step 73-1 (above). Nothing in the window is left to walk through; what Step 73 builds
-from it is in [plan.md](../plan.md).
+in Step 73-1 (above). Nothing in the window is left to walk through; what Steps 73-2 to 73-4
+built from it is in [finished.md](../finished.md).
 
 ## How the inspector should feel
 

@@ -443,6 +443,9 @@ reasons are under Decisions, below.
 - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
   and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
   A control moved to another section takes its mark into that heading's `marks:` (untested).
+- A control that is moved or redrawn keeps precise entry (a typed number), live preview, Undo
+  and its Timeline mark, and its document key and animation track don't depend on where it
+  appears (Batch E's rule for every tab; no single test holds all of it).
 
 ## Decisions
 
@@ -688,8 +691,9 @@ reasons are under Decisions, below.
   (`numedit_but_SLI`) crosses its range in its own width; a plain number field
   (`numedit_but_NUM`) moves 0.01 × a step picked by hand for each setting per pixel, whatever
   the range (location 0.01, focal length 1, bevel width 0.001), and a whole number 1 per 16, 2
-  or 1 pixels by the size of its range. Tiles for settings with no natural range are planned as
-  the second kind ([plan.md](../plan.md)); there are none yet.
+  or 1 pixels by the size of its range. Tiles for settings with no natural range are the
+  second kind: Position, the ground's Height and fog's Distance (below, "Position is the first
+  tile without a bar").
 - **A scrub is measured in points, not tile widths:** 200 points for the whole range
   (`SliderTravel.scrubDistance`). A tile is about 83 points wide at 280, so its own width as the
   ruler would make every value three times as touchy as on a bar. The bar's slow-down by moving
@@ -849,3 +853,7 @@ reasons are under Decisions, below.
   the Interactive Gradient Strip, the Kelvin Temperature Strip, the Focus & Depth-of-Field
   Scale and the 3-Zone Color Grading Wheel. The exposure histogram and focus peaking that came
   with them are not built either: they are readouts, so they can come back as ideas if missed.
+  The light balls, color swatches and gradient ramp stay.
+- **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24):
+  Batch E's tab steps rearranged what existed. The new features became the batches after it
+  ([plan.md](../plan.md)).

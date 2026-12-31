@@ -173,7 +173,7 @@ Not verified:
 
 - Trackpad pan and Option-scroll routing are unit-tested through `ViewportView.scrollAction`, but
   raw AppKit `NSEvent` delivery (mouse Shift- or right-drag pan, physical pinch, mouse Option-scroll)
-  has no automated UI test; those are verified via `docs/hand-checks.md`.
+  has no automated UI test; those were checked by hand (`owner`, 2026-12-30).
 
 ## Decisions
 

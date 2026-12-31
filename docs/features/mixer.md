@@ -241,7 +241,7 @@ tile ("towards Ring"); scrubbing it to 0 or 100, or choosing another shape, ends
 Not verified:
 
 - Dragging the Mix bar and the weight tiles with the mouse, Option's fine drag and the resets
-  were not tried on screen in step 73-2 ([hand-checks.md](../hand-checks.md)); the bar and the
+  were not tried by an agent in step 73-2; they were checked by hand (`owner`, 2026-12-30). The bar and the
   tiles were seen in window pictures at 1440 and 900 points wide, with values set through the
   control channel.
 - How long a mix with four different shares takes per frame (up to four blends on the CPU instead

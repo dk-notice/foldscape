@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-29 (Batch E built; hand checks next)
+Updated: 2026-12-30 (Batch E built and hand-checked; batch-end checks next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
 
 <!-- template:start state-rules -->
@@ -33,11 +33,11 @@ checks are done (`docs/finished.md`; no release: last public release `v2.2`, aft
 - **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
   68a to 72-3: the eight tabs, all on tiles; 73-1 to 73-4: the rest of the window. Every
   step of the batch is built.
-  What each still waits on from the owner's eye or mouse: `docs/hand-checks.md` (an agent
-  took off what it could, 2026-12-28).
+  Hand checks done (owner, 2026-12-30): one bug (`docs/bugs.md`), one finding for Polish
+  (`docs/plan.md`); one optional older check is left.
 - **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks", has its scope);
   what it left is in `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** the owner's hand checks in one sitting, then the batch-end checks (`docs/plan.md`, "Done when").
+- **Next:** Batch E's batch-end checks (`docs/plan.md`, "Done when").
 
 ## Where things are
 

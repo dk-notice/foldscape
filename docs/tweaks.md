@@ -6,8 +6,10 @@ comment. They are done together in a `/light-step` session. An entry says what w
 commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.md).
 <!-- template:end intro -->
 
-- **`docs/hand-checks.md` is long to go through in step order** (2026-12-28, suggested by an
-  agent before the owner's sitting, not yet agreed): 41 items, 30 from Batch E. Regroup the
-  Inspector items into one pass per tab, left to right, and fold the four items that each ask
-  whether Option-drag moves a number tile ten times finer (Steps 68b, 69a-1, 69a-2, 69d) into
-  one: every tile is the same `ScrubField`. Docs only; drop this entry if the sitting is done first.
+- **An agent's test run may leave the owner's preferences changed** (2026-12-30, a guess at
+  the cause): the owner's app had **Trackpad Scroll Zooms** and **Invert Mouse Scroll Zoom**
+  both on in its saved preferences, so a two-finger drag zoomed during the hand checks;
+  who ticked them is not known. An agent checking the View → Navigation menu on the app with the owner's bundle ID
+  would leave them so. To do: see whether a `--control` launch or the art copy shares the
+  owner's `UserDefaults`; if it does, say in `docs/howto.md`, "Checking it works", to put a
+  remembered preference back.

@@ -328,18 +328,17 @@ Not verified:
   under mirrors edited by hand, each undo step, every shape's own tiles at 280 points, a Rounding
   scrub starting from the limit on *Undertow* (stored 0.17 on a 0.051 slab, back after one undo),
   the Morph % tile ending a morph at 0 and at 100, and Only Animated. Clicking the two menus open
-  with a mouse waits in [hand-checks.md](../hand-checks.md).
+  with a mouse was checked by hand (`owner`, 2026-12-30).
 - No test draws "Base shape" on the Iterations tile or dims Scale and Center. Tried on the
   built app through the control channel (step 69a-2): at 0 iterations the label shows and the
   four tiles refuse a `set`; at 1 they are back. How the new speeds feel under a real mouse
-  waits in [hand-checks.md](../hand-checks.md).
+  was checked by hand (`owner`, 2026-12-30).
 - No test draws Folds, Fold Transforms or Detail Iterations. Tried on the built app through the
   control channel (step 69b-1), with the panel 280 points wide: each fold's switch showing and hiding
   its numbers; a Split set in Detail Iterations showing in Folds and back after one undo; both
   Resets and their undo; Between's rotation and shift kept across Mid-fold off and on; the
   "shared" lines; the count line and the collapsed pills; Only Animated with keys on a plane, a
-  shift, Split and After. Scrubbing the new tiles with a mouse waits in
-  [hand-checks.md](../hand-checks.md).
+  shift, Split and After. Scrubbing the new tiles with a mouse was checked by hand (`owner`, 2026-12-30).
 - No test draws Space Warp, 4D Slice, Cutout or Placement. Tried on the built app through the
   control channel (step 69c), with the panel 280 points wide: each axis button changing its own
   axis alone, a spacing kept across off and on, Max Distance showing for inversion, for
@@ -349,14 +348,13 @@ Not verified:
   Radius 1.75 through a change of mode, the link opening Surface with Cut Face open; Placement's
   Reset and its undo leaving the camera where it was; Only Animated with keys on an axis, a
   spacing, Slice XW and Offset. Scrubbing the new tiles with a mouse, and a drag in the picture
-  moving Placement's tiles, wait in [hand-checks.md](../hand-checks.md).
+  moving Placement's tiles, were checked by hand (`owner`, 2026-12-30).
 - No test covers a number tile's view either: telling a click from a scrub, opening the box,
   the arrow keys and Escape, Option, and the pointer's shape over it. Tried on the built app
   (step 68b, by computer use and the control channel): a scrub, a click to type, Up, Up,
   Shift-Down and Escape, each change one undo step; a scrub with the app in front, the pointer
   free again afterwards; a number typed and then nudged; a dimmed
-  tile taking no drag or click. Option-drag, Option-click and typing after a nudge wait in
-  [hand-checks.md](../hand-checks.md).
+  tile taking no drag or click. Option-drag, Option-click and typing after a nudge were checked by hand (`owner`, 2026-12-30).
 - No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
   sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
 - `InspectorCheckboxTests` reads only the `Inspector*` files for its checkbox and button checks: a
@@ -370,7 +368,7 @@ Not verified:
   bar, the names at 280, 310 and 420 points, keys that change only Rotation Step and only the
   gradient's Offset putting dots on Transform and Color alone, the empty tab's line under Only
   Animated, and the View menu's eight tab items (in **View → Inspector Tab** since step 73-3). Pressing ⌥⌘1–⌥⌘8 and clicking a key in the
-  timeline wait in [hand-checks.md](../hand-checks.md).
+  timeline were checked by hand (`owner`, 2026-12-30).
 - That the tooltips pop up. Automated screen control couldn't show one, not even an older one:
   its simulated pointer moves bring up none, and SwiftUI builds no accessibility tree for a test that reads it from inside
   the app. Checked by hand (step 34c).
@@ -382,8 +380,7 @@ Not verified:
   Luminous palettes, collapsed Palette Library status pill, Color Mapping Wrap/Clamp switching, Upward Tint open and collapsed `45%` pill, Detail Iterations 4-fold 2+2
   wrap, Fold Transforms `After`/`Before` headings kept and empty rows collapsed under Only
   Animated, and `Center X`/`Coat roughness` dimming without keys and staying enabled with keys.
-  Mouse hover name-strip updates, arrow-key palette stepping, and tooltips wait in
-  [hand-checks.md](../hand-checks.md).
+  Mouse hover name-strip updates, arrow-key palette stepping, and tooltips were checked by hand (`owner`, 2026-12-30).
 - No test draws the interactive gradient ramp or inline Tune view. Tried on the built app through
   the control channel (step 70b-1, at `280 pt` with macOS always-on scroll bars = `265 pt`, and
   `310 pt`): default 5-stop ramp with midpoint diamonds and Curve picker, inline Tune `Hue`/`Sat`/
@@ -392,19 +389,18 @@ Not verified:
   with Move/Duplicate/Remove plus Position (`%`) and Emission, and an 8-stop glowing ramp fitting
   `265 pt` cleanly without clipping. Mouse pin dragging, downward tear-off removal, Option-drag
   fine positioning, midpoint diamond drag/double-click reset, right-click menus, and Photo Palette
-  Drop on the new bar wait in [hand-checks.md](../hand-checks.md).
+  Drop on the new bar were checked by hand (`owner`, 2026-12-30).
 - No test draws the histogram or the eyedropper's tick either. Tried on the built app through
   the control channel (step 70b-2, at `310 pt`): the histogram over the default ramp in Wrap
   mode and with both orange end caps in Clamp mode (`Min 1.2`, `Max 1.5`), the eyedropper button
   on and off in the tool row beside Reverse and Tune (and the row fitting at `280 pt`), and stops 2 and 3 lit up on the default
   scene (`eyedropper highlight`). The tick following a real pointer, the crosshair cursor,
-  Escape, and a pin lighting its band under a resting pointer wait in
-  [hand-checks.md](../hand-checks.md).
+  Escape, and a pin lighting its band under a resting pointer were checked by hand (`owner`, 2026-12-30).
 - No test draws the Material Mask's band bar (step 70e-2). Tried on the built app through the
   control channel (at `310 pt`): the histogram with the band over it on Curvature, on Radial's
   fitted span and with Show mask on, a band past both ends with its two arrows, and the
   eyedropper button in the Band heading. A real drag on the bar and the tick under a moving
-  pointer wait in [hand-checks.md](../hand-checks.md).
+  pointer were checked by hand (`owner`, 2026-12-30).
 - A new button, picker, menu or stepper in an `Inspector*.swift` file is one of the registering types (`ControlButton`, `ControlPicker`, `ControlMenu`, `ControlStepper`; `InspectorControlTests`, which also reads `SectionKeys.swift` and `GradientTuneView.swift`), so the [control channel](control-channel.md) can list and work it. A button built in another file escapes that test; color swatch editors register under their own section prefixes while open, and inline `Tune` registers under `Tune Gradient/…` while expanded.
 - `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
   picker is one, with a tooltip per segment).

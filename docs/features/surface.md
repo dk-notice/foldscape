@@ -636,8 +636,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   palette checks both tiles.
 - A palette file dropped into the Palettes folder while Foldscape is in front shows only after
   switching away and back (the folder is read when the app comes to the front, not watched).
-- No test draws the My Palettes rows or works the right-click menu and the arrow keys by hand:
-  [hand-checks.md](../hand-checks.md).
+- No test draws the My Palettes rows or works the right-click menu and the arrow keys: they were checked
+  by hand (`owner`, 2026-12-30).
 - Emissive crevices and veins are found by path-tracer bounce rays without direct next-event
   estimation, so very small bright emissive veins settle slower than the sun or extra lights.
 - The metals mirror their surroundings, so under a pale sky they look paler; a preset is not

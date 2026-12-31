@@ -18,3 +18,24 @@ bugs: they are under "Known limits" on the feature's page in
   known: with the tab open, edits sent through the control channel were followed every time,
   but a real mouse scrub of Repeat, Offset, Min or Max was not tried. Delete this entry if the
   owner doesn't see it again.
+- **A palette from a photo lands on whatever scene is open when the photo has been read**
+  (batch-end review, 2026-12-30; read in the code, not reproduced). **Color → Palette Library
+  → From Photo…** and a photo dropped on the ramp read the image in the background
+  (`Inspector+Colour.swift`, `extractAndApplyPhotoPalette` and the two drop handlers) and
+  then recolor the current scene, with no check that it is still the scene the photo was
+  chosen for. With a slow image (a network folder, a photo not yet downloaded from iCloud),
+  opening another scene or moving to another key meanwhile recolors that one, and Auto-Key
+  may add a key. A fix: keep the task on `AppState`, cancel it in `cancelTransientWork()` and
+  when the cursor leaves the moment, as Mutate and the ground probe are.
+- **The shader-validation run of the tests no longer completes** (Batch E's batch-end checks,
+  2026-12-30; seen twice, in two ways). Under `TEST_RUNNER_MTL_SHADER_VALIDATION=1`
+  (`docs/howto.md`, "Metal validation run") Apple's `MTLCompilerService` crashes while
+  compiling the instrumented kernels (15 crash reports that evening). A full run fails at
+  launch, where the test host compiles its learned kernels side by side ("The test runner
+  hung before establishing connection"); a run of every suite by name, which skips that
+  warm-up, stops after a few tests because the app stops on a kernel that fails to compile
+  twice. At the end of Batch D the same crash stopped one test and the run took 77 minutes.
+  A guess at the cause: the instrumented kernels need more memory than the compiler service
+  gets, worse with several compiling at once. To try: no warm-up and one compile at a time
+  under shader validation, and letting a failed compile fail its test there instead of
+  stopping the app; or the run split into groups of suites. API validation is not affected.

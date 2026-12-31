@@ -35,6 +35,22 @@ struct SavedPaletteTests {
         return (library, trash)
     }
 
+    /// A palette's file must hold everything `Material.takePalette` moves: a ramp setting added
+    /// to one and not to `SavedPalette`'s keys would be lost from every saved palette. The
+    /// material has every setting changed, so a new setting is changed here too.
+    @Test func aPaletteFileHoldsEverythingTakePaletteMoves() throws {
+        let source = EverySettingTests.changed.material
+        var straight = Material()
+        straight.takePalette(from: SavedPalette(name: "All", from: source).material)
+        let read = try SavedPalette(name: "All", fileData: SavedPalette(name: "All", from: source).fileData())
+        var throughTheFile = Material()
+        throughTheFile.takePalette(from: read.material)
+        #expect(throughTheFile == straight)
+        // And the ramp in it is the changed one, not the default's: the check above is not empty.
+        #expect(straight.gradientCurve == source.gradientCurve)
+        #expect(straight.gradientMidpoints != Material().gradientMidpoints)
+    }
+
     @Test func aPaletteFileKeepsTheRampAndGlowAndNothingElse() throws {
         let palette = SavedPalette(name: "Reef", from: Self.edited)
         let data = try palette.fileData()

@@ -151,15 +151,19 @@ struct GradientRampEditor: View {
             .coordinateSpace(name: Self.trackSpace)
         }
         .frame(height: Self.totalHeight)
-        .onChange(of: count) { _, newCount in
+        .onChange(of: count) { oldCount, newCount in
             if let editing = editingStopIndex, editing >= newCount {
                 editingStopIndex = nil
             }
             // A pin that goes away under the pointer (torn off, removed, undone) never says the
             // pointer left it, and its number now belongs to a neighbor: nothing is hovered
-            // until the pointer next enters a pin.
+            // until the pointer next enters a pin. A stop the eyedropper just added is lit by
+            // `pickGradientStop`, with the pointer on the picture and no pin hovered: that one
+            // stays lit (it was wiped here until the 2026-12-30 batch-end review).
+            if newCount < oldCount || hoveredStopIndex != nil {
+                state.viewport.highlightedStop = nil
+            }
             hoveredStopIndex = nil
-            state.viewport.highlightedStop = nil
         }
         .onChange(of: hoveredStopIndex) { _, hovered in
             // A drag keeps its stop lit while the pointer runs ahead of the pin.

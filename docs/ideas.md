@@ -435,6 +435,15 @@ Four were built in step 40c-1 (`SettingReachesGPUTests`, `ExtendedStackTests`, o
 - **`SharedTypesTests` compares Swift's layout with numbers written by hand** rather than Metal's
   own `sizeof`/`offsetof`: both sides compile `SharedTypes.h`, so a mismatch is unlikely.
 
+Two more of the kind, from the fresh-eyes review at the end of Batch E (2026-12-30), parked:
+both pairs agree today, and each check needs a test kernel of its own.
+- **Lens distortion is written twice**: `ViewportRenderer.distorted()` is a copy in Swift of
+  `distortUV()` in `Present.metal`, used so both eyedroppers read the surface under the
+  pointer when the picture is bent. No test compares them, and none reads a driver value with
+  Lens distortion on.
+- **The Tone Curve is written twice**: `ToneCurveSpline.Channel.evaluate` (the graph in Post)
+  and `evaluateSpline()` in `Present.metal` (the picture). `PostTests` checks each alone.
+
 **A guard from step 40d's fresh-eyes review** (parked; not a bug today; its partner, a test for
 a new `SceneDocument` part, is built: `EveryDocumentPartTests`):
 - **`SettingReachesGPUTests` copies the renderer's uniform building by hand** (`sent`), held only
@@ -531,3 +540,4 @@ Kept so they aren't suggested again; the owner decided against them.
 - Floating tool windows: left out of 12c's one-window layout (owner, 2026-12-06).
 - A patterned headlight beam (a stencil or "gobo" in front of the light, as stage lights have)
   (owner, 2026-12-06).
+- Match Sky copying the sky's stored brightness while the sky is switched off, where a blend uses the brightness shown: a recorded choice (`docs/features/lights.md`, Decisions, step 71b-2b) (fresh-eyes review, 2026-12-30).

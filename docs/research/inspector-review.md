@@ -1,6 +1,6 @@
 # Inspector design review
 
-Design notes for [Batch E](../plan.md#batch-e--inspector-redesign), 2026-12-23–24.
+Design notes for Batch E ([finished.md](../finished.md), Steps 68a to 73-4), 2026-12-23–24.
 The [current inspector](../features/inspector.md) and [control list](../controls.md#inspector)
 describe the shipping UI. This review records the owner's choices and Lumen's trials. The
 walkthrough started at `51ce418`. The handoff was checked against `e99bcd3`.

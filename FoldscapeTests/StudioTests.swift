@@ -39,7 +39,11 @@ struct StudioTests {
         state.commitMovingCamera()
         #expect(state.usesCustomCamera)
 
+        // A Solo belongs to the scene it was switched on in, so a pin ends it as opening a
+        // scene does (it stayed on until the 2026-12-30 batch-end review).
+        state.toggleSolo(.sky)
         undo.asOneEvent { state.loadSnapshot(pin) }
+        #expect(state.soloedSource == nil)
         #expect(state.usesCustomCamera == false)
         #expect(state.scene.fractal == expectedShown.fractal)
         #expect(state.shownScene.camera == expectedShown.camera)

@@ -130,7 +130,7 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   a time. A row that is switched off is shown as if on. **Sky** alone keeps the fog and the
   backdrop; **Emissive** alone shows glowing surfaces against black. While a Solo is on, a
   notice on the picture says which ("Solo: Sun · preview only") with **End** to switch it off;
-  opening another scene or a preset ends it too, and adding or removing a light ends one on an extra light. Only the window's picture changes: nothing is saved or undone, and
+  opening another scene, a preset or a pin ends it too, and adding or removing a light ends one on an extra light. Only the window's picture changes: nothing is saved or undone, and
   final renders and videos never see it.
 - **Stops:** under a light's tiles, its Brightness also reads in stops ("−1.6 stops"): each
   stop is a doubling, and 0 stops is brightness 1. **½** and **×2** move it one stop down or
@@ -469,8 +469,8 @@ Not verified:
   on, is covered by the notice on the picture, which stays as long as the Solo does. A Solo
   on an extra light is kept by the light's place in the list, so it ends whenever the number
   of extra lights changes (one added or removed, an undo) or a mood replaces them: otherwise
-  it came back by itself on whichever light next took that place. Another scene or a preset
-  ends any Solo (`AppState.load`).
+  it came back by itself on whichever light next took that place. Another scene, a preset or a pin
+  ends any Solo (`AppState.cancelTransientWork()`).
 - **Solo shows a light that is switched off** (`Lighting.soloed`; step 71b-2a, a black picture
   in step 71b-1): asked for alone, black says nothing. The switch itself is not changed. The
   Sky and Emissive rows the same (step 71b-2b).

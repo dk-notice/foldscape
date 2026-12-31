@@ -130,7 +130,7 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   a time. A row that is switched off is shown as if on. **Sky** alone keeps the fog and the
   backdrop; **Emissive** alone shows glowing surfaces against black. While a Solo is on, a
   notice on the picture says which ("Solo: Sun · preview only") with **End** to switch it off;
-  opening another scene or a preset ends it too, and adding or removing a light ends one on an extra light. Only the window's picture changes: nothing is saved or undone, and
+  opening another scene, a preset or a pin ends it too, and adding or removing a light ends one on an extra light. Only the window's picture changes: nothing is saved or undone, and
   final renders and videos never see it.
 - **Stops:** under a light's tiles, its Brightness also reads in stops ("−1.6 stops"): each
   stop is a doubling, and 0 stops is brightness 1. **½** and **×2** move it one stop down or

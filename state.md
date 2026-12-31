@@ -1,7 +1,7 @@
 # State
 
-Updated: 2026-12-30 (Batch E built and hand-checked; batch-end checks next)
-Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a; two rule blocks moved from here to their pages, nothing else changed)
+Updated: 2026-12-30 (Batch E finished, its batch-end checks done; `/triage`, then Batch F)
+Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -26,18 +26,13 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch D — 3D Color, Materials, Studio Lighting & Optics** (Steps 63–67b) is finished and its end
-checks are done (`docs/finished.md`; no release: last public release `v2.2`, after Step 66b).
-- **Its housekeeping is done** (2026-12-26): the tweaks set aside moved to `docs/plan.md`
-  (the Polish batch's known inputs).
-- **Batch E — Inspector redesign** (`docs/plan.md`) is under way. Done (`docs/finished.md`):
-  68a to 72-3: the eight tabs, all on tiles; 73-1 to 73-4: the rest of the window. Every
-  step of the batch is built.
-  Hand checks done (owner, 2026-12-30): one bug (`docs/bugs.md`), one finding for Polish
-  (`docs/plan.md`); one optional older check is left.
-- **Simplified on 2026-12-27** (`docs/finished.md`, "Batch-end checks", has its scope);
-  what it left is in `docs/ideas.md`, "Profiling and code cleanup".
-- **Next:** Batch E's batch-end checks (`docs/plan.md`, "Done when").
+**Batch E — Inspector redesign** (Steps 68a to 73-4) is finished and its end checks are done
+(`docs/finished.md`, "Finished batches" and "Batch-end checks"; no release: the last public
+release is `v2.2`, after Step 66b).
+- **Left open:** what the hand checks and the end review found and didn't fix is in
+  `docs/bugs.md` and `docs/tweaks.md`; one optional older hand check (`docs/hand-checks.md`).
+- **Next:** `/triage` with the owner (`docs/howto.md`, "Picking the next batch"), then
+  **Batch F — Framing and the macro light**, Step 74 first (`docs/plan.md`).
 
 ## Where things are
 
@@ -143,7 +138,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   answer in the Shaded view only, the mask's band bar in the Material Mask view too.
 
 ### Owner decided: ask before changing
-The reasons are on the pages named; the feature pages don't say whose choice it was.
+The reasons are on the pages named; not every page says whose choice it was.
 - Docs are for a stranger reading on GitHub first (2026-12-01). No per-step notes; bugs and tweaks
   in files, not GitHub issues (2026-12-02). Open source, MIT, public (2026-12-01).
 - No third-party packages (2026-11-30).
@@ -183,9 +178,9 @@ The reasons are on the pages named; the feature pages don't say whose choice it 
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
   starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
 - The default launch look (`SceneModel()`, 17b, kept unchanged in 51b on owner's OK 2026-12-16): the
-  original Fractal Dodecahedron shape and view, Gradient coloring (default `Slope amount` `0`
-  since step 70-1; recommended, owner OK'd, 2026-12-26), Cool light, AgX. All 20 curated
-  built-in presets use Gradient coloring, and the 6 museum-specimen presets share a matched centered
+  original Fractal Dodecahedron shape and view, the default gradient (`Slope amount` `0`
+  since step 70-1; recommended, owner OK'd, 2026-12-26), Cool light, AgX. Of the 20 curated
+  built-in presets, the 6 museum-specimen presets share a matched centered
   framing and dark studio backdrop for smooth Mixer/Shuffle B crossfades (51b, owner 2026-12-16;
   curated lineup refreshed, owner 2026-12-22).
 - Sample numbers (viewport default `32` remembered across launches, choices `16…1024`; final image

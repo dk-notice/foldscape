@@ -23,7 +23,7 @@ Color room for the interactive gradient editor.
 | Bottom | Light | World | Camera | Post |
 
 **Order of work · Chosen** (recommended, owner OK’d, 2026-12-26). Start with
-navigation before the individual tab redesigns in [Batch E](../plan.md#batch-e--inspector-redesign).
+navigation before the individual tab redesigns in Batch E ([finished.md](../finished.md), Steps 68a to 73-4).
 
 1. **Navigation.** Move existing sections into the eight tabs with their controls
    and defaults intact. Update keyboard shortcuts, timeline dots, Only Animated

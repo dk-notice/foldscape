@@ -29,8 +29,8 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 
 ## Upcoming steps (owner, 2026-12-27)
 
-Batches A to D are built ([finished.md](finished.md)). What is left before the Polish batch
-is Batch E's batch-end checks and eight batches of photographic work, F to M: lights, world, camera
+Batches A to E are built ([finished.md](finished.md)). What is left before the Polish batch
+is eight batches of photographic work, F to M: lights, world, camera
 and post for close-up pictures that are dramatic and soft at once, and a shutter for motion
 (Batch M, added 2026-12-29 and built after Batch H).
 
@@ -56,22 +56,6 @@ Rules for Batches F to M:
   batch ends with the batch-end checks (`docs/howto.md`) and a stretch for making pictures.
 - A look (a range, a mood, a default) is chosen by the owner on render sheets
   (`docs/howto.md`, "Choosing a look from render sheets").
-
-### Batch E — Inspector redesign
-
-Every step of the batch is built ([finished.md](finished.md), Steps 68a to 73-4). The owner's
-choices are in the [inspector review](research/inspector-review.md) and the
-[Surface walkthrough notes](research/surface-review.md); what was built and why, and the
-rules a new or moved control keeps to, are in [inspector.md](features/inspector.md) and
-[surface.md](features/surface.md).
-
-**Done when** (recommended, owner OK'd, 2026-12-26): every tab's numbers are on tiles; each
-tab's walkthrough is recorded in the review; no item of this batch is left in
-[hand-checks.md](hand-checks.md); the batch-end checks are run and noted in
-[finished.md](finished.md).
-
-What is left: the batch-end checks (`docs/howto.md`, "Batch-end checks"). The owner went
-through the batch's items in [hand-checks.md](hand-checks.md) on 2026-12-30 and none is left.
 
 ### Batch F — Framing and the macro light
 
@@ -209,6 +193,8 @@ with Step 71-3's wider Size the sun and extra lights are round softboxes in mirr
 glass. Nothing may be counted twice: the split with the direct sample goes through
 `Gloss.lightAlpha`, and the direct sample keeps the full weight on a path's last surface.
 The test: *Scarab*, black sky, Bounces 1 and 2; the highlight must match.
+(*Scarab* is the research notes' name for a glossy scene; no built-in preset has it. The
+step's proposal asks the owner which scene to use.)
 
 #### Step 92: Reflected lights through coat, glass and the ground's mirror (`L28`)
 

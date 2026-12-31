@@ -22,6 +22,7 @@ that has them is tagged `step-notes-archive`.
 | Batch B (Expanded Fractal Geometry) | none (no release) | 59–60 | Menger fold, split mid-fold transforms, two-stage Hybrid Schedule, pre-iteration Space Warp (sphere inversion, Twist & Bend, Mirror/Tile repetition) |
 | Batch C (Renderer Performance & Sampling Efficiency) | none (no release) | 61a–62 | Conservative 8 × 8 beam prepass, capped bounce cones, Space Warp `Tile` seam fix, Owen-scrambled Sobol-Burley sampling, unbiased Russian Roulette, stochastic indirect light selection, uniform iterations (21× fewer pipelines), disk-backed `MTLBinaryArchive` cache, adaptive export sampling |
 | Batch D (3D Color, Materials, Studio Lighting & Optics) | none at its end (`v2.2` mid-batch, after 66b) | 63–67b | 21 3D-native palettes and seven new coloring drivers, a true geode cut face, a separate background and local lights, bloom and lens optics, micro-bump and water motion, light shafts in fog, glass and subsurface scattering; a control channel that works the whole app (controls, menus, alerts, exact-size renders, timeline keys, video to a path) |
+| Batch E (Inspector redesign) | none (no release) | 68a–73-4 | An inspector of eight tabs with every number on a tile that is dragged, typed into or reset; a gradient ramp edited by hand with a histogram, an eyedropper and a band highlight; saved palettes; a Material Mask with a band bar; a Light Stack with On and Solo for every light, the sky and glowing surfaces; the Mixer, menus and timeline ruler brought into line |
 
 ## Finished steps
 

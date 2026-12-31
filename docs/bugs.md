@@ -18,3 +18,12 @@ bugs: they are under "Known limits" on the feature's page in
   known: with the tab open, edits sent through the control channel were followed every time,
   but a real mouse scrub of Repeat, Offset, Min or Max was not tried. Delete this entry if the
   owner doesn't see it again.
+- **A palette from a photo lands on whatever scene is open when the photo has been read**
+  (batch-end review, 2026-12-30; read in the code, not reproduced). **Color → Palette Library
+  → From Photo…** and a photo dropped on the ramp read the image in the background
+  (`Inspector+Colour.swift`, `extractAndApplyPhotoPalette` and the two drop handlers) and
+  then recolor the current scene, with no check that it is still the scene the photo was
+  chosen for. With a slow image (a network folder, a photo not yet downloaded from iCloud),
+  opening another scene or moving to another key meanwhile recolors that one, and Auto-Key
+  may add a key. A fix: keep the task on `AppState`, cancel it in `cancelTransientWork()` and
+  when the cursor leaves the moment, as Mutate and the ground probe are.

@@ -9,11 +9,12 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **The gradient ramp's histogram sometimes doesn't update** (owner, 2026-12-30, during the
-  hand checks of Steps 70-1 and 70b-2; not reproduced). Seen in **Inspector → Color**, over
-  the ramp in Palette: at times it doesn't follow the picture as it should; the owner couldn't
-  say what sets it off. It was noticed while going through the Color tab's check (applying a
-  palette, editing a swatch, scrubbing Repeat, Offset, Min, Max and the Slope tiles), so try
-  those edits first, then orbiting. No cause known; a guess is that an edit that changes where
-  the colors land, with the camera still, doesn't ask for a new histogram (`DriverHistogram`,
-  `GradientHistogramView`).
+- **The gradient ramp's histogram may still fail to follow a drag** (owner, 2026-12-30, during
+  the hand checks of Steps 70-1 and 70b-2; not reproduced). The owner saw the histogram in
+  **Inspector → Color** not update properly at times and couldn't say what set it off. One
+  cause was found and fixed the same day: opened a fifth of a second after a change, it kept
+  a wrong count
+  (`GradientDriverViewportTests/aHistogramAskedForMidFrameIsCountedWhenTheFrameIsDone`). Whether that was all of it isn't
+  known: with the tab open, edits sent through the control channel were followed every time,
+  but a real mouse scrub of Repeat, Offset, Min or Max was not tried. Delete this entry if the
+  owner doesn't see it again.

@@ -618,8 +618,8 @@ One line per check: when, what it covered, how many points came back and where e
   list of 45 lines): `state.md` 241 lines before, 236 after ("Now" rewritten for Batch F; two
   lines no longer true reworded: the default look and presets no longer say "Gradient
   coloring", the only coloring since 2026-12-22, and "the feature pages don't say whose
-  choice it was"). Its 28 "repeats another doc" and 5 "a test enforces it" findings are all
-  in the rule sections, which are not cut to save space, and were left. `docs/plan.md` 595
+  choice it was"). Its other 28 "repeats another doc" and 5 "a test enforces it" findings were
+  left: most are in the rule sections, which are not cut to save space. `docs/plan.md` 595
   lines before, 581 after (Batch E's section deleted; Step 91 now says its test scene
   *Scarab* is not a built-in preset).
 - 2026-12-30, test time (end of Batch E, measured only; the lean pass ran on 2026-12-25):

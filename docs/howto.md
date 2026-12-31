@@ -179,8 +179,10 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   its kernels first (`docs/features/rendering.md`, "One compile at a time under shader
   validation"): side by side, the instrumented kernels ended Apple's compiler. A kernel takes
   `11`–`115 s` there the first time; macOS's shader cache keeps it for the next validated run
-  (`Slice4DTests` alone: `1271 s` with the other suite of that run, then `135 s`). Start the
-  run in the background: it outlasts a 10-minute command.
+  (`Slice4DTests` and `PipelineKeyTests` together: `1271 s`; `Slice4DTests` again right
+  after: `135 s`). Start the run in the background: it outlasts a 10-minute command.
+- A full validated run forgets the recorded pass when it starts, like any full run ("Guards"),
+  and the tests below fail in it: before a merge, a plain full `scripts/test.sh` comes last.
 - Tests that fail only under shader validation, none a shader fault (2026-12-31; the same
   kinds on 2026-12-24): `PipelineCacheTests`'s three hit assertions (validation compiles past
   the binary archive), `GalleryTests` on `Bioluminescent Cavern` and

@@ -38,10 +38,12 @@ struct TestGPU {
     /// `distanceEstimate()` (`PipelineKey(for: fractal).constantValues`).
     func kernel(_ name: String, constants: MTLFunctionConstantValues? = nil,
                 sourceLocation: SourceLocation = #_sourceLocation) throws -> MTLComputePipelineState {
-        let function = try constants.map { try library.makeFunction(name: name, constantValues: $0) }
-            ?? #require(library.makeFunction(name: name), "no test kernel \(name)", sourceLocation: sourceLocation)
-        // One at a time under shader validation, as every compile of the app is (`CompileLimit`).
-        return try CompileLimit.shared.run { try device.makeComputePipelineState(function: function) }
+        // One at a time under shader validation, as the app's own compiles are (`CompileLimit`).
+        try CompileLimit.shared.run {
+            let function = try constants.map { try library.makeFunction(name: name, constantValues: $0) }
+                ?? #require(library.makeFunction(name: name), "no test kernel \(name)", sourceLocation: sourceLocation)
+            return try device.makeComputePipelineState(function: function)
+        }
     }
 
     /// The kernel `name` compiled once for each key, side by side on background threads. For a

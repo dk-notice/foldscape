@@ -711,7 +711,8 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
 - **One compile per kernel at a time, for every caller:** a caller that wants a kernel another
   thread is compiling waits for that compile, then gets the kernel from macOS's cache, instead of
   compiling it a second time beside the first. It waits only for a compile that is running, and a
-  running compile waits for nothing, so the wait always ends. This holds in the app too (a frame
+  running compile waits for no other kernel's caller (under shader validation only for its turn,
+  "One compile at a time under shader validation"), so the wait always ends. This holds in the app too (a frame
   that needs a kernel a background job is compiling).
 - **A test that needs many slow kernels compiles them without holding the main thread.**
   `Slice4DTests/unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle` turns the 4D slice on for
@@ -768,7 +769,7 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   tried again by itself before giving up ("after multiple retries"), each time with all 16.
   Where the compiler's limit is was not found: the readings were about 6 s apart there, and
   its crash reports give address space (`10`–`11 GB`), not memory used.
-- **How:** `CompileLimit.shared` is one lock that every compile takes in that mode: the
+- **How:** `CompileLimit.shared` is one lock that every compile Foldscape starts takes in that mode: the
   renderer's shape kernels (queued or on the calling thread), its fixed kernels, the binary
   archive's, the denoiser's, and the tests' own (`TestGPU`). The compile queue has one lane
   then, so the window's compile still goes ahead of thumbnails'. A full test run doesn't warm
@@ -776,13 +777,16 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   times there would be the instrumented kernels'.
 - **Measured after** (2026-12-31, same Mac): the whole suite under shader validation ran to its
   end in `1588 s` with no failed compile and no crash of the compiler, the first complete run
-  since the end of Batch D (`4644 s` then, with one crash); part of its kernels were in macOS's
-  shader cache from validated runs of two suites just before. Full plain runs: `36` and `37 s`
-  after the change, `55` and `66 s` before it the same night with another copy of Foldscape
-  busier, so no slower.
+  since the end of Batch D (`4644 s` then, with 15 crashes of the compiler, one of which
+  stopped a test); part of its kernels were in macOS's shader cache from validated runs of two
+  suites just before.
 - **Not done:** letting a failed compile fail its test instead of stopping the app (the
   2026-12-26 rule above stays); validating only some kernels by pipeline name
   (`MTL_SHADER_VALIDATION_ENABLE_PIPELINES`: the kernels are built without a label, so every
   variant has one name).
+- **Limits, in that mode only:** what Apple's frameworks compile for themselves (MetalFX's
+  denoiser, SwiftUI) is outside the limit. A caller on the main thread waits for the kernel
+  being compiled: a new renderer's fixed kernels, a new denoiser, a flush of the binary
+  archive. A test with a time limit can run out there.
 - **Not tried:** two or three at a time. The largest of the tests' kernels took `2.5 GB` alone
   and the compiler's limit is not known.

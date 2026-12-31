@@ -12,6 +12,7 @@ struct CompileLimitTests {
         #expect(!CompileLimit.validatesShaders([:]))
         #expect(!CompileLimit.validatesShaders(["MTL_DEBUG_LAYER": "1"]))
         #expect(!CompileLimit.validatesShaders(["MTL_SHADER_VALIDATION": "0"]))
+        #expect(!CompileLimit.validatesShaders(["MTL_SHADER_VALIDATION": "00"]))
         #expect(CompileLimit.validatesShaders(["MTL_SHADER_VALIDATION": "1"]))
     }
 
@@ -38,16 +39,24 @@ struct CompileLimitTests {
         let bothInside = DispatchSemaphore(value: 0)
         let inside = OSAllocatedUnfairLock(initialState: 0)
         let sawBoth = OSAllocatedUnfairLock(initialState: false)
-        DispatchQueue.concurrentPerform(iterations: 2) { _ in
-            limit.run {
-                if inside.withLock({ $0 += 1; return $0 }) == 2 {
-                    bothInside.signal()
-                } else if bothInside.wait(timeout: .now() + 10) == .success {
-                    // Only the first one's word counts: it was still inside when the second came.
-                    sawBoth.withLock { $0 = true }
+        // A thread each, not `concurrentPerform`: that may run its iterations one after another
+        // when its worker threads are busy, and the first would wait for a second not yet started.
+        let done = DispatchGroup()
+        for _ in 0..<2 {
+            done.enter()
+            Thread.detachNewThread {
+                limit.run {
+                    if inside.withLock({ $0 += 1; return $0 }) == 2 {
+                        bothInside.signal()
+                    } else if bothInside.wait(timeout: .now() + 10) == .success {
+                        // Only the first one's word counts: it was still inside when the second came.
+                        sawBoth.withLock { $0 = true }
+                    }
                 }
+                done.leave()
             }
         }
+        done.wait()
         #expect(sawBoth.withLock { $0 })
     }
 }

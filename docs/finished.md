@@ -651,5 +651,6 @@ One line per check: when, what it covered, how many points came back and where e
   differently), and `ViewportRendererTests/aShapeThatNeedsANewKernelNeverCompilesOnTheMainThread`,
   which ran out of its 30 s in the full run and passed alone under validation (`18 s`). The
   time is not a cold one: `Slice4DTests` and `PipelineKeyTests` had run under validation just
-  before (`1271 s` and `135 s`), and macOS's shader cache kept their kernels. API validation
+  before (the two together for `1271 s`, then `Slice4DTests` alone in `135 s`), and macOS's
+  shader cache kept their kernels. API validation
   was not run again (clean on 2026-12-30, before the fix).

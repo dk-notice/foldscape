@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-31 (Batch E finished, its end checks all done; `/triage` next, then Batch F)
+Updated: 2026-12-31 (Batch E done; triage done; review fixes next, then Batch F)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -30,12 +30,11 @@ Keeping it short without losing anything:
 (`docs/finished.md`, "Finished batches" and "Batch-end checks"; no release: the last public
 release is `v2.2`, after Step 66b). The shader-validation run completes again
 (`docs/howto.md`, "Metal validation run").
-- **Left open:** what the hand checks and the end review found and didn't fix is in
-  `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known inputs) and
-  `docs/ideas.md` ("Checks between the model and the GPU"); one optional older hand check
-  (`docs/hand-checks.md`). Not filed: Gemini's review, `build/outside-review-2026-12-30.md`.
-- **Next:** `/triage` with the owner (`docs/howto.md`, "Picking the next batch"), then
-  **Batch F — Framing and the macro light**, Step 74 first (`docs/plan.md`).
+- **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known
+  inputs), `docs/ideas.md`; one optional older hand check (`docs/hand-checks.md`).
+- **Next:** the fix sessions in `docs/bugs.md`, "From the outside review", A to E in order,
+  then its sessions of their own (owner, 2026-12-31: fix all before Batch F; no idea
+  dropped). Then **Batch F**, Step 74 (`docs/plan.md`).
 
 ## Where things are
 

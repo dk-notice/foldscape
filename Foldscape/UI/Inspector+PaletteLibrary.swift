@@ -205,6 +205,12 @@ struct PaletteLibraryView<ColoursOnlySwitch: View>: View {
             }
             // A palette saved, renamed or deleted moves the tiles after it.
             .onChange(of: saved.map(\.name)) { lastClickedIndex = nil }
+            // A tile that goes away under the pointer (deleted, renamed, saved over) never says
+            // the pointer left it: its old name stayed in the strip below until another tile
+            // was hovered. A hovered tile that is still there stays.
+            .onChange(of: saved) {
+                if let hovered, !tiles.contains(hovered) { self.hovered = nil }
+            }
 
             // Fixed-height name strip under the grid: reads full name, family, and any extra
             // effects on hover (or for the active palette) without applying or shifting layout.

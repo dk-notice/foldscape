@@ -175,6 +175,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { NSApp.terminate(nil) }
             return .terminateCancel
         }
+        // That kept render being saved again from the strip: it counts as unsaved until its
+        // file is written, so the question below would say it "couldn't be written" and Quit
+        // Without Saving could end mid-write. Wait for the file, then quit again for the other
+        // questions; if the retry failed too, stay open with the strip.
+        if let retriedSave = state.retriedSaveOutcome {
+            Task { if await retriedSave.value { NSApp.terminate(nil) } }
+            return .terminateCancel
+        }
         // A finished render whose file couldn't be written, kept so the strip can save it another way.
         if !state.confirmLosingUnsavedFinalRender(by: .quitting) { return .terminateCancel }
 

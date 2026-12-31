@@ -30,7 +30,7 @@ https://blood2oo1.github.io/fractals/gallery/index.html):
 ## Upcoming steps (owner, 2026-12-27)
 
 Batches A to D are built ([finished.md](finished.md)). What is left before the Polish batch
-is Batch E's hand checks and eight batches of photographic work, F to M: lights, world, camera
+is Batch E's batch-end checks and eight batches of photographic work, F to M: lights, world, camera
 and post for close-up pictures that are dramatic and soft at once, and a shutter for motion
 (Batch M, added 2026-12-29 and built after Batch H).
 
@@ -59,48 +59,19 @@ Rules for Batches F to M:
 
 ### Batch E — Inspector redesign
 
-Read the [inspector review](research/inspector-review.md) before proposing Batch E work. It
-holds the owner's choices (**Chosen**) and what each step's proposal still has to settle
-(**Open**). The [Surface walkthrough notes](research/surface-review.md) (2026-12-26) hold
-the eight-tab choice and the order of work the Color and Surface steps started from.
-
-What is built so far (the number tile, the eight tabs, and the Fractal, Transform, Color,
-Surface, Light, World, Camera and Post tabs with the Palette Library, the gradient ramp editor and the Material Mask) and
-why is in [inspector.md](features/inspector.md) and [surface.md](features/surface.md),
-"Decisions". Rules for every step still to come:
-
-- A single number is edited on a number tile (`ScrubField`). The light balls, color swatches
-  and gradient ramp stay; the tactile instruments first planned were dropped (owner,
-  2026-12-24; the list: [inspector.md](features/inspector.md), "Decisions").
-- Every step keeps precise entry, live preview, Undo and Timeline marks, and leaves document
-  keys and animation tracks independent of where a control appears.
-- **The rest of the window had its walkthrough in Step 73-1**, after the eight tabs were built,
-  so it was judged on the real number tile and tabs and not on sketches (recommended, owner
-  OK'd, 2026-12-24). Step 73's sub-steps build what it chose.
-- **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24): a
-  tab step rearranges what exists. The new features are Batches F to M.
-- **Which settings get a tile without a bar** is settled at each tab's step: a setting with no
-  natural range (the ground's Height, fog's Distance) is scrubbed by a fixed amount per point,
-  a guess when the step lays it out and tuned later (owner, 2026-12-25;
-  [inspector.md](features/inspector.md), "Decisions").
+Every step of the batch is built ([finished.md](finished.md), Steps 68a to 73-4). The owner's
+choices are in the [inspector review](research/inspector-review.md) and the
+[Surface walkthrough notes](research/surface-review.md); what was built and why, and the
+rules a new or moved control keeps to, are in [inspector.md](features/inspector.md) and
+[surface.md](features/surface.md).
 
 **Done when** (recommended, owner OK'd, 2026-12-26): every tab's numbers are on tiles; each
 tab's walkthrough is recorded in the review; no item of this batch is left in
 [hand-checks.md](hand-checks.md); the batch-end checks are run and noted in
 [finished.md](finished.md).
 
-The steps, each building on the one before.
-
-#### Step 73: The rest of the window
-
-The walkthrough is done (Step 73-1, 2026-12-28) and its choices are in the
-[review](research/inspector-review.md), "Settled in Step 73-1". The three sub-steps that built what it
-chose are done (73-2 the Mixer's, 73-3 the menus', 73-4 one time scale). Left as they are: the Studio Drawer, the Pins
-strip, the Timeline's typed boxes, and the render dialogs (Steps 74 and 75 redo their size
-rows).
-
-What is left of the batch: the batch-end checks. The owner went through its items in
-[hand-checks.md](hand-checks.md) on 2026-12-30 and none is left ("Done when", above).
+What is left: the batch-end checks (`docs/howto.md`, "Batch-end checks"). The owner went
+through the batch's items in [hand-checks.md](hand-checks.md) on 2026-12-30 and none is left.
 
 ### Batch F — Framing and the macro light
 
@@ -355,6 +326,9 @@ blend and a free camera, which the Timeline alone doesn't hold; and the rewordin
 `AGENTS.md`'s "a changed snapshot resets accumulation" for a render that takes a snapshot per
 sample, which is the owner's to agree.
 
+- Not yet agreed: Final Render sample choices above 2048 for long exposures (the choices are
+  the owner's, 2026-12-18). Asked in Step 144's proposal if its sheets show the need.
+
 #### Step 145: Shutter timing and shapes
 
 The window trailing, centered or leading; and its shape: even, soft, rear curtain (a sharp
@@ -379,9 +353,6 @@ The Lens tab's tile, read and typed as a photographer's fraction (1/120); the vi
 equivalent angle at the chosen frame rate, and off for this render; a mark in the Timeline;
 and the control channel's commands for all of it, which need the owner's OK under
 `AGENTS.md`, "Exposure".
-
-- Not yet agreed: Final Render sample choices above 2048 for long exposures (the choices are
-  the owner's, 2026-12-18). Asked in Step 144's proposal if its sheets show the need.
 
 ### Batch I — Darkroom
 
@@ -580,17 +551,18 @@ Starts when the owner says building is done. Steps are written then, from the au
 - **Audit (read-only):** one reviewer per factor below, given the code and the factor only, each
   reporting ranked findings with a concrete failure case; a second, independent audit from the
   other agent (Claude Code or Antigravity). Nothing is fixed during the audit.
-- **Known inputs to the audit:** the parked guards and cleanups in [ideas.md](ideas.md),
-  "Profiling and code cleanup" (with what the tests-still-lean pass left, which the owner did
-  not take), and one simplify candidate (whole-project simplify, 2026-12-22; not applied): `Fractal`'s
-  bounding radius repeats its main-stage sums for the detail stage (about 20 lines). Left
-  alone because the number goes to the GPU and the order of additions is its last digit.
-  And one finding from Batch E's hand checks (owner, 2026-12-30): the eight **Finish**
-  variations at Wild are too alike to tell apart. A likely cause, not yet tested on a picture:
-  Finish never switches on Sheen, Micro-bump, Backlight, Glass or Subsurface
-  ([Studio](features/studio.md)), so on a scene without them it varies little beyond
-  Roughness, Coat and (at Wild) Metal. How far
-  it should go is a look, chosen by the owner on render sheets.
+- **Known inputs to the audit:**
+  - The parked guards and cleanups in [ideas.md](ideas.md), "Profiling and code cleanup"
+    (with what the tests-still-lean pass left, which the owner did not take).
+  - One simplify candidate (whole-project simplify, 2026-12-22; not applied): `Fractal`'s
+    bounding radius repeats its main-stage sums for the detail stage (about 20 lines). Left
+    alone because the number goes to the GPU and the order of additions is its last digit.
+  - One finding from Batch E's hand checks (owner, 2026-12-30): the eight **Finish**
+    variations at Wild are too alike to tell apart. A likely cause, not yet tested on a
+    picture: Finish never switches on Sheen, Micro-bump, Backlight, Glass or Subsurface
+    ([Studio](features/studio.md)), so on a scene without them it varies little beyond
+    Roughness, Coat and (at Wild) Metal. How far it should go is a look, chosen by the owner
+    on render sheets.
 - **Triage:** findings go to `docs/bugs.md`, `docs/tweaks.md` and `docs/ideas.md`; the owner
   picks fix / keep / drop with `/triage`.
 - **Fix in priority order** (factors 1–3 first), each fix a normal step or light session with a

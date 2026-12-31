@@ -443,6 +443,9 @@ reasons are under Decisions, below.
 - A section heading's `marks:` names one track (`InspectorMarkTests.everySectionBelongsToOneTrack`),
   and a new row is a labelled row or marked, or the "only animated" filter leaves it showing.
   A control moved to another section takes its mark into that heading's `marks:` (untested).
+- A control that is moved or redrawn keeps precise entry (a typed number), live preview, Undo
+  and its Timeline mark, and its document key and animation track don't depend on where it
+  appears (Batch E's rule for every tab; no single test holds all of it).
 
 ## Decisions
 
@@ -849,3 +852,6 @@ reasons are under Decisions, below.
   the Interactive Gradient Strip, the Kelvin Temperature Strip, the Focus & Depth-of-Field
   Scale and the 3-Zone Color Grading Wheel. The exposure histogram and focus peaking that came
   with them are not built either: they are readouts, so they can come back as ideas if missed.
+- **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24):
+  Batch E's tab steps rearranged what existed. The new features became the batches after it
+  ([plan.md](../plan.md)).

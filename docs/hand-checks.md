@@ -22,20 +22,25 @@ and background control; these need a real pointer or a key pressed mid-drag.
   to the right of the third and release without moving on. You should see the pin you dragged
   outlined in the accent color and its part of the fractal lit, not the neighbor's. Page:
   [Surface](features/surface.md).
-- [ ] **A pin dragged right after typing:** click a pin to open its editor, type a new
-  Position (say 50) without Return, then at once drag that pin a little with a quick flick.
-  You should see the pin move from the typed place (near 50 %), not from where it was, and
-  one **Undo** put back the drag only. Page: [Surface](features/surface.md).
-- [ ] **The Light Ball hidden mid-drag** (**Light**): drag a dot on the ball and, with the
-  button still down, press ⌥⌘1. Come back with ⌥⌘5. You should see the light where you left it,
-  the Azimuth and Elevation tiles still working, and one **Undo** ("Move Light") putting it
+- [ ] **A pin dragged right after typing:** on the default ramp click the second pin to open
+  its editor, type Position 50 without Return, then at once drag that pin a little with a
+  quick flick. You should see that same pin (the pink one) move from near 50 %, not from 20 %
+  and not the green pin beside it, and one **Undo** put back the drag only. If the green pin
+  moves instead, the click that closed the editor came before the typed number: say so, it is
+  a known doubt. Page: [Surface](features/surface.md).
+- [ ] **The Light Ball hidden mid-drag** (**Light**): drag the sun's dot on the ball and, with
+  the button still down, press ⌥⌘1. Come back with ⌥⌘5. You should see the sun where you left
+  it, the Azimuth and Elevation tiles still working, and one **Undo** ("Move Sun") putting it
   back. Page: [Lights](features/lights.md).
 - [ ] **A deleted palette's name** (**Color → Palette Library**): save a palette, rest the
-  pointer on its tile, right-click → **Move to Trash…**, and confirm with Return, leaving the
-  pointer where it is. You should see its name gone from the strip under the grid. Page: [Surface](features/surface.md).
-- [ ] **Quit during a retried save:** make a final render fail to save (a folder you can't
-  write to), choose the strip's **Save as PNG 16-bit…**, and press ⌘Q while it says "saving…". You
-  should see no "couldn't be written" question; the app quits once the file is there. Page:
+  pointer on its tile, right-click → **Move to Trash…**, and confirm. You should see the strip
+  under the grid no longer show the deleted palette's name (it shows the tile now under the
+  pointer, or the active palette's). Page: [Surface](features/surface.md).
+- [ ] **Quit during a retried save:** start a large final render (8K, so writing the file
+  takes seconds) into a new folder, and while it renders take away the folder's write
+  permission in Finder's Get Info, so the save fails. Choose the strip's **Save as PNG
+  16-bit…**, pick another folder, and press ⌘Q while the strip says "saving…". You should see
+  no "couldn't be written" question; the app quits once the file is there. Page:
   [Final render](features/final-render.md).
 
 ## Camera and navigation

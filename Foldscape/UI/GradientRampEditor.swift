@@ -56,6 +56,9 @@ struct GradientRampEditor: View {
         var lastX: CGFloat = 0
         var currentStopIndex = 0
         var runningPosition = 0.0
+        /// The stop whose editor was open at the press, to find the pressed pin again if a
+        /// Position typed there lands during the wait and moves that stop.
+        var editedStopAtPress: Int?
         var currentMidpointIndex = 0
         var runningMidpoint = 0.5
         var segmentSpan = 1.0
@@ -110,6 +113,19 @@ struct GradientRampEditor: View {
         CGRect(x: barInset + CGFloat(position) * barWidth - pinWidth / 2,
                y: diamondTrackHeight + barHeight - 2,
                width: pinWidth, height: pinTrackHeight)
+    }
+
+    /// Where the stop that was at `index` is now, when the stop being edited went from `from`
+    /// to `to` meanwhile. A Position typed in a stop's editor lands a turn after the click or
+    /// press that ends the typing, and can carry that stop past its neighbors
+    /// (`Material.moveGradientStopPosition`): what the click was aimed at is then one place
+    /// along. Nil for either: no editor was open, or it has closed, and nothing moved.
+    static func index(_ index: Int, afterEditedStopMovedFrom from: Int?, to: Int?) -> Int {
+        guard let from, let to, from != to else { return index }
+        if index == from { return to }
+        if from < index && index <= to { return index - 1 }
+        if to <= index && index < from { return index + 1 }
+        return index
     }
 
     var body: some View {
@@ -435,6 +451,7 @@ struct GradientRampEditor: View {
                         drag.startLocation = value.startLocation
                         drag.lastX = value.startLocation.x
                         drag.currentStopIndex = index
+                        drag.editedStopAtPress = editingStopIndex
                         drag.runningPosition = position
                         drag.pendingTearOff = false
                     }
@@ -477,6 +494,11 @@ struct GradientRampEditor: View {
                         }
                     }
                     handleDragMove(prepare: {
+                        // Once per drag, before its step opens: the pin pressed, found again.
+                        drag.currentStopIndex = Self.index(drag.currentStopIndex,
+                                                           afterEditedStopMovedFrom: drag.editedStopAtPress,
+                                                           to: editingStopIndex)
+                        drag.editedStopAtPress = editingStopIndex
                         let fresh = state.scene.material.clamped().gradientPositions[drag.currentStopIndex]
                         drag.runningPosition = (fresh + deltaPos).clamped(to: Material.gradientPositionRange)
                     }, apply: apply)
@@ -604,18 +626,26 @@ struct GradientRampEditor: View {
     /// buttons. Each waits for a half-typed number (`FileMenu.afterEditing`) and is one undo step.
     private func stopActions(index: Int, count: Int) -> ColourSwatch.StopActions {
         let title = "Gradient Color \(index + 1)"
-        func edit(_ actionName: String, _ change: @escaping (inout Material) -> Void) -> () -> Void {
-            { FileMenu.afterEditing { state.change(\.material, actionName: actionName, change) } }
+        // The stop is found again once the typed number has landed: a typed Position may have
+        // moved the edited stop past this one, or be this one's own (`index(_:afterEditedStopMovedFrom:to:)`).
+        func edit(_ actionName: String, _ change: @escaping (inout Material, Int) -> Void) -> () -> Void {
+            {
+                let editedAtClick = editingStopIndex
+                FileMenu.afterEditing {
+                    let now = Self.index(index, afterEditedStopMovedFrom: editedAtClick, to: editingStopIndex)
+                    state.change(\.material, actionName: actionName) { change(&$0, now) }
+                }
+            }
         }
         return ColourSwatch.StopActions(
             canMoveLeft: index > 0,
             canMoveRight: index + 1 < count,
             canDuplicate: count < Material.gradientCountRange.upperBound,
             canRemove: count > Material.gradientCountRange.lowerBound,
-            moveLeft: edit("Move Gradient Color Left") { _ = $0.moveGradientStop(from: index, by: -1) },
-            moveRight: edit("Move Gradient Color Right") { _ = $0.moveGradientStop(from: index, by: 1) },
-            duplicate: edit("Duplicate \(title)") { _ = $0.duplicateGradientStop(at: index) },
-            remove: edit("Remove \(title)") { _ = $0.removeGradientStop(at: index) }
+            moveLeft: edit("Move Gradient Color Left") { _ = $0.moveGradientStop(from: $1, by: -1) },
+            moveRight: edit("Move Gradient Color Right") { _ = $0.moveGradientStop(from: $1, by: 1) },
+            duplicate: edit("Duplicate \(title)") { _ = $0.duplicateGradientStop(at: $1) },
+            remove: edit("Remove \(title)") { _ = $0.removeGradientStop(at: $1) }
         )
     }
 

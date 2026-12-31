@@ -290,11 +290,12 @@ timings):
   light.
 - With the sky switched off its dot in the stack keeps its colors; only the row's name is
   dimmed. The Sky Light and Global sections' rows are not dimmed while their row is off.
-- With "only animated" on, the Light Stack keeps a light's row only while one of that light's
-  values changes in the clip (the row is also the way to its settings below), and the Sky and
-  Emissive rows only while their switch or brightness does; the headlight's empty place and
-  **+** and **−** go (owner, 2026-12-31). In a row that stays, the On box shows only when the
-  switch itself is animated.
+- With "only animated" on, the Light Stack shows only when the Lights section does (the sun or
+  an extra light changes in the clip). It then keeps a light's row only while one of that
+  light's values changes (the row is also the way to its settings below), and the Sky and
+  Emissive rows only while their own switch or brightness does; the headlight's empty place
+  and **+** and **−** go (recommended, owner OK'd, 2026-12-31). In a row that stays, the On
+  box shows only when the switch itself is animated.
 - A new bulb's Distance is the camera's distance when **+** is pressed: it doesn't follow the
   camera afterwards, and with the camera inside the shape the bulb may start inside a wall
   (pull it out, or use **Place at Camera**).

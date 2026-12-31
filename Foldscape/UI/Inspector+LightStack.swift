@@ -16,7 +16,7 @@ extension Inspector {
         // With "only animated" on, a row stays only while something of its own changes in the
         // clip: any value of a light (its row is also the way to its settings below), the
         // sky's or the glow's switch or brightness. The buttons that add and remove go
-        // (owner, 2026-12-31; until then every row stayed, without its switch).
+        // (recommended, owner OK'd, 2026-12-31; until then every row stayed, without its switch).
         let filters = state.filtersInspector
         return VStack(spacing: 2) {
             ForEach(lights, id: \.self) { choice in

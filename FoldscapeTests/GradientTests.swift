@@ -489,6 +489,28 @@ struct GradientTests {
     /// Midpoint handles cover interior segments in Clamp mode, add the wrap segment in Wrap mode,
     /// and omit collapsed (< 2%) segments so diamonds never pile up.
     @MainActor
+    /// A number typed in a stop's editor lands a turn after a click elsewhere on the ramp, and a
+    /// typed Position can carry that stop past its neighbors: the stop a button or a drag was
+    /// aimed at is then at another index. (Found in review, 2026-12-31: Move Right after typing
+    /// Position 50 for the second of five stops moved it left.)
+    @Test func aStopIsFollowedWhenTheEditedStopMovesPastIt() {
+        // The default ramp: five stops, each its own color, so a stop can be found again.
+        let material = Material().clamped()
+        let colours = Array(material.gradientColours.prefix(5))
+        #expect(material.gradientCount == 5 && Set(colours).count == 5)
+        for (from, position) in [(1, 0.5), (1, 0.9), (3, 0.1), (2, 0.45), (4, 0.0)] {
+            var moved = material
+            let to = moved.moveGradientStopPosition(from: from, to: position)
+            for index in 0..<5 {
+                let now = GradientRampEditor.index(index, afterEditedStopMovedFrom: from, to: to)
+                #expect(moved.gradientColours[now] == colours[index],
+                        "stop \(index) after stop \(from) went to \(position)")
+            }
+        }
+        #expect(GradientRampEditor.index(3, afterEditedStopMovedFrom: nil, to: 2) == 3, "no stop was being edited")
+        #expect(GradientRampEditor.index(3, afterEditedStopMovedFrom: 2, to: nil) == 3, "the editor closed meanwhile")
+    }
+
     @Test func midpointHandlesMatchWrapClampAndSkipCollapsedSegments() {
         var wrap = Material()
         wrap.applyGradientSet(.carmine)  // 3 stops at 0, 1/3, 2/3

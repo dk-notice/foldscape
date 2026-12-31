@@ -104,7 +104,7 @@ Owner asked (2026-12-30), not yet agreed: a closer look at the Light tab's layou
 from Batch E's hand checks because Batches F and G change the tab. Still to settle: what
 about the layout the owner wants changed, and whether this step is the place or a later one,
 once the new lights' rows exist (Step 81, or Step 95 for softboxes). Asked on 2026-12-31:
-the owner chose to keep it for later.
+kept for later (recommended, owner OK'd).
 
 #### Step 79: That light in the Timeline and Mixer, and Leave it here (`L2`, `L27`)
 

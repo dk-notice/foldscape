@@ -170,7 +170,7 @@ nonisolated final class PipelineCache: @unchecked Sendable {
             }
         }
 
-        let built = try device.makeComputePipelineState(function: function)
+        let built = try CompileLimit.shared.run { try device.makeComputePipelineState(function: function) }
         statsLock.withLock { _misses += 1 }
 
         ioQueue.async { [weak self] in
@@ -191,7 +191,9 @@ nonisolated final class PipelineCache: @unchecked Sendable {
         guard addedEntries < maxEntriesPerLaunch, currentArchiveBytes < maxArchiveBytes else { return }
         let descriptor = MTLComputePipelineDescriptor()
         descriptor.computeFunction = function
-        guard (try? mutableArchive.addComputePipelineFunctions(descriptor: descriptor)) != nil else { return }
+        // Adding to the archive compiles the kernel again (macOS's shader cache usually answers).
+        let added = CompileLimit.shared.run { try? mutableArchive.addComputePipelineFunctions(descriptor: descriptor) }
+        guard added != nil else { return }
         addedEntries += 1
         isDirty = true
         scheduleFlushOnIOQueue()

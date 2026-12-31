@@ -43,10 +43,14 @@ nonisolated final class KernelList: @unchecked Sendable {
     /// (`scripts/test.sh` sets `TEST_RUNNER_WARM_KERNELS`, which reaches the test host as
     /// `WARM_KERNELS`, only when no suite is named): such a run would start dozens of compiles it
     /// doesn't need, and the opt-in sheet and picture suites would fill the list with kernels no
-    /// full run asks for.
+    /// full run asks for. Nil too under Metal shader validation, where kernels compile one at a
+    /// time (`CompileLimit`): a warm-up would only put every listed kernel ahead of the one a
+    /// test is waiting for, and the instrumented kernels' compile times (many times a plain
+    /// compile's) must not replace the list's.
     static let forTestRun: KernelList? = {
         let environment = ProcessInfo.processInfo.environment
-        guard environment["XCTestConfigurationFilePath"] != nil, environment["WARM_KERNELS"] != nil else {
+        guard environment["XCTestConfigurationFilePath"] != nil, environment["WARM_KERNELS"] != nil,
+              !CompileLimit.validatesShaders(environment) else {
             return nil
         }
         return KernelList(file: Bundle.main.bundleURL.deletingLastPathComponent()

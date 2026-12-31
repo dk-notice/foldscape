@@ -239,7 +239,10 @@ final class Renderer {
     nonisolated private static let compileQueue: OperationQueue = {
         let queue = OperationQueue()
         queue.name = "io.github.dk-notice.Foldscape.compile"
-        queue.maxConcurrentOperationCount = max(2, ProcessInfo.processInfo.activeProcessorCount)
+        // Under shader validation one lane, so the queue's own order (the window's compile first)
+        // still decides which compile is next; `CompileLimit` then holds the other paths back too.
+        queue.maxConcurrentOperationCount = CompileLimit.shared.oneAtATime
+            ? 1 : max(2, ProcessInfo.processInfo.activeProcessorCount)
         queue.qualityOfService = .userInitiated
         return queue
     }()
@@ -285,9 +288,14 @@ final class Renderer {
         let listed = KernelList.Kernel(name: kernel, key: key)
         compilesUnderWay.begin(listed)
         defer { compilesUnderWay.end(listed) }
-        let start = CACurrentMediaTime()
-        let function = try library.makeFunction(name: kernel, constantValues: key.constantValues)
-        let built = try compileComputePipeline(function: function, device: device, cache: cache)
+        // Inside the limit from here, after the wait for another thread's compile of this same
+        // kernel: a waiter must not hold the one place while the compile it waits for needs it.
+        // The time noted is then the compile's own, not the wait for its turn.
+        let (built, start) = try CompileLimit.shared.run {
+            let start = CACurrentMediaTime()
+            let function = try library.makeFunction(name: kernel, constantValues: key.constantValues)
+            return (try compileComputePipeline(function: function, device: device, cache: cache), start)
+        }
         KernelList.forTestRun?.noteCompile(of: listed, seconds: CACurrentMediaTime() - start,
                                            askedFor: !forWarmUp)
         return built
@@ -327,10 +335,12 @@ final class Renderer {
 
     nonisolated private static func compileComputePipeline(function: MTLFunction, device: MTLDevice,
                                                            cache: PipelineCache?) throws -> MTLComputePipelineState {
-        if let cache {
-            return try cache.makeComputePipelineState(function: function)
+        try CompileLimit.shared.run {
+            if let cache {
+                return try cache.makeComputePipelineState(function: function)
+            }
+            return try device.makeComputePipelineState(function: function)
         }
-        return try device.makeComputePipelineState(function: function)
     }
 
     /// True when the conservative coarse beam prepass is safe and worthwhile for this render:

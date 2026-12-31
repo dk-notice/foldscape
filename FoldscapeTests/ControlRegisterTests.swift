@@ -411,6 +411,30 @@ struct ControlRegisterViewTests {
         #expect(asked == ["save", "rename Reef", "replace Reef", "delete Carmine"])
     }
 
+    /// The stop the eyedropper adds stays lit on the fractal with the ramp on screen: the ramp
+    /// clears the highlight when a stop goes away, and used to clear it on this add too (found
+    /// by the 2026-12-30 batch-end review; `EyedropperTests` has no ramp mounted).
+    @Test func aStopTheEyedropperAddsStaysLitWithTheRampOnScreen() async throws {
+        let (state, window) = await Self.makeInspector(tab: "color")
+        defer { window.close() }
+        await Self.registered("Palette/Eyedropper", in: try #require(state.controlRegister))
+        state.readDriverValue = { _, _ in 1.31 }  // 31 % along, between two of the default's stops
+        let before = state.scene.material.gradientCount
+        guard case .added(let stop) = state.pickGradientStop(atImageX: 0.5, y: 0.5, forcingNew: true) else {
+            Issue.record("the click added no stop")
+            return
+        }
+        // `controls` waits for the window to redraw, which is when the ramp sees the new count.
+        _ = await state.respondToControl("controls")
+        #expect(state.scene.material.gradientCount == before + 1)
+        #expect(state.viewport.highlightedStop == stop)
+        // A stop that goes away still clears it: its number now belongs to a neighbor.
+        state.undoManager?.undo()
+        _ = await state.respondToControl("controls")
+        #expect(state.scene.material.gradientCount == before)
+        #expect(state.viewport.highlightedStop == nil)
+    }
+
     @Test func inspectorPopoversRegisterUnderOwnSectionsAndRunActions() async throws {
         let state = AppState.forTests()
         let register = ControlRegister()

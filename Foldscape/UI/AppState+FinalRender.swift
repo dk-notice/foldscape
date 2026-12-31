@@ -44,6 +44,9 @@ extension AppState {
             }
             do {
                 try await render.run(shouldPause: windowFollowsTheMouse)
+                // A Cancel during the last GPU job isn't seen by `run`, which asks only before
+                // each job: without this the cancelled render was still written over the file.
+                try Task.checkCancellation()
             } catch is CancellationError {
                 return  // cancelled by the user: nothing to report
             } catch {

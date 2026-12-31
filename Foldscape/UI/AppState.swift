@@ -537,7 +537,6 @@ final class AppState {
         timelineView.hoveredKey = nil
         timelineView.selectedCurveParameterID = nil
         viewport.lastHeadlight = nil  // the loaded scene's switch starts from a new headlight, not the old scene's
-        viewport.soloedSource = nil  // a Solo belongs to the scene it was switched on in
         let wasSaved = !hasUnsavedChanges
         defer { if countsAsSaved || wasSaved { markSaved() } }
         // One group, so the scene and the file are undone together even when no event's
@@ -579,6 +578,7 @@ final class AppState {
         movingPlacement = nil
         setCustomCamera(false)
         clearUnkeyedPreview()
+        viewport.soloedSource = nil  // a Solo belongs to the scene it was switched on in
     }
 
     /// Undoing a load also puts back which file is current. Otherwise, after opening file B

@@ -142,4 +142,37 @@ struct TrackTests {
         let json = try #require(try JSONSerialization.jsonObject(with: SceneFile.data(for: SceneModel(), timeline: Timeline(length: 20))) as? [String: Any])
         #expect(json["version"] as? Int == SceneFile.versionWithoutKeys)
     }
+
+    // MARK: Inserting a key
+
+    /// A Hold key put in front of a key with a custom in-handle clears that handle, as setting
+    /// Hold on an existing key does: nothing arrives along a curve after a Hold, and the hidden
+    /// handle came back when the Hold was changed later.
+    @Test func aHoldKeyInsertedBeforeAKeyClearsItsInHandle() {
+        var track = Track(name: .surface)
+        track.keys = [Track.Key(time: 0, scene: SceneModel()),
+                      Track.Key(time: 4, scene: SceneModel(), inHandle: CurveHandle(dx: 0.3, dy: 0.8))]
+        track.insert(Track.Key(time: 2, easing: .hold, scene: SceneModel()))
+        #expect(track.keys.map(\.time) == [0, 2, 4])
+        #expect(track.keys[2].inHandle == nil)
+        // A key that doesn't hold leaves it.
+        track.keys[2].inHandle = CurveHandle(dx: 0.3, dy: 0.8)
+        track.insert(Track.Key(time: 3, scene: SceneModel()))
+        #expect(track.keys[3].inHandle != nil)
+    }
+
+    /// A key added near the end of the longest spin, facing the other way, would need a 21st
+    /// turn: it is held to the range a file can store, so the session and a reopened file agree.
+    @Test func turnsSharedWithANewKeyStayInRange() {
+        var start = SceneModel(), far = SceneModel(), back = SceneModel()
+        start.camera.yaw = 0
+        far.camera.yaw = 170
+        back.camera.yaw = -170
+        var track = Track(name: .camera)
+        track.keys = [Track.Key(time: 0, scene: start, turns: Track.Key.turnsRange.upperBound),
+                      Track.Key(time: 4, scene: far)]
+        track.insert(Track.Key(time: 3.96, scene: back))
+        #expect(track.keys.allSatisfy { Track.Key.turnsRange.contains($0.turns) })
+        #expect(track.keys[0].turns == Track.Key.turnsRange.upperBound)
+    }
 }

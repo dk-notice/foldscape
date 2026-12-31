@@ -563,4 +563,24 @@ struct CurveEditorTests {
         #expect(offReply == "ok curves off param=post.exposure")
         #expect(state.timelineView.showsCurveEditor == false)
     }
+
+    /// The Animated list goes by what playback shows, as the plotted curve does: a sun that
+    /// fades by its switch is animated though its stored brightness never changes, and a light
+    /// one key alone has animates its brightness (it fades in), not its flat direction.
+    @Test func theAnimatedListGoesByWhatPlaybackShows() {
+        var on = SceneModel(), off = SceneModel()
+        off.lighting.sunIsOn = false
+        var bulb = Light()
+        bulb.brightness = 2
+        bulb.azimuth = 90
+        off.lighting.lights = [bulb]
+        var timeline = Timeline(length: 4)
+        on.lighting.sunBrightness = off.lighting.sunBrightness
+        timeline.addKey(on, at: 0, in: [.lights])
+        timeline.addKey(off, at: 4, in: [.lights])
+        let animated = Set(CurveParameter.animated(in: timeline).map(\.id))
+        #expect(animated.contains("sunBrightness"))
+        #expect(animated.contains("lights[0].brightness"))
+        #expect(!animated.contains("lights[0].azimuth"))
+    }
 }

@@ -110,7 +110,10 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
 
     /// Every numeric parameter that changes somewhere in `timeline` (including full turns on
     /// Camera `Yaw` and Placement `Rotation y`), in inspector order. Compares Swift values
-    /// directly with zero JSON allocation so menu/view updates stay fast during drags.
+    /// directly with zero JSON allocation so menu/view updates stay fast during drags. A
+    /// setting a key lacks or has switched off counts as playback shows it there
+    /// (`Timeline.unrolledValues`): a sun faded by its switch is animated, and the flat
+    /// direction of a light only one key has is not.
     static func animated(in timeline: Timeline) -> [CurveParameter] {
         var result: [CurveParameter] = []
         for track in timeline.tracks where track.keys.count >= 2 {
@@ -122,9 +125,12 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                     result.append(param)
                     continue
                 }
-                let first = param.get(keys[0].scene)
-                if keys.dropFirst().contains(where: { param.get($0.scene) != first }) {
-                    result.append(param)
+                if param.isPresent == nil {
+                    let first = param.get(keys[0].scene)
+                    if keys.dropFirst().contains(where: { param.get($0.scene) != first }) { result.append(param) }
+                } else {
+                    let values = timeline.unrolledValues(for: param, in: track)
+                    if values.dropFirst().contains(where: { $0 != values[0] }) { result.append(param) }
                 }
             }
         }

@@ -9,7 +9,6 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **An agent's test run may leave the owner's preferences changed** (2026-12-30, a guess at
   the cause): the owner's app had **Trackpad Scroll Zooms** and **Invert Mouse Scroll Zoom**
   both on in its saved preferences, so a two-finger drag zoomed during the hand checks;
-  who ticked them is not known. An agent checking the View → Navigation menu on the app with the owner's bundle ID
-  would leave them so. To do: see whether a `--control` launch or the art copy shares the
-  owner's `UserDefaults`; if it does, say in `docs/howto.md`, "Checking it works", to put a
-  remembered preference back.
+  who ticked them is not known. A `--control` launch uses temporary preferences and the art copy its own bundle ID, so
+  the suspect is an agent opening the app without `--control`. To do: see whether a recipe in
+  `docs/howto.md` has an agent do that; if one does, have it put a remembered preference back.

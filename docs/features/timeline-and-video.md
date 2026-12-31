@@ -477,9 +477,9 @@ Not verified:
 - Step 57a's transport bar, contextual selected-key bar, active-only taller lanes, layered Quick
   Loops, Custom Camera banner, Auto-Key off state, and responsive `1440×930` / `1040×760` /
   `900×650` layouts were verified live by `agent via --control` + `capture-window`; mouse
-  hover-dwell thumbnail preview timing, live orbiting during playback with Custom Camera on, and
-  interactive Auto-Key OFF slider tweak/Add Key/Discard feel were checked
-  by hand (`owner`, 2026-12-30).
+  hover-dwell thumbnail preview timing and live orbiting during playback with Custom Camera on
+  were checked by hand (`owner`, 2026-12-30); the feel of an Auto-Key OFF slider tweak, Add Key and
+  Discard is not verified.
 - The Curve Editor's missing-light fix (light session, 2026-12-20) was checked live by `agent via --control` + `capture-window`: a clip whose first key has no extra light and whose second has Light 1 at brightness 2 plots `Light 1 brightness` rising from 0 to 2, with the first key's dot dimmed.
 - Step 57b's Spline Curve Editor toggle, empty state, `Init Keys [0,1]`, `4D Unfold` + `Smooth Tangents` Bézier handles, unrolled `Turntable 360°` yaw plot, exact Y-axis ticks, `Reset Handles` contextual button, and `1440×930` / `900×650` layouts were verified live by `agent via --control` + `capture-window`; interactive mouse feel for 2D key dragging (`Shift` axis lock / `Option` free snap), Bézier handle dragging, double-click key insert, and key context menu were checked by hand (`owner`, 2026-12-30).
 

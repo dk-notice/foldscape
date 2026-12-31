@@ -587,8 +587,9 @@ Starts when the owner says building is done. Steps are written then, from the au
   alone because the number goes to the GPU and the order of additions is its last digit.
   And one finding from Batch E's hand checks (owner, 2026-12-30): the eight **Finish**
   variations at Wild are too alike to tell apart. A likely cause, not yet tested on a picture:
-  Finish nudges only the effects a scene already has on and never switches one on
-  ([Studio](features/studio.md)), so a matte scene has little but Roughness to vary. How far
+  Finish never switches on Sheen, Micro-bump, Backlight, Glass or Subsurface
+  ([Studio](features/studio.md)), so on a scene without them it varies little beyond
+  Roughness, Coat and (at Wild) Metal. How far
   it should go is a look, chosen by the owner on render sheets.
 - **Triage:** findings go to `docs/bugs.md`, `docs/tweaks.md` and `docs/ideas.md`; the owner
   picks fix / keep / drop with `/triage`.

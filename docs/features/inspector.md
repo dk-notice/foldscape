@@ -354,7 +354,7 @@ Not verified:
   (step 68b, by computer use and the control channel): a scrub, a click to type, Up, Up,
   Shift-Down and Escape, each change one undo step; a scrub with the app in front, the pointer
   free again afterwards; a number typed and then nudged; a dimmed
-  tile taking no drag or click. Option-drag, Option-click and typing after a nudge were checked by hand (`owner`, 2026-12-30).
+  tile taking no drag or click. Option-drag and Option-click were checked by hand (`owner`, 2026-12-30); typing after a nudge by `agent via computer use` (2026-12-28).
 - No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
   sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
 - `InspectorCheckboxTests` reads only the `Inspector*` files for its checkbox and button checks: a
@@ -388,19 +388,21 @@ Not verified:
   in Clamp mode on Linear and Step curves, `Gradient Color 2` popover showing single-line header
   with Move/Duplicate/Remove plus Position (`%`) and Emission, and an 8-stop glowing ramp fitting
   `265 pt` cleanly without clipping. Mouse pin dragging, downward tear-off removal, Option-drag
-  fine positioning, midpoint diamond drag/double-click reset, right-click menus, and Photo Palette
-  Drop on the new bar were checked by hand (`owner`, 2026-12-30).
+  fine positioning, a midpoint diamond's drag and Photo Palette Drop on the new bar were checked
+  by hand (`owner`, 2026-12-30); a diamond's double-click reset and both right-click menus by
+  `agent via computer use` (2026-12-28).
 - No test draws the histogram or the eyedropper's tick either. Tried on the built app through
   the control channel (step 70b-2, at `310 pt`): the histogram over the default ramp in Wrap
   mode and with both orange end caps in Clamp mode (`Min 1.2`, `Max 1.5`), the eyedropper button
   on and off in the tool row beside Reverse and Tune (and the row fitting at `280 pt`), and stops 2 and 3 lit up on the default
-  scene (`eyedropper highlight`). The tick following a real pointer, the crosshair cursor,
-  Escape, and a pin lighting its band under a resting pointer were checked by hand (`owner`, 2026-12-30).
+  scene (`eyedropper highlight`). The crosshair cursor and a pin lighting its band under a resting pointer were checked
+  by hand (`owner`, 2026-12-30); the tick following a real pointer and Escape by
+  `agent via computer use` (2026-12-28).
 - No test draws the Material Mask's band bar (step 70e-2). Tried on the built app through the
   control channel (at `310 pt`): the histogram with the band over it on Curvature, on Radial's
   fitted span and with Show mask on, a band past both ends with its two arrows, and the
-  eyedropper button in the Band heading. A real drag on the bar and the tick under a moving
-  pointer were checked by hand (`owner`, 2026-12-30).
+  eyedropper button in the Band heading. A real drag on the bar was checked
+  by hand (`owner`, 2026-12-30); the tick under a moving pointer by `agent via computer use` (2026-12-28).
 - A new button, picker, menu or stepper in an `Inspector*.swift` file is one of the registering types (`ControlButton`, `ControlPicker`, `ControlMenu`, `ControlStepper`; `InspectorControlTests`, which also reads `SectionKeys.swift` and `GradientTuneView.swift`), so the [control channel](control-channel.md) can list and work it. A button built in another file escapes that test; color swatch editors register under their own section prefixes while open, and inline `Tune` registers under `Tune Gradient/…` while expanded.
 - `InspectorHelpTests` misses a control placed in a section with no row around it (the Lights
   picker is one, with a tooltip per segment).

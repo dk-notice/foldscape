@@ -102,6 +102,16 @@ struct GradientRampEditor: View {
         return handles
     }
 
+    private static let pinWidth: CGFloat = 18
+
+    /// Where the pin of a stop at `position` (0…1 along the bar) sits in the track: where it is
+    /// drawn, and where a release counts as on it.
+    static func pinFrame(at position: Double, barWidth: CGFloat) -> CGRect {
+        CGRect(x: barInset + CGFloat(position) * barWidth - pinWidth / 2,
+               y: diamondTrackHeight + barHeight - 2,
+               width: pinWidth, height: pinTrackHeight)
+    }
+
     var body: some View {
         let material = state.scene.material.clamped()
         let count = material.gradientCount
@@ -130,9 +140,9 @@ struct GradientRampEditor: View {
 
                 // 3. Draggable stop pins (bottom)
                 ForEach(0..<count, id: \.self) { index in
+                    let frame = Self.pinFrame(at: material.gradientPositions[index], barWidth: barWidth)
                     stopPin(index: index, material: material, count: count, barWidth: barWidth)
-                        .offset(x: Self.barInset + CGFloat(material.gradientPositions[index]) * barWidth - 9,
-                                y: Self.diamondTrackHeight + Self.barHeight - 2)
+                        .offset(x: frame.minX, y: frame.minY)
                 }
 
                 // 4. Single shared popover anchor following the active stop pin so dragging the
@@ -323,8 +333,10 @@ struct GradientRampEditor: View {
                         let deltaMid = ((stepX / Double(barWidth)) * fine) / drag.segmentSpan
                         drag.runningMidpoint = (drag.runningMidpoint + deltaMid)
                             .clamped(to: Material.gradientMidpointRange)
-                        let targetMid = drag.runningMidpoint
+                        // Read when applied: after typing, `prepare` restarts the running value
+                        // from the number just typed, and a target taken before that is the old one.
                         let apply: () -> Void = {
+                            let targetMid = drag.runningMidpoint
                             state.change(\.material, actionName: "Adjust Gradient Midpoint") {
                                 $0.setGradientMidpoint(at: drag.currentMidpointIndex, to: targetMid)
                             }
@@ -403,7 +415,7 @@ struct GradientRampEditor: View {
         }
         .opacity(isPendingRemove ? 0.45 : 1)
         .scaleEffect(isPendingRemove ? 0.85 : 1)
-        .frame(width: 18, height: Self.pinTrackHeight, alignment: .top)
+        .frame(width: Self.pinWidth, height: Self.pinTrackHeight, alignment: .top)
         .contentShape(.rect)
         .onHover { hovering in
             if hovering {
@@ -448,8 +460,9 @@ struct GradientRampEditor: View {
                     let deltaPos = (stepX / Double(barWidth)) * fine
                     drag.runningPosition = (drag.runningPosition + deltaPos)
                         .clamped(to: Material.gradientPositionRange)
-                    let targetPos = drag.runningPosition
+                    // Read when applied, as the midpoint's is.
                     let apply: () -> Void = {
+                        let targetPos = drag.runningPosition
                         if !drag.pendingTearOff {
                             var updatedIndex = drag.currentStopIndex
                             state.change(\.material, actionName: "Move Gradient Color") {
@@ -468,10 +481,19 @@ struct GradientRampEditor: View {
                         drag.runningPosition = (fresh + deltaPos).clamped(to: Material.gradientPositionRange)
                     }, apply: apply)
                 }
-                .onEnded { _ in
+                .onEnded { value in
                     let wasClick = !drag.hasMoved
                     let tearOff = drag.pendingTearOff
                     let finalIndex = drag.currentStopIndex
+                    if !wasClick && !tearOff {
+                        // No pin hears the pointer enter or leave during a drag, so the hovered
+                        // number is still the one the pin had at the press: past a neighbor,
+                        // that is the neighbor's, which stayed lit until the mouse next moved.
+                        let positions = state.scene.material.clamped().gradientPositions
+                        let isOnPin = positions.indices.contains(finalIndex)
+                            && Self.pinFrame(at: positions[finalIndex], barWidth: barWidth).contains(value.location)
+                        hoveredStopIndex = isOnPin ? finalIndex : nil
+                    }
                     pointerLetGo()
                     if wasClick {
                         FileMenu.afterEditing {

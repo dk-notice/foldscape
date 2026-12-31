@@ -469,8 +469,8 @@ Not verified:
   on, is covered by the notice on the picture, which stays as long as the Solo does. A Solo
   on an extra light is kept by the light's place in the list, so it ends whenever the number
   of extra lights changes (one added or removed, an undo) or a mood replaces them: otherwise
-  it came back by itself on whichever light next took that place. Another scene or a preset
-  ends any Solo (`AppState.load`).
+  it came back by itself on whichever light next took that place. Another scene, a preset or a pin
+  ends any Solo (`AppState.cancelTransientWork()`).
 - **Solo shows a light that is switched off** (`Lighting.soloed`; step 71b-2a, a black picture
   in step 71b-1): asked for alone, black says nothing. The switch itself is not changed. The
   Sky and Emissive rows the same (step 71b-2b).

@@ -22,7 +22,7 @@ that has them is tagged `step-notes-archive`.
 | Batch B (Expanded Fractal Geometry) | none (no release) | 59–60 | Menger fold, split mid-fold transforms, two-stage Hybrid Schedule, pre-iteration Space Warp (sphere inversion, Twist & Bend, Mirror/Tile repetition) |
 | Batch C (Renderer Performance & Sampling Efficiency) | none (no release) | 61a–62 | Conservative 8 × 8 beam prepass, capped bounce cones, Space Warp `Tile` seam fix, Owen-scrambled Sobol-Burley sampling, unbiased Russian Roulette, stochastic indirect light selection, uniform iterations (21× fewer pipelines), disk-backed `MTLBinaryArchive` cache, adaptive export sampling |
 | Batch D (3D Color, Materials, Studio Lighting & Optics) | none at its end (`v2.2` mid-batch, after 66b) | 63–67b | 21 3D-native palettes and seven new coloring drivers, a true geode cut face, a separate background and local lights, bloom and lens optics, micro-bump and water motion, light shafts in fog, glass and subsurface scattering; a control channel that works the whole app (controls, menus, alerts, exact-size renders, timeline keys, video to a path) |
-| Batch E (Inspector redesign) | none (no release) | 68a–73-4 | An inspector of eight tabs with every number on a tile that is dragged, typed into or reset; a gradient ramp edited by hand with a histogram, an eyedropper and a band highlight; saved palettes; a Material Mask with a band bar; a Light Stack with On and Solo for every light, the sky and glowing surfaces; the Mixer, menus and timeline ruler brought into line |
+| Batch E (Inspector redesign) | none (no release) | 68a–73-4 | An inspector of eight tabs with every number on a tile that is dragged, typed into or reset; a gradient ramp edited by hand with a histogram, an eyedropper and a band highlight; saved palettes; a Material Mask with a band bar; a Light Stack with On and Solo for every light, the sky and glowing surfaces; a Sphere base shape, mirror planes that can be reordered, and Colors and Finish scopes for Mutate and Variations; the Mixer, menus and timeline ruler brought into line |
 
 ## Finished steps
 
@@ -600,16 +600,18 @@ One line per check: when, what it covered, how many points came back and where e
   The full test run passed (below).
 - 2026-12-30, fresh-eyes code review (end of Batch E, one Opus helper reading only the code,
   the README and `AGENTS.md`): 9 points, all confirmed in the code, the first also on the
-  built app. Fixed, three, each with a test that failed before the fix: a stop the
+  built app. Fixed, three. Two have a test that failed before the fix: a stop the
   eyedropper adds stays lit with the ramp on screen (the ramp cleared every highlight when
-  the number of stops changed; `EyedropperTests` had no ramp mounted); a final render
-  cancelled during its last GPU job is no longer written to the file; a pin, or two pins
-  sent to the Mixer, ends a Solo as opening a scene does. One test added for a fourth
+  the number of stops changed; `EyedropperTests` had no ramp mounted), and a pin ends a Solo
+  as opening a scene does (two pins sent to the Mixer do too, by the same call). The third
+  has none (`docs/testing.md`, "Not tested"): a final render cancelled during its last GPU
+  job is no longer written to the file. One test added for a fourth
   (`SavedPaletteTests/aPaletteFileHoldsEverythingTakePaletteMoves`: a palette file's keys
   were kept in step with `Material.takePalette` by hand). To `docs/bugs.md`, one (a palette
-  from a slow photo lands on the scene open by then). To `docs/tweaks.md`, two (a test over
-  every part `patch` copies back; Match Sky with the sky switched off, the owner's choice).
-  Parked in `docs/ideas.md`, two ("Checks between the model and the GPU": lens distortion
+  from a slow photo lands on the scene open by then). To `docs/tweaks.md`, one (a test over
+  every part `patch` copies back). Not taken, one (Match Sky with the sky switched off
+  copies the stored brightness: a recorded choice of step 71b-2b; `docs/ideas.md`, "Not
+  taken"). Parked in `docs/ideas.md`, two ("Checks between the model and the GPU": lens distortion
   and the Tone Curve are each written in Swift and in the shader).
 - 2026-12-30, Metal validation run, API validation (end of Batch E, whole suite, 1,145 tests
   / 1,119 active, before the review's fixes): clean (`202 s`, `Metal API Validation

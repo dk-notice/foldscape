@@ -30,7 +30,9 @@ Keeping it short without losing anything:
 (`docs/finished.md`, "Finished batches" and "Batch-end checks"; no release: the last public
 release is `v2.2`, after Step 66b).
 - **Left open:** what the hand checks and the end review found and didn't fix is in
-  `docs/bugs.md` and `docs/tweaks.md`; one optional older hand check (`docs/hand-checks.md`).
+  `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known inputs) and
+  `docs/ideas.md` ("Checks between the model and the GPU"); one optional older hand check
+  (`docs/hand-checks.md`).
 - **Next:** `/triage` with the owner (`docs/howto.md`, "Picking the next batch"), then
   **Batch F — Framing and the macro light**, Step 74 first (`docs/plan.md`).
 

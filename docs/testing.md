@@ -162,6 +162,10 @@ owner.
 
 Gathered from the feature pages; each page has the details.
 
+- **Cancel during a final render's last GPU job** ([Final render](features/final-render.md)):
+  the render checks for a Cancel once more before saving, and no test presses Cancel in that
+  one job's time (`FinalRenderTests` cancels a paused render).
+
 - **The gradient driver image's readers, in part** ([Surface](features/surface.md)): no test
   covers the eyedropper's look around the pointer (the 5 × 5 search and its half-share rule; the
   eyedropper tests hand in the value), the bend for lens distortion, the share on a cut face,

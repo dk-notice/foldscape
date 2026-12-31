@@ -540,3 +540,4 @@ Kept so they aren't suggested again; the owner decided against them.
 - Floating tool windows: left out of 12c's one-window layout (owner, 2026-12-06).
 - A patterned headlight beam (a stencil or "gobo" in front of the light, as stage lights have)
   (owner, 2026-12-06).
+- Match Sky copying the sky's stored brightness while the sky is switched off, where a blend uses the brightness shown: a recorded choice (`docs/features/lights.md`, Decisions, step 71b-2b) (fresh-eyes review, 2026-12-30).

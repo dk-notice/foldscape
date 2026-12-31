@@ -30,10 +30,3 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   (no change)"; the control channel's `key set` and `key add` go through the same function.
   To do: a test that patches one value in every top-level part of a saved scene and sees it
   change.
-- **Match Sky copies the sky's stored brightness when the sky is switched off** (batch-end
-  review, 2026-12-30): with **Sky** off in the Light Stack (the sky shows black) and a
-  separate backdrop on, **World → Backdrop → Match Sky** sets the backdrop to the brightness
-  the sky would have if on (`Lighting.withBackdropMatchingSky()` reads `skyBrightness`, where
-  a blend reads `effectiveSkyBrightness`). The code's comment says "as the sky looks now";
-  the docs say "the sky's brightness". For the owner to choose: black, as the sky looks, or
-  the stored brightness, as now. Then a test with the sky off.

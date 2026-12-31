@@ -324,7 +324,9 @@ real time. It plays the window's moving preview: smaller, denoised ([Rendering](
 Touching an inspector slider, a menu or strip edit, or a camera move (unless Custom Camera is on) pauses playback at the shown
 frame first, and starting a final render pauses it too. So do Undo and Redo, a double-click in
 the picture, zooming in towards the pointer (it asks the picture for the surface there, and the
-answer is about one frame), and a click of the gradient's or the mask's eyedropper. Play first
+answer only fits the frame it was measured on), and a click of the gradient's or the mask's
+eyedropper. With Custom Camera on, zooming in and a ⌘-double-click leave the clip playing, as
+its other camera moves do; a plain double-click sets the focus, an edit, and pauses. Play first
 writes a camera move still on its way into the scene (a mouse wheel's waits a quarter second).
 
 **A video** renders one [final render](final-render.md) per frame. Frame `n` shows the timeline at

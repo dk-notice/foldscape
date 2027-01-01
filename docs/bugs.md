@@ -52,7 +52,7 @@ code on 2026-12-31 by reading; none has been reproduced in the app, so a fix sta
 reproducing it (a failing test where one is possible). The numbers are the review's (`T2` is its
 second tier). Where its suggested fix was found wrong or incomplete, the entry says what to do
 instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31), grouped into
-sessions, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults) E-1 (blends and files) and E-2 (the control channel) are done; the sessions of their own are left. Points found wrong or left on purpose are in
+sessions, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults), E-1 (blends and files) and E-2 (the control channel) are done; the sessions of their own are left. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
 
 ### Sessions of their own

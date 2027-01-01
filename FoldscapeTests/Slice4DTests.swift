@@ -215,7 +215,7 @@ struct Slice4DTests {
         splitPlanes.fractal.rotateBetweenFolds = [20, -15, 10]
         let scenes: [(String, SceneModel)] = [("Default", SceneModel()), ("Split planes", splitPlanes)]
             + PresetLibrary.standard.builtInPresets().map { ($0.name, $0.scene) }
-        #expect(scenes.count > 1, "expected built-in presets to load")
+        #expect(scenes.count > 2, "expected built-in presets to load")
 
         // With the 4D slice on these scenes need about ten kernels between them, the slowest there
         // are to compile (48 s for one, on a build no run has compiled before). Rendering would

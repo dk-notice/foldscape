@@ -192,6 +192,9 @@ is still not measured.
 
 ## The fix planned
 
+The plan and its target below are agreed, and both sessions are built before Step 80
+(recommended, owner OK'd, 2027-01-01).
+
 Nothing here limits the number of keys, thins a clip, or changes what a key holds, how it
 blends, or a saved file. Every key keeps its tooltip, hover preview, menu, drag, snapping and
 accessibility actions.

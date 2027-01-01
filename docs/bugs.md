@@ -17,8 +17,9 @@ bugs: they are under "Known limits" on the feature's page in
   menu facts are worked out at every redraw, `KeyChangeCache` empties itself past 500 entries,
   and the inspector lists the animated settings again at every cursor move. Too big for a
   `/light-step`: the numbers, the causes and the two-session fix plan are in
-  [the dense-timeline measurements](research/timeline-dense-keys.md). Not agreed yet: the
-  plan and its target.
+  [the dense-timeline measurements](research/timeline-dense-keys.md). The plan and its
+  target are agreed, and both sessions come before Step 80 (recommended, owner OK'd,
+  2027-01-01); each is a bug session of its own (`/next-step`).
 - **The gradient ramp's histogram may still fail to follow a drag** (owner, 2026-12-30, during
   the hand checks of Steps 70-1 and 70b-2; not reproduced). The owner saw the histogram in
   **Inspector → Color** not update properly at times and couldn't say what set it off. One

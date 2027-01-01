@@ -103,12 +103,14 @@ nonisolated struct Track: Equatable {
 
     /// The track's settings at `time` (in a scene whose other settings mean nothing): the end
     /// keys before the first and after the last, between two keys their blend. Nil with no keys.
-    /// `cameraYaw` is the camera's turn at a time, which a light that follows the camera in one
-    /// key and not the next needs (`Light.blend`). `sunIsLit` is for the Sky track, which holds
+    /// `lightFrame` is the view at a time (the camera, and the shape's placed middle), which a
+    /// light held one way in one key and another way in the next needs (`Light.blend`): the
+    /// Lights track passes it, and without it the keys' own are used. `sunIsLit` is for the Sky track, which holds
     /// the sun's halo but not the sun's switch (the Lights track's): whether the sun is lit at
     /// a time, so a halo keyed where the sun is off doesn't blend into one where it is lit
     /// (`Lighting.blend`). A key's own switch is the default's and means nothing there.
-    func scene(at time: Double, cameraYaw: (Double) -> Double, sunIsLit: ((Double) -> Bool)? = nil) -> SceneModel? {
+    func scene(at time: Double, lightFrame: ((Double) -> Light.Frame)? = nil,
+               sunIsLit: ((Double) -> Bool)? = nil) -> SceneModel? {
         guard let first = keys.first, let last = keys.last else { return nil }
         guard let (i, t) = segment(at: time) else { return time <= first.time ? first.scene : last.scene }
         let from = keys[i], to = keys[i + 1]
@@ -117,8 +119,9 @@ nonisolated struct Track: Equatable {
         if let sunIsLit, case let (fromLit, toLit) = (sunIsLit(from.time), sunIsLit(to.time)), fromLit != toLit {
             (fromScene.lighting.sunIsOn, toScene.lighting.sunIsOn) = (fromLit, toLit)
         }
-        var mix = SceneModel.blend(fromScene, toScene, t,
-                                   cameraYaws: (cameraYaw(from.time), cameraYaw(to.time), cameraYaw(time)))
+        var mix = SceneModel.blend(fromScene, toScene, t, lightFrames: lightFrame.map {
+            ($0(from.time), $0(to.time), $0(time))
+        })
         // Whole turns change nothing at the ends, so the keys stay exact.
         if from.turns != 0, t > 0, t < 1 { mix.turn(by: Double(from.turns) * 360 * t, in: name) }
         return mix

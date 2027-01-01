@@ -228,10 +228,19 @@ extension Inspector {
                     .marked(lightMark(choice, extra: "lights[#].followsCamera"),
                             lightMark(choice, extra: "lights[#].travelsWithCamera"))
                     if !filters {
-                        tileButton("Place at Camera",
-                                   help: "Drop this bulb at the camera's current position and make it Fixed, so you can back out and leave it inside a hollow.") {
-                            // `tileButton` waits for typing too; said here for `InspectorCheckboxTests`.
-                            FileMenu.afterEditing { state.placeLightAtCamera(choice) }
+                        // Side by side, as the tiles are: a Fixed bulb has nothing to leave.
+                        HStack(spacing: 4) {
+                            tileButton("Place at Camera",
+                                       help: "Drop this bulb at the camera's current position and make it Fixed, so you can back out and leave it inside a hollow.") {
+                                // `tileButton` waits for typing too; said here for `InspectorCheckboxTests`.
+                                FileMenu.afterEditing { state.placeLightAtCamera(choice) }
+                            }
+                            if light.placement != .fixed {
+                                tileButton("Leave It Here",
+                                           help: "Leave this bulb where it is now and make it Fixed, so the camera can move on without it. It keeps its size and fall-off. With Lights keys in the Timeline, once this is keyed the lamp rides with the camera up to this moment and stays.") {
+                                    FileMenu.afterEditing { state.leaveLightHere(choice) }
+                                }
+                            }
                         }
                     }
                 } else {

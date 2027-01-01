@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 1216 tests, 1190 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 1221 tests, 1195 passed,
 0 failed, 26 skipped (40 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -24,7 +24,7 @@ runs asked for side by side while the tests start ([Rendering](features/renderin
 the tests' kernels"); a run of named suites doesn't.
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 1216 tests;
+tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 1221 tests;
 the 26 opt-in ones (below) are skipped unless asked for. Every active suite or test is tagged
 `.model` (pure CPU) or `.gpu` (Metal/MetalFX/movie pipelines) in `TestTags.swift` so pure-CPU tests
 can be filtered on their own in Xcode. A test that takes arguments runs once per
@@ -205,6 +205,7 @@ Gathered from the feature pages; each page has the details.
 
 ## Renamed
 
+- `aTravellingEndAndAFixedEndStepAtHalfway` -> `aTravellingEndAndAFixedEndBlendWithoutAJump`: in `TravellingLightTests`; the step at halfway it held was step 78-1's stopgap, and it now expects the light in the same place, as big and with the same fall-off either side of halfway, for a fixed and a turning end, both ways round (step 79)
 - `disclosureExpansionAndCameraSummaryNormalizeValues` -> `disclosureExpansionFollowsChoiceFilterAndAnimation`: in `InspectorStatusTests`; the Camera section's collapsed Coordinates group and its one-line summary are gone, and with them the test's check of that summary (step 72-1; owner, 2026-12-27)
 - `anglesDisclosureAutoOpensWhenFilteredOrAnimated` -> `aDisclosureAutoOpensWhenFilteredOrAnimated`: in `LightBallTests`; the light's Angles group became two tiles, and the rule it tested is the one every collapsible group shares (`InspectorDisclosure.shouldExpand`), with the same six cases (step 71-1)
 - `matchesDetectsAppliedQuickChipsAndRejectsEdits` -> `matchesDetectsAnAppliedMaterialAndRejectsEdits`: in `MaterialPresetTests`; the quick chips became the Material section's buttons, and it now runs for every material and metal color, not six (step 70-2a)

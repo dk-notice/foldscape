@@ -109,6 +109,17 @@ nonisolated struct Light: Codable, Equatable {
         case travels
     }
 
+    /// The view a light's numbers are read against: the camera, and the shape's placed middle
+    /// (`placement.position`) a fixed or turning local light stands around. A blend needs one
+    /// for each end and one for now (`Light.blend`).
+    struct Frame: Equatable {
+        var camera: OrbitCamera
+        var centre: SIMD3<Double>
+    }
+
+    /// The frames of a blend's two ends and of the moment being worked out.
+    typealias Frames = (a: Frame, b: Frame, mix: Frame)
+
     var placement: Placement {
         if kind == .local && travelsWithCamera { return .travels }
         return followsCamera ? .turns : .fixed
@@ -154,9 +165,12 @@ nonisolated struct Light: Codable, Equatable {
 
     /// The same `.local` light held another way (`Placement`), left where it is in the world
     /// for `camera`, with the bulb and the fall-off it has: only the numbers that say so change.
-    /// Past the ends of their ranges (a bulb more than 100,000 camera distances out) it moves.
+    /// Past the ends of their ranges (a bulb more than 100,000 camera distances out) it moves,
+    /// unless `keepsInRange` is off: a blend's in-between light is never typed or saved as it
+    /// is, and held to the ranges it would jump beside a key in a deep zoom (`Light.blend`).
     /// Any other kind of light has no travelling: asked for, it turns with the camera.
-    func held(_ placement: Placement, camera: OrbitCamera, around centre: SIMD3<Double>) -> Light {
+    func held(_ placement: Placement, camera: OrbitCamera, around centre: SIMD3<Double>,
+              keepsInRange: Bool = true) -> Light {
         guard kind == .local else {
             var light = self
             light.travelsWithCamera = false
@@ -167,12 +181,15 @@ nonisolated struct Light: Codable, Equatable {
         var light = self
         light.travelsWithCamera = placement == .travels
         let unit = light.unit(for: camera)
-        light.localRadius = (radius / unit).clamped(to: Self.localRadiusRange)
-        light.referenceDistance = (reference / unit).clamped(to: Self.referenceDistanceRange)
+        func inRange(_ value: Double, _ range: ClosedRange<Double>) -> Double {
+            keepsInRange ? value.clamped(to: range) : value
+        }
+        light.localRadius = inRange(radius / unit, Self.localRadiusRange)
+        light.referenceDistance = inRange(reference / unit, Self.referenceDistanceRange)
         if placement == .travels {
             let delta = position - camera.target
             let distance = simd_length(delta)
-            light.localDistance = (distance / unit).clamped(to: Self.localDistanceRange)
+            light.localDistance = inRange(distance / unit, Self.localDistanceRange)
             guard distance > 1e-12 * max(unit, 1e-300) else { return light }
             let toLight = delta / distance
             let inView = SIMD3((toLight * camera.right).sum(), (toLight * camera.up).sum(),
@@ -183,6 +200,7 @@ nonisolated struct Light: Codable, Equatable {
             }
         } else {
             light.place(at: position, around: centre)
+            if !keepsInRange { light.localDistance = simd_distance(position, centre) }
             light = light.withFollowingCamera(placement == .turns, cameraYaw: camera.yaw)
         }
         return light

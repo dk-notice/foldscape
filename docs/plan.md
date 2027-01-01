@@ -61,18 +61,8 @@ Rules for Batches F to M:
 ### Batch F — Framing and the macro light
 
 A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop, and light sampling gathered in one place (Step 77, built); then a light that
-travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built); then the sky, ground and
+travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built); then the sky, ground and
 fog a studio shot needs; then the two moods that prove it.
-
-#### Step 79: That light in the Timeline and Mixer, and Leave it here (`L2`, `L27`)
-
-Two camera-relative ends already blend their relative numbers (Step 78-1); a pair with one
-pinned end, which until this step jumps at halfway, is resolved
-to world positions first, which needs the whole camera where `Track.scene(at:cameraYaw:)`
-passes only its yaw. **Leave it here** pins the light in the world at its exact position,
-radius, aim and falloff reference, as one Undo. Checked on *House of Windows*: the pool of
-light stays in its window after pulling back, saving and reopening, and with Camera and
-Lights keys at different times.
 
 #### Step 80: Meter (`P8`)
 
@@ -86,6 +76,11 @@ from Batch E's hand checks because Batches F and G change the tab. Still to sett
 about the layout the owner wants changed, and whether this step is the place or a later one
 (Step 95, for softboxes). Asked on 2026-12-31 and kept for later (recommended, owner OK'd);
 moved here from Step 78 on 2027-01-01, once that step's rows existed.
+
+From Step 79: **Leave It Here** and a blend between a travelling and a pinned end
+(`Light.held`) must keep the new aim where it is in the world, as they keep position, radius
+and Full at. Still to settle here: whether a Headlight gets Leave It Here once a Local light
+has a beam to keep its own (left out of Step 79; recommended, owner OK'd, 2027-01-01).
 
 A Local light gains an aim point, the orbit center until one is captured, and the Headlight's
 beam width and soft edge about it. The beam applies only once the light has an aim, so old

@@ -778,14 +778,13 @@ nonisolated extension Lighting {
     /// The sun and each extra light blend as `Light.blend`; the sky straight. Extra lights pair up
     /// by place in the list: a light on one end only fades in from (or out to) nothing, and two
     /// different kinds in one place dim to nothing at the halfway point and swap there, so no light
-    /// ever pops on or off (step 23a). `cameraYaws.mix` is the blended camera's; the mixer has one
-    /// camera for both ends.
-    static func blend(_ a: Lighting, _ b: Lighting, _ t: Double,
-                      cameraYaws: (a: Double, b: Double, mix: Double)) -> Lighting {
+    /// ever pops on or off (step 23a). `frames.mix` is the blended view; the mixer has one
+    /// view for both ends.
+    static func blend(_ a: Lighting, _ b: Lighting, _ t: Double, frames: Light.Frames) -> Lighting {
         if t <= 0 { return a }
         if t >= 1 { return b }
         var mix = a
-        mix.sun = Light.blend(a.sun, b.sun, t, cameraYaws: cameraYaws)
+        mix.sun = Light.blend(a.sun, b.sun, t, frames: frames)
         // The sky and the glow, switched off at one end only, fade by their brightness where
         // the lit end has them, as a light does (step 71b-2b): blending the switch would pop.
         switch (a.skyIsOn, b.skyIsOn) {
@@ -840,7 +839,7 @@ nonisolated extension Lighting {
             let lightB = b.lights.indices.contains(index) ? b.lights[index] : nil
             switch (lightA, lightB) {
             case let (lightA?, lightB?) where lightA.kind == lightB.kind:
-                return Light.blend(lightA, lightB, t, cameraYaws: cameraYaws)
+                return Light.blend(lightA, lightB, t, frames: frames)
             case let (lightA?, lightB?):
                 return t < 0.5 ? lightA.dimmed(by: 1 - 2 * t) : lightB.dimmed(by: 2 * t - 1)
             case let (lightA?, nil):
@@ -903,44 +902,33 @@ nonisolated extension Ground {
 }
 
 nonisolated extension Light {
-    /// Two lights of the same kind. The cameras' turns matter only when one end follows the camera
-    /// and the other doesn't (step 21a): then both blend in the world, and the switch flips at the
-    /// halfway point with the light kept where it is, so it never jumps. A light switched off at
-    /// one end only stays where the lit end has it and fades by its brightness (step 71b-1), so
-    /// a switch never pops and Keep Mix halfway gives a light that is on at half its brightness.
-    static func blend(_ a: Light, _ b: Light, _ t: Double,
-                      cameraYaws: (a: Double, b: Double, mix: Double)) -> Light {
+    /// Two lights of the same kind. The frames (each end's camera and the shape's middle, and
+    /// now's) matter only when the ends are held differently. One end follows the camera and
+    /// the other doesn't (step 21a): both blend in the world, and the switch flips at the
+    /// halfway point with the light kept where it is, so it never jumps. One end travels with
+    /// the camera and the other doesn't (step 79): `blendIntoOrOutOfTravelling`. A light
+    /// switched off at one end only stays where the lit end has it and fades by its brightness
+    /// (step 71b-1), so a switch never pops and Keep Mix halfway gives a light that is on at
+    /// half its brightness.
+    static func blend(_ a: Light, _ b: Light, _ t: Double, frames: Frames) -> Light {
         Blend.fading(a, b, t, isShown: \.isOn, fade: \.brightness) {
-            blendSettings(a, b, t, cameraYaws: cameraYaws)
+            blendSettings(a, b, t, frames: frames)
         }
     }
 
-    private static func blendSettings(_ a: Light, _ b: Light, _ t: Double,
-                                      cameraYaws: (a: Double, b: Double, mix: Double)) -> Light {
-        var mix = a
+    private static func blendSettings(_ a: Light, _ b: Light, _ t: Double, frames: Frames) -> Light {
         if (a.placement == .travels) != (b.placement == .travels) {
-            // One end travels with the camera and the other doesn't: their angles and
-            // distances are in different terms, so until Step 79 resolves both in the world
-            // each half keeps its own end's placement and the light steps at halfway.
-            let held = Blend.choice(a, b, t)
-            mix.azimuth = held.azimuth
-            mix.elevation = held.elevation
-            mix.followsCamera = held.followsCamera
-            mix.travelsWithCamera = held.travelsWithCamera
-            mix.localDistance = held.localDistance
-            mix.localRadius = held.localRadius
-            mix.referenceDistance = held.referenceDistance
-            blendOwnSettings(a, b, t, into: &mix)
-            return mix
+            return blendIntoOrOutOfTravelling(a, b, t, frames: frames)
         }
+        var mix = a
         if a.followsCamera == b.followsCamera || a.placement == .travels {
             mix.azimuth = Blend.angle(a.azimuth, b.azimuth, t)
         } else {
             mix.followsCamera = false
-            mix.azimuth = Blend.angle(a.worldAzimuth(cameraYaw: cameraYaws.a),
-                                      b.worldAzimuth(cameraYaw: cameraYaws.b), t)
+            mix.azimuth = Blend.angle(a.worldAzimuth(cameraYaw: frames.a.camera.yaw),
+                                      b.worldAzimuth(cameraYaw: frames.b.camera.yaw), t)
             mix = mix.withFollowingCamera(Blend.choice(a.followsCamera, b.followsCamera, t),
-                                          cameraYaw: cameraYaws.mix)
+                                          cameraYaw: frames.mix.camera.yaw)
         }
         mix.elevation = Blend.value(a.elevation, b.elevation, t)
         mix.localDistance = Blend.value(a.localDistance, b.localDistance, t)
@@ -948,6 +936,26 @@ nonisolated extension Light {
         mix.referenceDistance = Blend.value(a.referenceDistance, b.referenceDistance, t)
         blendOwnSettings(a, b, t, into: &mix)
         return mix
+    }
+
+    /// One end travels with the camera, the other is fixed or turns (step 79). Their angles and
+    /// distances are in different terms, so the end that doesn't travel is first written as the
+    /// travelling light it would be for its own end's camera (`held`), and the two blend as
+    /// travelling lights do. In the camera's terms, not the world's: a lamp carried to a spot
+    /// and left there (the same place in both terms at that end) then rides with the camera
+    /// all the way and stops exactly where it was left, at the size and fall-off it had; blended
+    /// in the world it would cut a straight line while the camera turned. How it is held flips
+    /// at the halfway point with the light kept where it is, as Follows camera does.
+    /// The numbers are not held to the tiles' ranges on the way: in a deep zoom a fixed bulb a
+    /// few units out is more camera distances away than a tile takes, and held to the range it
+    /// would jump beside its own key.
+    private static func blendIntoOrOutOfTravelling(_ a: Light, _ b: Light, _ t: Double, frames: Frames) -> Light {
+        let travellingA = a.held(.travels, camera: frames.a.camera, around: frames.a.centre, keepsInRange: false)
+        let travellingB = b.held(.travels, camera: frames.b.camera, around: frames.b.centre, keepsInRange: false)
+        let mix = blendSettings(travellingA, travellingB, t, frames: frames)
+        let end = Blend.choice(a, b, t)
+        guard end.placement != .travels else { return mix }
+        return mix.held(end.placement, camera: frames.mix.camera, around: frames.mix.centre, keepsInRange: false)
     }
 
     /// What a light is, apart from where it is held: blended whatever the two ends' placements.
@@ -1084,11 +1092,12 @@ nonisolated extension Grade {
 
 nonisolated extension SceneModel {
     /// Two whole scenes, camera included: neighbouring keys of a timeline track. The ends are exact
-    /// (the blend is skipped there), as with the mixer. `cameraYaws`, if given, are the camera's
-    /// turns at the two ends and now, for lights that follow the camera at one end only; a track
-    /// other than Camera holds no camera of its own, so the timeline passes the Camera track's.
+    /// (the blend is skipped there), as with the mixer. `lightFrames`, if given, are the views at
+    /// the two ends and now, for lights held differently at the two ends (`Light.blend`); the
+    /// Lights track holds no camera or placement of its own, so the timeline passes the Camera
+    /// and Placement tracks'.
     static func blend(_ a: SceneModel, _ b: SceneModel, _ t: Double,
-                      cameraYaws: (a: Double, b: Double, mix: Double)? = nil) -> SceneModel {
+                      lightFrames: Light.Frames? = nil) -> SceneModel {
         if t <= 0 { return a }
         if t >= 1 { return b }
         // A copy of A, so a part with no blend line stays A's instead of resetting to its default
@@ -1097,8 +1106,10 @@ nonisolated extension SceneModel {
         mix.camera = .blend(a.camera, b.camera, t)
         mix.fractal = .blend(a.fractal, b.fractal, t)
         mix.placement = .blend(a.placement, b.placement, t)
-        mix.lighting = .blend(a.lighting, b.lighting, t,
-                              cameraYaws: cameraYaws ?? (a.camera.yaw, b.camera.yaw, mix.camera.yaw))
+        mix.lighting = .blend(a.lighting, b.lighting, t, frames: lightFrames ?? (
+            Light.Frame(camera: a.camera, centre: a.placement.position),
+            Light.Frame(camera: b.camera, centre: b.placement.position),
+            Light.Frame(camera: mix.camera, centre: mix.placement.position)))
         mix.ground = .blend(a.ground, b.ground, t)
         mix.material = .blend(a.material, b.material, t)
         mix.lens = .blend(a.lens, b.lens, t)

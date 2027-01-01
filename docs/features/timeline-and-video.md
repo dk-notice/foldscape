@@ -293,8 +293,9 @@ leaves alone: the camera (distance on a log scale with `target` progress coupled
 `(d(t) − d_a) / (d_b − d_a)` so deep zooms fly straight along the view ray without plunging inside
 the fractal, and the turn the short way round), the fractal's
 placement (position straight, the turn as one rotation, size on a log scale), lens and post (the
-tone map switches halfway). A light that follows the camera at one key and not the next takes the
-camera's turn from the Camera track (or the live camera's while that track has no keys). Easing only
+tone map switches halfway). A light held differently at one key and the next (following or
+travelling with the camera at one only) reads the view at each of the two keys' times and now from
+the Camera track and the Placement track's position (the live scene's while a track has no keys). Easing only
 reshapes how fast the blend runs: smoothstep with Ease at both keys, a quadratic with Ease at one,
 and Hold waits for the next key. Like the mixer, this all happens on the CPU; the renderer gets one
 ordinary scene ([how-it-works.md, Mixer and timeline](../how-it-works.md#mixer-and-timeline)).

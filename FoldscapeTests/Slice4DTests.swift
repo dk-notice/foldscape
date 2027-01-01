@@ -202,7 +202,18 @@ struct Slice4DTests {
 
     @MainActor
     @Test(.tags(.gpu)) func unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle() async {
-        let scenes: [(String, SceneModel)] = [("Default", SceneModel())]
+        // A Split-planes shape too: no built-in preset has one, and in 4D it stays solid only
+        // because every fold after the Unfold turn goes through all the planes, not the second
+        // group alone (docs/features/shape.md, Decisions: outside review #3).
+        var splitPlanes = SceneModel()
+        splitPlanes.fractal = Fractal().withSymmetry(.octahedral, centreAt: .vertex)
+        splitPlanes.fractal.iterations = 6
+        splitPlanes.fractal.scale = 2.2
+        splitPlanes.fractal.centre = [1, 1, 1]
+        splitPlanes.fractal.foldsTwice = true
+        splitPlanes.fractal.midFoldSplit = 3
+        splitPlanes.fractal.rotateBetweenFolds = [20, -15, 10]
+        let scenes: [(String, SceneModel)] = [("Default", SceneModel()), ("Split planes", splitPlanes)]
             + PresetLibrary.standard.builtInPresets().map { ($0.name, $0.scene) }
         #expect(scenes.count > 1, "expected built-in presets to load")
 
@@ -389,8 +400,8 @@ struct Slice4DTests {
     /// Guards the documented 3D↔4D boundary on the default scene (sharp folds covering the full
     /// symmetry with `centre` inside the folded wedge): 4D at all zeros matches 3D in Normals view,
     /// and a tiny step into a 4D blend (`t = 1e-4`) stays continuous with no 3D-end jump.
-    /// (Scenes with under-passed `foldPasses`, an outside-wedge `centre`, or `foldSmoothness > 0`
-    /// intentionally step at the 3D boundary — documented in `docs/features/shape.md`.)
+    /// (Scenes with under-passed `foldPasses`, an outside-wedge `centre`, `foldSmoothness > 0` or
+    /// Split planes step at the 3D boundary: `docs/features/shape.md`, Known limits.)
     @MainActor
     @Test(.tags(.gpu)) func threeDAndZeroedFourDMatchOnDefaultScene() async throws {
         func renderNormals(_ scene: SceneModel) -> PixelImage {

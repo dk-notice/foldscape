@@ -136,10 +136,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new kind of light goes in `extraLightReach()` and `extraLightWeight()`**; a Local
   light's place is read with `Light.localPosition(camera:around:)`, never from its raw
   angles (`lights.md`, Decisions).
-- **A new number of a Local light that is the camera's while it travels** (as Distance, Radius
-  and Full at are) is converted in `Light.held`: switching Placement, Leave It Here and a
-  blend between a travelling and a pinned end all go through it (`TravellingLightTests`).
-  `Light.blend` takes whole views (`Light.Frames`), not the camera's turn.
+- **A new number a travelling Local light counts in the camera's terms** is converted in
+  `Light.held`, which Placement, Leave It Here and the blend all use (`lights.md`, Decisions).
 - **Post never restarts the picture** (`docs/features/lens-and-post.md`).
 - **What the window reads back about the first hit comes out of the path tracer's own
   functions** (the gradient driver image, step 70b-2: an output of `surfaceColour()`), never a
@@ -171,25 +169,20 @@ The reasons are on the pages named; not every page says whose choice it was.
   a switch of its own and is one of the three (owner asked, 2026-12-02); since step 71b-1
   that is the On switch every light has, on the Light Stack's Headlight row, and off keeps
   it in the scene (recommended, owner OK'd, 2026-12-27).
-- Step 71b-1's choices (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): one On
-  switch per light, no Mute; the `Local | Directional` picker; older files' lights on; a mood leaves the headlight alone; the new bulb's start (on `NewBulbSheets`).
 - Steps 74 to 76 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, `final-render.md`,
   `composition-guides.md`, Decisions): the lock and the guides are viewing choices; the
   lock's shapes; the export sizes under it.
-- Steps 78-1 and 78-2 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
-  **Full at**, a point bulb's limit (recommended, owner OK'd); the headlight's limit (owner).
-- Step 79 (recommended, owner OK'd, 2027-01-01; `lights.md`, Decisions): a travelling and a
-  pinned end blend in the camera's terms, not the world's; Leave It Here is Placement's Fixed
-  under its own name, for a Local light only (a Headlight's: open, at Step 81).
+- Steps 78-1 to 79 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
+  **Full at**, a point bulb's limit, a travelling end blending in the camera's terms, Leave
+  It Here as Placement's Fixed (recommended, owner OK'd); the headlight's limit (owner).
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post is six sections with a Reset
   each and no Reset for all of Post (recommended, owner OK'd); the color work comes first
   (Tone, Grade, Tone Curve, then Bloom, Optics, Grain) and Grain has a section of its own
   (owner).
-- Steps 71b-2a and 71b-2b (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions):
-  Solo stays on and shows a row that is off; stops against brightness 1; Sky off is
-  brightness 0 (a sky backdrop goes black).
+- Steps 71b-1 to 71b-2b (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): the
+  On switches, the Kind picker, the new bulb's start, Solo, stops, Sky off.
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
   starting values were Claude's choice from sheets, on the owner's say (`lights.md`, Decisions).
 - The default launch look (`SceneModel()`, 17b, kept unchanged in 51b on owner's OK 2026-12-16): the

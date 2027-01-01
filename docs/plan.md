@@ -76,6 +76,8 @@ picture rectangle serves every click, zoom, eyedropper, probe and overlay.
 Final Render and Video offer sizes for the locked ratio, with destination presets: iPhone
 Wallpaper (`9:19.5`, 1320 × 2868), Instagram Portrait (`4:5`), Reels (`9:16`), MacBook
 (`16:10`), Ultrawide (`21:9`). Video's even-pixel rounding is checked at each.
+- Instagram posts are offered at both `3:4` (1080 × 1440, the shape of the profile grid since
+  2025) and `4:5` (1080 × 1350) (owner, 2026-12-31).
 
 #### Step 76: Composition guides (`C2`)
 

@@ -160,8 +160,8 @@ in the setting's range. The rules:
   off keep 4D off while blending stored values so Keep Mix preserves them. **3D ↔ 4D** (one end off,
   one on) stays enabled strictly between the ends and blends the active end's parameters from 0 at
   the 3D end. Every case is exact at the ends and symmetric under Swap A and B (smooth at the 3D end
-  for sharp-fold presets whose `foldPasses` cover the symmetry and whose `centre` lies inside the
-  wedge; steps at the 3D boundary otherwise — see Known limits below).
+  for sharp-fold presets without Split planes whose `foldPasses` cover the symmetry and whose
+  `centre` lies inside the wedge; steps at the 3D boundary otherwise — see Known limits below).
 - **Coloring:** Gradient stops (colors, emissions, positions, and midpoints) pair in sorted order
   and blend straight so bands glide smoothly across the fractal; with different stop counts, the
   shorter ramp is padded with copies of its own stops until both counts match (the same ramp
@@ -243,8 +243,8 @@ tile ("towards Ring"); scrubbing it to 0 or 100, or choosing another shape, ends
 - Weights go by track, so the sun and the extra lights move together (both Lights), and so do the
   sky and the ground (both Sky).
 - Mixing a 3D scene (`slice4D` off) with a 4D scene steps at the 3D end when the scene has
-  under-passed `foldPasses`, a `centre` outside the folded wedge, or `foldSmoothness > 0`
-  ([Shape](shape.md#known-limits)).
+  under-passed `foldPasses`, a `centre` outside the folded wedge, `foldSmoothness > 0` or
+  Mid-fold → Split planes ([Shape](shape.md#known-limits)).
 
 - Dragging on screen: an agent tried the Mix bar's click, drag and double-click reset
   (`agent via computer use`, 2026-12-28); Option's fine drag and the weight tiles' drag,

@@ -315,8 +315,11 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   zeros (`foldAngle = 0`, `sliceW = 0`, `centreW = 0`, slice tilts `0°`). That matches the 3D
   shape with no jump on sharp-fold scenes whose `foldPasses` cover the symmetry and whose `centre`
   lies inside the folded wedge (such as the default scene). Scenes with `foldPasses` below what
-  their planes need, a `centre` outside the folded wedge, or `foldSmoothness > 0` step visibly
-  when leaving the 3D end because `iterate4D()` runs extra 4D folds per iteration.
+  their planes need, a `centre` outside the folded wedge, `foldSmoothness > 0` or **Mid-fold →
+  Split planes** step visibly when leaving the 3D end because `iterate4D()` runs extra 4D folds
+  per iteration. For the same reason, switching **4D Slice** on usually changes a Split-planes
+  shape even with every 4D number at zero: the extra folds go through every mirror after Between's rotation
+  and shift, which 3D's split fold never does (Decisions).
 - **Interior viewpoints during 4D Unfold:** every built-in preset stays solid across the full 360°
   Unfold loop, but a preset whose camera starts inside an interior hollow (such as `Bioluminescent
   Cavern`) can have the unfolding wall sweep across the camera at intermediate angles (e.g. 90° and
@@ -477,6 +480,19 @@ Not verified:
   scene because KIFS interior distances sit around `−10⁻⁶` while exterior distances are `+0.5`,
   erasing non-overlapping 4D parts until `w = 1`. Leaving `iterate4D()` single-pass and documenting
   the exact 3D-end boundary keeps the shader, model, and bounding ball clean.
+- **Under Split planes the 4D loop still folds through every plane after the Unfold turn and
+  after the 4D mirrors**, so a Split-planes shape in 4D at all zeros is usually not its 3D shape
+  (outside review #3; fix tried and undone on the stop rule agreed beforehand: recommended,
+  owner OK'd, 2026-12-31). Tried: those two folds through the second group only. On 21
+  Split-planes shapes (Octahedral split after 1 to 5 and Icosahedral after 1 and 2, each tried
+  with three Between settings: two rotations and one shift; Normals pictures) 12 then matched 3D
+  exactly at zero where 1 did before (two of the 12 were nearly empty pictures in 3D), but 15 were empty at some Unfold angle where 2 were before (one showed only sky
+  from 120° to 270°), and 5 of the 6 Octahedral shapes split after 1 or 2 differed from 3D
+  exactly as before. The likely reason, reasoned from the code and not measured: staying solid
+  through Unfold needs the point sorted into the full wedge before the 4D mirror `p·u ≥ w`,
+  and matching 3D at zero needs it left where the split fold put it, so both cannot hold.
+  `Slice4DTests/unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle` holds a Split-planes
+  shape, so the tried change fails it.
 - **True Mandelbox mode (`+ p₀` per iteration and negative scale, optional 47b) was skipped** after
   a side-by-side render sheet against KIFS with plane offsets and box/sphere folds (owner,
   2026-12-15): true Mandelbox leans cubic/mechanical with floating edge dust and adds a second

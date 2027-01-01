@@ -503,6 +503,12 @@ static inline float iterate4D(float3 p3, constant FractalUniforms& fractal, thre
             w = wRot;
         }
         // Unconditional so smooth folds (which aren't idempotent) never jump at foldAngle = 0°/360°.
+        // Through every plane under Split planes too, here and after the 4D mirrors, though 3D's
+        // split fold has no such step and the shape therefore differs from 3D's with the slice at
+        // zero. Folding through the second group alone was tried (outside review #3): shapes split
+        // after plane 3 or later then matched 3D at zero but vanished at some Unfold angles, and
+        // those split earlier still differed (a guess at why: the 4D mirror p·u >= w moves a point
+        // that is not in the full wedge; docs/features/shape.md, Decisions).
         if (useDetailPlanes) {
             foldThroughDetailPlanes(p, fractal);
         } else {

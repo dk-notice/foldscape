@@ -52,15 +52,11 @@ code on 2026-12-31 by reading; none has been reproduced in the app, so a fix sta
 reproducing it (a failing test where one is possible). The numbers are the review's (`T2` is its
 second tier). Where its suggested fix was found wrong or incomplete, the entry says what to do
 instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31), grouped into
-sessions, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults), E-1 (blends and files) and E-2 (the control channel) are done, and of the sessions of their own, #14 (padding a ramp for a blend); three of those are left. Points found wrong or left on purpose are in
+sessions, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults), E-1 (blends and files) and E-2 (the control channel) are done, and of the sessions of their own, #14 (padding a ramp for a blend) and #3 (4D Slice on a Split-planes shape: the fix was tried and undone, and it is now a known limit in [shape.md](features/shape.md)); two of those are left. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
 
 ### Sessions of their own
 
-- **#3 4D Slice changes a shape that uses Split planes, even at zero:** `iterate4D` folds
-  through every plane again after the split fold; 3D doesn't. A fix changes every saved scene
-  with both and needs the Unfold solidity check. The owner chooses in the proposal between
-  that and a line in [shape.md](features/shape.md)'s Known limits.
 - **T2 #1 Subsurface is weaker than set on a part-metal surface** (about a quarter scatters
   at Metal 0.5 where half should). The review's fix needs the leftover matte branch
   re-weighted; `FurnaceTests` and the picture check.

@@ -569,9 +569,9 @@ nonisolated extension Material {
         mix.slopeAmount = Blend.value(a.slopeAmount, b.slopeAmount, t)
         mix.slopeAngle = Blend.activeSide(a.slopeAngle, b.slopeAngle, t, aOn: aTints, bOn: bTints,
                                           with: Blend.value)
-        // Different counts: the shorter ramp is padded up to the longer count by subdividing its
-        // widest segments on its own curve (keeping every existing stop intact and Swap A ↔ B
-        // symmetric), then stops blend 1-to-1 in sorted order so bands glide smoothly.
+        // Different counts: the shorter ramp is padded up to the longer count with copies of its
+        // own stops (the same ramp exactly, so the blend starts without a jump, and Swap A ↔ B
+        // stays symmetric), then stops blend 1-to-1 in sorted order so bands glide smoothly.
         let count = max(a.gradientCount, b.gradientCount)
         let stopsA = a.expandedGradientStops(to: count)
         let stopsB = b.expandedGradientStops(to: count)

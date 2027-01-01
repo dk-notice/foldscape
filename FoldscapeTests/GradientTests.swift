@@ -70,14 +70,49 @@ struct GradientTests {
         #expect(material.gradientStops(4) == Array(material.gradientColours.prefix(4)))
     }
 
-    /// Blending gradients resamples the shorter ramp to the larger stop count and blends straight.
+    /// A blend between ramps of different counts starts from the picture it had (review #14):
+    /// the shorter ramp, padded to the longer count, is the same ramp all along the bar. Each
+    /// half of a split segment used to get a midpoint of 0.5, which moved a Step ramp's band
+    /// edges a quarter of a segment and shifted a Smooth ramp's colours.
+    @Test(arguments: Foldscape.Material.GradientCurve.allCases, [false, true])
+    func aRampPaddedForABlendIsTheSameRamp(curve: Foldscape.Material.GradientCurve, clamp: Bool) {
+        var material = Material()
+        material.applyGradientSet(.carmine)
+        material.setGradientClamp(clamp)
+        material.gradientCurve = curve
+        _ = material.moveGradientStopPosition(from: 1, to: 0.21)
+        material.setGradientMidpoint(at: 0, to: 0.3)
+        material.gradientEmissions[1] = 2
+        let ramp = GradientRamp(material)
+        for count in (material.gradientCount + 1)...Material.gradientColourCount {
+            let stops = material.expandedGradientStops(to: count)
+            var padded = material
+            padded.gradientCount = count
+            for index in 0..<count {
+                padded.gradientColours[index] = stops.colours[index]
+                padded.gradientEmissions[index] = stops.emissions[index]
+                padded.gradientPositions[index] = stops.positions[index]
+                padded.gradientMidpoints[index] = stops.midpoints[index]
+            }
+            let paddedRamp = GradientRamp(padded)
+            var worst = 0.0
+            for step in 0...2000 {
+                let u = Double(step) / 2000
+                worst = max(worst, simd_distance(ramp.colour(at: u), paddedRamp.colour(at: u)),
+                            abs(ramp.emission(at: u) - paddedRamp.emission(at: u)))
+            }
+            #expect(worst < 1e-9, "padded to \(count) stops")
+        }
+    }
+
+    /// Blending gradients pads the shorter ramp to the larger stop count and blends straight.
     @Test func blendCrossfadesTheTwoColourings() {
         var a = Material(), b = Material()
         a.applyGradient(GradientSet.earth.colours)
         b.applyGradient(GradientSet.kaleido.colours)
         b.gradientOffset = 1
         let mix = Material.blend(a, b, 0.25)
-        #expect(mix.gradientCount == 5)  // the shorter ramp is resampled at five steps
+        #expect(mix.gradientCount == 5)  // the shorter ramp is padded to five stops
         #expect(mix.gradientOffset == 0.25)  // straight, so a key from 0 to 1 runs a whole loop
         #expect(simd_distance(mix.gradientColours[0], Blend.vector(a.gradientColours[0], b.gradientColours[0], 0.25)) < 1e-6)
     }

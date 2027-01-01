@@ -206,6 +206,7 @@ Gathered from the feature pages; each page has the details.
 
 ## Renamed
 
+- `everyGradientSourceMatchesTheStrip` -> `aSourceCrossfadeMixesTheTwoColoursAndTheirEmission`: in `GradientAgreementTests`; the old test gave the shader one driver value for both sources, so its crossfade mixed a colour with itself and could not fail, and its per-source cases never reached the shader (the test kernel doesn't read the source). It now crossfades two different values and checks the stops' emission too (2027-01-01)
 - `aTravellingEndAndAFixedEndStepAtHalfway` -> `aTravellingEndAndAFixedEndBlendWithoutAJump`: in `TravellingLightTests`; the step at halfway it held was step 78-1's stopgap, and it now expects the light in the same place, as big and with the same fall-off either side of halfway, for a fixed and a turning end, both ways round (step 79)
 - `disclosureExpansionAndCameraSummaryNormalizeValues` -> `disclosureExpansionFollowsChoiceFilterAndAnimation`: in `InspectorStatusTests`; the Camera section's collapsed Coordinates group and its one-line summary are gone, and with them the test's check of that summary (step 72-1; owner, 2026-12-27)
 - `anglesDisclosureAutoOpensWhenFilteredOrAnimated` -> `aDisclosureAutoOpensWhenFilteredOrAnimated`: in `LightBallTests`; the light's Angles group became two tiles, and the rule it tested is the one every collapsible group shares (`InspectorDisclosure.shouldExpand`), with the same six cases (step 71-1)

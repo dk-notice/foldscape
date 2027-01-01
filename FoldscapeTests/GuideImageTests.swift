@@ -28,10 +28,14 @@ struct GuideImageTests {
     struct Guides {
         var depth: [Float]
         var motion: [SIMD2<Float>]  // in pixels
+        var normal: [SIMD3<Float>]
     }
 
+    /// The guide images of `scene`, rendered once for the tests that read them.
+    static let guides = Result { try renderGuides() }
+
     /// One sample through the pixel centres, writing the guide images, read back.
-    static func renderGuides() throws -> Guides {
+    private static func renderGuides() throws -> Guides {
         let denoiser = try #require(Denoiser(device: renderer.device, inputWidth: width, inputHeight: height,
                                              outputWidth: width, outputHeight: height))
         let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
@@ -40,6 +44,7 @@ struct GuideImageTests {
                               jitter: SIMD2(0.5, 0.5), guides: denoiser.guides, previousCamera: previousCamera)
         let depth = try readable(denoiser.guides.depth, commandBuffer)
         let motion = try readable(denoiser.guides.motion, commandBuffer)
+        let normal = try readable(denoiser.guides.normal, commandBuffer)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         #expect(commandBuffer.status == .completed, "the GPU job failed: \(String(describing: commandBuffer.error))")
@@ -49,7 +54,12 @@ struct GuideImageTests {
         var motionValues = [Float16](repeating: 0, count: width * height * 2)
         motion.getBytes(&motionValues, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         let pairs = (0..<width * height).map { SIMD2(Float(motionValues[2 * $0]), Float(motionValues[2 * $0 + 1])) }
-        return Guides(depth: depthValues, motion: pairs)
+        var normalValues = [Float16](repeating: 0, count: width * height * 4)
+        normal.getBytes(&normalValues, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        let normals = (0..<width * height).map {
+            SIMD3(Float(normalValues[4 * $0]), Float(normalValues[4 * $0 + 1]), Float(normalValues[4 * $0 + 2]))
+        }
+        return Guides(depth: depthValues, motion: pairs, normal: normals)
     }
 
     /// A CPU-readable copy of a GPU-only texture, filled by the same command buffer.
@@ -95,7 +105,7 @@ struct GuideImageTests {
     /// Motion = where the point was last frame minus where it is now, in pixels; for the sky,
     /// the direction is projected instead. Half-floats hold about three significant digits.
     @Test func motionFollowsTheCamera() throws {
-        let guides = try Self.renderGuides()
+        let guides = try Self.guides.get()
         var surface = 0, sky = 0, worst = 0.0
         for y in 0..<Self.height {
             for x in 0..<Self.width {
@@ -115,10 +125,31 @@ struct GuideImageTests {
         #expect(worst <= 1, "motion off by \(worst)× the tolerance")
     }
 
+    /// The normal guide on the surface: a direction of length 1 (half-floats hold about three
+    /// digits), in world space, so it faces the camera that sees it (but for a few at edges). Until 2027-01-01 nothing
+    /// read this guide: zeros, or a normal left in another space, would have passed.
+    @Test func theNormalGuideIsAUnitDirectionFacingTheCamera() throws {
+        let guides = try Self.guides.get()
+        var surface = 0, wrongLength = 0, facingAway = 0
+        for y in 0..<Self.height {
+            for x in 0..<Self.width where guides.depth[y * Self.width + x] > 0 {
+                let normal = SIMD3<Double>(guides.normal[y * Self.width + x])
+                surface += 1
+                if abs(length(normal) - 1) > 0.01 { wrongLength += 1 }
+                if dot(normal, Self.rayDirection(x, y, Self.scene.camera)) > 0.05 { facingAway += 1 }
+            }
+        }
+        #expect(surface > 1000)
+        #expect(wrongLength == 0, "\(wrongLength) of \(surface) normals are not of length 1")
+        // Not none: a fractal's normal is a difference of distance estimates, and at an edge seen
+        // side-on it can tip a little past the view (6 of 9,243 measured, 2027-01-01).
+        #expect(facingAway * 100 < surface, "\(facingAway) of \(surface) normals face away from the camera")
+    }
+
     /// The matrices handed to MetalFX must reproduce the depth guide and the pixel position of
     /// every surface point; otherwise it misreads depth and motion.
     @Test func matricesMatchTheGuides() throws {
-        let guides = try Self.renderGuides()
+        let guides = try Self.guides.get()
         let aspect = Double(Self.width) / Double(Self.height)
         let toClip = Self.scene.camera.viewToClipMatrix(aspect: aspect) * Self.scene.camera.worldToViewMatrix
         var checked = 0

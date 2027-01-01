@@ -33,30 +33,53 @@ nonisolated struct GradientAgreementTests {
         }
     }
 
-    /// Cavity and Creases (and a crossfade between them) run through the exact same colour ramp as
-    /// Orbit, so the inspector's gradient strip agrees with the shader for every gradient source.
-    @Test(arguments: Material.GradientSource.allCases)
-    func everyGradientSourceMatchesTheStrip(source: Material.GradientSource) throws {
+    /// A crossfade between two gradient sources (a Mixer or Timeline blend from Cavity to Orbit,
+    /// say) mixes the ramp's colour at the one source's value with its colour at the other's,
+    /// and the stops' Emission the same way. The two values differ at every point here. Until
+    /// 2027-01-01 this test (`everyGradientSourceMatchesTheStrip`) gave the shader one value
+    /// for both, so the mix of a colour with itself passed whatever the crossfade did, and the
+    /// emission was worked out and dropped.
+    @Test(arguments: [0.25, 0.4, 0.75])
+    func aSourceCrossfadeMixesTheTwoColoursAndTheirEmission(amount: Double) throws {
         var material = Material()
-        material.gradientSource = source
-        let gpu = try Self.gpuColours(material)
-        let ramp = GradientRamp(material)
-        let far = zip(Self.points, gpu).count { u, colour in
-            let cpu = simd_clamp(ramp.colour(at: Double(u)), .zero, .one)
-            return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
-        }
-        #expect(far == 0, "\(source): \(far) of \(Self.points.count) points differ")
+        material.gradientSource = .cavity
+        material.gradientSourceMorph = Material.GradientSourceMorph(source: .orbit, amount: amount)
+        for (stop, emission) in [0.0, 1.5, 0.0, 0.5, 2.0].enumerated() { material.gradientEmissions[stop] = emission }
+        var uniforms = MaterialUniforms(material)
+        uniforms.gradientRepeat = 1
+        uniforms.gradientOffset = 0
+        #expect(uniforms.gradientSourceMix == Float(amount) && uniforms.hasEmission != 0)
 
-        // Crossfade between two sources with identical driver values also matches the strip.
-        if source != .orbit {
-            material.gradientSourceMorph = Material.GradientSourceMorph(source: .orbit, amount: 0.4)
-            let mixed = try Self.gpuColours(material)
-            let mixedFar = zip(Self.points, mixed).count { u, colour in
-                let cpu = simd_clamp(ramp.colour(at: Double(u)), .zero, .one)
-                return simd_distance(SIMD3<Float>(cpu), colour) > 1e-4
+        let count = Self.points.count
+        let drivers = (0..<count).map { SIMD2(Self.points[$0], Self.points[($0 * 7 + 13) % count]) }
+        let gpu = try TestGPU()
+        let written: [SIMD4<Float>] = try gpu.run(try gpu.kernel("gradientBlendCheck"), [.value(uniforms), .list(drivers)],
+                                                  width: count, outputCount: 2 * count)
+
+        let ramp = GradientRamp(material)
+        func colour(_ u: Float) -> SIMD3<Double> { simd_clamp(ramp.colour(at: Double(u)), .zero, .one) }
+        // A stop's light is its own colour times its Emission, and between two stops the two
+        // lights mix as the colours do (`gradientSample()`).
+        func emission(_ u: Float) -> SIMD3<Double> {
+            let segment = ramp.segment(at: Double(u))
+            func light(_ stop: Int) -> SIMD3<Double> {
+                simd_clamp(ramp.colour(at: material.gradientPositions[stop]), .zero, .one) * material.gradientEmissions[stop]
             }
-            #expect(mixedFar == 0, "\(source) crossfade: \(mixedFar) of \(Self.points.count) points differ")
+            return simd_mix(light(segment.i), light(segment.j), SIMD3(repeating: segment.eased))
         }
+        var farColours = 0, farEmissions = 0, lit = 0
+        for (index, pair) in drivers.enumerated() {
+            let mix = SIMD3(repeating: amount)
+            let expectedColour = simd_mix(colour(pair.x), colour(pair.y), mix)
+            let expectedEmission = simd_mix(emission(pair.x), emission(pair.y), mix)
+            let gpuColour = written[2 * index], gpuEmission = written[2 * index + 1]
+            if simd_distance(SIMD3<Float>(expectedColour), SIMD3(gpuColour.x, gpuColour.y, gpuColour.z)) > 1e-4 { farColours += 1 }
+            if simd_distance(SIMD3<Float>(expectedEmission), SIMD3(gpuEmission.x, gpuEmission.y, gpuEmission.z)) > 1e-3 { farEmissions += 1 }
+            if simd_length(expectedEmission) > 0.1 { lit += 1 }
+        }
+        #expect(lit > count / 2, "the ramp gives off light at most points")
+        #expect(farColours == 0, "\(farColours) of \(count) colours differ")
+        #expect(farEmissions == 0, "\(farEmissions) of \(count) emissions differ")
     }
 
     /// In Clamp mode (normal window, inverted window where min > max, and degenerate min == max),

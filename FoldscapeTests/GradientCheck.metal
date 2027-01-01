@@ -15,3 +15,17 @@ kernel void gradientCheck(constant MaterialUniforms& material [[buffer(0)]],
     const float driver = points[index];
     colours[index] = float4(gradientBlend(driver, driver, material, emission), 0.0);
 }
+
+// One thread per pair of driver values: the crossfade between two gradient sources
+// (gradientBlend() in PathTracer.h), which a Mixer or Timeline blend between two sources runs.
+// Writes the colour, then the light the stops give off (their Emission).
+kernel void gradientBlendCheck(constant MaterialUniforms& material [[buffer(0)]],
+                               constant float2* drivers [[buffer(1)]],
+                               device float4* colourThenEmission [[buffer(2)]],
+                               uint index [[thread_position_in_grid]])
+{
+    float3 emission = 0.0;
+    const float3 colour = gradientBlend(drivers[index].x, drivers[index].y, material, emission);
+    colourThenEmission[2 * index] = float4(colour, 0.0);
+    colourThenEmission[2 * index + 1] = float4(emission, 0.0);
+}

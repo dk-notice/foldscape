@@ -32,10 +32,9 @@ release is `v2.2`, after Step 66b). The shader-validation run completes again
 (`docs/howto.md`, "Metal validation run").
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known
   inputs), `docs/ideas.md`; one optional older hand check.
-- **Next:** **Batch F**, Step 74 (`docs/plan.md`). The fix sessions in `docs/bugs.md`,
-  "From the outside review", are done but one: T2 #2 (a headlight carried ahead), which
-  waits for Step 77 and comes after it as a change of its own (owner, 2026-12-31: fix all
-  before Batch F; no idea dropped). Eight hand checks wait (`docs/hand-checks.md`).
+- **Next:** **Batch F**, Step 74 (`docs/plan.md`). Of the outside review's fixes
+  (`docs/bugs.md`; owner, 2026-12-31: fix all, no idea dropped) one is left, T2 #2, which
+  comes after Step 77. Eight hand checks wait (`docs/hand-checks.md`).
 
 ## Where things are
 

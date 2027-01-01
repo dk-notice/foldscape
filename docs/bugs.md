@@ -16,7 +16,7 @@ bugs: they are under "Known limits" on the feature's page in
   and opening it `757 ms`; at 1,000 key times with every track keyed `0.5 s`, `0.95 s` and
   `1.5 s`. The fix is the ruler's: the keys and handles of the part in view as one view that
   takes the pointer and lists them to accessibility when asked (`RulerKeysView`). A session
-  of its own (`/next-step`); the numbers are in
+  of its own (`/next-step`), before Step 80 (owner, 2027-01-01); the numbers are in
   [the dense-timeline measurements](research/timeline-dense-keys.md).
 - **Editing a key costs more the more keys a clip has** (measured 2027-01-01, same session):
   `39 ms` on the 973-key-time clip, `75 ms` at 1,000 key times with every track keyed and

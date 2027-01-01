@@ -296,7 +296,7 @@ struct SpaceWarpGPUTests {
             if let cached = pipelines[key] {
                 pipeline = cached
             } else {
-                pipeline = try gpu.kernel("boundingInfoCheck", constants: key.constantValues)
+                pipeline = try gpu.kernel("boundingInfoCheck", key: key)
                 pipelines[key] = pipeline
             }
             let info = try gpu.run(pipeline, [.value(FractalUniforms(fractal))], width: 1, as: SIMD2<Float>.self)[0]

@@ -343,7 +343,7 @@ struct BoundingBallTests {
     /// The distance estimate on the shells, from the kernel the renderer picks for `fractal`, or
     /// from the one compiled for `key`.
     static func estimates(for fractal: Fractal, key: PipelineKey? = nil, _ gpu: TestGPU) throws -> [Float] {
-        let kernel = try gpu.kernel("boundingBallCheck", constants: (key ?? PipelineKey(for: fractal)).constantValues)
+        let kernel = try gpu.kernel("boundingBallCheck", key: key ?? PipelineKey(for: fractal))
         return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .value(UInt32(pointsPerShell))],
                            width: pointsPerShell * shellCount)
     }

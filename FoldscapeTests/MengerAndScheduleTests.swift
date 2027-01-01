@@ -13,7 +13,7 @@ struct MengerAndScheduleTests {
     /// bounding radius) using the exact kernel `PipelineKey(for: fractal)` picks.
     private static func distances(at points: [SIMD4<Float>], for fractal: Fractal,
                                   _ gpu: TestGPU) throws -> [Float] {
-        let kernel = try gpu.kernel("extendedStackCheck", constants: PipelineKey(for: fractal).constantValues)
+        let kernel = try gpu.kernel("extendedStackCheck", key: PipelineKey(for: fractal))
         // `extendedStackCheck` multiplies input points by `boundingRadius()`, so divide it back out
         // to query exact fractal-space coordinates.
         let r = Float(fractal.estimatedBoundingRadius)
@@ -219,7 +219,7 @@ struct MengerAndScheduleTests {
 
     /// Evaluates GPU `boundingRadius(fractal)` via `boundingRadiusCheck`.
     static func gpuBoundingRadius(for fractal: Fractal, _ gpu: TestGPU) throws -> Float {
-        let kernel = try gpu.kernel("boundingRadiusCheck", constants: PipelineKey(for: fractal).constantValues)
+        let kernel = try gpu.kernel("boundingRadiusCheck", key: PipelineKey(for: fractal))
         return try gpu.run(kernel, [.value(FractalUniforms(fractal))], width: 1)[0]
     }
 

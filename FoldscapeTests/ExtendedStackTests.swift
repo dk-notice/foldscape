@@ -91,7 +91,7 @@ struct ExtendedStackTests {
 
     /// The distance estimate at `points`, from the kernel compiled for `key`.
     static func estimates(for fractal: Fractal, key: PipelineKey, _ gpu: TestGPU) throws -> [Float] {
-        let kernel = try gpu.kernel("extendedStackCheck", constants: key.constantValues)
+        let kernel = try gpu.kernel("extendedStackCheck", key: key)
         return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points)], width: points.count)
     }
 }

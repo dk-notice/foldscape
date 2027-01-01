@@ -397,7 +397,7 @@ struct SafeDistanceTests {
     /// What the kernel writes: positive for a start outside the shape, negative for one inside.
     private static func nearestAcross(for fractal: Fractal, _ gpu: TestGPU,
                                       from points: [SIMD4<Float>] = points) throws -> [Float] {
-        let kernel = try gpu.kernel("safeDistanceCheck", constants: PipelineKey(for: fractal).constantValues)
+        let kernel = try gpu.kernel("safeDistanceCheck", key: PipelineKey(for: fractal))
         return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points)], width: points.count)
     }
 }

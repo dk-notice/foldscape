@@ -195,6 +195,12 @@ final class Renderer {
     /// queued can be looked at). Compiles already running finish.
     nonisolated static func holdQueuedCompiles(_ hold: Bool) { compileQueue.isSuspended = hold }
 
+    /// Runs `work` on the compile queue, in its turn (for the tests' own kernels, so they and the
+    /// renderer's together never compile more at once than the queue's lanes).
+    nonisolated static func onCompileQueue(_ work: @escaping @Sendable () -> Void) {
+        compileQueue.addOperation(work)
+    }
+
     /// True when the exact compiled kernel for `fractal` is already in cache: the window asks
     /// before each frame, and compiles in the background when it isn't.
     func hasCachedPipeline(for fractal: Fractal) -> Bool {

@@ -105,7 +105,7 @@ struct ColourSourcesTests {
     /// Evaluates `colourSources()` on the GPU for each point.
     static func evaluate(at points: [SIMD3<Float>], fractal: Fractal = Self.fractal) throws -> [SourceSample] {
         let gpu = try TestGPU()
-        let kernel = try gpu.kernel("colourSourcesCheck", constants: PipelineKey(for: fractal).constantValues)
+        let kernel = try gpu.kernel("colourSourcesCheck", key: PipelineKey(for: fractal))
         let stride = 4
         let values: [Float] = try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points.map { SIMD4<Float>($0, 0) })],
                                           width: points.count, outputCount: points.count * stride)

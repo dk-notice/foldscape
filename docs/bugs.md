@@ -52,6 +52,20 @@ bugs: they are under "Known limits" on the feature's page in
   matte, where half glass and half metal is meant. A cousin of T2 #1, which Subsurface had
   inside the matte share; a fix would give the rest to the metal alone.
 
+- **The control channel's replies round a deep zoom's camera away** (reported by an agent
+  making pictures with the art copy, 2026-12-31; its numbers not re-run, the formatting
+  confirmed in the code). `formatCamera` (`AppState+Control.swift`) prints the distance and the
+  target with three decimals and `probe-center` prints the surface distance with four, so a
+  camera 0.000145 or 0.000027 from its target both read `dist=0.000`, two targets that differ
+  in the fifth decimal read the same, and a hit that close reads `distance=0.0000`. The scene,
+  the render and `eval` keep the full values; only the replies lose them. The reply can't be
+  sent back: the command that sets a camera needs a positive distance, so copying `0.000`
+  loses the shot. A fix: print these values so they read back exactly (Swift's shortest
+  round-trip text for a `Double`, or enough significant digits), in `camera`, `state` and
+  `probe-center`, with a test that reads a very small distance and a target from the reply,
+  sets them again and finds the camera unchanged. Check what reads these replies
+  (`scripts/`, the tests, `docs/features/control-channel.md`) before changing their shape.
+
 ## From the outside review of 2026-12-30
 
 An outside review (Gemini, at commit `ca8f8e89`) reported 55 points. Each was checked against the

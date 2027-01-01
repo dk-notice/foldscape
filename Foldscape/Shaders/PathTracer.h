@@ -1406,11 +1406,12 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         float baseThrough = sheenActive ? through * (1.0 - sheenWeight) : through;
         float3 viewDir = -ray.direction;
         float transShare = (!onGround && hasVolume) ? (1.0 - metal) * material.transmission : 0.0;
-        // Subsurface takes the non-metal's part of the matte light (Gloss.h). A surface that
-        // isn't glossy has no Metal, so all of its light is that.
+        // Subsurface takes the non-metal's part of the matte light (Gloss.h). Without Metal
+        // that is all of it: asked only where there is Metal, so that a non-metal's pictures
+        // keep every bit (the part comes out a last digit under 1 there).
         float sssShare = 0.0;
         if (!onGround && material.subsurface > 0.0) {
-            sssShare = glossy ? material.subsurface * nonMetalPartOfMatte(gloss) : material.subsurface;
+            sssShare = metal > 0.0 ? material.subsurface * nonMetalPartOfMatte(gloss) : material.subsurface;
         }
         float glassAlpha = max(roughness * roughness, smallestAlpha);
         float glassSpread = (widening > 0.0) ? sqrt(min(glassAlpha * glassAlpha + widening, 1.0)) : glassAlpha;

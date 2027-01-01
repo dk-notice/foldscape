@@ -201,6 +201,28 @@ struct TravellingLightTests {
         }
     }
 
+    /// In a deep zoom a fixed bulb's distances, counted in camera distances, are past what a
+    /// tile takes (Full at 2 from 0.00001 units is 200,000, the tile's end 1000): the blend
+    /// must not hold them to the tiles' ranges, or the light jumps beside its own key.
+    @Test(.tags(.model)) func inADeepZoomTheFixedEndIsNotHeldToTheTilesRanges() {
+        let deep = OrbitCamera(target: [0.5, -0.2, 0.3], distance: 0.00001, yaw: 35, pitch: 20)
+        let frame = Light.Frame(camera: deep, centre: Self.centre)
+        var travelling = Self.light(.travels), fixed = Self.light(.fixed)
+        (travelling.localDistance, travelling.localRadius, travelling.referenceDistance) = (0.4, 0.02, 0.1)
+        (fixed.localDistance, fixed.localRadius, fixed.referenceDistance) = (3.5, 0.25, 2)
+        #expect(fixed.referenceDistance / deep.distance > Light.referenceDistanceRange.upperBound
+                && simd_distance(fixed.localPosition(camera: deep, around: Self.centre), deep.target) / deep.distance
+                    > Light.localDistanceRange.upperBound, "the scene is past both ranges")
+        for (from, to) in [(fixed, travelling), (travelling, fixed)] {
+            let t = from.placement == .fixed ? 1e-9 : 1 - 1e-9
+            let beside = Light.blend(from, to, t, frames: (frame, frame, frame))
+            #expect(simd_distance(beside.localPosition(camera: deep, around: Self.centre),
+                                  fixed.localPosition(camera: deep, around: Self.centre)) < 1e-6)
+            #expect(abs(beside.worldReferenceDistance(camera: deep) - 2) < 1e-6)
+            #expect(abs(beside.worldRadius(camera: deep) - 0.25) < 1e-6)
+        }
+    }
+
     /// A lamp carried to a spot and left there rides with the camera over the whole blend (the
     /// same place in the picture, size and fall-off) and ends exactly where it was left.
     @Test(.tags(.model)) func aLampLeftBehindRidesWithTheCameraUntilItIsLeft() {

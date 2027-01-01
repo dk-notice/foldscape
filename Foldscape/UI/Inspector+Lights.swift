@@ -237,7 +237,7 @@ extension Inspector {
                             }
                             if light.placement != .fixed {
                                 tileButton("Leave It Here",
-                                           help: "Leave this bulb where it is now and make it Fixed, so the camera can move on without it. It keeps its size and fall-off. With Lights keys in the Timeline, the lamp rides with the camera up to this moment and stays.") {
+                                           help: "Leave this bulb where it is now and make it Fixed, so the camera can move on without it. It keeps its size and fall-off. With Lights keys in the Timeline, once this is keyed the lamp rides with the camera up to this moment and stays.") {
                                     FileMenu.afterEditing { state.leaveLightHere(choice) }
                                 }
                             }

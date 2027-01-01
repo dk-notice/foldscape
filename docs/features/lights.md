@@ -123,8 +123,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
     it is now, with the size and fall-off it has, so the camera can move on without it: carry
     a lamp into a room, leave it, pull back. One undo step, "Leave Light Here". It does what
     choosing Fixed does; with Lights keys in the Timeline it is an edit at the cursor like any
-    other, so the key there holds the fixed bulb, and from the key before it the lamp rides
-    with the camera and stops where it was left.
+    other (keyed there with Auto-Key on, or once the previewed edit is keyed), and from the
+    key before it the lamp then rides with the camera and stops where it was left.
 - **Lighting Moods (Mood section, above Lights):** four one-click camera-relative moods (**Pure Black**,
   **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
   halo together with `Follows camera` on so they light the subject consistently from any camera
@@ -327,6 +327,9 @@ timings):
   the zoom until the blend ends.
 - **Leave It Here** is for a local light: a headlight has no such button (a local light has no
   beam to keep a headlight's).
+- A blend between a travelling end and a fixed or turning one is not held to the tiles' ranges
+  on the way, so a key added in the middle of one in a very deep zoom can hold a number past
+  its tile's range, which is pulled back to the range when the file is next opened.
 - Switching Placement keeps the light in place only inside the tiles' typed ranges (Distance
   to 100000, Radius to 10000, Full at to 1000, in world units or camera distances as the new
   Placement counts): past them the number stops at its end and the light moves. That takes a

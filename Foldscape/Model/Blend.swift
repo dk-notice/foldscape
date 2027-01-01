@@ -946,13 +946,16 @@ nonisolated extension Light {
     /// all the way and stops exactly where it was left, at the size and fall-off it had; blended
     /// in the world it would cut a straight line while the camera turned. How it is held flips
     /// at the halfway point with the light kept where it is, as Follows camera does.
+    /// The numbers are not held to the tiles' ranges on the way: in a deep zoom a fixed bulb a
+    /// few units out is more camera distances away than a tile takes, and held to the range it
+    /// would jump beside its own key.
     private static func blendIntoOrOutOfTravelling(_ a: Light, _ b: Light, _ t: Double, frames: Frames) -> Light {
-        let travellingA = a.held(.travels, camera: frames.a.camera, around: frames.a.centre)
-        let travellingB = b.held(.travels, camera: frames.b.camera, around: frames.b.centre)
+        let travellingA = a.held(.travels, camera: frames.a.camera, around: frames.a.centre, keepsInRange: false)
+        let travellingB = b.held(.travels, camera: frames.b.camera, around: frames.b.centre, keepsInRange: false)
         let mix = blendSettings(travellingA, travellingB, t, frames: frames)
         let end = Blend.choice(a, b, t)
         guard end.placement != .travels else { return mix }
-        return mix.held(end.placement, camera: frames.mix.camera, around: frames.mix.centre)
+        return mix.held(end.placement, camera: frames.mix.camera, around: frames.mix.centre, keepsInRange: false)
     }
 
     /// What a light is, apart from where it is held: blended whatever the two ends' placements.

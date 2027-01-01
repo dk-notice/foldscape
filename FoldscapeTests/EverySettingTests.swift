@@ -224,7 +224,7 @@ struct EverySettingTests {
         "lighting.lights.0.kind", "lighting.lights.1.kind", "lighting.lights.2.kind",
         "lighting.skyIsOn", "lighting.emissiveIsOn",
         "lighting.sunIsOn", "lighting.lights.0.isOn", "lighting.lights.1.isOn", "lighting.lights.2.isOn",
-        // A light that travels with the camera at one end only steps at halfway (until Step 79).
+        // How a light is held flips at halfway; the light itself crosses in place (step 79).
         "lighting.lights.0.travelsWithCamera", "lighting.lights.1.travelsWithCamera",
         "lighting.lights.2.travelsWithCamera",
     ]

@@ -123,9 +123,9 @@ extension AppState {
 
     /// Leave It Here (step 79): a bulb that turns or travels with the camera is made Fixed
     /// where it is now, with the bulb and fall-off it has, as choosing Fixed does, under a
-    /// name of its own. With Lights keys, it is an edit at the cursor like any other: the key
-    /// there holds the fixed light, and from the key before it the lamp rides with the camera
-    /// and stops here (`Light.blend`).
+    /// name of its own. With Lights keys, it is an edit at the cursor like any other: once a
+    /// key there holds the fixed light (at once with Auto-Key on), the lamp rides with the
+    /// camera from the key before it and stops here (`Light.blend`).
     func leaveLightHere(_ choice: LightChoice) {
         guard let light = scene.lighting.light(choice), light.kind == .local, light.placement != .fixed else { return }
         setLightPlacement(choice, .fixed, actionName: "Leave Light Here")

@@ -70,11 +70,6 @@ Session E is split in two (recommended, owner OK'd, 2026-12-31): its 15 items we
 for one review. With the photo-palette bug above. It touches places under `AGENTS.md`'s
 "Exposure".
 
-- **#13 A sun halo appears mid-blend when one end has the sun off** (`Lighting.blend` blends
-  the halo straight). Fix: `Blend.activeSide` on the sun's switch for strength and size; not
-  the review's gate to 0, which fades it twice.
-- **T2 #6 Slope color and angle, bloom threshold and radius, and bokeh blades drift from an
-  end where the effect is off.** Fix: `Blend.activeSide`, as ripples and fog shafts blend.
 - **#18 `VideoFolder.finishedFrameCount()` is case-sensitive** where its other readers are
   not, so frames renamed to capitals could let a resume replace a longer movie unwarned. Fix:
   lowercase the count and clamp the difference at 0; leave `prepare`'s cleanup alone.

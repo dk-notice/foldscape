@@ -248,6 +248,60 @@ struct MixerTests {
         #expect(quarter.shapeMorph == ShapeMorph(shape: b.shape, amount: 0.25))
     }
 
+    /// An effect that is off at one end keeps the other end's settings for it whole through the
+    /// blend: the off end's stored numbers show nowhere, so blending toward them would move a
+    /// halo, a tint's angle, a bloom or a bokeh shape that only one scene has (outside review
+    /// of 2026-12-30, #13 and T2 #6). On at both ends, or off at both, they blend as before.
+    @Test(.tags(.model)) func settingsOfAnEffectOffAtOneEndStayTheOtherEndsOwn() {
+        let yaws = (a: 0.0, b: 0.0, mix: 0.0)
+        var sunOff = Lighting(), sunOn = Lighting()
+        sunOff.sunIsOn = false; sunOff.haloStrength = 8; sunOff.haloSize = 40
+        sunOn.haloStrength = 0; sunOn.haloSize = 10
+        for (a, b) in [(sunOff, sunOn), (sunOn, sunOff)] {
+            let mid = Lighting.blend(a, b, 0.5, cameraYaws: yaws)
+            #expect(mid.haloStrength == 0 && mid.haloSize == 10)
+        }
+        var alsoOn = sunOn
+        alsoOn.haloStrength = 4; alsoOn.haloSize = 30
+        let bothOn = Lighting.blend(sunOn, alsoOn, 0.5, cameraYaws: yaws)
+        #expect(bothOn.haloStrength == 2 && bothOn.haloSize == 20)
+
+        var flat = Material(), tinted = Material()
+        flat.slopeAmount = 0; flat.slopeAngle = 10; flat.top = [0, 0, 1]
+        tinted.slopeAmount = 1; tinted.slopeAngle = 80; tinted.top = [1, 0, 0]
+        for (a, b) in [(flat, tinted), (tinted, flat)] {
+            let mid = Material.blend(a, b, 0.5)
+            #expect(mid.slopeAmount == 0.5 && mid.slopeAngle == 80 && mid.top == [1, 0, 0])
+        }
+        var alsoTinted = tinted
+        alsoTinted.slopeAngle = 40
+        #expect(Material.blend(tinted, alsoTinted, 0.5).slopeAngle == 60)
+
+        var noBloom = Post(), bloom = Post()
+        noBloom.bloom = 0; noBloom.bloomThreshold = 8; noBloom.bloomRadius = 0
+        bloom.bloom = 1; bloom.bloomThreshold = 2; bloom.bloomRadius = 1
+        for (a, b) in [(noBloom, bloom), (bloom, noBloom)] {
+            let mid = Post.blend(a, b, 0.5)
+            #expect(mid.bloom == 0.5 && mid.bloomThreshold == 2 && mid.bloomRadius == 1)
+        }
+        var alsoBloom = bloom
+        alsoBloom.bloomThreshold = 4
+        #expect(Post.blend(bloom, alsoBloom, 0.5).bloomThreshold == 3)
+
+        // A pinhole lens blurs nothing, so its blades and their turn are not seen.
+        var pinhole = Lens(), open = Lens()
+        pinhole.aperture = 0; pinhole.bokehBlades = 0; pinhole.bokehRotation = 0
+        open.aperture = 0.1; open.bokehBlades = 6; open.bokehRotation = 90
+        for (a, b, t) in [(pinhole, open, 0.25), (open, pinhole, 0.75)] {
+            let mix = Lens.blend(a, b, t)
+            #expect(mix.bokehBlades == 6 && mix.bokehRotation == 90)
+        }
+        var alsoOpen = open
+        alsoOpen.bokehBlades = 8; alsoOpen.bokehRotation = 30
+        let bothOpen = Lens.blend(open, alsoOpen, 0.5)
+        #expect(bothOpen.bokehBlades == 7 && bothOpen.bokehRotation == 60)
+    }
+
     /// Step 47a. The box fold is on as soon as either end has it, at that end's limit; the sphere
     /// fold grows from radii 0 at the end without it, which turns nothing inside out.
     @Test(.tags(.model)) func boxAndSphereFoldsFollowTheRules() {

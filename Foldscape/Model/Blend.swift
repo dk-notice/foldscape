@@ -562,9 +562,13 @@ nonisolated extension Material {
         // Clamped first so both colour lists have every gradient step's colour.
         let a = a.clamped(), b = b.clamped()
         var mix = a
-        mix.top = Blend.vector(a.top, b.top, t)
+        // The Upward Tint's color and angle show only while its amount is above 0: an end
+        // without the tint keeps the other end's, and the amount alone fades it.
+        let (aTints, bTints) = (a.slopeAmount > 0, b.slopeAmount > 0)
+        mix.top = Blend.activeSide(a.top, b.top, t, aOn: aTints, bOn: bTints, with: Blend.vector)
         mix.slopeAmount = Blend.value(a.slopeAmount, b.slopeAmount, t)
-        mix.slopeAngle = Blend.value(a.slopeAngle, b.slopeAngle, t)
+        mix.slopeAngle = Blend.activeSide(a.slopeAngle, b.slopeAngle, t, aOn: aTints, bOn: bTints,
+                                          with: Blend.value)
         // Different counts: the shorter ramp is padded up to the longer count by subdividing its
         // widest segments on its own curve (keeping every existing stop intact and Swap A ↔ B
         // symmetric), then stops blend 1-to-1 in sorted order so bands glide smoothly.
@@ -823,8 +827,13 @@ nonisolated extension Lighting {
             (mix.emissiveIsOn, mix.emissiveMultiplier) = (true, b.emissiveMultiplier * t)
         }
         mix.bounces = Blend.whole(a.bounces, b.bounces, t)
-        mix.haloStrength = Blend.value(a.haloStrength, b.haloStrength, t)
-        mix.haloSize = Blend.value(a.haloSize, b.haloSize, t)
+        // The halo is the sun's: with the sun off at one end it keeps the lit end's strength
+        // and size and fades with the sun's own brightness (`Light.blend`). Fading its strength
+        // here as well would dim it twice.
+        mix.haloStrength = Blend.activeSide(a.haloStrength, b.haloStrength, t,
+                                            aOn: a.sunIsOn, bOn: b.sunIsOn, with: Blend.value)
+        mix.haloSize = Blend.activeSide(a.haloSize, b.haloSize, t,
+                                        aOn: a.sunIsOn, bOn: b.sunIsOn, with: Blend.value)
         mix.fog = .blend(a.fog, b.fog, t)
         mix.lights = (0..<max(a.lights.count, b.lights.count)).map { index in
             let lightA = a.lights.indices.contains(index) ? a.lights[index] : nil
@@ -973,17 +982,19 @@ nonisolated extension OrbitCamera {
 
 nonisolated extension Lens {
     /// Relative aperture and focus blend straight; polygonal blades blend when both ends are
-    /// polygonal and switch at halfway when transitioning from circular.
+    /// polygonal and switch at halfway when transitioning from circular. A pinhole end
+    /// (aperture 0) blurs nothing, so the blur's shape and turn stay the other end's.
     static func blend(_ a: Lens, _ b: Lens, _ t: Double) -> Lens {
         var mix = a
         mix.aperture = Blend.value(a.aperture, b.aperture, t)
         mix.focus = Blend.value(a.focus, b.focus, t)
-        if a.bokehBlades >= Lens.bokehBladeMinPolygon && b.bokehBlades >= Lens.bokehBladeMinPolygon {
-            mix.bokehBlades = Blend.whole(a.bokehBlades, b.bokehBlades, t)
-        } else {
-            mix.bokehBlades = Blend.choice(a.bokehBlades, b.bokehBlades, t)
+        let (aBlurs, bBlurs) = (a.aperture > 0, b.aperture > 0)
+        mix.bokehBlades = Blend.activeSide(a.bokehBlades, b.bokehBlades, t, aOn: aBlurs, bOn: bBlurs) { a, b, t in
+            a >= Lens.bokehBladeMinPolygon && b >= Lens.bokehBladeMinPolygon
+                ? Blend.whole(a, b, t) : Blend.choice(a, b, t)
         }
-        mix.bokehRotation = Blend.value(a.bokehRotation, b.bokehRotation, t)
+        mix.bokehRotation = Blend.activeSide(a.bokehRotation, b.bokehRotation, t, aOn: aBlurs, bOn: bBlurs,
+                                             with: Blend.value)
         return mix
     }
 }
@@ -997,8 +1008,12 @@ nonisolated extension Post {
         mix.vignette = Blend.value(a.vignette, b.vignette, t)
         mix.grain = Blend.value(a.grain, b.grain, t)
         mix.bloom = Blend.value(a.bloom, b.bloom, t)
-        mix.bloomThreshold = Blend.value(a.bloomThreshold, b.bloomThreshold, t)
-        mix.bloomRadius = Blend.value(a.bloomRadius, b.bloomRadius, t)
+        // Threshold and radius show only while Bloom is above 0: an end without bloom keeps
+        // the other end's, and the amount alone fades it.
+        mix.bloomThreshold = Blend.activeSide(a.bloomThreshold, b.bloomThreshold, t,
+                                              aOn: a.bloom > 0, bOn: b.bloom > 0, with: Blend.value)
+        mix.bloomRadius = Blend.activeSide(a.bloomRadius, b.bloomRadius, t,
+                                           aOn: a.bloom > 0, bOn: b.bloom > 0, with: Blend.value)
         mix.chromaticAberration = Blend.value(a.chromaticAberration, b.chromaticAberration, t)
         mix.depthAberration = Blend.value(a.depthAberration, b.depthAberration, t)
         mix.lensDistortion = Blend.value(a.lensDistortion, b.lensDistortion, t)

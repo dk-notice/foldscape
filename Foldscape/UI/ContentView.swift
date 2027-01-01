@@ -19,7 +19,9 @@ struct ContentView: View {
                 StudioBrowser(state: state)
             }
             VStack(spacing: 0) {
-                MetalViewport(state: state)
+                // The HUD below is laid over the whole room, matte included, not over the picture:
+                // in a narrow upright frame its pills would crowd each other.
+                PictureFrame(viewport: state.viewport) { MetalViewport(state: state) }
                     // Single bottom HUD row prevents the status pill and Mix/Pin pills from ever
                     // colliding on compact windows (e.g. 900×650). Hidden in Clean Canvas (Tab).
                     .overlay(alignment: .bottom) {

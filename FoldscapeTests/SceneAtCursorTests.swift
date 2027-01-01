@@ -25,7 +25,7 @@ struct SceneAtCursorTests {
 
     /// Reads the scene (so it is kept), makes the change, and checks the scene read after it.
     private func check(_ what: Comment, _ change: () -> Void) {
-        _ = (state.scene, state.keyIndexAtCursor, state.moments(in: Track.Name.allCases),
+        _ = (state.scene, state.keyIndexAtCursor, state.moments(in: Track.Name.allCases), state.animatedCurveParameters,
              marks.animatedPaths(of: state.timeline, changes: state.timelineChanges))
         change()
         // Compared outside `#expect`, which would print both scenes in full on a failure.
@@ -38,6 +38,7 @@ struct SceneAtCursorTests {
             #expect(state.moments(in: row) == state.timeline.moments(in: row), what)
         }
         #expect(marks.animatedPaths(of: state.timeline, changes: state.timelineChanges) == state.timeline.animatedPaths(), what)
+        #expect(state.animatedCurveParameters.map(\.id) == CurveParameter.animated(in: state.timeline).map(\.id), what)
     }
 
     /// The inspector's own: its animated marks are kept against the timeline's count of changes.

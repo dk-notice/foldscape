@@ -125,6 +125,25 @@ struct TimelineActionsTests {
         #expect(state.timeline.track(.camera).keys.last?.scene.camera.yaw == 120)
     }
 
+    /// A copy that would land within a gap of another track's key joins that key's moment, so
+    /// the All keys row never has two marks closer than a gap; the nearest of the other keys
+    /// counts, whichever side of the copy it is on, and a far one changes nothing.
+    @Test func aDuplicatedKeyJoinsAnotherTracksKeyWithinAGap() {
+        func copyTime(cameraKeysAt times: [Double]) -> Double? {
+            var timeline = Timeline()
+            var grown = SceneModel()
+            grown.fractal.scale = 3
+            timeline.setKeys([Track.Key(time: 0, scene: SceneModel()), Track.Key(time: 4, scene: grown)], of: .shape)
+            timeline.setKeys(times.map { Track.Key(time: $0, scene: SceneModel()) }, of: .camera)
+            return timeline.duplicateTargetTime(forMomentAt: 0, in: [.shape])
+        }
+        #expect(copyTime(cameraKeysAt: []) == 1)
+        #expect(copyTime(cameraKeysAt: [0, 0.5, 1.5, 4]) == 1)
+        #expect(copyTime(cameraKeysAt: [0, 0.5, 1.012, 2]) == 1.012)
+        #expect(copyTime(cameraKeysAt: [0.005, 0.988, 3]) == 0.988)
+        #expect(copyTime(cameraKeysAt: [0.5, 0.985, 1.01]) == 1.01)
+    }
+
     @Test func duplicateKeyPlacesACopyNearbyAndRespectsMinimumGap() throws {
         undoManager.asOneEvent { state.addKey(in: .lane(.shape)) }
         state.currentTime = 4

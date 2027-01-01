@@ -97,7 +97,7 @@ struct TimelineCurveEditor: View {
     // MARK: Left Control Rail
 
     private func leftRail(parameter: CurveParameter, plot: Timeline.CurvePlot) -> some View {
-        let animated = CurveParameter.animated(in: state.timeline)
+        let animated = state.animatedCurveParameters
         let available = CurveParameter.available(in: state.timeline, live: state.liveScene)
         let grouped = Dictionary(grouping: available, by: \.track)
 

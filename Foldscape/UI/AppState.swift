@@ -32,6 +32,7 @@ final class AppState {
             keptEditedScene = nil
             keptKeyIndexAtCursor = nil
             keptMoments.removeAll(keepingCapacity: true)
+            keptAnimatedCurveParameters = nil
             timelineChanges &+= 1
         }
     }
@@ -49,6 +50,19 @@ final class AppState {
         let moments = timeline.moments(in: names)
         keptMoments[names] = moments
         return moments
+    }
+    /// `CurveParameter.animated(in:)` as last worked out, until the timeline changes.
+    @ObservationIgnored private var keptAnimatedCurveParameters: [CurveParameter]?
+
+    /// Every numeric setting that changes somewhere in the clip (`CurveParameter.animated(in:)`),
+    /// worked out once per timeline: it reads every key, and the Timeline menu and the Curve
+    /// Editor ask at every redraw (a fifth of a cursor move's time at 1,000 key times).
+    var animatedCurveParameters: [CurveParameter] {
+        access(keyPath: \.timeline)
+        if let kept = keptAnimatedCurveParameters { return kept }
+        let animated = CurveParameter.animated(in: timeline)
+        keptAnimatedCurveParameters = animated
+        return animated
     }
     /// The crossfader towards a stored B (step 12a).
     private(set) var mixer = Mixer()

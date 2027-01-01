@@ -6,4 +6,8 @@ comment. They are done together in a `/light-step` session. An entry says what w
 commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.md).
 <!-- template:end intro -->
 
-None waiting.
+- **The travelling light's bar ranges are unconfirmed** (2027-01-01, Step 78-1). The bars were
+  built as Distance 0 to 4, Radius 0 to 1 and Full at 0 to 4 for a Travels bulb, and Full at
+  0 to 15 for a Fixed or Turns one (`InspectorBars`). Range sheets were shown with the advice to
+  keep them; the owner has not answered. Ask; if one should change, change the bar and render
+  its sheet again (`TEST_RUNNER_RANGE_ROWS="Travelling,full at"`, `RangeSheets`).

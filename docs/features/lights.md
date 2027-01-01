@@ -329,10 +329,10 @@ Not verified:
   to the fall-off had to be made three times and nothing compared them. `extraLightWeight()`
   keeps its own arithmetic on purpose: it judges a whole bulb to choose a light, and must not
   be zero because one sample falls outside the beam. The function returns a share of the
-  light's brightness, not a color, so each caller multiplies in its old order and the results
-  keep every bit; the one exception is the fog, whose fall-off now squares the distance as
-  the other two do (x² + y² + z², where it took the length and squared it), a last-digit
-  difference that changed no picture. No new `march()` call, so no new copy of the distance
+  light's brightness, not a color, so each caller multiplies in its old order and the
+  arithmetic is the one it was; the one exception is the fog, whose fall-off now squares the
+  distance as the other two do (x² + y² + z², where it took the length and squared it), a
+  last-digit difference. No new `march()` call, so no new copy of the distance
   function. (step 77)
 - **The Move picker chooses what a drag moves; there is no click-to-select.** A directional light
   has no position in the picture to click on. Which light is shown in the inspector is a viewing

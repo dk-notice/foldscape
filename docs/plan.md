@@ -37,9 +37,9 @@ and post for close-up pictures that are dramatic and soft at once, and a shutter
 Where the new steps came from, and the findings each one starts from, is
 [the lighting and camera ideas](research/lighting-and-camera-ideas.md): the ideas keep their
 names from it (`L2`, `C7`, `P1`) so a step can be traced to its discussion. Its Section 12.1
-lists three costs every step here must count: a light is placed in one function since Step 77
-(`extraLightReach()`) but the estimate that picks a light, `extraLightWeight()`, is a second
-place a new kind of light must reach, every saved setting has a fixed checklist (`state.md`, "Rules a step in any area can
+lists three costs every step here must count: light sampling written in several places (four
+then; two since Step 77: `extraLightReach()` places a light, and the estimate that picks one,
+`extraLightWeight()`, is the second place a new kind of light must reach), every saved setting has a fixed checklist (`state.md`, "Rules a step in any area can
 break"), and each new `march()` call is another copy of the distance function in every kernel.
 
 Rules for Batches F to M:

@@ -242,8 +242,8 @@ Use these gallery concepts to judge the ideas above alongside the planned
     and need free-licence sources (Poly Haven's are CC0). **Guess, to check first:** Apple's
     ImageIO decodes both `.hdr` and `.exr`, so no decoder of our own.
   - **If it comes back:** after the softboxes and the studio dome, which give most of the
-    reflection gain with no files and no new noise, and after Step 77 (light sampling in one
-    place), where the map's sampling would live. A first version: a few built-in maps with
+    reflection gain with no files and no new noise. The map's sampling would sit beside
+    `extraLightReach()` (step 77), which places the extra lights. A first version: a few built-in maps with
     rotation and brightness; the user's own files later. Fractal Lab has both
     ([references.md](references.md)).
 - **A brushed highlight** (the [Surface review](research/surface-review.md), UI-032; parked,

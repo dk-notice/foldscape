@@ -82,6 +82,14 @@ bugs: they are under "Known limits" on the feature's page in
   where it grew `128 KB` a run before. So it still grows, for a reason not found (a record
   per use is a guess), and at this rate fills after roughly a hundred full runs instead of
   eight. Deleting that one folder empties it again.
+- **The art copy and the app share one binary archive folder, and each deletes the other's
+  archive** (seen 2027-01-01 while checking a fix; not a fault a user of one copy meets).
+  `PipelineCache.defaultDirectory` is a fixed path
+  (`~/Library/Caches/io.github.dk-notice.Foldscape/PipelineCache`) whatever the copy's bundle
+  ID, and a launch removes every archive there that isn't its own build's. With the art copy
+  (a build of `main`) running beside a step's build, both archives were there at once, so the
+  next launch of either removes the other's and that copy compiles its kernels again. A fix:
+  name the folder after the running copy's bundle ID.
 
 ## From the outside review of 2026-12-30
 

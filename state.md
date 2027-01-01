@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-31 (Batch E done; review fixes under way: A, B, C, D and E-1 done; then Batch F)
+Updated: 2026-12-31 (Batch E done; review fixes A to E-1 done; then Batch F)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -31,11 +31,11 @@ Keeping it short without losing anything:
 release is `v2.2`, after Step 66b). The shader-validation run completes again
 (`docs/howto.md`, "Metal validation run").
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known
-  inputs), `docs/ideas.md`; one optional older hand check (`docs/hand-checks.md`).
-- **Next:** the fix sessions in `docs/bugs.md`, "From the outside review": A, B, C, D and E-1
-  are done, E-2 next, then its sessions of their
-  own (owner, 2026-12-31: fix all before Batch F; no idea dropped). Then **Batch F**, Step 74 (`docs/plan.md`). Hand checks waiting
-  (`docs/hand-checks.md`): six from session B, one from session C, one from session E-1.
+  inputs), `docs/ideas.md`; one optional older hand check.
+- **Next:** the fix sessions in `docs/bugs.md`, "From the outside review": A to D and E-1
+  are done, E-2 next, then its sessions of their own (owner, 2026-12-31: fix all before
+  Batch F; no idea dropped). Then **Batch F**, Step 74 (`docs/plan.md`). Eight hand checks
+  wait (`docs/hand-checks.md`).
 
 ## Where things are
 
@@ -106,8 +106,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new viewing choice the renderer reads is a field of `ViewportOptions`**; any other input
   it pulls each frame joins `MetalViewport`'s `readRenderInputs`, or a paused view won't wake
   for it (`docs/features/rendering.md`, Decisions).
-- **A setting that shows only while a switch on another Timeline track is on** (the sun's
-  halo) needs more than `Blend.activeSide`: `Timeline.sunIsLit(for:)` and `mixer.md`'s rules.
+- **The sun's halo blends across two Timeline tracks:** `mixer.md`, the blend rules.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front, and scrubbing with
   `scripts/scrub-benchmark.py` (`docs/howto.md`).

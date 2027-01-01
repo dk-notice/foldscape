@@ -223,7 +223,9 @@ are in "Session 2: what it gained".
 
 - The keys of the part of the ruler in view are drawn in one canvas, as the ruler's ticks
   already are. The cursor and the selected key are drawn in layers of their own, so moving the
-  cursor redraws neither the keys nor the ticks.
+  cursor redraws neither the keys nor the ticks. (As built: one AppKit view draws the keys,
+  the selected one among them, and draws again only when the keys, the scale, the scroll
+  position or the selection change.)
 - One layer takes the pointer for the whole ruler and finds the key under it from the keys'
   times: the click, the drag to retime, the hover preview, the tooltip and the right-click
   menu all act on that key.
@@ -319,7 +321,9 @@ shown `121 ms`.
   redraw and now read the list kept per timeline: whether Stretch Keys to Length is on
   offer, the selected key, and each row's Add Key button (`4 ms` of a cursor move at 1,000
   key times).
-- **The target is met for a cursor move and a selected key, not for an edited key.** An edit
+- **A cursor move and a selected key now cost what they cost on a small clip; an edited key
+  does not.** None is shown to be within a screen frame, the target: the picture is drawn
+  again after each, on a clip of any size. An edit
   changes the timeline, and three lists are then made again from every key: the merged
   moments, the inspector's animated marks and the settings the Curve Editor lists as
   animated. At 1,000 key times with every track keyed that is most of the `86 ms` the main

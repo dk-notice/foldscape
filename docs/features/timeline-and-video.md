@@ -248,9 +248,8 @@ thread's work per mouse event down, each found with `scripts/scrub-benchmark.py`
   cursor (`keyIndexAtCursor`) until the timeline or the cursor changes; each of those clears
   the kept value when it is set. A view that read a kept value is still redrawn by a change to
   what it was made from (`access(keyPath:)`).
-- The strip makes the facts a key's right-click menu needs (the timeline it was drawn from, the
-  key's place in its row, the row's times, every track's times) once per redraw and hands them
-  to each mark, instead of asking the timeline for them mark by mark.
+- A key's right-click menu is built when it is asked for, for that one key ("The keys are one
+  view", below), not with every mark at every redraw.
 
 **Speed on a clip with many keys** (the bug session of 2027-01-01, the first of two). Work that
 grew with the number of keys at every redraw is done once per timeline, or for one key:
@@ -488,8 +487,8 @@ lighter than the PNGs.
   the keys. **The Curve Editor is still slow on such a clip** (a view per key: `0.23 s` for a
   cursor move onto a key on the 973-key-time clip). Both are in [bugs.md](../bugs.md); the
   numbers are in [the measurements](../research/timeline-dense-keys.md).
-- A pinch with the pointer over the ruler's keys, an Option-drag of a key and VoiceOver on a
-  key have not been tried since the keys became one view
+- A pinch with the pointer over the ruler's keys, an Option-drag of a key, ⌘Z with a key
+  held and VoiceOver on a key have not been tried since the keys became one view
   ([hand checks](../hand-checks.md)).
 - An All keys mark, or a two-track lane's own mark (Shape, Light, Look), is drawn with the
   easing of the first track's key there, even when other tracks' keys at that time ease
@@ -526,14 +525,17 @@ lighter than the PNGs.
 
 Not verified:
 
-- After the 2027-01-01 speed fix, a key's tooltip, hover preview, right-click menu (with
-  **Full Turns to Next Key**) and a drag to retime were checked with a real pointer on a small
-  clip. Not seen on screen: a track's last key's menu without the turns item, and VoiceOver
-  itself.
+- Since the keys became one view (2027-01-01), checked on the built app with computer use: a
+  click and a drag of a key and a click between keys (each with a real pointer and in the
+  background), the tooltip, the hover preview, the right-click menu with **Full Turns to
+  Next Key**, an easing chosen from it, a sideways scroll over the keys, and a key found and
+  pressed as an accessibility element. Not seen on screen: a track's last key's menu without
+  the turns item, a control-click, ⌘Z with a key held, and VoiceOver itself.
 - The low-disk-space alert on a disk that is really full (hard to set up; remains in
   [hand-checks.md](../hand-checks.md); when it is asked is tested with a pretend amount of free
   space, `VideoRenderPlanTests`) and the too-big warning in the video dialog.
-- Step 40a's pinch zoom and sideways scrolling can't be sent by background computer use; the
+- Step 40a's pinch zoom can't be sent by computer use, nor sideways scrolling in the
+  background (full-screen control scrolled the zoomed ruler sideways, 2027-01-01); the
   lanes' open state surviving a relaunch was seen once (Light reopened).
 - Step 38d's right-click Full Turns menu and the hover lines weren't looked at on screen (the
   lines are tested). A played spin was checked by hand and works; nothing more was recorded.
@@ -672,7 +674,8 @@ Not verified:
   described every key at every redraw, so a cursor move cost more with every key
   ([the measurements](../research/timeline-dense-keys.md)). A SwiftUI `Canvas` would have
   fixed the drawing but not the rest: SwiftUI has no way to give a key's accessibility
-  element, tooltip or menu only when asked, and AppKit asks a view for each. Two things
+  element or menu only when asked, and AppKit asks a view for each (the tooltip is still
+  SwiftUI's, its text set for the key the view reports the pointer on). Two things
   follow. Where two keys' click targets overlap, the key nearest the pointer is the one
   pressed (before, the later key's view lay on top). And the "Time ruler" is the view
   itself, a group with no press: as a child element of its own (tried first) a client's

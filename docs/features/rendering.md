@@ -710,8 +710,9 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   compiled kernel is kept for the run and handed to the renderer that asks for it (one without a
   binary archive, on the same GPU); until 2027-01-01 they were dropped and each renderer compiled
   its own again, which macOS's shader cache answered at once (62 repeat compiles in the measured
-  run took `0.0 s` together). The tests' own kernels (`TestGPU`) compile on the same queue, so
-  the two never compile more at once than the queue's lanes. The list is
+  run took `0.0 s` together). A sweep of the tests' own kernels (`TestGPU.kernels(_:for:)`) compiles
+  on the same queue, so the two never compile more at once than the queue's lanes; a single
+  test kernel (`TestGPU.kernel(_:key:)`) compiles where the test runs. The list is
   learned, not written by hand: a kernel no full run has asked for in 14 days is dropped, and a
   line that doesn't decode, or holds a plane count the shader can't take, is skipped. Only under
   tests, and only on a full run (`scripts/test.sh` sets `TEST_RUNNER_WARM_KERNELS` when no suite

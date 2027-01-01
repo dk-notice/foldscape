@@ -108,7 +108,8 @@ Read before adding or changing a test.
   denoised image (MetalFX may change with macOS).
 - GPU test kernels (`FoldscapeTests/*Check.metal`) include the shader header they check. A test
   runs one through `TestGPU` (`FoldscapeTests/TestKernel.swift`): `kernel(_:key:)` compiles
-  it, once for the whole run whichever test asks, and `run` hands it the arguments as buffers in
+  it and keeps it for the whole run, whichever test asks (two tests asking at the same moment
+  for one not yet kept each compile it), and `run` hands it the arguments as buffers in
   the order given, with the output buffer after them, and returns what it wrote. Every
   `TestGPU()` is the same device, library and queue. A kernel
   that calls `distanceEstimate()` compiles with `PipelineKey(for: fractal)`, the
@@ -149,7 +150,8 @@ Read before adding or changing a test.
   submits itself, it expects `commandBuffer.status == .completed`: a new texture reads as zeros,
   which some checks would take for an answer.
 - **The same picture is rendered once.** A picture several tests (or several cases of one) start
-  from goes through a `RenderedOnce` (`GroundTests.sharedAverages`, `ReferenceImageTests.shaded`);
+  from is kept: in a `RenderedOnce` (`GroundTests.sharedAverages`, `GlossRenderTests.sharedBrightness`)
+  or a `static let` (`ReferenceImageTests.shaded`);
   a test that reads an accumulation image and wants its picture too presents that one
   (`Renderer.presentOffscreen`). Not for a test whose point is that a picture repeats: that one
   renders twice.
@@ -328,7 +330,7 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   temporary line in `ThumbnailRenderer.storeInCache` that appends the time to a file). Baseline:
   `docs/features/rendering.md`, "Compiling kernels in parallel". Not under `scripts/test.sh`: a
   test run showed about twice the compiles the test asked for (probably the test host app's own
-  window and drawer), its times were worse than the app's, and a full run now compiles the tests'
+  window and drawer, which it had until 2027-01-01), its times were worse than the app's, and a full run now compiles the tests'
   kernels at the same time.
 - **Compile time of one kernel, alone** (step 67c-1's numbers): copy `Foldscape/Shaders/` to a
   temporary folder, change one number the kernel always uses (the `1e-6` beside

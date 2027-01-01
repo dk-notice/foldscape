@@ -107,7 +107,7 @@ extension AppState {
     /// Holds a local light another way (fixed, turning with the camera, travelling with it),
     /// leaving it where it is in the picture, with the bulb and fall-off it has (step 78-1).
     /// As the picture's camera sees it, like `setFollowsCamera`. One undo step.
-    func setLightPlacement(_ choice: LightChoice, _ placement: Light.Placement) {
+    func setLightPlacement(_ choice: LightChoice, _ placement: Light.Placement, actionName: String? = nil) {
         pause()
         let camera = shownScene.camera
         let centre = shownScene.placement.position
@@ -116,9 +116,19 @@ extension AppState {
         case .turns: "Turns with Camera"
         case .travels: "Travels with Camera"
         }
-        change(\.lighting, actionName: "Light \(name)") {
+        change(\.lighting, actionName: actionName ?? "Light \(name)") {
             $0.changeLight(choice) { $0 = $0.held(placement, camera: camera, around: centre) }
         }
+    }
+
+    /// Leave It Here (step 79): a bulb that turns or travels with the camera is made Fixed
+    /// where it is now, with the bulb and fall-off it has, as choosing Fixed does, under a
+    /// name of its own. With Lights keys, it is an edit at the cursor like any other: the key
+    /// there holds the fixed light, and from the key before it the lamp rides with the camera
+    /// and stops here (`Light.blend`).
+    func leaveLightHere(_ choice: LightChoice) {
+        guard let light = scene.lighting.light(choice), light.kind == .local, light.placement != .fixed else { return }
+        setLightPlacement(choice, .fixed, actionName: "Leave Light Here")
     }
 
     /// Turns "Follows camera" on or off, leaving the light where it is in the picture: as the

@@ -301,6 +301,32 @@ struct TravellingLightTests {
         #expect(state.scene.lighting == before)
     }
 
+    /// Step 79's button: the travelling bulb made Fixed where it is, as one undo step with a
+    /// name of its own; on a bulb that is Fixed already it does nothing.
+    @Test(.tags(.model)) func leaveItHereFixesATravellingLightWhereItIsAsOneUndoStep() {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        state.scene.camera = Self.camera
+        state.scene.placement = Placement(position: Self.centre)
+        state.scene.lighting.lights = [Self.light(.travels)]
+        let before = state.scene.lighting
+        let light = before.lights[0]
+        let position = light.localPosition(camera: Self.camera, around: Self.centre)
+
+        undoManager.asOneEvent { state.leaveLightHere(.extra(0)) }
+        let left = state.scene.lighting.lights[0]
+        #expect(left.placement == .fixed && undoManager.undoActionName == "Leave Light Here")
+        #expect(simd_distance(left.localPosition(camera: Self.laterCamera, around: Self.centre), position) < 1e-9,
+                "it is where it was, whatever camera looks at it now")
+        #expect(abs(left.worldRadius(camera: Self.laterCamera) - light.worldRadius(camera: Self.camera)) < 1e-9)
+        #expect(abs(left.worldReferenceDistance(camera: Self.laterCamera)
+                    - light.worldReferenceDistance(camera: Self.camera)) < 1e-9)
+
+        state.leaveLightHere(.extra(0))
+        #expect(state.scene.lighting.lights[0] == left)
+        undoManager.undo()
+        #expect(state.scene.lighting == before, "the second press recorded nothing")
+    }
+
     /// Follows camera's own action, reached on a travelling light (its checkbox is not shown for
     /// one, but the action is there): it must not shift the camera-frame azimuth by the camera's turn.
     @Test(.tags(.model)) func followsCameraSetOnATravellingLightHoldsItWithoutMovingIt() {

@@ -123,6 +123,19 @@ and background control; these need a real pointer or a key pressed mid-drag.
 - [ ] **Undo while dragging a curve handle**: in the Curve Editor, drag a key's handle and press
   ⌘Z with the button held, then move on. You should see no other key's handle change.
   → `docs/features/timeline-and-video.md`
+- [ ] **Shift-drag and Option-drag a curve key** (the dots became one view, 2027-01-01): in
+  the Curve Editor, hold Shift and drag a key's dot mostly sideways, then mostly up. You
+  should see it keep its value in the first drag and its time in the second. Then hold
+  Option and drag a dot past a half second: it should move freely, without catching on the
+  half second, the cursor or other keys. → `docs/features/timeline-and-video.md`
+- [ ] **⌘Z while dragging a curve key**: make any edit, then drag a dot in the Curve Editor
+  and press ⌘Z with the button still held, then let go. You should see the dot back where it
+  started, and later edits should each still be one undo step.
+  → `docs/features/timeline-and-video.md`
+- [ ] **A pinch over the Curve Editor's dots, and VoiceOver on one**: with the pointer on a
+  dot, pinch: the graph should zoom about the point between the fingers. With VoiceOver on
+  (⌘F5), move to a dot: you should hear the setting's name and the key's time, then its
+  value and easing, and VO-Space selects it. → `docs/features/timeline-and-video.md`
 - [ ] *(Optional, hard to set up)* **Low disk space**: rendering a video to a nearly full disk
   asks before Render Anyway. → `docs/features/timeline-and-video.md`
 

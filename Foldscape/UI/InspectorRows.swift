@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// The functions every inspector section builds its rows with: a scene value as a binding, a
-/// number row or tile, a labelled row, a checkbox, a color swatch, a menu or swatch as a tile,
+/// number tile, a labelled row, a checkbox, a color swatch, a menu or swatch as a tile,
 /// a quick chip. Scene edits go through `AppState.set`, so they can be undone, and a drag is
 /// one undo step (`drag(_:)`); camera edits write the camera directly (the camera isn't
-/// undoable, see `AppState`). The number tile (`scrubField`, step 68b) replaces the number rows
-/// section by section through Batch E.
+/// undoable, see `AppState`). Every number is on a tile (`scrubField`, step 68b) since step
+/// 72-2; the slider row (`SliderRow`) is left in a gradient stop's popover only.
 extension Inspector {
     /// Cached default scene for slider modified-dot comparisons and double-click resets.
     static let defaultScene = SceneModel()
@@ -16,45 +16,6 @@ extension Inspector {
                            clamp: @escaping (Value) -> Value = { $0 }) -> Binding<Value> {
         Binding(get: { state.scene[keyPath: keyPath] },
                 set: { state.set(keyPath, to: clamp($0), actionName: actionName) })
-    }
-
-    /// One scene number as a slider row, clamped to `range`, with the bar `bar` (one of
-    /// `InspectorBars.swift` where the range sheets render it). `percent` shows a fraction ×100.
-    /// The undo name is "Change <label>" unless one is given (rows sharing one name, like the
-    /// three axes of a rotation). `help` is the row's tooltip (`SliderRow.help`).
-    func numberRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
-                   range: ClosedRange<Double>, bar: SliderTravel, percent: Bool = false, unit: String = "",
-                   format: FloatingPointFormatStyle<Double>? = nil, actionName: String? = nil,
-                   help: String) -> some View {
-        let actionName = actionName ?? "Change \(label)"
-        let rawDefault = Self.defaultScene[keyPath: keyPath]
-        let value = sceneValue(keyPath, actionName: actionName) { $0.clamped(to: range) }
-        return numberRow(label, value: percent ? Binding(get: { value.wrappedValue * 100 },
-                                                         set: { value.wrappedValue = $0 / 100 }) : value,
-                         bar: bar, unit: unit, format: format, actionName: actionName,
-                         defaultValue: percent ? rawDefault * 100 : rawDefault,
-                         onReset: { state.set(keyPath, to: rawDefault, actionName: "Reset \(label)") },
-                         help: help)
-    }
-
-    /// The same with a bar of its own, over `slider`.
-    func numberRow(_ label: String, _ keyPath: WritableKeyPath<SceneModel, Double>,
-                   range: ClosedRange<Double>, slider: ClosedRange<Double>,
-                   scale: SliderTravel.Scale = .linear, percent: Bool = false, unit: String = "",
-                   format: FloatingPointFormatStyle<Double>? = nil, actionName: String? = nil,
-                   help: String) -> some View {
-        numberRow(label, keyPath, range: range, bar: SliderTravel(range: slider, scale: scale), percent: percent,
-                  unit: unit, format: format, actionName: actionName, help: help)
-    }
-
-    /// A slider row over any binding (the binding clamps and records the undo step); a drag is
-    /// one undo step named `actionName`.
-    func numberRow(_ label: String, value: Binding<Double>, bar: SliderTravel, unit: String = "",
-                   format: FloatingPointFormatStyle<Double>? = nil, actionName: String,
-                   defaultValue: Double? = nil, onReset: (() -> Void)? = nil,
-                   help: String) -> some View {
-        SliderRow(label: label, value: value, bar: bar, help: help, format: format, unit: unit,
-                  defaultValue: defaultValue, onReset: onReset, onDrag: drag(actionName))
     }
 
     /// One scene number as a tile (`ScrubField`), for a `ScrubFieldRow`: clamped to `range`,

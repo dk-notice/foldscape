@@ -293,7 +293,13 @@ access below in its proposal, so one OK covers the plan and the check.
 
 - Ask the owner for computer-use access (background control of Foldscape, bundle
   `io.github.dk-notice.Foldscape`) at the start of each session that needs screenshots.
-- Build ("Build and run"), then launch the built app with `open -g`. If no window appears, call `open_application` again.
+- Build ("Build and run"), then launch the built app with `open -g <app> --args --control`. If no window appears, call `open_application` again.
+- **Launch with `--control` unless the check is about what a plain launch does** (remembered
+  preferences, Open Recent, the crash backup). A plain `open` runs on the owner's saved
+  preferences and leaves behind what the check changed (the suspect when the owner found
+  **Trackpad Scroll Zooms** and **Invert Mouse Scroll Zoom** both on, 2026-12-30); `--control`
+  keeps its preferences in a temporary place. After a plain launch, put back every remembered
+  preference the check changed: read it first (`defaults read io.github.dk-notice.Foldscape`).
 - The inspector's own controls need no computer use: launch with `--control` and use
   `scripts/control.sh controls`, `press`, `set` and `choose` (pop-up menus included), then
   `capture-window` to look (`docs/features/control-channel.md`). A video needs none either:

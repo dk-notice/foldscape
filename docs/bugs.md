@@ -44,6 +44,13 @@ bugs: they are under "Known limits" on the feature's page in
   running, and the run before it had driven the app through background control; whether
   either matters isn't known. If it comes back, look at whether a popover can be refused
   while another app's window is being driven.
+- **Glass on a part-metal surface leaves a matte non-metal part that should be glass** (seen
+  in the code while fixing the review's T2 #1, 2026-12-31; not reproduced). Glass takes
+  `transmission × (1 − metal)` of a sample's light and the rest goes to the whole surface,
+  half-metal and half-non-metal again (`transShare` in `radiance()` and `evaluateLight()`). At
+  Metal 0.5 and Glass 1 that would be half glass, about a quarter metal and about a quarter
+  matte, where half glass and half metal is meant. A cousin of T2 #1, which Subsurface had
+  inside the matte share; a fix would give the rest to the metal alone.
 
 ## From the outside review of 2026-12-30
 
@@ -52,14 +59,11 @@ code on 2026-12-31 by reading; none has been reproduced in the app, so a fix sta
 reproducing it (a failing test where one is possible). The numbers are the review's (`T2` is its
 second tier). Where its suggested fix was found wrong or incomplete, the entry says what to do
 instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31), grouped into
-sessions, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults), E-1 (blends and files) and E-2 (the control channel) are done, and of the sessions of their own, #14 (padding a ramp for a blend) and #3 (4D Slice on a Split-planes shape: the fix was tried and undone, and it is now a known limit in [shape.md](features/shape.md)); two of those are left. Points found wrong or left on purpose are in
+sessions, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults), E-1 (blends and files) and E-2 (the control channel) are done, and of the sessions of their own, #14 (padding a ramp for a blend), #3 (4D Slice on a Split-planes shape: the fix was tried and undone, and it is now a known limit in [shape.md](features/shape.md)) and T2 #1 (Subsurface on a part-metal surface); one is left. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
 
 ### Sessions of their own
 
-- **T2 #1 Subsurface is weaker than set on a part-metal surface** (about a quarter scatters
-  at Metal 0.5 where half should). The review's fix needs the leftover matte branch
-  re-weighted; `FurnaceTests` and the picture check.
 - **T2 #2 A headlight carried ahead darkens surfaces nearer than its bulb's radius** (the
   whole ball is sampled). The fix changes every such headlight's soft shadows, so it comes
   after Step 77 as a change of its own, not inside it.

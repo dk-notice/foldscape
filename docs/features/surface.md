@@ -245,7 +245,8 @@ and [Surface tab](../controls.md#surface-tab).
     `0.02–5.0` fractal units, default `1.0`: Beer–Lambert absorption thickness tinted by the
     surface color).
   - **Subsurface** (0–1, default 0): multi-bounce volumetric subsurface scattering inside the
-    solid for wax, marble, jade, or opal; nothing on full metal. Beneath it: **Depth**
+    solid for wax, marble, jade, or opal. It acts on the non-metal part of the surface: half as
+    much at Metal 0.5, nothing on full metal. Beneath it: **Depth**
     (logarithmic `0.01–1.0` fractal units, default `0.15`: mean free path inside the volume) and
     **Color** (subsurface scatter tint).
 - **Material Mask** (a section, collapsed at first; its heading shows the mask's Source):
@@ -516,6 +517,19 @@ These are particular to Foldscape:
   gathers direct light at the exit surface, and continues into the scene for sky and indirect GI.
   When both `transmission` and `subsurface` are `0`, none of the volume code runs and existing
   renders stay bit-identical.
+- **Subsurface's share of a part-metal surface is worked out per sample, not as
+  `subsurface × (1 − metal)`** (outside review of 2026-12-30, T2 #1). Metal blends two
+  materials, so a sample's matte light is already smaller by the metal's part; multiplying by
+  `(1 − metal)` again counted Metal twice, and a satin half-metal sent a quarter of its light
+  under the surface where half should go. The share is `subsurface` times the non-metal's part
+  of that sample's matte light (`nonMetalPartOfMatte()` in `Gloss.h`): all of it at Metal 0,
+  none at Metal 1, and in between everything but what the metal's facets caught. The bounce
+  and the direct light use the same share, so a white surface still creates no light. Dropping
+  the factor alone (the review's fix) would have let Subsurface act on a rough full metal,
+  whose caught light is matte too.
+  `FurnaceTests.subsurfaceTakesTheWholeNonMetalHalfOfAHalfMetal` holds it. Pictures with
+  Metal at 0 or 1, or without Subsurface, did not change; a scene with both set between
+  scatters more than before.
 
 **The Material Mask and the material drivers** are read at the same surface point as the color
 (`surfaceColour()`), reusing the gradient's driver value when they read the same source.

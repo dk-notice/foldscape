@@ -66,7 +66,7 @@ extension AppState {
                 throw ControlError("'\(entry.fullName)' is disabled")
             }
             let action = try act(entry)
-            // Before `performAndWaitForUI` queues its marker, so the marker waits for it.
+            // `performAndWaitForUI`'s marker waits for it, and for one more turn under it.
             DispatchQueue.main.async { action() }
             return entry.fullName
         }

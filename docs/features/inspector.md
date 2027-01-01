@@ -683,7 +683,7 @@ reasons are under Decisions, below.
   uses it rather than its own flags. The tone curve's graph and the color wheel use it too: both
   kept flags of their own until 2026-12-27, without the wait for typing.
 - **The tab bar and the row functions have files of their own** (step 68a-2): `InspectorTabBar.swift` holds the tabs (step 68c
-  rewrote them there) and `InspectorRows.swift` holds the number rows step 68b replaces, so each change
+  rewrote them there) and `InspectorRows.swift` holds the row functions, so each change
   stays out of `Inspector.swift`.
 - **The pill segment label and the panel resize handle are written once** (step 68a-2): change `pillSegment` or `PanelResizeHandle`, not one user of it.
 - **Number tiles replace number rows, a section at a time** (step 68b; owner, 2026-12-24: scrubbable

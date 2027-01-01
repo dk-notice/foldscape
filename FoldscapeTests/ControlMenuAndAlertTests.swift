@@ -303,9 +303,13 @@ struct ControlAlertAndNoticeTests {
                                       kind: .button(value: nil, press: ask), isEnabled: true))
 
         // A dialog stays open under the alert: an answer goes to the alert while one is up.
-        state.openDialog = ControlAlert.Dialog(title: "Render Video", lines: [], buttons: [
-            .init(title: "Render", isDefault: true) { state.openDialog = nil; ask() },
+        // Its second button waits a turn of the main queue first, as the real dialogs' Render…
+        // does (`FileMenu.afterEditing`): the reply must wait for that turn too.
+        let dialog = ControlAlert.Dialog(title: "Render Video", lines: [], buttons: [
+            .init(title: "Render", isDefault: true) { ask() },
+            .init(title: "Render Later") { DispatchQueue.main.async { state.openDialog = nil; ask() } },
         ])
+        state.openDialog = dialog
 
         // Without the fix the reply waits for the alert: this closes it after a while, so the
         // test fails on a reply that doesn't name the alert instead of hanging the run. It is
@@ -319,8 +323,10 @@ struct ControlAlertAndNoticeTests {
         let driver = Task.detached { () -> [String] in
             var replies = [await state.respondToControl("press Export/Save")]
             replies.append(await state.respondToControl("answer Cancel"))
-            replies.append(await state.respondToControl("answer Render"))
-            replies.append(await state.respondToControl("answer Cancel"))
+            for button in ["Render", "Render Later"] {
+                replies.append(await state.respondToControl("answer \(button)"))
+                replies.append(await state.respondToControl("answer Cancel"))
+            }
             return replies
         }
         let replies = await driver.value
@@ -330,8 +336,10 @@ struct ControlAlertAndNoticeTests {
             "ok press Export/Save (alert: \"Replace File\")",
             "ok answer Cancel (dialog: \"Render Video\")",
             "ok answer Render (alert: \"Replace File\")",
+            "ok answer Cancel (dialog: \"Render Video\")",
+            "ok answer Render Later (alert: \"Replace File\")",
             "ok answer Cancel",
         ])
-        #expect(responses == [.alertSecondButtonReturn, .alertSecondButtonReturn])
+        #expect(responses == Array(repeating: .alertSecondButtonReturn, count: 3))
     }
 }

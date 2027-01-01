@@ -298,7 +298,8 @@ enum ControlAlert {
     }
 
     /// Runs `action` on the main run loop and waits until either its deferred `DispatchQueue.main`
-    /// work (e.g. `FileMenu.afterEditing`) finishes and SwiftUI settles, OR a new modal alert/panel
+    /// work (an action queued a turn later, and one more turn such as `FileMenu.afterEditing`
+    /// under it) finishes and SwiftUI settles, OR a new modal alert/panel
     /// opens — returning immediately in the modal case instead of deadlocking on `DispatchQueue.main`.
     nonisolated static func performAndWaitForUI<T: Sendable>(
         _ action: @MainActor @escaping @Sendable () throws -> T
@@ -308,8 +309,15 @@ enum ControlAlert {
             let prevAlert = ControlAlert.currentAlert.map(ObjectIdentifier.init)
             let prevModal = NSApp.modalWindow.map(ObjectIdentifier.init)
             let value = try action()
+            // Two turns of the main queue, not one. `press`, `choose`, `menu` and a dialog's
+            // `answer` queue their action a turn later, and most actions then wait a turn
+            // themselves (`FileMenu.afterEditing`): that second block is queued while the
+            // first runs, so a marker queued here alone would run before it, and the reply
+            // could miss the alert it opens. Queued from the first turn, the marker follows it.
             DispatchQueue.main.async {
-                mainQueueDrained.withLock { $0 = true }
+                DispatchQueue.main.async {
+                    mainQueueDrained.withLock { $0 = true }
+                }
             }
             return (value, prevAlert, prevModal)
         }

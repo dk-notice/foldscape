@@ -59,7 +59,9 @@ and [Post tab](../controls.md#post-tab).
   new settings, so you can drag Exposure on a finished picture. The lens restarts it, like any scene change.
 
 Lens and post are part of the scene: saved, undone, and blended by timeline keys (numbers
-straight, the tone map switching at halfway). The mixer leaves them
+straight, the tone map switching at halfway; between a key without bloom and one with it,
+Bloom threshold and Bloom radius stay the second's, and the bokeh blades and their rotation
+likewise between a key with aperture 0 and one above it). The mixer leaves them
 alone: they stay end A's. HDR highlights is a viewing choice (on by default, not saved; grayed out when no attached screen can
 show HDR, and no effect while the window is on a screen that can't); final renders have their
 own HDR file type ([controls.md, Render Final Image](../controls.md#render-final-image)).

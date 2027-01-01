@@ -101,6 +101,14 @@ struct TrackTests {
         _ = timeline.addKey(dark, at: 1, in: [.sky])
         _ = timeline.addKey(lit, at: 3, in: [.sky])
         #expect(timeline.scene(at: 2, over: SceneModel()).lighting.haloStrength == 4.5)
+        // Keys of one moment can sit a few milliseconds apart: a Sky key just after the dark
+        // Lights key is still that moment's, and dark.
+        var apart = Timeline(length: 4)
+        _ = apart.addKey(dark, at: 2, in: [.lights])
+        _ = apart.addKey(lit, at: 4, in: [.lights])
+        apart.insertKey(Track.Key(time: 2 + Timeline.minimumGap / 4, scene: Track.Name.sky.isolated(dark)), into: .sky)
+        _ = apart.addKey(lit, at: 4, in: [.sky])
+        #expect(apart.scene(at: 3, over: SceneModel()).lighting.haloStrength == 1)
         // With no Lights keys the live scene's sun counts, the same at both keys.
         var skyOnly = Timeline(length: 4)
         _ = skyOnly.addKey(dark, at: 0, in: [.sky])

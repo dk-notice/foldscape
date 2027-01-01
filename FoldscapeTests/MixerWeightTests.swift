@@ -26,6 +26,25 @@ struct MixerWeightTests {
         #expect(copied == endB)
     }
 
+    /// The halo is the sun's, but its settings are the Sky track's. With Lights and Sky at
+    /// one share it keeps the lit end's halo (`MixerTests`). With Lights held back, A's sun stays
+    /// lit all the way, so the halo glides to B's own and lands on it without a step, though
+    /// B's sun is off.
+    @Test func theHaloGlidesToBsWhenTheLightsAreHeldBack() {
+        var a = Self.a, b = Self.b
+        a.lighting.sunIsOn = true; a.lighting.haloStrength = 1
+        b.lighting.sunIsOn = false; b.lighting.haloStrength = 8
+        func halo(_ amount: Double, lights: Double) -> Double {
+            var mixer = Mixer(b: .init(name: "B", from: b), amount: amount)
+            mixer.weights.lights = lights
+            return mixer.applied(to: a).lighting.haloStrength
+        }
+        #expect(halo(0.5, lights: 1) == 1)
+        #expect(halo(0.5, lights: 0) == 4.5)
+        #expect(abs(halo(0.999, lights: 0) - 8) < 0.01 && halo(1, lights: 0) == 8)
+        #expect(abs(halo(0.999, lights: 0.5) - 8) < 0.01)
+    }
+
     /// The step's goal: a mix that takes B's colors (and light) with A's shape.
     @Test func bsColorsWithAsShape() {
         let mixed = Self.mixer(1) { $0.shape = 0 }.applied(to: Self.a)

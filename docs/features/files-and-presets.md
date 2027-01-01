@@ -113,9 +113,10 @@ into masks that blend smoothly keeps its drivers throughout, so an old clip play
 
 **Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
 into the app when it is built; yours are `.json` files in the Presets folder. Before reading
-one, `PresetLibrary` asks what it is and how big (after following a link): a pipe or a device
-would hold the window until something wrote to it, and a file over `PresetLibrary.largestFile`
-would be read whole into memory; both are counted as unreadable. Every built-in preset
+one, `PresetLibrary` opens it once (following a link, and without waiting on a pipe) and asks
+the open file what it is and how big: a pipe or a device would hold the window until
+something wrote to it, and a file over `PresetLibrary.largestFile` would be read whole into
+memory; both are counted as unreadable. Every built-in preset
 stores every setting, so changing a default never changes a preset; a preset you save does too.
 When a new setting is added, `BuiltInPresetTests` fails until the files are written out again
 (`TEST_RUNNER_WRITE_PRESETS=1 scripts/test.sh BuiltInPresetTests/writePresetsOut`), which keeps

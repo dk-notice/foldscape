@@ -110,8 +110,9 @@ and [Surface tab](../controls.md#surface-tab).
   in Clamp mode) and doubles as a **Photo Palette Drop** target (drop any `.png`, `.jpg`, `.heic`,
   `.tiff`, or `.webp` image onto it to extract an Oklab-balanced 3D palette via Apple's ImageIO).
   The image is read in the background; if another scene or preset is opened, the timeline's
-  cursor moves to another moment, an edit is undone or a second photo is chosen before it has
-  been read, its colors are not applied.
+  cursor moves to another moment, an edit is undone or redone, or a second photo is chosen
+  before it has been read, its colors are not applied. Choosing a photo stops a playing clip,
+  as an edit does.
   **Click anywhere on the bar** to insert a stop (up to 8, initialized to the ramp's color and
   emission there); **drag a stop pin sideways** to move it along `0–100%` (Option-drag for 10×
   fine control; pins cross neighbors cleanly while keeping paired `Emission` attached); **drag a

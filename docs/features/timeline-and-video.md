@@ -157,8 +157,8 @@ parts (`camera`, `fractal`, `material`, …) except the lighting, which two trac
 extra lights are Lights; the sky, halo, bounces and fog, with the ground, are Sky. A key holds its whole
 track, so each track blends with the existing rules, which work on whole parts. One rule looks
 across tracks: the halo is the sun's, so between two Sky keys it is blended knowing whether the
-sun is lit at each (`Timeline.sunIsLit(for:)`, from the Lights track's keys; lit all the way
-between two Lights keys when either has the sun on), and a halo keyed where the sun is off
+sun is lit at each (`Timeline.sunIsLit(for:)`, from the Lights track's keys: the key of that
+moment if there is one; between two Lights keys, lit all the way when either has the sun on), and a halo keyed where the sun is off
 doesn't blend into the one where it is lit ([Mixer](mixer.md), the blend rules). A track with no keys
 shows the live scene's settings. The strip's marks are *moments* (`Timeline.Moment`): times where
 a track has a key. The All keys row shows the moments of every track, a lane's row those of its

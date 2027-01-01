@@ -242,6 +242,14 @@ struct GroundUndoTests {
         let beforeUndo = state.beginPhotoPaletteRead()
         undoManager.undo()
         #expect(!state.isCurrentPhotoPaletteRead(beforeUndo))
+
+        // Chosen while the clip plays, it stops the clip first, as an edit does: the colors are
+        // for the moment shown then, and stopping later would count as leaving it.
+        state.currentTime = 0
+        state.play()
+        #expect(state.isPlaying)
+        let whilePlaying = state.beginPhotoPaletteRead()
+        #expect(!state.isPlaying && state.isCurrentPhotoPaletteRead(whilePlaying))
     }
 }
 

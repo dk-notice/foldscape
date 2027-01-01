@@ -5,8 +5,11 @@
 /// colors only if that read is still the current one.
 extension AppState {
     /// Notes that a photo's read has started and returns its number. A photo chosen after it
-    /// takes its place: the last one chosen wins, not the last one to finish reading.
+    /// takes its place: the last one chosen wins, not the last one to finish reading. Playback
+    /// stops first, as for any edit: the colors are for the moment shown now, and a clip
+    /// stopped later would count as leaving it.
     func beginPhotoPaletteRead() -> Int {
+        pause()
         photoPaletteRead += 1
         return photoPaletteRead
     }

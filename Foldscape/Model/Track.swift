@@ -124,11 +124,14 @@ nonisolated struct Track: Equatable {
         return mix
     }
 
-    /// On the Lights track: whether the sun is lit at `time`. At a key, and before the first
-    /// or after the last, that key's switch; between two keys, lit as soon as either has it,
+    /// On the Lights track: whether the sun is lit at `time`. At a key (or within half a gap
+    /// of one), and before the first or after the last, that key's switch; between two keys, lit as soon as either has it,
     /// since the sun fades in or out over the whole way (`Light.blend`). Nil with no keys.
     func sunIsLit(at time: Double) -> Bool? {
         guard let first = keys.first, let last = keys.last else { return nil }
+        // A key of this moment first: keys of one moment can sit a few milliseconds apart,
+        // and a time just past a key would otherwise count as already on the way to the next.
+        if let k = keyIndex(at: time) { return keys[k].scene.lighting.sunIsOn }
         guard let (i, t) = segment(at: time) else {
             return (time <= first.time ? first : last).scene.lighting.sunIsOn
         }

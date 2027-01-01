@@ -34,7 +34,8 @@ renders from older versions keep opening.
   and three metal colors (Gold, Copper, Brushed Steel) set them in one click;
   a Material Mask gives a band of the surface a second finish (gold along the creases of a stone), and material drivers and geode Cut Face overrides vary Roughness, Metal, Coat, and Emission across the shape.
 - **Light:** a sun with soft shadows, up to three extra lights (directional, free-standing local
-  3D sphere/point bulbs with **Place at Camera** for cavity lighting and close wrap, or a headlight
+  3D sphere/point bulbs with **Place at Camera** for cavity lighting and close wrap, fixed in the
+  world or travelling with the camera like a lamp on an arm, or a headlight
   at the camera: a gentle fill light, a narrowed beam, or a lantern carried ahead), each with an
   On switch that keeps its settings, a sky with a
   separate backdrop option, emissive multiplier, and halo around the sun, up to 8 bounces of light,

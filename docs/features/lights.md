@@ -4,8 +4,9 @@
 
 The fractal is lit by the sun and the sky (see [Sky and fog](sky-and-fog.md)), plus up to three
 extra lights. An extra light is **directional** (far away, like a second sun), **local** (a
-free-standing 3D sphere or point bulb placed spherically around the shape or dropped inside a
-hollow with **Place at Camera**, with physical distance fall-off and world-unit radius), or the
+free-standing 3D sphere or point bulb placed spherically around the shape, dropped inside a
+hollow with **Place at Camera**, or made to **travel** with the camera like a lamp on an arm,
+with physical distance fall-off and a radius), or the
 **headlight** (a light at the camera that reaches into crevices and insides: a gentle fill light
 when new, narrowed to a beam like a torch's, or carried a little ahead of the camera like a
 lantern). Every directional and local light can be placed by eye on a light ball, dragged in the
@@ -87,18 +88,33 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   between them (softer shadows, 0 to 90°; its bar is curved, so the small sizes, where shadows
   change most, get half of it, and its right end is a light a quarter of the sky wide, a
   scrim overhead), a local light and a headlight Fall-off. The sun, directional and local
-  lights end with **Azimuth** and **Elevation** tiles and **Follows camera**. A scrub on Azimuth
+  lights end with **Azimuth** and **Elevation** tiles, then **Follows camera** (the sun and a
+  directional light) or **Placement** (a local light). A scrub on Azimuth
   stops at ±180°; a typed Azimuth wraps round: 270 becomes −90, the same direction.
 - **The local light's tiles:**
   - **Distance:** world units from the shape's placed center (`placement.position`) along the
     light's direction (`0` sits right at the center; curved bar `0…15`, typed `0…100`).
-  - **Place at Camera:** drops the bulb at the viewport camera's current world position and turns
-    **Follows camera** off, so you can pull back and leave it anchored inside a hollow (one undo
-    step).
   - **Radius:** the bulb's physical radius in world units (`0` gives crisp point shadows; larger
     values soften shadow edges and close wrap; curved bar `0…2`, typed `0…10`).
+  - **Full at:** how far from the bulb a surface gets the light's full Brightness (2 units for a
+    new bulb; curved bar `0…15`, typed up to `1000`). Nearer is brighter, farther darker. Dimmed
+    at Fall-off 0, where distance doesn't count.
   - **Fall-off:** how fast the light fades with distance (`0` constant, `1` physical inverse-square
-    around a fixed 2-unit world reference distance, independent of camera zoom).
+    around the **Full at** distance).
+  - **Placement** says how the bulb is held. Switching never moves the light in the picture
+    or changes its bulb or fall-off: the numbers are converted. One undo step.
+    - **Fixed:** it stays where it is in the world.
+    - **Turns:** it turns with the camera's orbit around the shape's center (what **Follows
+      camera** does for the sun). Tilting, panning and zooming leave it where it is.
+    - **Travels:** it rides with the camera like a lamp on an arm. It orbits the point the
+      camera looks at, follows the camera's turn and tilt, and Distance, Radius and Full at
+      count in camera distances (Distance 1 is as far from that point as the camera is; bars
+      `0…4`, `0…1` and `0…4`), so it keeps its place in the picture, its size and its fall-off
+      when you orbit, tilt, pan or zoom. Azimuth and Elevation are then the picture's own:
+      Azimuth 0 from behind the camera, 90 from the picture's right, Elevation up the picture.
+  - **Place at Camera:** drops the bulb at the viewport camera's current world position and makes
+    it **Fixed**, so you can pull back and leave it anchored inside a hollow (one undo
+    step).
 - **Lighting Moods (Mood section, above Lights):** four one-click camera-relative moods (**Pure Black**,
   **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
   halo together with `Follows camera` on so they light the subject consistently from any camera
@@ -147,6 +163,9 @@ press.
 **Mixer and timeline:** lights pair up by place in the list. Two of the same kind blend setting by
 setting (azimuth the short way round; a local light's distance, radius and fall-off straight; a
 headlight's distance, beam, edge and fall-off by value, so a spot widens smoothly into a flood). A
+local light that travels with the camera at both ends blends its camera-relative numbers, so it
+keeps travelling; one that travels at one end only keeps each end's placement for its half of
+the blend and steps at halfway (its brightness, color and fall-off still blend). A
 light on one end only fades in from brightness 0, and so does a light that is there at both
 ends but switched off at one: it stays where the lit end has it and fades by its brightness, so
 Keep Mix halfway keeps a light that is on at half its brightness. Two different kinds in one place (such as
@@ -164,9 +183,15 @@ like the sun, aims its shadow ray at a Sobol point on its disc, so one sample ha
 the average has soft edges as wide as the light's Size.
 
 A **local light** (`LightKindLocal`) sits at `placement.position + localDistance * direction(cameraYaw:)`
-in world space. Unlike a headlight, its `Brightness` is defined at a fixed world reference distance
-(`Light.localReferenceDistance = 2.0`), so zooming or orbiting the camera never alters its
-intensity; near the bulb the inverse-square factor is capped at 100× (matching the headlight) and
+in world space. Unlike a headlight, its `Brightness` is defined at a world reference distance
+saved with the light (`Light.referenceDistance`, the **Full at** tile; 2 units for a new bulb and
+for a file from before it was saved), so zooming or orbiting the camera never alters its
+intensity. One that **travels with the camera** (`Light.travelsWithCamera`) stores its angles in
+the camera's frame and its distance, radius and reference as multiples of the camera's distance,
+and sits at `camera.target + localDistance × camera.distance × (its direction turned into the
+world by the camera's right, up and forward)`. The renderer's uniforms are where that is turned
+into world units (`ExtraLightUniforms`), so the shader sees a local light like any other and no
+kernel changes. Near the bulb the inverse-square factor is capped at 100× (matching the headlight) and
 raised to `falloff`. When `localRadius > 0`, each sample picks a stratified point on the facing
 disc perpendicular to `center - p` via `concentricDisc()` (clamped to `0.9 * centerDist` when very
 close), keeping every sample at or beyond the bulb's center while softening shadows. Its shadow
@@ -236,7 +261,7 @@ timings):
   maths, swinging, names), `LightChoice.swift`, `LightingMood.swift` (camera-relative studio and
   outdoor lighting moods), `LightSource.swift` (a stack row and what Solo shows for it),
   `Stops.swift`; blending in `Blend.swift`.
-- Renderer: `LightingUniforms+Lighting.swift` (world directions, local light world position and fixed reference distance, a headlight's place, bulb radius and the beam's two cones for the GPU).
+- Renderer: `LightingUniforms+Lighting.swift` (world directions, a local light's world position, radius and reference distance, a headlight's place, bulb radius and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the direct and stochastic light
   loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march), `extraLightReach()`
   (where an extra light is and how much arrives, for the surface, subsurface and fog),
@@ -245,19 +270,22 @@ timings):
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `Inspector+LightStack.swift` (the stack's
   rows, Solo, the stops line), `Inspector+Mood.swift`, `LightBall.swift`,
   `AppState+Lights.swift` (adding, removing, the headlight's switch, Solo, halve and double), `AppState+LightMove.swift`
-  (the drags, Front/Rim flipping, Follows camera, and Place at Camera), `MoveTarget.swift`.
+  (the drags, Front/Rim flipping, Follows camera, a local light's Placement, and Place at Camera), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
   inside hollows), `NewBulbSheets.swift` (the light **+** adds, on four scenes of very
   different sizes).
 - Tests: `ExtraLightTests` (extra lights, local light saving/clamping/blending, placement around
   `placement.position`, `Place at Camera`, zoom-independent inverse-square fall-off and occlusion,
   the headlight's beam, fall-off, switch and carried distance, on the GPU too; each light's On
-  switch saved, sent as no light and blended, the sky's and the glow's too), `SamplingTests`
+  switch saved, sent as no light and blended, the sky's and the glow's too),
+  `TravellingLightTests` (a local light that travels with the camera: switching Placement leaves
+  it where it is, it keeps its place, size and fall-off in the frame through orbit, tilt, pan
+  and zoom, saving, an older file's light, blending, and on the GPU), `SamplingTests`
   (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
   (Move → Light, names, Solo of a light, the sky and the glow, halve and double, stops), `HeadlightSheets` (opt-in sheet), `RangeSheets` (local distance and
-  radius bars); `GalleryTests` and `ReferenceImageTests` cover the sun and sky in warm, neutral and
+  radius bars, Full at, and a travelling light's three); `GalleryTests` and `ReferenceImageTests` cover the sun and sky in warm, neutral and
   orange colors.
 
 ## Known limits
@@ -273,6 +301,14 @@ timings):
 - Local lights are studio bulbs invisible to camera rays (no glowing sphere appears in the frame),
   and placing a local light inside solid geometry blocks its shadow rays (pull it out or drop it
   inside an open cavity with **Place at Camera**).
+- A light that travels with the camera at one end of a blend and not at the other jumps at
+  halfway, in the Mixer and between Timeline keys.
+- A travelling light can't yet be left behind where it is with its camera-relative numbers
+  turned into a fixed light's at a key: switch **Placement** to Fixed by hand.
+- Switching Placement keeps the light in place only inside the tiles' typed ranges: a bulb more
+  than 100 camera distances from the target, or a Full at past 1000, is pulled in.
+- A travelling light follows the picture's camera: with Custom Camera on, that is the camera
+  you look through, and a final render or video uses the scene's own.
 - While mixing, the ball and drags show and move end A's lights.
 - Lights straight on overlap the headlight's diamond in the middle of the ball; a press there picks
   the shown light first.
@@ -532,15 +568,40 @@ Not verified:
 - **The beam costs nothing measurable.** With an all-round real-lamp headlight: 11.30 ms per
   sample before step 29 and 11.34–11.39 after on the default scene, 8.27 and 8.23–8.30 on
   Megastructure (M4 Max, 1600 × 1000, 64 samples, best of 5, old and new builds run in turn).
-- **Local lights use a fixed world reference distance (`2.0` units), not `camera.distance`** (step
-  65b). A headlight scales with orbit distance so zooming keeps the subject evenly lit, whereas a
+- **A fixed or turning local light's reference distance is in world units, not
+  `camera.distance`** (step 65b; a fixed `2.0` until step 78-1 saved it with the light). A
+  headlight scales with orbit distance so zooming keeps the subject evenly lit, whereas a
   free-standing bulb inside a cavity or beside a specimen must keep constant physical output while
   the camera moves.
-- **Local lights store spherical coordinates around `placement.position`, and Place at Camera turns
-  Follows camera off** (step 65b). Reusing `azimuth`, `elevation`, and `followsCamera` lets
+- **Local lights store spherical coordinates around `placement.position`, and Place at Camera
+  makes the light Fixed** (step 65b). Reusing `azimuth`, `elevation`, and `followsCamera` lets
   `LightBall`, **Front | Rim**, and **Move: Light** orbit local bulbs with no extra angle model,
   while moving the fractal carries its local rig with it; dropping a bulb at the camera turns
-  `followsCamera` off so backing out leaves it parked inside the hollow.
+  `followsCamera` (and travelling) off so backing out leaves it parked inside the hollow.
+- **Travelling with the camera is a third placement, not a new meaning for Follows camera**
+  (step 78-1; recommended, owner OK'd, 2027-01-01). Follows camera adds the camera's turn only,
+  around the shape's middle, and every older file and mood counts on that: changed, their lights
+  would move. So a local light has a switch of its own, `travelsWithCamera`, and the inspector
+  shows the three ways as one **Placement** picker. While it is on, `followsCamera` is not read.
+  Only a local light travels: the switch left on another kind is ignored, and a travelling
+  light made Directional turns with the camera from where it is (`Light.changed(to:…)`).
+- **A travelling light's numbers are multiples of the camera's distance, and its angles are
+  the camera's** (step 78-1), as `Lens` is relative: a fractal has no natural size, so a lamp
+  set up at one zoom must be the same lamp at another. The angles use the light ball's frame
+  (right, up, towards the viewer), so the ball, the picture drags and Front | Rim need no
+  second set of maths. The model keeps the relative numbers and the uniforms turn them into
+  world units, so the shader and its kernels are unchanged.
+- **Switching Placement converts the numbers so the light stays put** (`Light.held`, step
+  78-1), as switching Follows camera always did: position, bulb radius and reference distance
+  are worked out in the world and written back in the new terms.
+- **The reference distance is saved and shown as Full at** (step 78-1; recommended, owner
+  OK'd, 2027-01-01). A travelling light needs it in camera distances, and making such a light
+  Fixed has to write a world number somewhere: hidden, that number could be neither seen nor
+  changed. A file without it opens at 2 units, as before.
+- **A travelling end and a fixed or turning end don't blend their placement** (step 78-1):
+  their angles and distances are in different terms, so each half of the blend keeps its own
+  end's and the light steps at halfway. Blending them in the world needs the whole camera at
+  both ends, where the Timeline passes only its turn: that is Step 79.
 - **Local bulbs sample the facing disc via `concentricDisc()` rather than the full sphere** (step
   65b). Sampling a perpendicular disc of radius `min(bulbRadius, 0.9 * centerDist)` preserves 2D
   Owen-Sobol stratification and guarantees every sample lies at or beyond the bulb center's

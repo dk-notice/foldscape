@@ -61,24 +61,19 @@ Rules for Batches F to M:
 ### Batch F — Framing and the macro light
 
 A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop, and light sampling gathered in one place (Step 77, built); then a light that
-travels with the camera and keeps its size and falloff at any zoom; then the sky, ground and
+travels with the camera and keeps its size and falloff at any zoom (Step 78-1, built); then the sky, ground and
 fog a studio shot needs; then the two moods that prove it.
 
-#### Step 78: A Local light that travels with the camera (`L2`)
+#### Step 78-2: A Local light's close-up floor (`L2`)
 
-A new placement mode beside the existing two: the light orbits the camera's target, follows
-its yaw and pitch, and its Distance, Radius and falloff reference are multiples of the
-camera's distance, as `Lens` is relative. "Follows camera" keeps its old meaning, so old
-files don't move their lights. The falloff reference is saved with the light, and the
-close-up floor in `lightNearness()` moves from a tenth of the reference to the bulb's radius.
-Pictures with a Local light nearer than 0.2 units change: their references are re-approved
-with the owner.
-
-Owner asked (2026-12-30), not yet agreed: a closer look at the Light tab's layout, put off
-from Batch E's hand checks because Batches F and G change the tab. Still to settle: what
-about the layout the owner wants changed, and whether this step is the place or a later one,
-once the new lights' rows exist (Step 81, or Step 95 for softboxes). Asked on 2026-12-31:
-kept for later (recommended, owner OK'd).
+Step 78 was split (recommended, owner OK'd, 2027-01-01): 78-1 built the placement that
+travels with the camera and saved the falloff reference with the light, changing no picture.
+What is left changes pictures on purpose: the close-up floor in `lightNearness()` moves from
+a tenth of the reference to the bulb's radius. Pictures with a Local light nearer than 0.2
+units change (a tenth of the 2-unit reference; nearer than a tenth of its **Full at** in
+general): their references are re-approved with the owner. To settle in its proposal: the
+floor for a point bulb (Radius 0), which has no radius to stop at, and whether the headlight,
+which shares the function, keeps its own.
 
 #### Step 79: That light in the Timeline and Mixer, and Leave it here (`L2`, `L27`)
 
@@ -95,6 +90,12 @@ One click sets Exposure so a bright percentile of the linear picture, before ton
 lands just under clipping. No saved setting.
 
 #### Step 81: A Local light's aim and beam (`L3`)
+
+Owner asked (2026-12-30), not yet agreed: a closer look at the Light tab's layout, put off
+from Batch E's hand checks because Batches F and G change the tab. Still to settle: what
+about the layout the owner wants changed, and whether this step is the place or a later one
+(Step 95, for softboxes). Asked on 2026-12-31 and kept for later (recommended, owner OK'd);
+moved here from Step 78 on 2027-01-01, once that step's rows existed.
 
 A Local light gains an aim point, the orbit center until one is captured, and the Headlight's
 beam width and soft edge about it. The beam applies only once the light has an aim, so old

@@ -45,6 +45,11 @@ again: showing and hiding the timeline, moving the cursor with it hidden and sho
 keys and onto one), selecting, retiming and editing a key, the ruler's zoom buttons, a cursor
 move on the zoomed ruler, and how promptly the app answers while it plays; and it reads the
 app's memory (`footprint`) with the timeline hidden and showing. One launch per size.
+
+`--curves` shows the Curve Editor in place of the ruler's rows, on the setting it opens with
+or on the one named (`--curves fractal.scale`): the profiled runs are then the Curve Editor's,
+and `--timings` adds opening it, cursor moves, selecting and editing a key with it showing,
+and a cursor move on the zoomed graph.
 """
 
 import argparse
@@ -203,7 +208,12 @@ def between(times, length, share):
     return round((times[i] + times[i + 1]) / 2, 4)
 
 
-def timings(path, pid):
+def show_curves(path, parameter):
+    """Shows the Curve Editor, on `parameter` if one is named; returns the ms until the app settles."""
+    return settle(path, f"curves on {parameter}".rstrip())
+
+
+def timings(path, pid, curves=None):
     """One line per action: its name and the median and slowest ms of its tries."""
     track, times, length, counts = key_times(path)
     shares = (0.03, 0.47, 0.93, 0.1)
@@ -240,6 +250,26 @@ def timings(path, pid):
     measure("cursor moved, ruler zoomed in", [f"time {t}" for t in gaps])
     measure("ruler zoomed out", ["zoom out"] * 3)
     send(path, "zoom fit")
+    plotted = None
+    if curves is not None:
+        opened = []
+        for _ in range(3):
+            opened.append(show_curves(path, curves))
+            settle(path, "curves off")
+        rows.append(("curve editor opened", statistics.median(opened), max(opened), len(opened)))
+        show_curves(path, curves)
+        plotted = json.loads(send(path, "timeline info"))["strip"]["curveParameter"]
+        measure("cursor moved between keys, curve editor", [f"time {t}" for t in gaps])
+        measure("cursor moved onto a key, curve editor", [f"time {t}" for t in on_keys])
+        measure("key selected, curve editor", [f"key select {track}@{t}" for t in on_keys])
+        if track == "camera":
+            measure("key edited, curve editor", [f'key set camera@{t} {{"camera":{{"yaw":{20 + n}}}}}' for n, t in enumerate(on_keys)])
+        measure("graph zoomed in", ["zoom in"] * 3)
+        measure("cursor moved, graph zoomed in", [f"time {t}" for t in gaps])
+        measure("cursor moved onto a key, graph zoomed in", [f"time {t}" for t in on_keys])
+        measure("graph zoomed out", ["zoom out"] * 3)
+        send(path, "zoom fit")
+        measure("curve editor closed", ["curves off"])
     settle(path, "time 0")
     # Playing: how promptly the app answers, and how far the clock got in 3 s.
     send(path, "play")
@@ -254,7 +284,7 @@ def timings(path, pid):
     settle(path, "pause")
     rows.append(("answer while playing", statistics.median(replies), max(replies), len(replies)))
     measure("timeline hidden", ["timeline off"])
-    lines = [f"  keys a track: {counts}; timed on {track}",
+    lines = [f"  keys a track: {counts}; timed on {track}" + (f"; the Curve Editor plots {plotted}" if plotted else ""),
              "     median    slowest  tries  action (ms until the app answers promptly again)"]
     lines += [f"  {median:9.1f}  {slowest:9.1f}  {tries:5}  {name}" for name, median, slowest, tries in rows]
     lines.append(f"  played {played:.2f} s of the clip in {took:.2f} s")
@@ -427,6 +457,8 @@ def main():
     parser.add_argument("--scene", help="a .foldscape file to open in place of the built clip")
     parser.add_argument("--events", type=int, default=8, help="events per profiled run of a dense clip or a scene (default 8)")
     parser.add_argument("--timings", action="store_true", help="time each action, with no profiler")
+    parser.add_argument("--curves", nargs="?", const="", metavar="SETTING",
+                        help="show the Curve Editor, on the setting it opens with or the one named (camera.yaw)")
     arguments = parser.parse_args()
 
     if not os.path.isdir(arguments.app):
@@ -464,8 +496,11 @@ def main():
                 clip = f"{size} key times"
             fixed = size == 10 and not arguments.timings
             if arguments.timings:
-                finished(f"{clip}\n" + timings(control, pid))
+                finished(f"{clip}\n" + timings(control, pid, arguments.curves))
                 continue
+            if arguments.curves is not None:
+                show_curves(control, arguments.curves)
+                clip += f", Curve Editor on {json.loads(send(control, 'timeline info'))['strip']['curveParameter']}"
             if fixed:
                 count = arguments.seconds * arguments.rate
                 runs = (("scrub", "time 0.05", scrub_commands(count, arguments.rate)), ("drag", "time 3", drag_commands(count, arguments.rate)))

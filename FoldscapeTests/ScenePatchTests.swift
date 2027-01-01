@@ -100,8 +100,9 @@ struct ScenePatchTests {
         for part in written.keys.sorted() {
             // The whole part as another scene has it: `scene` differs from it in every part.
             let patch: [String: Any] = [part: try #require(other[part])]
-            let patched = try ScenePatch.apply(patch, to: Self.scene)
-            #expect(patched != Self.scene, "a patch of '\(part)' changed nothing")
+            // A Bool, so a failure prints the part's name and not two whole scenes.
+            let changed = try ScenePatch.apply(patch, to: Self.scene) != Self.scene
+            #expect(changed, "a patch of '\(part)' changed nothing")
         }
     }
 }

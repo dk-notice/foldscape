@@ -14,13 +14,13 @@ extension AppState {
     nonisolated func pressControlModalSafe(named name: String) async throws -> String {
         try await actModalSafe("press", on: name) { entry in
             switch entry.kind {
-            case .button(_, let press): press()
-            case .toggle(let isOn, let set): set(!isOn)
+            case .button(_, let press): return press
+            case .toggle(let isOn, let set): return { set(!isOn) }
             case .colour(_, _, let openEditor):
                 guard let openEditor else {
                     throw ControlError("'\(entry.fullName)' is a color, not a button: use 'set'")
                 }
-                openEditor()
+                return openEditor
             case .number, .choice:
                 throw ControlError("'\(entry.fullName)' is a \(entry.kind.word), not a button: use '\(entry.kind.word == "menu" ? "choose" : "set")'")
             }
@@ -34,20 +34,27 @@ extension AppState {
             guard case .choice(let options, _) = entry.kind else {
                 throw ControlError("'\(entry.fullName)' is a \(entry.kind.word), not a menu")
             }
-            guard let option = options.first(where: { $0.title.lowercased() == item.lowercased() }) else {
+            // As `menu` and `answer` match a title: `...` for `…`, a straight quote for a curly one.
+            guard let option = ControlAlert.matchItem(named: item, in: options, title: \.title) else {
                 let titles = options.map { "'\($0.title)'" }.joined(separator: ", ")
                 throw ControlError("'\(entry.fullName)' has no item '\(item)': it has \(titles)")
             }
-            option.pick()
+            return option.pick
         }
     }
 
-    /// Finds the enabled control called `name`, runs `act` on it, and replies once the views
-    /// have caught up or an alert, panel or dialog has opened (then named in the reply):
-    /// `ok <verb> <name> = <value>`, or without a value for a control that has none or went away.
+    /// Finds the enabled control called `name`, runs the action `act` gives for it, and replies
+    /// once the views have caught up or an alert, panel or dialog has opened (then named in the
+    /// reply): `ok <verb> <name> = <value>`, or without a value for a control that has none or
+    /// went away.
+    ///
+    /// `act` only checks and hands back what to run: the action itself runs a turn of the main
+    /// queue later, as `menu`'s does, never inside this command's run-loop block. An action
+    /// that opens an alert itself would otherwise hold the block, and the reply with it, until
+    /// the alert closed (`ControlAlertAndNoticeTests.aButtonThatOpensAnAlertItselfStillRepliesAtOnce`).
     private nonisolated func actModalSafe(
         _ verb: String, on name: String,
-        _ act: @MainActor @escaping @Sendable (ControlRegister.Entry) throws -> Void
+        _ act: @MainActor @escaping @Sendable (ControlRegister.Entry) throws -> () -> Void
     ) async throws -> String {
         await finishEditingAndSettleRegister()
         let fullName = try await ControlAlert.performAndWaitForUI { () throws -> String in
@@ -58,7 +65,9 @@ extension AppState {
             guard entry.isEnabled else {
                 throw ControlError("'\(entry.fullName)' is disabled")
             }
-            try act(entry)
+            let action = try act(entry)
+            // Before `performAndWaitForUI` queues its marker, so the marker waits for it.
+            DispatchQueue.main.async { action() }
             return entry.fullName
         }
         let suffix = try await ControlAlert.performOnMainRunLoop { ControlAlert.postActionSuffix(in: self) }

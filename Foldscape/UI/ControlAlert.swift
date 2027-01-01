@@ -207,7 +207,11 @@ enum ControlAlert {
                 throw ControlError("'\(button.title)' is disabled")
             }
             let title = button.title
-            button.press()
+            // A turn of the main queue later, not inside the command's run-loop block, which a
+            // button that opens an alert itself would hold until the alert closed (as `menu`
+            // and `press` do). The alert's and the panel's buttons above only end a modal
+            // session, and the main queue may be waiting behind that very session.
+            DispatchQueue.main.async { button.press() }
             return title
         }
 

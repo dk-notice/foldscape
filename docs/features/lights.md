@@ -198,7 +198,8 @@ into world units (`ExtraLightUniforms`), so the shader sees a local light like a
 kernel changes. The inverse-square factor stops growing at the bulb's surface, as a round lamp's
 light does: a surface inside the bulb gets what its surface gives. A point bulb has no surface,
 so the factor stops a hundredth of **Full at** away, at 10,000×, and no bulb's limit is nearer
-than that. The factor is then raised to `falloff`. When `localRadius > 0`, each sample picks a stratified point on the facing
+than that (the fog's light shafts keep the older limit, a tenth of Full at: Decisions). The
+factor is then raised to `falloff`. When `localRadius > 0`, each sample picks a stratified point on the facing
 disc perpendicular to `center - p` via `concentricDisc()` (clamped to `0.9 * centerDist` when very
 close), keeping every sample at or beyond the bulb's center while softening shadows. Its shadow
 rays pass `tMax = distance` through the unified `shadowUnoccluded()` march, and from `bounce ≥ 2`
@@ -391,6 +392,12 @@ Not verified:
   wall touching a point bulb would speckle the picture. It is the lower bound for every bulb,
   so scrubbing Radius up from 0 never makes the picture jump. The headlight takes the same
   limit, its reference being the orbit distance (owner, 2027-01-01).
+- **Fog keeps the old limit, a tenth of the reference distance** (`lightNearness()`'s
+  `inFog`, step 78-2). A wall is rarely that near a light, but fog is on every camera ray that
+  starts at a headlight or passes a bulb, and the haze a point light adds grows as one over
+  the limit: at a hundredth it measured about ten times brighter (220 against 18 times an
+  even light's haze in `FogRenderTests`' scene), half of it from rare samples carrying
+  10,000×, which speckle. So fog pictures are as they were.
 - **A carried headlight's bulb is sampled as a local bulb is: the disc it shows to the lit
   point, never wider than 0.9 of the way to its middle** (`extraLightReach()`, step 78-2). The
   whole ball's surface was sampled until then, its far side and the part behind the lit

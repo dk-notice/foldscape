@@ -756,14 +756,12 @@ static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fra
             }
         }
         if (hasTwistOrBend) {
-            float rEff = rPreWarp;
-            if (d > 0.0) {
-                if (fractal.warpInversionEnabled != 0) {
-                    rEff = rPreWarp + d;
-                } else {
-                    const float b = unwarpedBoundingRadius(fractal);
-                    rEff = min(rPreWarp + d, max(rPreWarp, b));
-                }
+            // The stretch is the largest within reach of a step, |d| either way: a ray inside
+            // the solid (glass, subsurface) steps by a negative distance's size.
+            float rEff = rPreWarp + abs(d);
+            if (fractal.warpInversionEnabled == 0) {
+                const float b = unwarpedBoundingRadius(fractal);
+                rEff = min(rEff, max(rPreWarp, b));
             }
             d /= twistBendStretch(rEff, fractal);
         }

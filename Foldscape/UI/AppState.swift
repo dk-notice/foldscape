@@ -333,7 +333,12 @@ final class AppState {
     var canAddKey: Bool { canAddKey(in: .allKeys) }
     var canDeleteKey: Bool { keyIndexAtCursor != nil && !isPlaying }
     /// Add Key (All keys) or a row's + has something to do at the cursor.
-    func canAddKey(in row: KeyRow) -> Bool { keysOnly.canAddKey(at: currentTime, in: row.tracks) && !isPlaying }
+    /// The moment at the cursor comes from the kept list: found through the timeline, every
+    /// track's keys were merged again per row at each redraw.
+    func canAddKey(in row: KeyRow) -> Bool {
+        let moment = moments(in: Track.Name.allCases).first { Timeline.isSameMoment($0.time, currentTime) }?.time
+        return keysOnly.canAddKey(atMoment: moment, in: row.tracks) && !isPlaying
+    }
     /// The picture: `scene` blended towards the mixer's B; while playing, the timeline at the
     /// clock's time; overlaid with `customCamera` when free-camera preview override is active.
     /// The window, final renders and the surface probe draw this; with the mixer at A it is `scene` itself.

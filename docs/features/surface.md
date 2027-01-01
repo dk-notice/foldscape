@@ -109,6 +109,10 @@ and [Surface tab](../controls.md#surface-tab).
 - **Palette:** the full-width interactive gradient ramp shows one loop of the ramp (or end-to-end
   in Clamp mode) and doubles as a **Photo Palette Drop** target (drop any `.png`, `.jpg`, `.heic`,
   `.tiff`, or `.webp` image onto it to extract an Oklab-balanced 3D palette via Apple's ImageIO).
+  The image is read in the background; if another scene or preset is opened, the timeline's
+  cursor moves to another moment, an edit is undone or redone, or a second photo is chosen
+  before it has been read, its colors are not applied. Choosing a photo stops a playing clip,
+  as an edit does.
   **Click anywhere on the bar** to insert a stop (up to 8, initialized to the ramp's color and
   emission there); **drag a stop pin sideways** to move it along `0–100%` (Option-drag for 10×
   fine control; pins cross neighbors cleanly while keeping paired `Emission` attached); **drag a
@@ -855,7 +859,10 @@ Not verified:
   a Material Mask for the metal (two drivers until step 70e-1), while plain palettes take a
   palette's mask away again so veins never leak across palettes. Photo Palette
   Drop downsamples images to a 64 px thumbnail via Apple's ImageIO and clusters deterministically
-  in Oklab, clamping reflectance to `0.01…0.82`.
+  in Oklab, clamping reflectance to `0.01…0.82`. An image that doesn't say its size is
+  refused, like one too big. Each read is numbered (`AppState+PhotoPalette.swift`) and its
+  colors are applied only while its number is the current one; the number moves on at the
+  places a ground probe is cancelled (another scene, another moment, an undo).
 - **Default `Slope amount` is 0 (step 70-1; recommended, owner OK'd, 2026-12-26).** Was `0.45`,
   which washed a pale sandstone tint onto upward-facing facets of every new scene. At `0`, a new
   scene shows its chosen gradient cleanly and **Upward Tint** starts collapsed (showing a status
@@ -1131,7 +1138,9 @@ Not verified:
     drivers that share a pattern and range become the mask, as does a driver that is the only
     one on; each driver's Low becomes the base value (a driven value never showed its Finish
     tile's own) and its High the accent's. A driver that disagrees with the others stays an
-    own pattern, and with no two alike all stay. A scene saved since holds a `mask` key and
+    own pattern, and with no two alike all stay. The drivers' numbers are brought inside their
+    ranges before any of this is decided, so a damaged file converts as the scene it would
+    have shown. A scene saved since holds a `mask` key and
     is never converted again.
     **The file is decided as a whole** (recommended, owner OK'd, 2026-12-27): the scene, Mixer
     B and every timeline key are converted only if the results blend into each other without

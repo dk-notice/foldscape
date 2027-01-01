@@ -84,9 +84,11 @@ nonisolated struct VideoFolder {
         "frame_" + String(format: "%05d", frame)
     }
 
-    /// How many finished frames the folder holds, of any number.
+    /// How many finished frames the folder holds, of any number. Names are compared
+    /// lowercased, as `contents` does: the usual Mac disk ignores case, so `FRAME_00001.PNG`
+    /// is the frame `finishedFrames(in:)` finds.
     func finishedFrameCount() -> Int {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []).map { $0.lowercased() }
         return names.count { $0.hasPrefix("frame_") && $0.hasSuffix(".png") && !$0.contains(".partial.") }
     }
 

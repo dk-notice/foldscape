@@ -101,6 +101,17 @@ nonisolated struct Mixer: Codable, Equatable {
         for track in Channel.tracks {
             let share = share(of: track)
             guard share > 0 else { continue }
+            // The halo's settings are Sky's, but it is the sun's, and a blend keeps the lit
+            // end's halo where the other end's sun is off (`Lighting.blend`). That holds only
+            // while the sun goes the same way: with Lights at another share the sun shown is
+            // not the one that blend fades, so the halo blends as between two suns switched
+            // alike, straight to B's, which the Sky track reaches at full share anyway.
+            if track == .sky, share != self.share(of: .lights) {
+                var sunAlike = b
+                sunAlike.lighting.sunIsOn = scene.lighting.sunIsOn
+                track.copy(from: sunAlike.blended(into: scene, share), into: &mixed)
+                continue
+            }
             let blend = blends[share] ?? b.blended(into: scene, share)
             blends[share] = blend
             track.copy(from: blend, into: &mixed)

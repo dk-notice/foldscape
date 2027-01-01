@@ -37,6 +37,8 @@ nonisolated struct PaletteLibrary {
         var palettes: [SavedPalette] = []
         for url in files where url.lastPathComponent.hasSuffix(Self.fileSuffix) {
             let name = String(url.lastPathComponent.dropLast(Self.fileSuffix.count))
+            // A file named just ".json" would be a palette with no name to show, rename or delete by.
+            guard !name.isEmpty else { continue }
             // An ordinary file only, and its size asked first: a link or a pipe would say little
             // about what reading it brings, and a huge file is never read into memory.
             guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),

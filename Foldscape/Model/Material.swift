@@ -330,6 +330,11 @@ nonisolated extension Material {
         // value is read: the accent starts from the base finish and Micro-bump). Not when the
         // file's materials would become masks that don't blend (`SceneFile.contents(from:)`).
         if savedMask == nil, decoder.userInfo[Self.keepsDriversAsSaved] as? Bool != true {
+            // Brought inside their ranges first: whether two drivers agree, and where the
+            // band lies, is decided on the numbers the scene would have shown.
+            roughnessDriver = roughnessDriver.clamped(valueRange: Self.amountRange)
+            metalDriver = metalDriver.clamped(valueRange: Self.amountRange)
+            coatDriver = coatDriver.clamped(valueRange: Self.amountRange)
             replaceSharedDriversWithMask()
         }
     }

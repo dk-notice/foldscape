@@ -66,7 +66,8 @@ Inspector → Light tab for the **Mood**, **Sky Light** and **Global** sections,
 
 Sky, halo and fog are part of the light, so they are saved, undone, carried by the mixer's B and
 blended by the timeline: fog distance on a log scale, Hug ground, Light shafts and the halo straight
-(Directionality keeps the active side when only one end has Light shafts), and a fog on one
+(Directionality keeps the active side when only one end has Light shafts, and the halo's
+strength and size keep the lit end's when the sun is off at one end), and a fog on one
 end only thins in.
 
 ## How it works

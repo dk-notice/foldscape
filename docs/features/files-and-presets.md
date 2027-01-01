@@ -48,7 +48,10 @@ Every command: [controls.md, File](../controls.md#file), [Edit](../controls.md#e
   your `.json` preset files are visible right away; presets added, renamed, or deleted there in
   Finder sync live (via `PresetFolderWatcher`, debounced ~0.3 s on a background serial queue with
   user-only reloads and one automatic retry for half-written files, plus on app activation), and
-  deleting an already-removed preset refreshes cleanly without error.
+  deleting an already-removed preset refreshes cleanly without error. Only an ordinary file of
+  at most 8 MB is read as a preset (a preset is about 10 KB); a link to a scene file kept
+  elsewhere works. A file named just `.json` is passed over, in presets and in palettes: it
+  would have no name to show, rename or delete by.
 - **Saved palettes** (a gradient saved from the Color tab's Palette Library) are files too, in
   `~/Library/Application Support/Foldscape/Palettes/`: [Surface](surface.md), "My Palettes".
 - **Edit → Undo (⌘Z) / Redo (⇧⌘Z)** name what they undo ("Undo Change Scale"). One slider drag, one
@@ -109,7 +112,11 @@ into masks that blend smoothly keeps its drivers throughout, so an old clip play
 ([Surface](surface.md), "Decisions").
 
 **Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
-into the app when it is built; yours are `.json` files in the Presets folder. Every built-in preset
+into the app when it is built; yours are `.json` files in the Presets folder. Before reading
+one, `PresetLibrary` opens it once (following a link, and without waiting on a pipe) and asks
+the open file what it is and how big: a pipe or a device would hold the window until
+something wrote to it, and a file over `PresetLibrary.largestFile` would be read whole into
+memory; both are counted as unreadable. Every built-in preset
 stores every setting, so changing a default never changes a preset; a preset you save does too.
 When a new setting is added, `BuiltInPresetTests` fails until the files are written out again
 (`TEST_RUNNER_WRITE_PRESETS=1 scripts/test.sh BuiltInPresetTests/writePresetsOut`), which keeps

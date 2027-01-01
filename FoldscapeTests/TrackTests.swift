@@ -76,6 +76,46 @@ struct TrackTests {
         #expect(timeline.untracked(live).fractal == live.fractal && timeline.untracked(live).material == Material())
     }
 
+    /// The sun's halo is keyed on the Sky track and the sun's switch on the Lights track. The
+    /// halo still follows the sun: between a key where the sun is off and one where it is lit,
+    /// it keeps the lit key's strength and size, as in the mixer
+    /// (`MixerTests.settingsOfAnEffectOffAtOneEndStayTheOtherEndsOwn`), instead of growing
+    /// out of numbers the dark key never showed.
+    @Test func theHaloBetweenTwoKeysFollowsTheSunsSwitchOnTheLightsTrack() {
+        var dark = SceneModel(), lit = SceneModel()
+        dark.lighting.sunIsOn = false; dark.lighting.haloStrength = 8; dark.lighting.haloSize = 40
+        lit.lighting.haloStrength = 1; lit.lighting.haloSize = 10
+        for (first, last) in [(dark, lit), (lit, dark)] {
+            var timeline = Timeline(length: 4)
+            _ = timeline.addKey(first, at: 0)
+            _ = timeline.addKey(last, at: 4)
+            let between = timeline.scene(at: 1, over: SceneModel()).lighting
+            #expect(between.sunIsOn && between.haloStrength == 1 && between.haloSize == 10)
+            #expect(timeline.scene(at: 0, over: SceneModel()).lighting == first.lighting)
+            #expect(timeline.scene(at: 4, over: SceneModel()).lighting == last.lighting)
+        }
+        // Sky keys set while the sun is fading in are both seen lit, and blend as they are.
+        var timeline = Timeline(length: 4)
+        _ = timeline.addKey(dark, at: 0, in: [.lights])
+        _ = timeline.addKey(lit, at: 4, in: [.lights])
+        _ = timeline.addKey(dark, at: 1, in: [.sky])
+        _ = timeline.addKey(lit, at: 3, in: [.sky])
+        #expect(timeline.scene(at: 2, over: SceneModel()).lighting.haloStrength == 4.5)
+        // Keys of one moment can sit a few milliseconds apart: a Sky key just after the dark
+        // Lights key is still that moment's, and dark.
+        var apart = Timeline(length: 4)
+        _ = apart.addKey(dark, at: 2, in: [.lights])
+        _ = apart.addKey(lit, at: 4, in: [.lights])
+        apart.insertKey(Track.Key(time: 2 + Timeline.minimumGap / 4, scene: Track.Name.sky.isolated(dark)), into: .sky)
+        _ = apart.addKey(lit, at: 4, in: [.sky])
+        #expect(apart.scene(at: 3, over: SceneModel()).lighting.haloStrength == 1)
+        // With no Lights keys the live scene's sun counts, the same at both keys.
+        var skyOnly = Timeline(length: 4)
+        _ = skyOnly.addKey(dark, at: 0, in: [.sky])
+        _ = skyOnly.addKey(lit, at: 4, in: [.sky])
+        #expect(skyOnly.scene(at: 2, over: dark).lighting.haloStrength == 4.5)
+    }
+
     /// Deleting the only key of a track leaves its settings in the live scene, so the picture stays.
     @Test func aTrackLeftWithoutKeysKeepsItsSettings() throws {
         var document = SceneDocument(timeline: try Self.twoSchedules())

@@ -37,6 +37,10 @@ nonisolated struct PresetLibrary {
         builtInFolder: Bundle.main.resourceURL!,
         userFolder: URL.applicationSupportDirectory.appending(path: "Foldscape/Presets", directoryHint: .isDirectory))
 
+    /// A preset is about 10 KB, and a scene saved with a long timeline a few megabytes;
+    /// anything bigger in the Presets folder isn't one and is not read.
+    static let largestFile = 8 * 1024 * 1024
+
     /// Built-in presets carry this suffix (`Sandstone.preset.json`), which keeps them apart
     /// from any other JSON in the app's resources.
     static let builtInSuffix = ".preset.json"
@@ -184,20 +188,41 @@ nonisolated struct PresetLibrary {
         cleanedFileName(for: name) ?? "Untitled"
     }
 
+    /// The contents of an ordinary file of at most `limit` bytes; nil for anything else. What
+    /// kind of thing it is and its size are asked before reading: a pipe or a device would
+    /// hold the window until someone wrote to it, and a huge file would be read whole into
+    /// memory. The file is opened once and the open file is what is asked and then read, so
+    /// nothing can be put in its place in between; opened without waiting, so a pipe with no
+    /// writer returns at once. A link is followed, so a preset kept in another folder and
+    /// linked here still works.
+    private static func dataOfOrdinaryFile(at url: URL, atMost limit: Int) -> Data? {
+        let descriptor = open(url.path, O_RDONLY | O_NONBLOCK)
+        guard descriptor >= 0 else { return nil }
+        let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size <= limit,
+              // One byte past the limit, so a file that grew since it was asked is refused too.
+              let data = try? file.read(upToCount: limit + 1), data.count <= limit else { return nil }
+        return data
+    }
+
     /// Every readable scene file in `folder` ending in `suffix`, sorted by name. A file that
-    /// doesn't read (damaged, half-written, or from a newer Foldscape) is counted and skipped
-    /// rather than failing the menu.
+    /// doesn't read (damaged, half-written, from a newer Foldscape, far too big, or not a file
+    /// at all) is counted and skipped rather than failing the menu. A file named just the
+    /// suffix is passed over: a preset with no name can't be shown, renamed or deleted.
     private func loadPresets(in folder: URL, suffix: String) -> LoadedPresets {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         var presets: [Preset] = []
         var unreadableCount = 0
         for url in files where url.lastPathComponent.hasSuffix(suffix) {
-            guard let data = try? Data(contentsOf: url),
+            let name = String(url.lastPathComponent.dropLast(suffix.count))
+            guard !name.isEmpty else { continue }
+            guard let data = Self.dataOfOrdinaryFile(at: url, atMost: Self.largestFile),
                   let scene = try? SceneFile.scene(from: data) else {
                 unreadableCount += 1
                 continue
             }
-            presets.append(Preset(name: String(url.lastPathComponent.dropLast(suffix.count)), scene: scene))
+            presets.append(Preset(name: name, scene: scene))
         }
         presets.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         return LoadedPresets(presets: presets, unreadableCount: unreadableCount)

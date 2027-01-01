@@ -36,7 +36,9 @@ nonisolated struct VideoRenderPlan {
         contents = self.folder.contents(comparedWith: VideoFolder.Record(settings: settings, pixelSize: pixelSize),
                                         timeline: timeline, live: live)
         framesDone = self.folder.finishedFrames(in: frames.range).count
-        framesOutsideStretch = self.folder.finishedFrameCount() - framesDone
+        // Never below 0: the two are counted in different ways (a listing, and asking for each
+        // frame by name), which a disk that tells capitals apart could answer differently.
+        framesOutsideStretch = max(0, self.folder.finishedFrameCount() - framesDone)
         movieExists = movie.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
         var whole = settings
         whole.start = 0

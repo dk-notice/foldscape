@@ -183,6 +183,14 @@ struct VideoRenderPlanTests {
             let refusal = Self.refusal(plan.decision(onExisting: answer, allowsLowDisk: false))
             #expect(refusal?.contains("frames 2–3 (0.5 s) only") == true && refusal?.contains("on-existing=restart") == true)
         }
+        // The same with the other frames' names in capitals (a copy through another system):
+        // the usual Mac disk ignores case, so they are still this video's frames.
+        for frame in 0..<2 {
+            let capitals = kept.url.appending(path: kept.frameURL(frame).lastPathComponent.uppercased())
+            try FileManager.default.moveItem(at: kept.frameURL(frame), to: capitals)
+        }
+        plan = Self.plan(movieSettings, in: kept.url, movie: movie)
+        #expect(plan.framesOutsideStretch == 2 && plan.replacesALongerMovie)
         #expect(try plan.decision(onExisting: .restart, allowsLowDisk: false).get() == false)
         #expect(plan.notes.count == 1 && plan.notes[0].contains("is replaced by one of frames 2–3"))
     }

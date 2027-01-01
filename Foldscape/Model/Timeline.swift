@@ -98,10 +98,22 @@ nonisolated struct Timeline: Equatable {
         let cameraYaw = { (t: Double) in (t == cameraTime ? cameraNow : camera(at: t))?.yaw ?? live.camera.yaw }
         for track in tracks where track.name != .camera {
             let yaw = track.name == .lights ? cameraYaw : { _ in 0 }
-            if let value = track.scene(at: ownTime(of: track), cameraYaw: yaw) { track.name.copy(from: value, into: &scene) }
+            if let value = track.scene(at: ownTime(of: track), cameraYaw: yaw, sunIsLit: sunIsLit(for: track)) {
+                track.name.copy(from: value, into: &scene)
+            }
         }
         if let cameraNow { scene.camera = cameraNow }
         return scene
+    }
+
+    /// For the Sky track, whose halo follows the sun's switch on the Lights track
+    /// (`Track.scene(at:)`): whether the sun is lit at a time. Nil for any other track, and
+    /// with no Lights keys, where the live scene's switch holds at every time.
+    func sunIsLit(for track: Track) -> ((Double) -> Bool)? {
+        guard track.name == .sky, track.keys.count > 1 else { return nil }
+        let lights = self.track(.lights)
+        guard !lights.keys.isEmpty else { return nil }
+        return { lights.sunIsLit(at: $0) ?? true }
     }
 
     /// The Camera track's camera at `time`, nil without camera keys. A light that follows the

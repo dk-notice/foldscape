@@ -189,6 +189,14 @@ in the setting's range. The rules:
   show: a fog that hugs the ground follows the ground's height even while the ground is hidden,
   so it glides between the two heights with the mix.
 - **Ripples** on one end only grow in that end's size and pattern (a flat end's own are not used).
+- **Settings of an effect that is off at one end** stay the other end's, while what switches
+  the effect fades it: the sun's halo strength and size where the sun is switched off (the
+  sun's brightness fades the halo with it), the Upward Tint's color and **Slope angle** where
+  **Slope amount** is 0, **Bloom threshold** and **Bloom radius** where **Bloom** is 0, and the
+  bokeh blades and their rotation where the aperture is 0. Bloom and bokeh blend on the
+  Timeline only: the mixer doesn't blend lens or post. On at both ends, or off at both, they
+  blend as they are. With per-track weights that put Lights and Sky at different shares, the
+  sun shown isn't the one the Sky track's blend fades, so the halo blends straight to B's.
 - **Switches with no in-between** (tone map, endless ↔ disc, the ripples' pattern, follows camera) change at halfway, as
   do two exactly opposite plane normals (they have no average).
 - **Timeline only:** easing reshapes `t` and nothing else; with more than two keys, a smooth camera

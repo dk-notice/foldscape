@@ -118,7 +118,8 @@ nonisolated extension Timeline {
                         if let cam = camera(at: tTime) { s.camera = cam }
                         sampledScene = s
                     } else {
-                        sampledScene = track.scene(at: tTime, cameraYaw: { self.camera(at: $0)?.yaw ?? live.camera.yaw }) ?? live
+                        sampledScene = track.scene(at: tTime, cameraYaw: { self.camera(at: $0)?.yaw ?? live.camera.yaw },
+                                                   sunIsLit: sunIsLit(for: track)) ?? live
                     }
                     var raw = parameter.get(sampledScene)
                     if let isPresent = parameter.isPresent, !isPresent(sampledScene) {

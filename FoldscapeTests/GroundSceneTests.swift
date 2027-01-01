@@ -217,6 +217,40 @@ struct GroundUndoTests {
         await settle()
         #expect(state.scene.ground.isShown == false)
     }
+
+    /// A photo being read for a palette is dropped the same way: its colors belong to the
+    /// scene and the moment it was chosen for, so another file, another moment on the timeline
+    /// or an undo leaves it out, and so does choosing a second photo. Left alone, it is applied.
+    @Test func aPhotoReadForAPaletteIsDroppedWhenTheSceneOrTheMomentChanges() {
+        let undisturbed = state.beginPhotoPaletteRead()
+        #expect(state.isCurrentPhotoPaletteRead(undisturbed))
+
+        let beforeSecondPhoto = state.beginPhotoPaletteRead()
+        let secondPhoto = state.beginPhotoPaletteRead()
+        #expect(!state.isCurrentPhotoPaletteRead(beforeSecondPhoto) && state.isCurrentPhotoPaletteRead(secondPhoto))
+
+        let beforeOpening = state.beginPhotoPaletteRead()
+        state.load(SceneModelTests.edited, timeline: VideoRenderTests.timeline,
+                   from: URL(filePath: "/nowhere/Other.foldscape"), actionName: "Open Scene", countsAsSaved: true)
+        #expect(!state.isCurrentPhotoPaletteRead(beforeOpening))
+
+        let beforeScrubbing = state.beginPhotoPaletteRead()
+        state.currentTime = state.timeline.length / 2
+        #expect(!state.isCurrentPhotoPaletteRead(beforeScrubbing))
+
+        state.setScale(1.7, asOneEventIn: undoManager)
+        let beforeUndo = state.beginPhotoPaletteRead()
+        undoManager.undo()
+        #expect(!state.isCurrentPhotoPaletteRead(beforeUndo))
+
+        // Chosen while the clip plays, it stops the clip first, as an edit does: the colors are
+        // for the moment shown then, and stopping later would count as leaving it.
+        state.currentTime = 0
+        state.play()
+        #expect(state.isPlaying)
+        let whilePlaying = state.beginPhotoPaletteRead()
+        #expect(!state.isPlaying && state.isCurrentPhotoPaletteRead(whilePlaying))
+    }
 }
 
 /// The ground on the GPU through the scene: probes, debug views, the furnace, the dissolve.

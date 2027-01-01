@@ -64,10 +64,11 @@ instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31),
 the sessions below, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards) and D (distances inside the solid, and two color faults) are done. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
 
-### Session E: blends, files and the control channel
+### Session E-1: blends and files
 
-With the photo-palette bug above and the four entries in [tweaks.md](tweaks.md). It touches
-places under `AGENTS.md`'s "Exposure".
+Session E is split in two (recommended, owner OK'd, 2026-12-31): its 15 items were too many
+for one review. With the photo-palette bug above. It touches places under `AGENTS.md`'s
+"Exposure".
 
 - **#13 A sun halo appears mid-blend when one end has the sun off** (`Lighting.blend` blends
   the halo straight). Fix: `Blend.activeSide` on the sun's switch for strength and size; not
@@ -86,6 +87,11 @@ places under `AGENTS.md`'s "Exposure".
   in presets and palettes. Fix: skip an empty name.
 - **T2 #5 Drivers saved before the Material Mask are converted before clamping.** Fix: clamp
   first.
+### Session E-2: the control channel
+
+With the four entries in [tweaks.md](tweaks.md). It touches places under `AGENTS.md`'s
+"Exposure".
+
 - **#16 `patch` doesn't check unknown keys inside a list** (a light, a plane): a known limit
   in [control-channel.md](features/control-channel.md), fixed here so an agent's misspelt key
   is refused; change that page with it.

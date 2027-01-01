@@ -27,8 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 79 are done. **Next:** Step 80, unless the owner puts the Curve Editor's bug
-  session first (`docs/bugs.md`; not yet asked).
+- Steps 74 to 79 are done. **Next:** 80, or first the Curve Editor bug (`docs/bugs.md`): ask
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs), and the hand checks
   (`docs/hand-checks.md`).

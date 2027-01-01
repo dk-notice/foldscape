@@ -27,7 +27,8 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 79 and the Curve Editor's bug session are done. **Next:** Step 80 (Meter)
+- Steps 74 to 80 and the Curve Editor's bug session are done. **Next:** Step 81 (a Local
+  light's aim and beam), whose section holds an "Owner asked" line to settle in its proposal.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs), and the hand checks
   (`docs/hand-checks.md`).
@@ -175,6 +176,8 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 78-1 to 79 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
   **Full at**, a point bulb's limit, a travelling end blending in the camera's terms, Leave
   It Here as Placement's Fixed (recommended, owner OK'd); the headlight's limit (owner).
+- Step 80 (recommended, owner OK'd, 2027-01-01; `lens-and-post.md`, Decisions): the Meter
+  puts the picture's 99th percentile at 90 % of screen white.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post is six sections with a Reset

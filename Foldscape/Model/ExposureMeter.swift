@@ -9,11 +9,10 @@ import Foundation
 /// a high percentile, not the maximum: a few stray sparkles shouldn't darken the whole picture.
 /// Bloom, the grade and the Tone Curve aren't counted.
 nonisolated enum ExposureMeter {
-    /// The share of the picture that stays darker than the metered bright end.
-    /// A starting value: the owner chooses it on a render sheet (step 80).
+    /// The share of the picture that stays darker than the metered bright end. Chosen with
+    /// `landing` on the `MeterSheets` sheet (docs/features/lens-and-post.md, Decisions).
     static let percentile = 0.99
     /// Where the bright end lands, as a screen value (white is 1).
-    /// A starting value, chosen with `percentile`.
     static let landing = 0.90
     /// A change smaller than this isn't made: Exposure's tile shows hundredths of a stop.
     static let leastChange = 0.01

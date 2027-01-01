@@ -182,8 +182,8 @@ Not verified:
 ## Decisions
 
 - **The Meter's two numbers: the 99th percentile lands at 90 % of screen white** (step 80;
-  `ExposureMeter.percentile`, `.landing`). Starting values, Claude's choice from the
-  `MeterSheets` sheet and not yet the owner's: across eight scenes this pair came closest to
+  `ExposureMeter.percentile`, `.landing`; recommended, owner OK'd on the `MeterSheets`
+  sheet, 2027-01-01): across eight scenes this pair came closest to
   the Exposure the built-in presets were saved with while pulling a bulb twelve times too
   bright back by 1.4 stops. At 95 % a sky-backed picture's sky goes white; at 80 % every
   scene comes out darker than it was saved.

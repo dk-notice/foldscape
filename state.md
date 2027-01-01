@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-31 (Batch E done; review fixes A to E-2, #14 and #3 done; then Batch F)
+Updated: 2026-12-31 (Batch E done; review fixes A to E-2, #14, #3 and T2 #1 done; then Batch F)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -32,10 +32,10 @@ release is `v2.2`, after Step 66b). The shader-validation run completes again
 (`docs/howto.md`, "Metal validation run").
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known
   inputs), `docs/ideas.md`; one optional older hand check.
-- **Next:** the fix sessions in `docs/bugs.md`, "From the outside review": A to E-2, #14
-  and #3 are done; two are left, T2 #1 next (owner, 2026-12-31: fix all before Batch F;
-  no idea dropped). Then **Batch F**, Step 74 (`docs/plan.md`). Eight hand
-  checks wait (`docs/hand-checks.md`).
+- **Next:** **Batch F**, Step 74 (`docs/plan.md`). The fix sessions in `docs/bugs.md`,
+  "From the outside review", are done but one: T2 #2 (a headlight carried ahead), which
+  waits for Step 77 and comes after it as a change of its own (owner, 2026-12-31: fix all
+  before Batch F; no idea dropped). Eight hand checks wait (`docs/hand-checks.md`).
 
 ## Where things are
 

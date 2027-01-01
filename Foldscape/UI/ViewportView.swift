@@ -32,6 +32,10 @@ final class ViewportView: MTKView {
     /// Probes both the cursor neighborhood and forward clearance (`Renderer.probeZoom`).
     var probeZoom: ((SceneModel, _ x: Double, _ y: Double, _ pixelSize: SIMD2<Int>,
                      @escaping @MainActor (SurfaceProbeResult) -> Void) -> Void)?
+    /// Whether the window can draw this scene's shape now (`Renderer.hasWindowKernels`): false
+    /// while the corner says "preparing shader…". Until then nothing is measured: the probe
+    /// never compiles a kernel (the app would hang), and the picture still shows the last shape.
+    var kernelIsReady: ((SceneModel) -> Bool)?
 
     /// Degrees of orbit per point of mouse or trackpad two-finger movement.
     static let orbitSpeed = 0.3
@@ -463,7 +467,7 @@ final class ViewportView: MTKView {
                               completion: @escaping @MainActor (SceneModel, SurfaceProbeResult) -> Void) {
         let scene = state.shownScene
         let size = SIMD2(Int(drawableSize.width), Int(drawableSize.height))
-        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0 else {
+        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0, kernelIsReady?(scene) != false else {
             completion(scene, SurfaceProbeResult())
             return
         }
@@ -478,10 +482,20 @@ final class ViewportView: MTKView {
         }
     }
 
+    /// False, with a notice, while the shape's kernel is still compiling ("preparing shader…"):
+    /// a double-click then has no picture of the shape to point at, and the probe's empty answer
+    /// would read as "No surface under pointer". A scroll needs no notice: it zooms plainly.
+    private func shapeCanBeProbed() -> Bool {
+        guard let kernelIsReady, !kernelIsReady(state.shownScene) else { return true }
+        state.viewport.showNotice("Shader still preparing")
+        return false
+    }
+
     /// Sets the lens's focus to the surface under `point`: a multiple of the camera's distance at
     /// the click, measured along its forward axis (the focus plane faces the camera). A dolly while
     /// the probe runs would shift the plane slightly; too short to matter. Sky or inside: brief notice.
     private func focus(at point: CGPoint) {
+        guard shapeCanBeProbed() else { return }
         state.pause()  // an edit; and a probe's answer is about one picture (`answerStillHolds`)
         probe(at: point) { [state] scene, surface in
             guard Self.answerStillHolds(for: scene, in: state) else { return }
@@ -499,6 +513,7 @@ final class ViewportView: MTKView {
     /// Turns the camera to the surface under `point` and makes it the orbit target. A camera
     /// move, so not undone (⌘0 resets). Sky or inside: brief notice.
     private func orbitAround(_ point: CGPoint) {
+        guard shapeCanBeProbed() else { return }
         pauseForCameraProbe()
         probe(at: point) { [state] scene, surface in
             guard Self.answerStillHolds(for: scene, in: state) else { return }
@@ -604,7 +619,11 @@ final class ViewportView: MTKView {
             } else {
                 let remaining = result.nearestAhead.map { max(0, $0 - simd_distance(beforePos, after.position)) }
                 let keepAnchor: Bool
-                if let measured = result.nearestAhead, let remaining, remaining < 0.5 * measured {
+                if kernelIsReady?(scene) == false {
+                    // Nothing was measured ("preparing shader…"): an anchor would pass for open
+                    // sky on the next ticks, after the shape has come. Look afresh each tick.
+                    keepAnchor = false
+                } else if let measured = result.nearestAhead, let remaining, remaining < 0.5 * measured {
                     keepAnchor = false
                 } else {
                     keepAnchor = true

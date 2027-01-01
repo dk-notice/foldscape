@@ -559,6 +559,14 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   queued that same kernel first (the window's request raises it). The key says
   `preparing shader…` once the wait has lasted a quarter of a second, so a kernel answered by
   the binary archive or macOS's shader cache shows no notice.
+- **The pointer's probe keeps the rule too** (outside review #6, 2026-12-31): scrolling toward
+  the pointer and double-clicking run the shape's kernel for a few rays
+  (`Renderer+SurfaceProbe.swift`), and during `preparing shader…` they compiled it on the main
+  thread after all, hanging the app until it was done. Without the kernel the probe now answers
+  nothing; what the scroll and the double-click then do is on the [Camera](camera.md) page.
+  The frame-rate benchmark's clock likewise starts only with the first frame that has its
+  kernel: it used to run through the compile, so a run after a shader change could report a
+  short run or `0 fps`.
 - **Checked in the app** (M4 Max, Debug build, `--control`): with a 4D, Menger, split-plane and
   smooth-fold combination no build had compiled, the new shape came `56.6 s` after the edit, and
   `state` was answered in `0.025 s` throughout.

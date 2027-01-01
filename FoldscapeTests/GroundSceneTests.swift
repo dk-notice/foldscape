@@ -260,6 +260,7 @@ struct GroundRenderTests {
         let size = SIMD2(GroundTests.width, GroundTests.height)
         let pixel = GroundTests.pixel(of: GroundTests.onGround(-6, 3), camera: scene.camera)
         let x = (Double(pixel % size.x) + 0.5) / Double(size.x), y = (Double(pixel / size.x) + 0.5) / Double(size.y)
+        await Self.renderer.ensurePipeline(for: scene.fractal)  // the probe never compiles one
         let point = try #require(await withCheckedContinuation { continuation in
             Self.renderer.probeSurface(scene: scene, imageX: x, y: y, pixelSize: size) { continuation.resume(returning: $0) }
         })

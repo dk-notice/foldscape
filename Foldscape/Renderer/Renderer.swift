@@ -205,6 +205,14 @@ final class Renderer {
         beamPipelines[PipelineKey(for: fractal)] != nil
     }
 
+    /// Whether the window can draw `fractal` now: its kernel, and in the Shaded view the beam
+    /// prepass's too (`canUseBeamPrepass`), compiled one after the other. One answer for the
+    /// window's frame and for the pointer (`ViewportView.kernelIsReady`), so a double-click is
+    /// never taken for a shape the window isn't showing yet.
+    func hasWindowKernels(for fractal: Fractal, shaded: Bool) -> Bool {
+        hasCachedPipeline(for: fractal) && (!shaded || hasCachedBeamPipeline(for: fractal))
+    }
+
     /// Builds the launch scene's key (if it has options) and the 6 plain plane-count kernels off
     /// the main thread, ordered nearest to `current.planeCount`. Already-compiled keys are skipped.
     func warmPipelinesInBackground(startingWith current: PipelineKey) {
@@ -567,12 +575,20 @@ final class Renderer {
         let highlight = driver == nil || debugView != .shaded || mode != .picture ? nil : highlight
         let effectiveDenoisedWeight: Float = denoised == nil ? 0 : denoisedWeight
         var bloomTexture: MTLTexture = placeholderBloom
-        if debugView == .shaded && post.bloom > 0,
-           let mips = bloomPyramid(forWidth: output.width, height: output.height) {
-            encodeBloom(from: accumulation, sampleCount: sampleCount, denoised: denoised,
-                        denoisedSampleCount: denoisedSampleCount, denoisedWeight: effectiveDenoisedWeight,
-                        post: post, into: mips, on: commandBuffer)
-            bloomTexture = mips[0]
+        var post = post
+        if debugView == .shaded && post.bloom > 0 {
+            if let mips = bloomPyramid(forWidth: output.width, height: output.height) {
+                encodeBloom(from: accumulation, sampleCount: sampleCount, denoised: denoised,
+                            denoisedSampleCount: denoisedSampleCount, denoisedWeight: effectiveDenoisedWeight,
+                            post: post, into: mips, on: commandBuffer)
+                bloomTexture = mips[0]
+            } else {
+                // The GPU couldn't give the bloom its textures (out of memory): this picture goes
+                // without. The present pass would otherwise add the placeholder, which nothing
+                // has written, at the Bloom setting's strength. Not reached by a test: no test
+                // can make the allocation fail.
+                post.bloom = 0
+            }
         }
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.

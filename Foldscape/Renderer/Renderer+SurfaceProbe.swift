@@ -32,7 +32,9 @@ extension Renderer {
     /// picture `pixelSize` big, seen through the scene's pinhole camera (the lens never moves it).
     /// Uses the exact center ray first and falls back to a tiny 5×5 pixel neighborhood around the
     /// pointer for lacy fractal gaps. Calls `completion` on the main actor with nil for open sky,
-    /// with the camera inside the shape, or if the GPU can't take the job.
+    /// with the camera inside the shape, if the GPU can't take the job, or while the shape's
+    /// kernel isn't compiled yet (`hasCachedPipeline(for:)`: the caller asks first when it must
+    /// tell that from open sky).
     func probeSurface(scene: SceneModel, imageX x: Double, y: Double, pixelSize: SIMD2<Int>,
                       completion: @escaping @MainActor (SIMD3<Double>?) -> Void) {
         runProbe(scene: scene, imageX: x, y: y, pixelSize: pixelSize, includeAhead: false) { result in
@@ -51,6 +53,14 @@ extension Renderer {
     private func runProbe(scene: SceneModel, imageX x: Double, y: Double, pixelSize: SIMD2<Int>,
                           includeAhead: Bool,
                           completion: @escaping @MainActor (SurfaceProbeResult) -> Void) {
+        // The window never compiles a kernel itself (docs/features/rendering.md): a scroll or a
+        // double-click while the shape's kernel was still compiling in the background compiled
+        // it here, on the main thread, and the app hung for seconds. The window's own frame has
+        // the compile under way; until it is done there is no picture of this shape to point at.
+        guard hasCachedPipeline(for: scene.fractal) else {
+            completion(SurfaceProbeResult())
+            return
+        }
         let camera = scene.camera
         let height = Double(max(pixelSize.y, 1))
         let aspect = Double(pixelSize.x) / height

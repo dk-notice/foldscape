@@ -202,10 +202,18 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         let height = Int(view.drawableSize.height)
         let previewPixels = previewSize.pixelSize(width: width, height: height,
                                                   resolution: previewResolution)
+        let look = Look(post: scene.post, headroom: headroom(of: view),
+                        highlight: bandHighlight(of: scene.material, stop: options.highlightedStop))
+        scene.post = Post()
+        guard width > 0, height > 0 else { return }
+        // Asked before the benchmark turns the camera: its clock starts with its first frame,
+        // and ran through the compile (a run after a shader change measured part of its time
+        // with no frames, or none at all: 0 fps).
+        guard kernelsAreReady(for: scene.fractal, debugView: debugView, look: look, in: view, at: now) else { return }
         // Update benchmark metadata before `camera(_:at:)` evaluates warm-up settle so a scale
         // step that landed on the previous frame always extends warm-up instead of counting as
         // a change inside the measurement window.
-        if let benchmark, debugView == .shaded, width > 0, height > 0 {
+        if let benchmark, debugView == .shaded {
             let effectivePreviewScale: Double = switch previewResolution {
             case .auto: previewSize.scale
             case .full: 1.0
@@ -223,13 +231,8 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             )
         }
         if let benchmark { scene.camera = benchmark.camera(scene.camera, at: now) }
-        let look = Look(post: scene.post, headroom: headroom(of: view),
-                        highlight: bandHighlight(of: scene.material, stop: options.highlightedStop))
-        scene.post = Post()
         let inputs = Inputs(scene: scene, debugView: debugView, denoise: denoise,
                             width: width, height: height)
-        guard inputs.width > 0, inputs.height > 0 else { return }
-        guard kernelsAreReady(for: inputs, look: look, in: view, at: now) else { return }
         if inputs != lastInputs {
             if let lastInputs, inputs.changedMoreThanCamera(since: lastInputs) { previewHistoryIsValid = false }
             lastInputs = inputs
@@ -608,9 +611,12 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             Task { @MainActor in
                 self?.frameInFlight = false
                 self?.driverWriteInFlight = false
-                if let failure = failure ?? self?.simulatedFailure?() { self?.frameFailed(failure) }
+                // One value for both uses below: a failure the tests' hook simulated was handled
+                // as one, then its histogram reported all the same.
+                let frameFailure = failure ?? self?.simulatedFailure?()
+                if let frameFailure { self?.frameFailed(frameFailure) }
                 self?.notifySampleWaitersIfReady()
-                if failure == nil, let self, self.histogramIsDue { self.reportHistogram(settled: !self.isPreview) }
+                if frameFailure == nil, let self, self.histogramIsDue { self.reportHistogram(settled: !self.isPreview) }
                 self?.onFrameCompleted?()
                 guard validTiming else { return }
                 switch timed {
@@ -659,15 +665,15 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// or macOS's shader cache is over in a few frames, and a notice would only flash.
     private static let preparingNoticeDelay: CFTimeInterval = 0.25
 
-    /// Whether the kernels that draw `inputs` are compiled. If not, they are compiled off the main
+    /// Whether the kernels that draw `fractal` are compiled. If not, they are compiled off the main
     /// thread (seconds for a combination of options no build has made before: a compile here used
     /// to hang the app that long) and the last picture stays up meanwhile: nothing is restarted
     /// until the frame that can draw the new shape.
-    private func kernelsAreReady(for inputs: Inputs, look: Look, in view: MTKView, at now: CFTimeInterval) -> Bool {
-        let fractal = inputs.scene.fractal
+    private func kernelsAreReady(for fractal: Fractal, debugView: DebugView, look: Look,
+                                 in view: MTKView, at now: CFTimeInterval) -> Bool {
         // The beam prepass only runs in the shaded view (`Renderer.canUseBeamPrepass`).
-        let beam = inputs.debugView == .shaded
-        if renderer.hasCachedPipeline(for: fractal), !beam || renderer.hasCachedBeamPipeline(for: fractal) {
+        let beam = debugView == .shaded
+        if renderer.hasWindowKernels(for: fractal, shaded: beam) {
             preparing = nil
             progress.reportPreparingShader(false)
             return true
@@ -891,7 +897,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                post: scene.post, headroom: 1, denoised: presented.denoised,
                                denoisedSampleCount: presented.denoisedSampleCount,
                                denoisedWeight: presented.denoisedWeight, focusRatio: presented.focusRatio,
-                               driver: presented.driver?.texture, highlight: presented.look.highlight)
+                               driver: presented.driver?.texture,
+                               // Worked out now, like the Post beside it: the frame's own could
+                               // be the stop lit a frame ago, or none.
+                               highlight: bandHighlight(of: scene.material,
+                                                        stop: optionsSnapshot().highlightedStop))
         let failedFramesBefore = failedFrames
         guard await commandBuffer.commitAndWait().error == nil else { throw ControlFailure("GPU present pass failed during capture") }
         // The frame captured may still have been on the GPU, and failed there meanwhile.

@@ -21,7 +21,8 @@ struct ViewportRendererTests {
         /// `metal`: a renderer of its own for a test that needs kernels nothing has compiled yet.
         /// Without its kernel a frame only starts the compile: `compiled` below has it first.
         init(debugView: DebugView, metal: Renderer = ReferenceImageTests.renderer, width: Int = 64, height: Int = 48,
-             sampleTarget: Int = 1, scene initialScene: SceneModel = SceneModel()) {
+             sampleTarget: Int = 1, scene initialScene: SceneModel = SceneModel(),
+             benchmark: OrbitBenchmark? = nil) {
             scene = initialScene
             let frame = NSRect(x: -2000, y: -2000, width: width, height: height)
             view = MTKView(frame: NSRect(origin: .zero, size: frame.size), device: metal.device)
@@ -40,7 +41,7 @@ struct ViewportRendererTests {
                                     previewResolution: .auto, previewFrameRateFloor: .fps60,
                                     highlightedStop: self.highlightedStop)
                 },
-                finalRenderRunningSnapshot: { false })
+                finalRenderRunningSnapshot: { false }, benchmark: benchmark)
         }
 
         /// A viewport whose kernel is compiled already, for a test that draws frames by hand: after
@@ -172,6 +173,42 @@ struct ViewportRendererTests {
         #expect(metal.compilesWhileEncoding == 0)
         let changed = try await viewport.picture().bytes != before
         #expect(changed, "the Menger fold shows once its kernel is ready")
+    }
+
+    /// The frame-rate benchmark's clock starts with its first frame, so it must not be asked for
+    /// one while the kernel compiles: a run after a shader change spent part of its measured
+    /// time, or all of it, with nothing drawn (0 fps; outside review #9, 2026-12-31).
+    @Test func theBenchmarkClockWaitsForTheKernel() async throws {
+        let metal = Renderer()  // its own: no kernel is compiled in it yet
+        let benchmark = OrbitBenchmark(seconds: 1)
+        let viewport = Viewport(debugView: .normals, metal: metal, benchmark: benchmark)
+        defer { viewport.close() }
+        viewport.renderer.draw(in: viewport.view)
+        try #require(!metal.hasCachedPipeline(for: viewport.scene.fractal))
+        #expect(!benchmark.hasStarted, "the clock started while the kernel was still compiling")
+        // One frame asked for with the kernel there starts it. Not `drawUntilSettled`: the
+        // benchmark turns the camera each frame, and a picture that keeps moving never settles.
+        await metal.ensurePipeline(for: viewport.scene.fractal)
+        viewport.renderer.draw(in: viewport.view)
+        #expect(benchmark.hasStarted)
+    }
+
+    /// A frame that failed has no picture to count: its histogram isn't reported. (A failure
+    /// simulated by `simulatedFailure` was reported all the same: outside review #7.)
+    @Test func aFailedFrameReportsNoHistogram() async throws {
+        var scene = SceneModel.reference
+        scene.material.mask = MaterialMask(source: .radial)
+        // The Material Mask view: no preview there, so a report is never held back as too soon.
+        let viewport = await Viewport.compiled(debugView: .mask, scene: scene)
+        defer { viewport.close() }
+        viewport.renderer.simulatedFailure = { "simulated" }
+        viewport.driverReadout.maskIsWanted = true
+        await viewport.drawOneFrame()
+        #expect(viewport.driverReadout.maskHistogram == nil, "counted from a frame the GPU failed to draw")
+
+        viewport.renderer.simulatedFailure = nil
+        _ = try await viewport.drawUntilSettled().get()
+        #expect(viewport.driverReadout.maskHistogram != nil)
     }
 
     /// The Motion view shows movement while the camera moves and goes back to gray when it stops.

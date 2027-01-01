@@ -321,12 +321,19 @@ struct FogClearanceTests {
                     "weight \(weight) vs expected \(Float(fog.scatter) * oneMinusT)")
             let expectedTau = min(-log(max(1.0 - u * oneMinusT, 1e-20)), tauMax)
             // Even when tauMax hits the 60.0 cap, u in [0.15, 0.85] samples expectedTau < 2.0,
-            // so tScatter must sit where fogOpticalDepth(tScatter) == expectedTau.
-            if tauMax < 59.5 || tScatter > 1e-4 {
+            // so tScatter must sit where fogOpticalDepth(tScatter) == expectedTau. The one
+            // exception is a ray that starts so deep under the fog's ground that the density
+            // there is over the shader's cap (an exponent past 60): the distance is then too
+            // short for a float to place. Decided from the case, never from the answer: a zero
+            // distance in fog that is merely thick used to excuse itself (outside review #36).
+            let startsPastTheCap = -test.hug * test.from >= 60
+            if !startsPastTheCap {
                 #expect(abs(tauAt - expectedTau) < max(0.02, 0.02 * expectedTau),
                         "tauAt \(tauAt) vs expectedTau \(expectedTau) (tauMax \(tauMax), tScatter \(tScatter), u \(u))")
             } else {
                 #expect(tauAt.isFinite && tauAt >= 0 && tauAt <= 60.0)
+                // Too short to place, but short it must be: a long one was caught before too.
+                #expect(tScatter <= 1e-4, "tScatter \(tScatter) in fog past the cap (u \(u))")
             }
         }
     }

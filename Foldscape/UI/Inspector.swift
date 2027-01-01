@@ -227,9 +227,7 @@ struct Inspector: View {
     private var marks: SettingMarks {
         if state.isEditingDrag, let frozen = changeCache.frozenMarks { return frozen }
         let timeline = state.timeline
-        var marks = SettingMarks(animated: timeline.animatedPaths(paths: { [changeCache] track, before, key in
-            changeCache.changedPaths(track, before: before, key: key)
-        }))
+        var marks = SettingMarks(animated: changeCache.animatedPaths(of: timeline, changes: state.timelineChanges))
         if !state.isPlaying, let key = state.keyAtCursor {
             marks.changed = timeline.changedPaths(at: key.time, in: state.selectedKeyRow.tracks,
                                                   paths: { [changeCache] track, before, key in

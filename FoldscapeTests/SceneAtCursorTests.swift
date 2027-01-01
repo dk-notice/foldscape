@@ -25,14 +25,23 @@ struct SceneAtCursorTests {
 
     /// Reads the scene (so it is kept), makes the change, and checks the scene read after it.
     private func check(_ what: Comment, _ change: () -> Void) {
-        _ = (state.scene, state.keyIndexAtCursor)
+        _ = (state.scene, state.keyIndexAtCursor, state.moments(in: Track.Name.allCases),
+             marks.animatedPaths(of: state.timeline, changes: state.timelineChanges))
         change()
         // Compared outside `#expect`, which would print both scenes in full on a failure.
         let isFresh = state.scene == fresh
         #expect(isFresh, what)
         #expect(state.keyIndexAtCursor == state.document.keyIndex(at: state.currentTime), what)
         #expect(state.isBetweenKeys == state.document.isBetweenKeys(at: state.currentTime), what)
+        // The strip's rows and the inspector's animated marks, kept until the timeline changes.
+        for row in [Track.Name.allCases, Lane.camera.tracks, [Track.Name.shape]] {
+            #expect(state.moments(in: row) == state.timeline.moments(in: row), what)
+        }
+        #expect(marks.animatedPaths(of: state.timeline, changes: state.timelineChanges) == state.timeline.animatedPaths(), what)
     }
+
+    /// The inspector's own: its animated marks are kept against the timeline's count of changes.
+    private let marks = KeyChangeCache()
 
     private func setScale(_ scale: Double) {
         undoManager.asOneEvent { state.set(\.fractal.scale, to: scale, actionName: "Change Scale") }
@@ -70,6 +79,25 @@ struct SceneAtCursorTests {
             undoManager.asOneEvent { state.load(SceneModelTests.edited, timeline: Timeline(), from: nil, actionName: "Open") }
         }
         #expect(state.scene == SceneModelTests.edited)
+    }
+
+    /// Moving the cursor asks the inspector's animated marks again at every redraw, and the
+    /// answer depends on the keys alone: the clip is walked once, then only after a key changes
+    /// (walked at every cursor move, it was the cost of a hidden Timeline on a clip of many keys).
+    @Test func aCursorMoveDoesNotWalkTheClipForItsAnimatedMarks() {
+        undoManager.asOneEvent { state.addKey() }
+        state.currentTime = 4
+        setScale(2.6)
+        func animated() -> Set<String> { marks.animatedPaths(of: state.timeline, changes: state.timelineChanges) }
+        #expect(animated() == ["fractal.scale"])
+        let walks = marks.clipWalks
+        for time in [1.0, 2, 3, 4] {
+            state.currentTime = time
+            #expect(animated() == ["fractal.scale"])
+        }
+        #expect(marks.clipWalks == walks)
+        setScale(2.8)
+        #expect(animated() == ["fractal.scale"] && marks.clipWalks == walks + 1)
     }
 
     /// A camera, light or placement still being dragged is laid over the kept scene, not kept in it.

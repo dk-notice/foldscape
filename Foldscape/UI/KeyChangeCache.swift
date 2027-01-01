@@ -10,7 +10,10 @@ import Foundation
 /// inspector the changed paths.
 ///
 /// A list is kept by the two keys' ids and checked against their scenes, so a retimed key keeps
-/// its list and an edited one is compared again. Not observed: nothing redraws when it fills.
+/// its list and an edited one is compared again. It is kept for as long as both keys are in the
+/// clip (`forgetKeys(notIn:)`), however many there are: emptied past 500 entries, as it once
+/// was, a clip of 973 key times had most of its keys compared again at every redraw. Not
+/// observed: nothing redraws when it fills.
 final class KeyChangeCache {
     private struct Pair: Hashable {
         let track: Track.Name
@@ -23,6 +26,38 @@ final class KeyChangeCache {
     /// The last computed inspector marks, frozen across an active slider drag so inserting a
     /// new key between two existing keys never drops animated dots or hides the dragged row.
     var frozenMarks: SettingMarks?
+    /// What changes anywhere in the clip, as last worked out, and the timeline's count of
+    /// changes then (`AppState.timelineChanges`).
+    private var animated: (changes: Int, paths: Set<String>)?
+    /// How many pairs of keys were compared and how often the whole clip was walked for its
+    /// animated paths: what the tests count, since the point of this class is work not done.
+    private(set) var comparisons = 0
+    private(set) var clipWalks = 0
+    /// Pairs kept, of both kinds.
+    var count: Int { lists.count + pathSets.count }
+
+    /// Every value that changes somewhere in the clip (`Timeline.animatedPaths`), walked again
+    /// only when the timeline has changed since (`changes`, its owner's count): the answer
+    /// depends on the keys alone, and the inspector asks at every cursor move.
+    func animatedPaths(of timeline: Timeline, changes: Int) -> Set<String> {
+        if let animated, animated.changes == changes { return animated.paths }
+        forgetKeys(notIn: timeline)
+        clipWalks += 1
+        let paths = timeline.animatedPaths { track, before, key in self.changedPaths(track, before: before, key: key) }
+        animated = (changes, paths)
+        return paths
+    }
+
+    /// Drops the lists of keys that have left the clip, once there are more lists than the clip
+    /// has keys (a track of n keys has n − 1 pairs, so a cache that holds only the clip's own
+    /// never reaches that and is left alone).
+    func forgetKeys(notIn timeline: Timeline) {
+        guard max(lists.count, pathSets.count) > timeline.keyCount else { return }
+        var ids = Set<UUID>()
+        for track in timeline.tracks { for k in track.keys.indices { ids.insert(track.keys[k].id) } }
+        lists = lists.filter { ids.contains($0.key.before) && ids.contains($0.key.key) }
+        pathSets = pathSets.filter { ids.contains($0.key.before) && ids.contains($0.key.key) }
+    }
 
     func changes(_ track: Track.Name, before: Track.Key, key: Track.Key, deferUpdates: Bool = false) -> [String] {
         let pair = Pair(track: track, before: before.id, key: key.id)
@@ -30,9 +65,7 @@ final class KeyChangeCache {
             return found.lines
         }
         if deferUpdates { return [] }
-        // Keys come and go as a clip is edited; past a few hundred, start again rather than keep
-        // lists of keys long gone.
-        if lists.count > 500 { lists.removeAll() }
+        comparisons += 1
         let lines = track.changes(from: before.scene, to: key.scene)
         lists[pair] = (before.scene, key.scene, lines)
         return lines
@@ -44,7 +77,7 @@ final class KeyChangeCache {
             return found.paths
         }
         if deferUpdates { return [] }
-        if pathSets.count > 500 { pathSets.removeAll() }
+        comparisons += 1
         let paths = track.changedPaths(from: before.scene, to: key.scene)
         pathSets[pair] = (before.scene, key.scene, paths)
         return paths

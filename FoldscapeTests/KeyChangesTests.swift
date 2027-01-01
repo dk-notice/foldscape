@@ -198,4 +198,36 @@ struct KeyChangesTests {
         // Once the drag ends (`deferUpdates: false`): cache recomputes and picks up the new change.
         #expect(cache.changedPaths(.shape, before: before, key: dragged, deferUpdates: false) == ["fractal.iterations", "fractal.scale"])
     }
+
+    /// A clip of more keys than the cache once held (it emptied itself past 500 lists, so a
+    /// long clip had its keys compared again at every redraw): each pair of neighbouring keys
+    /// is compared once however many there are, and a key that leaves the clip takes its lists
+    /// with it.
+    @Test func everyPairOfALongClipIsComparedOnce() {
+        var timeline = Timeline(length: 60)
+        timeline.setKeys((0..<700).map { n in
+            var scene = SceneModel()
+            scene.camera.yaw = Double(n % 300)
+            return Track.Key(time: Double(n) * 0.05, scene: scene)
+        }, of: .camera)
+        let cache = KeyChangeCache()
+        func askEveryPair() {
+            let keys = timeline.track(.camera).keys
+            for k in keys.indices.dropFirst() {
+                #expect(cache.changes(.camera, before: keys[k - 1], key: keys[k]).isEmpty == false)
+                #expect(cache.changedPaths(.camera, before: keys[k - 1], key: keys[k]) == ["camera.yaw"])
+            }
+        }
+        askEveryPair()
+        #expect(cache.comparisons == 2 * 699)
+        askEveryPair()
+        #expect(cache.comparisons == 2 * 699, "the second redraw compares nothing again")
+
+        // Half the keys go: their lists go at the next tidy, and those of the pairs left stay.
+        timeline.setKeys(Array(timeline.track(.camera).keys.prefix(350)), of: .camera)
+        cache.forgetKeys(notIn: timeline)
+        #expect(cache.count == 2 * 349)
+        askEveryPair()
+        #expect(cache.comparisons == 2 * 699)
+    }
 }

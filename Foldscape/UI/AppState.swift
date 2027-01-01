@@ -27,7 +27,43 @@ final class AppState {
     /// The scene while the timeline is empty. With keys, they hold the scenes and this waits.
     private(set) var liveScene = SceneModel() { didSet { keptEditedScene = nil } }
     /// The animation: eight tracks of keys (steps 12d, 37a).
-    private(set) var timeline = Timeline() { didSet { keptEditedScene = nil; keptKeyIndexAtCursor = nil } }
+    private(set) var timeline = Timeline() {
+        didSet {
+            keptEditedScene = nil
+            keptKeyIndexAtCursor = nil
+            keptMoments.removeAll(keepingCapacity: true)
+            keptAnimatedCurveParameters = nil
+            timelineChanges &+= 1
+        }
+    }
+    /// Counts every write of `timeline`: what a list worked out from the keys alone is kept
+    /// against (`KeyChangeCache.animatedPaths`), cheaper than comparing two timelines.
+    @ObservationIgnored private(set) var timelineChanges = 0
+    /// The strip's rows of moments as last merged (`moments(in:)`), until the timeline changes.
+    @ObservationIgnored private var keptMoments: [[Track.Name]: [Timeline.Moment]] = [:]
+
+    /// `timeline.moments(in:)`, merged once per timeline instead of once per redraw: merging
+    /// compares every key with the one before it, and a cursor move changes none of them.
+    func moments(in names: [Track.Name]) -> [Timeline.Moment] {
+        access(keyPath: \.timeline)
+        if let kept = keptMoments[names] { return kept }
+        let moments = timeline.moments(in: names)
+        keptMoments[names] = moments
+        return moments
+    }
+    /// `CurveParameter.animated(in:)` as last worked out, until the timeline changes.
+    @ObservationIgnored private var keptAnimatedCurveParameters: [CurveParameter]?
+
+    /// Every numeric setting that changes somewhere in the clip (`CurveParameter.animated(in:)`),
+    /// worked out once per timeline: it reads every key, and the Timeline menu and the Curve
+    /// Editor ask at every redraw (a fifth of a cursor move's time at 1,000 key times).
+    var animatedCurveParameters: [CurveParameter] {
+        access(keyPath: \.timeline)
+        if let kept = keptAnimatedCurveParameters { return kept }
+        let animated = CurveParameter.animated(in: timeline)
+        keptAnimatedCurveParameters = animated
+        return animated
+    }
     /// The crossfader towards a stored B (step 12a).
     private(set) var mixer = Mixer()
     /// Four saved camera viewpoints (`[1–4]`, step 56), saved beside the scene.

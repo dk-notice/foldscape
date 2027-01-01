@@ -47,6 +47,10 @@ struct TimelineRuler: View {
     /// Which `(key.id, row)` mark is currently hovered, so leaving an adjacent mark never cancels
     /// or clears the newly hovered mark's preview.
     @State private var hoveredMark: (id: Timeline.Moment.ID, row: KeyRow)?
+    /// The mark the pointer is on, whatever else is going on: the only one whose tooltip text
+    /// is worked out. Given to every mark at every redraw, the texts were over a third of a
+    /// redraw's time on a clip of 973 key times.
+    @State private var tooltipMark: (id: Timeline.Moment.ID, row: KeyRow)?
 
     // MARK: Zoom
 
@@ -91,10 +95,12 @@ struct TimelineRuler: View {
             // of the main thread's time while a number on a key was dragged (step 68b-2).
             // One timeline for the lists and for the menus that index them: a menu built later
             // against a newer timeline would index a list that has lost a key.
+            // The lists themselves are merged once per timeline (`AppState.moments(in:)`).
             let timeline = state.timeline
-            let rowKeys = rows.map { timeline.moments(in: $0.tracks) }
+            let rowKeys = rows.map { state.moments(in: $0.tracks) }
             let rowTimes = rowKeys.map { $0.map(\.time) }
-            let allTimes = timeline.moments(in: Track.Name.allCases, comparingKeys: false).map(\.time)
+            let allTimes = state.moments(in: Track.Name.allCases).map(\.time)
+            let _ = changeCache.forgetKeys(notIn: timeline)
             ticks(scale, rowKeys: rowKeys, from: scrollX, width: visible)
             scrubArea(scale)
             let selected = state.keyAtCursor?.id, selectedRow = state.selectedKeyRow
@@ -184,8 +190,13 @@ struct TimelineRuler: View {
             .frame(width: Self.keySize, height: Self.keySize)
             .frame(width: Self.hitSize, height: Self.hitSize)
             .contentShape(.rect)
-            .help(tooltip(key, row: row))
+            .help(tooltipMark.map { $0.id == key.id && $0.row == row } == true ? tooltip(key, row: row) : "")
             .onHover { hovering in
+                if hovering {
+                    tooltipMark = (key.id, row)
+                } else if let mark = tooltipMark, mark.id == key.id, mark.row == row {
+                    tooltipMark = nil
+                }
                 updateHoverPreview(hovering: hovering, key: key, row: row, scale: scale, scrollX: scrollX, visible: visible)
             }
             .gesture(drag(key, row: row, scale))
@@ -300,9 +311,11 @@ struct TimelineRuler: View {
             Toggle(easing.name, isOn: Binding(get: { key.easing == easing },
                                               set: { _ in FileMenu.afterEditing { state.setEasing(easing, ofKey: key.id, in: row) } }))
         }
-        if row.takesTurns, facts.timeline.canTurn(momentAt: facts.place, in: row.tracks) {
+        // Asked by the key's time, which the row's list already holds: asked by its place, the
+        // timeline merged that list again for every mark.
+        if row.takesTurns, facts.timeline.canTurn(momentAtTime: facts.rowTimes[facts.place], in: row.tracks) {
             Divider()
-            let turns = facts.timeline.turns(ofMomentAt: facts.place, in: row.tracks)
+            let turns = facts.timeline.turns(ofMomentAtTime: facts.rowTimes[facts.place], in: row.tracks)
             Menu("Full Turns to Next Key") {
                 // The usual counts, plus the key's own when it was typed outside them.
                 ForEach(Array(Set([-2, -1, 0, 1, 2, 3, turns])).sorted(), id: \.self) { n in
@@ -341,7 +354,7 @@ struct TimelineRuler: View {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 // Snapped now, so `snapped` is settled before `onEnded` clears it.
-                let time = snap(scale.time(value.location.x), to: state.timeline.moments.map(\.time), scale)
+                let time = snap(scale.time(value.location.x), to: state.moments(in: Track.Name.allCases).map(\.time), scale)
                 FileMenu.afterEditing { state.currentTime = time }
             }
             .onEnded { _ in snapped = nil }

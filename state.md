@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 79 are done. **Next:** the Timeline's two bug sessions (`docs/bugs.md`), then 80.
+- Steps 74 to 79 are done. **Next:** the Timeline's second bug session (`docs/bugs.md`), then 80
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs), and the hand checks
   (`docs/hand-checks.md`).

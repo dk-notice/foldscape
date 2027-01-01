@@ -1,9 +1,9 @@
 # The Timeline with many keys: what was measured, and the fix planned
 
 Measured 2027-01-01 on `main` at commit `5e39510a` (after Step 79), on an Apple M4 Max with
-macOS 27.0. Nothing was fixed in this session: this page is the before-numbers and the plan.
-Once a fix is built, [Timeline and video](../features/timeline-and-video.md) becomes the
-reference and says what changed.
+macOS 27.0. Nothing was fixed in that session: this page is the before-numbers and the plan.
+The first of the two fix sessions is built ("Session 1: what it gained", below); how the
+code works now is on [Timeline and video](../features/timeline-and-video.md).
 
 **The report that started it.** A 50-second clip made through the control channel, *Ground
 Effect*, has 2,397 keys at 973 key times: 973 Camera, 973 Placement, 301 Lights, 75 Sky and 75
@@ -199,14 +199,16 @@ Nothing here limits the number of keys, thins a clip, or changes what a key hold
 blends, or a saved file. Every key keeps its tooltip, hover preview, menu, drag, snapping and
 accessibility actions.
 
-**Session 1: the three specific costs. No change on screen.**
+**Session 1: the three specific costs. No change on screen.** Built; its numbers are in the
+next section.
 
 - A mark's tooltip text is worked out when the pointer rests on that mark, not for every mark
   at every redraw.
 - A mark's menu facts come from lists made once per redraw; the moments are not rebuilt per
   mark.
-- `KeyChangeCache` keeps an entry for as long as its two keys are in the clip, with no limit
-  of 500.
+- `KeyChangeCache` keeps an entry for as long as its two keys are neighbours in the clip,
+  with no limit of 500 (as built: pairs that are no longer neighbours are dropped once it
+  holds more lists than the clip has keys).
 - The inspector's animated-setting marks are kept until the keys change; a cursor move reuses
   them.
 - `Track.keyIndex(at:)` and `Track.segment(at:)` search by halving (the keys are in time
@@ -225,7 +227,8 @@ measures it on the same scenes.
   times: the click, the drag to retime, the hover preview, the tooltip and the right-click
   menu all act on that key.
 - Accessibility lists the keys as children of the ruler and makes each one's actions when it
-  is asked for, not for all of them at every redraw.
+  is asked for, not for all of them at every redraw. Each key gets back its help text (what
+  the key changes), which session 1 left to the key under the pointer.
 - The Curve Editor is checked the same way and gets the same treatment if it shows the same
   cost. It was not measured in this session.
 - The doubled cost on a zoomed ruler, the memory that showing the Timeline adds, and a real
@@ -242,6 +245,43 @@ the same two.
 after in one sitting. Every Timeline test that exists keeps passing unchanged; session 2 adds
 tests for finding the key under a point and for the accessibility children. Rendered frames
 are not touched by either session.
+
+## Session 1: what it gained
+
+Built 2027-01-01 and measured the same day with the same benchmark, scenes and window. The
+"before" column is the tables above. Median milliseconds from a command until the app answers
+promptly again.
+
+| Action | Ground Effect, Release | Ground Effect, Debug | 1,000 key times, Release | 1,000 key times, Debug |
+|---|---:|---:|---:|---:|
+| Cursor moved, Timeline hidden | 109 → under 30 | 184 → under 30 | 852 → under 30 | 1,198 → 79 |
+| Timeline shown | 1,187 → 393 | 7,980 → 649 | 4,289 → 964 | 24,127 → 1,282 |
+| Cursor moved between keys | 618 → 128 | 4,054 → 215 | 3,227 → 223 | 13,307 → 442 |
+| Key selected | 636 → 146 | 4,113 → 281 | 3,069 → 250 | 13,365 → 479 |
+| Key retimed | 829 → 256 | 4,795 → 577 | 3,592 → 683 | 14,340 → 1,213 |
+| Key edited | 653 → 140 | 4,358 → 440 | 3,064 → 264 | 13,692 → 767 |
+| Cursor moved, ruler zoomed in | 1,579 → 303 | 11,667 → 465 | 7,321 → 546 | 37,665 → 883 |
+
+On Release, a cursor move between keys at the other sizes: `304 → 39 ms` at 100 key times,
+`1,422 → 121` at 500 and `22,824 → 1,201` at 5,000, where retiming a key still takes
+`10.2 s` (`33.6 s` before).
+
+- **Beyond the plan's list**, three more costs of the same kind showed once the first were
+  gone (profiles at 1,000 key times and on Ground Effect) and went the same way: the
+  settings the Curve Editor lists as animated, which the Timeline menu also asks for, were
+  worked out at every redraw (a fifth of a cursor
+  move there), and Duplicate's target time looked through every key time for each mark (7 %).
+  An undo step's kept cameras were matched key by key (`24 ms` of each key edit on Ground
+  Effect).
+- **What is left** is what session 2 is for. Of Ground Effect's `136 ms` of main-thread time
+  a cursor move (Release, from the profile), `56 ms` is building the key marks' views and
+  nearly all the rest is SwiftUI laying them out and drawing them. The target (one screen
+  frame on Release, `50 ms` on Debug) is not met yet.
+- **What it cost.** A key's help text, which VoiceOver reads, is now worked out only for the
+  key under the pointer, like the tooltip that shares it; the other keys have none until
+  session 2 (recommended, owner OK'd, 2027-01-01).
+- The tooltip, the hover preview, the right-click menu with its turns and a key drag were
+  checked in the app with a real pointer.
 
 ## Not measured
 

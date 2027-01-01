@@ -396,8 +396,13 @@ nonisolated struct Timeline: Equatable {
     /// Whether a key of `names` at their moment `index` can turn: in a track that turns, with a
     /// key after it.
     func canTurn(momentAt index: Int, in names: [Track.Name] = Track.Name.allCases) -> Bool {
-        let time = moments(in: names, comparingKeys: false)[index].time
-        return names.contains { name in
+        canTurn(momentAtTime: moments(in: names, comparingKeys: false)[index].time, in: names)
+    }
+
+    /// The same, for the moment at `time`: what a caller that already has the moments' times
+    /// asks (the strip, for every key's menu), so the list isn't merged again for each.
+    func canTurn(momentAtTime time: Double, in names: [Track.Name]) -> Bool {
+        names.contains { name in
             let track = track(name)
             guard name.canTurn, let k = track.keyIndex(at: time) else { return false }
             return k + 1 < track.keys.count
@@ -407,7 +412,11 @@ nonisolated struct Timeline: Equatable {
     /// The turns of the keys of `names` at their moment `index`: the first turning track's key
     /// there, 0 if none.
     func turns(ofMomentAt index: Int, in names: [Track.Name] = Track.Name.allCases) -> Int {
-        let time = moments(in: names, comparingKeys: false)[index].time
+        turns(ofMomentAtTime: moments(in: names, comparingKeys: false)[index].time, in: names)
+    }
+
+    /// The same, for the moment at `time` (see `canTurn(momentAtTime:in:)`).
+    func turns(ofMomentAtTime time: Double, in names: [Track.Name]) -> Int {
         for name in names where name.canTurn {
             if let k = track(name).keyIndex(at: time) { return track(name).keys[k].turns }
         }
@@ -418,9 +427,13 @@ nonisolated struct Timeline: Equatable {
     /// this: cameras are never undone (`AppState`), except that a key that comes back brings its own.
     mutating func keepCameras(from other: Timeline) {
         let c = Self.place(of: .camera)
+        // Their keys' places by id, made once: looked for key by key, a clip of 973 Camera
+        // keys spent 24 ms here at every edit of a key.
+        let theirs = other.tracks[c].keys
+        let places = Dictionary(theirs.indices.map { (theirs[$0].id, $0) }, uniquingKeysWith: { first, _ in first })
         for k in tracks[c].keys.indices {
-            if let theirs = other.tracks[c].keys.first(where: { $0.id == tracks[c].keys[k].id }) {
-                tracks[c].keys[k].scene.camera = theirs.scene.camera
+            if let place = places[tracks[c].keys[k].id] {
+                tracks[c].keys[k].scene.camera = theirs[place].scene.camera
             }
         }
     }

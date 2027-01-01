@@ -198,4 +198,40 @@ struct KeyChangesTests {
         // Once the drag ends (`deferUpdates: false`): cache recomputes and picks up the new change.
         #expect(cache.changedPaths(.shape, before: before, key: dragged, deferUpdates: false) == ["fractal.iterations", "fractal.scale"])
     }
+
+    /// A clip of more keys than the cache once held (it emptied itself past 500 lists, so a
+    /// long clip had its keys compared again at every redraw): each pair of neighbouring keys
+    /// is compared once however many there are, and a pair that is no longer one (a key gone,
+    /// or a new key between the two) takes its lists with it.
+    @Test func everyPairOfALongClipIsComparedOnce() {
+        var timeline = Timeline(length: 60)
+        timeline.setKeys((0..<520).map { n in
+            var scene = SceneModel()
+            scene.camera.yaw = Double(n % 300)
+            return Track.Key(time: Double(n) * 0.05, scene: scene)
+        }, of: .camera)
+        let cache = KeyChangeCache()
+        /// Asks for every pair's lists, as a redraw does; how many came back wrong.
+        func wrongAnswers() -> Int {
+            let keys = timeline.track(.camera).keys
+            return keys.indices.dropFirst().count { k in
+                cache.changes(.camera, before: keys[k - 1], key: keys[k]).isEmpty
+                    || cache.changedPaths(.camera, before: keys[k - 1], key: keys[k]) != ["camera.yaw"]
+            }
+        }
+        #expect(wrongAnswers() == 0 && cache.comparisons == 2 * 519)
+        #expect(wrongAnswers() == 0 && cache.comparisons == 2 * 519, "the second redraw compares nothing again")
+
+        // A key between two others: the pair it split is forgotten at the next tidy, with the
+        // pairs of the keys that go; the pairs left are not compared again.
+        var keys = Array(timeline.track(.camera).keys.prefix(260))
+        var between = SceneModel()
+        between.camera.yaw = 150
+        keys.insert(Track.Key(time: 0.025, scene: between), at: 1)
+        timeline.setKeys(keys, of: .camera)
+        #expect(wrongAnswers() == 0 && cache.comparisons == 2 * 519 + 4)
+        cache.forgetKeys(notIn: timeline)
+        #expect(cache.count == 2 * 260)
+        #expect(wrongAnswers() == 0 && cache.comparisons == 2 * 519 + 4)
+    }
 }

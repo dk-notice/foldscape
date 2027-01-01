@@ -104,7 +104,7 @@ nonisolated extension Timeline {
     }
 
     /// The same, given the times of the row's moments (`rowTimes`) and of every track's
-    /// (`allTimes`): the strip asks for each of its marks at every redraw, and makes the two
+    /// (`allTimes`), both in order: the strip asks for each of its marks at every redraw, and makes the two
     /// lists once.
     func duplicateTargetTime(forMomentAt index: Int, among rowTimes: [Double], allTimes: [Double]) -> Double? {
         guard rowTimes.indices.contains(index) else { return nil }
@@ -157,8 +157,20 @@ nonisolated extension Timeline {
 
         // Snap onto an existing moment from another track if within `minimumGap`, so the All keys
         // row never ends up with two marks closer than `minimumGap`.
-        let others = allTimes.filter { !Self.isSameMoment($0, sourceTime) }
-        if let near = others.min(by: { abs($0 - target) < abs($1 - target) }),
+        // The nearest other moment is one of the two either side of `target` (the times are in
+        // order): found by halving, since the strip asks for every mark and a look through
+        // every time for each was 7 % of a redraw at 1,000 key times.
+        var low = 0, high = allTimes.count
+        while low < high {
+            let middle = (low + high) / 2
+            if allTimes[middle] < target { low = middle + 1 } else { high = middle }
+        }
+        var below = low - 1, above = low
+        while below >= 0, Self.isSameMoment(allTimes[below], sourceTime) { below -= 1 }
+        while above < allTimes.count, Self.isSameMoment(allTimes[above], sourceTime) { above += 1 }
+        let either = [below, above].filter(allTimes.indices.contains).map { allTimes[$0] }
+        // The earlier one when both are as near.
+        if let near = either.min(by: { abs($0 - target) < abs($1 - target) }),
            abs(near - target) < Self.minimumGap,
            (lowerBound...upperBound).contains(near) {
             target = near

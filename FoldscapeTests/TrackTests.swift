@@ -215,4 +215,41 @@ struct TrackTests {
         #expect(track.keys.allSatisfy { Track.Key.turnsRange.contains($0.turns) })
         #expect(track.keys[0].turns == Track.Key.turnsRange.upperBound)
     }
+
+    // MARK: Finding a key
+
+    /// `keyIndex(at:)`, `segment(at:)` and the two `hasKey`s search by halving, since a clip can
+    /// hold thousands of keys: each must answer as a look through every key does, at a key,
+    /// half a gap either side of one (where "the same moment" ends), between keys and off
+    /// both ends, on tracks of no, one, two and many keys.
+    @Test func aKeyIsFoundByHalvingWhereALookThroughEveryKeyFindsIt() {
+        let gap = Timeline.minimumGap
+        var mismatches: [String] = []
+        for count in [0, 1, 2, 3, 64, 65] {
+            var track = Track(name: .camera)
+            // Uneven spacing, two of them as close as keys may be.
+            track.keys = (0..<count).map { Track.Key(time: 1 + Double($0) * 0.37 + ($0 % 5 == 4 ? gap - 0.37 : 0), scene: SceneModel()) }
+                .sorted { $0.time < $1.time }
+            let keys = track.keys
+            var probes: [Double] = [-1, 0, 1000]
+            for key in keys {
+                probes += [key.time, key.time - gap / 2, key.time + gap / 2, key.time.nextDown, key.time.nextUp,
+                           (key.time - gap / 2).nextDown, (key.time + gap / 2).nextUp, key.time + 0.1]
+            }
+            for time in probes {
+                if track.keyIndex(at: time) != keys.firstIndex(where: { Timeline.isSameMoment($0.time, time) }) {
+                    mismatches.append("keyIndex, \(count) keys, \(time)")
+                }
+                let inside = keys.count > 1 && time > keys[0].time && time < keys[keys.count - 1].time
+                if track.segment(at: time)?.index != (inside ? keys.lastIndex { $0.time <= time } : nil) {
+                    mismatches.append("segment, \(count) keys, \(time)")
+                }
+                if track.hasKey(before: time) != keys.contains(where: { $0.time < time - gap / 2 })
+                    || track.hasKey(after: time) != keys.contains(where: { $0.time > time + gap / 2 }) {
+                    mismatches.append("hasKey, \(count) keys, \(time)")
+                }
+            }
+        }
+        #expect(mismatches.isEmpty, "\(mismatches.prefix(5))")
+    }
 }

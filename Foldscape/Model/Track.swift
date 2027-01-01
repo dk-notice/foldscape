@@ -94,7 +94,7 @@ nonisolated struct Track: Equatable {
     func segment(at time: Double) -> (index: Int, t: Double)? {
         guard let first = keys.first, let last = keys.last, time > first.time, time < last.time else { return nil }
         // The last key at or before `time`; there is always a later one (time < last.time).
-        let i = keys.lastIndex { $0.time <= time }!
+        let i = firstIndex(after: time) - 1
         let from = keys[i], to = keys[i + 1]
         let u = (time - from.time) / (to.time - from.time)
         return (i, Timeline.shaped(u, leaving: from.easing, arriving: to.easing,
@@ -148,18 +148,37 @@ nonisolated struct Track: Equatable {
         k > 0 && (keys[k].scene != keys[k - 1].scene || keys[k - 1].turns != 0)
     }
 
-    /// The key within half a gap of `time`.
+    /// The key within half a gap of `time`: the first, should two be that close.
     func keyIndex(at time: Double) -> Int? {
-        keys.firstIndex { Timeline.isSameMoment($0.time, time) }
+        // The first key not more than half a gap before `time` is the only one that can be it.
+        // The test itself stays `isSameMoment`'s, so a key exactly half a gap away counts as before.
+        var low = 0, high = keys.count
+        while low < high {
+            let middle = (low + high) / 2
+            if keys[middle].time < time, !Timeline.isSameMoment(keys[middle].time, time) { low = middle + 1 } else { high = middle }
+        }
+        return low < keys.count && Timeline.isSameMoment(keys[low].time, time) ? low : nil
+    }
+
+    /// The place of the first key later than `time` (`keys.count` if none). By halving: the
+    /// keys are in time order, and a clip can hold thousands (one by one from an end, the
+    /// searches here were a fifth of a redraw's time on a 973-key-time clip).
+    private func firstIndex(after time: Double) -> Int {
+        var low = 0, high = keys.count
+        while low < high {
+            let middle = (low + high) / 2
+            if keys[middle].time <= time { low = middle + 1 } else { high = middle }
+        }
+        return low
     }
 
     /// Whether a key comes before `time`, not counting one within half a gap (the one the cursor
-    /// is on). Reads the track's own keys, without merging moments, so it is cheap enough for an
-    /// inspector heading at drag rate.
-    func hasKey(before time: Double) -> Bool { keys.contains { $0.time < time - Timeline.minimumGap / 2 } }
+    /// is on). Reads the track's first key alone (they are in time order), without merging
+    /// moments, so it is cheap enough for an inspector heading at drag rate.
+    func hasKey(before time: Double) -> Bool { keys.first.map { $0.time < time - Timeline.minimumGap / 2 } ?? false }
 
     /// Whether a key comes after `time`, as above.
-    func hasKey(after time: Double) -> Bool { keys.contains { $0.time > time + Timeline.minimumGap / 2 } }
+    func hasKey(after time: Double) -> Bool { keys.last.map { $0.time > time + Timeline.minimumGap / 2 } ?? false }
 
     /// Puts `key` in its place in time. Inside a stretch that turns, the turns are shared
     /// between the two new stretches (`splitTurns`), so the motion stays as it was.

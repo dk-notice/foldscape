@@ -144,7 +144,7 @@ extension AppState {
         if let id = timelineView.selectedCurveParameterID, let picked = CurveParameter.parameter(id: id) {
             return picked
         }
-        if let firstAnimated = CurveParameter.animated(in: timeline).first {
+        if let firstAnimated = animatedCurveParameters.first {
             return firstAnimated
         }
         return CurveParameter.parameter(id: "fractal.scale") ?? CurveParameter.standard[0]

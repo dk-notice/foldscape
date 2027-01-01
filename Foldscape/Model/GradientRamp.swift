@@ -7,7 +7,7 @@ import simd
 /// first stop to the last without looping (holding stop 0 below its position and the last stop
 /// above its position). Each segment shapes its transition via its midpoint bias and the ramp's
 /// `GradientCurve` (`Smooth`, `Linear`, or `Step`), blending colours in Oklab.
-/// Used for the inspector's ramp preview, stop insertion, resampling during blends, and tests.
+/// Used for the inspector's ramp preview, stop insertion, and tests.
 nonisolated struct GradientRamp {
     /// The colours in use (the first `gradientCount`, clamped), already in Oklab.
     private let stops: [SIMD3<Double>]
@@ -95,7 +95,7 @@ nonisolated struct GradientRamp {
         return simd_max(Oklab.toLinear(a + (b - a) * seg.eased), .zero)
     }
 
-    /// The interpolated scalar emission brightness at `u` (for inserting stops and resampling blends).
+    /// The interpolated scalar emission brightness at `u` (for inserting stops).
     func emission(at u: Double) -> Double {
         let count = emissions.count
         if count <= 1 { return emissions.first ?? 0 }

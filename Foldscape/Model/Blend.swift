@@ -653,7 +653,7 @@ nonisolated extension Material {
     }
 
     /// One of the gradient's per-stop lists (colours, emissions): the steps in use blend
-    /// between the two ramps resampled to the same count (`stopsA`, `stopsB`), the unused slots
+    /// between the two ramps padded to the same count (`stopsA`, `stopsB`), the unused slots
     /// after them as stored.
     private static func blendRamp<T>(_ storedA: [T], _ storedB: [T], _ stopsA: [T], _ stopsB: [T], _ t: Double,
                                      with blend: (T, T, Double) -> T) -> [T] {

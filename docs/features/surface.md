@@ -840,7 +840,7 @@ Not verified:
 - **Sets fill in colors; files store the colors, not the set's name.** So a set can be changed
   afterwards, and two scenes blend color by color (step 13b).
 - **When two ramps blend, stops pair in sorted order; different counts pad the shorter ramp
-  with copies of its own stops (step 70b-1; the padding: owner, 2026-12-31, on a sheet).**
+  with copies of its own stops (step 70b-1; the padding: recommended, owner OK'd, 2026-12-31, on a sheet).**
   Pairing stops in sorted order lets an animated band glide smoothly across the fractal instead
   of crossfading in place. When stop counts differ, the shorter ramp gets extra copies of its
   stops until both counts match (`Material.expandedGradientStops`): a copy sits on its stop in

@@ -219,14 +219,25 @@ extension Renderer {
             (r + u) * diag, (r - u) * diag, (-r + u) * diag, (-r - u) * diag,
             (r + u) * midDiag, (r - u) * midDiag, (-r + u) * midDiag, (-r - u) * midDiag,
         ]
-        for offset in offsets {
-            uniforms.position = origin + offset
-            guard let inside = await probeStartedInside(scene: scene, camera: uniforms, distanceProbe: distanceProbe) else {
-                return nil
-            }
-            if inside { return true }
+        let cameras = offsets.map { offset in
+            var camera = uniforms
+            camera.position = origin + offset
+            return camera
         }
-        return false
+        if let distanceProbe {
+            // A probe handed in (the tests') is asked point by point.
+            for camera in cameras {
+                guard let inside = await probeStartedInside(scene: scene, camera: camera, distanceProbe: distanceProbe) else {
+                    return nil
+                }
+                if inside { return true }
+            }
+            return false
+        }
+        // All twelve rays in one GPU job: one at a time (until 2027-01-01) was twelve round
+        // trips to the GPU for every camera found outside, and a Mutate asks for each candidate.
+        guard let pictures = await probe(scene: scene, cameras: cameras, width: 1, height: 1) else { return nil }
+        return pictures.contains { $0.first == -2 }
     }
 
     private func probeStartedInside(scene: SceneModel, camera: CameraUniforms,
@@ -270,22 +281,33 @@ extension Renderer {
     }
 
     /// Runs the `.focusProbe` mode through `camera` into a `width` × `height` picture and returns
-    /// its values row by row. Nil if the GPU can't take it. Every probe goes through here, so the
-    /// kernel is compiled off the main thread here: Frame Shape and Get Out turn a scene's tiling
-    /// off, which can need a kernel the window never drew with.
+    /// its values row by row. Nil if the GPU can't take it.
     private func probe(scene: SceneModel, camera: CameraUniforms, width: Int, height: Int,
                        detailHeight: Float = 0, shapeAlone: Bool = true) async -> [Float]? {
+        await probe(scene: scene, cameras: [camera], width: width, height: height,
+                    detailHeight: detailHeight, shapeAlone: shapeAlone)?.first
+    }
+
+    /// The same through each of `cameras`, a picture each, all in one GPU job. Every probe goes
+    /// through here, so the kernel is compiled off the main thread here: Frame Shape and Get Out
+    /// turn a scene's tiling off, which can need a kernel the window never drew with.
+    private func probe(scene: SceneModel, cameras: [CameraUniforms], width: Int, height: Int,
+                       detailHeight: Float = 0, shapeAlone: Bool = true) async -> [[Float]]? {
         var scene = scene
         if shapeAlone { scene.ground.isShown = false }
         await ensurePipeline(for: scene.fractal)
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return nil }
-        let picture = makeAccumulation(width: width, height: height, storageMode: .shared)
-        encodeSample(into: picture, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .focusProbe,
-                     camera: camera, detailHeight: detailHeight)
+        let pictures = cameras.map { _ in makeAccumulation(width: width, height: height, storageMode: .shared) }
+        for (picture, camera) in zip(pictures, cameras) {
+            encodeSample(into: picture, sampleIndex: 0, on: commandBuffer, scene: scene, debugView: .focusProbe,
+                         camera: camera, detailHeight: detailHeight)
+        }
         guard await commandBuffer.commitAndWait().error == nil else { return nil }
-        var pixels = [SIMD4<Float>](repeating: .zero, count: width * height)
-        picture.getBytes(&pixels, bytesPerRow: width * MemoryLayout<SIMD4<Float>>.stride,
-                         from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
-        return pixels.map(\.x)
+        return pictures.map { picture in
+            var pixels = [SIMD4<Float>](repeating: .zero, count: width * height)
+            picture.getBytes(&pixels, bytesPerRow: width * MemoryLayout<SIMD4<Float>>.stride,
+                             from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+            return pixels.map(\.x)
+        }
     }
 }

@@ -8,13 +8,19 @@
 # Why a copy: an app launched from this checkout's build/ folder is the step's unfinished
 # branch, and scripts/test.sh refuses to run while it is open. The art copy is apart in three
 # ways:
-#   - its folder: ~/Library/Caches/Foldscape/Art/ (src/ is main's files, build/ the built app);
+#   - its folder: ~/Library/Caches/Foldscape/Art/ (src/ is main's files, build/ the built app,
+#     Foldscape.app a link to that app: the path to launch or to look for);
 #   - its socket: foldscape-art.sock beside the default one, so scripts/control.sh needs
 #     `--socket` to reach it and a step's own window keeps the default;
 #   - its bundle ID: io.github.dk-notice.Foldscape.Art, so a tool that finds an app by bundle ID
 #     (computer use) reaches the step's build, never this copy.
 #
-# The copy is rebuilt only here, when main has moved on, and never while it is running: then
+# It is a Release build (`-configuration Release`), as a user's copy is: pictures, videos and
+# timings made with it are then what a user would get, and a Debug build is several times
+# slower on the main thread. The project's own build/ and the tests stay Debug.
+#
+# The copy is rebuilt only here, when main has moved on or the copy is not a Release build yet
+# (one made before 2027-01-01 is Debug), and never while it is running: then
 # the script says which commit it runs and how to update it. FOLDSCAPE_ART_DIR names another
 # folder (for trying the script itself; that copy gets a socket of its own beside its folder's
 # build). Both copies share the GPU: a timing test can run slow while the art copy renders.
@@ -26,8 +32,12 @@ set -u
 root=${0:A:h:h}
 art=${FOLDSCAPE_ART_DIR:-$HOME/Library/Caches/Foldscape/Art}
 art=${art:A}    # absolute, links resolved: a running copy is found by its binary's full path
-app=$art/build/Build/Products/Debug/Foldscape.app
-binary=$app/Contents/MacOS/Foldscape
+configuration=Release
+app=$art/build/Build/Products/$configuration/Foldscape.app
+link=$art/Foldscape.app
+# A running copy is found by its binary's path: this build's, an older Debug build's (so a
+# Debug copy still open is never built over), or either reached through the link.
+running="^$art/(build/Build/Products/(Debug|Release)/)?Foldscape\\.app/Contents/MacOS/Foldscape( |\$)"
 tmp=$(getconf DARWIN_USER_TEMP_DIR)
 socket=${tmp%/}/foldscape-art.sock
 [[ -n ${FOLDSCAPE_ART_DIR:-} ]] && socket=$art/art.sock    # a trial copy never shares the real one's
@@ -39,13 +49,15 @@ fi
 
 want=$(git -C "$root" rev-parse --verify -q main) || { echo "No main branch in $root."; exit 1; }
 have=$(cat "$art/commit" 2>/dev/null)
-is_running() { pgrep -f "^$binary( |$)" >/dev/null }
+# What the copy was built as; a copy from before this file existed is a Debug build.
+built=$(cat "$art/configuration" 2>/dev/null || echo Debug)
+is_running() { pgrep -f "$running" >/dev/null }
 answers() { "$root/scripts/control.sh" --socket "$socket" state >/dev/null 2>&1 }
 # A running copy may have been started by hand on another socket: `--control <path>`,
 # `--control=<path>`, or a bare `--control` (the default socket). Sets `socket` to the one it
 # was given; without --control it has none, and `answers` then fails.
 find_running_socket() {
-    local line=$(pgrep -fl "^$binary( |$)" | head -1)
+    local line=$(pgrep -fl "$running" | head -1)
     case $line in
         *" --control="*) socket=${${line##* --control=}%% *} ;;
         *" --control "[^-]*) socket=${${line##* --control }%% *} ;;
@@ -58,28 +70,43 @@ say_how_to_reach() {
     echo "Quit it:    scripts/control.sh --socket $socket quit"
 }
 
-if [[ $want != $have ]]; then
+if [[ $want != $have || $built != $configuration ]]; then
     if is_running; then
         find_running_socket
-        echo "The art copy is running main as of ${have[1,7]:-an unknown commit}; main is now ${want[1,7]}."
+        if [[ $want != $have ]]; then
+            echo "The art copy is running main as of ${have[1,7]:-an unknown commit}; main is now ${want[1,7]}."
+        else
+            echo "The art copy is running a $built build of main (${have[1,7]}); it is now built as $configuration."
+        fi
         echo "Left as it is. To update it: quit it, then scripts/art-copy.sh again."
         say_how_to_reach
         exit 2
     fi
-    echo "Building the art copy from main (${want[1,7]}) in $art ..."
+    echo "Building the art copy ($configuration) from main (${want[1,7]}) in $art ..."
     mkdir -p "$art" || exit 1
     # The commit file goes first, so a build that fails is never taken for a finished one.
-    rm -f "$art/commit"
+    rm -f "$art/commit" "$art/configuration"
     rm -rf "$art/src"
     mkdir "$art/src" || exit 1
     git -C "$root" archive "$want" | tar -x -C "$art/src" || { echo "Couldn't copy main's files."; exit 1; }
+    # ARCHS=arm64 as scripts/release.sh passes: a Release build is for both kinds of Mac
+    # unless told, and Float16 doesn't compile for Intel.
     if ! xcodebuild build -project "$art/src/Foldscape.xcodeproj" -scheme Foldscape \
+            -configuration $configuration ARCHS=arm64 \
             -destination 'platform=macOS' -derivedDataPath "$art/build" \
             PRODUCT_BUNDLE_IDENTIFIER=io.github.dk-notice.Foldscape.Art > "$art/build.log" 2>&1; then
         echo "The build failed: see $art/build.log"
         grep -E "error:" "$art/build.log" | head -5
         exit 1
     fi
+    # The link is the one path to the copy whatever it is built as. Only a link is replaced:
+    # anything else at that path was put there by someone.
+    if [[ -L $link || ! -e $link ]]; then
+        ln -sfn "build/Build/Products/$configuration/Foldscape.app" "$link"
+    else
+        echo "Not a link, left alone: $link"
+    fi
+    echo "$configuration" > "$art/configuration"
     echo "$want" > "$art/commit"
     echo "Built."
 else

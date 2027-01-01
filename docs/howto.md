@@ -33,6 +33,21 @@ project's own folder.
   `~/Library/Caches/Foldscape/Art/`: when `main` has moved on since its last build it copies
   the latest commit there and builds it. Then it launches the copy with `--control` and prints
   its socket. `scripts/art-copy.sh build` stops before launching.
+- It is a **Release build** (since 2027-01-01), so pictures, videos and timings made with it
+  are what a user's copy gives: on a clip of 973 key times a cursor move took `4.1 s` on the
+  Debug build it used to be and `0.62 s` on Release
+  ([the dense-timeline measurements](research/timeline-dense-keys.md)). The project's own
+  `build/` and the tests stay Debug. The app to launch or look for is
+  `~/Library/Caches/Foldscape/Art/Foldscape.app`, a link the script points at the built app.
+  A copy built as Debug before that day is rebuilt as Release the next time the script runs,
+  even when `main` hasn't moved; its old Debug app stays in the copy's `build/` folder and
+  can be deleted.
+- Checked on the Release copy through the control channel (2027-01-01, a trial copy in
+  another folder): opening a scene of 2,397 keys; adding, retiming, easing, selecting and
+  deleting a key; `eval`; reading and setting an inspector control; `capture-window`;
+  `render` of a still; and `video start` to `video wait` of a one-second H.264 movie, whose
+  frames matched stills rendered at the same times. The rest of the channel's commands were
+  not run on it.
 - Talk to it with `scripts/control.sh --socket <that socket> …`: its socket is
   `foldscape-art.sock`, beside the default `foldscape.sock`, which stays the step's own window's.
 - Its bundle ID is `io.github.dk-notice.Foldscape.Art`, so computer use, which finds an app by
@@ -40,9 +55,10 @@ project's own folder.
   (Tried 2026-12-27: built, launched, answered `state` on its socket and quit, with another
   Foldscape open. Not tried: computer use with both open.) A copy built by hand before that
   day has the app's own bundle ID until the script rebuilds it.
-- It is never rebuilt while it runs. Started when `main` has moved on, the script says which
-  commit the running copy is from and how to update it (quit it, then run the script again),
-  and ends with exit code 2.
+- It is never rebuilt while it runs. Started when `main` has moved on, or while a Debug copy
+  is still open, the script says what the running copy is and how to update it (quit it, then
+  run the script again), and ends with exit code 2. A running copy is found whether it was
+  launched from the link or from the built app, Debug or Release.
 - It shares the GPU with every other copy: a timing test can run slow, or a GPU test time
   out, while it renders (`scripts/test.sh` says when another copy is open).
 - Under `--control` it keeps no preferences and writes no crash backup, as any `--control`

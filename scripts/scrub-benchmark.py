@@ -47,8 +47,8 @@ move on the zoomed ruler, and how promptly the app answers while it plays; and i
 app's memory (`footprint`) with the timeline hidden and showing. One launch per size.
 
 `--curves` shows the Curve Editor in place of the ruler's rows, on the setting it opens with
-or on the one named (`--curves fractal.scale`): the profiled runs are then the Curve Editor's,
-and `--timings` adds opening it, cursor moves, selecting and editing a key with it showing,
+or on the one named (`--curves fractal.scale`): the profiled runs are then the Curve Editor's
+(`scrub` moves the cursor onto keys, `toggle` closes and opens the Curve Editor), and `--timings` adds opening it, cursor moves, selecting and editing a key with it showing,
 and a cursor move on the zoomed graph.
 """
 
@@ -301,10 +301,13 @@ def settled(path, commands):
     return sent, slowest
 
 
-def dense_runs(path, events):
+def dense_runs(path, events, curves=False):
     """The three profiled runs of a dense clip: each its name, a command to start from, its commands."""
     track, times, length, counts = key_times(path)
     sweep = [between(times, length, (n + 0.5) / events) for n in range(events)]
+    if curves:
+        # Onto keys: the Curve Editor marks the key at the cursor, so that is the move that costs.
+        sweep = [times[min(len(times) - 2, max(1, int((n + 0.5) / events * (len(times) - 1))))] for n in range(events)]
     edited = times[len(times) // 3]
     runs = [("scrub", f"time {times[0]}", [f"time {t}" for t in sweep])]
     if counts.get("shape") == counts[track]:
@@ -313,7 +316,8 @@ def dense_runs(path, events):
         runs.append(("drag", f"time {edited}", [f'key set camera@{edited} {{"camera":{{"yaw":{10 + n}}}}}' for n in range(events)]))
     else:
         print(f"no drag run: the clip's busiest track is {track}, and the run edits a Shape or Camera key", file=sys.stderr)
-    return runs + [("toggle", f"time {sweep[0]}", ["timeline off", "timeline on"] * max(1, events // 4))]
+    toggle = ["curves off", "curves on"] if curves else ["timeline off", "timeline on"]
+    return runs + [("toggle", f"time {sweep[0]}", toggle * max(1, events // 4))]
 
 
 def scrub_commands(count, rate):
@@ -505,7 +509,7 @@ def main():
                 count = arguments.seconds * arguments.rate
                 runs = (("scrub", "time 0.05", scrub_commands(count, arguments.rate)), ("drag", "time 3", drag_commands(count, arguments.rate)))
             else:
-                runs = dense_runs(control, arguments.events)
+                runs = dense_runs(control, arguments.events, arguments.curves is not None)
             for name, prepare, commands in runs:
                 settle(control, prepare)
                 time.sleep(1)  # let the picture settle, so the run starts from rest

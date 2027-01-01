@@ -272,7 +272,9 @@ extension AppState {
             }
             switch probe {
             case .surface(let distance):
-                return "ok hit=true distance=\(format(distance, digits: 4)) inside=false"
+                // Seven significant digits: the GPU measures in single precision, so more would
+                // be noise, and fixed decimals read a deep zoom's hit as 0.
+                return "ok hit=true distance=\(String(format: "%.7g", distance)) inside=false"
             case .sky:
                 return "ok hit=false inside=false"
             case .inside:
@@ -646,11 +648,14 @@ extension AppState {
         return parts.joined(separator: " ")
     }
 
+    /// The camera as text that reads back to the same camera: every number in Swift's shortest
+    /// form that gives the same `Double` again (`0.000145`, `2.7e-05`, `45.0`), which `camera`
+    /// takes as written. Fixed decimals lost a deep zoom, whose distance is a few
+    /// hundred-thousandths: it read `dist=0.000`, which `camera` refuses.
     private func formatCamera(_ camera: OrbitCamera) -> String {
-        "yaw=\(format(camera.yaw, digits: 2)) pitch=\(format(camera.pitch, digits: 2)) "
-            + "dist=\(format(camera.distance, digits: 3)) "
-            + "target=\(format(camera.target.x, digits: 3)),\(format(camera.target.y, digits: 3)),\(format(camera.target.z, digits: 3)) "
-            + "fov=\(format(camera.fieldOfView, digits: 1))"
+        "yaw=\(camera.yaw) pitch=\(camera.pitch) dist=\(camera.distance) "
+            + "target=\(camera.target.x),\(camera.target.y),\(camera.target.z) "
+            + "fov=\(camera.fieldOfView)"
     }
 
     private func onOff(_ on: Bool) -> String { on ? "on" : "off" }

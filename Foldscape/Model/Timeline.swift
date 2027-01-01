@@ -427,9 +427,13 @@ nonisolated struct Timeline: Equatable {
     /// this: cameras are never undone (`AppState`), except that a key that comes back brings its own.
     mutating func keepCameras(from other: Timeline) {
         let c = Self.place(of: .camera)
+        // Their keys' places by id, made once: looked for key by key, a clip of 973 Camera
+        // keys spent 24 ms here at every edit of a key.
+        let theirs = other.tracks[c].keys
+        let places = Dictionary(theirs.indices.map { (theirs[$0].id, $0) }, uniquingKeysWith: { first, _ in first })
         for k in tracks[c].keys.indices {
-            if let theirs = other.tracks[c].keys.first(where: { $0.id == tracks[c].keys[k].id }) {
-                tracks[c].keys[k].scene.camera = theirs.scene.camera
+            if let place = places[tracks[c].keys[k].id] {
+                tracks[c].keys[k].scene.camera = theirs[place].scene.camera
             }
         }
     }

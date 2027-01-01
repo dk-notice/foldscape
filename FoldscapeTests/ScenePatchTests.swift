@@ -32,6 +32,14 @@ nonisolated struct ScenePatchTests {
         #expect(try Self.patched(json) == expected)
     }
 
+    /// A light a patch writes is a new one: its beam is kept though the patch names no aim,
+    /// where a file's light without one is an older file's and opens all round (step 81-1).
+    @Test func aPatchedLocalLightKeepsItsBeamWithoutNamingAnAim() throws {
+        let patched = try Self.patched(#"{"lighting":{"lights":[{"kind":"local","beamWidth":30},{"kind":"local","beamWidth":40,"aimOffset":[1,2,3]}]}}"#)
+        #expect(patched.lighting.lights.map(\.beamWidth) == [30, 40])
+        #expect(patched.lighting.lights.map(\.aimOffset) == [.zero, [1, 2, 3]])
+    }
+
     @Test func aPatchedValueIsClampedLikeALoadedOne() throws {
         var expected = Self.scene
         expected.material.roughness = 99

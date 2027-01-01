@@ -386,7 +386,7 @@ light reflected n times scales as albedo^n, so at 0.86 crevices filled with ligh
 - **Next event estimation:** on bounces 0–1, aim a shadow ray straight at the sun and each active
   extra light so direct lighting and 1st-bounce GI stay noise-free and SIMD-coherent. From
   `bounce ≥ 2` onward on multi-light scenes, cull back-facing lights and out-of-beam point
-  headlights locally, sample one eligible light with a defensive 80 % power-weighted + 20 % uniform
+  lights (a headlight, or a local spotlight with no bulb radius) locally, sample one eligible light with a defensive 80 % power-weighted + 20 % uniform
   PDF, and divide its contribution by that PDF.
 - **Russian Roulette:** once 3 non-mirror-ground bounces complete (`pathDepth ≥ 3`), dim paths are
   retired with survival probability `p = clamp(max3(throughput), 0.05, 1.0)` and surviving paths

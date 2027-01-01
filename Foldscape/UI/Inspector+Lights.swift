@@ -209,7 +209,7 @@ extension Inspector {
                 // the aim shows nowhere; it can still be set on the timeline's way to a beam.
                 HStack(spacing: 4) {
                     tileButton("Aim Here",
-                               help: "Point this light's beam at the point the camera orbits: the middle of the picture, unless the view was panned. The beam then stays on that spot when the bulb is moved.") {
+                               help: "Point this light's beam at the point the camera orbits: the middle of the picture. The beam then stays on that spot when the bulb is moved.") {
                         FileMenu.afterEditing { state.aimLightHere(choice) }
                     }
                     tileButton("Aim at Center",

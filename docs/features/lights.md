@@ -111,8 +111,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   - **Aim Here** and **Aim at Center** say where the beam points (dimmed while the bulb shines
     all round). A new light aims at the middle of what it stands around: the shape's center,
     or the point the camera looks at for a bulb that travels. **Aim Here** points it at the
-    point the camera orbits now (the middle of the picture, unless the view was panned);
-    **Aim at Center** puts it back. The beam stays on its spot when the bulb is moved, by a
+    point the camera orbits now, the middle of the picture (the shape's center only until the
+    view is panned); **Aim at Center** puts it back, and is dimmed while the aim is there. The beam stays on its spot when the bulb is moved, by a
     drag or its tiles. Each is one undo step.
   - **Placement** says how the bulb is held. Switching never moves the light in the picture
     or changes its bulb or fall-off, and its beam stays on the same spot: the numbers are
@@ -253,7 +253,7 @@ stop at the light rather than continuing to the far side of the bounding ball.
 On primary hits and 1st-bounce indirect hits (`bounce < 2`), every active light is evaluated in
 uniform order for coherent SIMD shadow marching and zero light-selection noise. From `bounce ≥ 2`
 onward on multi-light scenes, lights strictly behind the surface tangent plane or outside a point
-headlight's beam are culled locally, and one eligible light is sampled using a defensive 80 %
+light's beam (a headlight's, or a local light's with Radius 0) are culled locally, and one eligible light is sampled using a defensive 80 %
 power-weighted + 20 % uniform PDF (`evaluateLight()`, `directionalLightWeight()`,
 `extraLightWeight()`), keeping multi-light transport unbiased (`SamplingTests`).
 
@@ -709,7 +709,9 @@ Not verified:
 - **A light from a file without an aim is all round, unless it is a headlight** (`Light`'s
   decoder, step 81-1). Before this step a beam showed only on a headlight, but a local or
   directional light could carry beam numbers that showed nowhere; read as meant, they would
-  turn an old scene's bulb into a spotlight. A file written since always has the aim.
+  turn an old scene's bulb into a spotlight. A file written since always has the aim, and a
+  light written by the control channel's `patch` or a key edit counts as new without naming
+  one (`ScenePatch`).
 - **Place at Camera aims the beam where the camera looks** (step 81-1; recommended, owner
   OK'd, 2027-01-01): left aimed at the shape's middle, a bulb dropped inside a hollow would
   rarely have its beam on what is in view.

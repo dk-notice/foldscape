@@ -28,9 +28,8 @@ Keeping it short without losing anything:
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
 - Steps 74 to 77 are done. **Next:** Step 78, a Local light that travels with the camera.
-- **Left open:** `docs/bugs.md` (of the outside review's fixes one is left, T2 #2, a session
-  of its own that Step 77 no longer holds up; whether it goes before Step 78 is the owner's
-  pick; owner, 2026-12-31: fix all, no idea dropped), `docs/tweaks.md`, `docs/ideas.md`,
+- **Left open:** `docs/bugs.md` (of the outside review's fixes one is left, T2 #2, before or
+  after Step 78 as the owner picks; owner, 2026-12-31: fix all, no idea dropped), `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs), and the hand checks
   (`docs/hand-checks.md`).
 
@@ -134,10 +133,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new fold or warp that stretches space unevenly** (like the sphere fold or Twist/Bend) multiplies
   the running `stretch` in both `iterate()` and `iterate4D()` (or pre-iteration in `distanceEstimate()` for warps) and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
-- **A new kind of light, or a change to where a light is or how it fades, is made in
-  `extraLightReach()`** (the surface, a subsurface exit and the fog all call it, step 77) **and
-  in `extraLightWeight()`**, the estimate that picks a light and keeps its own arithmetic
-  (`docs/features/lights.md`, Decisions).
+- **A new kind of light, or a change to its place or fall-off, goes in `extraLightReach()`
+  and `extraLightWeight()`** (`lights.md`, Decisions).
 - **Post never restarts the picture** (`docs/features/lens-and-post.md`).
 - **What the window reads back about the first hit comes out of the path tracer's own
   functions** (the gradient driver image, step 70b-2: an output of `surfaceColour()`), never a

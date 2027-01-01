@@ -33,9 +33,8 @@ release is `v2.2`, after Step 66b). The shader-validation run completes again
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known
   inputs), `docs/ideas.md`; one optional older hand check (`docs/hand-checks.md`).
 - **Next:** the fix sessions in `docs/bugs.md`, "From the outside review": A, B, C, D and E-1
-  are done, E-2 (the control channel, with the four tweaks) next, then its sessions of their
-  own (owner, 2026-12-31: fix all before Batch F; no idea dropped). Session E was split in
-  two (recommended, owner OK'd, 2026-12-31). Then **Batch F**, Step 74 (`docs/plan.md`). Hand checks waiting
+  are done, E-2 next, then its sessions of their
+  own (owner, 2026-12-31: fix all before Batch F; no idea dropped). Then **Batch F**, Step 74 (`docs/plan.md`). Hand checks waiting
   (`docs/hand-checks.md`): six from session B, one from session C, one from session E-1.
 
 ## Where things are
@@ -107,11 +106,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new viewing choice the renderer reads is a field of `ViewportOptions`**; any other input
   it pulls each frame joins `MetalViewport`'s `readRenderInputs`, or a paused view won't wake
   for it (`docs/features/rendering.md`, Decisions).
-- **A setting that only shows while another is on, and is keyed on a different Timeline
-  track** (the sun's halo: Sky's settings, the Lights track's switch) needs the other track's
-  answer passed into its blend, as `Timeline.sunIsLit(for:)` does, and the mixer's weighted
-  path blends it straight where the two tracks' shares differ (`docs/features/mixer.md`, the
-  blend rules). Inside one track, `Blend.activeSide` alone is enough.
+- **A setting that shows only while a switch on another Timeline track is on** (the sun's
+  halo) needs more than `Blend.activeSide`: `Timeline.sunIsLit(for:)` and `mixer.md`'s rules.
 - **Nothing SwiftUI observes may change at frame or mouse-event rate** (`docs/features/rendering.md`).
   Measure window speed with `OrbitBenchmark`, window in front, and scrubbing with
   `scripts/scrub-benchmark.py` (`docs/howto.md`).

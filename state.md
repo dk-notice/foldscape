@@ -138,7 +138,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new number a travelling Local light counts in the camera's terms** is converted in
   `Light.held`, which Placement, Leave It Here and the blend all use (`lights.md`, Decisions).
 - **A light read from JSON without `aimOffset` opens all round** (an older file's; not a
-  headlight): code that writes one as JSON adds it, as `ScenePatch` does.
+  headlight): code writing one as JSON adds it, as `ScenePatch` does.
 - **Post never restarts the picture** (`docs/features/lens-and-post.md`).
 - **What the window reads back about the first hit comes out of the path tracer's own
   functions** (the gradient driver image, step 70b-2: an output of `surfaceColour()`), never a
@@ -201,10 +201,10 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Test speed: no GPU test is shrunk or dropped to save time (owner, 2026-12-06, when a full
   `scripts/test.sh` run took 15–33 s). Reopened for the cold run only (owner, 2026-12-23): a full
   run after a shader edit had grown to about 5 minutes and now warms its kernels first
-  (`rendering.md`, "Warming the tests' kernels", with the measurements). Asked again on
+  (`rendering.md`, "Warming the tests' kernels"). Asked again on
   2026-12-25 (recommended, owner OK'd): `Slice4DTests`' unfold loop keeps every built-in
   preset, no render is made smaller, and the lean pass's list of tests to remove was
-  dropped; what was left is in `docs/ideas.md` ("Profiling and code cleanup").
+  dropped; the rest is in `docs/ideas.md` ("Profiling and code cleanup").
 
 ## Owner's direction
 

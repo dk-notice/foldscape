@@ -748,7 +748,7 @@ struct ControlDispatchTests {
     @Test(.tags(.model)) func cameraSetResetAndFramingProbesWork() async {
         let state = AppState.forTests()
         let setReply = await state.respondToControl("camera 45 -20 3.5 1 2 3")
-        #expect(setReply.hasPrefix("ok yaw=45.00 pitch=-20.00 dist=3.500"))
+        #expect(setReply.hasPrefix("ok yaw=45.0 pitch=-20.0 dist=3.5 target=1.0,2.0,3.0 fov="))
         #expect(state.scene.camera.target == SIMD3(1, 2, 3))
 
         let resetReply = await state.respondToControl("reset-camera")
@@ -759,7 +759,7 @@ struct ControlDispatchTests {
         framed.distance = 8.25
         state.measureFraming = { _, _ in framed }
         let frameReply = await state.respondToControl("frame")
-        #expect(frameReply.contains("dist=8.250"))
+        #expect(frameReply.contains("dist=8.25 "))
         #expect(state.scene.camera.distance == 8.25)
 
         state.measureGetOut = { _ in nil }
@@ -805,13 +805,58 @@ struct ControlDispatchTests {
         _ = await state.respondToControl("probe-center")
         #expect(askedDetail >= 360)
         state.measureCenter = { _, _ in .surface(distance: 2.31416) }
-        #expect(await state.respondToControl("probe-center") == "ok hit=true distance=2.3142 inside=false")
+        #expect(await state.respondToControl("probe-center") == "ok hit=true distance=2.31416 inside=false")
         state.measureCenter = { _, _ in .sky }
         #expect(await state.respondToControl("probe-center") == "ok hit=false inside=false")
         state.measureCenter = { _, _ in .inside }
         #expect(await state.respondToControl("probe-center") == "ok hit=false inside=true")
         state.measureCenter = { _, _ in nil }
         #expect(await state.respondToControl("probe-center").hasPrefix("error:"))
+    }
+
+    /// A deep zoom's camera is a few hundred-thousandths from its target, and a reply is how an
+    /// agent keeps a shot: the numbers `camera` prints, sent back, must give the same camera
+    /// (three decimals once read `dist=0.000`, which the command refuses).
+    @Test(.tags(.model)) func aDeepZoomsCameraReadsBackFromItsReply() async throws {
+        let state = AppState.forTests()
+        _ = await state.respondToControl("camera 33.123456789 -12.987654321 0.000145 0.123451 -0.123456 1.000004")
+        let deep = state.scene.camera
+        #expect(deep.distance == 0.000145)
+
+        let reply = await state.respondToControl("camera")
+        var values: [String: String] = [:]
+        for word in reply.split(separator: " ") {
+            let pair = word.split(separator: "=", maxSplits: 1)
+            if pair.count == 2 { values[String(pair[0])] = String(pair[1]) }
+        }
+        let yaw = try #require(values["yaw"]), pitch = try #require(values["pitch"])
+        let dist = try #require(values["dist"]), target = try #require(values["target"])
+        // The whole-scene snapshot carries the same text.
+        #expect(await state.respondToControl("state").hasSuffix(reply))
+
+        _ = await state.respondToControl("reset-camera")
+        let setReply = await state.respondToControl(
+            "camera \(yaw) \(pitch) \(dist) \(target.replacingOccurrences(of: ",", with: " "))")
+        #expect(setReply == "ok \(reply)")
+        #expect(state.scene.camera == deep)
+
+        // Two deep distances, and two targets apart in the fifth decimal, read differently.
+        _ = await state.respondToControl("camera 33 -12 0.000027 0.123459 -0.123456 1.000004")
+        let deeper = await state.respondToControl("camera")
+        #expect(deeper.contains("dist=2.7e-05 "))
+        #expect(deeper.contains("target=0.123459,") && reply.contains("target=0.123451,"))
+    }
+
+    /// A surface a deep zoom's camera nearly touches doesn't read as distance 0.
+    @Test(.tags(.model)) func probeCenterKeepsAVerySmallDistance() async {
+        let state = AppState.forTests()
+        state.measureCenter = { _, _ in .surface(distance: 0.000027) }
+        #expect(await state.respondToControl("probe-center") == "ok hit=true distance=2.7e-05 inside=false")
+        state.measureCenter = { _, _ in .surface(distance: 0.000145) }
+        #expect(await state.respondToControl("probe-center") == "ok hit=true distance=0.000145 inside=false")
+        // The GPU's single precision, widened: its noise digits aren't printed.
+        state.measureCenter = { _, _ in .surface(distance: Double(Float(2.31416))) }
+        #expect(await state.respondToControl("probe-center") == "ok hit=true distance=2.31416 inside=false")
     }
 
     @Test(.tags(.model)) func saveAndOpenRoundTripOverControl() async throws {

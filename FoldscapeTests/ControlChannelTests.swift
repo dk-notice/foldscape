@@ -1063,6 +1063,11 @@ struct ControlDispatchTests {
             standardDefaults: standardDefaults
         )
         defer { controlState.cleanupEphemeralDefaults() }
+        // A `--control` launch refuses most commands while an alert is open anywhere in the
+        // process, and `ControlAlertAndNoticeTests` runs real ones beside this test: its
+        // `samples 256` was refused once in a full run (2027-01-01). Alerts are not this test's
+        // subject, so it doesn't look for them.
+        controlState.tracksModalAlerts = false
 
         var notedURLs: [URL] = []
         controlState.onNoteRecentFile = { notedURLs.append($0) }

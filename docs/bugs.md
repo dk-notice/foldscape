@@ -75,8 +75,9 @@ bugs: they are under "Known limits" on the feature's page in
   The shader cache beside it is a different set of files and still works; a fresh-eyes review
   took the message for the shader cache filling up, which it is not. The tests that make
   binary archives in new temporary folders (`PipelineCacheTests`) are the likely source of its
-  records. Deleting that one folder stops the message until it fills again (a guess: it took
-  three days of test runs the first time). A lasting fix would have those tests reuse one
+  records. Deleting that one folder stops the message until it fills again: deleted on 2027-01-01,
+  the next full run logged none, and the new database was 128 KB after that one run, so
+  about eight full runs fill it. A lasting fix would have those tests reuse one
   archive path, if the records are kept by path, which isn't known.
 
 ## From the outside review of 2026-12-30

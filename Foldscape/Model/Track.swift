@@ -104,16 +104,36 @@ nonisolated struct Track: Equatable {
     /// The track's settings at `time` (in a scene whose other settings mean nothing): the end
     /// keys before the first and after the last, between two keys their blend. Nil with no keys.
     /// `cameraYaw` is the camera's turn at a time, which a light that follows the camera in one
-    /// key and not the next needs (`Light.blend`).
-    func scene(at time: Double, cameraYaw: (Double) -> Double) -> SceneModel? {
+    /// key and not the next needs (`Light.blend`). `sunIsLit` is for the Sky track, which holds
+    /// the sun's halo but not the sun's switch (the Lights track's): whether the sun is lit at
+    /// a time, so a halo keyed where the sun is off doesn't blend into one where it is lit
+    /// (`Lighting.blend`). A key's own switch is the default's and means nothing there.
+    func scene(at time: Double, cameraYaw: (Double) -> Double, sunIsLit: ((Double) -> Bool)? = nil) -> SceneModel? {
         guard let first = keys.first, let last = keys.last else { return nil }
         guard let (i, t) = segment(at: time) else { return time <= first.time ? first.scene : last.scene }
         let from = keys[i], to = keys[i + 1]
-        var mix = SceneModel.blend(from.scene, to.scene, t,
+        var (fromScene, toScene) = (from.scene, to.scene)
+        // Only where the two differ: lit or dark at both keys, the halo blends as it is.
+        if let sunIsLit, case let (fromLit, toLit) = (sunIsLit(from.time), sunIsLit(to.time)), fromLit != toLit {
+            (fromScene.lighting.sunIsOn, toScene.lighting.sunIsOn) = (fromLit, toLit)
+        }
+        var mix = SceneModel.blend(fromScene, toScene, t,
                                    cameraYaws: (cameraYaw(from.time), cameraYaw(to.time), cameraYaw(time)))
         // Whole turns change nothing at the ends, so the keys stay exact.
         if from.turns != 0, t > 0, t < 1 { mix.turn(by: Double(from.turns) * 360 * t, in: name) }
         return mix
+    }
+
+    /// On the Lights track: whether the sun is lit at `time`. At a key, and before the first
+    /// or after the last, that key's switch; between two keys, lit as soon as either has it,
+    /// since the sun fades in or out over the whole way (`Light.blend`). Nil with no keys.
+    func sunIsLit(at time: Double) -> Bool? {
+        guard let first = keys.first, let last = keys.last else { return nil }
+        guard let (i, t) = segment(at: time) else {
+            return (time <= first.time ? first : last).scene.lighting.sunIsOn
+        }
+        let (from, to) = (keys[i].scene.lighting.sunIsOn, keys[i + 1].scene.lighting.sunIsOn)
+        return t <= 0 ? from : t >= 1 ? to : from || to
     }
 
     /// Whether anything moves between key `k` and the one before: their settings differ, or

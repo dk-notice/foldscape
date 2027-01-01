@@ -10,8 +10,8 @@ import Foundation
 /// inspector the changed paths.
 ///
 /// A list is kept by the two keys' ids and checked against their scenes, so a retimed key keeps
-/// its list and an edited one is compared again. It is kept for as long as both keys are in the
-/// clip (`forgetKeys(notIn:)`), however many there are: emptied past 500 entries, as it once
+/// its list and an edited one is compared again. It is kept while the two keys are neighbours in
+/// their track (`forgetKeys(notIn:)` tidies the rest away), however many there are: emptied past 500 entries, as it once
 /// was, a clip of 973 key times had most of its keys compared again at every redraw. Not
 /// observed: nothing redraws when it fills.
 final class KeyChangeCache {

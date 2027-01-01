@@ -218,9 +218,9 @@ brightness"); a list of numbers is one value, shown per axis (`Rotation y`) or, 
 as "changed"; a list of items (lights, fold planes) also gives its length (`Extra lights 1 → 2`).
 Numbers are rounded as the inspector shows them, and a change that rounds away is left out
 ("Changes too small to show" if nothing is left). The text is worked out for the key under the
-pointer only (`TimelineRuler`'s `tooltipMark`), and its lists are kept for as long as the two
-keys are neighbours in their track (`KeyChangeCache`, by the two keys' ids, checked against
-their settings).
+pointer only (`TimelineRuler`'s `tooltipMark`), and its lists are kept by the two keys' ids and checked against their settings
+(`KeyChangeCache`). The lists of pairs that are no longer neighbours in their track are
+dropped once the cache holds more lists than the clip has keys.
 
 **The inspector's marks** use the same comparison without the rounding: `changedPaths` lists the
 saved paths that differ between two keys, a list of numbers per item (`placement.position[1]`), and
@@ -256,7 +256,8 @@ thread's work per mouse event down, each found with `scripts/scrub-benchmark.py`
 grew with the number of keys at every redraw is done once per timeline, or for one key:
 
 - `AppState` keeps each row's merged list of moments (`moments(in:)`) and the settings the
-  Curve Editor and the Timeline menu list as animated (`animatedCurveParameters`) until the
+  Curve Editor lists as animated (`animatedCurveParameters`; the Timeline menu asks for the
+  first, to enable its curve items) until the
   timeline changes, cleared in its `didSet` like the scene at the cursor.
 - A key's tooltip text, the inspector's animated marks and `KeyChangeCache`: above.
 - A key is found in its track by halving (`Track.keyIndex(at:)`, `segment(at:)`; the keys are
@@ -557,8 +558,8 @@ Not verified:
   tooltip text is given to `.help` only for the key under the pointer (given to every mark it
   was 38 % of a redraw; the tooltip still comes up, checked with a real pointer), which also
   leaves the other keys without the help text VoiceOver reads until the second session
-  (recommended, owner OK'd, 2027-01-01); `KeyChangeCache` has no size limit and forgets a pair
-  when its keys stop being neighbours (emptied past 500 lists it forgot most of a long clip
+  (recommended, owner OK'd, 2027-01-01); `KeyChangeCache` has no fixed limit: it drops the pairs
+  that are no longer neighbours once it holds more lists than the clip has keys (emptied past 500 lists it forgot most of a long clip
   within one redraw); and what is kept in `AppState` is cleared in the timeline's `didSet`,
   the inspector's animated marks being kept against `timelineChanges`, a count of its writes,
   for the reason above: comparing two timelines costs more than it saves.

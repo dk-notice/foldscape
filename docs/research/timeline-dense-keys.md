@@ -206,8 +206,9 @@ next section.
   at every redraw.
 - A mark's menu facts come from lists made once per redraw; the moments are not rebuilt per
   mark.
-- `KeyChangeCache` keeps an entry for as long as its two keys are in the clip, with no limit
-  of 500.
+- `KeyChangeCache` keeps an entry for as long as its two keys are neighbours in the clip,
+  with no limit of 500 (as built: pairs that are no longer neighbours are dropped once it
+  holds more lists than the clip has keys).
 - The inspector's animated-setting marks are kept until the keys change; a cursor move reuses
   them.
 - `Track.keyIndex(at:)` and `Track.segment(at:)` search by halving (the keys are in time
@@ -265,9 +266,10 @@ On Release, a cursor move between keys at the other sizes: `304 → 39 ms` at 10
 `1,422 → 121` at 500 and `22,824 → 1,201` at 5,000, where retiming a key still takes
 `10.2 s` (`33.6 s` before).
 
-- **Beyond the plan's list**, two more costs of the same kind showed once the first were gone
-  (a profile at 1,000 key times) and went the same way: the settings the Timeline menu and
-  the Curve Editor list as animated were worked out at every redraw (a fifth of a cursor
+- **Beyond the plan's list**, three more costs of the same kind showed once the first were
+  gone (profiles at 1,000 key times and on Ground Effect) and went the same way: the
+  settings the Curve Editor lists as animated, which the Timeline menu also asks for, were
+  worked out at every redraw (a fifth of a cursor
   move there), and Duplicate's target time looked through every key time for each mark (7 %).
   An undo step's kept cameras were matched key by key (`24 ms` of each key edit on Ground
   Effect).

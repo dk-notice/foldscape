@@ -12,7 +12,7 @@ bugs: they are under "Known limits" on the feature's page in
 - **The Timeline is slow on a clip with many keys** (reported 2027-01-01 from a 973-key-time
   clip; reproduced and measured the same day). The first of two fix sessions is built: on that
   clip a cursor move with the Timeline showing went from `0.62 s` to `0.13 s` on a Release
-  build and from `4.1 s` to `0.21 s` on a Debug build, and costs nothing measurable with the
+  build and from `4.1 s` to `0.22 s` on a Debug build, and costs nothing measurable with the
   Timeline hidden. That is still eight screen frames, and the time still grows with the
   number of keys (`0.22 s` at 1,000 key times with every track keyed, `1.2 s` at 5,000):
   what is left is one view and one accessibility element per key mark. The second session

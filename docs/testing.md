@@ -143,7 +143,8 @@ folder; the one exception, `writePresetsOut`, writes the repository's preset fil
 
 Speed is measured outside the tests: `OrbitBenchmark` is built into the app and run with environment
 variables or `scripts/benchmark.sh` ([howto.md](howto.md#timing-a-shader-change)). The main thread's
-time while a keyed scene is scrubbed and edited: `scripts/scrub-benchmark.py` (the same section).
+time while a keyed scene is scrubbed and edited, on the fixed ten-key clip or a clip with
+thousands of keys: `scripts/scrub-benchmark.py` (the same section).
 
 ## Metal validation
 

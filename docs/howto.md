@@ -250,6 +250,17 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   two runs of one build differed by up to `10 ms` an event at 6 s, less at `--seconds 12`. Only
   one Foldscape may run, and the window comes to the front. A release build for it needs
   `ARCHS=arm64` (as `scripts/release.sh` passes): `Float16` doesn't compile for Intel.
+- **A clip with many keys:** `scripts/scrub-benchmark.py --keys 1000` repeats that clip's ten
+  keys to 1000 key times, 0.05 s apart, every track keyed at each, and `--scene <file>` opens a
+  saved scene's own clip. An event can take seconds there, so nothing is paced: each event is
+  sent once the app answers promptly again after the one before, the profiler records until
+  the run's events are done (`--events`, 8 unless given), and a third run, `toggle`, hides and
+  shows the timeline. `--timings` (with several sizes, `--keys 10,100,1000`) profiles nothing
+  and launches once per size: it times showing and hiding the timeline, moving the cursor,
+  selecting, retiming and editing a key, the zoom buttons and answering while playing, each
+  from the command until the app answers promptly again, and reads the app's memory. A time
+  under about 30 ms there is below what it can tell apart. What was measured with it:
+  [the dense-timeline measurements](research/timeline-dense-keys.md).
 - Where a frame's time goes: temporary `FileHandle.standardError` lines in `draw` and the completed
   handler (draw start, GPU start/end, `presentedTime`), app opened with `open --stderr <log>`. 18b found
   the denoiser's CPU encode and dropped presents this way. Main-thread work: `xcrun xctrace record

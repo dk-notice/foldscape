@@ -9,6 +9,16 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
+- **The Timeline is slow on a clip with many keys** (reported 2027-01-01 from a 973-key-time
+  clip; reproduced and measured the same day). With the Timeline showing, a cursor move, a key
+  selected or a key edited takes `0.6 s` on a Release build and `4 s` on a Debug build on that
+  clip, and `0.3 s` already at 100 key times with every track keyed; the time grows with the
+  number of keys. The causes, found by profiling: every key mark's tooltip text and right-click
+  menu facts are worked out at every redraw, `KeyChangeCache` empties itself past 500 entries,
+  and the inspector lists the animated settings again at every cursor move. Too big for a
+  `/light-step`: the numbers, the causes and the two-session fix plan are in
+  [the dense-timeline measurements](research/timeline-dense-keys.md). Not agreed yet: the
+  plan and its target.
 - **The gradient ramp's histogram may still fail to follow a drag** (owner, 2026-12-30, during
   the hand checks of Steps 70-1 and 70b-2; not reproduced). The owner saw the histogram in
   **Inspector → Color** not update properly at times and couldn't say what set it off. One

@@ -11,7 +11,7 @@
 # Why a script: xcodebuild prints thousands of lines, and the traps in docs/howto.md (an open app
 # makes the run wait silently; a test name without "()" runs nothing; an old result mistaken for a
 # new one) are easy to hit by hand. The full log stays in build/test.log.
-# Exit code: 0 when every test passed, 1 otherwise.
+# Exit code: 0 when every test passed, xcodebuild exited 0 and the result says "Passed"; 1 otherwise.
 #
 # Pass record: a full run (no arguments) calls scripts/record-pass.py before the tests and again
 # once every test passed. On a checkout with nothing uncommitted or untracked it records the commit
@@ -103,6 +103,14 @@ if (( faults > 0 )); then
     exit 1
 fi
 if (( failed > 0 || count > 0 )); then
+    echo "Full log: $log"
+    exit 1
+fi
+# The counts alone aren't a pass: a test host that dies between two tests can leave none marked
+# failed. xcodebuild's own exit code and the result's verdict must agree (outside review #35).
+verdict=$(field result)
+if (( code != 0 )) || [[ $verdict != Passed ]]; then
+    echo "Not a pass: xcodebuild exit $code, result \"$verdict\", though no test is listed as failed."
     echo "Full log: $log"
     exit 1
 fi

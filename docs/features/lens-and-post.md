@@ -123,9 +123,9 @@ white it can show), capped at 4×, keeping its hue.
 Not verified:
 
 - Automated tests don't measure HDR brightness on a physical display; verified visually by hand.
-- A picture whose bloom textures the GPU can't make (out of memory) is shown without bloom for
-  that frame (`Renderer.encodePresent`). No test can make that allocation fail, so the path has
-  never run.
+- A picture whose bloom textures the GPU can't make (out of memory) gets no bloom, with no
+  message: that frame in the window, or that saved picture, thumbnail or capture
+  (`Renderer.encodePresent`). No test can make that allocation fail, so the path has never run.
 
 ## Decisions
 

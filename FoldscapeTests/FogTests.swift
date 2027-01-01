@@ -332,6 +332,8 @@ struct FogClearanceTests {
                         "tauAt \(tauAt) vs expectedTau \(expectedTau) (tauMax \(tauMax), tScatter \(tScatter), u \(u))")
             } else {
                 #expect(tauAt.isFinite && tauAt >= 0 && tauAt <= 60.0)
+                // Too short to place, but short it must be: a long one was caught before too.
+                #expect(tScatter <= 1e-4, "tScatter \(tScatter) in fog past the cap (u \(u))")
             }
         }
     }

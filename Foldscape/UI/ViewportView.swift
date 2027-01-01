@@ -32,8 +32,9 @@ final class ViewportView: MTKView {
     /// Probes both the cursor neighborhood and forward clearance (`Renderer.probeZoom`).
     var probeZoom: ((SceneModel, _ x: Double, _ y: Double, _ pixelSize: SIMD2<Int>,
                      @escaping @MainActor (SurfaceProbeResult) -> Void) -> Void)?
-    /// Whether the kernel that draws this scene's shape is compiled (`Renderer.hasCachedPipeline`).
-    /// Until it is, a probe answers nothing (it never compiles one: the app would hang).
+    /// Whether the window can draw this scene's shape now (`Renderer.hasWindowKernels`): false
+    /// while the corner says "preparing shader…". Until then nothing is measured: the probe
+    /// never compiles a kernel (the app would hang), and the picture still shows the last shape.
     var kernelIsReady: ((SceneModel) -> Bool)?
 
     /// Degrees of orbit per point of mouse or trackpad two-finger movement.
@@ -466,7 +467,7 @@ final class ViewportView: MTKView {
                               completion: @escaping @MainActor (SceneModel, SurfaceProbeResult) -> Void) {
         let scene = state.shownScene
         let size = SIMD2(Int(drawableSize.width), Int(drawableSize.height))
-        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0 else {
+        guard size.x > 0, size.y > 0, bounds.width > 0, bounds.height > 0, kernelIsReady?(scene) != false else {
             completion(scene, SurfaceProbeResult())
             return
         }

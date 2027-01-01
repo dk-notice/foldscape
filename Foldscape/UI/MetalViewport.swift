@@ -29,7 +29,9 @@ struct MetalViewport: NSViewRepresentable {
         view.probeZoom = { [renderer] scene, x, y, pixelSize, completion in
             renderer.probeZoom(scene: scene, imageX: x, y: y, pixelSize: pixelSize, completion: completion)
         }
-        view.kernelIsReady = { [renderer] scene in renderer.hasCachedPipeline(for: scene.fractal) }
+        view.kernelIsReady = { [renderer, state] scene in
+            renderer.hasWindowKernels(for: scene.fractal, shaded: state.viewport.options.debugView == .shaded)
+        }
         state.onViewportNeedsRedraw = { [weak view] in view?.isPaused = false }
         state.onPivotMoved = { [weak view] in view?.flashPivotReticle() }
         // The four things the viewport renderer pulls. A new one is added here and to

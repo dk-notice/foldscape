@@ -186,7 +186,10 @@ struct ViewportRendererTests {
         viewport.renderer.draw(in: viewport.view)
         try #require(!metal.hasCachedPipeline(for: viewport.scene.fractal))
         #expect(!benchmark.hasStarted, "the clock started while the kernel was still compiling")
-        _ = try await viewport.drawUntilSettled().get()
+        // One frame asked for with the kernel there starts it. Not `drawUntilSettled`: the
+        // benchmark turns the camera each frame, and a picture that keeps moving never settles.
+        await metal.ensurePipeline(for: viewport.scene.fractal)
+        viewport.renderer.draw(in: viewport.view)
         #expect(benchmark.hasStarted)
     }
 

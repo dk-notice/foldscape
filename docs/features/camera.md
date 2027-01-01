@@ -101,9 +101,10 @@ the measured clearance remains (refreshing once half the gap closes). A wheel cl
 while the probe is out (about a frame) waits for its answer. ⌘-double-click and double-click focus
 use the same 5 × 5 neighborhood fallback (`probeSurface`).
 
-The probe runs the shape's own kernel and never compiles one: while a new combination of shape
-options is still compiling ([Rendering](rendering.md), "The window never compiles a kernel
-itself") it answers nothing. A scroll then zooms plainly, as over open sky, and keeps no anchor,
+The probe runs the shape's own kernel and never compiles one. While the window is still
+waiting for a new combination of shape options to compile ([Rendering](rendering.md), "The
+window never compiles a kernel itself"), nothing is measured: the picture still shows the last
+shape. A scroll that has to measure then zooms plainly, as over open sky, and keeps no anchor,
 so the first tick after the shape is drawn measures afresh; a double-click is refused with the
 notice "Shader still preparing" before it pauses playback or asks.
 

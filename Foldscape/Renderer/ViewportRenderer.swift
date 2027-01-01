@@ -673,7 +673,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                                  in view: MTKView, at now: CFTimeInterval) -> Bool {
         // The beam prepass only runs in the shaded view (`Renderer.canUseBeamPrepass`).
         let beam = debugView == .shaded
-        if renderer.hasCachedPipeline(for: fractal), !beam || renderer.hasCachedBeamPipeline(for: fractal) {
+        if renderer.hasWindowKernels(for: fractal, shaded: beam) {
             preparing = nil
             progress.reportPreparingShader(false)
             return true

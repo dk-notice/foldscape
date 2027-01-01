@@ -33,6 +33,18 @@ bugs: they are under "Known limits" on the feature's page in
   the view's own drag state lives on, so each later movement is an edit of its own and clears
   Redo. The Light Ball already guards against it (`pictureDragDiscards`); the ruler, the Curve
   Editor and the sliders don't.
+- **Scrolling in right after the shape changes can head for the old shape's surface** (seen in
+  the code during review session C's code review, 2026-12-31; not reproduced). `ViewportView.zoom`
+  reuses the surface found for the scroll (`zoomAnchor`) while the camera is unchanged and the
+  pointer within 3 points, without checking that the shape is still the one measured. It needs
+  the shape changed with the pointer and camera still (a key, the control channel). A fix:
+  keep the fractal and placement with the anchor and drop it when they differ, as
+  `AppState.pictureStillShows` compares them.
+- **A frame the GPU failed to draw leaves its image as the one the histogram and the
+  eyedropper read** (same review, 2026-12-31; not reproduced). `ViewportRenderer.encodePresent`
+  sets `shownDriver` before the frame's outcome is known, and `frameFailed` doesn't put the
+  earlier one back. It shows only when a picture is given up after its retries, which no
+  plain run has been seen to do: opening the Color tab then counts the failed frame's image.
 
 ## From the outside review of 2026-12-30
 

@@ -47,11 +47,13 @@ and background control; these need a real pointer or a key pressed mid-drag.
 
 - [ ] **Scrolling while a shader is prepared** (from the outside review's session C,
   2026-12-31; an agent checked the double-click through background control, where a scripted
-  scroll didn't reach the picture): in **Fractal**, switch on a combination of shape options
-  you haven't used since the last build (Menger fold with Smooth folds and a Twist, say), and
-  while the corner says `preparing shader…` scroll in over the shape. You should see the app
-  stay responsive (the inspector still answers) and the view zoom once the new shape is
-  drawn, not a frozen window. Page: [Camera](features/camera.md).
+  scroll didn't reach the picture): switch on a combination of shape options you haven't
+  used since the last build (on the **Fractal** tab, check **Menger** under Folds and set
+  **Softness** above 0; on the **Transform** tab set **Twist** under Space Warp), and while
+  the corner says `preparing shader…` zoom in over the shape with the mouse wheel or a pinch
+  (a two-finger trackpad scroll orbits unless **Trackpad Scroll Zooms** is on). You should
+  see the app stay responsive (the inspector still answers) and the closer view once the new
+  shape is drawn, not a frozen window. Page: [Camera](features/camera.md).
 
 ## Timeline and video
 

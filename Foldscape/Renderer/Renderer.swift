@@ -205,6 +205,14 @@ final class Renderer {
         beamPipelines[PipelineKey(for: fractal)] != nil
     }
 
+    /// Whether the window can draw `fractal` now: its kernel, and in the Shaded view the beam
+    /// prepass's too (`canUseBeamPrepass`), compiled one after the other. One answer for the
+    /// window's frame and for the pointer (`ViewportView.kernelIsReady`), so a double-click is
+    /// never taken for a shape the window isn't showing yet.
+    func hasWindowKernels(for fractal: Fractal, shaded: Bool) -> Bool {
+        hasCachedPipeline(for: fractal) && (!shaded || hasCachedBeamPipeline(for: fractal))
+    }
+
     /// Builds the launch scene's key (if it has options) and the 6 plain plane-count kernels off
     /// the main thread, ordered nearest to `current.planeCount`. Already-compiled keys are skipped.
     func warmPipelinesInBackground(startingWith current: PipelineKey) {

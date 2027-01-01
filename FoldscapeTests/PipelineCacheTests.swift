@@ -102,6 +102,10 @@ struct PipelineCacheTests {
         let ensured = Renderer(cacheDirectory: nil)
         await ensured.ensurePipeline(for: smooth.fractal)
         #expect(ensured.hasCachedPipeline(for: smooth.fractal) && !ensured.hasCachedBeamPipeline(for: smooth.fractal))
+        // The Shaded view needs both: until then the window shows the last shape, and a
+        // double-click is told so instead of acting on one that isn't drawn.
+        #expect(ensured.hasWindowKernels(for: smooth.fractal, shaded: false)
+                && !ensured.hasWindowKernels(for: smooth.fractal, shaded: true))
         await ensured.ensurePipeline(for: smooth.fractal, beam: true)
         #expect(ensured.hasCachedBeamPipeline(for: smooth.fractal))
 

@@ -157,8 +157,10 @@ if [[ -f "$results" ]]; then
     start_line=$(wc -l < "$results" | tr -d ' ')
 fi
 
-# Give launch + max warm-up (6 s) + teardown plenty of headroom.
-timeout_seconds=$(( ${seconds%.*} + 30 ))
+# Give launch + kernel compile + max warm-up (6 s) + teardown plenty of headroom. The app's clock
+# starts once the scene's kernels are compiled, so after a shader edit a cold compile (up to a
+# minute for the largest combinations) comes on top of the measured time.
+timeout_seconds=$(( ${seconds%.*} + 150 ))
 total_runs=$(( ${#scenes[@]} * ${#configs[@]} ))
 run_index=0
 

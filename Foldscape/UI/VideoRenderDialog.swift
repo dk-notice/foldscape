@@ -19,11 +19,9 @@ struct VideoRenderDialog: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Render Video").font(.headline)
             Form {
-                Picker("Size", selection: $state.videoRenderSettings.size) {
-                    ForEach(VideoRenderSettings.sizeChoices, id: \.self) { size in
-                        Text(size.name(window: state.viewport.renderProgress.pixelSize)).tag(size)
-                    }
-                }
+                ExportSizePicker(selection: $state.videoRenderSettings.size,
+                                 sizes: ExportSizes(lock: state.viewport.aspectLock, for: .video),
+                                 window: state.viewport.renderProgress.pixelSize)
                 if state.videoRenderSettings.size == .custom {
                     LabeledContent("Width × height") {
                         HStack(spacing: 4) {
@@ -187,7 +185,8 @@ struct VideoRenderDialog: View {
         return lines.joined(separator: " ")
     }
 
-    /// "1920 × 1080 · 240 frames (8 s at 30 fps) · about 1 h 40 min · up to 1.5 GB of disk".
+    /// "1920 × 1080 · 240 frames (8 s at 30 fps) · about 1 h 40 min · up to 1.5 GB of disk", plus
+    /// a note if the shape differs from the window's.
     private var estimate: String {
         let settings = state.videoRenderSettings
         let size = state.videoPixelSize, frames = state.videoFrames
@@ -207,7 +206,8 @@ struct VideoRenderDialog: View {
         if settings.format.isMovie {
             parts.append("movie about " + RenderText.fileSize(movieBytes(frames: frames.count)))
         }
-        return parts.joined(separator: " · ")
+        let shapeNote = RenderText.shapeNote(size: size, window: state.viewport.renderProgress.pixelSize)
+        return parts.joined(separator: " · ") + (shapeNote.map { "\n" + $0 } ?? "")
     }
 
     private func diskBytes(frames: Int) -> Int64 {

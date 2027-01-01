@@ -22,6 +22,13 @@ and background control; these need a real pointer or a key pressed mid-drag.
   to the right of the third and release without moving on. You should see the pin you dragged
   outlined in the accent color and its part of the fractal lit, not the neighbor's. Page:
   [Surface](features/surface.md).
+- [ ] **A palette from a photo still arrives** (**Color → Palette Library → From Photo…**,
+  and a photo dragged from Finder onto the gradient ramp; changed 2026-12-31 so a photo slow
+  to read can't recolor another scene, which tests cover but no agent could try: the Open
+  panel and a drag from Finder are out of reach). Do each once on a scene you leave alone.
+  You should see the ramp take the photo's colors as one **Undo** step, "Palette from Photo".
+  Then press Play on a clip and choose a photo: the clip should stop and the colors arrive.
+  Page: [Surface](features/surface.md).
 - [ ] **A pin dragged right after typing:** on the default ramp click the second pin to open
   its editor, type Position 50 without Return, then at once drag that pin a little with a
   quick flick. You should see that same pin (the pink one) move from near 50 %, not from 20 %

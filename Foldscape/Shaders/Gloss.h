@@ -218,6 +218,30 @@ static inline Gloss glossAt(float3 normal, float3 view, float3 colour, float rou
     return glossAt(normal, view, colour, roughness, metal, random.next2());
 }
 
+// How much of the light this sample's facet didn't mirror away belongs to the non-metal,
+// 0…1: the share of it Subsurface may take under the surface. Metal blends two materials
+// (mirrorShare()): the non-metal's part is (1 − Metal) of everything but its own mirror
+// reflection, whatever the surface's colour. The rest is the metal's, what it absorbed and
+// what was caught between its facets, and stays on the surface. Measured against
+// 1 − max3(mirrored), the chance PathTracer.h gives a bounce that isn't a mirror one, so
+// the light going under is Subsurface × the non-metal's part for any colour: a white
+// surface's as a black one's. 1 at Metal 0, 0 at Metal 1.
+// Multiplying Subsurface by (1 − Metal) instead counted Metal twice on a bright surface,
+// whose unmirrored light is already that much smaller: a white half-metal scattered a
+// quarter of its light where half should (outside review of 2026-12-30, T2 #1).
+// Worked out again from the Gloss, not stored in it, so only a surface with Subsurface pays.
+static float nonMetalPartOfUnmirrored(Gloss gloss)
+{
+    float cosine = dot(gloss.view, normalize(gloss.view + gloss.mirrorDirection));
+    // As in pickFacet(): the share of the mirrored light that gets out past the other facets.
+    float out = dot(gloss.normal, gloss.mirrorDirection);
+    float hiddenFromView = hidden(dot(gloss.normal, gloss.view), gloss.alpha);
+    float leaves = out > 0.0 ? (1.0 + hiddenFromView) / (1.0 + hiddenFromView + hidden(out, gloss.alpha)) : 0.0;
+    float nonMetal = (1.0 - gloss.metal) * (1.0 - leaves * gloss.shine * fresnel(nonMetalReflectance, cosine).x);
+    float unmirrored = 1.0 - saturate(max3(gloss.mirrored.x, gloss.mirrored.y, gloss.mirrored.z));
+    return min(nonMetal / max(unmirrored, 1e-6), 1.0);
+}
+
 // A clear coat (step 32): a colourless glossy layer over the surface, like lacquer, glaze or a
 // film of water. It is the same kind of shine as a non-metal's, with its own Roughness, lying
 // over whatever is below (matte, satin, metal). Each sample picks one facet of the coat. That

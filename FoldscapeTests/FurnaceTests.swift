@@ -195,11 +195,13 @@ struct FurnaceTests {
     }
 
     /// Volumetric random-walk subsurface scattering with white scatter color creates no light
-    /// in a white furnace (step 67b).
-    @Test(arguments: [(1.0, 0.2), (0.3, 0.15)])
-    func aWhiteSubsurfaceBoxCreatesNoLight(roughness: Double, depth: Double) throws {
+    /// in a white furnace (step 67b). Matte, satin, and a half-metal, where Subsurface shares
+    /// the matte light with the metal.
+    @Test(arguments: [(1.0, 0.0, 0.2), (0.3, 0.0, 0.15), (0.6, 0.5, 0.15)])
+    func aWhiteSubsurfaceBoxCreatesNoLight(roughness: Double, metal: Double, depth: Double) throws {
         var scene = Self.furnace(Self.box)
         scene.material.roughness = roughness
+        scene.material.metal = metal
         scene.material.subsurface = 1
         scene.material.subsurfaceDepth = depth
         scene.material.subsurfaceColour = [1, 1, 1]
@@ -207,5 +209,36 @@ struct FurnaceTests {
         try Self.expectNoLightCreated(values)
         let mean = values.reduce(0, +) / Float(values.count)
         #expect(mean >= 0.90, "too much light lost in white SSS: mean \(mean)")
+    }
+
+    /// Subsurface takes the whole non-metal half of a half-metal surface (outside review T2 #1).
+    /// Metal blends the two materials, so at Metal 0.5 half as much light goes under the surface
+    /// as at Metal 0, and none at Metal 1: the picture at Metal 0.5 is halfway between the two.
+    /// Before the fix Metal was counted twice and a white half-metal scattered about half of
+    /// what it should.
+    /// On a white box a black scatter color loses every path that goes under, so the box's
+    /// darkness is the share (satin, and fully rough, whose metal half keeps light caught
+    /// between facets). On a black box with a white scatter color its brightness is the share:
+    /// a dark metal mirrors little, and what it absorbs must not count as the non-metal's.
+    @Test(arguments: [(0.3, false), (1.0, false), (0.3, true)])
+    func subsurfaceTakesTheWholeNonMetalHalfOfAHalfMetal(roughness: Double, blackSurface: Bool) throws {
+        func mean(metal: Double) -> Float {
+            var scene = Self.furnace(Self.box, albedo: blackSurface ? 0 : 1)
+            scene.material.roughness = roughness
+            scene.material.metal = metal
+            scene.material.subsurface = 1
+            scene.material.subsurfaceColour = blackSurface ? [1, 1, 1] : [0, 0, 0]
+            let values = Self.averages(scene)
+            return values.reduce(0, +) / Float(values.count)
+        }
+        let nonMetal = mean(metal: 0), half = mean(metal: 0.5), metal = mean(metal: 1)
+        if !blackSurface {
+            #expect(metal >= 0.999, "Subsurface took light from a full metal: mean \(metal)")
+        }
+        let range = abs(metal - nonMetal)
+        #expect(range > 0.1, "the box should cover enough of the picture to measure: \(nonMetal) and \(metal)")
+        let expected = (nonMetal + metal) / 2
+        #expect(abs(half - expected) < 0.02 * range + 0.002,
+                "Metal 0.5 gives \(half); halfway between Metal 0's \(nonMetal) and Metal 1's \(metal) is \(expected)")
     }
 }

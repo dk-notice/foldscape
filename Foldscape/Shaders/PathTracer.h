@@ -1406,7 +1406,12 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         float baseThrough = sheenActive ? through * (1.0 - sheenWeight) : through;
         float3 viewDir = -ray.direction;
         float transShare = (!onGround && hasVolume) ? (1.0 - metal) * material.transmission : 0.0;
-        float sssShare = (!onGround && hasVolume) ? (1.0 - metal) * material.subsurface : 0.0;
+        // Subsurface takes the non-metal's part of the light that isn't mirrored (Gloss.h).
+        // Without Metal that is all of it, so the part is worked out only where there is Metal.
+        float sssShare = 0.0;
+        if (!onGround && material.subsurface > 0.0) {
+            sssShare = metal > 0.0 ? material.subsurface * nonMetalPartOfUnmirrored(gloss) : material.subsurface;
+        }
         float glassAlpha = max(roughness * roughness, smallestAlpha);
         float glassSpread = (widening > 0.0) ? sqrt(min(glassAlpha * glassAlpha + widening, 1.0)) : glassAlpha;
         float glassLightAlpha = max(max(max(glassAlpha, smallestLightAlpha), glassSpread), highlightAlphaAfterMatte * blur);

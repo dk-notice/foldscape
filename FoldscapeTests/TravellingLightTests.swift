@@ -46,6 +46,22 @@ struct TravellingLightTests {
         #expect(abs(same.azimuth - 40) < 1e-9 && abs(same.elevation - 25) < 1e-9 && abs(same.localDistance - 3) < 1e-9)
     }
 
+    /// A big shape seen from far off (Megastructure's camera is 48 units out): a bulb three
+    /// camera distances away is 144 units from the target, with a 14-unit bulb. Made fixed, it
+    /// must not be pulled in to the end of a typed range.
+    @Test(.tags(.model)) func aFarBulbOnABigShapeStaysPutWhenMadeFixed() {
+        var camera = Self.camera
+        camera.distance = 48
+        let travelling = Self.light(.travels)
+        for to in [Light.Placement.fixed, .turns] {
+            let held = travelling.held(to, camera: camera, around: Self.centre)
+            #expect(simd_distance(held.localPosition(camera: camera, around: Self.centre),
+                                  travelling.localPosition(camera: camera, around: Self.centre)) < 1e-9)
+            #expect(abs(held.localRadius - 0.3 * 48) < 1e-9 && abs(held.referenceDistance - 1.5 * 48) < 1e-9)
+            #expect(held == held.clamped(), "the converted numbers are inside their ranges")
+        }
+    }
+
     /// Where a light is in the camera's own terms, in camera distances from the target.
     static func placeInFrame(_ light: Light, _ camera: OrbitCamera) -> SIMD3<Double> {
         let offset = light.localPosition(camera: camera, around: centre) - camera.target
@@ -193,6 +209,22 @@ struct TravellingLightTests {
         #expect(state.scene.lighting.lights[0] == travelling)
         undoManager.undo()
         #expect(state.scene.lighting == before)
+    }
+
+    /// Follows camera's own action, reached on a travelling light (its checkbox is not shown for
+    /// one, but the action is there): it must not shift the camera-frame azimuth by the camera's turn.
+    @Test(.tags(.model)) func followsCameraSetOnATravellingLightHoldsItWithoutMovingIt() {
+        let (state, _) = AppState.forTestsWithUndo()
+        state.scene.camera = Self.camera
+        state.scene.placement = Placement(position: Self.centre)
+        for (follows, expected) in [(false, Light.Placement.fixed), (true, .turns)] {
+            state.scene.lighting.lights = [Self.light(.travels)]
+            let position = state.scene.lighting.lights[0].localPosition(camera: Self.camera, around: Self.centre)
+            state.setFollowsCamera(.extra(0), follows)
+            let light = state.scene.lighting.lights[0]
+            #expect(light.placement == expected)
+            #expect(simd_distance(light.localPosition(camera: Self.camera, around: Self.centre), position) < 1e-9)
+        }
     }
 
     @Test(.tags(.model)) func aTravellingLightMadeDirectionalTurnsWithTheCameraFromWhereItIs() {

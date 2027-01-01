@@ -124,6 +124,11 @@ extension AppState {
     /// Turns "Follows camera" on or off, leaving the light where it is in the picture: as the
     /// picture's camera sees it, which Custom Camera makes a different one from the scene's.
     func setFollowsCamera(_ choice: LightChoice, _ follows: Bool) {
+        // A light that travels with the camera has its angles in the camera's frame, which
+        // `withFollowingCamera` would read as the world's: it is held another way instead.
+        if scene.lighting.light(choice)?.placement == .travels {
+            return setLightPlacement(choice, follows ? .turns : .fixed)
+        }
         pause()
         let cameraYaw = shownScene.camera.yaw
         change(\.lighting, actionName: "\(choice == .sun ? "Sun" : "Light") \(follows ? "Follows Camera" : "Fixed in World")") {

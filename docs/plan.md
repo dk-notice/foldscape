@@ -46,7 +46,7 @@ Rules for Batches F to M:
 
 - **Every idea listed is agreed, and all of it is built before Polish** (owner, 2026-12-27),
   so the Polish audit covers the final lights, camera and post code. Dropped: a headlight off
-  to one side (`L4`, replaced by Step 78's light) and a shadow-only ground (`W8`, tried and
+  to one side (`L4`, replaced by Step 78-1's light) and a shadow-only ground (`W8`, tried and
   removed in step 24a).
 - **Nothing is dropped before it is tried** (owner, 2026-12-27). A step marked *Trial* builds
   the idea and shows the owner the result; its proposal says beforehand what result would mean
@@ -77,7 +77,8 @@ which shares the function, keeps its own.
 
 #### Step 79: That light in the Timeline and Mixer, and Leave it here (`L2`, `L27`)
 
-Two camera-relative ends blend their relative numbers; a pair with one pinned end is resolved
+Two camera-relative ends already blend their relative numbers (Step 78-1); a pair with one
+pinned end, which until this step jumps at halfway, is resolved
 to world positions first, which needs the whole camera where `Track.scene(at:cameraYaw:)`
 passes only its yaw. **Leave it here** pins the light in the world at its exact position,
 radius, aim and falloff reference, as one Undo. Checked on *House of Windows*: the pool of
@@ -191,7 +192,7 @@ measured at 32 and 128 samples.
 
 #### Step 95: Feathering, placement and controls (`L22`, `L20`)
 
-Brightness that rolls off across the panel; the camera-relative placement of Step 78; the
+Brightness that rolls off across the panel; the camera-relative placement of Step 78-1; the
 Softbox in the Light Stack, the Light Ball and Light Guides.
 
 #### Step 96: Visible to Camera (`L25`)

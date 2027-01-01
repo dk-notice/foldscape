@@ -83,7 +83,9 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   a brief HUD notice instead of silently orbiting the camera. Rows and gestures:
   [The Move picker](../controls.md#the-move-picker).
 - **The tiles:** for extra lights other than the headlight, **Kind** switches between
-  **Local** and **Directional** (keeping Azimuth, Elevation, Follows camera, Brightness, and Color).
+  **Local** and **Directional** (keeping Azimuth, Elevation, Follows camera, Brightness, and Color;
+  a bulb that travels with the camera becomes a Directional light that turns with it, from
+  where the bulb is).
   Every light starts with Brightness and Color; the sun and a directional light have Size
   between them (softer shadows, 0 to 90°; its bar is curved, so the small sizes, where shadows
   change most, get half of it, and its right end is a light a quarter of the sky wide, a
@@ -93,11 +95,11 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   stops at ±180°; a typed Azimuth wraps round: 270 becomes −90, the same direction.
 - **The local light's tiles:**
   - **Distance:** world units from the shape's placed center (`placement.position`) along the
-    light's direction (`0` sits right at the center; curved bar `0…15`, typed `0…100`).
+    light's direction (`0` sits right at the center; curved bar `0…15`, typed up to `100000`).
   - **Radius:** the bulb's physical radius in world units (`0` gives crisp point shadows; larger
-    values soften shadow edges and close wrap; curved bar `0…2`, typed `0…10`).
+    values soften shadow edges and close wrap; curved bar `0…2`, typed up to `10000`).
   - **Full at:** how far from the bulb a surface gets the light's full Brightness (2 units for a
-    new bulb; curved bar `0…15`, typed up to `1000`). Nearer is brighter, farther darker. Dimmed
+    new bulb; curved bar `0…15`, typed `0.000001…1000`). Nearer is brighter, farther darker. Dimmed
     at Fall-off 0, where distance doesn't count.
   - **Fall-off:** how fast the light fades with distance (`0` constant, `1` physical inverse-square
     around the **Full at** distance).
@@ -112,6 +114,7 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
       `0…4`, `0…1` and `0…4`), so it keeps its place in the picture, its size and its fall-off
       when you orbit, tilt, pan or zoom. Azimuth and Elevation are then the picture's own:
       Azimuth 0 from behind the camera, 90 from the picture's right, Elevation up the picture.
+      Option-click puts its three tiles back to Distance 1, Radius 0.1 and Full at 1.
   - **Place at Camera:** drops the bulb at the viewport camera's current world position and makes
     it **Fixed**, so you can pull back and leave it anchored inside a hollow (one undo
     step).
@@ -161,11 +164,12 @@ light or fractal drag ends that drag: moving on with the button held does nothin
 press.
 
 **Mixer and timeline:** lights pair up by place in the list. Two of the same kind blend setting by
-setting (azimuth the short way round; a local light's distance, radius and fall-off straight; a
+setting (azimuth the short way round; a local light's distance, radius, Full at and fall-off straight; a
 headlight's distance, beam, edge and fall-off by value, so a spot widens smoothly into a flood). A
 local light that travels with the camera at both ends blends its camera-relative numbers, so it
-keeps travelling; one that travels at one end only keeps each end's placement for its half of
-the blend and steps at halfway (its brightness, color and fall-off still blend). A
+keeps travelling; one that travels at one end only keeps each end's Placement, angles, Distance,
+Radius and Full at for its half of the blend and steps at halfway (its Brightness, Color and
+Fall-off still blend). A
 light on one end only fades in from brightness 0, and so does a light that is there at both
 ends but switched off at one: it stays where the lit end has it and fades by its brightness, so
 Keep Mix halfway keeps a light that is on at half its brightness. Two different kinds in one place (such as
@@ -305,10 +309,12 @@ timings):
   halfway, in the Mixer and between Timeline keys.
 - A travelling light can't yet be left behind where it is with its camera-relative numbers
   turned into a fixed light's at a key: switch **Placement** to Fixed by hand.
-- Switching Placement keeps the light in place only inside the tiles' typed ranges: a bulb more
-  than 100 camera distances from the target, or a Full at past 1000, is pulled in.
-- A travelling light follows the picture's camera: with Custom Camera on, that is the camera
-  you look through, and a final render or video uses the scene's own.
+- Switching Placement keeps the light in place only inside the tiles' typed ranges (Distance
+  to 100000, Radius to 10000, Full at to 1000, in world units or camera distances as the new
+  Placement counts): past them the number stops at its end and the light moves. That takes a
+  bulb set up in a very deep zoom and then made to travel, or the reverse.
+- A travelling light follows the camera the picture is drawn with: with Custom Camera on, that
+  is the camera you look through, for a final image too; a video uses the Timeline's camera.
 - While mixing, the ball and drags show and move end A's lights.
 - Lights straight on overlap the headlight's diamond in the middle of the ball; a press there picks
   the shown light first.
@@ -341,7 +347,7 @@ timings):
   and **+** and **−** go (recommended, owner OK'd, 2026-12-31). In a row that stays, the On
   box shows only when the switch itself is animated.
 - A new bulb's Distance is the camera's distance when **+** is pressed: it doesn't follow the
-  camera afterwards, and with the camera inside the shape the bulb may start inside a wall
+  camera afterwards (set its **Placement** to Travels for that), and with the camera inside the shape the bulb may start inside a wall
   (pull it out, or use **Place at Camera**).
 - A scene may hold several headlights (a file from before step 29, or a Keep Mix between ends
   whose headlights sit in different places in the list). They all stay, each with a numbered row in
@@ -463,7 +469,7 @@ Not verified:
   a directional fill light until then). Chosen on `NewBulbSheets`: a bulb at a fixed 3.5
   units with a real lamp's fall-off lit Brain Coral (camera 2.2 units out) well and
   Megastructure (48 units) not at all, at any brightness the bar allows, because a local
-  light's brightness is measured 2 units from it. As far out as the camera it is outside
+  light's brightness is measured 2 units from it (a new bulb's **Full at**). As far out as the camera it is outside
   whatever the camera is outside of, and with Fall-off 0 its strength doesn't hang on the
   shape's size, so it takes the fill light's brightness. Fall-off above 0 makes it a lamp.
 - **Kind reads Local · Directional,** the new light's kind first; a `Parallel` checkbox was

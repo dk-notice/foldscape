@@ -10,8 +10,9 @@ import simd
 /// - **Local**: a free-standing 3D sphere/point bulb placed spherically around `placement.position`
 ///   (`azimuth`, `elevation`, `localDistance`, turning with the camera when `followsCamera` is on)
 ///   with a world-unit bulb radius (`localRadius`, 0 = crisp point) and distance `falloff`. Its
-///   `brightness` is defined at `localReferenceDistance` (fixed world units, independent of camera
-///   zoom), so it can sit inside a fractal hollow or wrap closely around a specimen.
+///   `brightness` is defined at `referenceDistance` (world units, independent of camera
+///   zoom), so it can sit inside a fractal hollow or wrap closely around a specimen. Or it
+///   travels with the camera (`travelsWithCamera`, step 78-1), its numbers then the camera's.
 /// - **Headlight**: a light that travels with the camera, for crevices and insides the sun
 ///   can't reach: at the camera (where its shadows fall straight away from the viewer and
 ///   hardly show), or carried ahead of it along the view (`distanceAhead`, step 29b), where
@@ -86,8 +87,11 @@ nonisolated struct Light: Codable, Equatable {
     static let headlightSizeRange: ClosedRange<Double> = 0...45
     static let defaultLocalDistance = 3.5
     static let defaultLocalRadius = 0.25
-    static let localDistanceRange: ClosedRange<Double> = 0...100
-    static let localRadiusRange: ClosedRange<Double> = 0...10
+    /// Wide enough that a bulb set up a few camera distances out on the biggest shapes can be
+    /// made fixed where it is (`held`): on Megastructure, seen from 48 units, three camera
+    /// distances is 144 units. The tiles' bars are much shorter (`InspectorBars`).
+    static let localDistanceRange: ClosedRange<Double> = 0...100_000
+    static let localRadiusRange: ClosedRange<Double> = 0...10_000
     /// World distance at which a local light's `brightness` delivers 1× arriving radiance
     /// (independent of camera zoom, roughly the radius of a standard specimen): the start of
     /// `referenceDistance`, and what a file from before step 78-1 gets.
@@ -150,7 +154,7 @@ nonisolated struct Light: Codable, Equatable {
 
     /// The same `.local` light held another way (`Placement`), left where it is in the world
     /// for `camera`, with the bulb and the fall-off it has: only the numbers that say so change.
-    /// Past the ends of their ranges (a bulb more than 100 camera distances out) it moves.
+    /// Past the ends of their ranges (a bulb more than 100,000 camera distances out) it moves.
     /// Any other kind of light has no travelling: asked for, it turns with the camera.
     func held(_ placement: Placement, camera: OrbitCamera, around centre: SIMD3<Double>) -> Light {
         guard kind == .local else {

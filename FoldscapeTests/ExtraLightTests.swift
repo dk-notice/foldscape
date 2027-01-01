@@ -701,7 +701,7 @@ struct ExtraLightTests {
         #expect(decoded.localRadius == Light.defaultLocalRadius)
 
         // Clamping enforces world-unit bounds.
-        let clampedHigh = Light(kind: .local, localDistance: 500, localRadius: 99).clamped()
+        let clampedHigh = Light(kind: .local, localDistance: 5e9, localRadius: 9e9).clamped()
         let clampedLow = Light(kind: .local, localDistance: -4, localRadius: -1).clamped()
         #expect(clampedHigh.localDistance == Light.localDistanceRange.upperBound)
         #expect(clampedHigh.localRadius == Light.localRadiusRange.upperBound)
@@ -731,7 +731,7 @@ struct ExtraLightTests {
         var light = Light(kind: .local, azimuth: 45, elevation: 20, followsCamera: true,
                           localDistance: 3.0, localRadius: 0.3)
 
-        // Uniforms place the bulb spherically around placement.position with fixed world reference distance.
+        // Uniforms place the bulb spherically around placement.position, with a new light's 2-unit reference distance.
         let u = ExtraLightUniforms(light, camera: camera, placement: placement)
         #expect(u.kind == .local)
         #expect(simd_distance(u.direction, simd_float3(light.localPosition(camera: camera, around: placement.position))) < 1e-5)
@@ -764,8 +764,8 @@ struct ExtraLightTests {
         #expect(simd_length(light.localPosition(camera: camera, around: placement.position)) < 1e-12)
     }
 
-    /// A local point light follows physical inverse-square fall-off from a fixed world reference
-    /// distance (`Light.localReferenceDistance`), stays invariant when the camera zooms, stops
+    /// A local point light follows physical inverse-square fall-off from its world reference
+    /// distance (a new light's `Light.localReferenceDistance`), stays invariant when the camera zooms, stops
     /// shadow rays at the bulb, and respects occlusion behind the box.
     @Test(.tags(.gpu)) func localLightFollowsInverseSquareFalloffIndependentOfCameraZoom() {
         var scene = Self.boxScene()

@@ -212,7 +212,7 @@ extension Inspector {
                               hasDefault: isSun, mark: lightMark(choice, "sunElevation", "lights[#].elevation"),
                               help: "How high the light is: 90 is straight overhead, 0 level with the horizon, below 0 from underneath. Low light gives long shadows.")
                 }
-                if light.kind == .local && !filters {
+                if light.kind == .local {
                     row("Placement", help: "Fixed: the bulb stays where it is in the world. Turns: it turns with the camera as you orbit, around the shape's center. Travels: it rides with the camera like a lamp on an arm, keeping its place in the picture, its size and its fall-off when you orbit, tilt, pan or zoom. Switching doesn't move the light.") {
                         ControlPicker("Placement", selection: Binding(
                             get: { light.placement },
@@ -227,10 +227,12 @@ extension Inspector {
                     }
                     .marked(lightMark(choice, extra: "lights[#].followsCamera"),
                             lightMark(choice, extra: "lights[#].travelsWithCamera"))
-                    tileButton("Place at Camera",
-                               help: "Drop this bulb at the camera's current position and make it Fixed, so you can back out and leave it inside a hollow.") {
-                        // `tileButton` waits for typing too; said here for `InspectorCheckboxTests`.
-                        FileMenu.afterEditing { state.placeLightAtCamera(choice) }
+                    if !filters {
+                        tileButton("Place at Camera",
+                                   help: "Drop this bulb at the camera's current position and make it Fixed, so you can back out and leave it inside a hollow.") {
+                            // `tileButton` waits for typing too; said here for `InspectorCheckboxTests`.
+                            FileMenu.afterEditing { state.placeLightAtCamera(choice) }
+                        }
                     }
                 } else {
                     // After a half-typed azimuth is sent, so the switch keeps the typed light.

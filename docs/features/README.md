@@ -29,6 +29,7 @@ works" is in [math.md](../math.md), and the terms (KIFS, distance estimate, samp
 | [Sky and fog](sky-and-fog.md) | the sky, the sun's halo, fog |
 | [Ground](ground.md) | the ground plane: endless or a disc, Touch Shape; matte or shiny, up to a mirror; ripples |
 | [Camera](camera.md) | orbiting, zooming towards the pointer, double-clicks, Frame Shape, Get Out |
+| [Aspect lock](aspect-lock.md) | holding the picture to a shape (`16:9`, `4:5`, an iPhone screen, Custom) with a matte around it |
 | [Lens and post](lens-and-post.md) | depth of field, exposure and tone mapping, grade, grain, HDR |
 | [Rendering](rendering.md) | how the window picture builds up: samples, the denoiser, the smaller preview while moving |
 | [Final render](final-render.md) | saving a still image |

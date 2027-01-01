@@ -59,23 +59,18 @@ Rules for Batches F to M:
 
 ### Batch F — Framing and the macro light
 
-A locked frame first, so every later trial is judged in the same crop; then a light that
+A locked frame first (Step 74, built), so every later trial is judged in the same crop; then a light that
 travels with the camera and keeps its size and falloff at any zoom; then the sky, ground and
 fog a studio shot needs; then the two moods that prove it.
-
-#### Step 74: Aspect lock (`C1`)
-
-Ratios (`Free`, `1:1`, `3:2`, `4:3`, `16:9`, `2.39:1`, `Custom`) with a Portrait/Landscape
-flip and a dark matte around the picture, so opening a panel never moves the frame's edges.
-Only the crop is rendered and the view draws the matte, so no shader learns of it; one
-picture rectangle serves every click, zoom, eyedropper, probe and overlay.
-- To settle: whether the ratio is saved with the scene or is a viewing choice.
 
 #### Step 75: Export follows the lock (`C1`)
 
 Final Render and Video offer sizes for the locked ratio, with destination presets: iPhone
 Wallpaper (`9:19.5`, 1320 × 2868), Instagram Portrait (`4:5`), Reels (`9:16`), MacBook
 (`16:10`), Ultrawide (`21:9`). Video's even-pixel rounding is checked at each.
+- The shapes themselves are in the aspect lock's list since Step 74
+  ([Aspect lock](features/aspect-lock.md)), so this step adds pixel sizes, not shapes:
+  Ultrawide is its `2.39:1`, not a `21:9` of its own.
 - Instagram posts are offered at both `3:4` (1080 × 1440, the shape of the profile grid since
   2025) and `4:5` (1080 × 1350) (owner, 2026-12-31).
 

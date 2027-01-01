@@ -18,15 +18,6 @@ bugs: they are under "Known limits" on the feature's page in
   known: with the tab open, edits sent through the control channel were followed every time,
   but a real mouse scrub of Repeat, Offset, Min or Max was not tried. Delete this entry if the
   owner doesn't see it again.
-- **A palette from a photo lands on whatever scene is open when the photo has been read**
-  (batch-end review, 2026-12-30; read in the code, not reproduced). **Color → Palette Library
-  → From Photo…** and a photo dropped on the ramp read the image in the background
-  (`Inspector+Colour.swift`, `extractAndApplyPhotoPalette` and the two drop handlers) and
-  then recolor the current scene, with no check that it is still the scene the photo was
-  chosen for. With a slow image (a network folder, a photo not yet downloaded from iCloud),
-  opening another scene or moving to another key meanwhile recolors that one, and Auto-Key
-  may add a key. A fix: keep the task on `AppState`, cancel it in `cancelTransientWork()` and
-  when the cursor leaves the moment, as Mutate and the ground probe are.
 - **An Undo while a key, a curve handle or a slider is being dragged leaves the rest of that
   drag recording a step per movement** (seen in the code while fixing the review's #34,
   2026-12-31; not reproduced). The undo discards the open drag (`discardActiveEditDrag`), but
@@ -61,19 +52,14 @@ code on 2026-12-31 by reading; none has been reproduced in the app, so a fix sta
 reproducing it (a failing test where one is possible). The numbers are the review's (`T2` is its
 second tier). Where its suggested fix was found wrong or incomplete, the entry says what to do
 instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31), grouped into
-the sessions below, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards) and D (distances inside the solid, and two color faults) are done. Points found wrong or left on purpose are in
+the sessions below, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults) and E-1 (blends and files) are done. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
-
-### Session E-1: blends and files
-
-Session E is split in two (recommended, owner OK'd, 2026-12-31): its 15 items were too many
-for one review. With the photo-palette bug above. It touches places under `AGENTS.md`'s
-"Exposure".
 
 ### Session E-2: the control channel
 
-With the four entries in [tweaks.md](tweaks.md). It touches places under `AGENTS.md`'s
-"Exposure".
+The second half of session E, split in two (recommended, owner OK'd, 2026-12-31: its 15
+items were too many for one review). With the four entries in [tweaks.md](tweaks.md). It
+touches places under `AGENTS.md`'s "Exposure".
 
 - **#16 `patch` doesn't check unknown keys inside a list** (a light, a plane): a known limit
   in [control-channel.md](features/control-channel.md), fixed here so an agent's misspelt key

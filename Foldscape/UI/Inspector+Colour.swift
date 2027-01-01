@@ -270,26 +270,36 @@ extension Inspector {
     }
 
     private func extractAndApplyPhotoPalette(from url: URL) {
-        guard url.isFileURL else { return applyPhotoColours(nil) }
+        let read = state.beginPhotoPaletteRead()
+        guard url.isFileURL else { return applyPhotoColours(nil, of: read) }
         Task.detached(priority: .userInitiated) {
             let colours = PhotoPaletteExtractor.extract(from: url)
             await MainActor.run {
-                applyPhotoColours(colours)
+                applyPhotoColours(colours, of: read)
             }
         }
     }
 
+    /// The colors read from a photo, into the gradient: only while `read` is still the current
+    /// one (`AppState+PhotoPalette`), so a photo slow to read never recolors a scene, a key or
+    /// an undone state it wasn't chosen for.
     @MainActor
-    private func applyPhotoColours(_ colours: [SIMD3<Double>]?) {
+    private func applyPhotoColours(_ colours: [SIMD3<Double>]?, of read: Int) {
+        guard state.isCurrentPhotoPaletteRead(read) else { return }
         guard let colours else {
             state.viewport.showNotice("Could not read image for palette", duration: .seconds(2.2))
             return
         }
-        FileMenu.afterEditing { applyPlainGradient(colours, actionName: "Palette from Photo") }
+        FileMenu.afterEditing {
+            // Asked again: this runs a turn of the main queue later.
+            guard state.isCurrentPhotoPaletteRead(read) else { return }
+            applyPlainGradient(colours, actionName: "Palette from Photo")
+        }
     }
 
     private func handlePhotoDrop(_ providers: [NSItemProvider]) -> Bool {
         if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) {
+            let read = state.beginPhotoPaletteRead()
             provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
                 let url: URL?
                 if let data = item as? Data {
@@ -299,16 +309,17 @@ extension Inspector {
                 }
                 let colours = url.flatMap { PhotoPaletteExtractor.extract(from: $0) }
                 Task { @MainActor in
-                    applyPhotoColours(colours)
+                    applyPhotoColours(colours, of: read)
                 }
             }
             return true
         }
         if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }) {
+            let read = state.beginPhotoPaletteRead()
             provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
                 let colours = data.flatMap { PhotoPaletteExtractor.extract(from: $0) }
                 Task { @MainActor in
-                    applyPhotoColours(colours)
+                    applyPhotoColours(colours, of: read)
                 }
             }
             return true

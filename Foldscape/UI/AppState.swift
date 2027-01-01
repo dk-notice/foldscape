@@ -70,6 +70,7 @@ final class AppState {
     private func leaveMoment() {
         cancelGroundProbe()
         cancelShapeMutation()
+        cancelPhotoPaletteRead()
         selectedRow = .allKeys
         clearUnkeyedPreview()
     }
@@ -130,6 +131,9 @@ final class AppState {
     @ObservationIgnored var measureLowestPoint: ((SceneModel) async -> Double?)?
     @ObservationIgnored var isMeasuringGround = false
     @ObservationIgnored var groundProbeTask: Task<Void, Never>?
+    /// The number of the latest photo being read for a palette (`AppState+PhotoPalette`);
+    /// counting up is also how a read under way is dropped.
+    @ObservationIgnored var photoPaletteRead = 0
     /// Renders a small thumbnail on a background GPU slot (`ThumbnailRenderer`), set by
     /// `MetalViewport`. Yields while the viewport orbits or plays.
     @ObservationIgnored var renderThumbnail: ((SceneModel, _ size: SIMD2<Int>, _ samples: Int, _ priority: Thumbnail.Priority) async -> CGImage?)?
@@ -575,6 +579,7 @@ final class AppState {
         pause()
         cancelGroundProbe()
         cancelShapeMutation()
+        cancelPhotoPaletteRead()
         stillWheelCommit?.cancel()
         stillWheelCommit = nil
         movingCamera = nil  // the scene that arrives brings its own camera
@@ -844,6 +849,7 @@ final class AppState {
         pause()
         cancelGroundProbe()
         cancelShapeMutation()
+        cancelPhotoPaletteRead()
         clearUnkeyedPreview()
         discardActiveEditDrag()
         discardPictureDrag()

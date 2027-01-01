@@ -44,8 +44,10 @@ nonisolated struct AspectLock: Equatable, Sendable {
     /// Whether the long side stands upright. Kept when the shape changes, so a portrait `16:9`
     /// becomes a portrait `3:2`; it means nothing for `free` and the square.
     var isPortrait = false
-    /// The two numbers of the Custom shape, in no order: which one is the width follows
-    /// `isPortrait`, like every other shape.
+    /// The two numbers of the Custom shape as they were typed, in no order: which one is the
+    /// width follows `isPortrait`, like every other shape. They are never rewritten to fit the
+    /// limit below: the boxes are filled one at a time, and a half-typed `16 : 1` cut down to
+    /// `4 : 1` would make `4 : 9` of the `9` typed next.
     private(set) var customSides = CustomSides()
 
     struct CustomSides: Equatable, Sendable {
@@ -53,17 +55,19 @@ nonisolated struct AspectLock: Equatable, Sendable {
         var short = 1.0
     }
 
-    /// What a custom side may be, and how far from square a custom shape may go: the range
-    /// Frame Shape and the Mutate probes measure in (`Renderer.safeAspect`), so no shape outruns
-    /// it (`AspectLockTests`).
-    static let customSideRange = 0.1...1000.0
+    /// What a custom side may be: wide enough for a pixel size (`1920 : 1080`).
+    static let customSideRange = 0.1...100_000.0
+    /// How far from square a custom frame goes, whatever its numbers say: the range Frame Shape
+    /// and the Mutate probes measure in (`Renderer.safeAspect`), so no frame outruns it
+    /// (`AspectLockTests`).
     static let longestCustomRatio = 4.0
 
     /// Whether the flip does anything for this shape.
     var canFlip: Bool {
         switch shape {
         case .free, .square: false
-        default: longOverShortSide != 1
+        case .custom: customSides.long != customSides.short
+        default: true
         }
     }
 
@@ -71,7 +75,7 @@ nonisolated struct AspectLock: Equatable, Sendable {
     private var longOverShortSide: Double? {
         switch shape {
         case .free: nil
-        case .custom: customSides.long / customSides.short
+        case .custom: min(customSides.long / customSides.short, Self.longestCustomRatio)
         default: shape.sides.map { $0.long / $0.short }
         }
     }
@@ -89,17 +93,16 @@ nonisolated struct AspectLock: Equatable, Sendable {
         shape = newShape
     }
 
-    /// Sets the Custom shape as typed, width then height: `4 : 5` is a portrait frame. Numbers
-    /// outside `customSideRange` are brought into it, and a shape longer than
-    /// `longestCustomRatio` is shortened to it by its long side.
+    /// Sets the Custom shape as typed, width then height: `4 : 5` is a portrait frame. A number
+    /// outside `customSideRange` is brought into it. The numbers are kept as typed even when
+    /// they are further from square than `longestCustomRatio`; the frame (`ratio`) stops there.
     mutating func setCustom(width: Double, height: Double) {
         let range = Self.customSideRange
         func usable(_ side: Double) -> Double {
             side.isFinite ? min(max(side, range.lowerBound), range.upperBound) : 1
         }
         let (width, height) = (usable(width), usable(height))
-        let short = min(width, height)
-        customSides = CustomSides(long: min(max(width, height), short * Self.longestCustomRatio), short: short)
+        customSides = CustomSides(long: max(width, height), short: min(width, height))
         if width != height { isPortrait = width < height }
     }
 

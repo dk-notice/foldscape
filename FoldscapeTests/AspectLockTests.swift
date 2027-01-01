@@ -101,6 +101,24 @@ struct AspectLockTests {
         lock.isPortrait = true
         lock.setCustom(width: 3, height: 3)
         #expect(lock.isPortrait && !lock.canFlip && lock.ratio == 1)
+
+        // The boxes are filled one at a time, as the popover does: the half-typed pair on the
+        // way (16 : 1 here, longer than the limit) must not change the number typed first.
+        lock.setCustom(width: 2, height: 1)
+        lock.setCustom(width: 16, height: lock.customHeight)
+        lock.setCustom(width: lock.customWidth, height: 9)
+        #expect(lock.shortName == "16:9")
+        #expect(try #require(lock.ratio) == 16.0 / 9.0)
+        lock.setCustom(width: 9, height: lock.customHeight)
+        lock.setCustom(width: lock.customWidth, height: 40)
+        #expect(lock.customWidth == 9 && lock.customHeight == 40, "kept as typed")
+        #expect(try #require(lock.ratio) == 0.25, "the frame stops at 4 : 1")
+
+        // A pixel size is a shape like any other.
+        lock.setCustom(width: 1920, height: 1080)
+        #expect(try #require(lock.ratio) == 16.0 / 9.0)
+        lock.setCustom(width: 1320, height: 2868)
+        #expect(abs(try #require(lock.ratio) - 1320.0 / 2868.0) < 1e-12)
     }
 
     /// A custom shape no longer than the probes measure: Frame Shape and the Mutate probes

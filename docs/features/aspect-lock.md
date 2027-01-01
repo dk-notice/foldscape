@@ -7,7 +7,7 @@ matte around it. Without it the picture fills whatever room the panels leave, so
 inspector changes what is in the frame. With it, opening or closing a panel can make the picture
 smaller or larger, but never changes what it shows.
 
-The shapes, square to wide:
+The shapes, in the menu's order:
 
 | Shape | Upright (Portrait on) | Good for |
 |---|---|---|
@@ -20,16 +20,19 @@ The shapes, square to wide:
 | 16:9 | 9:16 | video and TV; upright, Reels, Stories and Shorts |
 | 2.39:1 (Cinema) | 1:2.39 | cinema, and an ultrawide monitor (3440 × 1440) |
 | iPhone (9:19.5) | on its side, 19.5:9 | an iPhone wallpaper |
-| Custom | | any two numbers, up to 4 : 1 |
+| Custom | | any two numbers; the frame is at most 4 : 1 |
 
 ## How to use it
 
 - **View → Aspect Ratio**, or the **Aspect** row of the toolbar's **Viewport Quality** popover.
-- **Portrait** (in both places) stands the frame upright. It is kept when the shape changes, so
+- **Portrait** (in both places) stands the frame upright; it is greyed out where there is
+  nothing to turn (Free, the square, a square Custom). It is kept when the shape changes, so
   an upright `16:9` becomes an upright `3:2`. Choosing **iPhone** switches Portrait on, since
   that screen is upright; switch it off for a phone on its side.
 - **Custom:** choosing it from the menu opens the popover, where its two boxes are. They are a
-  ratio, width then height: `4 : 5` is an upright frame, and typing it switches Portrait on.
+  ratio or a pixel size, width then height: `4 : 5` is an upright frame, and so is
+  `1080 : 1350`; typing one switches Portrait on. The numbers stay as typed; a shape further
+  from square than 4 : 1 gives a 4 : 1 frame.
 - The choice is remembered across launches. It is not part of the scene: it isn't saved in a
   scene file, isn't undone, and opening a preset or someone else's scene leaves it alone.
 
@@ -39,10 +42,11 @@ changing the shape is not a crop of the picture that was there.
 
 Clicks, drags and scrolling on the matte do nothing. A drag that starts in the picture carries
 on when the pointer leaves it. The pills and notices stay where they were, over the whole room,
-matte included.
+matte included, and so does the colored hairline that shows Move is on Light or Fractal.
 
 What follows the picture's shape follows the lock: **Render Final Image…**'s *Window size* is the
-locked picture's size, **Frame Shape** fits the shape into the locked frame, and the
+locked picture's size (in **Export Video…** too), **Frame Shape** fits the shape into the
+locked frame, Mutate and Variations check their candidates in it, and the
 [control channel](control-channel.md)'s `capture` saves the picture alone (`capture-window`
 shows the matte). Its `state` reports the lock as `aspect=` (`free`, `9:16`, a Custom shape by
 its numbers).
@@ -101,9 +105,11 @@ preferences when it changes.
   Left to Custom: `1.85:1`, `2:1` and A-series paper.
 - **Portrait is kept across shapes, and the iPhone switches it on** (step 74). Someone composing
   upright pictures stays upright while trying shapes; an iPhone on its side is the rare case.
-- **A Custom shape is at most 4 : 1** (step 74): Frame Shape and the Mutate probes measure no
-  longer a frame than that (`Renderer.safeAspect`), and a longer one would be framed as if it
-  were shorter.
+- **A Custom frame is at most 4 : 1, and its numbers are kept as typed** (step 74): Frame Shape
+  and the Mutate probes measure no longer a frame than that (`Renderer.safeAspect`), and a
+  longer one would be framed as if it were shorter. The limit is applied to the frame, never
+  to the numbers: the two boxes are filled one at a time, and cutting a half-typed `16 : 1`
+  down to `4 : 1` made `4 : 9` of the `9` typed next.
 - **The matte takes no input, and the HUD stays over the whole room** (step 74). A point outside
   the picture has no place in it to aim at; and in a narrow upright frame the pills would crowd
   each other.

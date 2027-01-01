@@ -74,7 +74,7 @@ struct ViewportQualityPopover: View {
                             state.viewport.aspectLock.setCustom(width: aspectLock.customWidth, height: $0)
                         }
                     }
-                    .help("Width and height of the Custom shape, as a ratio: 4 : 5 is an upright frame. At most 4 : 1.")
+                    .help("Width and height of the Custom shape, as a ratio or a pixel size: 4 : 5 is an upright frame, and so is 1080 : 1350. The frame is never longer than 4 : 1.")
                 }
 
                 Toggle("Portrait", isOn: Bindable(state.viewport).aspectLock.isPortrait)

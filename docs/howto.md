@@ -78,6 +78,13 @@ project's own folder.
 - Several checkouts testing at once (parallel agents) share the temporary folder: run each through one
   lock, `lockf -t 3000 <lock file> scripts/test.sh` (step 26).
 - Timing tests run in parallel with other tests unless run alone.
+- The tests run inside a bare host, not the app (`TestHost` in `FoldscapeApp.swift`): no window,
+  no viewport, no Studio Browser and no `AppState`, so a run reads none of the user's
+  preferences, presets or palettes, and nothing renders beside the tests. A test builds what it
+  needs.
+- Tests that need the main thread (`AppState`, `Renderer`, a view) run on it one after another;
+  a suite marked `nonisolated` runs beside them on other threads. "Writing a test" says which
+  to choose.
 - After a shader edit every kernel has to be compiled again, the slow part of a full run. A full
   run (no suite named) therefore starts by compiling the kernels the last runs asked for, side by
   side (`docs/features/rendering.md`, "Warming the tests' kernels"). The list is learned and kept
@@ -100,10 +107,11 @@ Read before adding or changing a test.
 - Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored
   denoised image (MetalFX may change with macOS).
 - GPU test kernels (`FoldscapeTests/*Check.metal`) include the shader header they check. A test
-  runs one through `TestGPU` (`FoldscapeTests/TestKernel.swift`): `kernel(_:constants:)` compiles
-  it, and `run` hands it the arguments as buffers in the order given, with the output buffer
-  after them, and returns what it wrote. A kernel
-  that calls `distanceEstimate()` compiles with `PipelineKey(for: fractal).constantValues`, the
+  runs one through `TestGPU` (`FoldscapeTests/TestKernel.swift`): `kernel(_:key:)` compiles
+  it, once for the whole run whichever test asks, and `run` hands it the arguments as buffers in
+  the order given, with the output buffer after them, and returns what it wrote. Every
+  `TestGPU()` is the same device, library and queue. A kernel
+  that calls `distanceEstimate()` compiles with `PipelineKey(for: fractal)`, the
   renderer's own choice, so a new constant reaches the tests by itself (`ExtendedStackTests` also
   compiles a copy with `extendedStack` on, to compare, and `PipelineKeyTests` one with each option
   forced on, but for the 4D slice: `PipelineKeyTests.notForced`). A bool function constant left unset counts
@@ -114,15 +122,37 @@ Read before adding or changing a test.
   test builds its own `Renderer()` only when it needs one that has compiled nothing yet.
 - Testing undo: turn `groupsByEvent` off and open/close groups yourself (`UndoManager.groupedByHand()`
   and `asOneEvent` in `FoldscapeTests/TestAppState.swift`); closing the automatic group by hand crashes
-  the test host later. An `AppState` for tests: `AppState.forTests()` (isolated preset library and per-test `UserDefaults` suite; `presetLibrary:` gives it a library of the test's own). Built by hand with `AppState(presetLibrary:userDefaults:)` it reads the user's real Palettes folder and can write Open Recent.
+  the test host later. An `AppState` for tests: `AppState.forTests()` (isolated preset library, and preferences kept in memory, `UserDefaults.ephemeral()`: never a named suite, which leaves a file in `~/Library/Preferences` for good; `presetLibrary:` gives it a library of the test's own). Built by hand with `AppState(presetLibrary:userDefaults:)` it reads the user's real Palettes folder and can write Open Recent.
 - A test that renders with several kernels, or with one that is slow to compile (the 4D slice's
   above all), compiles them first without holding the main thread:
-  `await ReferenceImageTests.compileKernels(for:)` with the shapes it will render, as
+  `await ReferenceImageTests.compileKernels(for:)` with the shapes it will render (`beam: true`
+  for a shaded render of 64 × 64 or more, which needs the beam prepass's kernel too), as
   `Slice4DTests/unfoldLoopClosesBitIdenticallyAndStaysSolidAtEveryAngle` does. `renderOffscreen`
   compiles a missing kernel on the main thread, where every other test waits for it. A sweep
   over many test kernels collects their keys and compiles them side by side with
   `TestGPU.kernels(_:for:)`, as `PipelineKeyTests` does.
-- Never wait a fixed time for an async result: await the task itself.
+- Never wait a fixed time for an async result: await the task itself. Where there is no task to
+  await, `await waitByYielding { … }` (`TestAppState.swift`), which gives up and fails the test
+  after a minute; a bare `while … { await Task.yield() }` hangs the whole run when the thing never
+  comes.
+- **Which thread a suite runs on.** The test target is main-actor by default, and everything on
+  the main actor runs one test after another. A suite that touches only the model, or only
+  `TestGPU`, is declared `nonisolated struct` and runs beside the rest. A suite where only some
+  tests need `AppState` or the renderer is `nonisolated` too, with `@MainActor` on those tests and
+  on the helpers that render. A suite with timing checks against a real clock stays on the main
+  actor (`ControlChannelSocketTests`: two of its checks failed beside the busy pool). A shared
+  constant another suite borrows from a main-actor suite is marked `nonisolated`.
+- **A value from the GPU is checked for not-a-number where it is read.** `min()`, `max()` and `<`
+  pass a NaN by, so a comparison alone can't fail on one: the helpers that read estimates or
+  pixels (`BoundingBallTests.estimates`, `ExtendedStackTests.estimates`,
+  `FurnaceTests.expectNoLightCreated`) expect every value finite first. After a GPU job a test
+  submits itself, it expects `commandBuffer.status == .completed`: a new texture reads as zeros,
+  which some checks would take for an answer.
+- **The same picture is rendered once.** A picture several tests (or several cases of one) start
+  from goes through a `RenderedOnce` (`GroundTests.sharedAverages`, `ReferenceImageTests.shaded`);
+  a test that reads an accumulation image and wants its picture too presents that one
+  (`Renderer.presentOffscreen`). Not for a test whose point is that a picture repeats: that one
+  renders twice.
   `CameraMoveTests/aMouseWheelSpinIsWrittenOnceItStops` slept fixed times and failed on a busy Mac;
   it now awaits `AppState.stillWheelCommit` (step 26). A deadline on the clock is the same trap:
   `FinalRenderTests/stopWhilePausedEndsTheRender` gave the render 10 s and failed in 11 of 24

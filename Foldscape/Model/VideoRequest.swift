@@ -115,7 +115,8 @@ nonisolated struct VideoRequest: Equatable, Sendable {
         }
     }
 
-    /// A size by name, as the dialog lists them, or `<w>x<h>` (the dialog's Custom), each side
+    /// A size by name, as the dialog lists them with no aspect lock (whatever the lock is, so
+    /// the same line always means the same video), or `<w>x<h>` (the dialog's Custom), each side
     /// within `FinalRenderSettings.sideRange`.
     private static func size(_ value: String, into settings: inout VideoRenderSettings) -> FinalRenderSettings.Size? {
         switch value {
@@ -123,7 +124,7 @@ nonisolated struct VideoRequest: Equatable, Sendable {
         case "window2x": return .window(scale: 2)
         default: break
         }
-        let named = VideoRenderSettings.sizeChoices.first { choice in
+        let named = ExportSizes(lock: AspectLock(), for: .video).inShape.first { choice in
             if case .fixed(_, _, let name) = choice { return name.lowercased() == value }
             return false
         }

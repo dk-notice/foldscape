@@ -395,7 +395,7 @@ trial render: "measuring time…" for a moment) and the memory it needs.
 
 | Setting | Choices |
 |---|---|
-| Size | Window size, Window × 2, × 3, × 4, HD (1920 × 1080), 4K (3840 × 2160), 8K (7680 × 4320), Custom (width × height, 16 to 16384 pixels a side) |
+| Size | Window size, Window × 2, × 3, × 4; HD (1920 × 1080), 4K (3840 × 2160), 8K (7680 × 4320), or under an aspect lock up to three sizes of the locked shape; the destinations (iPhone Wallpaper 1320 × 2868, Instagram Portrait 1080 × 1350, Instagram Grid 1080 × 1440, Reels 1080 × 1920, MacBook 3456 × 2160, Ultrawide 3440 × 1440), each among the locked shape's sizes when the lock has its shape; Custom (width × height, 16 to 16384 pixels a side). [Final render](features/final-render.md), "Sizes that follow the aspect lock" |
 | Samples | 32 to 2048 (default 128; 256–1024 looks cleaner on emissive cavities or a wide-open lens). Below 128 it notes the result will be a little grainy: final renders are never denoised. |
 | Adaptive sampling | On by default. Stops shooting samples on clean backdrop and flat areas while keeping full samples on noisy crevices, metals, and out-of-focus edges (the estimate reads `up to about …` while on). Uncheck for fixed uniform sampling. |
 | Format | PNG, PNG 16-bit, HDR (HEIC), OpenEXR |
@@ -413,7 +413,7 @@ short trial render of frames spread over the chosen seconds ([Timeline and video
 
 | Setting | Choices |
 |---|---|
-| Size | Window size, Window × 2, 720p (1280 × 720), HD (1920 × 1080, the default), 4K, Custom; **Draft: half size** for a quick look |
+| Size | Window size, Window × 2; 720p (1280 × 720), HD (1920 × 1080, the default), 4K, or under an aspect lock three sizes of the locked shape (Window size is then the default unless the locked shape is `16:9`, whose sizes include HD); the same destinations as Render Final Image; Custom; **Draft: half size** for a quick look |
 | Frame rate | 24, 25, 30 (default) or 60 fps |
 | Samples | 8 to 512 (default 32; 8, 12 and 16 are drafts) |
 | Adaptive sampling | On by default (active above 16 samples). Stops shooting samples on clean backdrop and flat areas while keeping full samples on noisy crevices, metals, and out-of-focus edges. |

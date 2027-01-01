@@ -27,13 +27,6 @@ nonisolated struct VideoRenderSettings: Equatable {
     var start = 0.0
     var end: Double?
 
-    static let sizeChoices: [FinalRenderSettings.Size] = [
-        .window(scale: 1), .window(scale: 2),
-        .fixed(width: 1280, height: 720, name: "720p"),
-        .fixed(width: 1920, height: 1080, name: "HD"),
-        .fixed(width: 3840, height: 2160, name: "4K"),
-        .custom,
-    ]
     static let frameRateChoices = [24, 25, 30, 60]
     /// 8, 12 and 16 are drafts (`isDraft`): grainy, but enough to judge the motion.
     static let sampleChoices = [8, 12, 16, 32, 64, 128, 256, 512]

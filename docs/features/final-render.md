@@ -16,7 +16,8 @@ render unless a caption says otherwise (`scripts/docs-pictures.sh`).
 
 - **File → Render Final Image… (⌘R)**, or the toolbar's **Render…** button, opens the
   dialog. Its rows are in [controls.md, Render Final Image](../controls.md#render-final-image):
-  **Size** (Window size and × 2 to × 4, HD, 4K, 8K, Custom), **Samples** (32 to 2048, default 128),
+  **Size** (Window size and × 2 to × 4, sizes of the locked shape, destinations, Custom: see
+  below), **Samples** (32 to 2048, default 128),
   **Adaptive sampling** (on by default: stops shooting samples on clean backdrop and flat areas while
   keeping full samples on noisy crevices, metals, and out-of-focus edges) and **Format**.
 - Below the choices, an estimate: `5760 × 3600 · up to about 4 min · 0.6 GB of memory`
@@ -45,6 +46,39 @@ What gets rendered is the scene as it is once you have chosen where to save (alw
 view, with every light even while a Solo is on): the scene as the inspector shows
 it, blended towards the mixer's B if you are mixing ([Mixer](mixer.md)). Edits made after that
 don't change the render.
+
+### Sizes that follow the aspect lock
+
+The **Size** menu has four groups, here and in Render Video ([Timeline and
+video](timeline-and-video.md)):
+
+1. **Window size** and its multiples (× 2 to × 4; a video, × 2). Under an
+   [aspect lock](aspect-lock.md) the window's picture has the locked shape, so these do too.
+2. **Sizes of the locked shape**, small to large. The short side is 1080, 2160 or 4320 pixels
+   (a video: 720, 1080 or 2160) and the long side follows the shape, to the nearest even pixel:
+   locked to an upright `3:4`, `Instagram Grid (1080 × 1440)`, `3:4 (2160 × 2880)` and
+   `3:4 (4320 × 5760)`. A size with a side over 16384 pixels is left out (a still under a
+   Custom lock near `4:1` gets two sizes). With no lock they are the `16:9` sizes: HD, 4K and 8K (a video: 720p,
+   HD, 4K).
+3. **Destinations of another shape** than the locked one; all of them with no lock.
+4. **Custom**, any width and height.
+
+The destinations, each listed in group 2 when the lock has its shape, turned the same way:
+
+| Destination | Pixels | The lock's shape |
+|---|---|---|
+| iPhone Wallpaper | 1320 × 2868 | iPhone, Portrait on |
+| Instagram Portrait | 1080 × 1350 | `5:4`, Portrait on (`4:5`) |
+| Instagram Grid | 1080 × 1440 | `4:3`, Portrait on (`3:4`) |
+| Reels | 1080 × 1920 | `16:9`, Portrait on (`9:16`) |
+| MacBook | 3456 × 2160 | `16:10` |
+| Ultrawide | 3440 × 1440 | `2.39:1` |
+
+A size of another shape than the window's picture renders the same height of the scene and
+more or less at the sides; the estimate line says which. The dialog remembers the last size
+while the app runs. If the lock changes to a shape whose list no longer has that size, the
+menu goes back to Window size; a destination, Custom and the window's sizes are in every list
+and stay chosen.
 
 ## How it works
 
@@ -121,16 +155,19 @@ both are seen at the same size.
 
 ## Files
 
-- Model: `Foldscape/Model/FinalRenderSettings.swift` (sizes, samples, formats, the draft rule),
+- Model: `Foldscape/Model/FinalRenderSettings.swift` (a size in pixels, samples, formats, the draft rule),
+  `ExportSizes.swift` (the Size menu's groups under a lock, and the destinations),
   `ExportEstimate.swift` (the time estimate's arithmetic and measured save costs),
   `RenderFileName.swift` (the dated name), `SceneFile+Image.swift` (the scene inside a picture).
 - Renderer: `Foldscape/Renderer/FinalRender.swift` (tiles, adaptive convergence loop, jobs, stop; `presentedFrame(as:)` hands a video frame to be written while the next renders), `FinalImage.swift` (the
   formats), `ExportTrial.swift` (the estimate's trial render); the kernel itself is the window's ([Rendering](rendering.md)). Adaptive helpers: `Foldscape/Shaders/AdaptiveExport.metal`. Grain:
   `Foldscape/Shaders/Present.metal`.
-- Interface: `Foldscape/UI/FinalRenderDialog.swift`, `AppState+FinalRender.swift` (start, stop,
+- Interface: `Foldscape/UI/FinalRenderDialog.swift`, `ExportSizePicker.swift` (the Size menu,
+  shared with the video dialog), `AppState+FinalRender.swift` (start, stop,
   save, notifications), `FinalRenderStrip.swift`, `DockProgress.swift`.
 - Tests: `FinalRenderTests` (tiling, formats, Stop, Cancel, saving), `GrainSizeTests`,
-  `FinalRenderSettingsTests` (the size cap), `SampleSettingsTests` (the draft note),
+  `FinalRenderSettingsTests` (the size cap), `ExportSizesTests` (the sizes under every lock),
+  `SampleSettingsTests` (the draft note),
   `RenderFileNameTests`, `ExportEstimateTests` (the estimate's arithmetic and trial).
 
 ## Known limits
@@ -151,6 +188,8 @@ Not verified:
 - How close the time estimate comes is not tested (timings on a busy test machine don't repeat):
   only the one-off comparison in Decisions, on one Mac and the default scene.
 - The Save panel's suggested name can't be driven from a test or background computer use.
+- The Size menu's dividing lines weren't seen: background control reads a menu's items without
+  opening it ([hand checks](../hand-checks.md)).
 
 ## Decisions
 
@@ -204,6 +243,24 @@ Not verified:
   style) stops a second render asking "Replace?". Videos don't get one, because choosing the same
   movie again is how a stopped video resumes. (step 27a)
 - **Adaptive export sampling threshold (`0.018` block-RMS with `2.5×` single-pixel spike guard, `16`-sample minimum/interval).** Measured on M4 Max (2026-12-21, `1280 × 800` GPU time at 128s / 256s; `400 × 250` 128s RMSE vs. 1024s reference in 8-bit steps): `Default` `1.27×` / `1.76×` (`0.83 → 1.02` RMSE), `Megastructure` `1.82×` / `3.51×` (`1.36 → 1.79`), `Gold Metal` `1.25×` / `1.55×` (`2.21 → 2.31`), `DOF 0.04` `1.12×` / `1.40×` (`1.09 → 1.26`), while noisy emissive scenes (`Obsidian Geode` `7.42 → 7.42`, `Bioluminescent Cavern` `12.97 → 12.97`) keep full samples on active crevices with `0.97–1.01×` runtime. Strict single-pixel max over a `10 × 10` halo was measured and rejected: variance-of-variance kept smooth fractal faces running to 128 samples and only froze sky blocks already skipped by the beam prepass. Never exposed as a viewport quality toggle. (step 62)
+- **The sizes of a locked shape come from one rule, not a table per shape** (step 75;
+  recommended, owner OK'd, 2026-12-31): a short side of 1080, 2160 or 4320 pixels (a video: 720,
+  1080, 2160), the long side from the lock's ratio, rounded to the nearest even pixel so a video
+  needs no further rounding. For `16:9` it gives HD, 4K and 8K exactly, and it covers Custom
+  shapes. A size over 16384 pixels is left out instead of being listed and then shrunk.
+- **A destination is only a pixel size; its shape is the lock's** (step 75). One counts as the
+  locked shape when its ratio is within 1 % (`ExportSizes.sameShapeTolerance`): the iPhone's
+  screen is 9 : 19.55 against the lock's 9 : 19.5, and 3440 × 1440 is 2.389 : 1 against 2.39 : 1;
+  the lock's two nearest shapes are 6 % apart. The different-shape note uses the same 1 %.
+- **Destinations of other shapes stay in the menu** (step 75; recommended, owner OK'd,
+  2026-12-31), below the locked shape's own sizes: an iPhone wallpaper can be rendered without
+  changing the lock, and the note says the sides will differ. The rejected alternative listed
+  only matching sizes.
+- **"MacBook" is 3456 × 2160** (step 75; recommended, owner OK'd, 2026-12-31): the `16:10` part
+  of a 16-inch MacBook Pro's 3456 × 2234 screen (Apple's tech specs). No MacBook screen with a
+  notch is `16:10` as a whole, and macOS scales a wallpaper to fill.
+- **The control channel's `video` size names don't follow the lock** (step 75): `size=hd` means
+  1920 × 1080 whatever the window is locked to, so the same line always means the same video.
 - **Small traps in the image code:** a `CGImage` with 32-bit float components and `noneSkipLast`
   fails to create (use `premultipliedLast` with alpha 1); XMP written with a custom prefix reads
   back by the same `prefix:name` path without registering the namespace again; `thread` is a Metal

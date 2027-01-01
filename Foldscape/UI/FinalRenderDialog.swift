@@ -17,11 +17,9 @@ struct FinalRenderDialog: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Render Final Image").font(.headline)
             Form {
-                Picker("Size", selection: $state.finalRenderSettings.size) {
-                    ForEach(FinalRenderSettings.sizeChoices, id: \.self) { size in
-                        Text(size.name(window: state.viewport.renderProgress.pixelSize)).tag(size)
-                    }
-                }
+                ExportSizePicker(selection: $state.finalRenderSettings.size,
+                                 sizes: ExportSizes(lock: state.viewport.aspectLock, for: .still),
+                                 window: state.viewport.renderProgress.pixelSize)
                 if state.finalRenderSettings.size == .custom {
                     LabeledContent("Width × height") {
                         HStack(spacing: 4) {
@@ -152,13 +150,7 @@ struct FinalRenderDialog: View {
         let adaptiveBytes = settings.usesAdaptiveSampling ? 4 : 0
         let bytes = Int64(size.x) * Int64(size.y) * Int64(16 + adaptiveBytes + 2 * settings.format.bytesPerPixel)
         parts.append(RenderText.gigabytes(bytes) + " of memory")
-        var text = parts.joined(separator: " · ")
-        let aspect = Double(size.x) / Double(size.y), windowAspect = Double(window.x) / Double(max(window.y, 1))
-        if abs(aspect / windowAspect - 1) > 0.01 {
-            text += "\nA different shape from the window: the height shows the same, the sides show "
-                + (aspect > windowAspect ? "more." : "less.")
-        }
-        return text
+        return parts.joined(separator: " · ") + (RenderText.shapeNote(size: size, window: window).map { "\n" + $0 } ?? "")
     }
 
     private func chooseFileAndRender() {

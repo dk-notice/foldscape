@@ -25,6 +25,7 @@ nonisolated struct FinalRenderSettings: Equatable {
         case custom
 
         /// "Window × 2 (2880 × 1800)", "HD (1920 × 1080)", "Custom" (the video's sizes too).
+        /// Which sizes a dialog offers: `ExportSizes`.
         func name(window: SIMD2<Int>) -> String {
             switch self {
             case .window(let scale):
@@ -36,13 +37,6 @@ nonisolated struct FinalRenderSettings: Equatable {
         }
     }
 
-    static let sizeChoices: [Size] = [
-        .window(scale: 1), .window(scale: 2), .window(scale: 3), .window(scale: 4),
-        .fixed(width: 1920, height: 1080, name: "HD"),
-        .fixed(width: 3840, height: 2160, name: "4K"),
-        .fixed(width: 7680, height: 4320, name: "8K"),
-        .custom,
-    ]
     /// A final render is always raw (no denoiser: step 15 measured the denoised image worse
     /// than raw from ~32 samples). 32 and 64 are drafts (`isDraft`).
     static let sampleChoices = [32, 64, 128, 256, 512, 1024, 2048]

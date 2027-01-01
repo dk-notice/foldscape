@@ -35,14 +35,14 @@ nonisolated enum PhotoPaletteExtractor {
     }
 
     private static func extract(from source: CGImageSource, count: Int) -> [SIMD3<Double>]? {
-        // Inspect header dimensions before decoding to reject decompression bombs.
-        if let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-           let pxW = props[kCGImagePropertyPixelWidth] as? Int,
-           let pxH = props[kCGImagePropertyPixelHeight] as? Int {
-            guard pxW > 0, pxH > 0,
-                  pxW <= maxSourceDimension, pxH <= maxSourceDimension,
-                  pxW * pxH <= maxSourcePixels else { return nil }
-        }
+        // Inspect header dimensions before decoding to reject decompression bombs. An image
+        // that doesn't say its size is refused too: its size can't be checked.
+        guard let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let pxW = props[kCGImagePropertyPixelWidth] as? Int,
+              let pxH = props[kCGImagePropertyPixelHeight] as? Int,
+              pxW > 0, pxH > 0,
+              pxW <= maxSourceDimension, pxH <= maxSourceDimension,
+              pxW * pxH <= maxSourcePixels else { return nil }
         let thumbOptions: CFDictionary = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceThumbnailMaxPixelSize: maxThumbnailSize,

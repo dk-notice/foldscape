@@ -70,13 +70,6 @@ Session E is split in two (recommended, owner OK'd, 2026-12-31): its 15 items we
 for one review. With the photo-palette bug above. It touches places under `AGENTS.md`'s
 "Exposure".
 
-- **#18 `VideoFolder.finishedFrameCount()` is case-sensitive** where its other readers are
-  not, so frames renamed to capitals could let a resume replace a longer movie unwarned. Fix:
-  lowercase the count and clamp the difference at 0; leave `prepare`'s cleanup alone.
-- **#10 `PhotoPaletteExtractor` skips its size check when an image has no size.** No harmful
-  input was found (the image is refused anyway). Fix: refuse it there.
-- **T2 #5 Drivers saved before the Material Mask are converted before clamping.** Fix: clamp
-  first.
 ### Session E-2: the control channel
 
 With the four entries in [tweaks.md](tweaks.md). It touches places under `AGENTS.md`'s

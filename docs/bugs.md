@@ -10,16 +10,17 @@ bugs: they are under "Known limits" on the feature's page in
 <!-- template:end intro -->
 
 - **The Timeline is slow on a clip with many keys** (reported 2027-01-01 from a 973-key-time
-  clip; reproduced and measured the same day). With the Timeline showing, a cursor move, a key
-  selected or a key edited takes `0.6 s` on a Release build and `4 s` on a Debug build on that
-  clip, and `0.3 s` already at 100 key times with every track keyed; the time grows with the
-  number of keys. The causes, found by profiling: every key mark's tooltip text and right-click
-  menu facts are worked out at every redraw, `KeyChangeCache` empties itself past 500 entries,
-  and the inspector lists the animated settings again at every cursor move. Too big for a
-  `/light-step`: the numbers, the causes and the two-session fix plan are in
-  [the dense-timeline measurements](research/timeline-dense-keys.md). The plan and its
-  target are agreed, and both sessions come before Step 80 (recommended, owner OK'd,
-  2027-01-01); each is a bug session of its own (`/next-step`).
+  clip; reproduced and measured the same day). The first of two fix sessions is built: on that
+  clip a cursor move with the Timeline showing went from `0.62 s` to `0.13 s` on a Release
+  build and from `4.1 s` to `0.21 s` on a Debug build, and costs nothing measurable with the
+  Timeline hidden. That is still eight screen frames, and the time still grows with the
+  number of keys (`0.22 s` at 1,000 key times with every track keyed, `1.2 s` at 5,000):
+  what is left is one view and one accessibility element per key mark. The second session
+  draws the ruler's keys as one picture and gives each key back the help text VoiceOver
+  reads, which the first left to the key under the pointer: the plan, its target and all
+  the numbers are in [the dense-timeline measurements](research/timeline-dense-keys.md). It
+  comes before Step 80 (recommended, owner OK'd, 2027-01-01), as a bug session of its own
+  (`/next-step`).
 - **The gradient ramp's histogram may still fail to follow a drag** (owner, 2026-12-30, during
   the hand checks of Steps 70-1 and 70b-2; not reproduced). The owner saw the histogram in
   **Inspector → Color** not update properly at times and couldn't say what set it off. One

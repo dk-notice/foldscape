@@ -217,8 +217,10 @@ table, `SettingName.all` (`camera.yaw` → "Yaw", degrees; `lights[1].brightness
 brightness"); a list of numbers is one value, shown per axis (`Rotation y`) or, for a color or a fold plane's direction,
 as "changed"; a list of items (lights, fold planes) also gives its length (`Extra lights 1 → 2`).
 Numbers are rounded as the inspector shows them, and a change that rounds away is left out
-("Changes too small to show" if nothing is left). The strip keeps each key's list between
-redraws (`KeyChangeCache`, by the two keys' ids, checked against their settings).
+("Changes too small to show" if nothing is left). The text is worked out for the key under the
+pointer only (`TimelineRuler`'s `tooltipMark`), and its lists are kept for as long as the two
+keys are neighbours in their track (`KeyChangeCache`, by the two keys' ids, checked against
+their settings).
 
 **The inspector's marks** use the same comparison without the rounding: `changedPaths` lists the
 saved paths that differ between two keys, a list of numbers per item (`placement.position[1]`), and
@@ -226,8 +228,10 @@ saved paths that differ between two keys, a list of numbers per item (`placement
 the clip. Each inspector row is tagged with the paths it shows (`.marked("camera.yaw")`, a light's
 row with its index, a section heading with the starts of its rows' paths), and is marked when a
 path in the set is that path or under it (`material.dark` covers `material.dark[1]`). `Inspector`
-works the sets out at each redraw from its own `KeyChangeCache` and passes them down through the
-environment (`SettingMark`).
+gets the sets from its own `KeyChangeCache` and passes them down through the environment
+(`SettingMark`): what the selected key changes at each redraw, and what changes anywhere in
+the clip only when the timeline has changed since (`AppState.timelineChanges` counts its
+writes), since that answer depends on the keys alone.
 
 **Speed while scrubbing and editing a keyed scene** (step 68b-2). Three things keep the main
 thread's work per mouse event down, each found with `scripts/scrub-benchmark.py`
@@ -247,6 +251,23 @@ thread's work per mouse event down, each found with `scripts/scrub-benchmark.py`
 - The strip makes the facts a key's right-click menu needs (the timeline it was drawn from, the
   key's place in its row, the row's times, every track's times) once per redraw and hands them
   to each mark, instead of asking the timeline for them mark by mark.
+
+**Speed on a clip with many keys** (the bug session of 2027-01-01, the first of two). Work that
+grew with the number of keys at every redraw is done once per timeline, or for one key:
+
+- `AppState` keeps each row's merged list of moments (`moments(in:)`) and the settings the
+  Curve Editor and the Timeline menu list as animated (`animatedCurveParameters`) until the
+  timeline changes, cleared in its `didSet` like the scene at the cursor.
+- A key's tooltip text, the inspector's animated marks and `KeyChangeCache`: above.
+- A key is found in its track by halving (`Track.keyIndex(at:)`, `segment(at:)`; the keys are
+  in time order), and `hasKey(before:)` / `hasKey(after:)` read the first and last key.
+- A key's menu asks whether it can turn by the key's time (`Timeline.canTurn(momentAtTime:in:)`,
+  `turns(ofMomentAtTime:in:)`), which the row's list already holds; Duplicate's target time
+  finds the nearest other moment by halving; and an undo step's kept cameras are matched by
+  key id through a dictionary (`keepCameras(from:)`).
+
+What is left is one view and one accessibility element per key mark, which the second
+session replaces: Known limits.
 
 **Inspector navigation** (step 40b). A section's track comes from the paths its heading is
 marked with (`Track.Name.holding`, each path's first name looked up in `TrackSetting.all` by
@@ -442,6 +463,10 @@ lighter than the PNGs.
 
 ## Known limits
 
+- **A clip with many keys is still slow with the Timeline showing**: a cursor move takes about
+  `130 ms` on a clip of 973 key times and `220 ms` at 1,000 key times with every track keyed
+  (Release build; [bugs.md](../bugs.md) has the fix planned). Until that fix, VoiceOver reads
+  a key's help text (what the key changes) only for the key under the pointer.
 - An All keys mark, or a two-track lane's own mark (Shape, Light, Look), is drawn with the
   easing of the first track's key there, even when other tracks' keys at that time ease
   differently; open the lane to see each.
@@ -477,6 +502,10 @@ lighter than the PNGs.
 
 Not verified:
 
+- After the 2027-01-01 speed fix, a key's tooltip, hover preview, right-click menu (with
+  **Full Turns to Next Key**) and a drag to retime were checked with a real pointer on a small
+  clip. Not seen on screen: a track's last key's menu without the turns item, and VoiceOver
+  itself.
 - The low-disk-space alert on a disk that is really full (hard to set up; remains in
   [hand-checks.md](../hand-checks.md); when it is asked is tested with a pretend amount of free
   space, `VideoRenderPlanTests`) and the too-big warning in the video dialog.
@@ -519,6 +548,20 @@ Not verified:
   sort-free build of the moments list was tried and gained nothing.
   Kept values are cleared in the `didSet` of what they are made from, not compared with it:
   comparing a timeline costs more than the blend it would save.
+
+- **On a clip with many keys, work that follows the number of keys is done once per timeline
+  or for one key** (bug session, 2027-01-01; measured before and after on a 973-key-time
+  clip and on 10 to 5,000 key times: [the dense-timeline
+  measurements](../research/timeline-dense-keys.md)). A cursor move on that clip went from
+  `618` to `128 ms` (Release). Three choices a later change could undo by mistake: a key's
+  tooltip text is given to `.help` only for the key under the pointer (given to every mark it
+  was 38 % of a redraw; the tooltip still comes up, checked with a real pointer), which also
+  leaves the other keys without the help text VoiceOver reads until the second session
+  (recommended, owner OK'd, 2027-01-01); `KeyChangeCache` has no size limit and forgets a pair
+  when its keys stop being neighbours (emptied past 500 lists it forgot most of a long clip
+  within one redraw); and what is kept in `AppState` is cleared in the timeline's `didSet`,
+  the inspector's animated marks being kept against `timelineChanges`, a count of its writes,
+  for the reason above: comparing two timelines costs more than it saves.
 
 - **The edit rules are model code (`SceneDocument`), testable without the window or an undo
   manager.** Lanes (Batch 4) rewrite where an edit at a time goes and how keys are kept; with the

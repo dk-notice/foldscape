@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 1236 tests, 1204 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 1236 tests, 1210 passed,
 0 failed, 26 skipped (40 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift

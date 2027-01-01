@@ -1154,20 +1154,20 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                     }
                     continue;
                 }
-                // The solid had no far side within reach (Max Distance, in an endless shape): the
-                // sky shows through as much glass as the ray crossed. Clear glass absorbs nothing
-                // and shows it as before; tinted glass showed it untinted until 2026-12-31.
-                insideVolume = false;
-                float depthWorld = max(material.absorptionDepth * max(fractal.placement.size, 1e-4), 1e-4);
-                float3 sigmaA = -log(sqrt(max(volumeTint, float3(0.002)))) / depthWorld;
-                throughput *= exp(-sigmaA * insideMarch.t);
-                light += throughput * sky(ray.direction, lighting, false);
-                break;
             }
             float tIn = insideMarch.t;
             float depthWorld = max(material.absorptionDepth * max(fractal.placement.size, 1e-4), 1e-4);
             float3 sigmaA = -log(sqrt(max(volumeTint, float3(0.002)))) / depthWorld;
             throughput *= exp(-sigmaA * tIn);
+            if (insideMarch.end == MarchEnd::leftBounds) {
+                // The solid had no far side within reach (Max Distance, in an endless shape): the
+                // sky shows through as much glass as the ray crossed, absorbed just above like
+                // any other stretch of glass. Clear glass absorbs nothing and shows the sky as
+                // before; tinted glass showed it untinted until 2026-12-31.
+                insideVolume = false;
+                light += throughput * sky(ray.direction, lighting, false);
+                break;
+            }
             float3 pIn = ray.origin + tIn * ray.direction;
             float3 outNormal = surfaceNormal(pIn, fractal, tolerance);
             float3 inNormal = -outNormal;

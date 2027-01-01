@@ -67,18 +67,29 @@ bugs: they are under "Known limits" on the feature's page in
   Metal 0.5 and Glass 1 that would be half glass, about a quarter metal and about a quarter
   matte, where half glass and half metal is meant. A cousin of T2 #1, which Subsurface had
   inside the matte share; a fix would give the rest to the metal alone.
-- **A test run's log says `MDB_MAP_FULL: Environment mapsize limit reached` about 30 times**
-  (found 2027-01-01; harmless as far as seen). The message is macOS's, not Foldscape's: Metal
-  keeps a small database of which binary archives an app used
+- **A test run's log will say `MDB_MAP_FULL: Environment mapsize limit reached` again one day**
+  (found and slowed 2027-01-01; harmless as far as seen). The message is macOS's, not
+  Foldscape's: Metal keeps a small database of the paths an app's binary archives were
+  written to and read from
   (`$(getconf DARWIN_USER_CACHE_DIR)/io.github.dk-notice.Foldscape/com.apple.metal/archiveUsage.db`),
-  and on this Mac it has been at its 1 MB limit since 2026-12-24, so every write to it fails.
-  The shader cache beside it is a different set of files and still works; a fresh-eyes review
-  took the message for the shader cache filling up, which it is not. The tests that make
-  binary archives in new temporary folders (`PipelineCacheTests`) are the likely source of its
-  records. Deleting that one folder stops the message until it fills again: deleted on 2027-01-01,
-  the next full run logged none, and the new database was 128 KB after that one run, so
-  about eight full runs fill it. A lasting fix would have those tests reuse one
-  archive path, if the records are kept by path, which isn't known.
+  and once it reaches 1 MB every write to it fails and logs that line (30 lines a test run;
+  it had been full since 2026-12-24). The shader cache beside it is a different set of files
+  and keeps working. What filled it was a new path at every write: each flush of
+  `PipelineCache` wrote into a folder with a new name, in the app too, and `PipelineCacheTests`
+  made folders named by a UUID. Both now keep their names (`PipelineCache.scratchFolder`), and
+  the database was deleted. Measured over six full test runs after that: `128 KB` after the
+  first, then about `8 KB` more a run (`229 KB` after the sixth) with no new path recorded,
+  where it grew `128 KB` a run before. So it still grows, for a reason not found (a record
+  per use is a guess), and at this rate fills after roughly a hundred full runs instead of
+  eight. Deleting that one folder empties it again.
+- **The art copy and the app share one binary archive folder, and each deletes the other's
+  archive** (seen 2027-01-01 while checking a fix; not a fault a user of one copy meets).
+  `PipelineCache.defaultDirectory` is a fixed path
+  (`~/Library/Caches/io.github.dk-notice.Foldscape/PipelineCache`) whatever the copy's bundle
+  ID, and a launch removes every archive there that isn't its own build's. With the art copy
+  (a build of `main`) running beside a step's build, both archives were there at once, so the
+  next launch of either removes the other's and that copy compiles its kernels again. A fix:
+  name the folder after the running copy's bundle ID.
 
 ## From the outside review of 2026-12-30
 

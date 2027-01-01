@@ -1410,20 +1410,45 @@ struct ViewportRendererControlTests {
     }
 
     @Test func waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait() async throws {
-        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .normals)
-        defer { harness.close() }
-
-        var finished = false
-        let waitTask = Task {
-            let res = await harness.renderer.waitForSamples(1, timeout: .seconds(30))
-            finished = true
-            return res
+        /// A viewport with a waiter registered and nothing drawn yet. The waiter wakes the view
+        /// once its task runs, and one yield doesn't promise that on a busy main thread (this
+        /// failed once in a full run, 2026-12-23), so the waking itself is waited for. But the
+        /// waiter can be answered before this test gets its next turn, with the view paused
+        /// again and nothing left to test: seen three times in full runs on 2027-01-01, once
+        /// after a whole minute's wait. (The likely cause, not confirmed: the awake view drew
+        /// the first scene by itself.) Then it starts again with a new viewport.
+        final class Waiting {
+            var finished = false
         }
-        // The waiter wakes the view once its task runs; one yield doesn't promise that on a busy
-        // main thread (this failed once in a full run, 2026-12-23), so wait for the waking itself.
-        // Up to a minute: a full run's renders hold the main thread for 8 to 11 s in one stretch,
-        // and the 10 s this had until 2027-01-01 ran out in one such run.
-        await waitByYielding { !harness.view.isPaused }
+        struct NeverWoke: Error {}
+        typealias Answer = Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure>
+        func viewportWithAWaiter() async throws -> (ViewportRendererTests.Viewport, Task<Answer, Never>, Waiting)? {
+            let harness = await ViewportRendererTests.Viewport.compiled(debugView: .normals)
+            let waiting = Waiting()
+            let waitTask = Task {
+                let res = await harness.renderer.waitForSamples(1, timeout: .seconds(30))
+                waiting.finished = true
+                return res
+            }
+            // Out of time with the view still asleep: a failure (the wait recorded it), not a
+            // case to start again.
+            guard await waitByYielding(until: { !harness.view.isPaused || waiting.finished }) else {
+                harness.close()
+                throw NeverWoke()
+            }
+            if waiting.finished {
+                // Answered early: it must at least be a true answer, a frame of the scene.
+                let early = await waitTask.value
+                #expect((try? early.get().samples) == 1, "answered early, and not with a frame: \(early)")
+                harness.close()
+                return nil
+            }
+            return (harness, waitTask, waiting)
+        }
+        var ready = try await viewportWithAWaiter()
+        for _ in 0..<9 where ready == nil { ready = try await viewportWithAWaiter() }
+        let (harness, waitTask, waiting) = try #require(ready, "the waiter was answered early ten times in a row")
+        defer { harness.close() }
 
         // Submit a frame for the initial scene, then mutate the scene synchronously on @MainActor
         // before the GPU completion handler can run: completing the stale scene's frame must NOT
@@ -1452,13 +1477,13 @@ struct ViewportRendererControlTests {
         }
 
         #expect(completed, "initial frame did not complete in time")
-        #expect(finished == false, "waitForSamples resolved on a stale frame after the scene changed")
+        #expect(waiting.finished == false, "waitForSamples resolved on a stale frame after the scene changed")
 
         // Drawing the updated scene now satisfies the pending waiter.
         harness.renderer.draw(in: harness.view)
         let result = try await waitTask.value.get()
         harness.view.isPaused = true
-        #expect(finished == true)
+        #expect(waiting.finished == true)
         #expect(result.samples == 1)
         #expect(result.pixelSize == SIMD2(64, 48))
     }

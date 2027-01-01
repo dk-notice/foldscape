@@ -839,12 +839,21 @@ Not verified:
   later iterations more came out noisy, then flat (step 13b).
 - **Sets fill in colors; files store the colors, not the set's name.** So a set can be changed
   afterwards, and two scenes blend color by color (step 13b).
-- **When two ramps blend, stops pair in sorted order; different counts pad the shorter ramp on
-  its own curve (step 70b-1; recommended, owner OK'd, 2026-12-26; updates step 13b).** Pairing
-  stops in sorted order lets an animated band glide smoothly across the fractal instead of
-  crossfading in place. When stop counts differ, the shorter ramp repeatedly subdivides its widest
-  segment on its own curve until both counts match (`Material.expandedGradientStops`), preserving
-  narrow stripes and keeping Swap A ↔ B symmetric; `gradientCurve` switches at 50 %.
+- **When two ramps blend, stops pair in sorted order; different counts pad the shorter ramp
+  with copies of its own stops (step 70b-1; the padding: owner, 2026-12-31, on a sheet).**
+  Pairing stops in sorted order lets an animated band glide smoothly across the fractal instead
+  of crossfading in place. When stop counts differ, the shorter ramp gets extra copies of its
+  stops until both counts match (`Material.expandedGradientStops`): a copy sits on its stop in
+  its color, so the padded ramp is the original exactly and the blend starts from the picture
+  it had. Which stops get a copy: the one nearest the middle of the ramp's widest gap, again
+  and again, so copies spread along the ramp; it depends on that ramp alone, which keeps Swap
+  A ↔ B symmetric. Until then the widest segment was split in two with midpoints of 0.5, and
+  the picture jumped at the blend's first instant (a Step ramp's band edge by a quarter of the
+  segment; `GradientTests`, `aRampPaddedForABlendIsTheSameRamp`). Rejected on the same sheet:
+  keeping the split and fitting each half's midpoint, which left the middle of a blend as
+  pale as before. With copies, the middle keeps more contrast and shows the other palette's
+  bands earlier; a glowing stop's copy glows in full until it fades, so a blend from a glowing
+  ramp glows over more of the shape midway than it did. `gradientCurve` switches at 50 %.
 - **Curated 3D-native Oklab palettes in an inline 3 × 8 Palette Library (steps 63, 70-1).**
   `GradientSet` holds 24 palettes across six families (**Essentials**: `Graphite`, `Blue Hour`,
   `Carmine`; *Mineral & Stone*; *Ceramic & Patina*; *Organic & Reef*; *Luminous / Emissive*;

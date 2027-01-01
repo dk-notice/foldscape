@@ -164,8 +164,8 @@ in the setting's range. The rules:
   wedge; steps at the 3D boundary otherwise — see Known limits below).
 - **Coloring:** Gradient stops (colors, emissions, positions, and midpoints) pair in sorted order
   and blend straight so bands glide smoothly across the fractal; with different stop counts, the
-  shorter ramp repeatedly subdivides its widest segment on its own curve until both counts match
-  (keeping narrow stripes intact and Swap A ↔ B symmetric), and the **Gradient curve** switches at
+  shorter ramp is padded with copies of its own stops until both counts match (the same ramp
+  exactly, so the blend starts without a jump, and Swap A ↔ B stays symmetric), and the **Gradient curve** switches at
   50 %. Different **Gradient sources** crossfade smoothly by blending their source weights and
   keeping the two heaviest in canonical order (so Swap A and B keeps the exact mix and morphs
   never pop at 50 %; a part-way Keep Mix shows "Mixed"). Offset blends straight (it is not

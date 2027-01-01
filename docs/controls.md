@@ -167,6 +167,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Reset Camera | ⌘0 | Put the camera back where it starts. |
 | Frame Shape | ⌘9 | Keep the viewing direction, orbit the shape's middle and fit the whole shape in the picture. |
 | Get Out | ⇧⌘0 | Keep the direction, make the shape's middle the orbit target, and back out until no orbit can pass through the shape. |
+| Meter Exposure | ⌘E | Set Exposure so the bright end of the picture in view lands just under white; one undo step. The same as **Meter** on the Post tab. |
 | Camera Slots | ⌃⌘1–⌃⌘4 (Save) | Recall Slot 1–4 (also bare `1–4` in the window), Save Slot 1–4, or Clear All Slots (right-click a slot in the top HUD pill to clear one slot). Saved with `.foldscape` files without touching the fractal. |
 | Aspect Ratio → Free, 1:1 … Custom, Portrait | | Hold the picture to a shape, with a dark matte around it; **Portrait** stands it upright ([Aspect lock](features/aspect-lock.md)). Remembered across launches. |
 | Guides → Show Guides | ⌥⌘G | Hide or show the ticked [composition guides](features/composition-guides.md) without changing which are ticked. |
@@ -333,7 +334,7 @@ All five start closed.
 
 | Section | Settings |
 |---|---|
-| **Tone** | Number tiles: **Exposure** (EV) and **Tone map** (AgX, ACES, Filmic, Uchimura). |
+| **Tone** | Number tiles: **Exposure** (EV) and **Tone map** (AgX, ACES, Filmic, Uchimura), and **Meter**: one press sets Exposure so the bright end of the picture lands just under white (also View → Meter Exposure, ⌘E). |
 | **Grade** | A **Channel** switch (All / R / G / B), then **Lift**, **Gamma** and **Gain** tiles for that channel. |
 | **Tone Curve** | Closed at first. A **Channel** switch (All / R / G / B), the 5-point interactive curve graph, then **Blacks**, **Shadows**, **Midtones**, **Highlights** and **Whites** tiles. Its collapsed heading says Active while a curve bends. |
 | **Bloom** | **Bloom** (0–2 curved bar), **Threshold** and **Radius** in one row; the last two dim while Bloom is 0. |

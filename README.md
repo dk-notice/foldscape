@@ -124,6 +124,7 @@ picture moves it is drawn at reduced size and, with Denoise on, cleaned up by Ap
 | Save / recall camera viewpoints (`[1–4]`) | Click the top `[1 2 3 4]` slots, press `⌃⌘1–⌃⌘4` to save, or press `1–4` to recall |
 | Focus the lens on a spot (for depth of field) | Double-click it |
 | Frame the whole shape | View → Frame Shape (⌘9) |
+| Set the exposure from the picture | View → Meter Exposure (⌘E) |
 
 The floating **Move** pill at the top center of the picture makes a drag move a light or the fractal instead. Every gesture:
 [docs/controls.md](docs/controls.md#in-the-picture).

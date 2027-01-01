@@ -714,13 +714,19 @@ static float directionalLightWeight(float3 lightColour, float3 dir, float cosRad
 }
 
 // How much of a local light or headlight's brightness reaches a point whose squared distance
-// from it is `distance2`: 1 at the light's reference distance, inverse square from there (no
-// brighter than at a tenth of that distance, so a surface touching the light doesn't blow up),
+// from it is `distance2`: 1 at the light's reference distance, inverse square from there,
 // raised to Falloff: 1 keeps inverse square, 0 doesn't fade with distance.
+// It stops getting brighter at the bulb's surface, as a round lamp does: a point inside the
+// bulb gets what its surface gives (step 78-2; a tenth of the reference distance until then,
+// whatever the bulb's size). A point bulb has no surface, and a tiny one next to none: the
+// limit is never nearer than a hundredth of the reference distance (10,000 times the
+// brightness), because nothing else caps a sample and a wall touching the bulb would
+// speckle the picture.
 static inline float lightNearness(constant ExtraLightUniforms& extra, float distance2)
 {
     float reference2 = extra.referenceDistance * extra.referenceDistance;
-    float nearness = reference2 / max(distance2, 0.01 * reference2);
+    float nearest = max(extra.bulbRadius, 0.01 * extra.referenceDistance);
+    float nearness = reference2 / max(distance2, nearest * nearest);
     if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
     return nearness;
 }
@@ -787,28 +793,26 @@ static inline bool extraLightReach(constant ExtraLightUniforms& extra, float3 p,
         return true;
     }
     float3 position = extra.direction;
+    if (extra.bulbRadius > 0.0) {
+        // The bulb, a local light's or a carried headlight's, is sampled as the disc it shows
+        // to `p`: perpendicular to (center - p), via concentricDisc() to keep 2D Owen-Sobol
+        // stratification. Never wider than 0.9 of the way to its middle, so a point inside the
+        // bulb is lit from the side it faces, and no sample is behind the center or, close to
+        // a wall, inside it. (A headlight's whole ball was sampled until step 78-2, which
+        // darkened a surface nearer than the bulb's radius: its far side and the part behind
+        // the surface were counted.)
+        float3 toCenter = position - p;
+        float centerDist = length(toCenter);
+        if (centerDist > 1e-6) {
+            float3 u, v;
+            perpendiculars(toCenter / centerDist, u, v);
+            float2 disc = concentricDisc(lightSample);
+            float effectiveRadius = min(extra.bulbRadius, 0.9 * centerDist);
+            position += effectiveRadius * (disc.x * u + disc.y * v);
+        }
+    }
     float beam = 1.0;
-    if (extra.kind == LightKindLocal) {
-        if (extra.bulbRadius > 0.0) {
-            // Sample the facing disc perpendicular to (center - p) via concentricDisc() to keep
-            // 2D Owen-Sobol stratification and prevent samples behind the bulb center or inside walls.
-            float3 center = extra.direction;
-            float3 toCenter = center - p;
-            float centerDist = length(toCenter);
-            if (centerDist > 1e-6) {
-                float3 u, v;
-                perpendiculars(toCenter / centerDist, u, v);
-                float2 disc = concentricDisc(lightSample);
-                float effectiveRadius = min(extra.bulbRadius, 0.9 * centerDist);
-                position = center + effectiveRadius * (disc.x * u + disc.y * v);
-            }
-        }
-    } else {
-        // A headlight's bulb is sampled as a whole ball.
-        if (extra.bulbRadius > 0.0) {
-            float z = 1.0 - 2.0 * lightSample.x, s = sqrt(max(1.0 - z * z, 0.0)), angle = 2.0 * M_PI_F * lightSample.y;
-            position += extra.bulbRadius * float3(s * cos(angle), s * sin(angle), z);
-        }
+    if (extra.kind == LightKindHeadlight) {
         float3 fromLitPoint = position - p;
         beam = saturate((dot(-fromLitPoint, extra.axis) / max(length(fromLitPoint), 1e-20) - extra.beamCosOuter)
                         / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
@@ -821,7 +825,7 @@ static inline bool extraLightReach(constant ExtraLightUniforms& extra, float3 p,
     reach.shadowDistance = distance;
     float3 fromSurface = position - p;
     float nearness = lightNearness(extra, dot(fromSurface, fromSurface));
-    reach.strength = (extra.kind == LightKindLocal) ? nearness : beam * nearness;
+    reach.strength = beam * nearness;
     return true;
 }
 

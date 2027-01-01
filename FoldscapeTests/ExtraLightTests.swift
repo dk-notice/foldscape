@@ -812,4 +812,80 @@ struct ExtraLightTests {
         let bulbLit = Self.averages(finiteBulb, samples: 8)[Self.centre]
         #expect(bulbLit.isFinite && bulbLit > 0.4 && bulbLit < 1.2)
     }
+
+    /// The middle of the box's front face, lit by one local bulb on the view's axis, `gap`
+    /// away from the face. With Full at 20 the old limit, a tenth of Full at, was 2 units.
+    static func faceLitByALocalBulb(gap: Double, radius: Double, fullAt: Double = 20,
+                                    falloff: Double = 1) -> Float {
+        var scene = boxScene()
+        var bulb = Light(kind: .local, azimuth: 0, elevation: 0, brightness: 0.01,
+                         falloff: falloff, localDistance: 1 + gap, localRadius: radius)
+        bulb.referenceDistance = fullAt
+        scene.lighting.lights = [bulb]
+        return averages(scene, samples: 16)[centre]
+    }
+
+    /// A local light's inverse square holds down to the bulb's surface, and no further (step
+    /// 78-2; until then it stopped a tenth of Full at away, whatever the bulb's size). Grey
+    /// 0.5 × brightness 0.01 × (20 / distance)².
+    @Test(.tags(.gpu)) func aLocalBulbGetsBrighterDownToItsSurfaceAndNoFurther() {
+        // A bulb of radius 0.5, 1 unit away: well inside the old limit of 2 units. A face
+        // square on to it gets a little less than from a point, its rim being farther off and
+        // seen at a slant: the average of cos³ over the disc.
+        let outside = Self.faceLitByALocalBulb(gap: 1, radius: 0.5)
+        let discShare = 8 * (1 - 1 / 1.25.squareRoot())
+        let expectedOutside = Float(0.5 * 0.01 * 400 * discShare)
+        #expect(abs(outside - expectedOutside) / expectedOutside < 0.03,
+                "outside the bulb: \(outside), expected \(expectedOutside)")
+
+        // Inside a bulb of radius 1.5 the face gets what the bulb's surface gives, (20 / 1.5)²
+        // (less the slant of the disc it is sampled as), however deep inside it is.
+        let inside = Self.faceLitByALocalBulb(gap: 1, radius: 1.5)
+        let deeper = Self.faceLitByALocalBulb(gap: 0.5, radius: 1.5)
+        let atTheSurface = Float(0.5 * 0.01 * (20 / 1.5) * (20 / 1.5))
+        #expect(inside < atTheSurface && inside > 0.75 * atTheSurface,
+                "inside the bulb: \(inside), at its surface \(atTheSurface)")
+        // Not brighter, and a little darker only because this small picture starts its shadow
+        // rays a coarse step off the face, which slants the disc more the nearer its middle is.
+        #expect(deeper < 1.01 * inside && deeper > 0.9 * inside, "deeper inside: \(deeper), against \(inside)")
+    }
+
+    /// A point bulb has no surface to stop at: its limit is a hundredth of Full at, 10,000
+    /// times the brightness (step 78-2; a tenth and 100 times until then).
+    @Test(.tags(.gpu)) func aPointBulbStopsGettingBrighterAHundredthOfFullAtAway() {
+        let free = Self.faceLitByALocalBulb(gap: 1, radius: 0)
+        let expectedFree = Float(0.5 * 0.01 * 400)
+        #expect(abs(free - expectedFree) / expectedFree < 0.02, "Full at 20: \(free), expected \(expectedFree)")
+
+        // With Full at 200 the limit is 2 units away, and the face is inside it.
+        let limited = Self.faceLitByALocalBulb(gap: 1, radius: 0, fullAt: 200)
+        let limit = Float(0.5 * 0.01 * 10_000)
+        #expect(abs(limited - limit) / limit < 0.02, "Full at 200: \(limited), limit \(limit)")
+    }
+
+    /// A carried headlight's bulb is sampled and limited as a local bulb is (step 78-2): it
+    /// lights the box's face as a local bulb of the same size in the same place, with Full at
+    /// the camera's orbit distance, does. Three faults this catches in the headlight: its old
+    /// limit a tenth of the orbit distance away; and the outside review's T2 #2, where the
+    /// whole ball was sampled, its far side and the part behind the face too, so a face
+    /// nearer than the bulb's radius got well under half its light.
+    @Test(.tags(.gpu), arguments: [
+        (0.25, 0.0, 1.0),  // a point, nearer than a tenth of the orbit distance
+        (0.5, 45.0, 0.0),  // the face inside a wide bulb, Fall-off 0: the sampling alone
+        (0.5, 45.0, 1.0),  // and with the inverse square, stopped at the bulb's surface
+    ])
+    func aCarriedHeadlightLightsAsALocalBulbInItsPlaceDoes(gap: Double, size: Double, falloff: Double) {
+        // The camera is 4 from the face and orbits 5 away.
+        var scene = Self.boxScene()
+        var lamp = Light(kind: .headlight, brightness: 0.01, falloff: falloff)
+        lamp.distanceAhead = (4 - gap) / 5
+        lamp.size = size
+        scene.lighting.lights = [lamp]
+        let headlight = Self.averages(scene, samples: 16)[Self.centre]
+
+        let radius = (4 - gap) * tan((size / 2).radians)
+        let local = Self.faceLitByALocalBulb(gap: gap, radius: radius, fullAt: 5, falloff: falloff)
+        #expect(local > 0.003, "the local bulb lights the face")
+        #expect(abs(headlight - local) / local < 0.01, "headlight \(headlight), local bulb \(local)")
+    }
 }

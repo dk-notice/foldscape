@@ -1407,8 +1407,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         float3 viewDir = -ray.direction;
         float transShare = (!onGround && hasVolume) ? (1.0 - metal) * material.transmission : 0.0;
         // Subsurface takes the non-metal's part of the matte light (Gloss.h). Without Metal
-        // that is all of it: asked only where there is Metal, so that a non-metal's pictures
-        // keep every bit (the part comes out a last digit under 1 there).
+        // that is all of it, so the part is worked out only where there is Metal.
         float sssShare = 0.0;
         if (!onGround && material.subsurface > 0.0) {
             sssShare = metal > 0.0 ? material.subsurface * nonMetalPartOfMatte(gloss) : material.subsurface;

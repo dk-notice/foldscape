@@ -34,9 +34,8 @@ release is `v2.2`, after Step 66b). The shader-validation run completes again
   inputs), `docs/ideas.md`; one optional older hand check (`docs/hand-checks.md`).
 - **Next:** the fix sessions in `docs/bugs.md`, "From the outside review": A, B and C are
   done, D then E, then its sessions of their own (owner, 2026-12-31: fix all before Batch F;
-  no idea dropped). Then **Batch F**, Step 74 (`docs/plan.md`). Session B left six hand
-  checks (`docs/hand-checks.md`, Inspector and Visual hunting studio), session C one (Camera
-  and navigation).
+  no idea dropped). Then **Batch F**, Step 74 (`docs/plan.md`). Hand checks waiting
+  (`docs/hand-checks.md`): six from session B, one from session C.
 
 ## Where things are
 

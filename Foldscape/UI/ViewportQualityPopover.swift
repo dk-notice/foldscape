@@ -60,7 +60,7 @@ struct ViewportQualityPopover: View {
                 Divider()
 
                 menuRow("Aspect", selection: aspectShape, AspectLock.Shape.allCases) { aspectLock.name(of: $0) }
-                .help("The shape the picture is held to, with a dark matte around it, so opening a panel never changes what is in the frame. Free fills the window. Remembered across launches.")
+                .help("The shape the picture is held to, with a dark matte around it, so opening a panel never changes what is in the frame. Free fills the window; 2.39:1 is also an ultrawide monitor's shape. Remembered across launches.")
 
                 if aspectLock.shape == .custom {
                     HStack(spacing: 6) {
@@ -77,19 +77,9 @@ struct ViewportQualityPopover: View {
                     .help("Width and height of the Custom shape, as a ratio: 4 : 5 is an upright frame. At most 4 : 1.")
                 }
 
-                HStack(spacing: 8) {
-                    Text("Orientation")
-                    Spacer(minLength: 0)
-                    Picker("Orientation", selection: Bindable(state.viewport).aspectLock.isPortrait) {
-                        Text("Landscape").tag(false)
-                        Text("Portrait").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 146)
-                }
-                .disabled(!aspectLock.canFlip)
-                .help("Turn the frame on its side or upright. The choice is kept when the shape changes.")
+                Toggle("Portrait", isOn: Bindable(state.viewport).aspectLock.isPortrait)
+                    .disabled(!aspectLock.canFlip)
+                    .help("Stand the frame upright: 16:9 becomes 9:16. The choice is kept when the shape changes.")
 
                 Divider()
 

@@ -120,8 +120,10 @@ nonisolated struct AspectLock: Equatable, Sendable {
         case .threeByTwo: return turned("3", "2")
         case .sixteenByTen: return turned("16", "10")
         case .sixteenByNine: return turned("16", "9")
-        case .cinema: return turned("2.39", "1") + " (Cinema, Ultrawide)"
-        case .iPhone: return "iPhone (\(turned("19.5", "9")))"
+        case .cinema: return turned("2.39", "1") + " (Cinema)"
+        // Choosing it stands the frame upright, so until it is chosen and turned on its side by
+        // hand it reads the way it will look.
+        case .iPhone: return self.shape == .iPhone && !isPortrait ? "iPhone (19.5:9)" : "iPhone (9:19.5)"
         case .custom: return "Custom (\(Self.sideText(customWidth)):\(Self.sideText(customHeight)))"
         }
     }

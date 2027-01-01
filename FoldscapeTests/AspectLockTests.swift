@@ -77,6 +77,10 @@ struct AspectLockTests {
         lock.isPortrait = false
         lock.choose(.iPhone)
         #expect(!lock.isPortrait)
+        // Its menu name says how the frame will look once chosen.
+        #expect(lock.name(of: .iPhone) == "iPhone (19.5:9)")
+        lock.choose(.sixteenByNine)
+        #expect(lock.name(of: .iPhone) == "iPhone (9:19.5)")
     }
 
     @Test func aCustomShapeIsTurnedTheWayItWasTyped() throws {

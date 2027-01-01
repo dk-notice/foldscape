@@ -23,6 +23,15 @@ nonisolated extension SliderTravel {
     static let localLightDistance = SliderTravel(range: 0...15, scale: .curved)
     /// Curved: 0 is a crisp point light, small bulbs (0.05…0.5) get half the bar, up to 2 for wide wrap.
     static let localLightRadius = SliderTravel(range: 0...2, scale: .curved)
+    /// A local light's "Full at", the distance where its Brightness arrives: the Distance bar's
+    /// span, since it is measured in the same space.
+    static let localLightReference = SliderTravel(range: 0...15, scale: .curved)
+    /// The three of a bulb that travels with the camera, in camera distances (step 78-1). 1 is
+    /// the camera's own distance from its target: curved, so the bar's first half is the bulb
+    /// beside or in front of the lens, and 4 is a far key light.
+    static let travellingLightDistance = SliderTravel(range: 0...4, scale: .curved)
+    static let travellingLightRadius = SliderTravel(range: 0...1, scale: .curved)
+    static let travellingLightReference = SliderTravel(range: 0...4, scale: .curved)
     /// Straight, where a far light's is curved: a bulb carried ahead softens its shadows
     /// visibly all the way up to its limit of 45°.
     static let headlightSize = SliderTravel(range: Light.headlightSizeRange)

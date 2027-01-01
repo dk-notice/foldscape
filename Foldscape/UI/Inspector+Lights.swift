@@ -100,7 +100,11 @@ extension Inspector {
                             get: { light.kind },
                             set: { newKind in
                                 FileMenu.afterEditing {
-                                    updateLight(choice, actionName: "Change Light Kind") { $0.kind = newKind }
+                                    let camera = state.shownScene.camera
+                                    let centre = state.shownScene.placement.position
+                                    updateLight(choice, actionName: "Change Light Kind") {
+                                        $0 = $0.changed(to: newKind, camera: camera, around: centre)
+                                    }
                                 }
                             }
                         ), ["Local": Light.Kind.local, "Directional": .directional])
@@ -143,21 +147,30 @@ extension Inspector {
             }
             stopsRow(.light(choice), name: "Brightness", mark: lightMark(choice, "sunBrightness", "lights[#].brightness"))
             if !isSun && (light.kind == .local || filters) {
+                // A light that travels with the camera counts in camera distances (step 78-1).
+                let travels = light.placement == .travels
                 ScrubFieldRow(marks: [lightMark(choice, extra: "lights[#].localDistance"),
-                                      lightMark(choice, extra: "lights[#].localRadius")]) {
-                    lightTile("Distance", choice, \.localDistance, noun: noun, bar: .localLightDistance,
+                                      lightMark(choice, extra: "lights[#].localRadius"),
+                                      lightMark(choice, extra: "lights[#].referenceDistance")]) {
+                    lightTile("Distance", choice, \.localDistance, noun: noun,
+                              bar: travels ? .travellingLightDistance : .localLightDistance,
                               mark: lightMark(choice, extra: "lights[#].localDistance"),
-                              help: "How far the bulb sits from the shape's center, in world units. 0 puts it right at the center.")
-                    lightTile("Radius", choice, \.localRadius, noun: noun, bar: .localLightRadius,
+                              help: travels
+                                  ? "How far the bulb sits from the point the camera looks at, in camera distances: 1 is as far from it as the camera is."
+                                  : "How far the bulb sits from the shape's center, in world units. 0 puts it right at the center.")
+                    lightTile("Radius", choice, \.localRadius, noun: noun,
+                              bar: travels ? .travellingLightRadius : .localLightRadius,
                               mark: lightMark(choice, extra: "lights[#].localRadius"),
-                              help: "The bulb's physical radius in world units. 0: crisp point shadows. Larger: softer shadow edges and wrap.")
-                    if light.kind == .local && !filters {
-                        tileButton("Place at Camera",
-                                   help: "Drop this bulb at the camera's current position and turn Follows camera off, so you can back out and leave it inside a hollow.") {
-                            // `tileButton` waits for typing too; said here for `InspectorCheckboxTests`.
-                            FileMenu.afterEditing { state.placeLightAtCamera(choice) }
-                        }
-                    }
+                              help: travels
+                                  ? "The bulb's radius, in camera distances, so it looks the same size at any zoom. 0: crisp point shadows. Larger: softer shadow edges and wrap."
+                                  : "The bulb's physical radius in world units. 0: crisp point shadows. Larger: softer shadow edges and wrap.")
+                    lightTile("Full at", choice, \.referenceDistance, noun: noun,
+                              bar: travels ? .travellingLightReference : .localLightReference,
+                              mark: lightMark(choice, extra: "lights[#].referenceDistance"),
+                              help: travels
+                                  ? "How far from the bulb a surface gets its full Brightness, in camera distances. Nearer is brighter, farther darker. Grayed out at Fall-off 0, where distance doesn't matter."
+                                  : "How far from the bulb a surface gets its full Brightness, in world units. Nearer is brighter, farther darker. Grayed out at Fall-off 0, where distance doesn't matter.")
+                        .disabled(light.falloff <= 0 && dimsInertControls)
                 }
             }
             if !isSun && (light.kind == .headlight || filters) {
@@ -194,22 +207,45 @@ extension Inspector {
                     // sun as it then is (`Light.bulb`), not at fixed angles.
                     lightTile("Azimuth", choice, \.azimuth, noun: noun, bar: Self.azimuthBar, unit: "°",
                               hasDefault: isSun, mark: lightMark(choice, "sunAzimuth", "lights[#].azimuth"),
-                              help: "Which way round the light comes from, like a compass bearing. With Follows camera on, 0 is from behind the camera.")
+                              help: "Which way round the light comes from, like a compass bearing. With Follows camera on, or a bulb that turns or travels with the camera, 0 is from behind the camera.")
                     lightTile("Elevation", choice, \.elevation, noun: noun, bar: Self.elevationBar, unit: "°",
                               hasDefault: isSun, mark: lightMark(choice, "sunElevation", "lights[#].elevation"),
                               help: "How high the light is: 90 is straight overhead, 0 level with the horizon, below 0 from underneath. Low light gives long shadows.")
                 }
-                // After a half-typed azimuth is sent, so the switch keeps the typed light.
-                checkbox("Follows camera", isOn: light.followsCamera,
-                         help: "Turns this light with the camera as you orbit, so the same side stays lit. Azimuth 0 is then behind the camera.") {
-                    state.setFollowsCamera(choice, $0)
+                if light.kind == .local && !filters {
+                    row("Placement", help: "Fixed: the bulb stays where it is in the world. Turns: it turns with the camera as you orbit, around the shape's center. Travels: it rides with the camera like a lamp on an arm, keeping its place in the picture, its size and its fall-off when you orbit, tilt, pan or zoom. Switching doesn't move the light.") {
+                        ControlPicker("Placement", selection: Binding(
+                            get: { light.placement },
+                            set: { placement in
+                                // After a half-typed number is sent, so the switch keeps the typed light.
+                                FileMenu.afterEditing { state.setLightPlacement(choice, placement) }
+                            }
+                        ), ["Fixed": Light.Placement.fixed, "Turns": .turns, "Travels": .travels])
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .controlSize(.small)
+                    }
+                    .marked(lightMark(choice, extra: "lights[#].followsCamera"),
+                            lightMark(choice, extra: "lights[#].travelsWithCamera"))
+                    tileButton("Place at Camera",
+                               help: "Drop this bulb at the camera's current position and make it Fixed, so you can back out and leave it inside a hollow.") {
+                        // `tileButton` waits for typing too; said here for `InspectorCheckboxTests`.
+                        FileMenu.afterEditing { state.placeLightAtCamera(choice) }
+                    }
+                } else {
+                    // After a half-typed azimuth is sent, so the switch keeps the typed light.
+                    checkbox("Follows camera", isOn: light.followsCamera,
+                             help: "Turns this light with the camera as you orbit, so the same side stays lit. Azimuth 0 is then behind the camera.") {
+                        state.setFollowsCamera(choice, $0)
+                    }
+                    // Outside a labelled row a checkbox would take the inspector's row style
+                    // itself, its title in the label column (as `foldSwitch` says).
+                    .toggleStyle(.checkbox)
+                    .labeledContentStyle(.automatic)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .marked(lightMark(choice, "sunFollowsCamera", "lights[#].followsCamera"),
+                            lightMark(choice, extra: "lights[#].travelsWithCamera"))
                 }
-                // Outside a labelled row a checkbox would take the inspector's row style
-                // itself, its title in the label column (as `foldSwitch` says).
-                .toggleStyle(.checkbox)
-                .labeledContentStyle(.automatic)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .marked(lightMark(choice, "sunFollowsCamera", "lights[#].followsCamera"))
             }
         }
     }
@@ -251,7 +287,8 @@ extension Inspector {
         case .extra:
             switch state.scene.lighting.light(choice)?.kind {
             case .headlight: Light.headlight
-            case .local: Light.restingBulb
+            case .local:
+                state.scene.lighting.light(choice)?.placement == .travels ? Light.restingTravellingBulb : Light.restingBulb
             default: Light()
             }
         }

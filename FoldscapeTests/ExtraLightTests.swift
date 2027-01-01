@@ -734,7 +734,7 @@ struct ExtraLightTests {
         // Uniforms place the bulb spherically around placement.position with fixed world reference distance.
         let u = ExtraLightUniforms(light, camera: camera, placement: placement)
         #expect(u.kind == .local)
-        #expect(simd_distance(u.direction, simd_float3(light.localPosition(cameraYaw: camera.yaw, around: placement.position))) < 1e-5)
+        #expect(simd_distance(u.direction, simd_float3(light.localPosition(camera: camera, around: placement.position))) < 1e-5)
         #expect(u.referenceDistance == Float(Light.localReferenceDistance))
         #expect(u.bulbRadius == Float(0.3))
 
@@ -749,7 +749,7 @@ struct ExtraLightTests {
         undoManager.asOneEvent { state.placeLightAtCamera(.extra(0)) }
         let placed = state.scene.lighting.lights[0]
         #expect(placed.followsCamera == false, "Place at Camera turns Follows camera off so orbiting leaves the bulb parked")
-        let worldPos = placed.localPosition(cameraYaw: camera.yaw, around: placement.position)
+        let worldPos = placed.localPosition(camera: camera, around: placement.position)
         #expect(simd_distance(worldPos, camera.position) < 1e-9)
         #expect(undoManager.undoActionName == "Place Light at Camera")
 
@@ -759,9 +759,9 @@ struct ExtraLightTests {
         // Edge case: camera sitting right at placement.position puts localDistance at 0 cleanly.
         light.place(at: placement.position, around: placement.position)
         #expect(light.localDistance == 0 && !light.followsCamera)
-        #expect(simd_distance(light.localPosition(cameraYaw: 0, around: placement.position), placement.position) < 1e-12)
+        #expect(simd_distance(light.localPosition(camera: camera, around: placement.position), placement.position) < 1e-12)
         placement.position = [0, 0, 0]
-        #expect(simd_length(light.localPosition(cameraYaw: 0, around: placement.position)) < 1e-12)
+        #expect(simd_length(light.localPosition(camera: camera, around: placement.position)) < 1e-12)
     }
 
     /// A local point light follows physical inverse-square fall-off from a fixed world reference

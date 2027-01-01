@@ -226,6 +226,8 @@ nonisolated struct SettingName: Sendable {
         SettingName("lights[#].distanceAhead", "Light # distance"),
         SettingName("lights[#].localDistance", "Light # local distance"),
         SettingName("lights[#].localRadius", "Light # radius"),
+        SettingName("lights[#].travelsWithCamera", "Light # travels with camera", .onOff),
+        SettingName("lights[#].referenceDistance", "Light # full at"),
         SettingName("lights[#].size", "Light # size", degrees),
         SettingName("lights[#].beamWidth", "Light # beam width", degrees),
         SettingName("lights[#].beamEdge", "Light # soft edge"),

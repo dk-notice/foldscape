@@ -93,10 +93,31 @@ extension AppState {
     func placeLightAtCamera(_ choice: LightChoice) {
         pause()
         guard let light = scene.lighting.light(choice), light.kind == .local else { return }
-        let cameraPosition = shownScene.camera.position
+        let camera = shownScene.camera
         let centre = shownScene.placement.position
         change(\.lighting, actionName: "Place Light at Camera") {
-            $0.changeLight(choice) { $0.place(at: cameraPosition, around: centre) }
+            $0.changeLight(choice) {
+                // Fixed first, so a light that travelled keeps its bulb and fall-off in world units.
+                $0 = $0.held(.fixed, camera: camera, around: centre)
+                $0.place(at: camera.position, around: centre)
+            }
+        }
+    }
+
+    /// Holds a local light another way (fixed, turning with the camera, travelling with it),
+    /// leaving it where it is in the picture, with the bulb and fall-off it has (step 78-1).
+    /// As the picture's camera sees it, like `setFollowsCamera`. One undo step.
+    func setLightPlacement(_ choice: LightChoice, _ placement: Light.Placement) {
+        pause()
+        let camera = shownScene.camera
+        let centre = shownScene.placement.position
+        let name = switch placement {
+        case .fixed: "Fixed in World"
+        case .turns: "Turns with Camera"
+        case .travels: "Travels with Camera"
+        }
+        change(\.lighting, actionName: "Light \(name)") {
+            $0.changeLight(choice) { $0 = $0.held(placement, camera: camera, around: centre) }
         }
     }
 

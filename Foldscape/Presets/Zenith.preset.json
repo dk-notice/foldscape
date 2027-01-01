@@ -245,7 +245,9 @@
           "kind" : "directional",
           "localDistance" : 3.5,
           "localRadius" : 0.25,
-          "size" : 30
+          "referenceDistance" : 2,
+          "size" : 30,
+          "travelsWithCamera" : false
         }
       ],
       "separateBackground" : true,

@@ -707,6 +707,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             make("distanceAhead", "distance", range: Light.distanceAheadRange, display: 0...1, \.distanceAhead),
             make("localDistance", "local distance", range: Light.localDistanceRange, display: 0...15, \.localDistance),
             make("localRadius", "radius", range: Light.localRadiusRange, display: 0...2, \.localRadius),
+            make("referenceDistance", "full at", range: Light.referenceDistanceRange, display: 0...15, \.referenceDistance),
             make("size", "size", unit: "°", range: Lighting.sunSizeRange, display: 0...15, \.size),
             make("beamWidth", "beam width", unit: "°", range: Light.beamWidthRange, \.beamWidth),
             make("beamEdge", "soft edge", range: Light.beamEdgeRange, \.beamEdge),

@@ -11,6 +11,8 @@ nonisolated extension Light {
     /// picture, whatever `followsCamera` says. A headlight is straight on, (0, 0, 1).
     func inView(of camera: OrbitCamera) -> SIMD3<Double> {
         guard hasDirection else { return [0, 0, 1] }
+        // A travelling light's angles are already the camera's (step 78-1).
+        if placement == .travels { return SIMD3(azimuth: azimuth, elevation: elevation) }
         let toLight = direction(cameraYaw: camera.yaw)
         return [(toLight * camera.right).sum(), (toLight * camera.up).sum(), -(toLight * camera.forward).sum()]
     }
@@ -19,7 +21,14 @@ nonisolated extension Light {
     /// angles or camera-turn angles as `followsCamera` says. Straight up or down keeps the
     /// azimuth, which means nothing there.
     mutating func setInView(_ inView: SIMD3<Double>, of camera: OrbitCamera) {
-        let world = normalize(inView.x * camera.right + inView.y * camera.up - inView.z * camera.forward)
+        if placement == .travels {
+            let unit = normalize(inView)
+            elevation = unit.elevation.clamped(to: Lighting.sunElevationRange)
+            guard unit.x * unit.x + unit.z * unit.z > 1e-12 else { return }
+            azimuth = remainder(unit.azimuth, 360)
+            return
+        }
+        let world = normalize(Self.world(inView: inView, of: camera))
         elevation = world.elevation.clamped(to: Lighting.sunElevationRange)
         guard world.x * world.x + world.z * world.z > 1e-12 else { return }
         azimuth = remainder(followsCamera ? world.azimuth - camera.yaw : world.azimuth, 360)

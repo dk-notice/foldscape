@@ -244,7 +244,7 @@ final class CurveKeysNSView: NSView {
 
     /// An alert or another app took the keyboard with the button still down: the mouse-up may
     /// go to it and never come here, so the drag ends now, as SwiftUI's gestures ended theirs.
-    @objc private func windowResignedKey(_ notification: Notification) {
+    @objc func windowResignedKey(_ notification: Notification) {
         cancelPress()
     }
 

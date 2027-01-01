@@ -186,7 +186,10 @@ struct CurveKeysTests {
         view.mouseUp(with: try Self.mouse(.leftMouseUp, at: CGPoint(x: 300, y: 90), in: view))
         log.events = []
         view.mouseDown(with: try Self.mouse(.leftMouseDown, at: CGPoint(x: 100, y: 60), in: view))
-        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+        // Told straight to the view, not posted: a posted notice reaches everything in the test
+        // host that watches windows. With it posted, two full runs failed in
+        // `ControlRegisterViewTests` (a popover that never opened); without it they pass.
+        view.windowResignedKey(Notification(name: NSWindow.didResignKeyNotification, object: window))
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
         #expect(log.events == ["cancel key"])
     }

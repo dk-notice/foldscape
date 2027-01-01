@@ -21,12 +21,12 @@
 #
 # The copy is rebuilt only here, when main has moved on or the copy is not a Release build yet
 # (one made before 2027-01-01 is Debug), and never while it is running: then
-# the script says which commit it runs and how to update it. FOLDSCAPE_ART_DIR names another
+# the script says what is running and how to update it. FOLDSCAPE_ART_DIR names another
 # folder (for trying the script itself; that copy gets a socket of its own beside its folder's
 # build). Both copies share the GPU: a timing test can run slow while the art copy renders.
 # "main" is this clone's main branch, not GitHub's.
 # Exit code: 0 when the copy is main's latest (and, unless `build`, running and answering);
-# 2 when it is running an older main and was left as it is; 1 otherwise.
+# 2 when it is running an older main, or a Debug build, and was left as it is; 1 otherwise.
 
 set -u
 root=${0:A:h:h}
@@ -38,6 +38,8 @@ link=$art/Foldscape.app
 # A running copy is found by its binary's path: this build's, an older Debug build's (so a
 # Debug copy still open is never built over), or either reached through the link.
 running="^$art/(build/Build/Products/(Debug|Release)/)?Foldscape\\.app/Contents/MacOS/Foldscape( |\$)"
+# An older Debug build left in the folder, started by hand: running, but not the copy.
+stale="^$art/build/Build/Products/Debug/Foldscape\\.app/Contents/MacOS/Foldscape( |\$)"
 tmp=$(getconf DARWIN_USER_TEMP_DIR)
 socket=${tmp%/}/foldscape-art.sock
 [[ -n ${FOLDSCAPE_ART_DIR:-} ]] && socket=$art/art.sock    # a trial copy never shares the real one's
@@ -48,9 +50,12 @@ if [[ $# -gt 1 || ( $# -eq 1 && $1 != build ) ]]; then
 fi
 
 want=$(git -C "$root" rev-parse --verify -q main) || { echo "No main branch in $root."; exit 1; }
-have=$(cat "$art/commit" 2>/dev/null)
-# What the copy was built as; a copy from before this file existed is a Debug build.
-built=$(cat "$art/configuration" 2>/dev/null || echo Debug)
+# One record, "<commit> <configuration>", so the two can't disagree: a copy from before it
+# held the configuration is a Debug build, and a script from before this one, which compares
+# the whole file with a commit, rebuilds whatever this one built.
+record=($(cat "$art/commit" 2>/dev/null))
+have=${record[1]:-}
+built=${record[2]:-Debug}
 is_running() { pgrep -f "$running" >/dev/null }
 answers() { "$root/scripts/control.sh" --socket "$socket" state >/dev/null 2>&1 }
 # A running copy may have been started by hand on another socket: `--control <path>`,
@@ -85,7 +90,7 @@ if [[ $want != $have || $built != $configuration ]]; then
     echo "Building the art copy ($configuration) from main (${want[1,7]}) in $art ..."
     mkdir -p "$art" || exit 1
     # The commit file goes first, so a build that fails is never taken for a finished one.
-    rm -f "$art/commit" "$art/configuration"
+    rm -f "$art/commit"
     rm -rf "$art/src"
     mkdir "$art/src" || exit 1
     git -C "$root" archive "$want" | tar -x -C "$art/src" || { echo "Couldn't copy main's files."; exit 1; }
@@ -106,8 +111,7 @@ if [[ $want != $have || $built != $configuration ]]; then
     else
         echo "Not a link, left alone: $link"
     fi
-    echo "$configuration" > "$art/configuration"
-    echo "$want" > "$art/commit"
+    echo "$want $configuration" > "$art/commit"
     echo "Built."
 else
     echo "The art copy is up to date with main (${want[1,7]})."
@@ -115,6 +119,13 @@ fi
 
 [[ ${1:-} == build ]] && exit 0
 
+if pgrep -f "$stale" >/dev/null; then
+    find_running_socket
+    echo "An older Debug build from the art copy's folder is running, not the copy itself."
+    echo "Left as it is. Quit it, then scripts/art-copy.sh again."
+    say_how_to_reach
+    exit 2
+fi
 if is_running; then
     find_running_socket
     if ! answers; then

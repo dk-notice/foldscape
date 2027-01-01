@@ -41,7 +41,7 @@ project's own folder.
   `~/Library/Caches/Foldscape/Art/Foldscape.app`, a link the script points at the built app.
   A copy built as Debug before that day is rebuilt as Release the next time the script runs,
   even when `main` hasn't moved; its old Debug app stays in the copy's `build/` folder and
-  can be deleted.
+  can be deleted (started by hand, the script says so and launches nothing).
 - Checked on the Release copy through the control channel (2027-01-01, a trial copy in
   another folder): opening a scene of 2,397 keys; adding, retiming, easing, selecting and
   deleting a key; `eval`; reading and setting an inspector control; `capture-window`;

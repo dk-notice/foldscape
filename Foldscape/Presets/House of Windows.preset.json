@@ -236,6 +236,11 @@
       "haloStrength" : 0,
       "lights" : [
         {
+          "aimOffset" : [
+            0,
+            0,
+            0
+          ],
           "azimuth" : 0,
           "beamEdge" : 0.5,
           "beamWidth" : 360,

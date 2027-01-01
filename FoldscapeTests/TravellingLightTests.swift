@@ -417,4 +417,68 @@ nonisolated struct TravellingLightTests {
         let sideLit = ExtraLightTests.averages(side, samples: 4)[ExtraLightTests.centre]
         #expect(abs(sideLit - near) / near < 0.02, "from the side: \(sideLit)")
     }
+
+    // MARK: The aim (step 81-1)
+
+    /// A local light's beam points at a spot (`aimOffset`), written in the terms the light is
+    /// held in. Switching how it is held leaves the beam on that spot, and a light with no aim
+    /// of its own points at the middle of what it stands around.
+    @Test(.tags(.model)) func switchingHowALightIsHeldLeavesItsBeamOnTheSameSpot() {
+        #expect(Self.light(.fixed).aimPoint(camera: Self.camera, around: Self.centre) == Self.centre)
+        #expect(Self.light(.turns).aimPoint(camera: Self.camera, around: Self.centre) == Self.centre)
+        #expect(Self.light(.travels).aimPoint(camera: Self.camera, around: Self.centre) == Self.camera.target)
+        for from in Light.Placement.allCases {
+            var before = Self.light(from)
+            before.aimOffset = [0.4, -0.3, 0.2]
+            let spot = before.aimPoint(camera: Self.camera, around: Self.centre)
+            for to in Light.Placement.allCases {
+                let after = before.held(to, camera: Self.camera, around: Self.centre)
+                let moved = simd_distance(after.aimPoint(camera: Self.camera, around: Self.centre), spot)
+                #expect(moved < 1e-9, "\(from) → \(to) moved the aim by \(moved)")
+            }
+            // Follows camera's own switch turns the aim with the light.
+            if from != .travels {
+                let switched = before.withFollowingCamera(from == .fixed, cameraYaw: Self.camera.yaw)
+                #expect(simd_distance(switched.aimPoint(camera: Self.camera, around: Self.centre), spot) < 1e-9)
+            }
+        }
+        // A light that turns with the camera carries its aim round the shape's middle with it.
+        var turning = Self.light(.turns)
+        turning.aimOffset = [0.4, -0.3, 0.2]
+        var turned = Self.camera
+        turned.yaw += 90
+        let quarterTurn = turning.aimPoint(camera: turned, around: Self.centre) - Self.centre
+        let start = turning.aimPoint(camera: Self.camera, around: Self.centre) - Self.centre
+        #expect(abs(simd_dot(quarterTurn, start) - start.y * start.y) < 1e-9 && abs(quarterTurn.y - start.y) < 1e-12)
+    }
+
+    /// Ends held differently: the beam's spot doesn't jump where the holding flips at halfway,
+    /// and a lamp left behind ends with its beam where it was left.
+    @Test(.tags(.model)) func aBlendBetweenEndsHeldDifferentlyKeepsTheBeamFromJumping() {
+        let mixCamera = OrbitCamera.blend(Self.camera, Self.laterCamera, 0.5)
+        let frames = Self.frames(mix: mixCamera)
+        for (one, other) in [(Light.Placement.travels, Light.Placement.fixed), (.travels, .turns), (.fixed, .turns)] {
+            var a = Self.light(one), b = Self.light(other)
+            (a.aimOffset, b.aimOffset) = ([0.4, -0.3, 0.2], [-0.5, 0.1, 0.6])
+            b.azimuth = -120
+            for (from, to) in [(a, b), (b, a)] {
+                let early = Light.blend(from, to, 0.5 - 1e-9, frames: frames)
+                let late = Light.blend(from, to, 0.5 + 1e-9, frames: frames)
+                #expect(early.placement == from.placement && late.placement == to.placement)
+                #expect(simd_distance(early.aimPoint(camera: mixCamera, around: Self.centre),
+                                      late.aimPoint(camera: mixCamera, around: Self.centre)) < 1e-6,
+                        "\(from.placement) → \(to.placement)")
+            }
+        }
+        var carried = Self.light(.travels)
+        carried.aimOffset = [0.1, 0.2, -0.3]
+        let left = carried.held(.fixed, camera: Self.laterCamera, around: Self.centre)
+        let nearlyLeft = Light.blend(carried, left, 1 - 1e-9, frames: Self.frames(mix: Self.laterCamera))
+        #expect(simd_distance(nearlyLeft.aimPoint(camera: Self.laterCamera, around: Self.centre),
+                              left.aimPoint(camera: Self.laterCamera, around: Self.centre)) < 1e-6)
+        // Two ends held alike blend their aims straight.
+        var c = Self.light(.fixed), d = Self.light(.fixed)
+        (c.aimOffset, d.aimOffset) = ([1, 0, 0], [0, 2, 0])
+        #expect(Light.blend(c, d, 0.25, frames: frames).aimOffset == [0.75, 0.5, 0])
+    }
 }

@@ -188,16 +188,38 @@ extension Inspector {
                             .disabled(light.distanceAhead <= 0 && dimsInertControls)
                     }
                 }
+            }
+            if !isSun && (light.kind != .directional || filters) {
+                // A headlight's beam and a local light's (step 81-1): the same two numbers.
                 ScrubFieldRow(marks: [lightMark(choice, extra: "lights[#].beamWidth"),
                                       lightMark(choice, extra: "lights[#].beamEdge")]) {
                     lightTile("Beam width", choice, \.beamWidth, noun: noun, bar: .beamWidth, unit: "°",
                               mark: lightMark(choice, extra: "lights[#].beamWidth"),
-                              help: "How wide the beam spreads around the way the camera looks. Narrow: a spotlight. Wide: a floodlight. 360 lights every way.")
+                              help: light.kind == .local
+                                  ? "How wide the beam spreads around the way from the bulb to its aim. Narrow: a spotlight. Wide: a floodlight. 360 lights every way."
+                                  : "How wide the beam spreads around the way the camera looks. Narrow: a spotlight. Wide: a floodlight. 360 lights every way.")
                     lightTile("Soft edge", choice, \.beamEdge, noun: noun, bar: .beamEdge,
                               mark: lightMark(choice, extra: "lights[#].beamEdge"),
                               help: "0: the beam ends in a sharp circle. 1: it fades gently from the middle. Grayed out for a 360 beam, which has no edge.")
                         .disabled(light.beamWidth >= Light.allRoundBeam && dimsInertControls)
                 }
+            }
+            if !isSun && (light.kind == .local || filters) {
+                // Where a local light's beam points. Grayed out while it shines all round, where
+                // the aim shows nowhere; it can still be set on the timeline's way to a beam.
+                HStack(spacing: 4) {
+                    tileButton("Aim Here",
+                               help: "Point this light's beam at the point the camera orbits: the middle of the picture, unless the view was panned. The beam then stays on that spot when the bulb is moved.") {
+                        FileMenu.afterEditing { state.aimLightHere(choice) }
+                    }
+                    tileButton("Aim at Center",
+                               help: "Point this light's beam back at the middle of what the bulb stands around: the shape's center, or the point the camera looks at for a bulb that travels with the camera.") {
+                        FileMenu.afterEditing { state.aimLightAtCentre(choice) }
+                    }
+                    .disabled(light.aimOffset == .zero)
+                }
+                .disabled(!light.hasBeam && dimsInertControls)
+                .marked(lightMark(choice, extra: "lights[#].aimOffset"))
             }
             if light.hasDirection || filters {
                 // The ball above aims by eye; these two are the same aim as numbers.

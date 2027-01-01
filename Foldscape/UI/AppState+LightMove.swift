@@ -100,7 +100,32 @@ extension AppState {
                 // Fixed first, so a light that travelled keeps its bulb and fall-off in world units.
                 $0 = $0.held(.fixed, camera: camera, around: centre)
                 $0.place(at: camera.position, around: centre)
+                // A bulb dropped at the camera shines where the camera looks (step 81-1): left
+                // aimed at the shape's middle, its beam would rarely be on what is in view.
+                $0.aim(at: camera.target, camera: camera, around: centre)
             }
+        }
+    }
+
+    /// Aim Here (step 81-1): points a local light's beam at the point the picture's camera
+    /// orbits. One undo step.
+    func aimLightHere(_ choice: LightChoice) {
+        pause()
+        guard let light = scene.lighting.light(choice), light.kind == .local else { return }
+        let camera = shownScene.camera
+        let centre = shownScene.placement.position
+        change(\.lighting, actionName: "Aim Light Here") {
+            $0.changeLight(choice) { $0.aim(at: camera.target, camera: camera, around: centre) }
+        }
+    }
+
+    /// Aim at Center (step 81-1): a local light's beam back on the middle of what the bulb
+    /// stands around, where a new light's is. One undo step.
+    func aimLightAtCentre(_ choice: LightChoice) {
+        pause()
+        guard let light = scene.lighting.light(choice), light.kind == .local else { return }
+        change(\.lighting, actionName: "Aim Light at Center") {
+            $0.changeLight(choice) { $0.aimOffset = .zero }
         }
     }
 

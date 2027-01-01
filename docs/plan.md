@@ -61,25 +61,18 @@ Rules for Batches F to M:
 ### Batch F — Framing and the macro light
 
 A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop, and light sampling gathered in one place (Step 77, built); then a light that
-travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), and a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built); then the sky, ground and
+travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built), and a beam and an aim for a Local light (Step 81-1, built); then the sky, ground and
 fog a studio shot needs; then the two moods that prove it.
 
-#### Step 81: A Local light's aim and beam (`L3`)
+#### Step 81-2: Leave It Here for a Headlight (`L3`)
 
-Owner asked (2026-12-30), not yet agreed: a closer look at the Light tab's layout, put off
-from Batch E's hand checks because Batches F and G change the tab. Still to settle: what
-about the layout the owner wants changed, and whether this step is the place or a later one
-(Step 95, for softboxes). Asked on 2026-12-31 and kept for later (recommended, owner OK'd);
-moved here from Step 78 on 2027-01-01, once that step's rows existed.
-
-From Step 79: **Leave It Here** and a blend between a travelling and a pinned end
-(`Light.held`) must keep the new aim where it is in the world, as they keep position, radius
-and Full at. Still to settle here: whether a Headlight gets Leave It Here once a Local light
-has a beam to keep its own (left out of Step 79; recommended, owner OK'd, 2027-01-01).
-
-A Local light gains an aim point, the orbit center until one is captured, and the Headlight's
-beam width and soft edge about it. The beam applies only once the light has an aim, so old
-Local lights carrying unused beam values stay all-round.
+Step 81-1 (built) gave a Local light the Headlight's beam and an aim, so a headlight left
+behind can now become a Fixed Local light with the same beam, bulb and fall-off, shining the
+way the camera looked (recommended, owner OK'd, 2027-01-01). To build with it: in a blend, a
+Headlight and a Local light in one place dim to nothing at halfway and swap
+(`Lighting.blend`), so a keyed Leave It Here would blink; a headlight is a lamp that travels
+with the camera, and should hand over to the light it was left as in place, as a travelling
+Local light does (`Light.blend`, step 79).
 
 #### Step 82: Click to light a spot (`L13`)
 
@@ -170,6 +163,11 @@ panel emits so a large soft light keeps off the backdrop. Narrow Spread on polis
 measured at 32 and 128 samples.
 
 #### Step 95: Feathering, placement and controls (`L22`, `L20`)
+
+Owner asked (2026-12-30), not yet agreed: a closer look at the Light tab's layout, put off
+from Batch E's hand checks because Batches F and G change the tab. Still to settle: what
+about the layout the owner wants changed. Kept for this step, once softboxes have added
+their rows (recommended, owner OK'd, 2027-01-01; asked before on 2026-12-31).
 
 Brightness that rolls off across the panel; the camera-relative placement of Step 78-1; the
 Softbox in the Light Stack, the Light Ball and Light Guides.

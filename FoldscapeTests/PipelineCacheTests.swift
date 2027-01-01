@@ -106,10 +106,23 @@ struct PipelineCacheTests {
         #expect(ensured.hasCachedBeamPipeline(for: smooth.fractal))
 
         let rendering = Renderer(cacheDirectory: nil)
+        // The pointer's probe (a scroll, a double-click) can't wait for a compile: without the
+        // kernel it answers nothing, and the window's own frame has the compile under way. It
+        // used to compile here and hang the app (outside review #6, 2026-12-31).
+        func pointAtTheMiddle() async -> SIMD3<Double>? {
+            await withCheckedContinuation { continuation in
+                rendering.probeSurface(scene: smooth, imageX: 0.5, y: 0.5, pixelSize: SIMD2(64, 64)) {
+                    continuation.resume(returning: $0)
+                }
+            }
+        }
+        #expect(await pointAtTheMiddle() == nil)
+        #expect(rendering.compilesWhileEncoding == 0 && !rendering.hasCachedPipeline(for: smooth.fractal))
         #expect(rendering.canUseBeamPrepass(scene: smooth, debugView: .shaded, width: 64, height: 64))
         try await FinalRender(renderer: rendering, scene: smooth, width: 64, height: 64, samples: 1).run()
         #expect(rendering.compilesWhileEncoding == 0)
         #expect(rendering.hasCachedBeamPipeline(for: smooth.fractal), "the render used the beam prepass")
+        #expect(await pointAtTheMiddle() != nil, "with the kernel compiled the probe finds the shape")
 
         var tiled = SceneModel(camera: OrbitCamera(distance: 6), fractal: FurnaceTests.box)
         tiled.fractal.warp.repeatMode = .mirror

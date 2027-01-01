@@ -48,6 +48,8 @@ final class OrbitBenchmark {
     private var sampleGPUMilliseconds: [Double] = []
     private var denoisePresentGPUMilliseconds: [Double] = []
     private(set) var isFinished = false
+    /// Whether the first frame has been asked for, which starts the clock.
+    var hasStarted: Bool { start != nil }
     private(set) var lastResultLine: String?
 
     init(seconds: Double, label: String = "") {

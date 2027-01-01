@@ -489,7 +489,10 @@ struct GradientDriverViewportTests {
         #expect(darker > plain.bytes.count / 16, "the picture outside the stop's band didn't dim")
         #expect(same > 0, "nothing kept its color: the stop's own band should")
 
+        // `capture` shows the stop lit now, not the one of the last frame drawn (none is drawn
+        // here; outside review T2 #3).
         viewport.highlightedStop = nil
+        #expect(try await viewport.picture().bytes == plain.bytes, "the capture still shows the stop lit a frame ago")
         await viewport.drawOneFrame()
         #expect(try await viewport.picture().bytes == plain.bytes)
     }

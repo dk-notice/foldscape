@@ -13,8 +13,11 @@ struct SurfaceProbeTests {
                                 fractal: FurnaceTests.box)
     static let size = SIMD2(400, 300)
 
+    /// The kernel first, as the window has it before a pointer can ask: without one the probe
+    /// answers nothing instead of compiling (`PipelineCacheTests`).
     static func measure(_ scene: SceneModel, x: Double, y: Double) async -> SIMD3<Double>? {
-        await withCheckedContinuation { continuation in
+        await renderer.ensurePipeline(for: scene.fractal)
+        return await withCheckedContinuation { continuation in
             renderer.probeSurface(scene: scene, imageX: x, y: y, pixelSize: size) {
                 continuation.resume(returning: $0)
             }
@@ -46,7 +49,8 @@ struct SurfaceProbeTests {
 
     static func measureZoom(_ scene: SceneModel, x: Double, y: Double,
                             pixelSize: SIMD2<Int> = size) async -> SurfaceProbeResult {
-        await withCheckedContinuation { continuation in
+        await renderer.ensurePipeline(for: scene.fractal)
+        return await withCheckedContinuation { continuation in
             renderer.probeZoom(scene: scene, imageX: x, y: y, pixelSize: pixelSize) {
                 continuation.resume(returning: $0)
             }

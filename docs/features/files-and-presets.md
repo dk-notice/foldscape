@@ -109,7 +109,10 @@ The one conversion: a scene saved before the Material Mask (no `mask` key in its
 opens with its Roughness, Metal and Coat drivers as a mask where they share a pattern and
 range, looking as it did. A file whose scene, Mixer B and timeline keys wouldn't all convert
 into masks that blend smoothly keeps its drivers throughout, so an old clip plays as it did
-([Surface](surface.md), "Decisions").
+([Surface](surface.md), "Decisions"). One more value is read differently by the file's age: a local or
+directional light in a file without an aim (`aimOffset`, saved since step 81-1) opens all
+round whatever Beam width it carries, because a beam showed only on a headlight until then
+([Lights](lights.md), "Decisions").
 
 **Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
 into the app when it is built; yours are `.json` files in the Presets folder. Before reading

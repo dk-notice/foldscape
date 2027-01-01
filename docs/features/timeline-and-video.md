@@ -218,7 +218,7 @@ brightness"); a list of numbers is one value, shown per axis (`Rotation y`) or, 
 as "changed"; a list of items (lights, fold planes) also gives its length (`Extra lights 1 → 2`).
 Numbers are rounded as the inspector shows them, and a change that rounds away is left out
 ("Changes too small to show" if nothing is left). The text is worked out for the key under the
-pointer only (`TimelineRuler`'s `tooltipMark`), and its lists are kept by the two keys' ids and checked against their settings
+pointer only (`TimelineRuler`'s `tooltipMark`), or when VoiceOver asks for a key's help, and its lists are kept by the two keys' ids and checked against their settings
 (`KeyChangeCache`). The lists of pairs that are no longer neighbours in their track are
 dropped once the cache holds more lists than the clip has keys.
 
@@ -267,8 +267,23 @@ grew with the number of keys at every redraw is done once per timeline, or for o
   finds the nearest other moment by halving; and an undo step's kept cameras are matched by
   key id through a dictionary (`keepCameras(from:)`).
 
-What is left is one view and one accessibility element per key mark, which the second
-session replaces: Known limits.
+**The keys are one view** (the second session, 2027-01-01). `RulerKeysView` is one AppKit
+view over the part of the ruler in view:
+
+- It draws the keys of that part as one picture, and again only when the keys, the scale, the
+  scroll position or the selection change: a cursor move between keys redraws nothing.
+- It takes the pointer for the whole ruler. `RulerKeys` finds the key under a point from the
+  keys' times, by halving: on the point's row, the key nearest sideways within its click
+  target (21 points square round an 11-point mark). A press on a key is a click or a drag of
+  that key; a press anywhere else moves the cursor. The right-click menu is built when it is
+  asked for, and the pointer resting on a key is what opens its tooltip and hover preview.
+- It lists every key, in view or not, to accessibility clients (VoiceOver, computer use) as a
+  button with its name, easing, help text and actions (select, move by a tenth of a second,
+  the easings, Duplicate, Delete), and the time ruler after them. The list is made when a
+  client first asks and kept until the keys change.
+
+`TimelineRuler` keeps what each of those leads to: the drag's undo step and snapping, the
+selection, the menu's items, the tooltip's text.
 
 **Inspector navigation** (step 40b). A section's track comes from the paths its heading is
 marked with (`Track.Name.holding`, each path's first name looked up in `TrackSetting.all` by
@@ -433,7 +448,8 @@ lighter than the PNGs.
   (what is already at the destination and the disk space: the questions the dialog asks before
   it starts).
 - Interface: `Foldscape/UI/TimelineRow.swift` (transport bar, Curves toggle, Quick Loops menu, contextual key controls, and lane labels),
-  `TimelineRuler.swift` (the ruler, taller rows of keys, shared `PlaybackCursor`, the zoom buttons, and debounced hover preview trigger),
+  `TimelineRuler.swift` (the ruler, what a click, drag or menu choice on a key does, shared `PlaybackCursor`, the zoom buttons, and debounced hover preview trigger),
+  `RulerKeysView.swift` (the keys as one view: drawing, the pointer, the accessibility children), `RulerKeys.swift` (which key is under a point, which are in view), `ActionMenuItem.swift`,
   `TimeScale.swift` (the scale of seconds and the zoomed scroll view the ruler and the Curve Editor share),
   `TimelineCurveEditor.swift` (toggleable graph view, parameter picker, 2D key drag, draggable Bézier handles, `Smooth Tangents`, `Init Keys [0,1]`),
   `KeyMark.swift`, `KeyRow+Display.swift`
@@ -454,7 +470,7 @@ lighter than the PNGs.
   `CurveEditorTests` (cubic Bézier solver, legacy easing bit-identity, handle JSON omission/round-trip/clamping, `Smooth Tangents`, `Init Keys [0,1]`, `CurveParameter` catalog/unrolling, `AppState` 2D drag/handles/undo/Camera key persistence, and `--control` curve commands),
   `SceneDocumentTests` (where an edit goes), `TimelineUndoTests` (undo, selection, opening a file),
   `TrackTests` (the tracks), `LaneTests`, `FullTurnsTests`,
-  `RulerZoomTests`, `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
+  `RulerZoomTests`, `RulerKeysTests` (the key under a point, the keys in a stretch, what a press, a drag and a vanished key report, the accessibility children), `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
   `InspectorMarkTests` (what the inspector marks), `SectionKeysTests` (◀ ◆ ▶ on a tab),
   `InspectorCheckboxTests` (typing finishes before a cursor move), `TypingHandoffTests` (a key drag started while typing waits for the typed value), `VideoRenderTests` (frames, resume,
   stop and cancel, the folder), `VideoRenderPlanTests` (when the dialog asks to resume, replace or
@@ -644,6 +660,16 @@ Not verified:
   row at most and would make a + vanish. Camera and Surface hold one track each and don't open.
   A track row's key is a selection of its own, so the key controls never act on a track row the
   owner can't see.
+- **The ruler's keys are one AppKit view, not a SwiftUI view each** (bug session, 2027-01-01).
+  With a view per key, SwiftUI built, laid out and (with an accessibility client attached)
+  described every key at every redraw, so a cursor move cost more with every key
+  ([the measurements](../research/timeline-dense-keys.md)). A SwiftUI `Canvas` would have
+  fixed the drawing but not the rest: SwiftUI has no way to give a key's accessibility
+  element, tooltip or menu only when asked, and AppKit asks a view for each. Two things
+  follow. Where two keys' click targets overlap, the key nearest the pointer is the one
+  pressed (before, the later key's view lay on top). And the time ruler's accessibility
+  element offers no press, so a client's click there arrives as a real click, which knows
+  where it landed.
 - **Ruler zoom: buttons as well as a pinch, up to 1000 points a second** (step 40a). Buttons are
   easy to find and can be driven by background computer use; a pinch can't. The cap puts two keys
   at `Timeline.minimumGap` 20 points apart; 200 points a second hardly zoomed a short clip in a

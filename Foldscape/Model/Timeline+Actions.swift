@@ -198,8 +198,10 @@ nonisolated extension Timeline {
     // MARK: Stretch Keys to Length
 
     /// True when the timeline has at least two moments whose span does not already fill `0...length`.
-    var canStretchToLength: Bool {
-        let all = moments
+    var canStretchToLength: Bool { canStretchToLength(moments: moments) }
+
+    /// The same, for a caller that already holds `moments` (the strip, at every redraw).
+    func canStretchToLength(moments all: [Moment]) -> Bool {
         guard all.count >= 2, let first = all.first?.time, let last = all.last?.time else { return false }
         let span = last - first
         guard span > 1e-6 else { return false }

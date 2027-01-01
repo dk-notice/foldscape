@@ -84,7 +84,10 @@ extension AppState {
         duplicateKey(id: key.id, in: selectedKeyRow)
     }
 
-    var canStretchKeys: Bool { !isPlaying && timeline.canStretchToLength }
+    var canStretchKeys: Bool {
+        // From the kept list: merging every track's keys again at each redraw grew with the clip.
+        !isPlaying && timeline.canStretchToLength(moments: moments(in: Track.Name.allCases))
+    }
 
     /// Proportionally rescales every key's timestamp so keys span `0...length` as one undo step.
     func stretchKeysToLength() {
@@ -123,7 +126,9 @@ extension AppState {
     /// The selected key: the selected row's key at the cursor, or else the All keys row's. The
     /// strip's key controls and Delete Key act on it.
     var keyAtCursor: Timeline.Moment? {
-        timeline.moment(at: currentTime, in: selectedKeyRow.tracks)
+        // Looked up in the row's kept list (the same moments `Timeline.moment(at:in:)` would
+        // merge again from every key, at each redraw).
+        moments(in: selectedKeyRow.tracks).first { Timeline.isSameMoment($0.time, currentTime) }
     }
 
     /// `selectedRow` while it is shown (or while the Curve Editor is open) and has a key at the

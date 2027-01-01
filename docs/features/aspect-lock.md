@@ -43,6 +43,7 @@ changing the shape is not a crop of the picture that was there.
 Clicks, drags and scrolling on the matte do nothing. A drag that starts in the picture carries
 on when the pointer leaves it. The pills and notices stay where they were, over the whole room,
 matte included, and so does the colored hairline that shows Move is on Light or Fractal.
+The [composition guides](composition-guides.md) are drawn inside the picture only.
 
 What follows the picture's shape follows the lock: **Render Final Image…**'s *Window size* is the
 locked picture's size (in **Export Video…** too) and both dialogs list sizes of the locked

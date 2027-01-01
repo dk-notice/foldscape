@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-31 (Batch F: Steps 74 and 75 done, Step 76 next)
+Updated: 2026-12-31 (Batch F: Steps 74 to 76 done, Step 77 next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -27,11 +27,11 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 and 75 are done. **Next:** Step 76, Composition guides.
+- Steps 74 to 76 are done. **Next:** Step 77, Light sampling in one place.
 - **Left open:** `docs/bugs.md` (of the outside review's fixes one is left, T2 #2, after
-  Step 77; owner, 2026-12-31: fix all, no idea dropped), `docs/tweaks.md`, `docs/ideas.md`
-  (a Reels safe-area guide: Step 76 or not is the owner's call), `docs/plan.md` (the
-  Polish batch's known inputs), and the hand checks (`docs/hand-checks.md`).
+  Step 77; owner, 2026-12-31: fix all, no idea dropped), `docs/tweaks.md`, `docs/ideas.md`,
+  `docs/plan.md` (the Polish batch's known inputs), and the hand checks
+  (`docs/hand-checks.md`).
 
 ## Where things are
 
@@ -170,8 +170,9 @@ The reasons are on the pages named; not every page says whose choice it was.
   switches the sun on and leaves the headlight alone. The new bulb's start (the camera's
   distance, Fall-off 0, the fill light's brightness): recommended, owner OK'd on
   `NewBulbSheets`, 2026-12-27.
-- Steps 74, 75 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, `final-render.md`,
-  Decisions): the lock is a viewing choice; its shapes; the export sizes under it.
+- Steps 74 to 76 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, `final-render.md`,
+  `composition-guides.md`, Decisions): the lock and the guides are viewing choices; the
+  lock's shapes; the export sizes under it.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post is six sections with a Reset

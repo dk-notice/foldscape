@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Collapses the viewing-only viewport controls (Debug View, Samples, the aspect lock, Preview
+/// Collapses the viewing-only viewport controls (Debug View, Samples, the aspect lock, the composition guides, Preview
 /// resolution, Target fps, MetalFX Denoise, and HDR Highlights) into one toolbar popover so the main toolbar
 /// stays uncluttered. None of these settings are saved in scene files or recorded in undo history.
 struct ViewportQualityPopover: View {
@@ -81,6 +81,9 @@ struct ViewportQualityPopover: View {
                     .disabled(!aspectLock.canFlip)
                     .help("Stand the frame upright: 16:9 becomes 9:16. The choice is kept when the shape changes.")
 
+                guidesRow
+                .help("Composition guides drawn over the picture: thirds, the golden ratio, diagonals, a center cross, and what an iPhone's Lock Screen or the Reels app covers in their own frames. Never in a saved image or video. Remembered across launches.")
+
                 Divider()
 
                 menuRow("Preview", selection: Bindable(state.viewport).previewResolution, PreviewResolution.allCases, name: \.name)
@@ -107,6 +110,40 @@ struct ViewportQualityPopover: View {
         .padding(14)
         .frame(width: 264)
         .preferredColorScheme(state.workspace.windowAppearance.colorScheme)
+    }
+
+    /// The composition guides (step 76): a menu of checkmarks, since several can be on at once.
+    /// Its title says what is drawn now.
+    private var guidesRow: some View {
+        let guides = state.viewport.compositionGuides
+        let ratio = aspectLock.ratio
+        let drawn = guides.drawn(ratio: ratio)
+        let title = switch drawn.count {
+        case 0: "None"
+        case 1: drawn[0].name
+        default: "\(drawn.count) guides"
+        }
+        return HStack(spacing: 8) {
+            Text("Guides")
+            Spacer(minLength: 0)
+            Menu(title) {
+                Toggle("Show Guides", isOn: Binding(
+                    get: { !drawn.isEmpty },
+                    set: { state.viewport.compositionGuides.show($0, ratio: ratio) }
+                ))
+                Divider()
+                ForEach(CompositionGuides.Guide.allCases, id: \.self) { guide in
+                    Toggle(guide.name, isOn: Binding(
+                        get: { guides.chosen.contains(guide) },
+                        set: { state.viewport.compositionGuides.set(guide, on: $0) }
+                    ))
+                    .disabled(!CompositionGuides.isOffered(guide, ratio: ratio))
+                }
+            }
+            .buttonSizing(.flexible)
+            .frame(width: 146)
+            .accessibilityLabel("Guides")
+        }
     }
 
     /// One labelled pop-up menu of the popover, all the same width and ending at the popover's

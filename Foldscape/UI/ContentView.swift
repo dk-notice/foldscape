@@ -170,7 +170,7 @@ struct ContentView: View {
             .popover(isPresented: Bindable(state.workspace).showsViewportQuality, arrowEdge: .bottom) {
                 ViewportQualityPopover(state: state)
             }
-            .help("Viewport Quality: debug view, sample target, aspect ratio, preview resolution, target fps, MetalFX Denoise, and HDR Highlights.")
+            .help("Viewport Quality: debug view, sample target, aspect ratio, composition guides, preview resolution, target fps, MetalFX Denoise, and HDR Highlights.")
             .accessibilityLabel("Viewport Quality")
             .accessibilityValue(qualityLabel)
         }

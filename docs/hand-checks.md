@@ -79,6 +79,21 @@ and background control; these need a real pointer or a key pressed mid-drag.
   carry on past the picture's edge, and nothing happen for a gesture that starts on the matte.
   Page: [Aspect lock](features/aspect-lock.md).
 
+- [ ] **The Lock Screen guide against a real Lock Screen** (step 76; the guide's numbers are
+  an estimate, since Apple publishes none): choose **View → Aspect Ratio → iPhone** and tick
+  **View → Guides → Lock Screen Clock**. Hold an iPhone's Lock Screen (clock at its default
+  size) beside the picture. You should see the date and the clock fall inside the band named
+  `Clock`, and the flashlight and camera buttons inside the strip named `Buttons`. If they
+  don't, note where they are as a fraction of the screen's height. Page:
+  [Composition guides](features/composition-guides.md).
+
+- [ ] **The Guides menu in the popover** (step 76; an agent saw the row and its title and
+  used the View menu's items, but background control can't open a pop-up menu): open the
+  toolbar's **Viewport Quality** popover and open **Guides**. Tick **Diagonals**, then untick
+  **Show Guides**. You should see the diagonals appear on the picture at once and the row's
+  title change (`Diagonals`, or `2 guides`), then every guide go and the title read `None`.
+  Page: [Composition guides](features/composition-guides.md).
+
 ## Timeline and video
 
 - [ ] **Zoom in while a clip plays** (the fixes of 2026-12-31): play a Turntable 360° loop, then

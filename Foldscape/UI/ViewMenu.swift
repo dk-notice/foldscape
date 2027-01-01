@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Foldscape's part of the View menu: the camera commands (⌘0 is the usual "back to the default
-/// view" shortcut), the aspect lock, camera slots, navigation preferences, the debug views, Denoise, the panels and
+/// view" shortcut), the aspect lock, the composition guides, camera slots, navigation preferences, the debug views, Denoise, the panels and
 /// the inspector's tabs.
 ///
 /// A value a menu item shows (a title, a checkmark, greyed out) is read in the body, so the menu
@@ -37,6 +37,28 @@ struct ViewMenu: Commands {
                     set: { state.viewport.aspectLock.isPortrait = $0 }
                 ))
                 .disabled(!aspectLock.canFlip)
+            }
+            // Step 76. A viewing choice too. The values are read here, in the body, so the
+            // checkmarks follow them.
+            let guides = state.viewport.compositionGuides
+            let pictureRatio = aspectLock.ratio
+            Menu("Guides") {
+                // Ticked while something is drawn in this frame, not while something is chosen:
+                // a phone's guide chosen in another frame draws nothing here.
+                Toggle("Show Guides", isOn: Binding(
+                    get: { !guides.drawn(ratio: pictureRatio).isEmpty },
+                    set: { state.viewport.compositionGuides.show($0, ratio: pictureRatio) }
+                ))
+                .keyboardShortcut("g", modifiers: [.command, .option])
+                Divider()
+                ForEach(CompositionGuides.Guide.allCases, id: \.self) { guide in
+                    Toggle(guide.name, isOn: Binding(
+                        get: { guides.chosen.contains(guide) },
+                        set: { state.viewport.compositionGuides.set(guide, on: $0) }
+                    ))
+                    // A phone's guide belongs to that phone's frame.
+                    .disabled(!CompositionGuides.isOffered(guide, ratio: pictureRatio))
+                }
             }
             let trackpadScrollZooms = state.viewport.trackpadScrollZooms
             let invertMouseScrollZoom = state.viewport.invertMouseScrollZoom

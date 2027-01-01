@@ -135,7 +135,7 @@ Use these gallery concepts to judge the ideas above alongside the planned
 
 ## Camera
 
-- A "keep the subject in the middle" guide for Reels and Shorts (2026-12-31, from looking up 2026's social sizes for the aspect lock): the apps' buttons and caption cover the top and bottom of a `9:16` frame, and a Reel's cover on Instagram's grid is cropped to `3:4`. Guides put the safe area near the central 1080 × 1420 of 1080 × 1920; Instagram publishes no official number for ordinary Reels. Would sit beside the Lock Screen clock zone of the composition guides ([plan.md](plan.md), Step 76) → the owner hasn't said whether it joins that step.
+- A golden spiral among the composition guides (2026-12-31, left out of step 76): it has four orientations, so it needs a way to pick one (a second click cycling them, say) → only if missed ([Composition guides](features/composition-guides.md)).
 - Fly camera mode (WASD + mouse-look), speed scaled by the distance estimate so it slows near surfaces.
   ray does this (slows to at most 3× the distance ahead per second, stops short) and it's its main
   way into crevices → only if missed ([plan.md](plan.md), backlog).

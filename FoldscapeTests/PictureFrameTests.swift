@@ -60,6 +60,15 @@ struct PictureFrameTests {
             let inHost = now.convert(now.bounds, to: host)
             #expect(abs(inHost.midX - 400) <= 1 && abs(inHost.midY - 300) <= 1, "\(viewport.aspectLock.shortName)")
         }
+        // The guides are a layer over that same view (step 76), and a click where one is drawn
+        // still lands on the picture.
+        for guide in CompositionGuides.Guide.allCases { viewport.compositionGuides.set(guide, on: true) }
+        for _ in 0..<20 {
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.005))
+        }
+        #expect(try #require(Self.picture(in: host)) === first, "with the guides on: the same view")
+        #expect(host.hitTest(NSPoint(x: 400, y: 300)) === first, "the center cross takes no click")
         #expect(count.made == 1)
         #expect(sizes[0] == CGSize(width: 600, height: 600))
         #expect(sizes[1].width == 800 && abs(sizes[1].height - 450) <= 0.5)

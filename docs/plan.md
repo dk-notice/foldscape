@@ -59,14 +59,9 @@ Rules for Batches F to M:
 
 ### Batch F — Framing and the macro light
 
-A locked frame first (Steps 74 and 75, built), so every later trial is judged in the same crop; then a light that
+A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop; then a light that
 travels with the camera and keeps its size and falloff at any zoom; then the sky, ground and
 fog a studio shot needs; then the two moods that prove it.
-
-#### Step 76: Composition guides (`C2`)
-
-Thirds, golden ratio, diagonals and a center cross inside the crop, and the Lock Screen
-clock's zone for the iPhone preset. A viewing choice; never in a render.
 
 #### Step 77: Light sampling in one place
 

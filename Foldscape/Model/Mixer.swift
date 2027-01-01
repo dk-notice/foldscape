@@ -50,8 +50,9 @@ nonisolated struct Mixer: Codable, Equatable {
             var mixed = scene
             mixed.fractal = .blend(scene.fractal, fractal, amount)
             mixed.material = .blend(scene.material, material, amount)
-            let yaw = scene.camera.yaw
-            mixed.lighting = .blend(scene.lighting, lighting, amount, cameraYaws: (yaw, yaw, yaw))
+            // One view for both ends: B holds no camera or placement.
+            let frame = Light.Frame(camera: scene.camera, centre: scene.placement.position)
+            mixed.lighting = .blend(scene.lighting, lighting, amount, frames: (frame, frame, frame))
             mixed.ground = .blend(scene.ground, ground, amount)
             return mixed
         }

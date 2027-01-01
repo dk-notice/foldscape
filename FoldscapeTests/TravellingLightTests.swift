@@ -165,19 +165,109 @@ struct TravellingLightTests {
         #expect(abs(mid.localRadius - 0.2) < 1e-12 && abs(mid.referenceDistance - 1.25) < 1e-12)
     }
 
-    /// Until Step 79 resolves both ends in the world: each half keeps its own end's place, and
-    /// what the light is still blends.
-    @Test(.tags(.model)) func aTravellingEndAndAFixedEndStepAtHalfway() {
-        var a = Self.light(.travels), b = Self.light(.fixed)
-        (a.brightness, b.brightness) = (1, 3)
-        (b.azimuth, b.localDistance, b.referenceDistance) = (-120, 7, 2)
-        let yaws = (a: 0.0, b: 90.0, mix: 30.0)
-        let early = Light.blend(a, b, 0.4, cameraYaws: yaws), late = Light.blend(a, b, 0.6, cameraYaws: yaws)
-        #expect(early.placement == .travels && early.azimuth == a.azimuth && early.localDistance == a.localDistance
-                && early.referenceDistance == a.referenceDistance)
-        #expect(late.placement == .fixed && late.azimuth == b.azimuth && late.localDistance == b.localDistance
-                && late.referenceDistance == b.referenceDistance)
-        #expect(abs(early.brightness - 1.8) < 1e-12 && abs(late.brightness - 2.2) < 1e-12)
+    /// Another view of the same scene: nearer, turned, tilted the other way, looking elsewhere.
+    static let laterCamera = OrbitCamera(target: [-0.3, 0.4, 0.1], distance: 0.8, yaw: 120, pitch: -10)
+
+    static func frames(mix: OrbitCamera) -> Light.Frames {
+        (Light.Frame(camera: camera, centre: centre), Light.Frame(camera: laterCamera, centre: centre),
+         Light.Frame(camera: mix, centre: centre))
+    }
+
+    /// Step 79: one end travels and the other doesn't. How the light is held flips at halfway,
+    /// and the light is in the same place, as big and with the same fall-off either side of it.
+    @Test(.tags(.model)) func aTravellingEndAndAFixedEndBlendWithoutAJump() {
+        for other in [Light.Placement.fixed, .turns] {
+            var a = Self.light(.travels), b = Self.light(other)
+            (a.brightness, b.brightness) = (1, 3)
+            (b.azimuth, b.localDistance, b.localRadius, b.referenceDistance) = (-120, 7, 0.6, 2)
+            let mixCamera = OrbitCamera.blend(Self.camera, Self.laterCamera, 0.5)
+            let frames = Self.frames(mix: mixCamera)
+            for (from, to) in [(a, b), (b, a)] {
+                let early = Light.blend(from, to, 0.5 - 1e-9, frames: frames)
+                let late = Light.blend(from, to, 0.5 + 1e-9, frames: frames)
+                #expect(early.placement == from.placement && late.placement == to.placement)
+                #expect(simd_distance(early.localPosition(camera: mixCamera, around: Self.centre),
+                                      late.localPosition(camera: mixCamera, around: Self.centre)) < 1e-6)
+                #expect(abs(early.worldRadius(camera: mixCamera) - late.worldRadius(camera: mixCamera)) < 1e-6)
+                #expect(abs(early.worldReferenceDistance(camera: mixCamera)
+                            - late.worldReferenceDistance(camera: mixCamera)) < 1e-6)
+                #expect(abs(early.brightness - 2) < 1e-6 && abs(late.brightness - 2) < 1e-6)
+                // The ends are the keys themselves, and just inside them the light has hardly moved.
+                #expect(Light.blend(from, to, 0, frames: frames) == from && Light.blend(from, to, 1, frames: frames) == to)
+                let nearlyFrom = Light.blend(from, to, 1e-9, frames: Self.frames(mix: Self.camera))
+                #expect(simd_distance(nearlyFrom.localPosition(camera: Self.camera, around: Self.centre),
+                                      from.localPosition(camera: Self.camera, around: Self.centre)) < 1e-6)
+            }
+        }
+    }
+
+    /// A lamp carried to a spot and left there rides with the camera over the whole blend (the
+    /// same place in the picture, size and fall-off) and ends exactly where it was left.
+    @Test(.tags(.model)) func aLampLeftBehindRidesWithTheCameraUntilItIsLeft() {
+        let carried = Self.light(.travels)
+        let left = carried.held(.fixed, camera: Self.laterCamera, around: Self.centre)
+        let home = Self.placeInFrame(carried, Self.camera)
+        for t in [0.1, 0.45, 0.55, 0.9] {
+            let camera = OrbitCamera.blend(Self.camera, Self.laterCamera, t)
+            let mix = Light.blend(carried, left, t, frames: Self.frames(mix: camera))
+            #expect(mix.placement == (t < 0.5 ? .travels : .fixed))
+            #expect(simd_distance(Self.placeInFrame(mix, camera), home) < 1e-9, "moved in the frame at \(t)")
+            #expect(abs(mix.worldRadius(camera: camera) / camera.distance - 0.3) < 1e-9)
+            #expect(abs(mix.worldReferenceDistance(camera: camera) / camera.distance - 1.5) < 1e-9)
+        }
+    }
+
+    /// The Lights track holds no camera: with Camera and Lights keys at different times, the
+    /// blend reads the Camera track's camera at each Lights key's time and now. After the key
+    /// that leaves the lamp, the camera moves on and the lamp stays in the world.
+    @Test(.tags(.model)) func cameraAndLightsKeysAtDifferentTimesHandTheLampOverInPlace() throws {
+        var live = SceneModel()
+        live.placement.position = Self.centre
+        var timeline = Timeline()
+        var view = live
+        view.camera = Self.camera
+        timeline.addKey(view, at: 0, in: [.camera])
+        view.camera = Self.laterCamera
+        timeline.addKey(view, at: 4, in: [.camera])
+
+        let carried = Self.light(.travels)
+        let cameraWhenLeft = try #require(timeline.camera(at: 3))
+        let left = carried.held(.fixed, camera: cameraWhenLeft, around: Self.centre)
+        var lit = live
+        lit.lighting.lights = [carried]
+        timeline.addKey(lit, at: 1, in: [.lights])
+        lit.lighting.lights = [left]
+        timeline.addKey(lit, at: 3, in: [.lights])
+
+        let home = Self.placeInFrame(carried, Self.camera)
+        for time in [0.5, 1.5, 1.9, 2.1, 2.9] {
+            let scene = timeline.scene(at: time, over: live)
+            #expect(simd_distance(Self.placeInFrame(scene.lighting.lights[0], scene.camera), home) < 1e-9,
+                    "moved in the frame at \(time)")
+        }
+        let after = timeline.scene(at: 4, over: live)
+        #expect(after.camera == Self.laterCamera && after.lighting.lights[0] == left)
+        #expect(simd_distance(after.lighting.lights[0].localPosition(camera: after.camera, around: Self.centre),
+                              carried.localPosition(camera: cameraWhenLeft, around: Self.centre)) < 1e-9)
+    }
+
+    /// The Mixer has one view for both ends: the light crosses halfway in place there too.
+    @Test(.tags(.model)) func theMixerBlendsATravellingLightIntoAFixedOneWithoutAJump() {
+        var scene = SceneModel()
+        scene.camera = Self.camera
+        scene.placement.position = Self.centre
+        scene.lighting.lights = [Self.light(.travels)]
+        var other = scene
+        var fixed = Self.light(.fixed)
+        (fixed.azimuth, fixed.localDistance) = (-120, 7)
+        other.lighting.lights = [fixed]
+        let b = Mixer.Channel(name: "B", from: other)
+        func place(_ amount: Double) -> SIMD3<Double> {
+            b.blended(into: scene, amount).lighting.lights[0].localPosition(camera: Self.camera, around: Self.centre)
+        }
+        #expect(simd_distance(place(0.5 - 1e-9), place(0.5 + 1e-9)) < 1e-6)
+        #expect(simd_distance(place(1e-9), place(0)) < 1e-6 && simd_distance(place(1 - 1e-9), place(1)) < 1e-6)
+        #expect(simd_distance(place(0), place(1)) > 1, "the two ends are far apart")
     }
 
     // MARK: In the app

@@ -109,6 +109,17 @@ nonisolated struct Light: Codable, Equatable {
         case travels
     }
 
+    /// The view a light's numbers are read against: the camera, and the shape's placed middle
+    /// (`placement.position`) a fixed or turning local light stands around. A blend needs one
+    /// for each end and one for now (`Light.blend`).
+    struct Frame: Equatable {
+        var camera: OrbitCamera
+        var centre: SIMD3<Double>
+    }
+
+    /// The frames of a blend's two ends and of the moment being worked out.
+    typealias Frames = (a: Frame, b: Frame, mix: Frame)
+
     var placement: Placement {
         if kind == .local && travelsWithCamera { return .travels }
         return followsCamera ? .turns : .fixed

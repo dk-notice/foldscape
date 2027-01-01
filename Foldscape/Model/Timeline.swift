@@ -91,19 +91,32 @@ nonisolated struct Timeline: Equatable {
             guard snapsToKeys, let k = track.keyIndex(at: time) else { return time }
             return track.keys[k].time
         }
-        // Only lights use the camera's turn (`Light.blend`), so only their track pays for it.
+        // Only lights use the view at a time (`Light.blend`), so only their track pays for it.
         // The camera at its time itself is worked out once: this runs every frame.
         let cameraTime = ownTime(of: track(.camera))
         let cameraNow = camera(at: cameraTime)
-        let cameraYaw = { (t: Double) in (t == cameraTime ? cameraNow : camera(at: t))?.yaw ?? live.camera.yaw }
+        let frame = lightFrame(over: live, knowing: (cameraTime, cameraNow))
         for track in tracks where track.name != .camera {
-            let yaw = track.name == .lights ? cameraYaw : { _ in 0 }
-            if let value = track.scene(at: ownTime(of: track), cameraYaw: yaw, sunIsLit: sunIsLit(for: track)) {
+            if let value = track.scene(at: ownTime(of: track), lightFrame: track.name == .lights ? frame : nil,
+                                       sunIsLit: sunIsLit(for: track)) {
                 track.name.copy(from: value, into: &scene)
             }
         }
         if let cameraNow { scene.camera = cameraNow }
         return scene
+    }
+
+    /// The view at a time, for the Lights track (`Track.scene(at:)`): the Camera track's camera
+    /// and the Placement track's position there, `live`'s where a track has no keys. `knowing`
+    /// is a camera already worked out for one time.
+    func lightFrame(over live: SceneModel, knowing known: (time: Double, camera: OrbitCamera?)? = nil)
+        -> (Double) -> Light.Frame {
+        let placement = track(.placement)
+        return { time in
+            let camera = (known?.time == time ? known?.camera : camera(at: time)) ?? live.camera
+            let centre = (placement.scene(at: time)?.placement ?? live.placement).position
+            return Light.Frame(camera: camera, centre: centre)
+        }
     }
 
     /// For the Sky track, whose halo follows the sun's switch on the Lights track
@@ -126,7 +139,7 @@ nonisolated struct Timeline: Equatable {
             let from = track.keys[i].time, to = track.keys[i + 1].time
             return smoothCamera(at: from + t * (to - from), after: i)
         }
-        return track.scene(at: time, cameraYaw: { _ in 0 })?.camera
+        return track.scene(at: time)?.camera
     }
 
     /// How far the blend has got, `u` being the share of the time between the two keys. A hold

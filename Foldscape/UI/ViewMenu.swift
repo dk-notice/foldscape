@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Foldscape's part of the View menu: the camera commands (⌘0 is the usual "back to the default
-/// view" shortcut), camera slots, navigation preferences, the debug views, Denoise, the panels and
+/// view" shortcut), the aspect lock, camera slots, navigation preferences, the debug views, Denoise, the panels and
 /// the inspector's tabs.
 ///
 /// A value a menu item shows (a title, a checkmark, greyed out) is read in the body, so the menu
@@ -18,6 +18,26 @@ struct ViewMenu: Commands {
                 .keyboardShortcut("9", modifiers: .command)
             Button("Get Out") { FileMenu.afterEditing { state.getOut() } }
                 .keyboardShortcut("0", modifiers: [.command, .shift])
+            // Step 74. A viewing choice, like the debug views below: no `afterEditing`, no undo.
+            let aspectLock = state.viewport.aspectLock
+            Menu("Aspect Ratio") {
+                ForEach(AspectLock.Shape.allCases, id: \.self) { shape in
+                    Toggle(aspectLock.name(of: shape), isOn: Binding(
+                        get: { aspectLock.shape == shape },
+                        set: { _ in
+                            state.viewport.aspectLock.choose(shape)
+                            // Custom's two numbers are typed in the toolbar's popover.
+                            if shape == .custom { state.workspace.showsViewportQuality = true }
+                        }
+                    ))
+                }
+                Divider()
+                Toggle("Portrait", isOn: Binding(
+                    get: { aspectLock.isPortrait },
+                    set: { state.viewport.aspectLock.isPortrait = $0 }
+                ))
+                .disabled(!aspectLock.canFlip)
+            }
             let trackpadScrollZooms = state.viewport.trackpadScrollZooms
             let invertMouseScrollZoom = state.viewport.invertMouseScrollZoom
             let cameraSlots = state.cameraSlots

@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Collapses the six viewing-only viewport controls (Debug View, Samples, Preview resolution,
-/// Target fps, MetalFX Denoise, and HDR Highlights) into one toolbar popover so the main toolbar
+/// Collapses the viewing-only viewport controls (Debug View, Samples, the aspect lock, Preview
+/// resolution, Target fps, MetalFX Denoise, and HDR Highlights) into one toolbar popover so the main toolbar
 /// stays uncluttered. None of these settings are saved in scene files or recorded in undo history.
 struct ViewportQualityPopover: View {
     @Bindable var state: AppState
@@ -19,6 +19,22 @@ struct ViewportQualityPopover: View {
 
     private var screenCanShowHDR: Bool {
         NSScreen.screens.contains { $0.maximumPotentialExtendedDynamicRangeColorComponentValue > 1 }
+    }
+
+    private var aspectLock: AspectLock { state.viewport.aspectLock }
+
+    /// The shape goes through `choose`, which stands the frame upright for the iPhone.
+    private var aspectShape: Binding<AspectLock.Shape> {
+        Binding(get: { state.viewport.aspectLock.shape }, set: { state.viewport.aspectLock.choose($0) })
+    }
+
+    /// One number box of the Custom shape; the number is taken on Return or when the box is left.
+    private func customSide(_ title: String, value: Double, set: @escaping (Double) -> Void) -> some View {
+        TextField(title, value: Binding(get: { value }, set: set), format: .number.precision(.fractionLength(0...3)))
+            .textFieldStyle(.roundedBorder)
+            .multilineTextAlignment(.trailing)
+            .frame(width: 58)
+            .accessibilityLabel("Custom \(title)")
     }
 
     var body: some View {
@@ -40,6 +56,30 @@ struct ViewportQualityPopover: View {
 
                 menuRow("Samples", selection: Bindable(state.viewport).sampleTarget, ViewportState.sampleTargetChoices) { "\($0.formatted()) samples" }
                 .help("How many samples per pixel the viewport refines to before resting. Remembered across launches.")
+
+                Divider()
+
+                menuRow("Aspect", selection: aspectShape, AspectLock.Shape.allCases) { aspectLock.name(of: $0) }
+                .help("The shape the picture is held to, with a dark matte around it, so opening a panel never changes what is in the frame. Free fills the window; 2.39:1 is also an ultrawide monitor's shape. Remembered across launches.")
+
+                if aspectLock.shape == .custom {
+                    HStack(spacing: 6) {
+                        Text("Custom")
+                        Spacer(minLength: 0)
+                        customSide("Width", value: aspectLock.customWidth) {
+                            state.viewport.aspectLock.setCustom(width: $0, height: aspectLock.customHeight)
+                        }
+                        Text(":")
+                        customSide("Height", value: aspectLock.customHeight) {
+                            state.viewport.aspectLock.setCustom(width: aspectLock.customWidth, height: $0)
+                        }
+                    }
+                    .help("Width and height of the Custom shape, as a ratio or a pixel size: 4 : 5 is an upright frame, and so is 1080 : 1350. The frame is never longer than 4 : 1.")
+                }
+
+                Toggle("Portrait", isOn: Bindable(state.viewport).aspectLock.isPortrait)
+                    .disabled(!aspectLock.canFlip)
+                    .help("Stand the frame upright: 16:9 becomes 9:16. The choice is kept when the shape changes.")
 
                 Divider()
 

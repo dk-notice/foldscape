@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-31 (Batch E done; review fixes A to E-2, #14, #3 and T2 #1 done; then Batch F)
+Updated: 2026-12-31 (Batch F under way: Step 74 done, Step 75 next)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -26,15 +26,12 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch E — Inspector redesign** (Steps 68a to 73-4) is finished and its end checks are done
-(`docs/finished.md`, "Finished batches" and "Batch-end checks"; no release: the last public
-release is `v2.2`, after Step 66b). The shader-validation run completes again
-(`docs/howto.md`, "Metal validation run").
-- **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known
-  inputs), `docs/ideas.md`; one optional older hand check.
-- **Next:** **Batch F**, Step 74 (`docs/plan.md`). Of the outside review's fixes
-  (`docs/bugs.md`; owner, 2026-12-31: fix all, no idea dropped) one is left, T2 #2, which
-  comes after Step 77. Eight hand checks wait (`docs/hand-checks.md`).
+**Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
+- Step 74 (the aspect lock) is done. **Next:** Step 75, Export follows the lock.
+- **Left open:** `docs/bugs.md` (of the outside review's fixes one is left, T2 #2, after
+  Step 77; owner, 2026-12-31: fix all, no idea dropped), `docs/tweaks.md`, `docs/ideas.md`
+  (a Reels safe-area guide: Step 76 or not is the owner's call), `docs/plan.md` (the
+  Polish batch's known inputs), and the hand checks (`docs/hand-checks.md`).
 
 ## Where things are
 
@@ -102,6 +99,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   preference or touching `AppState`.
 - **Inspector:** the rules for a new or moved control, with the tests that hold them:
   `docs/features/inspector.md`, "Rules for a new control".
+- **The picture's view is one view whatever the aspect lock's shape** (`aspect-lock.md`,
+  Decisions).
 - **A new viewing choice the renderer reads is a field of `ViewportOptions`**; any other input
   it pulls each frame joins `MetalViewport`'s `readRenderInputs`, or a paused view won't wake
   for it (`docs/features/rendering.md`, Decisions).
@@ -171,6 +170,8 @@ The reasons are on the pages named; not every page says whose choice it was.
   switches the sun on and leaves the headlight alone. The new bulb's start (the camera's
   distance, Fall-off 0, the fill light's brightness): recommended, owner OK'd on
   `NewBulbSheets`, 2026-12-27.
+- Step 74 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, Decisions): a viewing
+  choice, not saved with the scene; its list of shapes.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post is six sections with a Reset

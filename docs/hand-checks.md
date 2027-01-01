@@ -62,6 +62,14 @@ and background control; these need a real pointer or a key pressed mid-drag.
   see the app stay responsive (the inspector still answers) and the closer view once the new
   shape is drawn, not a frozen window. Page: [Camera](features/camera.md).
 
+- [ ] **Gestures at the matte's edge** (step 74; an agent checked a drag, a scroll and a
+  double-click in the picture and on the matte through background control, which can't send
+  these): choose **View → Aspect Ratio → 1:1 (Square)**. Pinch with the pointer over the
+  picture, then over the matte; Shift-drag and right-drag starting in the picture and ending
+  on the matte. You should see the pinch zoom only over the picture, the two drags pan and
+  carry on past the picture's edge, and nothing happen for a gesture that starts on the matte.
+  Page: [Aspect lock](features/aspect-lock.md).
+
 ## Timeline and video
 
 - [ ] **Zoom in while a clip plays** (the fixes of 2026-12-31): play a Turntable 360° loop, then

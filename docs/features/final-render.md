@@ -23,7 +23,8 @@ render unless a caption says otherwise (`scripts/docs-pictures.sh`).
   (for an adaptive PNG; turning Adaptive sampling off shows `about 4 min` and 4 bytes per pixel less
   memory; 16-bit formats need more). While the dialog opens it times a short trial render, so
   for a moment the time reads "measuring time…" (see How it works). If the size isn't the
-  window's shape, it adds that the height shows the same and the sides show more (or less).
+  shape of the window's picture (the locked shape, under an [aspect lock](aspect-lock.md)), it
+  adds that the height shows the same and the sides show more (or less).
 - Below 128 samples the dialog adds: "Draft: a little grainy. The window looks cleaner below 128
   samples because it's denoised; the file isn't."
 - **Render…** asks where to save. It suggests a dated name such as "Undertow 2026-12-01 at

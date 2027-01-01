@@ -37,8 +37,9 @@ final class KeyChangeCache {
     var count: Int { lists.count + pathSets.count }
 
     /// Every value that changes somewhere in the clip (`Timeline.animatedPaths`), walked again
-    /// only when the timeline has changed since (`changes`, its owner's count): the answer
-    /// depends on the keys alone, and the inspector asks at every cursor move.
+    /// only when the timeline has changed since (`changes`, the count kept by the `AppState`
+    /// the timeline is from, always the same one): the answer depends on the keys alone, and
+    /// the inspector asks at every cursor move.
     func animatedPaths(of timeline: Timeline, changes: Int) -> Set<String> {
         if let animated, animated.changes == changes { return animated.paths }
         forgetKeys(notIn: timeline)
@@ -48,15 +49,20 @@ final class KeyChangeCache {
         return paths
     }
 
-    /// Drops the lists of keys that have left the clip, once there are more lists than the clip
-    /// has keys (a track of n keys has n − 1 pairs, so a cache that holds only the clip's own
-    /// never reaches that and is left alone).
+    /// Drops the lists of pairs that are no longer neighbours in their track: a key gone from
+    /// the clip, or two keys with a new one between them. Only once there are more lists than
+    /// the clip has keys: a track of n keys has n − 1 pairs, so a cache that holds only the
+    /// clip's own never reaches that and is left alone.
     func forgetKeys(notIn timeline: Timeline) {
         guard max(lists.count, pathSets.count) > timeline.keyCount else { return }
-        var ids = Set<UUID>()
-        for track in timeline.tracks { for k in track.keys.indices { ids.insert(track.keys[k].id) } }
-        lists = lists.filter { ids.contains($0.key.before) && ids.contains($0.key.key) }
-        pathSets = pathSets.filter { ids.contains($0.key.before) && ids.contains($0.key.key) }
+        var neighbours = Set<Pair>()
+        for track in timeline.tracks {
+            for k in track.keys.indices.dropFirst() {
+                neighbours.insert(Pair(track: track.name, before: track.keys[k - 1].id, key: track.keys[k].id))
+            }
+        }
+        lists = lists.filter { neighbours.contains($0.key) }
+        pathSets = pathSets.filter { neighbours.contains($0.key) }
     }
 
     func changes(_ track: Track.Name, before: Track.Key, key: Track.Key, deferUpdates: Bool = false) -> [String] {

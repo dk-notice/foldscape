@@ -240,4 +240,4 @@ None waiting. `/triage` stays Foldscape-only, not copied to the template (owner,
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
 - The Claude app and Antigravity have macOS Screen Recording permission (verified live with
   `scripts/control.sh capture-window`); Antigravity also has Accessibility.
-- Owner's standing permission: quit Foldscape automatically before running `scripts/test.sh`.
+- Owner's standing permission: quit Foldscape before running `scripts/test.sh`.

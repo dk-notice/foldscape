@@ -41,35 +41,8 @@ code on 2026-12-31 by reading; none has been reproduced in the app, so a fix sta
 reproducing it (a failing test where one is possible). The numbers are the review's (`T2` is its
 second tier). Where its suggested fix was found wrong or incomplete, the entry says what to do
 instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31), grouped into
-the sessions below, one after another. Sessions A (playback and the timeline) and B (typed numbers and drags in the inspector) are done. Points found wrong or left on purpose are in
+the sessions below, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector) and C (the renderer and the tests' own guards) are done. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
-
-### Session C: the renderer and the tests' own guards
-
-- **#6 Scrolling in or double-clicking while the corner says "preparing shader…" freezes the
-  app** until that kernel is compiled (seconds): `runProbe` in `Renderer+SurfaceProbe.swift`
-  encodes without checking the kernel is ready, against "The window never compiles a kernel
-  itself" ([rendering.md](features/rendering.md)). Fix: for zoom, an empty answer; for a
-  double-click, wait for the kernel or say so, since an empty answer shows "No surface under
-  pointer".
-- **#9 `OrbitBenchmark`'s clock runs while the kernel compiles,** so a run after a shader
-  change can report a short run or 0 fps. Fix: check the kernel is ready before the benchmark
-  advances.
-- **#8 If the bloom textures can't be made, the picture adds a texture that was never
-  written** (`Renderer.encodePresent`). Fix: bloom 0 for that frame. The shared cache is left.
-- **#7 `ViewportRenderer.commit` shadows `failure`,** so the histogram is still reported after
-  a failure simulated by the tests' hook. One combined value. The rest of the review's #7 is in
-  "Not taken".
-- **T2 #3 `capture` can show the stop highlight of the frame before** (`captureViewport`
-  passes the presented highlight with the fresh Post). Fix: `bandHighlight(of:stop:)` again.
-- **#35 `scripts/test.sh` doesn't check xcodebuild's exit code or the result's `Passed`.**
-  Every crash seen so far was counted as failed tests, so no false pass is known; a host that
-  dies between tests could still be recorded. Fix: require exit code 0 and `Passed` before
-  `scripts/record-pass.py`. Not the review's `passed + skipped == total`.
-- **#36 `FogClearanceTests.sampleDistanceInvertsOpticalDepth` would pass a zero distance** in
-  fog past the cap. Fix: decide the underflow exception from the test's inputs.
-- **T2 #17 `PostTests.depthAberrationShiftsRedAndBlueOnly` never varies the focus ratio,** so
-  aberration that ignored depth would pass. Fix: present at two ratios.
 
 ### Session D: distances inside the solid, and two color faults
 

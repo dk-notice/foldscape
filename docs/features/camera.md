@@ -56,7 +56,8 @@ Every gesture and row: [controls.md, In the picture](../controls.md#in-the-pictu
 - **View → Get Out (⇧⌘0):** keeps the direction, makes the shape's middle the target and puts the
   camera far enough out that no orbit passes through the shape. A camera already further out keeps its
   direction and its distance from the middle, and only moves so it orbits the middle again. For both, a beep and a brief HUD notice mean there was nothing to do (for Frame Shape:
-  no shape in sight; double-clicking or ⌘-double-clicking empty sky likewise shows a brief HUD notice).
+  no shape in sight; double-clicking or ⌘-double-clicking empty sky likewise shows a brief HUD notice,
+  and while the corner says `preparing shader…` either one only says "Shader still preparing").
 - **View → Reset Camera (⌘0):** back to the default view.
 - **Camera tab → Camera section:** number tiles for **Field of view** and **Distance**, **Yaw**
   and **Pitch**, and **Target X, Y, Z**, with **Position** (read only) under them. Distance and Target have
@@ -99,6 +100,12 @@ reused while the pointer stays within 3 points, nothing else moves the camera, a
 the measured clearance remains (refreshing once half the gap closes). A wheel click that arrives
 while the probe is out (about a frame) waits for its answer. ⌘-double-click and double-click focus
 use the same 5 × 5 neighborhood fallback (`probeSurface`).
+
+The probe runs the shape's own kernel and never compiles one: while a new combination of shape
+options is still compiling ([Rendering](rendering.md), "The window never compiles a kernel
+itself") it answers nothing. A scroll then zooms plainly, as over open sky, and keeps no anchor,
+so the first tick after the shape is drawn measures afresh; a double-click is refused with the
+notice "Shader still preparing" before it pauses playback or asks.
 
 **Timeline zoom-path coupling.** Between two timeline Camera keys whose distances differ, both
 straight blends (`OrbitCamera.blend`) and smooth camera paths (`Timeline.smoothCamera`) couple

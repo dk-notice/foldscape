@@ -57,7 +57,8 @@ project's own folder.
   checkout's app is open (once for 30 minutes), so it refuses to start then; Swift Testing runs nothing
   for a test name without `()`, so it adds them; an old result is easy to mistake for a new one, so it
   deletes the last result first and says so when no tests ran; a failed build still leaves a result
-  bundle, so it looks for compiler errors first.
+  bundle, so it looks for compiler errors first; a test host that dies between two tests can leave
+  no test marked failed, so a pass also needs xcodebuild's exit code 0 and the result `Passed`.
 - Several checkouts testing at once (parallel agents) share the temporary folder: run each through one
   lock, `lockf -t 3000 <lock file> scripts/test.sh` (step 26).
 - Timing tests run in parallel with other tests unless run alone.

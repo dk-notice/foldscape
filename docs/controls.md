@@ -26,7 +26,8 @@ Trackpad gestures ignore momentum coasting so framing stops cleanly when fingers
 backs away from the target and gently drifts an off-center target back toward the shape's middle.
 Whenever the orbit target moves, a subtle center reticle flashes briefly and fades out. Only
 ⌘-double-click turns to face a spot and makes it the new orbit target. Double-click and
-⌘-double-click show a brief HUD notice over open sky.
+⌘-double-click show a brief HUD notice over open sky, and "Shader still preparing" while a new
+shape's shader is being prepared (click again once the shape is drawn).
 
 ### The Move picker
 

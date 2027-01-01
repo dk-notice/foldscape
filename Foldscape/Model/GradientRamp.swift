@@ -7,7 +7,7 @@ import simd
 /// first stop to the last without looping (holding stop 0 below its position and the last stop
 /// above its position). Each segment shapes its transition via its midpoint bias and the ramp's
 /// `GradientCurve` (`Smooth`, `Linear`, or `Step`), blending colours in Oklab.
-/// Used for the inspector's ramp preview, stop insertion, resampling during blends, and tests.
+/// Used for the inspector's ramp preview, stop insertion, and tests.
 nonisolated struct GradientRamp {
     /// The colours in use (the first `gradientCount`, clamped), already in Oklab.
     private let stops: [SIMD3<Double>]
@@ -95,7 +95,7 @@ nonisolated struct GradientRamp {
         return simd_max(Oklab.toLinear(a + (b - a) * seg.eased), .zero)
     }
 
-    /// The interpolated scalar emission brightness at `u` (for inserting stops and resampling blends).
+    /// The interpolated scalar emission brightness at `u` (for inserting stops).
     func emission(at u: Double) -> Double {
         let count = emissions.count
         if count <= 1 { return emissions.first ?? 0 }
@@ -200,63 +200,74 @@ nonisolated extension Material {
         return (0..<count).map { ramp.colour(at: Double($0) / divisor).clampedComponents(to: Material.colourRange) }
     }
 
-    /// Active stops expanded to `targetCount` (>= `gradientCount`) for Mixer and Timeline blending
-    /// (step 70b-1): keeps every existing stop intact and repeatedly subdivides the widest segment
-    /// on the original ramp's own curve, so narrow stripes survive crossfades and Swap A ↔ B stays
-    /// symmetric.
+    /// Active stops padded to `targetCount` (>= `gradientCount`) for Mixer and Timeline blending:
+    /// extra copies of existing stops, so the padded ramp is this ramp exactly, whatever its
+    /// curve and midpoints, and a blend starts from the picture it had (review #14; until then
+    /// the widest segment was split in two with midpoints of 0.5, which moved a Step ramp's bands
+    /// and shifted a Smooth ramp's colours at the blend's first instant). Which stops get the
+    /// copies depends on this ramp alone, so Swap A ↔ B stays symmetric.
     func expandedGradientStops(to targetCount: Int)
         -> (colours: [SIMD3<Double>], emissions: [Double], positions: [Double], midpoints: [Double])
     {
         let material = clamped()
         let used = material.gradientCount
-        var cols = Array(material.gradientColours.prefix(used))
-        var emits = Array(material.gradientEmissions.prefix(used))
-        var pos = Array(material.gradientPositions.prefix(used))
-        var mids = Array(material.gradientMidpoints.prefix(used))
+        let cols = Array(material.gradientColours.prefix(used))
+        let emits = Array(material.gradientEmissions.prefix(used))
+        let pos = Array(material.gradientPositions.prefix(used))
+        let mids = Array(material.gradientMidpoints.prefix(used))
         guard targetCount > used else { return (cols, emits, pos, mids) }
 
-        let ramp = GradientRamp(material)
-        while pos.count < targetCount {
-            let n = pos.count
-            var bestLen = -1.0
-            var bestSeg = 0
-            var isWrap = false
-            for k in 0..<(n - 1) {
-                let len = pos[k + 1] - pos[k]
-                if len > bestLen {
-                    bestLen = len
-                    bestSeg = k
-                    isWrap = false
+        // Where the ramp has most room for another stop: the middle of the widest gap, again and
+        // again, counting the places already taken (step 70b-1's subdivision). Each place gives a
+        // copy to the stop nearest to it (round the loop in Wrap; a tie goes to the stop with fewer
+        // copies, then to the earlier one), so the copies spread along the ramp instead of piling
+        // on one stop.
+        var copies = Array(repeating: 1, count: used)
+        var places = pos
+        while places.count < targetCount {
+            let n = places.count
+            var widest = -1.0
+            var place = 0.0
+            var insertAt = 0
+            for k in 0..<(n - 1) where places[k + 1] - places[k] > widest {
+                widest = places[k + 1] - places[k]
+                place = 0.5 * (places[k] + places[k + 1])
+                insertAt = k + 1
+            }
+            if !material.gradientClamp, (places[0] + 1.0) - places[n - 1] > widest {
+                // The wrap gap, from the last place round to the first.
+                let raw = places[n - 1] + 0.5 * ((places[0] + 1.0) - places[n - 1])
+                place = raw >= 1.0 ? raw - 1.0 : raw
+                insertAt = place < places[0] ? 0 : n
+            }
+            places.insert(place, at: insertAt)
+
+            var nearest = 0
+            var nearestGap = Double.infinity
+            for (index, stop) in pos.enumerated() {
+                var gap = abs(place - stop)
+                if !material.gradientClamp { gap = min(gap, 1 - gap) }
+                let tied = abs(gap - nearestGap) <= 1e-12
+                if gap < nearestGap - 1e-12 || (tied && copies[index] < copies[nearest]) {
+                    nearestGap = gap
+                    nearest = index
                 }
             }
-            if !material.gradientClamp {
-                let wrapLen = (pos[0] + 1.0) - pos[n - 1]
-                if wrapLen > bestLen {
-                    bestLen = wrapLen
-                    bestSeg = n - 1
-                    isWrap = true
-                }
-            }
-            let newPos: Double
-            let insertAt: Int
-            if isWrap {
-                let raw = pos[n - 1] + 0.5 * bestLen
-                newPos = (raw >= 1.0 ? raw - 1.0 : raw).clamped(to: Self.gradientPositionRange)
-                insertAt = newPos < pos[0] ? 0 : n
-            } else {
-                newPos = (0.5 * (pos[bestSeg] + pos[bestSeg + 1])).clamped(to: Self.gradientPositionRange)
-                insertAt = bestSeg + 1
-            }
-            let newCol = ramp.colour(at: newPos).clampedComponents(to: Self.colourRange)
-            let newEmit = ramp.emission(at: newPos).clamped(to: Self.emissionRange)
-            cols.insert(newCol, at: insertAt)
-            emits.insert(newEmit, at: insertAt)
-            pos.insert(newPos, at: insertAt)
-            // The two new halves of the subdivided segment get neutral 0.5 midpoints (the wrap
-            // segment is `bestSeg` too: the last one).
-            mids[bestSeg] = 0.5
-            mids.insert(0.5, at: insertAt)
+            copies[nearest] += 1
         }
-        return (cols, emits, pos, mids)
+
+        // A stop's copies sit on it in its colour. Only the last of them carries the stop's
+        // midpoint: it starts the segment to the next stop, and the segments between copies have
+        // no length (`GradientRamp.segment(at:)` and `gradientSample()` never land in one).
+        var result = (colours: [SIMD3<Double>](), emissions: [Double](), positions: [Double](), midpoints: [Double]())
+        for index in 0..<used {
+            for copy in 1...copies[index] {
+                result.colours.append(cols[index])
+                result.emissions.append(emits[index])
+                result.positions.append(pos[index])
+                result.midpoints.append(copy == copies[index] ? mids[index] : 0.5)
+            }
+        }
+        return result
     }
 }

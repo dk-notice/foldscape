@@ -72,7 +72,7 @@ struct EmissionTests {
     }
 
     /// Model rules: missing keys in older files read as 0, out-of-range values clamp, short lists
-    /// pad to full length, and resampling blends smoothly across different gradient counts.
+    /// pad to full length, and a blend across different gradient counts pads with copies of stops.
     @Test func loadingClampingAndBlendingPreserveEmissionRules() throws {
         var material = Material()
         material.gradientEmissions = [200, -1]
@@ -80,7 +80,9 @@ struct EmissionTests {
         #expect(clamped.gradientEmissions.count == Material.gradientColourCount)
         #expect(clamped.gradientEmissions[0] == 100 && clamped.gradientEmissions[1] == 0)
 
-        // Blending a 2-stop glowing gradient with a 4-stop dark gradient resamples cleanly.
+        // Blending a 2-stop glowing gradient with a 4-stop dark gradient: the shorter ramp is
+        // padded with a copy of each of its stops (review #14), so the glowing stop and its copy
+        // both fade against dark stops, and the dark stop and its copy stay dark.
         var a = Material()
         a.gradientCount = 2
         a.gradientEmissions = [4, 0, 0, 0, 0]
@@ -90,9 +92,9 @@ struct EmissionTests {
         let mid = Material.blend(a, b, 0.5)
         #expect(mid.gradientCount == 4)
         #expect(abs(mid.gradientEmissions[0] - 2.0) < 1e-6)
+        #expect(abs(mid.gradientEmissions[1] - 2.0) < 1e-6)
         #expect(abs(mid.gradientEmissions[2] - 0.0) < 1e-6)
-        // Stop 1 of 4 lies halfway between stop 0 (4) and stop 1 (0) of the 2-stop ramp -> 2 -> blended with 0 -> 1.
-        #expect(abs(mid.gradientEmissions[1] - 1.0) < 1e-6)
+        #expect(abs(mid.gradientEmissions[3] - 0.0) < 1e-6)
 
         // Files without emission or with an unknown gradientSource open with safe defaults.
         let legacyJSON = Data("""

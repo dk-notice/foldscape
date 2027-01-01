@@ -52,15 +52,11 @@ code on 2026-12-31 by reading; none has been reproduced in the app, so a fix sta
 reproducing it (a failing test where one is possible). The numbers are the review's (`T2` is its
 second tier). Where its suggested fix was found wrong or incomplete, the entry says what to do
 instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31), grouped into
-sessions, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults), E-1 (blends and files) and E-2 (the control channel) are done; the sessions of their own are left. Points found wrong or left on purpose are in
+sessions, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults), E-1 (blends and files) and E-2 (the control channel) are done, and of the sessions of their own, #14 (padding a ramp for a blend); three of those are left. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
 
 ### Sessions of their own
 
-- **#14 Color bands jump at the first instant of a blend between ramps with different color
-  counts:** `Material.expandedGradientStops(to:)` sets both halves' midpoints to 0.5. Smooth
-  ramps shift a little, Step ramps visibly. The review's fix is incomplete (a Step at 0.5
-  still moves): the rule is chosen on pictures.
 - **#3 4D Slice changes a shape that uses Split planes, even at zero:** `iterate4D` folds
   through every plane again after the split fold; 3D doesn't. A fix changes every saved scene
   with both and needs the Unfold solidity check. The owner chooses in the proposal between

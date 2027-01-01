@@ -1,7 +1,7 @@
 import Foundation
 
-/// The sizes the Render Final Image and Render Video dialogs offer (step 75), in the three
-/// groups of their Size menu. They follow the aspect lock: what was composed in a locked frame
+/// The sizes the Render Final Image and Render Video dialogs offer (step 75), in the groups
+/// of their Size menu (Custom comes last). They follow the aspect lock: what was composed in a locked frame
 /// can be rendered in that shape at a standard size, or at the pixel size of the place it is
 /// meant for (`destinations`).
 ///

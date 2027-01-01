@@ -57,7 +57,8 @@ video](timeline-and-video.md)):
 2. **Sizes of the locked shape**, small to large. The short side is 1080, 2160 or 4320 pixels
    (a video: 720, 1080 or 2160) and the long side follows the shape, to the nearest even pixel:
    locked to an upright `3:4`, `Instagram Grid (1080 × 1440)`, `3:4 (2160 × 2880)` and
-   `3:4 (4320 × 5760)`. With no lock they are the `16:9` sizes: HD, 4K and 8K (a video: 720p,
+   `3:4 (4320 × 5760)`. A size with a side over 16384 pixels is left out (a still under a
+   Custom lock near `4:1` gets two sizes). With no lock they are the `16:9` sizes: HD, 4K and 8K (a video: 720p,
    HD, 4K).
 3. **Destinations of another shape** than the locked one; all of them with no lock.
 4. **Custom**, any width and height.

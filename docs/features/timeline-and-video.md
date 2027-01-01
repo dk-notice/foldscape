@@ -116,8 +116,8 @@ and [Timeline menu](../controls.md#timeline).
   runs. Shortening it past the cursor moves the cursor to the new end and drops a tweak not keyed
   (Auto-Key off).
 - **File → Render Video… (⇧⌘R)**, greyed out with no keys or while a render runs, opens the video
-  dialog ([controls.md, Render Video](../controls.md#render-video)): **Size** (HD by default; under an [aspect lock](aspect-lock.md) the sizes of the locked shape
-  and Window size by default: [Final render](final-render.md), "Sizes that follow the aspect lock"),
+  dialog ([controls.md, Render Video](../controls.md#render-video)): **Size** (HD by default; under an [aspect lock](aspect-lock.md) the sizes of the locked shape,
+  and Window size by default when HD isn't one of them: [Final render](final-render.md), "Sizes that follow the aspect lock"),
   **Draft: half size**, **Frame rate** (30 by default), **Samples** (32 by default; below 32 or at half
   size it's a draft), **Adaptive sampling** (on by default; stops clean backdrop and flat areas early
   above 16 samples), **Seconds** from and to, **Format**, and for movies **Keep frames**. Its estimate

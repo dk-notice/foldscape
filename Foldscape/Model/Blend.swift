@@ -923,10 +923,16 @@ nonisolated extension Light {
         var mix = a
         if a.followsCamera == b.followsCamera || a.placement == .travels {
             mix.azimuth = Blend.angle(a.azimuth, b.azimuth, t)
+            // The aim is in the same terms at both ends, as the angles are (step 81-1).
+            mix.aimOffset = Blend.vector(a.aimOffset, b.aimOffset, t)
         } else {
+            // In the world, where the two ends' angles and aims mean the same; then back into
+            // the terms of the end that has the switch at this moment.
+            let worldA = a.withFollowingCamera(false, cameraYaw: frames.a.camera.yaw)
+            let worldB = b.withFollowingCamera(false, cameraYaw: frames.b.camera.yaw)
             mix.followsCamera = false
-            mix.azimuth = Blend.angle(a.worldAzimuth(cameraYaw: frames.a.camera.yaw),
-                                      b.worldAzimuth(cameraYaw: frames.b.camera.yaw), t)
+            mix.azimuth = Blend.angle(worldA.azimuth, worldB.azimuth, t)
+            mix.aimOffset = Blend.vector(worldA.aimOffset, worldB.aimOffset, t)
             mix = mix.withFollowingCamera(Blend.choice(a.followsCamera, b.followsCamera, t),
                                           cameraYaw: frames.mix.camera.yaw)
         }
@@ -941,7 +947,7 @@ nonisolated extension Light {
     /// One end travels with the camera, the other is fixed or turns (step 79). Their angles and
     /// distances are in different terms, so the end that doesn't travel is first written as the
     /// travelling light it would be for its own end's camera (`held`), and the two blend as
-    /// travelling lights do. In the camera's terms, not the world's: a lamp carried to a spot
+    /// travelling lights do, their aims with them. In the camera's terms, not the world's: a lamp carried to a spot
     /// and left there (the same place in both terms at that end) then rides with the camera
     /// all the way and stops exactly where it was left, at the size and fall-off it had; blended
     /// in the world it would cut a straight line while the camera turned. How it is held flips

@@ -59,12 +59,16 @@ nonisolated extension ExtraLightUniforms {
             // World units here, whichever way the light is held: one that travels with the
             // camera stores multiples of the camera's distance (step 78-1).
             direction = simd_float3(light.localPosition(camera: camera, around: placement.position))
-            axis = SIMD3<Float>(0, 0, 1)
             cosRadius = 1
             referenceDistance = Float(light.worldReferenceDistance(camera: camera))
             falloff = Float(light.falloff)
             bulbRadius = Float(light.worldRadius(camera: camera))
-            (beamCosOuter, beamCosInner) = (-3, -2)
+            // Its beam points from the bulb to its aim (step 81-1). A bulb standing on its own
+            // aim has no way to point: it shines all round.
+            let beamAxis = light.beamAxis(camera: camera, around: placement.position)
+            axis = simd_float3(beamAxis ?? SIMD3(0, 0, 1))
+            (beamCosOuter, beamCosInner) = Self.beamCones(beamAxis == nil ? Light.allRoundBeam : light.beamWidth,
+                                                          edge: light.beamEdge)
         case .headlight:
             kind = .headlight
             // Carried ahead of the camera along its view (0: at the camera). The bulb is as
@@ -76,18 +80,21 @@ nonisolated extension ExtraLightUniforms {
             referenceDistance = Float(camera.distance)
             falloff = Float(light.falloff)
             bulbRadius = Float(ahead * tan((light.size / 2).radians))
-            if light.beamWidth >= Light.allRoundBeam {
-                // Below any cosine, so every direction is inside the beam at full strength.
-                (beamCosOuter, beamCosInner) = (-3, -2)
-            } else {
-                // Past half a turn the soft edge shrinks to nothing at all round, where there is
-                // no edge left to soften: without this a wide beam with a soft edge still dimmed
-                // what the camera sees, and a blend through 360 jumped.
-                let outer = (light.beamWidth / 2).radians
-                let edge = light.beamEdge * min(1, (Light.allRoundBeam - light.beamWidth) / 180)
-                beamCosOuter = Float(cos(outer))
-                beamCosInner = Float(cos(outer * (1 - edge)))
-            }
+            (beamCosOuter, beamCosInner) = Self.beamCones(light.beamWidth, edge: light.beamEdge)
         }
+    }
+
+    /// The cosines of a beam's two cones about its axis, for a headlight or a local light: where
+    /// the beam ends and where its fade starts.
+    nonisolated static func beamCones(_ width: Double, edge: Double) -> (outer: Float, inner: Float) {
+        // Below any cosine, so every direction is inside the beam at full strength, and the
+        // shader skips the beam altogether.
+        guard width < Light.allRoundBeam else { return (-3, -2) }
+        // Past half a turn the soft edge shrinks to nothing at all round, where there is
+        // no edge left to soften: without this a wide beam with a soft edge still dimmed
+        // what the camera sees, and a blend through 360 jumped.
+        let outer = (width / 2).radians
+        let edge = edge * min(1, (Light.allRoundBeam - width) / 180)
+        return (Float(cos(outer)), Float(cos(outer * (1 - edge))))
     }
 }

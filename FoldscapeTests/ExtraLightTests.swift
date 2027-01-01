@@ -890,4 +890,125 @@ nonisolated struct ExtraLightTests {
         #expect(local > 0.003, "the local bulb lights the face")
         #expect(abs(headlight - local) / local < 0.01, "headlight \(headlight), local bulb \(local)")
     }
+
+    // MARK: A local light's aim and beam (step 81-1)
+
+    /// Before step 81-1 only a headlight had a beam. A local or directional light in an older
+    /// file may still carry beam numbers that showed nowhere: it stays all round. A file with
+    /// an aim is a new one, and its beam is meant.
+    @Test(.tags(.model)) func aLocalLightFromBeforeTheBeamStaysAllRound() throws {
+        func lights(_ json: String) throws -> [Light] {
+            let file = #"{ "format": "foldscape-scene", "version": 1, "scene": { "lighting": { "lights": ["# + json + "] } } }"
+            return try SceneFile.scene(from: Data(file.utf8)).lighting.lights
+        }
+        let older = try lights(#"{ "kind": "local", "beamWidth": 40 }, { "kind": "directional", "beamWidth": 40 }, { "kind": "headlight", "beamWidth": 40 }"#)
+        #expect(older.map(\.beamWidth) == [360, 360, 40] && !older[0].hasBeam)
+        let newer = try #require(try lights(#"{ "kind": "local", "beamWidth": 40, "aimOffset": [0.5, -1, 2] }"#).first)
+        #expect(newer.beamWidth == 40 && newer.hasBeam && newer.aimOffset == [0.5, -1, 2])
+
+        // Saved and opened again it is the same light.
+        let scene = SceneModel(lighting: Lighting(lights: [newer]))
+        #expect(try SceneFile.scene(from: SceneFile.data(for: scene)).lighting.lights == [newer])
+
+        let wild = Light(kind: .local, aimOffset: [1e9, -1e9, 3]).clamped()
+        #expect(wild.aimOffset == [100_000, -100_000, 3])
+        #expect(Light(kind: .local, aimOffset: [.nan, 1, 1]).clamped().aimOffset == .zero,
+                "not a number aims at the middle, not at the range's end")
+    }
+
+    /// The GPU gets a local light's beam as it gets a headlight's: the same two cones, about
+    /// the way from the bulb to its aim. All round, or standing on its own aim, it has none.
+    @Test(.tags(.model)) func theGPUGetsALocalLightsBeamAboutTheWayToItsAim() {
+        let camera = OrbitCamera(target: [0.5, -0.2, 0.3], distance: 4.5, yaw: 35, pitch: 20)
+        let placement = Placement(position: [1, -0.5, 0.25])
+        var spot = Light(kind: .local, azimuth: 40, elevation: 25, beamWidth: 60, beamEdge: 0.4, localDistance: 3)
+        spot.aimOffset = [0.2, 0.6, -0.4]
+        let sent = ExtraLightUniforms(spot, camera: camera, placement: placement)
+        let headlight = ExtraLightUniforms(Light(kind: .headlight, beamWidth: 60, beamEdge: 0.4), camera: camera)
+        #expect(sent.beamCosOuter == headlight.beamCosOuter && sent.beamCosInner == headlight.beamCosInner)
+        let toAim = simd_normalize(placement.position + spot.aimOffset
+                                   - spot.localPosition(camera: camera, around: placement.position))
+        #expect(simd_distance(sent.axis, simd_float3(toAim)) < 1e-6)
+
+        // Aimed at the middle (the start), the beam points back along the way to the bulb.
+        spot.aimOffset = .zero
+        let atMiddle = ExtraLightUniforms(spot, camera: camera, placement: placement)
+        #expect(simd_distance(atMiddle.axis, -simd_float3(spot.direction(cameraYaw: camera.yaw))) < 1e-6)
+
+        var allRound = spot
+        allRound.beamWidth = Light.allRoundBeam
+        var onItsAim = spot
+        onItsAim.localDistance = 0
+        for light in [allRound, onItsAim] {
+            let none = ExtraLightUniforms(light, camera: camera, placement: placement)
+            #expect(none.beamCosOuter < -1 && none.beamCosInner < -1, "no beam: the shader skips it")
+        }
+    }
+
+    /// A local spotlight where a headlight is, aimed the way the camera looks, lights what that
+    /// headlight's beam does; aimed half a unit to the right on the face, its pool of light is
+    /// there (14 pixels right of the middle: the face is 4 away and a pixel 0.51° wide).
+    @Test(.tags(.gpu)) @MainActor func aLocalSpotlightLightsAsAHeadlightsBeamDoesAndFollowsItsAim() {
+        var scene = Self.boxScene()
+        var lamp = Self.realLamp
+        (lamp.beamWidth, lamp.beamEdge) = (16, 0.5)
+        scene.lighting.lights = [lamp]
+        let headlight = Self.averages(scene, samples: 16)
+
+        let camera = scene.camera, centre = scene.placement.position
+        var spot = Light(kind: .local, brightness: lamp.brightness, beamWidth: 16, beamEdge: 0.5, falloff: 1,
+                         localRadius: 0, referenceDistance: camera.distance)
+        spot.place(at: camera.position, around: centre)
+        spot.aim(at: camera.target, camera: camera, around: centre)
+        scene.lighting.lights = [spot]
+        let local = Self.averages(scene, samples: 16)
+        let worst = zip(headlight, local).map { abs($0 - $1) }.max() ?? 0
+        #expect(headlight[Self.centre] > 0.05 && headlight[0] == 0, "the beam lights the middle and not the corner")
+        #expect(worst < 1e-4, "differ by up to \(worst)")
+
+        spot.aim(at: camera.position + 4 * camera.forward + 0.5 * camera.right, camera: camera, around: centre)
+        scene.lighting.lights = [spot]
+        let aside = Self.averages(scene, samples: 16)
+        var weight = 0.0, column = 0.0
+        for index in aside.indices {
+            weight += Double(aside[index])
+            column += Double(aside[index]) * (Double(index % Self.width) + 0.5)
+        }
+        #expect(weight.isFinite && weight > 0, "the aimed beam lights the face")
+        #expect(abs(column / weight - (Double(Self.width) / 2 + 14)) < 2,
+                "the pool's middle is at column \(column / weight)")
+    }
+
+    /// Aim Here points the beam at the point the camera orbits and Aim at Center back at the
+    /// shape's middle, each one undo step; Place at Camera leaves the bulb shining where the
+    /// camera looks.
+    @Test(.tags(.model)) @MainActor func aimHereAndAimAtCenterAreOneUndoStepEach() {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        let camera = OrbitCamera(target: [0.5, -0.2, 0.3], distance: 4.5, yaw: 35, pitch: 20)
+        let centre = SIMD3<Double>(1, -0.5, 0.25)
+        state.scene.camera = camera
+        state.scene.placement = Placement(position: centre)
+        state.scene.lighting.lights = [Light(kind: .local, azimuth: 40, elevation: 25, followsCamera: true,
+                                             beamWidth: 50, localDistance: 3)]
+        let before = state.scene.lighting
+        #expect(simd_distance(before.lights[0].aimPoint(camera: camera, around: centre), centre) < 1e-12)
+
+        undoManager.asOneEvent { state.aimLightHere(.extra(0)) }
+        let aimed = state.scene.lighting.lights[0]
+        #expect(simd_distance(aimed.aimPoint(camera: camera, around: centre), camera.target) < 1e-9)
+        #expect(undoManager.undoActionName == "Aim Light Here")
+        #expect(aimed.localPosition(camera: camera, around: centre) == before.lights[0].localPosition(camera: camera, around: centre))
+
+        undoManager.asOneEvent { state.placeLightAtCamera(.extra(0)) }
+        let placed = state.scene.lighting.lights[0]
+        #expect(simd_distance(placed.beamAxis(camera: camera, around: centre) ?? .zero, camera.forward) < 1e-9)
+
+        undoManager.asOneEvent { state.aimLightAtCentre(.extra(0)) }
+        #expect(state.scene.lighting.lights[0].aimOffset == .zero && undoManager.undoActionName == "Aim Light at Center")
+        undoManager.undo()
+        #expect(state.scene.lighting.lights[0] == placed)
+        undoManager.undo()
+        undoManager.undo()
+        #expect(state.scene.lighting == before)
+    }
 }

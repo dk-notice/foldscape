@@ -365,11 +365,12 @@ typedef struct {
     simd_float3 direction;   // directional: unit vector towards its centre; headlight/local: world position
     simd_float3 light;       // colour × brightness: what a surface facing it receives (headlight/local:
                              // at referenceDistance, in the beam)
-    simd_float3 axis;        // headlight: the way its beam points (the camera's forward), unit
+    simd_float3 axis;        // headlight & local: the way its beam points (the camera's forward;
+                             // from a local bulb to its aim), unit
     float cosRadius;         // directional: cos of its angular radius; 1 is a point
     float referenceDistance; // headlight: camera's orbit distance; local: its saved reference distance, in world units
     LightKind kind;
-    float beamCosOuter;      // headlight: cos of the angle from `axis` where the beam ends…
+    float beamCosOuter;      // headlight & local: cos of the angle from `axis` where the beam ends…
     float beamCosInner;      // …and where its fade starts. Both below −1: no beam, all round
     float falloff;           // headlight & local: 1 is inverse square, 0 no fading with distance
     float bulbRadius;        // headlight & local: bulb's radius in world units; 0 is a point

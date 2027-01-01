@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 80 and the Curve Editor's bug session are done. **Next:** Step 81.
+- Steps 74 to 81-1 and the Curve Editor's bug session are done. **Next:** Step 81-2.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -137,6 +137,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   angles (`lights.md`, Decisions).
 - **A new number a travelling Local light counts in the camera's terms** is converted in
   `Light.held`, which Placement, Leave It Here and the blend all use (`lights.md`, Decisions).
+- **A light read from JSON without `aimOffset` opens all round** (an older file's; not a
+  headlight): code writing one as JSON adds it, as `ScenePatch` does.
 - **Post never restarts the picture** (`docs/features/lens-and-post.md`).
 - **What the window reads back about the first hit comes out of the path tracer's own
   functions** (the gradient driver image, step 70b-2: an output of `surfaceColour()`), never a
@@ -171,16 +173,16 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 74 to 76 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, `final-render.md`,
   `composition-guides.md`, Decisions): the lock and the guides are viewing choices; the
   lock's shapes; the export sizes under it.
-- Steps 78-1 to 79 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
+- Steps 78-1 to 81-1 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
   **Full at**, a point bulb's limit, a travelling end blending in the camera's terms, Leave
-  It Here as Placement's Fixed (recommended, owner OK'd); the headlight's limit (owner).
+  It Here as Placement's Fixed, a Local light's beam and aim (recommended, owner OK'd); the
+  headlight's limit (owner).
 - Step 80 (recommended, owner OK'd, 2027-01-01; `lens-and-post.md`): the Meter's two numbers.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
-- Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post is six sections with a Reset
-  each and no Reset for all of Post (recommended, owner OK'd); the color work comes first
-  (Tone, Grade, Tone Curve, then Bloom, Optics, Grain) and Grain has a section of its own
-  (owner).
+- Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post's six sections, a Reset each
+  and none for all of Post (recommended, owner OK'd); the color work first and Grain's own
+  section (owner).
 - Steps 71b-1 to 71b-2b (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): the
   On switches, the Kind picker, the new bulb's start, Solo, stops, Sky off.
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its
@@ -198,12 +200,11 @@ The reasons are on the pages named; not every page says whose choice it was.
   `rendering.md`).
 - Test speed: no GPU test is shrunk or dropped to save time (owner, 2026-12-06, when a full
   `scripts/test.sh` run took 15–33 s). Reopened for the cold run only (owner, 2026-12-23): a full
-  run after a shader edit had grown to about 5 minutes and now warms its kernels first, 76–93 s
-  measured then, 36 s with nothing to compile (`docs/features/rendering.md`, "Warming the tests'
-  kernels", with the later measurements). Asked again on 2026-12-25
-  (recommended, owner OK'd): `Slice4DTests`' unfold loop keeps every built-in preset, no render
-  is made smaller, and the lean pass's list of tests to remove was dropped; what was left
-  untaken is in `docs/ideas.md` ("Profiling and code cleanup").
+  run after a shader edit had grown to about 5 minutes and now warms its kernels first
+  (`rendering.md`, "Warming the tests' kernels"). Asked again on
+  2026-12-25 (recommended, owner OK'd): `Slice4DTests`' unfold loop keeps every built-in
+  preset, no render is made smaller, and the lean pass's list of tests to remove was
+  dropped; the rest is in `docs/ideas.md` ("Profiling and code cleanup").
 
 ## Owner's direction
 

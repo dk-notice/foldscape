@@ -336,6 +336,15 @@ struct DocsPictures {
                                              colour: [1.0, 0.52, 0.14], followsCamera: true, falloff: 1.0,
                                              localDistance: 0.25, localRadius: 0.15)]
         scenes.append(("feature-lights-local-cavity", localCavity))
+        // The same bulb as the wrap picture's, further out and narrowed to a beam (step 81-1),
+        // aimed at the shape's middle, where a light's aim starts.
+        var localSpot = localWrap
+        localSpot.lighting.lights[0].localDistance = 4
+        localSpot.lighting.lights[0].localRadius = 0.1
+        localSpot.lighting.lights[0].brightness = 6
+        localSpot.lighting.lights[0].beamWidth = 28
+        localSpot.lighting.lights[0].beamEdge = 0.5
+        scenes.append(("feature-lights-local-spot", localSpot))
         // Sky: the Warm colors (Cool is the default, the picture above).
         var warm = SceneModel()
         warm.lighting.colours = .warm

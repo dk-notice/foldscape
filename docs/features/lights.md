@@ -7,7 +7,8 @@ extra lights. An extra light is **directional** (far away, like a second sun), *
 free-standing 3D sphere or point bulb placed spherically around the shape, dropped inside a
 hollow with **Place at Camera**, or made to **travel** with the camera like a lamp on an arm and left where it is with
 **Leave It Here**,
-with physical distance fall-off and a radius), or the
+with physical distance fall-off and a radius, all round or narrowed to a **beam** aimed at a
+spot, a spotlight), or the
 **headlight** (a light at the camera that reaches into crevices and insides: a gentle fill light
 when new, narrowed to a beam like a torch's, or carried a little ahead of the camera like a
 lantern). Every directional and local light can be placed by eye on a light ball, dragged in the
@@ -25,11 +26,11 @@ camera.
 |---|---|---|---|
 | ![A sunlit shape seen from inside a dark hollow](../images/feature-lights-hollow.jpg) | ![The headlight fills the hollow evenly](../images/feature-lights-hollow-headlight.jpg) | ![A narrow beam lights a spot in the middle](../images/feature-lights-hollow-spot.jpg) | ![A lantern ahead of the camera casts soft shadows](../images/feature-lights-hollow-ahead.jpg) |
 
-| Close local bulb wrap (default shape, Distance 2.4, Radius 0.3) | Cavity bulb inside a Sphere Cutout hollow (Distance 0.25, Radius 0.15) |
-|---|---|
-| ![A warm free-standing local bulb wrapping closely around the front right of the default shape](../images/feature-lights-local-wrap.jpg) | ![A warm local bulb parked inside a scooped Sphere Cutout hollow illuminating the inner walls while the outer shell stays cool](../images/feature-lights-local-cavity.jpg) |
+| Close local bulb wrap (default shape, Distance 2.4, Radius 0.3) | Cavity bulb inside a Sphere Cutout hollow (Distance 0.25, Radius 0.15) | A local spotlight (Distance 4, Radius 0.1, Beam width 28°, Soft edge 0.5) |
+|---|---|---|
+| ![A warm free-standing local bulb wrapping closely around the front right of the default shape](../images/feature-lights-local-wrap.jpg) | ![A warm local bulb parked inside a scooped Sphere Cutout hollow illuminating the inner walls while the outer shell stays cool](../images/feature-lights-local-cavity.jpg) | ![The same bulb further out and narrowed to a beam: a soft-edged pool of light on one side of the shape, the rest left to the dim sun and sky](../images/feature-lights-local-spot.jpg) |
 
-Both local-light pictures dim the sun and sky so the bulb's close inverse-square fall-off and radial cavity shadows stand out.
+All three local-light pictures dim the sun and sky so the bulb's close inverse-square fall-off, radial cavity shadows and beam stand out.
 
 ## How to use it
 
@@ -104,8 +105,18 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
     at Fall-off 0, where distance doesn't count.
   - **Fall-off:** how fast the light fades with distance (`0` constant, `1` physical inverse-square
     around the **Full at** distance).
+  - **Beam width** and **Soft edge:** the headlight's two tiles (below), about the way from the
+    bulb to its aim. At 360 the bulb shines every way, as a new one does; narrower, it is a
+    spotlight.
+  - **Aim Here** and **Aim at Center** say where the beam points (dimmed while the bulb shines
+    all round). A new light aims at the middle of what it stands around: the shape's center,
+    or the point the camera looks at for a bulb that travels. **Aim Here** points it at the
+    point the camera orbits now, the middle of the picture (the shape's center only until the
+    view is panned); **Aim at Center** puts it back, and is dimmed while the aim is there. The beam stays on its spot when the bulb is moved, by a
+    drag or its tiles. Each is one undo step.
   - **Placement** says how the bulb is held. Switching never moves the light in the picture
-    or changes its bulb or fall-off: the numbers are converted. One undo step.
+    or changes its bulb or fall-off, and its beam stays on the same spot: the numbers are
+    converted. One undo step. A bulb that turns or travels carries its aim with it.
     - **Fixed:** it stays where it is in the world.
     - **Turns:** it turns with the camera's orbit around the shape's center (what **Follows
       camera** does for the sun). Tilting, panning and zooming leave it where it is.
@@ -117,10 +128,10 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
       Azimuth 0 from behind the camera, 90 from the picture's right, Elevation up the picture.
       Option-click puts its three tiles back to Distance 1, Radius 0.1 and Full at 1.
   - **Place at Camera:** drops the bulb at the viewport camera's current world position and makes
-    it **Fixed**, so you can pull back and leave it anchored inside a hollow (one undo
-    step).
+    it **Fixed**, with its beam pointing where the camera looks, so you can pull back and
+    leave it anchored inside a hollow (one undo step).
   - **Leave It Here** (shown while Placement is Turns or Travels): makes the bulb Fixed where
-    it is now, with the size and fall-off it has, so the camera can move on without it: carry
+    it is now, with the size, fall-off and aim it has, so the camera can move on without it: carry
     a lamp into a room, leave it, pull back. One undo step, "Leave Light Here". It does what
     choosing Fixed does; with Lights keys in the Timeline it is an edit at the cursor like any
     other (keyed there with Auto-Key on, or once the previewed edit is keyed), and from the
@@ -140,7 +151,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
     it, and its shadows show. Pushed into a wall it goes dark: pull it back.
   - **Size:** the bulb's width as it looks from the camera, for softer shadows. Dimmed at
     Distance 0, where there are no shadows to soften.
-  - **Beam width:** the cone's whole angle, about the way the camera looks. 20° is a torch's spot,
+  - **Beam width:** the cone's whole angle, about the way the camera looks (a local light's:
+    about the way to its aim). 20° is a torch's spot,
     100° a flood that covers most lenses, 360 shines every way.
   - **Soft edge:** 0 ends the beam in a hard-edged circle; 1 fades it all the way from the middle.
     Wider than 180° the edge counts for less and less, down to nothing at 360, where the row is
@@ -171,12 +183,12 @@ light or fractal drag ends that drag: moving on with the button held does nothin
 press.
 
 **Mixer and timeline:** lights pair up by place in the list. Two of the same kind blend setting by
-setting (azimuth the short way round; a local light's distance, radius, Full at and fall-off straight; a
-headlight's distance, beam, edge and fall-off by value, so a spot widens smoothly into a flood). A
+setting (azimuth the short way round; a local light's distance, radius, Full at, fall-off and aim straight; a
+headlight's distance and fall-off, and either's beam and edge, by value, so a spot widens smoothly into a flood). A
 local light that travels with the camera at both ends blends its camera-relative numbers, so it
 keeps travelling. One that travels at one end only moves without a jump: the other end is read
 as the travelling light it would be for the camera at that end, the two blend as travelling
-lights do, and Placement flips at halfway with the bulb kept where it is. So a lamp left behind
+lights do, and Placement flips at halfway with the bulb kept where it is and its beam on the same spot. So a lamp left behind
 at a key (**Leave It Here**) rides with the camera up to that key and stays there, and in the
 Timeline the cameras are the Camera track's at each Lights key's time, wherever its own keys are. A
 light on one end only fades in from brightness 0, and so does a light that is there at both
@@ -212,8 +224,16 @@ factor is then raised to `falloff`. When `localRadius > 0`, each sample picks a 
 disc perpendicular to `center - p` via `concentricDisc()` (clamped to `0.9 * centerDist` when very
 close), keeping every sample at or beyond the bulb's center while softening shadows. Its shadow
 rays pass `tMax = distance` through the unified `shadowUnoccluded()` march, and from `bounce ≥ 2`
-onward `extraLightWeight()` applies conservative tangent-plane culling using `bulbRadius` without
-any beam cone.
+onward `extraLightWeight()` applies conservative tangent-plane culling using `bulbRadius`, and
+the beam's estimate when the light has one.
+
+A local light's **aim** is saved as an offset (`Light.aimOffset`) from the middle of what the
+light stands around, in the terms its place is in: world units from the shape's placed middle
+for a Fixed light, the same turned with the camera's yaw for one that Turns, and the camera's
+frame and distances from the camera's target for one that Travels. Zero, where a light
+starts, is that middle. The uniforms turn it into the beam's axis in the world, the unit
+vector from the bulb to the aim (`Light.beamAxis`), and the shader applies the headlight's
+beam about it.
 
 A **headlight** is a point at the camera, or, with Distance above 0, that share of the camera's
 orbit distance ahead of it along the view. Its Brightness is what a surface facing it receives one
@@ -233,22 +253,23 @@ stop at the light rather than continuing to the far side of the bounding ball.
 On primary hits and 1st-bounce indirect hits (`bounce < 2`), every active light is evaluated in
 uniform order for coherent SIMD shadow marching and zero light-selection noise. From `bounce ≥ 2`
 onward on multi-light scenes, lights strictly behind the surface tangent plane or outside a point
-headlight's beam are culled locally, and one eligible light is sampled using a defensive 80 %
+light's beam (a headlight's, or a local light's with Radius 0) are culled locally, and one eligible light is sampled using a defensive 80 %
 power-weighted + 20 % uniform PDF (`evaluateLight()`, `directionalLightWeight()`,
 `extraLightWeight()`), keeping multi-light transport unbiased (`SamplingTests`).
 
 Where an extra light is for one sample, how far the shadow ray goes and how much of the light's
-brightness arrives (the fall-off, times the beam for a headlight) is worked out in one function,
+brightness arrives (the fall-off, times the beam for a headlight or a local light that has one) is worked out in one function,
 `extraLightReach()`. The surface (`evaluateLight()`), the exit of a subsurface walk
 (`sssExitDirectLight()`) and the fog's light shafts (`volumetricFogLight()`) all call it, so the
 three always agree; each adds only what is its own (the surface's answer, the fog between the
 scatter point and the light). The sun is not an extra light and keeps a line of its own in each.
 
 The **beam** is one more factor: 1 inside the inner cone, 0 outside the outer one, eased between
-(t²(3 − 2t), on the cosine of the angle, at the light, from the way the camera looks). The outer cone is half the Beam
+(t²(3 − 2t), on the cosine of the angle, at the light, from the beam's axis: the way the camera looks for a headlight, the way to its aim for a local light). The outer cone is half the Beam
 width; the inner one is narrower by the Soft edge's share. Past 180° the soft edge shrinks, to
 nothing at 360, where the beam is switched off altogether. This is the spotlight of most 3D
 programs (Blender's "spot size" and "blend"). A surface outside the beam sends no shadow ray.
+An all-round light is sent with both cosines below −1, and the shader skips the beam for it.
 
 The extra lights are a plain loop over up to three lights in the shader, not a
 [function constant](../how-it-works.md#function-constants). A light at brightness 0 is skipped, and
@@ -279,7 +300,7 @@ timings):
   maths, swinging, names), `LightChoice.swift`, `LightingMood.swift` (camera-relative studio and
   outdoor lighting moods), `LightSource.swift` (a stack row and what Solo shows for it),
   `Stops.swift`; blending in `Blend.swift`.
-- Renderer: `LightingUniforms+Lighting.swift` (world directions, a local light's world position, radius and reference distance, a headlight's place, bulb radius and the beam's two cones for the GPU).
+- Renderer: `LightingUniforms+Lighting.swift` (world directions, a local light's world position, radius, reference distance and beam axis, a headlight's place and bulb radius, and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the direct and stochastic light
   loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march), `extraLightReach()`
   (where an extra light is and how much arrives, for the surface, subsurface and fog),
@@ -288,7 +309,7 @@ timings):
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `Inspector+LightStack.swift` (the stack's
   rows, Solo, the stops line), `Inspector+Mood.swift`, `LightBall.swift`,
   `AppState+Lights.swift` (adding, removing, the headlight's switch, Solo, halve and double), `AppState+LightMove.swift`
-  (the drags, Front/Rim flipping, Follows camera, a local light's Placement, Place at Camera and Leave It Here), `MoveTarget.swift`.
+  (the drags, Front/Rim flipping, Follows camera, a local light's Placement, Place at Camera, Leave It Here, Aim Here and Aim at Center), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
   inside hollows), `NewBulbSheets.swift` (the light **+** adds, on four scenes of very
   different sizes).
@@ -296,12 +317,14 @@ timings):
   `placement.position`, `Place at Camera`, zoom-independent inverse-square fall-off and occlusion,
   the headlight's beam, fall-off, switch and carried distance, on the GPU too; the close-up
   limit of a local bulb and a point bulb, and a carried headlight lighting as a local bulb in
-  its place does; each light's On
+  its place does; a local light's beam: an older file's light kept all round, the cones and
+  axis sent to the GPU, a local spotlight lighting as a headlight's beam does and its pool
+  following the aim, Aim Here and Aim at Center; each light's On
   switch saved, sent as no light and blended, the sky's and the glow's too),
   `TravellingLightTests` (a local light that travels with the camera: switching Placement leaves
   it where it is, it keeps its place, size and fall-off in the frame through orbit, tilt, pan
   and zoom, saving, an older file's light, blending, a travelling end handed over to a fixed or
-  turning one in place in a blend, the Timeline and the Mixer, Leave It Here, and on the GPU), `SamplingTests`
+  turning one in place in a blend, the Timeline and the Mixer, Leave It Here, its beam kept on the same spot through a Placement switch and a blend, and on the GPU), `SamplingTests`
   (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
@@ -325,8 +348,18 @@ timings):
 - Between a travelling end and a fixed or turning one, the bulb's path is the camera's: with a
   moving camera it is not a straight line through the world, and its size and fall-off follow
   the zoom until the blend ends.
-- **Leave It Here** is for a local light: a headlight has no such button (a local light has no
-  beam to keep a headlight's).
+- **Leave It Here** is for a local light: a headlight has no such button yet (Step 81-2 in
+  [the plan](../plan.md)).
+- A local light's aim shows only as the pool of light: nothing in the picture or on the light
+  ball marks it, and there are no tiles for its numbers (the Curve Editor plots them).
+- **Aim Here** aims at the point the camera orbits, which is not always on a surface: the
+  beam passes through that point and lights whatever is on its way.
+- A bulb standing exactly on its own aim (Distance 0 with the aim at the center) has no way to
+  point, and shines all round whatever its Beam width.
+- The beam is measured from each sample's point on the bulb, so a wide bulb (a large Radius)
+  blurs the beam's edge beyond what Soft edge says.
+- For a bulb that travels with the camera, **Aim Here** and **Aim at Center** do the same: its
+  center is the point the camera orbits.
 - A blend between a travelling end and a fixed or turning one is not held to the tiles' ranges
   on the way, so a key added in the middle of one in a very deep zoom can hold a number past
   its tile's range, which is pulled back to the range when the file is next opened.
@@ -350,7 +383,7 @@ timings):
   hollow's depth: a small Distance can already put the light in the far wall, and the picture
   goes dark. The bar is curved to give the small values room.
 - A wide bulb adds grain, and where it reaches into a wall that part of it is shut off.
-- The beam is round, whatever the picture's shape.
+- A beam is round, whatever the picture's shape.
 - A light that is switched off still holds one of the three places.
 - A headlight removed with **−** is remembered only while the app runs and the scene stays;
   switched off instead, it is saved with the scene.
@@ -659,8 +692,29 @@ Not verified:
 - **Leave It Here is Placement's Fixed under a name of its own** (step 79; recommended, owner
   OK'd, 2027-01-01). Switching Placement already kept the position, radius and Full at, so the
   button adds no second way of pinning, only one that can be found by what it is for, and its
-  own undo name. Not for a headlight: left behind it would have to become a local light, which
-  has no beam until a local light gets one.
+  own undo name. Not for a headlight yet: left behind it becomes a local light with the same
+  beam, which is Step 81-2 (recommended, owner OK'd, 2027-01-01).
+- **A local light's beam is the headlight's, about the way to an aim point** (step 81-1;
+  recommended, owner OK'd, 2027-01-01). The same two settings (`beamWidth`, `beamEdge`), the
+  same cones and the same lines in the shader, which now asks whether a light has a beam
+  instead of whether it is a headlight: Local is both the point light and the spotlight of
+  other 3D programs, with no new kind. No kernel grew and no stored picture changed; time per
+  sample stayed inside the noise of two runs.
+- **The aim is an offset from the middle of what the light stands around, zero at the start**
+  (`Light.aimOffset`, step 81-1; recommended, owner OK'd, 2027-01-01), not a point that has
+  to be captured first. So narrowing the beam works at once, aimed at the shape (or, for a
+  travelling bulb, at what the camera looks at), and the aim is held the way the bulb is: it
+  turns or travels with it, and `Light.held`, Follows camera and the blend convert it as they
+  convert the place. A point, not a direction: moving the bulb keeps the beam on its spot.
+- **A light from a file without an aim is all round, unless it is a headlight** (`Light`'s
+  decoder, step 81-1). Before this step a beam showed only on a headlight, but a local or
+  directional light could carry beam numbers that showed nowhere; read as meant, they would
+  turn an old scene's bulb into a spotlight. A file written since always has the aim, and a
+  light written by the control channel's `patch` or a key edit counts as new without naming
+  one (`ScenePatch`).
+- **Place at Camera aims the beam where the camera looks** (step 81-1; recommended, owner
+  OK'd, 2027-01-01): left aimed at the shape's middle, a bulb dropped inside a hollow would
+  rarely have its beam on what is in view.
 - **Local bulbs sample the facing disc via `concentricDisc()` rather than the full sphere** (step
   65b). Sampling a perpendicular disc of radius `min(bulbRadius, 0.9 * centerDist)` preserves 2D
   Owen-Sobol stratification and guarantees every sample lies at or beyond the bulb center's

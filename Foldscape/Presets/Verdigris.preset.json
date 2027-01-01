@@ -212,6 +212,11 @@
       "haloStrength" : 0,
       "lights" : [
         {
+          "aimOffset" : [
+            0,
+            0,
+            0
+          ],
           "azimuth" : -43,
           "beamEdge" : 0.5,
           "beamWidth" : 360,
@@ -234,6 +239,11 @@
           "travelsWithCamera" : false
         },
         {
+          "aimOffset" : [
+            0,
+            0,
+            0
+          ],
           "azimuth" : -130,
           "beamEdge" : 0.5,
           "beamWidth" : 360,

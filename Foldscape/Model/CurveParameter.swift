@@ -711,6 +711,10 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
             make("size", "size", unit: "°", range: Lighting.sunSizeRange, display: 0...15, \.size),
             make("beamWidth", "beam width", unit: "°", range: Light.beamWidthRange, \.beamWidth),
             make("beamEdge", "soft edge", range: Light.beamEdgeRange, \.beamEdge),
+            // As the other vectors' ids are (`xyz`): one curve per axis.
+            make("aimOffset[0]", "aim x", range: Light.aimOffsetRange, display: -3...3, \.aimOffset.x),
+            make("aimOffset[1]", "aim y", range: Light.aimOffsetRange, display: -3...3, \.aimOffset.y),
+            make("aimOffset[2]", "aim z", range: Light.aimOffsetRange, display: -3...3, \.aimOffset.z),
             make("falloff", "fall-off", range: Light.falloffRange, \.falloff),
             make("brightness", "brightness", range: Light.brightnessRange, display: 0...8, \.brightness),
         ]

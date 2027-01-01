@@ -51,6 +51,14 @@ nonisolated enum ScenePatch {
             mergedMaterial.removeValue(forKey: "gradientPositions")
             merged["material"] = mergedMaterial
         }
+        // A light a patch writes is a new one, whose beam is meant: without an aim it would be
+        // read as a light from before step 81-1 and opened all round (`Light.init(from:)`).
+        if var lighting = merged["lighting"] as? [String: Any],
+           (patch["lighting"] as? [String: Any])?["lights"] != nil,
+           let lights = lighting["lights"] as? [[String: Any]] {
+            lighting["lights"] = lights.map { $0.merging(["aimOffset": [0, 0, 0]]) { written, _ in written } }
+            merged["lighting"] = lighting
+        }
         // A number too big for a Double arrives as infinity, which JSON can't write: writing it
         // anyway raises an exception no `catch` here would see.
         guard JSONSerialization.isValidJSONObject(merged) else {

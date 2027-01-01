@@ -500,7 +500,7 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   although it cut 5–6 bounce time further, it raised `Default` 32-sample RMSE by +43 %
   (`1.87 → 2.68`, cutting net efficiency from the Sobol-only `2.19×` down to `1.23×`).
 - **Stochastic indirect light sampling starts uniformly at `bounce ≥ 2`** for multi-light scenes
-  (`lightCount > 0`), after local back-face and point-headlight beam culling, picking one eligible
+  (`lightCount > 0`), after local back-face and point-light beam culling, picking one eligible
   light with a defensive 80 % power-weighted + 20 % uniform PDF through a single unified
   `shadowUnoccluded()` march (keeping the `lightCount == 0` `reachesSky()` fast path intact).
   Stochastic selection on `bounce == 0` or `bounce == 1` was measured and rejected: both added

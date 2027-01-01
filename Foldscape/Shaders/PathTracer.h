@@ -755,7 +755,7 @@ static float extraLightWeight(constant ExtraLightUniforms& extra, float3 p, floa
     float3 fromSurface = extra.direction - p;
     float distSurface2 = dot(fromSurface, fromSurface);
     float beam = 1.0;
-    if (extra.kind == LightKindHeadlight) {
+    if (extra.beamCosOuter >= -1.0) {
         beam = saturate((dot(-fromSurface, extra.axis) / max(sqrt(distSurface2), 1e-20) - extra.beamCosOuter)
                         / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));
         beam = beam * beam * (3.0 - 2.0 * beam);
@@ -777,7 +777,7 @@ static float extraLightWeight(constant ExtraLightUniforms& extra, float3 p, floa
 struct LightReach {
     float3 towards;        // unit direction from the shadow ray's start to the sampled point of the light
     float shadowDistance;  // how far the shadow ray goes: to a local light or headlight; `noGround` for a directional one
-    float strength;        // the share of `extra.light` that arrives: fall-off with distance times the headlight's beam edge
+    float strength;        // the share of `extra.light` that arrives: fall-off with distance times the beam's edge
 };
 
 // The one place that works out where an extra light is and how much of it arrives (step 77):
@@ -786,7 +786,7 @@ struct LightReach {
 // written once. `p` is the lit point (fall-off and beam are measured from it), `origin` the
 // shadow ray's start (`p` lifted off the surface; `p` itself in fog, which says so with `inFog`
 // for the fall-off's limit). False when nothing can
-// arrive: the sample is outside a headlight's beam.
+// arrive: the sample is outside the light's beam.
 // `extraLightWeight()` is not a caller on purpose: it estimates a whole bulb for picking a
 // light, and must not be zero because one sample falls outside the beam.
 static inline bool extraLightReach(constant ExtraLightUniforms& extra, float3 p, float3 origin,
@@ -818,7 +818,9 @@ static inline bool extraLightReach(constant ExtraLightUniforms& extra, float3 p,
         }
     }
     float beam = 1.0;
-    if (extra.kind == LightKindHeadlight) {
+    // A headlight's beam or a local light's (step 81-1). An all-round light's cosines are below
+    // any cosine: the factor would be 1, so it is skipped.
+    if (extra.beamCosOuter >= -1.0) {
         float3 fromLitPoint = position - p;
         beam = saturate((dot(-fromLitPoint, extra.axis) / max(length(fromLitPoint), 1e-20) - extra.beamCosOuter)
                         / max(extra.beamCosInner - extra.beamCosOuter, 1e-5));

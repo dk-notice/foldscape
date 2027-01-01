@@ -37,8 +37,8 @@ struct RulerKeyActions {
 /// One AppKit view and not a SwiftUI view per key: with a view each, a redraw's cost grew with
 /// the number of keys (a cursor move took 0.13 s on a clip of 973 key times), and so did each
 /// key's accessibility element, which SwiftUI brings up to date at every redraw while a client
-/// is attached (3.3 s). AppKit asks a view for its accessibility children, a tooltip and a
-/// menu only when something wants them.
+/// is attached (3.3 s). AppKit asks a view for its accessibility children and a menu only
+/// when something wants them.
 struct RulerKeysView: NSViewRepresentable {
     let keys: RulerKeys
     /// Where in the strip this view's left edge is: it covers the part in view only, since a

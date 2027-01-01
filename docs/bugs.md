@@ -20,8 +20,8 @@ bugs: they are under "Known limits" on the feature's page in
   [the dense-timeline measurements](research/timeline-dense-keys.md).
 - **Editing a key costs more the more keys a clip has** (measured 2027-01-01, same session):
   `39 ms` on the 973-key-time clip, `75 ms` at 1,000 key times with every track keyed and
-  `0.3 s` at 5,000 (Release; `0.27 s` and `0.43 s` for the first two on Debug), where a small
-  clip is under `30 ms`. Each edit changes the timeline, and three lists are made again from
+  `0.3 s` at 5,000 (Release; `0.27 s` and `0.43 s` for the first two on Debug), where a ten-key
+  clip is under `30 ms` by the same timing. Each edit changes the timeline, and three lists are made again from
   every key: the merged moments (`Timeline.moments(in:)`), the inspector's animated marks
   (`KeyChangeCache.animatedPaths`) and the animated curve settings
   (`CurveParameter.animated(in:)`, `31 ms` of the `86` at 1,000 key times, asked by the

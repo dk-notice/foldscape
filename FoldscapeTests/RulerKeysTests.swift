@@ -5,7 +5,7 @@ import Testing
 /// The ruler's keys as one view (the second session on a Timeline with many keys): which key is
 /// under a point, which keys a stretch of the ruler shows, what a press, a drag and a vanished
 /// key tell the ruler, and the keys as accessibility children. Clicked, dragged and read through
-/// computer use on the built app as in `docs/features/timeline-and-video.md`.
+/// computer use on the built app (`docs/features/timeline-and-video.md`, "Not verified").
 @Suite(.tags(.model))
 @MainActor
 struct RulerKeysTests {

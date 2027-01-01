@@ -112,9 +112,9 @@ and background control; these need a real pointer or a key pressed mid-drag.
 - [ ] **Option-drag a key**: hold Option and drag a key on the ruler past a half second. You
   should see it move freely, without catching on the half second, the cursor or other keys.
   → `docs/features/timeline-and-video.md`
-- [ ] **⌘Z while dragging a key**: drag a key on the ruler and press ⌘Z with the button still
-  held, then let go. You should see the key back where it started, and Edit → Undo offering
-  the step before the drag, not "Undo Move Key". → `docs/features/timeline-and-video.md`
+- [ ] **⌘Z while dragging a key**: make any edit, then drag a key on the ruler and press ⌘Z
+  with the button still held, then let go. You should see the key back where it started and
+  the edit before the drag undone, and Edit → Undo should not offer "Undo Move Key". → `docs/features/timeline-and-video.md`
 - [ ] **VoiceOver on a key**: with VoiceOver on (⌘F5), move to a key on the ruler. You should
   hear its name and time, its easing, and what it changes; VO-Space selects it, and its
   actions (VO-Command-Space) hold the easings, Move 0.1 Seconds Later and Earlier, Duplicate

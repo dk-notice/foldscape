@@ -5,7 +5,8 @@
 The fractal is lit by the sun and the sky (see [Sky and fog](sky-and-fog.md)), plus up to three
 extra lights. An extra light is **directional** (far away, like a second sun), **local** (a
 free-standing 3D sphere or point bulb placed spherically around the shape, dropped inside a
-hollow with **Place at Camera**, or made to **travel** with the camera like a lamp on an arm,
+hollow with **Place at Camera**, or made to **travel** with the camera like a lamp on an arm and left where it is with
+**Leave It Here**,
 with physical distance fall-off and a radius), or the
 **headlight** (a light at the camera that reaches into crevices and insides: a gentle fill light
 when new, narrowed to a beam like a torch's, or carried a little ahead of the camera like a
@@ -118,6 +119,12 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   - **Place at Camera:** drops the bulb at the viewport camera's current world position and makes
     it **Fixed**, so you can pull back and leave it anchored inside a hollow (one undo
     step).
+  - **Leave It Here** (shown while Placement is Turns or Travels): makes the bulb Fixed where
+    it is now, with the size and fall-off it has, so the camera can move on without it: carry
+    a lamp into a room, leave it, pull back. One undo step, "Leave Light Here". It does what
+    choosing Fixed does; with Lights keys in the Timeline it is an edit at the cursor like any
+    other, so the key there holds the fixed bulb, and from the key before it the lamp rides
+    with the camera and stops where it was left.
 - **Lighting Moods (Mood section, above Lights):** four one-click camera-relative moods (**Pure Black**,
   **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
   halo together with `Follows camera` on so they light the subject consistently from any camera
@@ -167,9 +174,11 @@ press.
 setting (azimuth the short way round; a local light's distance, radius, Full at and fall-off straight; a
 headlight's distance, beam, edge and fall-off by value, so a spot widens smoothly into a flood). A
 local light that travels with the camera at both ends blends its camera-relative numbers, so it
-keeps travelling; one that travels at one end only keeps each end's Placement, angles, Distance,
-Radius and Full at for its half of the blend and steps at halfway (its Brightness, Color and
-Fall-off still blend). A
+keeps travelling. One that travels at one end only moves without a jump: the other end is read
+as the travelling light it would be for the camera at that end, the two blend as travelling
+lights do, and Placement flips at halfway with the bulb kept where it is. So a lamp left behind
+at a key (**Leave It Here**) rides with the camera up to that key and stays there, and in the
+Timeline the cameras are the Camera track's at each Lights key's time, wherever its own keys are. A
 light on one end only fades in from brightness 0, and so does a light that is there at both
 ends but switched off at one: it stays where the lit end has it and fades by its brightness, so
 Keep Mix halfway keeps a light that is on at half its brightness. Two different kinds in one place (such as
@@ -279,7 +288,7 @@ timings):
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `Inspector+LightStack.swift` (the stack's
   rows, Solo, the stops line), `Inspector+Mood.swift`, `LightBall.swift`,
   `AppState+Lights.swift` (adding, removing, the headlight's switch, Solo, halve and double), `AppState+LightMove.swift`
-  (the drags, Front/Rim flipping, Follows camera, a local light's Placement, and Place at Camera), `MoveTarget.swift`.
+  (the drags, Front/Rim flipping, Follows camera, a local light's Placement, Place at Camera and Leave It Here), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
   inside hollows), `NewBulbSheets.swift` (the light **+** adds, on four scenes of very
   different sizes).
@@ -291,7 +300,8 @@ timings):
   switch saved, sent as no light and blended, the sky's and the glow's too),
   `TravellingLightTests` (a local light that travels with the camera: switching Placement leaves
   it where it is, it keeps its place, size and fall-off in the frame through orbit, tilt, pan
-  and zoom, saving, an older file's light, blending, and on the GPU), `SamplingTests`
+  and zoom, saving, an older file's light, blending, a travelling end handed over to a fixed or
+  turning one in place in a blend, the Timeline and the Mixer, Leave It Here, and on the GPU), `SamplingTests`
   (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
@@ -312,10 +322,11 @@ timings):
 - Local lights are studio bulbs invisible to camera rays (no glowing sphere appears in the frame),
   and placing a local light inside solid geometry blocks its shadow rays (pull it out or drop it
   inside an open cavity with **Place at Camera**).
-- A light that travels with the camera at one end of a blend and not at the other jumps at
-  halfway, in the Mixer and between Timeline keys.
-- A travelling light can't yet be left behind where it is with its camera-relative numbers
-  turned into a fixed light's at a key: switch **Placement** to Fixed by hand.
+- Between a travelling end and a fixed or turning one, the bulb's path is the camera's: with a
+  moving camera it is not a straight line through the world, and its size and fall-off follow
+  the zoom until the blend ends.
+- **Leave It Here** is for a local light: a headlight has no such button (a local light has no
+  beam to keep a headlight's).
 - Switching Placement keeps the light in place only inside the tiles' typed ranges (Distance
   to 100000, Radius to 10000, Full at to 1000, in world units or camera distances as the new
   Placement counts): past them the number stops at its end and the light moves. That takes a
@@ -632,10 +643,21 @@ Not verified:
   OK'd, 2027-01-01). A travelling light needs it in camera distances, and making such a light
   Fixed has to write a world number somewhere: hidden, that number could be neither seen nor
   changed. A file without it opens at 2 units, as before.
-- **A travelling end and a fixed or turning end don't blend their placement** (step 78-1):
-  their angles and distances are in different terms, so each half of the blend keeps its own
-  end's and the light steps at halfway. Blending them in the world needs the whole camera at
-  both ends, where the Timeline passes only its turn: that is Step 79.
+- **A travelling end and a fixed or turning end blend in the camera's terms, not the world's**
+  (step 79; recommended, owner OK'd, 2027-01-01; they stepped at halfway in step 78-1). The end
+  that doesn't travel is written as a travelling light for its own end's camera (`Light.held`),
+  the two blend as travelling lights, and how the light is held flips at halfway in place.
+  Blended as world positions, a lamp carried to a spot and left there would cut a straight line
+  while the camera turned, and its size would stop following the zoom; this way it rides with
+  the camera and stops exactly where it was left. `Light.blend` therefore takes each end's
+  whole view and now's (`Light.Frames`: the camera and the shape's placed middle) where it
+  took the camera's turn: the Timeline gives the Camera and Placement tracks' at each Lights
+  key's time, the Mixer its one view for both ends.
+- **Leave It Here is Placement's Fixed under a name of its own** (step 79; recommended, owner
+  OK'd, 2027-01-01). Switching Placement already kept the position, radius and Full at, so the
+  button adds no second way of pinning, only one that can be found by what it is for, and its
+  own undo name. Not for a headlight: left behind it would have to become a local light, which
+  has no beam until a local light gets one.
 - **Local bulbs sample the facing disc via `concentricDisc()` rather than the full sphere** (step
   65b). Sampling a perpendicular disc of radius `min(bulbRadius, 0.9 * centerDist)` preserves 2D
   Owen-Sobol stratification and guarantees every sample lies at or beyond the bulb center's

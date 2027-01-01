@@ -416,7 +416,7 @@ struct GrainSizeTests {
 }
 
 @Suite(.tags(.model))
-struct FinalRenderSettingsTests {
+nonisolated struct FinalRenderSettingsTests {
     /// Past the GPU's limit both sides shrink alike, so the picture keeps the window's shape.
     @Test func tooBigKeepsTheShape() {
         var settings = FinalRenderSettings()

@@ -6,7 +6,7 @@ import simd
 
 /// Step 25a: fog and the sun's halo as settings of the light: saved, clamped, blended.
 @Suite(.tags(.model))
-struct FogModelTests {
+nonisolated struct FogModelTests {
     static let shown = Fog(isShown: true, distance: 20, hug: 2)
 
     /// A file from before step 25a has no fog and the reference's halo.
@@ -95,7 +95,7 @@ struct FogModelTests {
 struct FogRenderTests {
     /// The share of light that crosses fog from `origin` to `point`: the integral of
     /// density · e^(−hug · (y − height)) along the way, in steps (a check on Fog.h's closed form).
-    static func clearance(_ fog: Fog, groundHeight: Double, from origin: SIMD3<Double>, to point: SIMD3<Double>) -> Double {
+    nonisolated static func clearance(_ fog: Fog, groundHeight: Double, from origin: SIMD3<Double>, to point: SIMD3<Double>) -> Double {
         let steps = 10_000
         let length = simd_length(point - origin)
         var depth = 0.0
@@ -273,7 +273,7 @@ struct FogRenderTests {
 
 /// `fogClearance()` (Fog.h) on its own, against the integral added up in small steps.
 @Suite(.tags(.gpu))
-struct FogClearanceTests {
+nonisolated struct FogClearanceTests {
     nonisolated struct Case: CustomTestStringConvertible {
         let name: String
         let hug: Double

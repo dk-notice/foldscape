@@ -3,7 +3,7 @@ import Testing
 
 /// The inspector slider's arithmetic: value ↔ place on the bar, the fill, and how a drag moves it.
 @Suite(.tags(.model))
-struct SliderTravelTests {
+nonisolated struct SliderTravelTests {
     // MARK: Value and place
 
     @Test func aLinearBarIsEvenInTheValue() {

@@ -12,7 +12,7 @@ import Testing
 /// undo, not checked).
 /// The last two tests read all of `Foldscape/UI` outside `AppState`, by the name of the method called.
 @Suite(.tags(.model))
-struct InspectorCheckboxTests {
+nonisolated struct InspectorCheckboxTests {
     /// The app's sources, found from this file's own place in the checkout.
     static let appFolder = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Foldscape")

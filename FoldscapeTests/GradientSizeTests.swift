@@ -117,7 +117,7 @@ struct GradientSizeTests {
 /// between their average shape colours, 0–255. A colour shift moves it; finer detail at one size
 /// barely does. Only pixels that aren't background in either image count, so the sky doesn't
 /// dilute it. The sky runs from top to bottom, so each row is compared with its left-edge pixel.
-private func averageShapeColourDifference(_ a: PixelImage, _ b: PixelImage) -> Double {
+nonisolated private func averageShapeColourDifference(_ a: PixelImage, _ b: PixelImage) -> Double {
     precondition(a.width == b.width && a.height == b.height)
     func isBackground(_ image: PixelImage, _ pixel: Int) -> Bool {
         let edge = (pixel / image.width) * image.width

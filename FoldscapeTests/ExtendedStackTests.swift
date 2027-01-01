@@ -10,8 +10,7 @@ import Testing
 /// alone (to `EverySettingTests.changed`'s value), and the kernel the renderer picks must give
 /// the same distances as the one with every option compiled in (step 40c-1).
 @Suite(.tags(.gpu))
-@MainActor
-struct ExtendedStackTests {
+nonisolated struct ExtendedStackTests {
     /// Points through the bounding ball (as multiples of its radius), inside and outside the
     /// shape: a seeded random spread.
     static let points: [SIMD4<Float>] = {

@@ -5,7 +5,7 @@ import Testing
 // What the suites that edit through `AppState` share: an app state that never reads the user's
 // real presets or preferences, and undo grouped the way one mouse event groups it in the app.
 
-extension UserDefaults {
+nonisolated extension UserDefaults {
     /// A preferences store of a test's own, so tests never read or change real macOS preferences.
     static func ephemeral() -> UserDefaults { MemoryDefaults() }
 }
@@ -46,7 +46,7 @@ extension AppState {
     }
 }
 
-extension PresetLibrary {
+nonisolated extension PresetLibrary {
     /// Empty preset folders in the temp folder: tests never read the user's real presets.
     static var noPresets: PresetLibrary {
         let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")
@@ -54,7 +54,7 @@ extension PresetLibrary {
     }
 }
 
-extension UndoManager {
+nonisolated extension UndoManager {
     /// An undo manager that groups only where a test says so (`asOneEvent`). In the app the run
     /// loop groups each mouse event; a test has no events, so it marks them itself.
     static func groupedByHand() -> UndoManager {
@@ -71,7 +71,7 @@ extension UndoManager {
     }
 }
 
-extension PaletteLibrary {
+nonisolated extension PaletteLibrary {
     /// A folder that is never made: tests never read the user's real palettes.
     static var noPalettes: PaletteLibrary {
         PaletteLibrary(folder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPalettes"))

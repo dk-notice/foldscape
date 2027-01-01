@@ -5,7 +5,7 @@ import Testing
 /// The learned list of kernels a full test run warms (`KernelList`). A fault here costs no wrong
 /// picture, only minutes: the list would silently stop warming, or grow for ever.
 @Suite(.tags(.model))
-struct KernelListTests {
+nonisolated struct KernelListTests {
     private static func temporaryFile() -> URL {
         FileManager.default.temporaryDirectory.appending(path: "FoldscapeKernelListTests-\(UUID().uuidString).txt")
     }

@@ -7,7 +7,7 @@ import Testing
 /// shader-validation run ends Apple's compiler again; the other way and every plain run
 /// compiles its kernels one after another, minutes instead of seconds after a shader edit.
 @Suite(.tags(.model))
-struct CompileLimitTests {
+nonisolated struct CompileLimitTests {
     @Test func onlyShaderValidationTurnsTheLimitOn() {
         #expect(!CompileLimit.validatesShaders([:]))
         #expect(!CompileLimit.validatesShaders(["MTL_DEBUG_LAYER": "1"]))
@@ -44,7 +44,7 @@ struct CompileLimitTests {
         let done = DispatchGroup()
         for _ in 0..<2 {
             done.enter()
-            Thread.detachNewThread {
+            let thread = Thread {
                 limit.run {
                     if inside.withLock({ $0 += 1; return $0 }) == 2 {
                         bothInside.signal()
@@ -55,6 +55,10 @@ struct CompileLimitTests {
                 }
                 done.leave()
             }
+            // As high as any thread that may wait for it below: a test's thread waiting on a
+            // lower-priority one sets off Xcode's Thread Performance Checker.
+            thread.qualityOfService = .userInteractive
+            thread.start()
         }
         done.wait()
         #expect(sawBoth.withLock { $0 })

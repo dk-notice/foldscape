@@ -11,8 +11,7 @@ import Testing
 /// 1. give it a value in `changed` (and in `other`, where the blend needs both ends);
 /// 2. it must then survive a save and load, clamping, undo and Swap, and move with a blend.
 @Suite(.tags(.model))
-@MainActor
-struct EverySettingTests {
+nonisolated struct EverySettingTests {
     // MARK: The two scenes
 
     /// Every setting changed from its default, all inside the allowed ranges.
@@ -522,7 +521,7 @@ struct EverySettingTests {
     // MARK: Undo and Swap, through the app's state
 
     /// Undo covers everything but the camera.
-    @Test func undoAndRedoCoverEverySettingButTheCamera() throws {
+    @Test @MainActor func undoAndRedoCoverEverySettingButTheCamera() throws {
         let (state, undoManager) = AppState.forTestsWithUndo()
         undoManager.asOneEvent { state.load(Self.changed, from: nil, actionName: "Choose Preset") }
         #expect(state.scene == Self.changed)
@@ -539,7 +538,7 @@ struct EverySettingTests {
     }
 
     /// Swap exchanges exactly what B carries; undo puts both ends back.
-    @Test func swapExchangesEverySettingBCarries() throws {
+    @Test @MainActor func swapExchangesEverySettingBCarries() throws {
         let (state, undoManager) = AppState.forTestsWithUndo()
         undoManager.asOneEvent { state.load(Self.other, from: nil, actionName: "Choose Preset") }
         undoManager.asOneEvent { state.fillMixerB(named: "B", from: Self.changed, actionName: "Fill B") }

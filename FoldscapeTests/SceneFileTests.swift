@@ -5,7 +5,7 @@ import Testing
 /// Saving and loading scene files: the format, versioning, defaults for missing fields and
 /// clamping of bad values. Nothing here touches the disk.
 @Suite(.tags(.model))
-struct SceneFileTests {
+nonisolated struct SceneFileTests {
     @Test func roundTripKeepsEveryValue() throws {
         let scene = SceneModelTests.edited
         #expect(try SceneFile.scene(from: SceneFile.data(for: scene)) == scene)

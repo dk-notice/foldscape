@@ -11,7 +11,7 @@ import Testing
 /// points spread through the bounding ball: a point inside the shape closer than a start's
 /// estimate is an overshoot (`SafeDistanceCheck.metal`).
 @Suite(.tags(.gpu))
-struct SafeDistanceTests {
+nonisolated struct SafeDistanceTests {
     static let points: [SIMD4<Float>] = {
         var random = SplitMix64(seed: 47)
         return (0..<2048).map { _ in

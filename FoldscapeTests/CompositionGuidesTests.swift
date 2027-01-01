@@ -4,8 +4,8 @@ import Testing
 
 /// The composition guides (step 76): where their lines fall, which frame offers which, and
 /// what is remembered.
-@MainActor
-struct CompositionGuidesTests {
+@Suite(.tags(.model))
+nonisolated struct CompositionGuidesTests {
     private typealias Guide = CompositionGuides.Guide
 
     /// The ratio of a lock set to `shape`, upright or not.
@@ -133,7 +133,7 @@ struct CompositionGuidesTests {
         #expect(inItsFrame.chosen == [.lockScreenClock])
     }
 
-    @Test func theGuidesAreRememberedAcrossLaunchesAndNotSavedWithTheScene() {
+    @Test @MainActor func theGuidesAreRememberedAcrossLaunchesAndNotSavedWithTheScene() {
         let defaults = UserDefaults.ephemeral()
         let state = AppState.forTests(userDefaults: defaults)
         #expect(state.viewport.compositionGuides == CompositionGuides())

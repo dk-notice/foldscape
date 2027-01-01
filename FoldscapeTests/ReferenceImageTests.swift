@@ -25,7 +25,7 @@ import Testing
 struct ReferenceImageTests {
     /// Fixed values rather than the defaults, so changing a default doesn't break the test.
     /// The fractal is step 2's, which had these values fixed in the shader.
-    static let scene = SceneModel(
+    nonisolated static let scene = SceneModel(
         camera: OrbitCamera(target: [0, 0, 0], distance: 5, yaw: -126, pitch: 24, fieldOfView: 42),
         fractal: Fractal(iterations: 11, planes: FoldPlane.mengerStyle,
                          preTransform: FractalTransform(),

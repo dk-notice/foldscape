@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-extension FractalUniforms {
+nonisolated extension FractalUniforms {
     /// The GPU's float copy of the fractal settings, rotations turned into matrices.
     /// Plane count is a function constant chosen with the pipeline (iteration count is stored in
     /// `iterations`). Unused plane slots stay zero; all `MaxIterations` pre-rotations are filled,
@@ -92,7 +92,7 @@ extension FractalUniforms {
     }
 }
 
-extension SpaceWarpRepeatMode {
+nonisolated extension SpaceWarpRepeatMode {
     nonisolated init(_ mode: SpaceWarp.RepeatMode) {
         switch mode {
         case .off: self = .off
@@ -101,7 +101,7 @@ extension SpaceWarpRepeatMode {
     }
 }
 
-extension CutoutKind {
+nonisolated extension CutoutKind {
     nonisolated init(_ kind: Cutout.Kind) {
         switch kind {
         case .off: self = .off
@@ -111,21 +111,21 @@ extension CutoutKind {
     }
 }
 
-extension FractalTransformUniforms {
+nonisolated extension FractalTransformUniforms {
     nonisolated init(_ transform: FractalTransform) {
         self.init(rotation: simd_float3x3(Rotation.matrix(degrees: transform.rotation)),
                   translation: simd_float3(transform.translation))
     }
 }
 
-extension simd_float3x3 {
+nonisolated extension simd_float3x3 {
     /// A Double matrix rounded to float, column by column.
     nonisolated init(_ m: simd_double3x3) {
         self.init(columns: (simd_float3(m.columns.0), simd_float3(m.columns.1), simd_float3(m.columns.2)))
     }
 }
 
-extension simd_float4x4 {
+nonisolated extension simd_float4x4 {
     /// A Double 4×4 matrix rounded to float, column by column.
     nonisolated init(_ m: simd_double4x4) {
         self.init(columns: (simd_float4(m.columns.0), simd_float4(m.columns.1),

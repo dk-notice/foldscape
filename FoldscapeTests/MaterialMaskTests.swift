@@ -6,7 +6,7 @@ import Testing
 /// The Material Mask's rules as plain data (step 70e-1): the band's shape, how a scene saved
 /// with material drivers opens, and how two masks blend.
 @Suite(.tags(.model))
-struct MaterialMaskTests {
+nonisolated struct MaterialMaskTests {
     /// What `sampleMaterialDriver()` (`PathTracer.h`) gives a driver's ramp at `value`, 0…1.
     private static func rampWeight(_ value: Double, min rangeMin: Double, max rangeMax: Double) -> Double {
         let span = rangeMax - rangeMin

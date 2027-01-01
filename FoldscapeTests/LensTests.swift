@@ -6,9 +6,8 @@ import Testing
 /// meet on the focus plane, a pinhole (aperture 0) is exactly the picture without a lens, and
 /// a wide-aperture render still repeats exactly.
 @Suite(.tags(.gpu))
-@MainActor
-struct LensTests {
-    static let renderer = ReferenceImageTests.renderer
+nonisolated struct LensTests {
+    @MainActor static let renderer = ReferenceImageTests.renderer
 
     /// A double-click focuses at the surface's distance ahead, as a multiple of the camera's
     /// distance, within `focusRange` (step 35).
@@ -48,7 +47,7 @@ struct LensTests {
 
     /// With aperture 0 the focus does nothing and no lens sample is drawn, so the picture is
     /// bit-for-bit the pinhole one (the Shaded reference image checks it against step 7).
-    @Test func pinholeIgnoresFocus() {
+    @Test @MainActor func pinholeIgnoresFocus() {
         var near = ReferenceImageTests.scene
         near.lens = Lens(aperture: 0, focus: 0.3)
         #expect(Self.sums(near) == Self.sums(ReferenceImageTests.scene))
@@ -56,7 +55,7 @@ struct LensTests {
 
     /// Lens samples come from the pixel's own random stream: the same scene renders the same,
     /// and a wide aperture really changes the picture.
-    @Test func wideApertureRepeatsExactly() {
+    @Test @MainActor func wideApertureRepeatsExactly() {
         var wide = ReferenceImageTests.scene
         wide.lens = Lens(aperture: 0.05, focus: 0.6)
         let first = Self.sums(wide)
@@ -65,7 +64,7 @@ struct LensTests {
     }
 
     /// Debug views look through the lens centre: a wide aperture leaves them exactly as they were.
-    @Test func debugViewsIgnoreTheLens() {
+    @Test @MainActor func debugViewsIgnoreTheLens() {
         var wide = ReferenceImageTests.scene
         wide.lens = Lens(aperture: 0.05, focus: 0.6)
         #expect(Self.sums(wide, samples: 1, view: .normals) == Self.sums(ReferenceImageTests.scene, samples: 1, view: .normals))
@@ -73,7 +72,7 @@ struct LensTests {
 
     /// The shaded view takes a lens sample from sample 0, so the guide images (written by
     /// sample 0) blur like the colour; through the lens centre the denoiser re-sharpens the blur.
-    @Test func firstShadedSampleUsesTheLens() {
+    @Test @MainActor func firstShadedSampleUsesTheLens() {
         var wide = ReferenceImageTests.scene
         wide.lens = Lens(aperture: 0.05, focus: 0.6)
         #expect(Self.sums(wide, samples: 1) != Self.sums(ReferenceImageTests.scene, samples: 1))
@@ -81,7 +80,7 @@ struct LensTests {
 
     /// Polygonal bokeh clamps invalid blade counts to circular (0) or 5…9, repeats
     /// deterministically, differs from circular bokeh, and responds to blade rotation.
-    @Test func polygonalBokehShapesBlurAndClampsBlades() {
+    @Test @MainActor func polygonalBokehShapesBlurAndClampsBlades() {
         #expect(Lens(bokehBlades: 3).clamped().bokehBlades == 0)
         #expect(Lens(bokehBlades: 12).clamped().bokehBlades == Lens.bokehBladeMax)
         #expect(Lens(bokehBlades: 6).clamped().bokehBlades == 6)
@@ -99,7 +98,7 @@ struct LensTests {
         #expect(Self.sums(rotated, samples: 4) != hexFirst)
     }
 
-    static func sums(_ scene: SceneModel, samples: Int = 8, view: DebugView = .shaded) -> [Float] {
+    @MainActor static func sums(_ scene: SceneModel, samples: Int = 8, view: DebugView = .shaded) -> [Float] {
         let width = 160, height = 120
         let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
                                                   scene: scene, debugView: view)

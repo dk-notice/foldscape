@@ -4,7 +4,7 @@ import Testing
 /// A drag that starts while a number box is being typed in waits one turn, so the typed value is
 /// its own undo step (`TypingHandoff`, used by the timeline ruler, the Curve Editor and the light ball).
 @Suite(.tags(.model))
-struct TypingHandoffTests {
+nonisolated struct TypingHandoffTests {
     @Test func startsAtOnceWhenNothingIsTyped() {
         var handoff = TypingHandoff()
         #expect(handoff.request(isTyping: false) == .start)

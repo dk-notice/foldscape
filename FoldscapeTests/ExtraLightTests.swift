@@ -5,8 +5,7 @@ import Testing
 
 /// Step 23a: extra lights beside the sun (directional and headlight), saved, clamped, blended,
 /// undone, and drawn.
-@MainActor
-struct ExtraLightTests {
+nonisolated struct ExtraLightTests {
     // MARK: Model and files
 
     @Test(.tags(.model)) func lightsAreSavedAndOlderFilesHaveNone() throws {
@@ -140,7 +139,7 @@ struct ExtraLightTests {
 
     // MARK: Undo
 
-    @Test(.tags(.model)) func addingAndRemovingAreOneUndoStepEach() {
+    @Test(.tags(.model)) @MainActor func addingAndRemovingAreOneUndoStepEach() {
         let (state, undoManager) = AppState.forTestsWithUndo()
 
         undoManager.asOneEvent { state.addLight() }
@@ -164,7 +163,7 @@ struct ExtraLightTests {
 
     // MARK: Drawing
 
-    static let renderer = ReferenceImageTests.renderer
+    @MainActor static let renderer = ReferenceImageTests.renderer
     static let width = 80, height = 60
 
     /// The reference shape's bare box, half-side 1, seen square on from 5 away.
@@ -182,7 +181,7 @@ struct ExtraLightTests {
     }
 
     /// Mean of red, green and blue per pixel, linear, before tone mapping.
-    static func averages(_ scene: SceneModel, samples: Int) -> [Float] {
+    @MainActor static func averages(_ scene: SceneModel, samples: Int) -> [Float] {
         let texture = renderer.renderAccumulation(width: width, height: height, samples: samples,
                                                   scene: scene, debugView: .shaded)
         return texture.averageBrightness(samples: samples)
@@ -191,7 +190,7 @@ struct ExtraLightTests {
     /// An extra directional light lights exactly as the sun does: the sun alone, and the sun off
     /// with the same light as an extra, give the same picture (the sun behind the camera, so no
     /// camera ray sees its glow; the random numbers are drawn in the same order).
-    @Test(.tags(.gpu)) func directionalLightMatchesTheSun() {
+    @Test(.tags(.gpu)) @MainActor func directionalLightMatchesTheSun() {
         var sunLit = Self.boxScene()
         sunLit.camera.pitch = 20
         sunLit.lighting.sunBrightness = 2
@@ -214,7 +213,7 @@ struct ExtraLightTests {
     static let centre = (height / 2) * width + width / 2
 
     /// How far away the box's face is in the middle of the picture (the surface probe measures it).
-    static func distanceToTheFace(_ scene: SceneModel) -> Double {
+    @MainActor static func distanceToTheFace(_ scene: SceneModel) -> Double {
         let probe = renderer.renderAccumulation(width: width, height: height, samples: 1,
                                                 scene: scene, debugView: .focusProbe)
         return Double(probe.rgbaFloats()[4 * centre])
@@ -223,7 +222,7 @@ struct ExtraLightTests {
     /// Step 23a's "done when": a headlight alone (no sun, no sky) lights the face it looks at,
     /// as bright as its setting at the orbit distance times the inverse square: 0.5 grey ×
     /// brightness × (5 / d)² in the middle of the picture, d being how far away the face is.
-    @Test(.tags(.gpu)) func headlightLightsWhatTheCameraSeesWithInverseSquareFalloff() {
+    @Test(.tags(.gpu)) @MainActor func headlightLightsWhatTheCameraSeesWithInverseSquareFalloff() {
         var scene = Self.boxScene()
         scene.lighting.lights = [Self.realLamp]
         let values = Self.averages(scene, samples: 4)
@@ -240,7 +239,7 @@ struct ExtraLightTests {
 
     /// Two differently coloured lights show at once: one red from the left, one blue from the
     /// right, both reaching the middle of the box's front face (and nothing green anywhere).
-    @Test(.tags(.gpu)) func twoColouredLightsShowAtOnce() {
+    @Test(.tags(.gpu)) @MainActor func twoColouredLightsShowAtOnce() {
         var scene = Self.boxScene()
         scene.lighting.lights = [
             Light(kind: .directional, azimuth: -60, elevation: 0, size: 0, brightness: 2, colour: [1, 0, 0]),
@@ -328,7 +327,7 @@ struct ExtraLightTests {
     /// the inner cone, nothing outside the outer one, and the eased share between
     /// (t²(3 − 2t), t running from the outer cone's cosine to the inner one's).
     @Test(.tags(.gpu), arguments: [(16.0, 0.0), (40.0, 1.0), (30.0, 0.5)])
-    func theBeamLightsItsConeAndFadesAtTheEdge(width: Double, edge: Double) {
+    @MainActor func theBeamLightsItsConeAndFadesAtTheEdge(width: Double, edge: Double) {
         var scene = Self.boxScene()
         scene.lighting.lights = [Self.realLamp]
         let allRound = Self.averages(scene, samples: 16)
@@ -359,7 +358,7 @@ struct ExtraLightTests {
 
     /// Fall-off 0 lights near and far alike: the face gets the brightness itself, however far
     /// away it is; halfway, the inverse square's square root.
-    @Test(.tags(.gpu)) func falloffSetsHowFastTheLightFades() {
+    @Test(.tags(.gpu)) @MainActor func falloffSetsHowFastTheLightFades() {
         var scene = Self.boxScene()
         let d = Self.distanceToTheFace(scene)
         for (falloff, nearness) in [(0.0, 1.0), (0.5, 5 / d), (1.0, 25 / (d * d))] {
@@ -372,7 +371,7 @@ struct ExtraLightTests {
 
     /// Off keeps the headlight in the scene with its settings (step 71b-1; until then off
     /// removed it and the settings were remembered only while the app ran).
-    @Test(.tags(.model)) func theSwitchKeepsTheHeadlightsSettingsAndIsOneUndoStepEachWay() {
+    @Test(.tags(.model)) @MainActor func theSwitchKeepsTheHeadlightsSettingsAndIsOneUndoStepEachWay() {
         let (state, undoManager) = AppState.forTestsWithUndo()
 
         undoManager.asOneEvent { state.switchHeadlight(on: true) }
@@ -415,7 +414,7 @@ struct ExtraLightTests {
     /// The headlight is one of the three extra lights: with three others there is no room for
     /// a first one, but one in the scene can always be switched, and its switch takes the
     /// headlight (the shown one first), never another light. Off, it keeps its place.
-    @Test(.tags(.model)) func theSwitchSharesTheThreePlaces() {
+    @Test(.tags(.model)) @MainActor func theSwitchSharesTheThreePlaces() {
         let (state, undoManager) = AppState.forTestsWithUndo()
 
         for _ in 0..<3 { undoManager.asOneEvent { state.addLight() } }
@@ -448,7 +447,7 @@ struct ExtraLightTests {
     }
 
     /// Removing a light before the shown one moves the shown light up a place with it.
-    @Test(.tags(.model)) func removingALightBeforeTheShownOneKeepsItShown() {
+    @Test(.tags(.model)) @MainActor func removingALightBeforeTheShownOneKeepsItShown() {
         let (state, undoManager) = AppState.forTestsWithUndo()
         undoManager.asOneEvent { state.set(\.lighting.lights, to: [.headlight, Light(azimuth: 10), Light(azimuth: 20)],
                                            actionName: "Open") }
@@ -459,7 +458,7 @@ struct ExtraLightTests {
 
     // MARK: Each light's switch (step 71b-1)
 
-    @Test(.tags(.model)) func aLightSwitchedOffKeepsItsSettingsAndIsSaved() throws {
+    @Test(.tags(.model)) @MainActor func aLightSwitchedOffKeepsItsSettingsAndIsSaved() throws {
         let (state, undoManager) = AppState.forTestsWithUndo()
         undoManager.asOneEvent { state.addLight() }
         let lit = state.scene.lighting
@@ -509,7 +508,7 @@ struct ExtraLightTests {
     /// The Sky and Emissive rows' switches (step 71b-2b): off keeps the brightness, is undone
     /// and saved, and is the same to the renderer as brightness 0, so no kernel knows of it.
     /// A file from before the switches opens with both on.
-    @Test(.tags(.model)) func theSkyAndTheGlowSwitchedOffKeepTheirBrightnessAndAreSentAsNone() throws {
+    @Test(.tags(.model)) @MainActor func theSkyAndTheGlowSwitchedOffKeepTheirBrightnessAndAreSentAsNone() throws {
         let (state, undoManager) = AppState.forTestsWithUndo()
         state.scene.material.emissionDriver.source = .orbit
         let lit = state.scene
@@ -609,7 +608,7 @@ struct ExtraLightTests {
 
     /// + adds a local bulb where the fill light would be, as far out as the camera, so it
     /// lights a big shape as it does a small one (step 71b-1).
-    @Test(.tags(.model)) func aNewLightIsALocalBulbOppositeTheSunAsFarOutAsTheCamera() {
+    @Test(.tags(.model)) @MainActor func aNewLightIsALocalBulbOppositeTheSunAsFarOutAsTheCamera() {
         let (state, undoManager) = AppState.forTestsWithUndo()
         state.scene.lighting.sunFollowsCamera = true
         state.scene.placement.position = [1, 0, 0]
@@ -658,7 +657,7 @@ struct ExtraLightTests {
 
     /// Carried half-way to the box's middle, a real lamp is that much nearer the face: the face
     /// gets 0.5 × brightness × (5 / (d − 2.5))². And a size changes nothing while at the camera.
-    @Test(.tags(.gpu)) func aCarriedHeadlightLightsFromWhereItIs() {
+    @Test(.tags(.gpu)) @MainActor func aCarriedHeadlightLightsFromWhereItIs() {
         var scene = Self.boxScene()
         let d = Self.distanceToTheFace(scene)
         scene.lighting.lights = [Light(kind: .headlight, size: 0, brightness: 0.1, falloff: 1, distanceAhead: 0.5)]
@@ -674,7 +673,7 @@ struct ExtraLightTests {
 
     /// Carried into the shape, the light is shut in: nothing is lit. (Seen in the app as the
     /// picture going dark when Distance pushes the light past a wall.)
-    @Test(.tags(.gpu)) func aHeadlightInsideTheShapeLightsNothing() {
+    @Test(.tags(.gpu)) @MainActor func aHeadlightInsideTheShapeLightsNothing() {
         var scene = Self.boxScene()
         scene.lighting.lights = [Light(kind: .headlight, brightness: 1, falloff: 0, distanceAhead: 1)]
         #expect(Self.averages(scene, samples: 2).allSatisfy { $0 == 0 }, "the light is at the box's middle, inside it")
@@ -723,7 +722,7 @@ struct ExtraLightTests {
         #expect(a.describe(.extra(0), seenFrom: camera).hasPrefix("Local 1: "))
     }
 
-    @Test(.tags(.model)) func localLightAnchorsAroundPlacementAndPlacesAtCamera() {
+    @Test(.tags(.model)) @MainActor func localLightAnchorsAroundPlacementAndPlacesAtCamera() {
         let (state, undoManager) = AppState.forTestsWithUndo()
 
         let camera = OrbitCamera(target: [0.5, -0.2, 0.3], distance: 4.5, yaw: 35, pitch: 20)
@@ -767,7 +766,7 @@ struct ExtraLightTests {
     /// A local point light follows physical inverse-square fall-off from its world reference
     /// distance (a new light's `Light.localReferenceDistance`), stays invariant when the camera zooms, stops
     /// shadow rays at the bulb, and respects occlusion behind the box.
-    @Test(.tags(.gpu)) func localLightFollowsInverseSquareFalloffIndependentOfCameraZoom() {
+    @Test(.tags(.gpu)) @MainActor func localLightFollowsInverseSquareFalloffIndependentOfCameraZoom() {
         var scene = Self.boxScene()
         // boxScene() is a box of half-side 1 centered at origin; front face is at z = +1.
         // Camera is at z = +5 looking at origin. Place a local point bulb at z = +3 (2 units from front face).
@@ -815,7 +814,7 @@ struct ExtraLightTests {
 
     /// The middle of the box's front face, lit by one local bulb on the view's axis, `gap`
     /// away from the face. With Full at 20 the old limit, a tenth of Full at, was 2 units.
-    static func faceLitByALocalBulb(gap: Double, radius: Double, fullAt: Double = 20,
+    @MainActor static func faceLitByALocalBulb(gap: Double, radius: Double, fullAt: Double = 20,
                                     falloff: Double = 1) -> Float {
         var scene = boxScene()
         var bulb = Light(kind: .local, azimuth: 0, elevation: 0, brightness: 0.01,
@@ -828,7 +827,7 @@ struct ExtraLightTests {
     /// A local light's inverse square holds down to the bulb's surface, and no further (step
     /// 78-2; until then it stopped a tenth of Full at away, whatever the bulb's size). Grey
     /// 0.5 × brightness 0.01 × (20 / distance)².
-    @Test(.tags(.gpu)) func aLocalBulbGetsBrighterDownToItsSurfaceAndNoFurther() {
+    @Test(.tags(.gpu)) @MainActor func aLocalBulbGetsBrighterDownToItsSurfaceAndNoFurther() {
         // A bulb of radius 0.5, 1 unit away: well inside the old limit of 2 units. A face
         // square on to it gets a little less than from a point, its rim being farther off and
         // seen at a slant: the average of cos³ over the disc.
@@ -852,7 +851,7 @@ struct ExtraLightTests {
 
     /// A point bulb has no surface to stop at: its limit is a hundredth of Full at, 10,000
     /// times the brightness (step 78-2; a tenth and 100 times until then).
-    @Test(.tags(.gpu)) func aPointBulbStopsGettingBrighterAHundredthOfFullAtAway() {
+    @Test(.tags(.gpu)) @MainActor func aPointBulbStopsGettingBrighterAHundredthOfFullAtAway() {
         let free = Self.faceLitByALocalBulb(gap: 1, radius: 0)
         let expectedFree = Float(0.5 * 0.01 * 400)
         #expect(abs(free - expectedFree) / expectedFree < 0.02, "Full at 20: \(free), expected \(expectedFree)")
@@ -874,7 +873,7 @@ struct ExtraLightTests {
         (0.5, 45.0, 0.0),  // the face inside a wide bulb, Fall-off 0: the sampling alone
         (0.5, 45.0, 1.0),  // and with the inverse square, stopped at the bulb's surface
     ])
-    func aCarriedHeadlightLightsAsALocalBulbInItsPlaceDoes(gap: Double, size: Double, falloff: Double) {
+    @MainActor func aCarriedHeadlightLightsAsALocalBulbInItsPlaceDoes(gap: Double, size: Double, falloff: Double) {
         // The camera is 4 from the face and orbits 5 away.
         var scene = Self.boxScene()
         var lamp = Light(kind: .headlight, brightness: 0.01, falloff: falloff)

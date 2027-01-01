@@ -9,7 +9,7 @@ import simd
 
 /// A fresh folder in macOS's per-user temp directory, short enough that a socket path inside it
 /// stays well under the 103-byte `sun_path` limit.
-private func makeControlTempDir(prefix: String = "fc-") throws -> URL {
+nonisolated private func makeControlTempDir(prefix: String = "fc-") throws -> URL {
     let dir = FileManager.default.temporaryDirectory
         .appendingPathComponent("\(prefix)\(UUID().uuidString.prefix(8))", isDirectory: true)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -355,7 +355,7 @@ struct ControlChannelSocketTests {
 
 /// Command-line grammar parsing (`ControlCommand`).
 @Suite(.tags(.model))
-struct ControlCommandTests {
+nonisolated struct ControlCommandTests {
     @Test func parsesEveryValidCommandShape() throws {
         #expect(try ControlCommand.parse("help").get() == .help)
         #expect(try ControlCommand.parse("state").get() == .state)

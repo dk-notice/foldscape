@@ -5,8 +5,7 @@ import Testing
 /// The timeline's tracks (step 37a): the track list covers every setting once, each track plays
 /// on its own, and the file stores tracks by name.
 @Suite(.tags(.model))
-@MainActor
-struct TrackTests {
+nonisolated struct TrackTests {
     // MARK: The track list
 
     /// Copying one track from `changed` into `other` changes exactly that track's settings, and the

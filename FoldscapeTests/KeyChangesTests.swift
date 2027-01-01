@@ -6,8 +6,7 @@ import Testing
 /// names it uses (`SettingName`). Numbers are written in US English here, whatever the Mac's
 /// language.
 @Suite(.tags(.model))
-@MainActor
-struct KeyChangesTests {
+nonisolated struct KeyChangesTests {
     static let us = Locale(identifier: "en_US")
 
     static func changes(_ name: Track.Name, _ before: SceneModel, _ after: SceneModel) -> [String] {
@@ -177,7 +176,7 @@ struct KeyChangesTests {
 
     /// During a slider drag (`deferUpdates: true`), `KeyChangeCache` keeps returning the last
     /// cached paths/lines without recomputing JSON diffs, and updates once the drag ends.
-    @Test func keyChangeCacheDefersUpdatesDuringSliderDrag() {
+    @Test @MainActor func keyChangeCacheDefersUpdatesDuringSliderDrag() {
         let cache = KeyChangeCache()
         let before = Track.Key(time: 0, scene: SceneModel())
         var edited = SceneModel()
@@ -203,7 +202,7 @@ struct KeyChangesTests {
     /// long clip had its keys compared again at every redraw): each pair of neighbouring keys
     /// is compared once however many there are, and a pair that is no longer one (a key gone,
     /// or a new key between the two) takes its lists with it.
-    @Test func everyPairOfALongClipIsComparedOnce() {
+    @Test @MainActor func everyPairOfALongClipIsComparedOnce() {
         var timeline = Timeline(length: 60)
         timeline.setKeys((0..<520).map { n in
             var scene = SceneModel()

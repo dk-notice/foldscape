@@ -355,10 +355,9 @@ final class Renderer {
         }
     }
 
-    /// The kernels the test run's warm-up compiled, kept for the run. Until 2027-01-01 they were
-    /// dropped, and each renderer's own compile was answered by macOS's shader cache; but that
-    /// cache filled up during a run (`MDB_MAP_FULL`, 30 times in one), and a kernel it had not
-    /// kept was compiled again on the main thread.
+    /// The kernels the test run's warm-up compiled, kept for the run and handed to the renderer
+    /// that asks (`compile`). Until 2027-01-01 they were dropped, and each renderer compiled its
+    /// own again, counting on macOS's shader cache to answer at once.
     nonisolated private static let warmedKernels =
         OSAllocatedUnfairLock<[KernelList.Kernel: MTLComputePipelineState]>(initialState: [:])
 

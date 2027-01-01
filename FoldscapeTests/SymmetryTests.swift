@@ -8,7 +8,7 @@ import Testing
 /// a corner (or the truncation point) of the wedge, and its copies under the symmetry are the
 /// vertices of the polyhedron the menu names.
 @Suite(.tags(.model))
-struct SymmetryTests {
+nonisolated struct SymmetryTests {
     /// The shader's fold, in Double: mirror p to the side n faces.
     static func fold(_ p: SIMD3<Double>, _ n: SIMD3<Double>) -> SIMD3<Double> {
         p - 2 * min(0, simd_dot(p, n)) * n

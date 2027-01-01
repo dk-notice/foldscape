@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-extension ToneCurve {
+nonisolated extension ToneCurve {
     /// The shader's name for the model's choice.
     nonisolated init(_ toneMap: Post.ToneMap) {
         switch toneMap {
@@ -13,7 +13,7 @@ extension ToneCurve {
     }
 }
 
-extension PresentUniforms {
+nonisolated extension PresentUniforms {
     /// The present pass's settings: how to average the accumulation (and blend the denoised
     /// image), then the post stack's settings as the GPU wants them, and the screen's HDR
     /// headroom (1 for an ordinary screen or an offscreen render). `height` is the output's,

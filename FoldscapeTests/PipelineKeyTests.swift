@@ -10,9 +10,8 @@ import Testing
 /// it is every option, also from shapes with one option already on, because some settings are only
 /// read behind two (the Mid-fold rotation needs Fold twice and the schedule's kernel).
 @Suite(.tags(.gpu))
-@MainActor
-struct PipelineKeyTests {
-    static let options: [(name: String, path: WritableKeyPath<PipelineKey, Bool>)] = [
+nonisolated struct PipelineKeyTests {
+    nonisolated(unsafe) static let options: [(name: String, path: WritableKeyPath<PipelineKey, Bool>)] = [
         ("foldsRepeat", \.foldsRepeat), ("extendedStack", \.extendedStack), ("boxAndSphereFolds", \.boxAndSphereFolds),
         ("smoothFolds", \.smoothFolds), ("cutout", \.cutout), ("slice4D", \.slice4D), ("mengerFold", \.mengerFold),
         ("schedule", \.schedule), ("spaceWarp", \.spaceWarp),
@@ -39,7 +38,7 @@ struct PipelineKeyTests {
 
     /// The shapes to start from: the plain one, and it with one option on.
     static let bases: [(name: String, fractal: Fractal)] = {
-        @MainActor func plain(with change: (inout Fractal) -> Void) -> Fractal {
+        func plain(with change: (inout Fractal) -> Void) -> Fractal {
             var fractal = Fractal.reference
             change(&fractal)
             return fractal

@@ -6,7 +6,7 @@ import Testing
 /// The formula's colour output (colourSources in DistanceEstimate.h): crease proximity and
 /// Space Warp colour/shape parity.
 @Suite(.tags(.gpu))
-struct ColourSourcesTests {
+nonisolated struct ColourSourcesTests {
     static let fractal = Fractal(iterations: 1, planes: [FoldPlane(normal: [1, 0, 0]), FoldPlane(normal: [0, 1, 0])],
                                  preTransform: FractalTransform(), postTransform: FractalTransform(),
                                  scale: 2, centre: [1, 1, 1], shape: BaseShape(size: 1))

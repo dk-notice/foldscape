@@ -4,7 +4,7 @@ import Testing
 
 /// Surface shine detection (`Material.hasShine`) controlling when Glitter smoothing is active.
 @Suite(.tags(.model))
-struct FinishTests {
+nonisolated struct FinishTests {
     /// Glitter smoothing is greyed out unless something on the surface shines: roughness below 1,
     /// metal above 0, a clear coat, an active finish driver, or an active shiny Cut Face.
     /// Switching Micro-bump's pattern takes the new pattern's starting size only while Size is

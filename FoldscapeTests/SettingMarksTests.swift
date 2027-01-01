@@ -5,8 +5,7 @@ import Testing
 /// The inspector's marks (step 38c): which values a key changes, which change anywhere in the
 /// clip, and which rows a path marks (`SettingMarks`).
 @Suite(.tags(.model))
-@MainActor
-struct SettingMarksTests {
+nonisolated struct SettingMarksTests {
     /// One axis of a vector is named by its index, so only that axis's row is marked; a color's
     /// row is tagged by the whole color and matches any of its channels.
     @Test func aKeyNamesEachChangedAxis() {

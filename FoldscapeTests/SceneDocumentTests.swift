@@ -6,7 +6,7 @@ import Testing
 /// leaves, and how undo leaves cameras alone. `TimelineUndoTests` checks the same through
 /// `AppState` and its undo manager.
 @Suite(.tags(.model))
-struct SceneDocumentTests {
+nonisolated struct SceneDocumentTests {
     static let a = SceneModel()
     static let b = SceneModelTests.edited
 

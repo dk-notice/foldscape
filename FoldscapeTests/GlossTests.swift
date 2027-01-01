@@ -8,7 +8,7 @@ import Testing
 /// (`glossBounce`) and what a light adds (`reflected`). A slip in either (a missing π, a wrong
 /// shadowing term) would make highlights too bright or too dim with nothing on screen saying so.
 @Suite(.tags(.gpu))
-struct GlossTests {
+nonisolated struct GlossTests {
     struct Case {
         var roughness: Float, metal: Float, cosine: Float; var grey: Float = 1
         /// A clear coat over it (step 32); 0 is none.

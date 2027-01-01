@@ -8,7 +8,7 @@ import Testing
 /// at and beyond that radius, for random settings from the whole allowed range, and checks
 /// that every sample is outside the shape (a positive estimate).
 @Suite(.tags(.gpu))
-struct BoundingBallTests {
+nonisolated struct BoundingBallTests {
     static let pointsPerShell = 4096
     static let shellCount = 4
 
@@ -350,7 +350,7 @@ struct BoundingBallTests {
 }
 
 /// A small seeded random generator (SplitMix64, Vigna), so a failure repeats exactly.
-struct SplitMix64: RandomNumberGenerator {
+nonisolated struct SplitMix64: RandomNumberGenerator {
     var state: UInt64
     init(seed: UInt64) { state = seed }
     mutating func next() -> UInt64 {

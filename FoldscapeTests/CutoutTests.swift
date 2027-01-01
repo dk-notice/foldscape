@@ -7,7 +7,7 @@ import Testing
 /// Guards decoding defaults, clamping, Flip / Face Camera / Scoop Front helpers, Mutation
 /// preservation, pop-free Swap-symmetric Mixer/Timeline blending, pipeline gating, bit-identity
 /// when off, and GPU geometry / cross-section normals / emissive interior exposure.
-struct CutoutTests {
+nonisolated struct CutoutTests {
     // MARK: Model & helpers
 
     @Test(.tags(.model)) func missingOrUnknownCutoutDecodesAsOff() throws {

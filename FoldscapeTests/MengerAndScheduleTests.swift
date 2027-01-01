@@ -7,8 +7,7 @@ import Testing
 /// Step 59: conditional-Z Menger fold (Knighty's Menger3), interleaved mid-fold transforms
 /// (rotation + plane-list splitting), and two-stage per-iteration hybrid schedules.
 @Suite(.tags(.gpu))
-@MainActor
-struct MengerAndScheduleTests {
+nonisolated struct MengerAndScheduleTests {
     /// Evaluates `distanceEstimate()` on the GPU at `points` (in fractal space, not scaled by
     /// bounding radius) using the exact kernel `PipelineKey(for: fractal)` picks.
     private static func distances(at points: [SIMD4<Float>], for fractal: Fractal,
@@ -259,7 +258,7 @@ struct MengerAndScheduleTests {
     /// Shaded renders with `Creases` gradient exercise `trackCrease = true` and `foldDetailOnce()`
     /// (6-plane Octahedral detail over 3-plane Icosahedral main) in both 3D and 4D, producing
     /// finite pixels distinct from the base scene.
-    @Test func shadedCreaseAndPlaneColoringWorkIn3DAnd4D() {
+    @Test @MainActor func shadedCreaseAndPlaneColoringWorkIn3DAnd4D() {
         let renderer = ReferenceImageTests.renderer
         var base = SceneModel()
         base.material.gradientSource = .crease

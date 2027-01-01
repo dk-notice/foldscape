@@ -8,7 +8,7 @@ import Testing
 /// Guards loading defaults, clamping, Mixer/Timeline blending, Fractal Reset, pipeline gating,
 /// bit-identity at 0, continuity at tiny smoothness, exact C² fillet geometry, GPU rendering
 /// differences, and finite output across the full allowed range.
-struct SmoothFoldingTests {
+nonisolated struct SmoothFoldingTests {
     @Test(.tags(.model)) func missingFoldSmoothnessDefaultsToZero() throws {
         let data = Data(#"{"iterations": 8, "scale": 2.0}"#.utf8)
         let decoded = try JSONDecoder().decode(Fractal.self, from: data)

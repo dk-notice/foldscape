@@ -3,8 +3,8 @@ import Testing
 @testable import Foldscape
 
 /// The aspect lock (step 74): the shape the window's picture is held to.
-@MainActor
-struct AspectLockTests {
+@Suite(.tags(.model))
+nonisolated struct AspectLockTests {
     @Test func freeFillsTheAreaAndEveryOtherShapeFitsInsideItCentered() throws {
         // Areas wider and taller than every shape, and odd sizes, where rounding shows.
         let areas = [(1600, 900), (900, 1600), (1001, 777), (333, 1999), (5000, 301), (3, 2)]
@@ -124,7 +124,7 @@ struct AspectLockTests {
     /// A custom shape no longer than the probes measure: Frame Shape and the Mutate probes
     /// clamp the picture's shape (`Renderer.safeAspect`), and a longer frame would be framed
     /// as if it were shorter.
-    @Test func aCustomShapeStaysInsideWhatFramingMeasures() throws {
+    @Test @MainActor func aCustomShapeStaysInsideWhatFramingMeasures() throws {
         var lock = AspectLock()
         lock.choose(.custom)
         for (width, height) in [(100.0, 1.0), (1.0, 100.0), (0.0, 5.0), (-3.0, 2.0), (.infinity, 1.0), (.nan, .nan), (1e9, 1e-9)] {
@@ -143,7 +143,7 @@ struct AspectLockTests {
         }
     }
 
-    @Test func theLockIsRememberedAcrossLaunchesAndNotSavedWithTheScene() throws {
+    @Test @MainActor func theLockIsRememberedAcrossLaunchesAndNotSavedWithTheScene() throws {
         let defaults = UserDefaults.ephemeral()
         let state = AppState.forTests(userDefaults: defaults)
         #expect(state.viewport.aspectLock == AspectLock())

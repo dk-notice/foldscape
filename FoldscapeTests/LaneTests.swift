@@ -6,7 +6,7 @@ import Testing
 /// tracks only (move, easing, delete, add, clear), plus which keys change nothing (drawn hollow).
 /// `TimelineUndoTests` checks the same edits through `AppState`.
 @Suite(.tags(.model))
-struct LaneTests {
+nonisolated struct LaneTests {
     static let a = SceneModel()
     static let b = SceneModelTests.edited
 

@@ -11,7 +11,7 @@ import Testing
 /// headroom, output and grain size at 96–104, 112 in all. If Swift ever disagrees, the GPU reads
 /// garbage.
 @Suite(.tags(.model))
-struct SharedTypesTests {
+nonisolated struct SharedTypesTests {
     @Test func frameUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.resolution) == 0)
         #expect(MemoryLayout<FrameUniforms>.offset(of: \.sampleIndex) == 8)
@@ -75,7 +75,7 @@ struct SharedTypesTests {
 /// matches it. So each vector takes 16 bytes, the eight 4-byte fields land at 64–92, and the
 /// struct stays at its 16-byte alignment, 96.
 @Suite(.tags(.model))
-struct CameraUniformsLayoutTests {
+nonisolated struct CameraUniformsLayoutTests {
     @Test func cameraUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.position) == 0)
         #expect(MemoryLayout<CameraUniforms>.offset(of: \.forward) == 16)
@@ -100,7 +100,7 @@ struct CameraUniformsLayoutTests {
 /// emission and gradient driver settings (112–191), cut-face and material drivers (192–351),
 /// rounded up to its 16-byte alignment, 352.
 @Suite(.tags(.model))
-struct LightingUniformsLayoutTests {
+nonisolated struct LightingUniformsLayoutTests {
     @Test func lightingUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.sunLight) == 16)
         #expect(MemoryLayout<LightingUniforms>.offset(of: \.skyZenith) == 48)
@@ -245,7 +245,7 @@ struct LightingUniformsLayoutTests {
 /// followed by cutoutPlane (1344), cutoutSphere (1360), 4D slice (step 55, 1376–1471), Menger/mid-fold
 /// and hybrid schedule (1472–1695), and space warp fields (1696+).
 @Suite(.tags(.model))
-struct FractalUniformsLayoutTests {
+nonisolated struct FractalUniformsLayoutTests {
     @Test func fractalUniformsMatchesMetalLayout() {
         #expect(MemoryLayout<FractalTransformUniforms>.offset(of: \.translation) == 48)
         #expect(MemoryLayout<FractalTransformUniforms>.stride == 64)

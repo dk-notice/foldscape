@@ -6,8 +6,7 @@ import Testing
 /// weight as a share of the amount, and saving. Swap with weights keeping the picture is
 /// `EverySettingTests.swappingWithWeightsKeepsTheMixedScene`.
 @Suite(.tags(.model))
-@MainActor
-struct MixerWeightTests {
+nonisolated struct MixerWeightTests {
     static let a = EverySettingTests.other
     static let b = EverySettingTests.blendEnd
 
@@ -127,7 +126,7 @@ struct MixerWeightTests {
 
     // MARK: Undo
 
-    @Test func aWeightChangeIsOneUndoStep() {
+    @Test @MainActor func aWeightChangeIsOneUndoStep() {
         let (state, undoManager) = AppState.forTestsWithUndo()
         undoManager.asOneEvent { state.fillMixerB(named: "B", from: Self.b, actionName: "Fill B") }
         let before = state.mixer

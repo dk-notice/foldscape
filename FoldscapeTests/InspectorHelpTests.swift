@@ -8,7 +8,7 @@ import Testing
 /// this reads from the source, as `InspectorCheckboxTests` does: no `Inspector+…` section file
 /// may build a bare `LabeledContent`, which would skip the tooltip.
 @Suite(.tags(.model))
-struct InspectorHelpTests {
+nonisolated struct InspectorHelpTests {
     @Test func everyRowHasATooltip() throws {
         let files = try FileManager.default.contentsOfDirectory(at: InspectorCheckboxTests.uiFolder,
                                                                 includingPropertiesForKeys: nil)

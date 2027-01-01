@@ -4,7 +4,7 @@ import simd
 @testable import Foldscape
 
 @Suite(.tags(.model))
-struct OrbitCameraTests {
+nonisolated struct OrbitCameraTests {
     /// A typed yaw goes through `clamped()` (the Camera tab, step 35): it wraps round to the
     /// same direction instead of stopping at 180, as dragging the picture does.
     @Test func aTypedYawWrapsRound() {

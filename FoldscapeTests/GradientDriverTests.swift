@@ -8,7 +8,7 @@ import Testing
 /// claim: a driver value, put through the material's mapping, lands on the ramp where the
 /// picture's color at that pixel comes from. These hold the pieces of that claim on the CPU.
 @Suite(.tags(.model))
-struct GradientDriverModelTests {
+nonisolated struct GradientDriverModelTests {
     /// A ramp that is nothing like the default: moved stops, biased midpoints.
     static func unevenMaterial(curve: Material.GradientCurve, clamp: Bool) -> Material {
         var material = Material()

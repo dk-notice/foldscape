@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-31 (Batch E done; review fixes under way: A and B done; then Batch F)
+Updated: 2026-12-31 (Batch E done; review fixes under way: A, B and C done; then Batch F)
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -32,10 +32,11 @@ release is `v2.2`, after Step 66b). The shader-validation run completes again
 (`docs/howto.md`, "Metal validation run").
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/plan.md` (the Polish batch's known
   inputs), `docs/ideas.md`; one optional older hand check (`docs/hand-checks.md`).
-- **Next:** the fix sessions in `docs/bugs.md`, "From the outside review": A and B are done,
-  C to E in order, then its sessions of their own (owner, 2026-12-31: fix all before Batch F;
+- **Next:** the fix sessions in `docs/bugs.md`, "From the outside review": A, B and C are
+  done, D then E, then its sessions of their own (owner, 2026-12-31: fix all before Batch F;
   no idea dropped). Then **Batch F**, Step 74 (`docs/plan.md`). Session B left six hand
-  checks (`docs/hand-checks.md`, Inspector and Visual hunting studio).
+  checks (`docs/hand-checks.md`, Inspector and Visual hunting studio), session C one (Camera
+  and navigation).
 
 ## Where things are
 

@@ -45,6 +45,14 @@ bugs: they are under "Known limits" on the feature's page in
   sets `shownDriver` before the frame's outcome is known, and `frameFailed` doesn't put the
   earlier one back. It shows only when a picture is given up after its retries, which no
   plain run has been seen to do: opening the Color tab then counts the failed frame's image.
+- **A test failed once in a full run:**
+  `ControlRegisterViewTests/aStopEditorKeepsItsControlsWhenItsStopChangesNumber` (2026-12-31,
+  the first full run of review session C; it passed alone and in the next full run). The
+  stop's editor, a real popover on a window brought to the front, had not registered its
+  controls within the 10 s the test waits. Another copy of Foldscape (the art copy) was
+  running, and the run before it had driven the app through background control; whether
+  either matters isn't known. If it comes back, look at whether a popover can be refused
+  while another app's window is being driven.
 
 ## From the outside review of 2026-12-30
 

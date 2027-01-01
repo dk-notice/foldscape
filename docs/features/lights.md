@@ -195,8 +195,11 @@ the camera's frame and its distance, radius and reference as multiples of the ca
 and sits at `camera.target + localDistance × camera.distance × (its direction turned into the
 world by the camera's right, up and forward)`. The renderer's uniforms are where that is turned
 into world units (`ExtraLightUniforms`), so the shader sees a local light like any other and no
-kernel changes. Near the bulb the inverse-square factor is capped at 100× (matching the headlight) and
-raised to `falloff`. When `localRadius > 0`, each sample picks a stratified point on the facing
+kernel changes. The inverse-square factor stops growing at the bulb's surface, as a round lamp's
+light does: a surface inside the bulb gets what its surface gives. A point bulb has no surface,
+so the factor stops a hundredth of **Full at** away, at 10,000×, and no bulb's limit is nearer
+than that (the fog's light shafts keep the older limit, a tenth of Full at: Decisions). The
+factor is then raised to `falloff`. When `localRadius > 0`, each sample picks a stratified point on the facing
 disc perpendicular to `center - p` via `concentricDisc()` (clamped to `0.9 * centerDist` when very
 close), keeping every sample at or beyond the bulb's center while softening shadows. Its shadow
 rays pass `tMax = distance` through the unified `shadowUnoccluded()` march, and from `bounce ≥ 2`
@@ -206,13 +209,15 @@ any beam cone.
 A **headlight** is a point at the camera, or, with Distance above 0, that share of the camera's
 orbit distance ahead of it along the view. Its Brightness is what a surface facing it receives one
 orbit distance away from it. With Fall-off 1, nearer surfaces get more and farther ones less, with the
-square of the distance (capped at 100× close to the light); zooming in keeps what you look at
+square of the distance (up to the bulb's surface, or a hundredth of the orbit distance for a
+point: the local light's limit); zooming in keeps what you look at
 equally lit. Fall-off raises that factor to its own power: 0.5 fades with the distance itself, 0
 not at all, so Brightness is then what every facing surface gets. At the camera its shadows fall
 straight away from the viewer, so it shows none of its own. Carried ahead they show, and the bulb
 gets a width: a ball that looks Size degrees wide from the camera (so it grows with
-Distance and is a point at the camera). Each sample takes a random point on the ball's surface as the light's place (for the shadow
-ray, the distance and the beam), which softens the shadows' edges as the sun's disc does.
+Distance and is a point at the camera). Each sample takes a point on the disc the ball shows to the lit surface as the light's place
+(for the shadow ray, the distance and the beam), as a local bulb does, which softens the
+shadows' edges as the sun's disc does.
 Point/headlight shadow rays (`shadowUnoccluded()`) pass `tMax = distance` into `march()` so rays
 stop at the light rather than continuing to the far side of the bounding ball.
 
@@ -280,7 +285,9 @@ timings):
   different sizes).
 - Tests: `ExtraLightTests` (extra lights, local light saving/clamping/blending, placement around
   `placement.position`, `Place at Camera`, zoom-independent inverse-square fall-off and occlusion,
-  the headlight's beam, fall-off, switch and carried distance, on the GPU too; each light's On
+  the headlight's beam, fall-off, switch and carried distance, on the GPU too; the close-up
+  limit of a local bulb and a point bulb, and a carried headlight lighting as a local bulb in
+  its place does; each light's On
   switch saved, sent as no light and blended, the sky's and the glow's too),
   `TravellingLightTests` (a local light that travels with the camera: switching Placement leaves
   it where it is, it keeps its place, size and fall-off in the frame through orbit, tilt, pan
@@ -376,6 +383,27 @@ Not verified:
   distance as the other two do (x² + y² + z², where it took the length and squared it), a
   last-digit difference. No new `march()` call, so no new copy of the distance
   function. (step 77)
+- **A light stops getting brighter at its bulb's surface; a point bulb a hundredth of its
+  reference distance away** (`lightNearness()`, step 78-2; recommended, owner OK'd,
+  2027-01-01). Until then the limit was a tenth of the reference distance whatever the bulb's
+  size (100×), so a small bulb parked in a hollow lost its inverse square just where the walls
+  were, and a wide one kept growing brighter inside itself. The surface is where a round lamp
+  is brightest. The hundredth (10,000×) is there because nothing else caps a sample's light: a
+  wall touching a point bulb would speckle the picture. It is the lower bound for every bulb,
+  so scrubbing Radius up from 0 never makes the picture jump. The headlight takes the same
+  limit, its reference being the orbit distance (owner, 2027-01-01).
+- **Fog keeps the old limit, a tenth of the reference distance** (`lightNearness()`'s
+  `inFog`, step 78-2). A wall is rarely that near a light, but fog is on every camera ray that
+  starts at a headlight or passes a bulb, and the haze a point light adds grows as one over
+  the limit: at a hundredth it measured about ten times brighter (220 against 18 times an
+  even light's haze in `FogRenderTests`' scene), half of it from rare samples carrying
+  10,000×, which speckle. So fog pictures are as they were.
+- **A carried headlight's bulb is sampled as a local bulb is: the disc it shows to the lit
+  point, never wider than 0.9 of the way to its middle** (`extraLightReach()`, step 78-2). The
+  whole ball's surface was sampled until then, its far side and the part behind the lit
+  surface too, so a surface nearer than the bulb's radius got well under half its light (the
+  outside review of 2026-12-30, T2 #2). Both kinds now share the lines, and
+  `ExtraLightTests` holds a headlight against a local bulb in its place.
 - **The Move picker chooses what a drag moves; there is no click-to-select.** A directional light
   has no position in the picture to click on. Which light is shown in the inspector is a viewing
   choice: not saved, not undone (steps 21a, 23b).

@@ -59,11 +59,5 @@ code on 2026-12-31 by reading; none has been reproduced in the app, so a fix sta
 reproducing it (a failing test where one is possible). The numbers are the review's (`T2` is its
 second tier). Where its suggested fix was found wrong or incomplete, the entry says what to do
 instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31), grouped into
-sessions, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults), E-1 (blends and files) and E-2 (the control channel) are done, and of the sessions of their own, #14 (padding a ramp for a blend), #3 (4D Slice on a Split-planes shape: the fix was tried and undone, and it is now a known limit in [shape.md](features/shape.md)) and T2 #1 (Subsurface on a part-metal surface); one is left. Points found wrong or left on purpose are in
+sessions, one after another. All are done: sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards), D (distances inside the solid, and two color faults), E-1 (blends and files) and E-2 (the control channel), and the sessions of their own: #14 (padding a ramp for a blend), #3 (4D Slice on a Split-planes shape: the fix was tried and undone, and it is now a known limit in [shape.md](features/shape.md)), T2 #1 (Subsurface on a part-metal surface) and T2 #2 (a carried headlight's bulb, fixed in Step 78-2); none is left. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
-
-### Sessions of their own
-
-- **T2 #2 A headlight carried ahead darkens surfaces nearer than its bulb's radius** (the
-  whole ball is sampled). The fix changes every such headlight's soft shadows, so it was
-  kept out of Step 77 and is a change of its own, in `extraLightReach()` (`PathTracer.h`).

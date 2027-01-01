@@ -10,32 +10,22 @@ nonisolated struct ExposureMeterTests {
     // MARK: The maths
 
     /// A handful of sparkles far over white don't set the bright end; a picture that is nearly
-    /// all black is metered by the light it has; one with none has nothing to meter; and
+    /// all black is metered by its lit part, sparkles aside; one with none has nothing to meter; and
     /// not-a-numbers count for nothing.
     @Test(.tags(.model)) func theBrightEndIsAHighPercentileNotTheMaximum() {
         let lit = [Float](repeating: 0.5, count: 1000)
         #expect(ExposureMeter.brightEnd(of: lit + [100, 200, 400]) == 0.5)
         #expect(ExposureMeter.brightEnd(of: lit + [.nan, .infinity, -1]) == 0.5)
-        let specimen = [Float](repeating: 0, count: 2000) + [2, 3]
-        #expect(ExposureMeter.brightEnd(of: specimen) == 3)
+        let specimen = [Float](repeating: 0, count: 100_000) + [Float](repeating: 2, count: 500) + [90]
+        #expect(ExposureMeter.brightEnd(of: specimen) == 2)
         #expect(ExposureMeter.brightEnd(of: [Float](repeating: 0, count: 100)) == nil)
         #expect(ExposureMeter.brightEnd(of: []) == nil)
     }
 
-    /// A picture wider than the meter's cells is averaged into them (one hot pixel counts for
-    /// its share of a cell), a cell is as bright as its brightest channel, and a pixel that
-    /// isn't a number is left out of its cell.
-    @Test(.tags(.model)) func thePictureIsReadInAveragedCells() {
-        let width = ExposureMeter.cellsAcross * 2, height = 2  // cells of 2 × 2 pixels
-        var rgba = [Float](repeating: 0, count: width * height * 4)
-        rgba[0] = 8                       // first cell: one red pixel of four
-        rgba[4 * 2 + 1] = 1               // second cell: green, and a pixel that isn't a number
-        rgba[4 * 3] = .nan
-        let cells = ExposureMeter.cellBrightnesses(rgba: rgba, width: width, height: height)
-        #expect(cells.count == ExposureMeter.cellsAcross)
-        #expect(cells[0] == 2)
-        #expect(cells[1] == Float(1) / 3)
-        #expect(cells[2...].allSatisfy { $0 == 0 })
+    /// A pixel is as bright as its brightest channel, and one that isn't a number is left out.
+    @Test(.tags(.model)) func aPixelIsAsBrightAsItsBrightestChannel() {
+        let rgba: [Float] = [0.1, 0.8, 0.2, 9,  3, 0, 0, 0,  .nan, 1, 1, 0,  0, 0, 0, 1]
+        #expect(ExposureMeter.brightnesses(rgba: rgba) == [0.8, 3, 0])
     }
 
     /// Whatever the tone curve, light moved by the stops the Meter gives is shown at the

@@ -67,13 +67,13 @@ extension AppState {
         isMetering = true
         defer { isMetering = false }
         let before = shownScene
-        let cells: [Float]
+        let light: [Float]
         switch await measureLight() {
-        case .success(let read): cells = read
+        case .success(let read): light = read
         case .failure(let failure): throw MeterFailure.couldNotRead(failure.description)
         }
         guard shownScene == before else { throw MeterFailure.pictureChanged }
-        guard let brightEnd = ExposureMeter.brightEnd(of: cells) else { throw MeterFailure.nothingBright }
+        guard let brightEnd = ExposureMeter.brightEnd(of: light) else { throw MeterFailure.nothingBright }
         // The stops are measured on the picture shown and added to the scene being edited:
         // the same thing, unless the mixer shows a blend of it (then A moves by the stops the
         // picture needs, and the picture by A's share of them).

@@ -920,13 +920,16 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         return SIMD2(width, height)
     }
 
-    /// The light of the picture on screen for the Meter (step 80): the brightness of each of
-    /// `ExposureMeter`'s cells, in linear light just before the tone curve, with the scene's
+    /// The light of the picture on screen for the Meter (step 80): the brightness of each
+    /// pixel of a half-size copy, in linear light just before the tone curve, with the scene's
     /// Exposure and vignette in it. The present pass runs once more on the kept samples into a
     /// small image the CPU can read (`PresentOutputSceneLight`, half the picture's size, where
-    /// each pixel is the average of four), so what is metered is what is shown: the denoised
-    /// blend, lens distortion and fringes included. Bloom is left out: its own image is kept
-    /// at the window's size, and making it again at this one would only be thrown away.
+    /// each pixel is the average of four), so lens distortion and fringes are in it as shown.
+    /// Two things are left out. The denoiser's picture: it is made for one Exposure and
+    /// remembers earlier frames, so a reading with it in moved a few hundredths of a stop at
+    /// every press (seen in the window at 32 samples, where it is 29 % of the picture); the raw
+    /// average doubles exactly with each stop. And bloom: its own image is kept at the
+    /// window's size, and making it again at this one would only be thrown away.
     ///
     /// Waits first, as `wait-samples` does, until the window has drawn a sample of the current
     /// scene at full size: a click right after a change would otherwise meter the picture before it.
@@ -948,9 +951,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         post.bloom = 0
         renderer.encodePresent(from: presented.accumulation, sampleCount: presented.sampleCount,
                                into: output, on: commandBuffer, debugView: .shaded, post: post, headroom: 1,
-                               denoised: presented.denoised, denoisedSampleCount: presented.denoisedSampleCount,
-                               denoisedWeight: presented.denoisedWeight, mode: .sceneLight,
-                               focusRatio: presented.focusRatio)
+                               mode: .sceneLight, focusRatio: presented.focusRatio)
         let failedFramesBefore = failedFrames
         guard await commandBuffer.commitAndWait().error == nil else {
             return .failure(ControlFailure("GPU present pass failed during metering"))
@@ -964,6 +965,6 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             output.getBytes(bytes.baseAddress!, bytesPerRow: width * 4 * MemoryLayout<Float>.stride,
                             from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         }
-        return .success(ExposureMeter.cellBrightnesses(rgba: values, width: width, height: height))
+        return .success(ExposureMeter.brightnesses(rgba: values))
     }
 }

@@ -194,6 +194,13 @@ headlight's beam are culled locally, and one eligible light is sampled using a d
 power-weighted + 20 % uniform PDF (`evaluateLight()`, `directionalLightWeight()`,
 `extraLightWeight()`), keeping multi-light transport unbiased (`SamplingTests`).
 
+Where an extra light is for one sample, how far the shadow ray goes and how much of the light's
+brightness arrives (the fall-off, times the beam for a headlight) is worked out in one function,
+`extraLightReach()`. The surface (`evaluateLight()`), the exit of a subsurface walk
+(`sssExitDirectLight()`) and the fog's light shafts (`volumetricFogLight()`) all call it, so the
+three always agree; each adds only what is its own (the surface's answer, the fog between the
+scatter point and the light). The sun is not an extra light and keeps a line of its own in each.
+
 The **beam** is one more factor: 1 inside the inner cone, 0 outside the outer one, eased between
 (t²(3 − 2t), on the cosine of the angle, at the light, from the way the camera looks). The outer cone is half the Beam
 width; the inner one is narrower by the Soft edge's share. Past 180° the soft edge shrinks, to
@@ -231,7 +238,8 @@ timings):
   `Stops.swift`; blending in `Blend.swift`.
 - Renderer: `LightingUniforms+Lighting.swift` (world directions, local light world position and fixed reference distance, a headlight's place, bulb radius and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the direct and stochastic light
-  loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march),
+  loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march), `extraLightReach()`
+  (where an extra light is and how much arrives, for the surface, subsurface and fog),
   `directionalLightWeight()` and `extraLightWeight()` (unbiased local culling and importance
   weights), `lightNearness()` (a local light's or headlight's fall-off with distance, written once), `towardsLight()` (a Sobol point on a light's disc).
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `Inspector+LightStack.swift` (the stack's
@@ -315,6 +323,17 @@ Not verified:
 
 ## Decisions
 
+- **An extra light is placed and measured in one function, `extraLightReach()`; the estimate
+  that picks a light is not a caller.** The surface, a subsurface exit and the fog each had a
+  copy of the bulb sampling, the beam edge and the fall-off, so a new kind of light or a change
+  to the fall-off had to be made three times and nothing compared them. `extraLightWeight()`
+  keeps its own arithmetic on purpose: it judges a whole bulb to choose a light, and must not
+  be zero because one sample falls outside the beam. The function returns a share of the
+  light's brightness, not a color, so each caller multiplies in its old order and the results
+  keep every bit; the one exception is the fog, whose fall-off now squares the distance as
+  the other two do (x² + y² + z², where it took the length and squared it), a last-digit
+  difference that changed no picture. No new `march()` call, so no new copy of the distance
+  function. (step 77)
 - **The Move picker chooses what a drag moves; there is no click-to-select.** A directional light
   has no position in the picture to click on. Which light is shown in the inspector is a viewing
   choice: not saved, not undone (steps 21a, 23b).

@@ -37,8 +37,9 @@ and post for close-up pictures that are dramatic and soft at once, and a shutter
 Where the new steps came from, and the findings each one starts from, is
 [the lighting and camera ideas](research/lighting-and-camera-ideas.md): the ideas keep their
 names from it (`L2`, `C7`, `P1`) so a step can be traced to its discussion. Its Section 12.1
-lists three costs every step here must count: light sampling is written in four places until
-Step 77, every saved setting has a fixed checklist (`state.md`, "Rules a step in any area can
+lists three costs every step here must count: a light is placed in one function since Step 77
+(`extraLightReach()`) but the estimate that picks a light, `extraLightWeight()`, is a second
+place a new kind of light must reach, every saved setting has a fixed checklist (`state.md`, "Rules a step in any area can
 break"), and each new `march()` call is another copy of the distance function in every kernel.
 
 Rules for Batches F to M:
@@ -59,17 +60,9 @@ Rules for Batches F to M:
 
 ### Batch F — Framing and the macro light
 
-A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop; then a light that
+A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop, and light sampling gathered in one place (Step 77, built); then a light that
 travels with the camera and keeps its size and falloff at any zoom; then the sky, ground and
 fog a studio shot needs; then the two moods that prove it.
-
-#### Step 77: Light sampling in one place
-
-`evaluateLight()`, `sssExitDirectLight()` and `volumetricFogLight()` each work out where a
-light is and how much arrives. One shared function replaces the three copies;
-`extraLightWeight()` stays a conservative estimate of its own, so one sample outside a beam
-never rules out a whole bulb. No picture may change (the gallery sheet and
-`scripts/docs-pictures.sh`), and render speed is measured before and after.
 
 #### Step 78: A Local light that travels with the camera (`L2`)
 

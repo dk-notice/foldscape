@@ -353,12 +353,6 @@ If a client needs MCP, wrap the existing tools externally.
 
 ### Profiling and code cleanup
 
-- **One `sampleExtraLight()` for the three places that place a local light or headlight**
-  (Batch D end review, 2026-12-24): surface light, subsurface exit light and fog light each
-  write out the bulb sampling, beam edge and falloff (`PathTracer.h`), and `extraLightWeight()`
-  repeats the falloff and beam a fourth time, so a change to one leaves the others behind and no
-  test compares them. Parked: it needs a timing run and the check that no picture changes.
-
 - **One call site each for the path tracer's big once-per-hit pieces** (2026-12-24, step 67c-1,
   suggested by a second reader, not tried): `subsurfaceRandomWalk()` is called from two places in
   `radiance()`, `volumetricFogLight()` from two and `evaluateLight()` from four, and each call is
@@ -370,11 +364,11 @@ If a client needs MCP, wrap the existing tools externally.
   something a no-behavior-change pass can't give):
   - *Needs a timing run and the picture check* (`PathTracer.h`, `Present.metal`,
     `DistanceEstimate.h`): the surface's answer to one light, written in `evaluateLight` and
-    again in the single-light fast path; the headlight's beam edge, four times; Russian
+    again in the single-light fast path; the headlight's beam edge, twice since step 77 (`extraLightReach()` and the estimate in `extraLightWeight()`); Russian
     roulette, four times; the Clamp mapping `(value − min) / span`, four times across
     `PathTracer.h` and `Present.metal`; the raw average blended with the denoised picture, three
     times in `Present.metal`; `foldRangeOnce` and `foldDetailOnce`, one pass over two plane
-    lists. With the `sampleExtraLight()` entry above, about 150 lines.
+    lists.
   - *Changes what is sent to the GPU* (`SharedTypes.h`): `PresentUniforms.bloomThreshold` and
     `bloomRadius` are filled but no shader reads them (bloom has `BloomUniforms`);
     `denoisedSampleCount` is 1 in the app and in every test.

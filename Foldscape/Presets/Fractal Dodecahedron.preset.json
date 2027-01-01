@@ -229,7 +229,9 @@
           "kind" : "directional",
           "localDistance" : 3.5,
           "localRadius" : 0.25,
-          "size" : 16
+          "referenceDistance" : 2,
+          "size" : 16,
+          "travelsWithCamera" : false
         },
         {
           "azimuth" : -155,
@@ -249,7 +251,9 @@
           "kind" : "directional",
           "localDistance" : 3.5,
           "localRadius" : 0.25,
-          "size" : 22
+          "referenceDistance" : 2,
+          "size" : 22,
+          "travelsWithCamera" : false
         }
       ],
       "separateBackground" : false,

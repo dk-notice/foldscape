@@ -35,7 +35,7 @@ struct SettingReachesGPUTests {
 
     /// Where each setting's new value comes from, for a scene with `changed`'s light kinds:
     /// `other`, with what `other` shares with `changed` made different (the switches, the
-    /// lights' kinds) and a shape morph, which `other` doesn't have (a morph only exists during a blend).
+    /// lights' kinds and whether they travel with the camera) and a shape morph, which `other` doesn't have (a morph only exists during a blend).
     static let source: SceneModel = {
         var scene = lightKindsRotated(EverySettingTests.other, by: 1)
         scene.ground.isShown = false
@@ -52,6 +52,7 @@ struct SettingReachesGPUTests {
         scene.material.gradientSource = .cavity
         scene.material.gradientSourceMorph = Material.GradientSourceMorph(source: .orbit, amount: 0.4)
         scene.material.cutFace.isEnabled = false
+        for index in scene.lighting.lights.indices { scene.lighting.lights[index].travelsWithCamera = true }
         return scene
     }()
 

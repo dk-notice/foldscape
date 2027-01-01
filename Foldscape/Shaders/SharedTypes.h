@@ -367,7 +367,7 @@ typedef struct {
                              // at referenceDistance, in the beam)
     simd_float3 axis;        // headlight: the way its beam points (the camera's forward), unit
     float cosRadius;         // directional: cos of its angular radius; 1 is a point
-    float referenceDistance; // headlight: camera's orbit distance; local: fixed world reference distance
+    float referenceDistance; // headlight: camera's orbit distance; local: its saved reference distance, in world units
     LightKind kind;
     float beamCosOuter;      // headlight: cos of the angle from `axis` where the beam ends…
     float beamCosInner;      // …and where its fade starts. Both below −1: no beam, all round

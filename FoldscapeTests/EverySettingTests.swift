@@ -59,13 +59,13 @@ struct EverySettingTests {
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: 20, elevation: 10, size: 3, brightness: 0.7, colour: [1, 0.8, 0.6],
                   followsCamera: true, beamWidth: 80, beamEdge: 0.2, falloff: 0.3, distanceAhead: 0.4,
-                  localDistance: 5.5, localRadius: 0.8),
+                  localDistance: 5.5, localRadius: 0.8, referenceDistance: 0.7),
             Light(kind: .directional, azimuth: -100, elevation: 50, size: 8, brightness: 2, colour: [0.5, 0.7, 1],
                   beamWidth: 120, beamEdge: 0.9, falloff: 0.6, distanceAhead: 0.7,
-                  localDistance: 2.2, localRadius: 0.1),
+                  localDistance: 2.2, localRadius: 0.1, referenceDistance: 1.4),
             Light(kind: .local, azimuth: 65, elevation: -15, size: 12, brightness: 3.1, colour: [1, 0.6, 0.4],
                   followsCamera: true, beamWidth: 90, beamEdge: 0.3, falloff: 0.8, distanceAhead: 0.5,
-                  localDistance: 4.8, localRadius: 0.65),
+                  localDistance: 4.8, localRadius: 0.65, referenceDistance: 2.6),
         ]
         for index in scene.lighting.lights.indices { scene.lighting.lights[index].isOn = false }
         scene.material.slopeAmount = 0.2
@@ -151,13 +151,13 @@ struct EverySettingTests {
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: -60, elevation: 40, size: 1, brightness: 1.5, colour: [0.9, 1, 0.7],
                   beamWidth: 40, beamEdge: 0.7, falloff: 0.8, distanceAhead: 0.2,
-                  localDistance: 1.8, localRadius: 0.15),
+                  localDistance: 1.8, localRadius: 0.15, referenceDistance: 3.2),
             Light(kind: .directional, azimuth: 150, elevation: -20, size: 2, brightness: 0.5, colour: [1, 0.6, 0.9],
                   followsCamera: true, beamWidth: 30, beamEdge: 0.4, falloff: 0.1, distanceAhead: 0.9,
-                  localDistance: 6.4, localRadius: 1.1),
+                  localDistance: 6.4, localRadius: 1.1, referenceDistance: 0.9),
             Light(kind: .local, azimuth: -40, elevation: 30, size: 5, brightness: 1.2, colour: [0.4, 0.9, 1],
                   beamWidth: 160, beamEdge: 0.8, falloff: 0.2, distanceAhead: 0.15,
-                  localDistance: 1.9, localRadius: 0.05),
+                  localDistance: 1.9, localRadius: 0.05, referenceDistance: 0.45),
         ]
         // Switched off like `changed`'s, and the sun too: a light on at one end only keeps the
         // lit end's settings and fades (`Light.blend`), so its settings would not blend.
@@ -224,6 +224,9 @@ struct EverySettingTests {
         "lighting.lights.0.kind", "lighting.lights.1.kind", "lighting.lights.2.kind",
         "lighting.skyIsOn", "lighting.emissiveIsOn",
         "lighting.sunIsOn", "lighting.lights.0.isOn", "lighting.lights.1.isOn", "lighting.lights.2.isOn",
+        // A light that travels with the camera at one end only steps at halfway (until Step 79).
+        "lighting.lights.0.travelsWithCamera", "lighting.lights.1.travelsWithCamera",
+        "lighting.lights.2.travelsWithCamera",
     ]
 
     /// Settings whose blend is the larger of the two ends, which here is `other`'s (the default).

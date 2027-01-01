@@ -10,8 +10,9 @@ import simd
 /// - **Local**: a free-standing 3D sphere/point bulb placed spherically around `placement.position`
 ///   (`azimuth`, `elevation`, `localDistance`, turning with the camera when `followsCamera` is on)
 ///   with a world-unit bulb radius (`localRadius`, 0 = crisp point) and distance `falloff`. Its
-///   `brightness` is defined at `localReferenceDistance` (fixed world units, independent of camera
-///   zoom), so it can sit inside a fractal hollow or wrap closely around a specimen.
+///   `brightness` is defined at `referenceDistance` (world units, independent of camera
+///   zoom), so it can sit inside a fractal hollow or wrap closely around a specimen. Or it
+///   travels with the camera (`travelsWithCamera`, step 78-1), its numbers then the camera's.
 /// - **Headlight**: a light that travels with the camera, for crevices and insides the sun
 ///   can't reach: at the camera (where its shadows fall straight away from the viewer and
 ///   hardly show), or carried ahead of it along the view (`distanceAhead`, step 29b), where
@@ -62,6 +63,18 @@ nonisolated struct Light: Codable, Equatable {
     var localDistance = Light.defaultLocalDistance
     /// Local light only: sphere bulb radius in world units (0 is a crisp point light).
     var localRadius = Light.defaultLocalRadius
+    /// Local light only: it travels with the camera (step 78-1), like a lamp on an arm fixed
+    /// to it. `azimuth` and `elevation` are then angles in the camera's own frame (azimuth 0
+    /// from behind the camera, 90 from the picture's right; elevation up the picture), the
+    /// light orbits the camera's target instead of the shape's middle, and `localDistance`,
+    /// `localRadius` and `referenceDistance` are multiples of the camera's distance, as `Lens`
+    /// is relative: the light keeps its place in the frame, its size and its fall-off at any
+    /// zoom, turn, tilt or pan. `followsCamera` is not read while this is on.
+    var travelsWithCamera = false
+    /// Local light only: the distance from the bulb at which `brightness` is what arrives
+    /// (saved since step 78-1; a fixed 2 units until then). World units, or multiples of the
+    /// camera's distance while the light travels with the camera.
+    var referenceDistance = Light.localReferenceDistance
 
     static let brightnessRange = Lighting.sunBrightnessRange
     static let allRoundBeam = 360.0
@@ -74,11 +87,32 @@ nonisolated struct Light: Codable, Equatable {
     static let headlightSizeRange: ClosedRange<Double> = 0...45
     static let defaultLocalDistance = 3.5
     static let defaultLocalRadius = 0.25
-    static let localDistanceRange: ClosedRange<Double> = 0...100
-    static let localRadiusRange: ClosedRange<Double> = 0...10
+    /// Wide enough that a bulb set up a few camera distances out on the biggest shapes can be
+    /// made fixed where it is (`held`): on Megastructure, seen from 48 units, three camera
+    /// distances is 144 units. The tiles' bars are much shorter (`InspectorBars`).
+    static let localDistanceRange: ClosedRange<Double> = 0...100_000
+    static let localRadiusRange: ClosedRange<Double> = 0...10_000
     /// World distance at which a local light's `brightness` delivers 1× arriving radiance
-    /// (independent of camera zoom, roughly the radius of a standard specimen).
+    /// (independent of camera zoom, roughly the radius of a standard specimen): the start of
+    /// `referenceDistance`, and what a file from before step 78-1 gets.
     static let localReferenceDistance = 2.0
+    /// From far inside a deep zoom to far outside the biggest shape, in either unit.
+    static let referenceDistanceRange: ClosedRange<Double> = 1e-6...1000
+
+    /// How a light is held in place. A directional light and the sun have the first two only.
+    enum Placement: String, CaseIterable {
+        /// Fixed in the world.
+        case fixed
+        /// Turns with the camera's yaw about the shape's middle ("Follows camera").
+        case turns
+        /// Travels with the camera (`travelsWithCamera`), local lights only.
+        case travels
+    }
+
+    var placement: Placement {
+        if kind == .local && travelsWithCamera { return .travels }
+        return followsCamera ? .turns : .fixed
+    }
 
     /// What the light gives: its brightness, or nothing while it is switched off.
     var effectiveBrightness: Double { isOn ? brightness : 0 }
@@ -88,17 +122,90 @@ nonisolated struct Light: Codable, Equatable {
         SIMD3(azimuth: worldAzimuth(cameraYaw: cameraYaw), elevation: elevation)
     }
 
-    /// World position of a `.local` light spherically placed around `centre` (`placement.position`).
-    func localPosition(cameraYaw: Double, around centre: SIMD3<Double>) -> SIMD3<Double> {
-        centre + localDistance * direction(cameraYaw: cameraYaw)
+    /// The way to the light in the world as `camera` sees the scene: a travelling light's
+    /// angles are in the camera's frame, any other's as `direction(cameraYaw:)`.
+    func direction(seenBy camera: OrbitCamera) -> SIMD3<Double> {
+        guard placement == .travels else { return direction(cameraYaw: camera.yaw) }
+        let inView = SIMD3<Double>(azimuth: azimuth, elevation: elevation)
+        return Self.world(inView: inView, of: camera)
+    }
+
+    /// A way in the camera's terms (x right, y up, z towards the viewer) as a way in the world.
+    static func world(inView: SIMD3<Double>, of camera: OrbitCamera) -> SIMD3<Double> {
+        inView.x * camera.right + inView.y * camera.up - inView.z * camera.forward
+    }
+
+    /// What a travelling light's distances are multiples of: the camera's distance. 1 for any
+    /// other light, whose distances are world units.
+    func unit(for camera: OrbitCamera) -> Double { placement == .travels ? camera.distance : 1 }
+
+    /// World position of a `.local` light: spherically placed around `centre`
+    /// (`placement.position`), or around the camera's target while it travels with the camera.
+    func localPosition(camera: OrbitCamera, around centre: SIMD3<Double>) -> SIMD3<Double> {
+        let middle = placement == .travels ? camera.target : centre
+        return middle + localDistance * unit(for: camera) * direction(seenBy: camera)
+    }
+
+    /// A `.local` light's bulb radius in world units.
+    func worldRadius(camera: OrbitCamera) -> Double { localRadius * unit(for: camera) }
+
+    /// The world distance from a `.local` light at which its `brightness` arrives.
+    func worldReferenceDistance(camera: OrbitCamera) -> Double { referenceDistance * unit(for: camera) }
+
+    /// The same `.local` light held another way (`Placement`), left where it is in the world
+    /// for `camera`, with the bulb and the fall-off it has: only the numbers that say so change.
+    /// Past the ends of their ranges (a bulb more than 100,000 camera distances out) it moves.
+    /// Any other kind of light has no travelling: asked for, it turns with the camera.
+    func held(_ placement: Placement, camera: OrbitCamera, around centre: SIMD3<Double>) -> Light {
+        guard kind == .local else {
+            var light = self
+            light.travelsWithCamera = false
+            return light.withFollowingCamera(placement != .fixed, cameraYaw: camera.yaw)
+        }
+        let position = localPosition(camera: camera, around: centre)
+        let radius = worldRadius(camera: camera), reference = worldReferenceDistance(camera: camera)
+        var light = self
+        light.travelsWithCamera = placement == .travels
+        let unit = light.unit(for: camera)
+        light.localRadius = (radius / unit).clamped(to: Self.localRadiusRange)
+        light.referenceDistance = (reference / unit).clamped(to: Self.referenceDistanceRange)
+        if placement == .travels {
+            let delta = position - camera.target
+            let distance = simd_length(delta)
+            light.localDistance = (distance / unit).clamped(to: Self.localDistanceRange)
+            guard distance > 1e-12 * max(unit, 1e-300) else { return light }
+            let toLight = delta / distance
+            let inView = SIMD3((toLight * camera.right).sum(), (toLight * camera.up).sum(),
+                               -(toLight * camera.forward).sum())
+            light.elevation = inView.elevation.clamped(to: Lighting.sunElevationRange)
+            if inView.x * inView.x + inView.z * inView.z > 1e-12 {
+                light.azimuth = remainder(inView.azimuth, 360)
+            }
+        } else {
+            light.place(at: position, around: centre)
+            light = light.withFollowingCamera(placement == .turns, cameraYaw: camera.yaw)
+        }
+        return light
+    }
+
+    /// The same light as another kind. Only a local light travels with the camera: one that
+    /// does turns with the camera instead as another kind, from where it is now.
+    func changed(to newKind: Kind, camera: OrbitCamera, around centre: SIMD3<Double>) -> Light {
+        var light = newKind != .local && placement == .travels
+            ? held(.turns, camera: camera, around: centre) : self
+        light.kind = newKind
+        return light
     }
 
     /// Anchors a `.local` light at `worldPoint` (e.g. the camera's position) in spherical
     /// coordinates around `centre`, turning `followsCamera` off so orbiting away leaves it parked.
+    /// A light that travels with the camera is first made fixed (`held(.fixed, …)`), which puts
+    /// its radius and reference distance in world units.
     mutating func place(at worldPoint: SIMD3<Double>, around centre: SIMD3<Double>) {
         let delta = worldPoint - centre
         let dist = simd_length(delta)
         followsCamera = false
+        travelsWithCamera = false
         localDistance = dist.clamped(to: Self.localDistanceRange)
         guard dist > 1e-9 else { return }
         let unit = delta / dist
@@ -157,6 +264,18 @@ nonisolated struct Light: Codable, Equatable {
         return light
     }()
 
+    /// The same for a bulb that travels with the camera, whose distances are camera distances:
+    /// as far from the target as the camera is, a bulb a tenth of that across its radius, full
+    /// brightness at the target's distance.
+    static let restingTravellingBulb: Light = {
+        var light = restingBulb
+        light.travelsWithCamera = true
+        light.localDistance = 1
+        light.localRadius = 0.1
+        light.referenceDistance = 1
+        return light
+    }()
+
     /// A new headlight is a gentle fill light: all round, lighting near and far alike, a
     /// quarter as bright as a surface in full light. Chosen on sheets of views from inside
     /// hollows of sunlit shapes (step 29): with a real lamp's fall-off the near walls burnt out
@@ -187,6 +306,10 @@ nonisolated extension Light {
         distanceAhead = try c.decodeIfPresent(Double.self, forKey: .distanceAhead) ?? d.distanceAhead
         localDistance = try c.decodeIfPresent(Double.self, forKey: .localDistance) ?? d.localDistance
         localRadius = try c.decodeIfPresent(Double.self, forKey: .localRadius) ?? d.localRadius
+        // A file from before step 78-1 has neither: its lights stay where they were, with the
+        // fixed reference distance they had.
+        travelsWithCamera = try c.decodeIfPresent(Bool.self, forKey: .travelsWithCamera) ?? d.travelsWithCamera
+        referenceDistance = try c.decodeIfPresent(Double.self, forKey: .referenceDistance) ?? d.referenceDistance
     }
 
     /// The sun's ranges (`Lighting`), so a light can do anything the sun can. The sun is clamped
@@ -205,6 +328,7 @@ nonisolated extension Light {
         light.distanceAhead = distanceAhead.clamped(to: Self.distanceAheadRange)
         light.localDistance = localDistance.clamped(to: Self.localDistanceRange)
         light.localRadius = localRadius.clamped(to: Self.localRadiusRange)
+        light.referenceDistance = referenceDistance.clamped(to: Self.referenceDistanceRange)
         return light
     }
 }

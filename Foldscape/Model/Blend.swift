@@ -918,7 +918,22 @@ nonisolated extension Light {
     private static func blendSettings(_ a: Light, _ b: Light, _ t: Double,
                                       cameraYaws: (a: Double, b: Double, mix: Double)) -> Light {
         var mix = a
-        if a.followsCamera == b.followsCamera {
+        if (a.placement == .travels) != (b.placement == .travels) {
+            // One end travels with the camera and the other doesn't: their angles and
+            // distances are in different terms, so until Step 79 resolves both in the world
+            // each half keeps its own end's placement and the light steps at halfway.
+            let held = Blend.choice(a, b, t)
+            mix.azimuth = held.azimuth
+            mix.elevation = held.elevation
+            mix.followsCamera = held.followsCamera
+            mix.travelsWithCamera = held.travelsWithCamera
+            mix.localDistance = held.localDistance
+            mix.localRadius = held.localRadius
+            mix.referenceDistance = held.referenceDistance
+            blendOwnSettings(a, b, t, into: &mix)
+            return mix
+        }
+        if a.followsCamera == b.followsCamera || a.placement == .travels {
             mix.azimuth = Blend.angle(a.azimuth, b.azimuth, t)
         } else {
             mix.followsCamera = false
@@ -928,6 +943,15 @@ nonisolated extension Light {
                                           cameraYaw: cameraYaws.mix)
         }
         mix.elevation = Blend.value(a.elevation, b.elevation, t)
+        mix.localDistance = Blend.value(a.localDistance, b.localDistance, t)
+        mix.localRadius = Blend.value(a.localRadius, b.localRadius, t)
+        mix.referenceDistance = Blend.value(a.referenceDistance, b.referenceDistance, t)
+        blendOwnSettings(a, b, t, into: &mix)
+        return mix
+    }
+
+    /// What a light is, apart from where it is held: blended whatever the two ends' placements.
+    private static func blendOwnSettings(_ a: Light, _ b: Light, _ t: Double, into mix: inout Light) {
         mix.size = Blend.value(a.size, b.size, t)
         mix.brightness = Blend.value(a.brightness, b.brightness, t)
         mix.colour = Blend.vector(a.colour, b.colour, t)
@@ -935,9 +959,6 @@ nonisolated extension Light {
         mix.beamEdge = Blend.value(a.beamEdge, b.beamEdge, t)
         mix.falloff = Blend.value(a.falloff, b.falloff, t)
         mix.distanceAhead = Blend.value(a.distanceAhead, b.distanceAhead, t)
-        mix.localDistance = Blend.value(a.localDistance, b.localDistance, t)
-        mix.localRadius = Blend.value(a.localRadius, b.localRadius, t)
-        return mix
     }
 
     /// The same light at `fraction` of its brightness: fading in or out during a blend.

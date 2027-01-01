@@ -76,6 +76,16 @@ struct RangeSheets {
                                        falloff: 1.0, localDistance: 3.2, localRadius: 0.25)]
     }
 
+    /// The same bulb travelling with the camera (step 78-1): its numbers are camera distances,
+    /// so one row must read alike on the default scene (5.6 units out) and Megastructure (48).
+    nonisolated static func byTravellingLight(_ scene: inout SceneModel) {
+        byLocalLight(&scene)
+        scene.lighting.lights[0].travelsWithCamera = true
+        scene.lighting.lights[0].localDistance = 0.8
+        scene.lighting.lights[0].localRadius = 0.1
+        scene.lighting.lights[0].referenceDistance = 1
+    }
+
     /// A light's size softens the edges of its shadows, and in both scenes the sun is behind the
     /// camera, so hardly any shadow shows: put the ground under the shape and the sun low at the
     /// side, so the shape casts a long shadow across it.
@@ -113,6 +123,14 @@ struct RangeSheets {
             prepare: byLocalLight, set: { $0.lighting.lights[0].localDistance = $1 }),
         Row(name: "Local light radius", bar: .localLightRadius,
             prepare: { byLocalLight(&$0); $0.ground.isShown = true }, set: { $0.lighting.lights[0].localRadius = $1 }),
+        Row(name: "Local light full at", bar: .localLightReference,
+            prepare: byLocalLight, set: { $0.lighting.lights[0].referenceDistance = $1 }),
+        Row(name: "Travelling light distance", bar: .travellingLightDistance,
+            prepare: byTravellingLight, set: { $0.lighting.lights[0].localDistance = $1 }),
+        Row(name: "Travelling light radius", bar: .travellingLightRadius,
+            prepare: { byTravellingLight(&$0); $0.ground.isShown = true }, set: { $0.lighting.lights[0].localRadius = $1 }),
+        Row(name: "Travelling light full at", bar: .travellingLightReference,
+            prepare: byTravellingLight, set: { $0.lighting.lights[0].referenceDistance = $1 }),
         Row(name: "Fill light brightness", bar: .lightBrightness,
             prepare: { $0.lighting.lights = [.fill(for: $0.lighting)] },
             set: { $0.lighting.lights[0].brightness = $1 }),

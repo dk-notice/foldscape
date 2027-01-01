@@ -56,12 +56,14 @@ extension ExtraLightUniforms {
             cosRadius = Float(cos((light.size / 2).radians))
         case .local:
             kind = .local
-            direction = simd_float3(light.localPosition(cameraYaw: camera.yaw, around: placement.position))
+            // World units here, whichever way the light is held: one that travels with the
+            // camera stores multiples of the camera's distance (step 78-1).
+            direction = simd_float3(light.localPosition(camera: camera, around: placement.position))
             axis = SIMD3<Float>(0, 0, 1)
             cosRadius = 1
-            referenceDistance = Float(Light.localReferenceDistance)
+            referenceDistance = Float(light.worldReferenceDistance(camera: camera))
             falloff = Float(light.falloff)
-            bulbRadius = Float(light.localRadius)
+            bulbRadius = Float(light.worldRadius(camera: camera))
             (beamCosOuter, beamCosInner) = (-3, -2)
         case .headlight:
             kind = .headlight

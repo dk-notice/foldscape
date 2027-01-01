@@ -1,4 +1,5 @@
 import Metal
+import os
 import QuartzCore
 
 /// Owns every Metal object and turns snapshots of the model into images, one sample at a time.
@@ -296,6 +297,13 @@ final class Renderer {
         let listed = KernelList.Kernel(name: kernel, key: key)
         compilesUnderWay.begin(listed)
         defer { compilesUnderWay.end(listed) }
+        // The test run's warm-up has compiled it: take that one. Not for a renderer with a
+        // binary archive, whose compiles must go through the archive, nor for another GPU.
+        if cache == nil, !forWarmUp,
+           let warmed = warmedKernels.withLock({ $0[listed] }), warmed.device.registryID == device.registryID {
+            KernelList.forTestRun?.noteCompile(of: listed, seconds: 0, askedFor: true)
+            return warmed
+        }
         // Inside the limit from here, after the wait for another thread's compile of this same
         // kernel: a waiter must not hold the one place while the compile it waits for needs it.
         // The time noted is then the compile's own, not the wait for its turn.
@@ -306,19 +314,28 @@ final class Renderer {
         }
         KernelList.forTestRun?.noteCompile(of: listed, seconds: CACurrentMediaTime() - start,
                                            askedFor: !forWarmUp)
+        if forWarmUp { warmedKernels.withLock { $0[listed] = built } }
         return built
     }
 
     private static var listedKernelsWarmed = false
 
+    /// Starts the test run's warm-up without a renderer: the test host calls it at launch, so
+    /// the compiles are under way before the first test asks for a kernel.
+    static func warmListedKernels() {
+        guard KernelList.forTestRun != nil, let device = MTLCreateSystemDefaultDevice(),
+              let library = device.makeDefaultLibrary() else { return }
+        warmListedKernelsOnce(library: library, device: device)
+    }
+
     /// In a full test run only (`KernelList.forTestRun`): compiles the kernels the last full runs
-    /// asked for on the compile queue, started by the first renderer made (the test host's own
-    /// window, before any test). Without it a test run after a shader edit compiles them one at a
-    /// time on the main thread, where every other test waits (`docs/features/rendering.md`,
-    /// "Warming the tests' kernels"). Low priority within the queue, so a test awaiting
-    /// `ensurePipeline` gets the next free lane. Nothing is kept: the compiles fill macOS's shader
-    /// cache, which answers each renderer's own compile at once. A kernel that no longer compiles
-    /// is skipped.
+    /// asked for on the compile queue, started by the test host at launch (`warmListedKernels`),
+    /// or else by the first renderer made. Without it a test run after a shader edit compiles
+    /// them one at a time on the main thread, where every other test waits
+    /// (`docs/features/rendering.md`, "Warming the tests' kernels"). Low priority within the
+    /// queue, so a test awaiting `ensurePipeline` gets the next free lane. Each compiled kernel
+    /// is kept (`warmedKernels`) and handed to the renderer that asks for it. A kernel that no
+    /// longer compiles is skipped.
     private static func warmListedKernelsOnce(library: MTLLibrary, device: MTLDevice) {
         guard !listedKernelsWarmed, let list = KernelList.forTestRun else { return }
         listedKernelsWarmed = true
@@ -331,6 +348,13 @@ final class Renderer {
             compileQueue.addOperation(warm)
         }
     }
+
+    /// The kernels the test run's warm-up compiled, kept for the run. Until 2027-01-01 they were
+    /// dropped, and each renderer's own compile was answered by macOS's shader cache; but that
+    /// cache filled up during a run (`MDB_MAP_FULL`, 30 times in one), and a kernel it had not
+    /// kept was compiled again on the main thread.
+    nonisolated private static let warmedKernels =
+        OSAllocatedUnfairLock<[KernelList.Kernel: MTLComputePipelineState]>(initialState: [:])
 
     /// The coarse beam-prepass kernel for these constants, compiled lazily on first use.
     private func beamPipeline(_ key: PipelineKey) -> MTLComputePipelineState {

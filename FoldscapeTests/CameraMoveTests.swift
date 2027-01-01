@@ -177,9 +177,7 @@ struct CameraMoveTests {
 
     /// Navigation preferences persist in the injected `UserDefaults` suite across relaunches.
     @Test func navigationPreferencesPersist() throws {
-        let suite = "FoldscapeTests.navPrefs.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = UserDefaults.ephemeral()
         let first = AppState.forTests(userDefaults: defaults)
         #expect(first.viewport.trackpadScrollZooms == false)
         #expect(first.viewport.invertMouseScrollZoom == false)

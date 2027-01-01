@@ -6,13 +6,8 @@ import Testing
 // real presets or preferences, and undo grouped the way one mouse event groups it in the app.
 
 extension UserDefaults {
-    /// An isolated per-test preferences suite so tests never read or pollute real macOS preferences.
-    static func ephemeral() -> UserDefaults {
-        let name = "io.github.dk-notice.FoldscapeTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        return defaults
-    }
+    /// A preferences store of a test's own, so tests never read or change real macOS preferences.
+    static func ephemeral() -> UserDefaults { MemoryDefaults() }
 }
 
 extension AppState {

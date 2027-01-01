@@ -61,6 +61,13 @@ and background control; these need a real pointer or a key pressed mid-drag.
 
 ## Camera and navigation
 
+- [ ] **The Meter's shortcut and its look on an HDR screen** (Step 80, 2027-01-01; an agent
+  pressed the button and the menu item through the control channel, which can't send
+  ⌘-shortcuts or show HDR): open a preset, press ⌘E with the Light tab showing, and see a
+  notice "Exposure … EV" on the picture and the picture's bright end just under white, not
+  flat white; then move a Local light close to the shape and press ⌘E again. ⌘Z should put
+  each Exposure back in one step. Recorded on
+  [Lens and post](features/lens-and-post.md), "The Meter".
 - [ ] **Scrolling while a shader is prepared** (from the outside review's session C,
   2026-12-31; an agent checked the double-click through background control, where a scripted
   scroll didn't reach the picture): switch on a combination of shape options you haven't

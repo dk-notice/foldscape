@@ -61,13 +61,8 @@ Rules for Batches F to M:
 ### Batch F — Framing and the macro light
 
 A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop, and light sampling gathered in one place (Step 77, built); then a light that
-travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built); then the sky, ground and
+travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), and a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built); then the sky, ground and
 fog a studio shot needs; then the two moods that prove it.
-
-#### Step 80: Meter (`P8`)
-
-One click sets Exposure so a bright percentile of the linear picture, before tone mapping,
-lands just under clipping. No saved setting.
 
 #### Step 81: A Local light's aim and beam (`L3`)
 

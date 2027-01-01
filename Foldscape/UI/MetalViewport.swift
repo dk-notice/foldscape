@@ -72,6 +72,12 @@ struct MetalViewport: NSViewRepresentable {
         state.readMaskValue = { [weak viewportRenderer] x, y in
             viewportRenderer?.maskValue(atImageX: x, y: y)
         }
+        state.measureLight = { [weak viewportRenderer] in
+            guard let viewportRenderer else {
+                return .failure(ViewportRenderer.ControlFailure("viewport is not ready"))
+            }
+            return await viewportRenderer.meteredLight()
+        }
         state.captureViewport = { [weak viewportRenderer] url in
             guard let viewportRenderer else {
                 throw ViewportRenderer.ControlFailure("viewport is not ready")

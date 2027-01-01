@@ -258,6 +258,10 @@ extension AppState {
         case .getOut:
             return "ok \(formatCamera(try await getOutFromControl()))"
 
+        case .meter:
+            let metered = try await meterExposureFromControl()
+            return "ok exposure=\(format(metered.exposure, digits: 2)) bright-end=\(format(metered.brightEnd, digits: 4))"
+
         case .probeCenter:
             guard let measureCenter else {
                 throw ControlError("renderer center probe is not ready")

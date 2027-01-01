@@ -39,7 +39,9 @@ and [Post tab](../controls.md#post-tab).
   aberration, Depth aberration).
 - **Post**, six sections of number tiles, the color work first, each with its own Reset:
   - **Tone:** **Exposure** in stops (each +1 doubles the light; default +1.2) and **Tone map**
-    (AgX, the default; ACES, Filmic, Uchimura).
+    (AgX, the default; ACES, Filmic, Uchimura), and the **Meter** button: one press sets
+    Exposure so the bright end of the picture lands just under white ("The Meter", below).
+    Also **View → Meter Exposure** (⌘E), for metering from any tab.
   - **Grade:** pick All, R, G or B, then **Lift**, **Gamma** and **Gain** for that channel.
   - **Tone Curve** (closed at first; its collapsed heading says Active while a curve bends): All / R /
     G / B, a 5-point monotone cubic curve on an interactive graph (drag points vertically,
@@ -99,17 +101,52 @@ for each, and the tone curves compared: [math.md, "Post"](../math.md#post).
 as it is, and the brightest part is stretched up to the screen's current headroom (how many times
 white it can show), capped at 4×, keeping its hue.
 
+## The Meter
+
+With lights whose brightness falls with the square of the distance, moving a light a little
+at close-up scale swings the picture by stops. **Meter** (Post → Tone, or **View → Meter
+Exposure**, ⌘E) sets Exposure once, from the picture on screen: the brightness that 99 % of
+the picture stays under is put at 90 % of screen white. It is one undo step ("Meter
+Exposure"), a brief notice on the picture says the Exposure it set, and nothing goes on
+metering afterwards: move the light and press again. Nothing is saved but the Exposure. A
+press pauses a playing clip first, as any edit does. In a debug view, on a picture with no
+light in it, or when the picture can't be read (no sample drawn within 10 s, say), it changes
+nothing, beeps and says why. The Exposure stays within its range (−10 to +10), and a change
+of under a hundredth of a stop isn't made. A press while a reading is under way, or whose
+picture changed during the reading, is dropped.
+
+How it reads the picture (`ExposureMeter`, `ViewportRenderer.meteredLight()`):
+
+- **Linear light, before the tone curve.** The present pass runs once more on the samples
+  already gathered and writes the light as it stands after exposure and the vignette
+  (the OpenEXR export's output) into an image half the picture's size, which the CPU reads.
+  The picture on screen is clipped at white, so it couldn't tell a glint one stop over from
+  one four stops over.
+- **The brightest channel of each pixel**, since white is where the first channel clips.
+- **A percentile, not the maximum,** so a few stray sparkles don't darken the picture. On a
+  picture that is nearly all black (a small specimen on a black backdrop) the percentile
+  falls on the black, and the same percentile of the lit pixels is used instead.
+- **The landing level is a screen value,** turned into light through the scene's own tone
+  curve: AgX reaches 90 % of white at about 2.7 times the light that ACES needs for it.
+  For that the four curves are written again in Swift (`Post.ToneMap.curve`), held to the
+  shader's by a test.
+- It waits until the window has drawn one sample of the current scene at full size, so a
+  press right after a change doesn't meter the picture before it.
+
 ## Files
 
 - Model: `Foldscape/Model/Lens.swift`, `Post.swift` (exposure, tone map, bloom, effects),
-  `Grade.swift`, `ToneCurveSpline.swift` (5-point Fritsch–Carlson spline); blending in `Blend.swift`.
+  `Grade.swift`, `ToneCurveSpline.swift` (5-point Fritsch–Carlson spline); blending in `Blend.swift`;
+  `ExposureMeter.swift` and `ToneMapCurve.swift` (the Meter's maths, and the tone curves in Swift).
 - Renderer: `PresentUniforms+Post.swift`, `CameraUniforms+OrbitCamera.swift` (the lens's values),
   `Renderer.swift` (5-level bloom mip pyramid), `ViewportRenderer.swift` (post kept out of the restart check; showing the kept picture again).
 - Shaders: `Foldscape/Shaders/CameraRay.h` (circular and polygonal lens rays), `Render.metal` (primary hit depth in `accumulation.a`), `Present.metal` (bloom pyramid kernels and the post stack).
 - Interface: `Foldscape/UI/Inspector+Lens.swift`, `Inspector+Post.swift`, `ToneCurveGraph.swift`;
-  double-click focus in `ViewportView.swift` (the arithmetic in `Model/Lens.swift`); the HDR toggle in `ContentView.swift`.
+  double-click focus in `ViewportView.swift` (the arithmetic in `Model/Lens.swift`); the HDR toggle in `ContentView.swift`;
+  the Meter's press in `AppState+Meter.swift`.
 - Tests: `LensTests` (rays meet on the plane of focus; Aperture 0; polygonal bokeh blades and rotation), `SurfaceProbeTests` (the lens
   leaves a double-click's measure alone), `PostTests` (exposure, tone maps including Uchimura, bloom, spectral and depth-coupled CA, lens distortion, grade, 5-point tone curve spline, HDR),
+  `ExposureMeterTests` (the Meter: its maths, the Swift tone curves against the shader's, its reading of the window's picture, the press and its undo step),
   `SceneFileTests` (files without lens or post), `UndoTests` (one step per drag);
   gallery and reference pictures (tone curves, exposures, a depth-of-field scene).
 
@@ -121,6 +158,19 @@ white it can show), capped at 4×, keeping its hue.
 - Focus is stored as a multiple of the camera's distance, so a focus set through the Custom Camera
   lands at another world distance in a video, which uses the animated camera.
 - Opening a preset or older file sets its own lens (a pinhole for files from before it existed).
+- The Meter doesn't count bloom, the grade or the Tone Curve, so with any of them brightening
+  the picture its bright end lands above the level metered for.
+- The landing level is worked out for white light. A strongly colored bright end lands
+  darker: AgX mixes the channels before its curve, so a pure red as bright as the target
+  is shown well under it.
+- With a light's **Solo** on, the Meter reads the soloed picture, and the Exposure it sets
+  is the whole scene's.
+- The Meter reads the raw samples, not the denoised picture the window blends in while a
+  picture is young. Pressed on a picture of one sample it gave +2.40 EV where the same picture at 32
+  samples gave +2.51 (Sierpinski Octahedron): noise counts as brightness.
+- How bright a lacy shape's faces read depends on the picture's size: a pixel that holds a
+  face and its holes reads darker than the face. The same scene metered +2.51 EV in a
+  window 2366 pixels wide and +2.27 in one 1744 wide.
 
 Not verified:
 
@@ -130,6 +180,24 @@ Not verified:
   (`Renderer.encodePresent`). No test can make that allocation fail, so the path has never run.
 
 ## Decisions
+
+- **The Meter's two numbers: the 99th percentile lands at 90 % of screen white** (step 80;
+  `ExposureMeter.percentile`, `.landing`; recommended, owner OK'd on the `MeterSheets`
+  sheet, 2027-01-01): across eight scenes this pair came closest to
+  the Exposure the built-in presets were saved with while pulling a bulb twelve times too
+  bright back by 1.4 stops. At 95 % a sky-backed picture's sky goes white; at 80 % every
+  scene comes out darker than it was saved.
+- **The Meter reads pixels, not averaged cells, and not the denoised picture** (step 80).
+  Both were built first. Cells a 256th of the picture wide, meant to smooth a young
+  picture's noise, mix a lacy shape's white faces with its dark holes: Sierpinski Octahedron
+  was metered a stop too bright in the window, its faces flat white. With the denoiser's
+  picture in the reading, each press moved Exposure a few hundredths of a stop (3.52, 3.45,
+  3.42, 3.38 on the default scene): that picture is made for one Exposure and remembers
+  earlier frames. The raw average doubles exactly with each stop, so a second press on the
+  same picture changes nothing.
+- **The Meter sets a saved setting once; it is not an auto-exposure switch** (step 80, as
+  planned): a picture whose Exposure followed its light would no longer repeat exactly, and
+  a video's would pump.
 
 - **The lens is in the scene; the camera's position is not undoable.** The lens stores no position
   (both settings are relative), so undoing a lens change leaves the camera where it is (step 8).

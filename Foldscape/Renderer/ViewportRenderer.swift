@@ -919,4 +919,54 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         }
         return SIMD2(width, height)
     }
+
+    /// The light of the picture on screen for the Meter (step 80): the brightness of each
+    /// pixel of a half-size copy, in linear light just before the tone curve, with the scene's
+    /// Exposure and vignette in it. The present pass runs once more on the kept samples into a
+    /// small image the CPU can read (`PresentOutputSceneLight`, half the picture's size, where
+    /// each pixel is the average of four), so lens distortion and fringes are in it as shown.
+    /// Two things are left out. The denoiser's picture: it is made for one Exposure and
+    /// remembers earlier frames, so a reading with it in moved a few hundredths of a stop at
+    /// every press (seen in the window at 32 samples, where it is 29 % of the picture); the raw
+    /// average doubles exactly with each stop. And bloom: its own image is kept at the
+    /// window's size, and making it again at this one would only be thrown away.
+    ///
+    /// Waits first, as `wait-samples` does, until the window has drawn a sample of the current
+    /// scene at full size: a click right after a change would otherwise meter the picture before it.
+    func meteredLight() async -> Result<[Float], ControlFailure> {
+        guard optionsSnapshot().debugView == .shaded else {
+            return .failure(ControlFailure("the Meter reads the Shaded view"))
+        }
+        if case .failure(let failure) = await waitForSamples(1, timeout: .seconds(10)) { return .failure(failure) }
+        guard let presented = lastPresented, presented.debugView == .shaded else {
+            return .failure(ControlFailure("no frame drawn yet"))
+        }
+        let width = max(presented.accumulation.width / 2, 1), height = max(presented.accumulation.height / 2, 1)
+        guard let output = renderer.device.makeTexture2D(Renderer.accumulationPixelFormat, width: width, height: height,
+                                                         usage: [.shaderWrite], storageMode: .shared),
+              let commandBuffer = renderer.commandQueue.makeCommandBuffer() else {
+            return .failure(ControlFailure("couldn't allocate the meter's texture"))
+        }
+        var post = sceneSnapshot().post
+        post.bloom = 0
+        renderer.encodePresent(from: presented.accumulation, sampleCount: presented.sampleCount,
+                               into: output, on: commandBuffer, debugView: .shaded, post: post, headroom: 1,
+                               mode: .sceneLight, focusRatio: presented.focusRatio)
+        let failedFramesBefore = failedFrames
+        guard await commandBuffer.commitAndWait().error == nil else {
+            return .failure(ControlFailure("GPU present pass failed during metering"))
+        }
+        // The frame metered may still have been on the GPU, and failed there meanwhile.
+        guard failedFrames <= failedFramesBefore else {
+            return .failure(ControlFailure("the GPU failed to draw the frame being metered"))
+        }
+        var read = [Float](repeating: 0, count: width * height * 4)
+        read.withUnsafeMutableBytes { bytes in
+            output.getBytes(bytes.baseAddress!, bytesPerRow: width * 4 * MemoryLayout<Float>.stride,
+                            from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        }
+        let values = read
+        // A million pixels or more: off the main thread, which draws the window.
+        return .success(await Task.detached { ExposureMeter.brightnesses(rgba: values) }.value)
+    }
 }

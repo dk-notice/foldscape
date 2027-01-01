@@ -39,6 +39,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case resetCamera
     case frame
     case getOut
+    case meter
     case probeCenter
     case patch(json: String)
     case mutate(scope: Mutation.Scope, strength: Mutation.Strength?)
@@ -184,6 +185,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       reset-camera
       frame
       get-out
+      meter
       probe-center
       eyedropper at <x 0..1> <y 0..1>
       eyedropper pick <x 0..1> <y 0..1> [new]
@@ -293,7 +295,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     private static let plainVerbs: [String: ControlCommand] = [
         "help": .help, "state": .state, "quit": .quit,
         "presets": .presets, "reset-camera": .resetCamera, "frame": .frame,
-        "get-out": .getOut, "probe-center": .probeCenter, "pin": .pin,
+        "get-out": .getOut, "meter": .meter, "probe-center": .probeCenter, "pin": .pin,
         "undo": .undo, "redo": .redo, "controls": .controls, "alert": .alert,
         "shuffle-b": .shuffleB, "close-loop": .closeLoop, "stretch-keys": .stretchKeys,
         "smooth-tangents": .smoothTangents, "init-keys": .initKeys,
@@ -773,7 +775,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     /// (`FileMenu.finishEditing()`), matching menu buttons and shortcuts.
     var finishesTextEditing: Bool {
         switch self {
-        case .render, .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut,
+        case .render, .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut, .meter,
              .probeCenter, .eyedropper, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerTracks, .mixerB, .shuffleB,
              .addKey, .duplicateKey, .closeLoop, .stretchKeys, .quickLoop, .time,
              .smoothTangents, .initKeys, .historyJump, .controls, .press, .setControl, .choose,

@@ -16,6 +16,7 @@
 #   scripts/control.sh browser on|off [presets|forms|vary]
 #   scripts/control.sh mutate shape|surface|colors|finish|light [gentle|medium|wild]
 #   scripts/control.sh probe-center                  distance to the surface at the picture's middle
+#   scripts/control.sh meter                         set Exposure so the bright end lands just under white
 #   scripts/control.sh eyedropper at 0.5 0.5         where a point of the picture gets its gradient color
 #   scripts/control.sh eyedropper mask pick 0.5 0.5  center the Material Mask's band on that point's value
 #   scripts/control.sh patch '{"material":{"roughness":0.2}}'   a partial scene edit, one undo step

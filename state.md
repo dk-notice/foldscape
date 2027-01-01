@@ -27,10 +27,9 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 79 and the Curve Editor's bug session are done. **Next:** Step 80 (Meter)
+- Steps 74 to 80 and the Curve Editor's bug session are done. **Next:** Step 81.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
-  `docs/plan.md` (the Polish batch's known inputs), and the hand checks
-  (`docs/hand-checks.md`).
+  `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
 ## Where things are
 
@@ -53,10 +52,10 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 ### Project
 - Swift 6, main-actor by default, model types `nonisolated`. Signed with the owner's Apple
   Development certificate (team `T2XFMRXG55`), so macOS keeps its permissions across rebuilds.
-- The project is outside iCloud since 2026-12-02 (moved out of the synced Documents folder, where
-  "name 2.jpg"-style conflict copies kept appearing). `scripts/docs-pictures.sh` still stops on
+- The project is outside iCloud since 2026-12-02 (out of the synced Documents folder, where
+  "name 2.jpg" conflict copies kept appearing). `scripts/docs-pictures.sh` still stops on
   such copies; `.gitignore` no longer hides them (2026-12-05), so a stray one shows in
-  `git status` instead of a real file like `Batch 4.png` being silently ignored.
+  `git status` and a real file like `Batch 4.png` isn't silently ignored.
 - MCP servers not used by Foldscape are denied in `.claude/settings.json` (owner, 2026-12-02);
   computer-use and the app's `ccd_*` servers stay. Connectors that belong to one person's account
   are denied in `.claude/settings.local.json`, which is not committed.
@@ -175,6 +174,7 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 78-1 to 79 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
   **Full at**, a point bulb's limit, a travelling end blending in the camera's terms, Leave
   It Here as Placement's Fixed (recommended, owner OK'd); the headlight's limit (owner).
+- Step 80 (recommended, owner OK'd, 2027-01-01; `lens-and-post.md`): the Meter's two numbers.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post is six sections with a Reset
@@ -238,6 +238,6 @@ None waiting. `/triage` stays Foldscape-only, not copied to the template (owner,
   command once, and its session-start report says so.
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
-- Both the Claude app and Antigravity have macOS Screen Recording permission (verified live with
-  `scripts/control.sh capture-window`), and Antigravity has macOS Accessibility permission.
-- Owner granted standing permission to quit Foldscape automatically before running `scripts/test.sh`.
+- The Claude app and Antigravity have macOS Screen Recording permission (verified live with
+  `scripts/control.sh capture-window`); Antigravity also has Accessibility.
+- Owner's standing permission: quit Foldscape before running `scripts/test.sh`.

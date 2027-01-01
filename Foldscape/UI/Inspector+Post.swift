@@ -38,6 +38,11 @@ extension Inspector {
                              })
                          })
                     .marked("post.toneMap")
+                if !state.filtersInspector {
+                    tileButton("Meter", help: "Sets Exposure so the bright end of the picture lands just under white. Press it again after moving a light. Also View → Meter Exposure.") {
+                        state.meterExposure()
+                    }
+                }
             }
         }
     }

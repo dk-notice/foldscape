@@ -1420,8 +1420,9 @@ struct ViewportRendererControlTests {
         final class Waiting {
             var finished = false
         }
+        struct NeverWoke: Error {}
         typealias Answer = Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure>
-        func viewportWithAWaiter() async -> (ViewportRendererTests.Viewport, Task<Answer, Never>, Waiting)? {
+        func viewportWithAWaiter() async throws -> (ViewportRendererTests.Viewport, Task<Answer, Never>, Waiting)? {
             let harness = await ViewportRendererTests.Viewport.compiled(debugView: .normals)
             let waiting = Waiting()
             let waitTask = Task {
@@ -1429,16 +1430,24 @@ struct ViewportRendererControlTests {
                 waiting.finished = true
                 return res
             }
-            await waitByYielding { !harness.view.isPaused || waiting.finished }
-            if waiting.finished || harness.view.isPaused {
+            // Out of time with the view still asleep: a failure (the wait recorded it), not a
+            // case to start again.
+            guard await waitByYielding(until: { !harness.view.isPaused || waiting.finished }) else {
+                harness.close()
+                throw NeverWoke()
+            }
+            if waiting.finished {
+                // Answered early: it must at least be a true answer, a frame of the scene.
+                let early = await waitTask.value
+                #expect((try? early.get().samples) == 1, "answered early, and not with a frame: \(early)")
                 harness.close()
                 return nil
             }
             return (harness, waitTask, waiting)
         }
-        var ready = await viewportWithAWaiter()
-        for _ in 0..<9 where ready == nil { ready = await viewportWithAWaiter() }
-        let (harness, waitTask, waiting) = try #require(ready, "the view drew by itself ten times before the test could")
+        var ready = try await viewportWithAWaiter()
+        for _ in 0..<9 where ready == nil { ready = try await viewportWithAWaiter() }
+        let (harness, waitTask, waiting) = try #require(ready, "the waiter was answered early ten times in a row")
         defer { harness.close() }
 
         // Submit a frame for the initial scene, then mutate the scene synchronously on @MainActor

@@ -30,8 +30,8 @@ nonisolated final class PipelineCache: @unchecked Sendable {
     private let maxArchiveBytes: Int
     private let statsLock = NSLock()
     private let ioQueue = DispatchQueue(label: "io.github.dk-notice.Foldscape.pipeline-cache", qos: .utility)
-    /// `scratchFolder()`'s answer, once found. Read and written on `ioQueue` only.
-    private var knownScratchFolder: URL?
+    /// Where `scratchFolder()` is, once worked out. Read and written on `ioQueue` only.
+    private var scratchFolderURL: URL?
     private var pendingFlush: DispatchWorkItem?
     private var isDirty = false
     private var addedEntries = 0
@@ -229,6 +229,10 @@ nonisolated final class PipelineCache: @unchecked Sendable {
         defer { writing.end() }
         let tempURL = scratch.appending(path: archiveURL.lastPathComponent)
         try? fileManager.removeItem(at: tempURL)  // left by a flush that was cut short
+        // Runs before the turn ends. After a move that worked there is nothing to remove; after
+        // one that failed (the cache folder is gone) the archive, up to its size ceiling, would
+        // otherwise stay in the scratch folder.
+        defer { try? fileManager.removeItem(at: tempURL) }
         do {
             try mutableArchive.serialize(to: tempURL)
         } catch {
@@ -257,33 +261,43 @@ nonisolated final class PipelineCache: @unchecked Sendable {
     /// It is beside the folder macOS offers for replacing a file in `directory`, so on the
     /// cache folder's disk: the move into place is a rename, never a copy.
     private func scratchFolder() -> URL? {
-        if let known = knownScratchFolder { return known }
         let fileManager = FileManager.default
-        guard let offered = try? fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask,
-                                                 appropriateFor: directory, create: true) else { return nil }
-        try? fileManager.removeItem(at: offered)
-        let name = SHA256.hash(data: Data(directory.standardizedFileURL.path.utf8))
-            .prefix(8).map { String(format: "%02x", $0) }.joined()
-        let folder = offered.deletingLastPathComponent()
-            .appending(path: "Foldscape-PipelineCache-\(name)", directoryHint: .isDirectory)
-        guard (try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else { return nil }
-        knownScratchFolder = folder
+        if scratchFolderURL == nil {
+            guard let offered = try? fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask,
+                                                     appropriateFor: directory, create: true) else { return nil }
+            try? fileManager.removeItem(at: offered)
+            let name = SHA256.hash(data: Data(directory.standardizedFileURL.path.utf8))
+                .prefix(8).map { String(format: "%02x", $0) }.joined()
+            scratchFolderURL = offered.deletingLastPathComponent()
+                .appending(path: "Foldscape-PipelineCache-\(name)", directoryHint: .isDirectory)
+        }
+        // Made again at every flush: macOS clears the temporary folder of what goes unused for
+        // days, and an app left open that long would otherwise never save its archive again.
+        guard let folder = scratchFolderURL,
+              (try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else { return nil }
         return folder
     }
 
     /// One flush's turn in a scratch folder. Two caches can share one (two renderers on one
     /// cache folder, two copies of the app), and two writers of one file would spoil it, so a
-    /// flush holds a lock file there while it writes; the next waits. The system drops the lock
-    /// if the app dies.
+    /// flush holds a lock file there while it writes; the next waits its turn, for a few seconds
+    /// at most: a flush runs on the main thread when the app quits, and another copy that hangs
+    /// mid-flush must not hang this one. Out of time, this flush is skipped like any that
+    /// fails. The system drops the lock if the app dies.
     private struct ScratchTurn {
         private let descriptor: Int32
 
         init?(in folder: URL) {
-            descriptor = open(folder.appending(path: "writing.lock").path, O_CREAT | O_RDWR, 0o600)
+            descriptor = open(folder.appending(path: "writing.lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
             guard descriptor >= 0 else { return nil }
-            guard flock(descriptor, LOCK_EX) == 0 else {
-                close(descriptor)
-                return nil
+            let deadline = Date().addingTimeInterval(5)
+            while flock(descriptor, LOCK_EX | LOCK_NB) != 0 {
+                // Taken by another flush (EWOULDBLOCK) or interrupted (EINTR): try again.
+                guard errno == EWOULDBLOCK || errno == EINTR, Date() < deadline else {
+                    close(descriptor)
+                    return nil
+                }
+                usleep(20_000)
             }
         }
 

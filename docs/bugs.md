@@ -9,15 +9,6 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **The Curve Editor is slow on a clip with many keys** (measured 2027-01-01, in the second
-  session on the Timeline with many keys, which left it as it was). It has a view per key of
-  the plotted setting, as the ruler had: with it showing on a 973-key-time clip (Release
-  build) a cursor move onto a key takes `234 ms`, a cursor move on the zoomed graph `421 ms`
-  and opening it `757 ms`; at 1,000 key times with every track keyed `0.5 s`, `0.95 s` and
-  `1.5 s`. The fix is the ruler's: the keys and handles of the part in view as one view that
-  takes the pointer and lists them to accessibility when asked (`RulerKeysView`). A session
-  of its own (`/next-step`), before Step 80 (owner, 2027-01-01); the numbers are in
-  [the dense-timeline measurements](research/timeline-dense-keys.md).
 - **Editing a key costs more the more keys a clip has** (measured 2027-01-01, same session):
   `39 ms` on the 973-key-time clip, `75 ms` at 1,000 key times with every track keyed and
   `0.3 s` at 5,000 (Release; `0.27 s` and `0.43 s` for the first two on Debug), where a ten-key
@@ -64,7 +55,11 @@ bugs: they are under "Known limits" on the feature's page in
   controls within the 10 s the test waits. Another copy of Foldscape (the art copy) was
   running, and the run before it had driven the app through background control; whether
   either matters isn't known. If it comes back, look at whether a popover can be refused
-  while another app's window is being driven.
+  while another app's window is being driven. A lead (2027-01-01, the Curve Editor's bug
+  session): this test failed in two full runs in a row while another suite posted
+  `NSWindow.didResignKeyNotification` for a window of its own, and passed once that post was
+  gone; so anything in the test host that makes a window lose the keyboard, or says one did,
+  while the popover opens is a suspect.
 - **Glass on a part-metal surface leaves a matte non-metal part that should be glass** (seen
   in the code while fixing the review's T2 #1, 2026-12-31; not reproduced). Glass takes
   `transmission × (1 − metal)` of a sample's light and the rest goes to the whole surface,

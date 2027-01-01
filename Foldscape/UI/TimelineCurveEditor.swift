@@ -8,6 +8,10 @@ import SwiftUI
 ///
 /// Drawn on the ruler's own strip of time (`TimeScroll`: zoom, pinch, scroll anchoring) with
 /// its zero-SwiftUI-churn `PlaybackCursor` (`ClockLayerView`), so playback stays at full frame rate.
+///
+/// The key dots and handle knobs are one view (`CurveKeysView`), not a view each: it draws
+/// them, takes the pointer for the whole graph and lists them to accessibility clients, and
+/// tells this view what happened to which key or handle.
 struct TimelineCurveEditor: View {
     @Bindable var state: AppState
     @Binding var zoom: CGFloat
@@ -18,10 +22,8 @@ struct TimelineCurveEditor: View {
     private static let railWidth: CGFloat = 152
     private static let yAxisWidth: CGFloat = 46
     private static let plotVerticalPadding: CGFloat = 18
-    private static let keySize: CGFloat = 10
-    private static let keyHitSize: CGFloat = 20
-    private static let handleSize: CGFloat = 7
-    private static let handleHitSize: CGFloat = 18
+    /// The curve gets a sample about every this many points: closer ones would not show.
+    private static let pointsPerSample: CGFloat = 3
 
     /// What the cursor or key last snapped to: the trackpad ticks when it catches a new one.
     @State private var snapped: Double?
@@ -31,10 +33,8 @@ struct TimelineCurveEditor: View {
     @State private var keyDrag: KeyDragState?
     /// Active cubic Bézier handle drag state.
     @State private var handleDrag: HandleDragState?
-    /// Reset automatically to `false` if SwiftUI cancels a drag mid-flight (app switch, alert)
-    /// so `AppState.beforeDrag` never stays open when `.onEnded` does not fire.
-    @GestureState private var keyGestureIsLive = false
-    @GestureState private var handleGestureIsLive = false
+    /// The dot or knob the pointer rests on: the only one whose tooltip is worked out.
+    @State private var hovered: CurveKeysNSView.Hovered?
     /// A key or handle drag started while typing waits for the typed value to commit first.
     @State private var typingHandoff = TypingHandoff()
 
@@ -53,9 +53,8 @@ struct TimelineCurveEditor: View {
     }
 
     private struct HandleDragState {
-        enum Side { case incoming, outgoing }
         let id: UUID
-        let side: Side
+        let side: CurveKeys.Side
         let startHandle: CurveHandle
         let segmentDx: CGFloat
         let segmentDy: CGFloat
@@ -65,7 +64,7 @@ struct TimelineCurveEditor: View {
 
     var body: some View {
         let param = state.activeCurveParameter
-        let plot = state.timeline.curvePlot(for: param, over: state.liveScene)
+        let plot = state.curvePlot(for: param, sampleSpacing: sampleSpacing)
         let yScale = keyDrag?.frozenYScale
             ?? handleDrag?.frozenYScale
             ?? YScale.fit(plot: plot, parameter: param, height: Self.plotHeight)
@@ -80,18 +79,21 @@ struct TimelineCurveEditor: View {
             graphArea(parameter: param, plot: plot, yScale: yScale)
                 .frame(minWidth: 160, minHeight: Self.totalHeight, maxHeight: Self.totalHeight)
         }
-        .onChange(of: keyGestureIsLive) { _, live in
-            if !live { endKeyDrag() }
-        }
-        .onChange(of: handleGestureIsLive) { _, live in
-            if !live { endHandleDrag() }
-        }
         .onDisappear {
             endKeyDrag()
             endHandleDrag()
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Spline Curve Editor")
+    }
+
+    /// The seconds `pointsPerSample` points of the graph cover, taken at the next doubling of
+    /// the zoom: the curve is sampled again when a zoom crosses one, not at every step of a pinch.
+    private var sampleSpacing: Double {
+        let length = state.timeline.length
+        let zoom = TimelineRuler.clamped(self.zoom, width: rulerWidth, length: length)
+        let doubled = pow(2, ceil(log2(max(1, Double(zoom)))))
+        return Double(Self.pointsPerSample) / (Double(TimeScale(width: max(rulerWidth, 160), length: length).pointsPerSecond) * doubled)
     }
 
     // MARK: Left Control Rail
@@ -256,19 +258,23 @@ struct TimelineCurveEditor: View {
             canvasLayer(parameter: parameter, plot: plot, timeScale: scale, yScale: yScale,
                         handles: handles, from: scrollX, width: visible)
 
-            scrubAndInsertSurface(parameter: parameter, timeScale: scale, yScale: yScale)
-
-            // Draggable cubic Bézier timing handles on non-flat segments.
-            ForEach(handles) { place in
-                handleKnob(place, track: parameter.track, yScale: yScale)
-                    .offset(x: place.position.x - Self.handleHitSize / 2, y: place.position.y - Self.handleHitSize / 2)
-            }
-
-            // Draggable key dots.
-            ForEach(plot.keys) { key in
-                keyDot(key, plot: plot, parameter: parameter, timeScale: scale, yScale: yScale,
-                       isSelected: key.id == selectedID)
-            }
+            // The key dots and handle knobs, and every click and drag on the graph: one view
+            // over the part in view.
+            let topY = TimelineRuler.rulerHeight
+            let keys = CurveKeys(
+                dots: plot.keys.map { key in
+                    CurveKeys.Dot(key: key, center: CGPoint(x: scale.x(key.time),
+                                                            y: topY + yScale.y(forPlotValue: parameter.toPlotSpace(key.value))))
+                },
+                handles: handles, selectedID: selectedID,
+                draggedHandle: handleDrag.map { .init(keyID: $0.id, side: $0.side) })
+            let left = max(0, min(scrollX, scale.width - visible) - TimelineRuler.inset)
+            let width = max(1, min(visible + 2 * TimelineRuler.inset, scale.width - left))
+            CurveKeysView(keys: keys, left: left,
+                          actions: actions(parameter: parameter, plot: plot, timeScale: scale, yScale: yScale))
+                .frame(width: width, height: Self.totalHeight)
+                .help(tooltip(parameter: parameter, plot: plot))
+                .offset(x: left)
 
             // Empty-track quiet hint.
             if plot.keys.isEmpty {
@@ -311,7 +317,7 @@ struct TimelineCurveEditor: View {
         plot: Timeline.CurvePlot,
         timeScale: TimeScale,
         yScale: YScale,
-        handles: [HandlePlace],
+        handles: [CurveKeys.Handle],
         from left: CGFloat,
         width: CGFloat
     ) -> some View {
@@ -403,27 +409,6 @@ struct TimelineCurveEditor: View {
 
     // MARK: Interactive Handles
 
-    /// One Bézier timing handle that shows: where its key and its knob are in the graph, and
-    /// the segment it shapes. The stems and the knobs are both drawn from these.
-    private struct HandlePlace: Identifiable {
-        /// The key the handle belongs to, and the side: a key has one handle a side, and its
-        /// id stays its own when a key before it comes or goes mid-drag (an Undo), where a
-        /// place among the segments would pass the drag on to another key's handle.
-        struct ID: Hashable {
-            let keyID: UUID
-            let side: HandleDragState.Side
-        }
-        let id: ID
-        let keyID: UUID
-        let handle: CurveHandle
-        let key: CGPoint
-        let position: CGPoint
-        let segmentDx: CGFloat
-        let segmentDy: CGFloat
-        let isSelected: Bool
-        var side: HandleDragState.Side { id.side }
-    }
-
     /// The handles of every segment that isn't held or flat: a key's outgoing and the next
     /// key's incoming one, each only on the selected key or where it was changed by hand.
     private func handlePlaces(
@@ -432,9 +417,9 @@ struct TimelineCurveEditor: View {
         timeScale: TimeScale,
         yScale: YScale,
         selectedID: UUID?
-    ) -> [HandlePlace] {
+    ) -> [CurveKeys.Handle] {
         let topY = TimelineRuler.rulerHeight
-        var places: [HandlePlace] = []
+        var places: [CurveKeys.Handle] = []
         for i in 0..<max(0, plot.keys.count - 1) {
             let from = plot.keys[i], to = plot.keys[i + 1]
             guard from.easing != .hold else { continue }
@@ -445,126 +430,108 @@ struct TimelineCurveEditor: View {
 
             if from.id == selectedID || from.outHandle != nil {
                 let handle = from.effectiveOutHandle
-                places.append(HandlePlace(id: .init(keyID: from.id, side: .outgoing), keyID: from.id, handle: handle, key: p0,
-                                          position: CGPoint(x: p0.x + handle.dx * segDx, y: p0.y + handle.dy * segDy),
-                                          segmentDx: segDx, segmentDy: segDy, isSelected: from.id == selectedID))
+                places.append(CurveKeys.Handle(id: .init(keyID: from.id, side: .outgoing), handle: handle, key: p0,
+                                               position: CGPoint(x: p0.x + handle.dx * segDx, y: p0.y + handle.dy * segDy),
+                                               segmentDx: segDx, segmentDy: segDy, isSelected: from.id == selectedID))
             }
             if to.id == selectedID || to.inHandle != nil {
                 let handle = to.effectiveInHandle
-                places.append(HandlePlace(id: .init(keyID: to.id, side: .incoming), keyID: to.id, handle: handle, key: p1,
-                                          position: CGPoint(x: p1.x - handle.dx * segDx, y: p1.y - handle.dy * segDy),
-                                          segmentDx: segDx, segmentDy: segDy, isSelected: to.id == selectedID))
+                places.append(CurveKeys.Handle(id: .init(keyID: to.id, side: .incoming), handle: handle, key: p1,
+                                               position: CGPoint(x: p1.x - handle.dx * segDx, y: p1.y - handle.dy * segDy),
+                                               segmentDx: segDx, segmentDy: segDy, isSelected: to.id == selectedID))
             }
         }
         return places
     }
 
-    private func handleKnob(_ place: HandlePlace, track: Track.Name, yScale: YScale) -> some View {
-        let keyID = place.keyID, side = place.side, handle = place.handle, isSelected = place.isSelected
-        let segmentDx = place.segmentDx, segmentDy = place.segmentDy
-        let isDraggingThis = handleDrag?.id == keyID && handleDrag?.side == side
-        let strokeColor: Color = (isSelected || isDraggingThis) ? .accentColor : .secondary.opacity(0.75)
-        return Circle()
-            .fill(isDraggingThis ? Color.accentColor : Color(nsColor: .windowBackgroundColor))
-            .overlay(Circle().strokeBorder(strokeColor, lineWidth: isSelected || isDraggingThis ? 1.6 : 1.2))
-            .frame(width: Self.handleSize, height: Self.handleSize)
-            .frame(width: Self.handleHitSize, height: Self.handleHitSize)
-            .contentShape(.rect)
-            .help(side == .outgoing
-                  ? "Outgoing cubic Bézier timing handle: drag to reshape acceleration leaving this key."
-                  : "Incoming cubic Bézier timing handle: drag to reshape deceleration arriving at this key.")
-            .gesture(
-                DragGesture(minimumDistance: 0, coordinateSpace: .global)
-                    .updating($handleGestureIsLive) { _, live, _ in live = true }
-                    .onChanged { value in
-                        // Require real movement so a plain click on a default handle never converts it
-                        // into a custom handle or records an undo step.
-                        guard handleDrag != nil || hypot(value.translation.width, value.translation.height) >= 1 else { return }
-                        if handleDrag == nil {
-                            guard startDragAfterTyping() else { return }
-                            state.beginEditDrag()
-                            handleDrag = HandleDragState(
-                                id: keyID,
-                                side: side,
-                                startHandle: handle,
-                                segmentDx: segmentDx,
-                                segmentDy: segmentDy,
-                                frozenYScale: yScale,
-                                currentHandle: handle
-                            )
-                        }
-                        guard var drag = handleDrag else { return }
-                        let sign: CGFloat = drag.side == .outgoing ? 1 : -1
-                        let nextDx = (drag.startHandle.dx + Double(sign * value.translation.width / drag.segmentDx)).clamped(to: CurveHandle.range)
-                        let nextDy = (drag.startHandle.dy + Double(sign * value.translation.height / drag.segmentDy)).clamped(to: CurveHandle.range)
-                        let updated = CurveHandle(dx: nextDx, dy: nextDy)
-                        drag.currentHandle = updated
-                        handleDrag = drag
-                        // The key the drag began on, whatever this knob now stands for.
-                        if drag.side == .outgoing {
-                            state.setCurveHandle(ofKeyID: drag.id, in: track, outHandle: .some(updated))
-                        } else {
-                            state.setCurveHandle(ofKeyID: drag.id, in: track, inHandle: .some(updated))
-                        }
-                    }
-                    .onEnded { _ in
-                        endHandleDrag()
-                    }
+    // MARK: What the keys view reports
+
+    private func actions(parameter: CurveParameter, plot: Timeline.CurvePlot, timeScale: TimeScale, yScale: YScale) -> CurveKeyActions {
+        CurveKeyActions(
+            scrub: { x in
+                let time = snap(timeScale.time(x), to: state.moments(in: Track.Name.allCases).map(\.time), timeScale)
+                FileMenu.afterEditing { state.currentTime = time }
+            },
+            scrubEnded: { snapped = nil },
+            insert: { point in
+                // A double-click in the plot, not on the band of seconds above it.
+                guard point.y >= TimelineRuler.rulerHeight else { return }
+                let time = timeScale.time(point.x)
+                let modelValue = parameter.fromPlotSpace(yScale.plotValue(forY: point.y - TimelineRuler.rulerHeight))
+                FileMenu.afterEditing { state.addCurveKey(at: time, value: modelValue, parameter: parameter) }
+            },
+            keyDragged: { key, translation in
+                drag(key, by: translation, plot: plot, parameter: parameter, timeScale: timeScale, yScale: yScale)
+            },
+            keyReleased: { key in
+                if keyDrag == nil { selectKey(key, track: parameter.track) }  // a click
+                endKeyDrag()
+            },
+            keyDragCancelled: { endKeyDrag() },
+            handleDragged: { handle, translation in drag(handle, by: translation, track: parameter.track, yScale: yScale) },
+            handleReleased: { endHandleDrag() },
+            handleDragCancelled: { endHandleDrag() },
+            hover: { hovered = $0 },
+            menu: { key in keyMenu(key, row: .track(parameter.track)) },
+            select: { key in selectKey(key, track: parameter.track) },
+            label: { key in "\(parameter.label) key at \(TimelineRuler.label(key.time)) seconds" },
+            value: { key in "\(parameter.format(key.value)), \(key.easing.name)" },
+            cursorValue: { TimelineRuler.label(state.currentTime) })
+    }
+
+    /// The tooltip of the dot or knob the pointer rests on.
+    private func tooltip(parameter: CurveParameter, plot: Timeline.CurvePlot) -> String {
+        switch hovered {
+        case .key(let id):
+            guard let key = plot.keys.first(where: { $0.id == id }) else { return "" }
+            return key.isAbsent
+                ? "\(parameter.label): off or not on this key; holds \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move it in time (Option disables time snap)."
+                : "\(parameter.label): \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move time and value (Shift locks axis, Option disables time snap)."
+        case .handle(.outgoing):
+            return "Outgoing cubic Bézier timing handle: drag to reshape acceleration leaving this key."
+        case .handle(.incoming):
+            return "Incoming cubic Bézier timing handle: drag to reshape deceleration arriving at this key."
+        case nil:
+            return ""
+        }
+    }
+
+    // MARK: Dragging a handle
+
+    /// A handle's knob dragged `translation` points from where it was pressed. `place` is the
+    /// handle as it was then. Under a point it has not started, so a plain click on a default
+    /// handle never turns it into a custom one or records an undo step.
+    private func drag(_ place: CurveKeys.Handle, by translation: CGSize, track: Track.Name, yScale: YScale) {
+        guard handleDrag != nil || hypot(translation.width, translation.height) >= 1 else { return }
+        if handleDrag == nil {
+            guard startDragAfterTyping() else { return }
+            state.beginEditDrag()
+            handleDrag = HandleDragState(
+                id: place.keyID,
+                side: place.side,
+                startHandle: place.handle,
+                segmentDx: place.segmentDx,
+                segmentDy: place.segmentDy,
+                frozenYScale: yScale,
+                currentHandle: place.handle
             )
-            .onDisappear {
-                if handleDrag?.id == keyID && handleDrag?.side == side { endHandleDrag() }
-            }
-            .accessibilityElement()
-            .accessibilityLabel(side == .outgoing ? "Outgoing Curve Handle" : "Incoming Curve Handle")
+        }
+        guard var drag = handleDrag else { return }
+        let sign: CGFloat = drag.side == .outgoing ? 1 : -1
+        let nextDx = (drag.startHandle.dx + Double(sign * translation.width / drag.segmentDx)).clamped(to: CurveHandle.range)
+        let nextDy = (drag.startHandle.dy + Double(sign * translation.height / drag.segmentDy)).clamped(to: CurveHandle.range)
+        let updated = CurveHandle(dx: nextDx, dy: nextDy)
+        drag.currentHandle = updated
+        handleDrag = drag
+        // The key the drag began on, whatever the knob now stands for.
+        if drag.side == .outgoing {
+            state.setCurveHandle(ofKeyID: drag.id, in: track, outHandle: .some(updated))
+        } else {
+            state.setCurveHandle(ofKeyID: drag.id, in: track, inHandle: .some(updated))
+        }
     }
 
-    // MARK: Interactive Key Dots
-
-    private func keyDot(
-        _ key: Timeline.CurveKeyPoint,
-        plot: Timeline.CurvePlot,
-        parameter: CurveParameter,
-        timeScale: TimeScale,
-        yScale: YScale,
-        isSelected: Bool
-    ) -> some View {
-        let x = timeScale.x(key.time)
-        let y = TimelineRuler.rulerHeight + yScale.y(forPlotValue: parameter.toPlotSpace(key.value))
-        let hasCustom = key.inHandle != nil || key.outHandle != nil
-        let row = KeyRow.track(parameter.track)
-
-        return ZStack {
-            if hasCustom {
-                Circle()
-                    .strokeBorder(Color.accentColor.opacity(isSelected ? 0.55 : 0.35), lineWidth: 1.2)
-                    .frame(width: Self.keySize + 5, height: Self.keySize + 5)
-            }
-            KeyMark(easing: key.easing)
-                .fill(isSelected ? Color.accentColor : Color.primary.opacity(0.85))
-                .overlay(
-                    KeyMark(easing: key.easing)
-                        .stroke(Color(nsColor: .windowBackgroundColor).opacity(0.85), lineWidth: 1)
-                )
-                .frame(width: Self.keySize, height: Self.keySize)
-        }
-        .frame(width: Self.keyHitSize, height: Self.keyHitSize)
-        .contentShape(.rect)
-        .opacity(key.isAbsent ? 0.45 : 1)
-        .help(key.isAbsent
-              ? "\(parameter.label): off or not on this key; holds \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move it in time (Option disables time snap)."
-              : "\(parameter.label): \(parameter.format(key.value)) at \(TimelineRuler.label(key.time)) s · \(key.easing.name). Drag to move time and value (Shift locks axis, Option disables time snap).")
-        .gesture(keyDragGesture(key, plot: plot, parameter: parameter, timeScale: timeScale, yScale: yScale))
-        .contextMenu { keyContextMenu(key, parameter: parameter, row: row) }
-        .onDisappear {
-            if keyDrag?.id == key.id { endKeyDrag() }
-        }
-        .accessibilityElement()
-        .accessibilityLabel("\(parameter.label) key at \(TimelineRuler.label(key.time)) seconds")
-        .accessibilityValue("\(parameter.format(key.value)), \(key.easing.name)")
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { selectKey(key, track: parameter.track) }
-        .offset(x: x - Self.keyHitSize / 2, y: y - Self.keyHitSize / 2)
-    }
+    // MARK: Dragging a key
 
     /// True when a drag may begin now; while a number box is being typed in, ends the typing and
     /// returns false until its value has committed, so it keeps its own undo step.
@@ -580,105 +547,100 @@ struct TimelineCurveEditor: View {
         }
     }
 
-    private func keyDragGesture(
+    /// A key's dot dragged `translation` points from where it was pressed: it moves in time
+    /// and value (Shift keeps it to one of them, Option places it freely in time). `key` is the
+    /// key as it was when pressed. Under 2 points it has not started: a press that never moves
+    /// is a click, which selects the key.
+    private func drag(
         _ key: Timeline.CurveKeyPoint,
+        by translation: CGSize,
         plot: Timeline.CurvePlot,
         parameter: CurveParameter,
         timeScale: TimeScale,
         yScale: YScale
-    ) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .global)
-            .updating($keyGestureIsLive) { _, live, _ in live = true }
-            .onChanged { value in
-                guard keyDrag != nil || hypot(value.translation.width, value.translation.height) >= 2 else { return }
-                if keyDrag == nil {
-                    guard startDragAfterTyping() else { return }
-                    state.beginEditDrag()
-                    let movesCursor = Timeline.isSameMoment(state.currentTime, key.time)
-                    let angleClamp: ClosedRange<Double>?
-                    if parameter.wrapsAngle {
-                        if key.index > 0 {
-                            let trackKeys = state.timeline.track(parameter.track).keys
-                            let includesTurns = parameter.includesTurns
-                            let turns = (includesTurns && trackKeys.indices.contains(key.index - 1))
-                                ? Double(trackKeys[key.index - 1].turns) * 360 : 0
-                            let base = plot.keys[key.index - 1].value + turns
-                            angleClamp = (base - 179.5)...(base + 179.5)
-                        } else {
-                            angleClamp = -180...180
-                        }
-                    } else {
-                        angleClamp = nil
-                    }
-                    keyDrag = KeyDragState(
-                        id: key.id,
-                        startTime: key.time,
-                        startValue: key.value,
-                        startPlotValue: parameter.toPlotSpace(key.value),
-                        angleClampRange: angleClamp,
-                        movesCursor: movesCursor,
-                        frozenYScale: yScale,
-                        lastTime: key.time,
-                        lastValue: key.value
-                    )
-                }
-                guard var drag = keyDrag else { return }
-                let constrainAxis = NSEvent.modifierFlags.contains(.shift)
-                // A key without the setting (an extra light it doesn't have) has no value to drag.
-                let lockVertical = !key.isAbsent && constrainAxis && abs(value.translation.height) > abs(value.translation.width)
-                let lockHorizontal = key.isAbsent || (constrainAxis && abs(value.translation.width) >= abs(value.translation.height))
-
-                var targetTime: Double? = nil
-                if lockVertical {
-                    if abs(drag.lastTime - drag.startTime) > 1e-9 {
-                        targetTime = drag.startTime
-                    }
+    ) {
+        guard keyDrag != nil || hypot(translation.width, translation.height) >= 2 else { return }
+        if keyDrag == nil {
+            guard startDragAfterTyping() else { return }
+            state.beginEditDrag()
+            let movesCursor = Timeline.isSameMoment(state.currentTime, key.time)
+            let angleClamp: ClosedRange<Double>?
+            if parameter.wrapsAngle {
+                if key.index > 0, plot.keys.indices.contains(key.index - 1) {
+                    let trackKeys = state.timeline.track(parameter.track).keys
+                    let includesTurns = parameter.includesTurns
+                    let turns = (includesTurns && trackKeys.indices.contains(key.index - 1))
+                        ? Double(trackKeys[key.index - 1].turns) * 360 : 0
+                    let base = plot.keys[key.index - 1].value + turns
+                    angleClamp = (base - 179.5)...(base + 179.5)
                 } else {
-                    let wanted = (drag.startTime + Double(value.translation.width / timeScale.pointsPerSecond))
-                        .clamped(to: 0...timeScale.length)
-                    let halfBelow = (wanted * 2).rounded(.down) / 2
-                    var targets = [halfBelow, halfBelow + 0.5].filter { $0 <= timeScale.length }
-                    if !drag.movesCursor { targets.append(state.currentTime) }
-                    // Exclude the dragged key itself so it never snaps to its own moving position.
-                    let otherTracks = Track.Name.allCases.filter { $0 != parameter.track }
-                    targets += state.timeline.moments(in: otherTracks).map(\.time)
-                    targets += state.timeline.track(parameter.track).keys.filter { $0.id != drag.id }.map(\.time)
-                    targetTime = snap(wanted, to: targets, timeScale)
+                    angleClamp = -180...180
                 }
-
-                var targetValue: Double? = nil
-                if lockHorizontal {
-                    if abs(drag.lastValue - drag.startValue) > 1e-9 {
-                        targetValue = drag.startValue
-                    }
-                } else {
-                    let startY = drag.frozenYScale.y(forPlotValue: drag.startPlotValue)
-                    let newY = startY + value.translation.height
-                    let newPlot = drag.frozenYScale.plotValue(forY: newY)
-                    var modelValue = parameter.fromPlotSpace(newPlot)
-                    if let clamp = drag.angleClampRange {
-                        modelValue = modelValue.clamped(to: clamp)
-                    }
-                    targetValue = modelValue
-                }
-
-                let actualTime = state.editCurveKey(
-                    id: key.id,
-                    parameter: parameter,
-                    toTime: targetTime,
-                    value: targetValue,
-                    cursorFollows: drag.movesCursor
-                )
-                drag.lastTime = actualTime ?? (targetTime ?? drag.startTime)
-                drag.lastValue = targetValue ?? drag.startValue
-                keyDrag = drag
+            } else {
+                angleClamp = nil
             }
-            .onEnded { _ in
-                if keyDrag == nil {
-                    selectKey(key, track: parameter.track)
-                }
-                endKeyDrag()
+            keyDrag = KeyDragState(
+                id: key.id,
+                startTime: key.time,
+                startValue: key.value,
+                startPlotValue: parameter.toPlotSpace(key.value),
+                angleClampRange: angleClamp,
+                movesCursor: movesCursor,
+                frozenYScale: yScale,
+                lastTime: key.time,
+                lastValue: key.value
+            )
+        }
+        guard var drag = keyDrag else { return }
+        let constrainAxis = NSEvent.modifierFlags.contains(.shift)
+        // A key without the setting (an extra light it doesn't have) has no value to drag.
+        let lockVertical = !key.isAbsent && constrainAxis && abs(translation.height) > abs(translation.width)
+        let lockHorizontal = key.isAbsent || (constrainAxis && abs(translation.width) >= abs(translation.height))
+
+        var targetTime: Double? = nil
+        if lockVertical {
+            if abs(drag.lastTime - drag.startTime) > 1e-9 {
+                targetTime = drag.startTime
             }
+        } else {
+            let wanted = (drag.startTime + Double(translation.width / timeScale.pointsPerSecond))
+                .clamped(to: 0...timeScale.length)
+            let halfBelow = (wanted * 2).rounded(.down) / 2
+            var targets = [halfBelow, halfBelow + 0.5].filter { $0 <= timeScale.length }
+            if !drag.movesCursor { targets.append(state.currentTime) }
+            // Exclude the dragged key itself so it never snaps to its own moving position.
+            let otherTracks = Track.Name.allCases.filter { $0 != parameter.track }
+            targets += state.moments(in: otherTracks).map(\.time)
+            targets += state.timeline.track(parameter.track).keys.filter { $0.id != drag.id }.map(\.time)
+            targetTime = snap(wanted, to: targets, timeScale)
+        }
+
+        var targetValue: Double? = nil
+        if lockHorizontal {
+            if abs(drag.lastValue - drag.startValue) > 1e-9 {
+                targetValue = drag.startValue
+            }
+        } else {
+            let startY = drag.frozenYScale.y(forPlotValue: drag.startPlotValue)
+            let newY = startY + translation.height
+            let newPlot = drag.frozenYScale.plotValue(forY: newY)
+            var modelValue = parameter.fromPlotSpace(newPlot)
+            if let clamp = drag.angleClampRange {
+                modelValue = modelValue.clamped(to: clamp)
+            }
+            targetValue = modelValue
+        }
+
+        let actualTime = state.editCurveKey(
+            id: key.id,
+            parameter: parameter,
+            toTime: targetTime,
+            value: targetValue,
+            cursorFollows: drag.movesCursor
+        )
+        drag.lastTime = actualTime ?? (targetTime ?? drag.startTime)
+        drag.lastValue = targetValue ?? drag.startValue
+        keyDrag = drag
     }
 
     private func selectKey(_ key: Timeline.CurveKeyPoint, track: Track.Name) {
@@ -691,29 +653,30 @@ struct TimelineCurveEditor: View {
         }
     }
 
-    @ViewBuilder
-    private func keyContextMenu(_ key: Timeline.CurveKeyPoint, parameter: CurveParameter, row: KeyRow) -> some View {
-        ForEach(Timeline.Easing.allCases, id: \.self) { easing in
-            Toggle(easing.name, isOn: Binding(
-                get: { key.easing == easing },
-                set: { _ in FileMenu.afterEditing { state.setEasing(easing, ofKey: key.id, in: row) } }
-            ))
+    /// A key's right-click menu, built when it is asked for: its easing, Reset Custom Handles
+    /// when it has any, Duplicate and Delete.
+    private func keyMenu(_ key: Timeline.CurveKeyPoint, row: KeyRow) -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        for easing in Timeline.Easing.allCases {
+            menu.addItem(ActionMenuItem(easing.name, isOn: key.easing == easing) {
+                FileMenu.afterEditing { state.setEasing(easing, ofKey: key.id, in: row) }
+            })
         }
         if key.inHandle != nil || key.outHandle != nil {
-            Divider()
-            Button("Reset Custom Handles") {
+            menu.addItem(.separator())
+            menu.addItem(ActionMenuItem("Reset Custom Handles") {
                 FileMenu.afterEditing { state.resetCurveHandles(ofKey: key.id, in: row) }
-            }
+            })
         }
-        Divider()
-        Button("Duplicate Key") {
+        menu.addItem(.separator())
+        let canDuplicate = state.timeline.index(of: key.id, in: row.tracks)
+            .flatMap { state.timeline.duplicateTargetTime(forMomentAt: $0, in: row.tracks) } != nil
+        menu.addItem(ActionMenuItem("Duplicate Key", isEnabled: canDuplicate) {
             FileMenu.afterEditing { state.duplicateKey(id: key.id, in: row) }
-        }
-        .disabled(state.timeline.index(of: key.id, in: row.tracks)
-            .flatMap { state.timeline.duplicateTargetTime(forMomentAt: $0, in: row.tracks) } == nil)
-        Button("Delete Key") {
-            FileMenu.afterEditing { state.deleteKey(id: key.id, in: row) }
-        }
+        })
+        menu.addItem(ActionMenuItem("Delete Key") { FileMenu.afterEditing { state.deleteKey(id: key.id, in: row) } })
+        return menu
     }
 
     private func endKeyDrag() {
@@ -727,39 +690,7 @@ struct TimelineCurveEditor: View {
         handleDrag = nil
     }
 
-    // MARK: Scrub & Double-Click Insert
-
-    private func scrubAndInsertSurface(
-        parameter: CurveParameter,
-        timeScale: TimeScale,
-        yScale: YScale
-    ) -> some View {
-        Color.clear
-            .contentShape(.rect)
-            .simultaneousGesture(
-                SpatialTapGesture(count: 2)
-                    .onEnded { value in
-                        guard value.location.y >= TimelineRuler.rulerHeight else { return }
-                        let time = timeScale.time(value.location.x)
-                        let plotValue = yScale.plotValue(forY: value.location.y - TimelineRuler.rulerHeight)
-                        let modelValue = parameter.fromPlotSpace(plotValue)
-                        FileMenu.afterEditing {
-                            state.addCurveKey(at: time, value: modelValue, parameter: parameter)
-                        }
-                    }
-            )
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        let time = snap(timeScale.time(value.location.x), to: state.timeline.moments.map(\.time), timeScale)
-                        FileMenu.afterEditing { state.currentTime = time }
-                    }
-                    .onEnded { _ in snapped = nil }
-            )
-            .accessibilityElement()
-            .accessibilityLabel("Curve time ruler")
-            .accessibilityValue("\(TimelineRuler.label(state.currentTime)) seconds")
-    }
+    // MARK: Snapping
 
     private func snap(_ time: Double, to targets: [Double], _ scale: TimeScale) -> Double {
         snapped = scale.snapTarget(for: time, among: targets)

@@ -25,7 +25,7 @@ import simd
 @Observable
 final class AppState {
     /// The scene while the timeline is empty. With keys, they hold the scenes and this waits.
-    private(set) var liveScene = SceneModel() { didSet { keptEditedScene = nil } }
+    private(set) var liveScene = SceneModel() { didSet { keptEditedScene = nil; keptCurvePlot = nil } }
     /// The animation: eight tracks of keys (steps 12d, 37a).
     private(set) var timeline = Timeline() {
         didSet {
@@ -33,6 +33,7 @@ final class AppState {
             keptKeyIndexAtCursor = nil
             keptMoments.removeAll(keepingCapacity: true)
             keptAnimatedCurveParameters = nil
+            keptCurvePlot = nil
             timelineChanges &+= 1
         }
     }
@@ -63,6 +64,20 @@ final class AppState {
         let animated = CurveParameter.animated(in: timeline)
         keptAnimatedCurveParameters = animated
         return animated
+    }
+    /// The Curve Editor's plot as last sampled, with what it was sampled for.
+    @ObservationIgnored private var keptCurvePlot: (parameter: String, spacing: Double, plot: Timeline.CurvePlot)?
+
+    /// `timeline.curvePlot(for:over:sampleSpacing:)` of the live scene, sampled once until the
+    /// timeline, the live scene, the setting or the spacing changes: the Curve Editor asks at
+    /// every redraw (a zoom, a hover, a drag's own state), and sampling blends a scene per sample.
+    func curvePlot(for parameter: CurveParameter, sampleSpacing: Double) -> Timeline.CurvePlot {
+        access(keyPath: \.timeline)
+        access(keyPath: \.liveScene)
+        if let kept = keptCurvePlot, kept.parameter == parameter.id, kept.spacing == sampleSpacing { return kept.plot }
+        let plot = timeline.curvePlot(for: parameter, over: liveScene, sampleSpacing: sampleSpacing)
+        keptCurvePlot = (parameter.id, sampleSpacing, plot)
+        return plot
     }
     /// The crossfader towards a stored B (step 12a).
     private(set) var mixer = Mixer()

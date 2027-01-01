@@ -26,7 +26,8 @@ struct SceneAtCursorTests {
     /// Reads the scene (so it is kept), makes the change, and checks the scene read after it.
     private func check(_ what: Comment, _ change: () -> Void) {
         _ = (state.scene, state.keyIndexAtCursor, state.moments(in: Track.Name.allCases), state.animatedCurveParameters,
-             marks.animatedPaths(of: state.timeline, changes: state.timelineChanges))
+             marks.animatedPaths(of: state.timeline, changes: state.timelineChanges),
+             state.curvePlot(for: Self.plotted, sampleSpacing: 0.1))
         change()
         // Compared outside `#expect`, which would print both scenes in full on a failure.
         let isFresh = state.scene == fresh
@@ -39,7 +40,14 @@ struct SceneAtCursorTests {
         }
         #expect(marks.animatedPaths(of: state.timeline, changes: state.timelineChanges) == state.timeline.animatedPaths(), what)
         #expect(state.animatedCurveParameters.map(\.id) == CurveParameter.animated(in: state.timeline).map(\.id), what)
+        // The Curve Editor's plot, kept until the timeline or the live scene changes.
+        let plotIsFresh = state.curvePlot(for: Self.plotted, sampleSpacing: 0.1)
+            == state.timeline.curvePlot(for: Self.plotted, over: state.liveScene, sampleSpacing: 0.1)
+        #expect(plotIsFresh, what)
     }
+
+    /// The setting the checks plot: Scale, which the edits below change.
+    private static let plotted = CurveParameter.parameter(id: "fractal.scale")!
 
     /// The inspector's own: its animated marks are kept against the timeline's count of changes.
     private let marks = KeyChangeCache()

@@ -278,8 +278,9 @@ final class RulerKeysNSView: NSView {
 /// AppKit declares an accessibility element's methods without an actor, and calls them on the
 /// main thread: this runs `body` there as main-actor code and hands back what it made. The
 /// elements below hand it their parts (`let key = key`), not themselves: the parts may cross to
-/// the main actor, an `NSAccessibilityElement` may not.
-private nonisolated func onMain<T>(_ body: @MainActor () -> T) -> T {
+/// the main actor, an `NSAccessibilityElement` may not. The Curve Editor's keys view
+/// (`CurveKeysView`) uses it too.
+nonisolated func onMain<T>(_ body: @MainActor () -> T) -> T {
     nonisolated(unsafe) var result: T?
     MainActor.assumeIsolated { result = body() }
     return result!

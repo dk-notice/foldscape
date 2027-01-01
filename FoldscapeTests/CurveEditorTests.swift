@@ -583,4 +583,31 @@ struct CurveEditorTests {
         #expect(animated.contains("lights[0].brightness"))
         #expect(!animated.contains("lights[0].azimuth"))
     }
+
+    /// On a clip with many keys the Curve Editor asks for no more samples than its graph can
+    /// show: a segment shorter than the spacing is its two keys alone, one a few spacings long
+    /// is cut into that many steps, a long one keeps the usual 36, and the samples that are
+    /// left are the ones the full plot has there.
+    @Test func closeKeysAreSampledAboutOnceASpacing() throws {
+        let scale = try #require(CurveParameter.parameter(id: "fractal.scale"))
+        var timeline = Timeline(length: 10)
+        for (time, value) in [(0.0, 2.0), (0.05, 2.2), (0.3, 2.1), (10, 2.6)] {
+            var scene = SceneModel()
+            scene.fractal.scale = value
+            timeline.addKey(scene, at: time, in: [.shape])
+        }
+        let full = timeline.curvePlot(for: scale, over: SceneModel())
+        let thinned = timeline.curvePlot(for: scale, over: SceneModel(), sampleSpacing: 0.1)
+        #expect(thinned.keys == full.keys)
+        // 0 to 0.05 s: the end key only. 0.05 to 0.3 s: three steps. 0.3 to 10 s: all 36.
+        #expect(full.samples.count == 1 + 3 * 36)
+        #expect(thinned.samples.count == 1 + 1 + 3 + 36)
+        let times: [Double] = thinned.samples.prefix(5).map(\.time)
+        let expected: [Double] = [0, 0.05, 0.05 + 0.25 / 3, 0.05 + 0.5 / 3, 0.3]
+        let apart: Double = zip(times, expected).map { abs($0 - $1) }.max() ?? 1
+        #expect(apart < 1e-9)
+        let lastOfThinned: [Timeline.CurveSample] = Array(thinned.samples.suffix(36))
+        let lastOfFull: [Timeline.CurveSample] = Array(full.samples.suffix(36))
+        #expect(lastOfThinned == lastOfFull)
+    }
 }

@@ -3,7 +3,7 @@
 Measured 2027-01-01 on `main` at commit `5e39510a` (after Step 79), on an Apple M4 Max with
 macOS 27.0. Nothing was fixed in that session: this page is the before-numbers and the plan.
 Both fix sessions are built ("Session 1: what it gained" and "Session 2: what it gained",
-below); how the code works now is on [Timeline and video](../features/timeline-and-video.md).
+below), and a third for the Curve Editor ("Session 3: the Curve Editor"); how the code works now is on [Timeline and video](../features/timeline-and-video.md).
 
 **The report that started it.** A 50-second clip made through the control channel, *Ground
 Effect*, has 2,397 keys at 973 key times: 973 Camera, 973 Placement, 301 Lights, 75 Sky and 75
@@ -331,15 +331,76 @@ shown `121 ms`.
   menu asks for, about `12 ms` each the other two. On Ground Effect an edit is `35 ms`
   against `32 ms` on a 20-key clip. The Debug build is within `50 ms` for a cursor move and
   not for a selection or an edit.
-- **The Curve Editor shows the same cost the ruler had** and was not changed: it has a view
-  per key of the plotted setting. With it showing on Ground Effect (Release), a cursor move
+- **The Curve Editor shows the same cost the ruler had** and was not changed in this session
+  (it is session 3, below): it has a view per key of the plotted setting. With it showing on Ground Effect (Release), a cursor move
   onto a key takes `234 ms`, a cursor move on the zoomed graph `421 ms`, and opening it
   `757 ms`; at 1,000 key times `504 ms`, `950 ms` and `1.5 s`. The app before this session
-  gave the same numbers. It needs the same treatment in a session of its own
-  ([bugs.md](../bugs.md)).
+  gave the same numbers.
 - Checked in the app with computer use: a click and a drag of a key, a click between keys,
   the tooltip, the hover preview, the right-click menu with its turns, an easing chosen from
   it, a sideways scroll over the keys, each key found and pressed as an accessibility element.
+
+## Session 3: the Curve Editor
+
+Built 2027-01-01 and measured the same day, before and after in one sitting, on the same
+Mac and window, with `scripts/scrub-benchmark.py --curves`. "Before" is the app after
+session 2.
+
+**Profiled first.** On Ground Effect with the Curve Editor showing (Release), the main
+thread was busy `219 ms` for a cursor move onto a key, `403 ms` for an edited key and
+`614 ms` for opening the editor. It was not mainly the views:
+
+- **Each dot's right-click menu was built with the dot, at every redraw**: 70 % of a cursor
+  move onto a key (`153 ms`), 41 % of an edit. The menu asks whether the key can be
+  duplicated, which merged every track's keys again for each of the 973 dots
+  (`Timeline.duplicateTargetTime`, `Timeline.index(of:in:)`).
+- **The curve was sampled again at every edit and every opening**: `157 ms`, 39 % of an
+  edit. It took 36 samples between each pair of keys, 35,000 on this clip, each one a blend
+  of a whole scene (`Timeline.curvePlot` → `SceneModel.blend`), where the keys are about a
+  point apart on screen.
+- A cursor move between keys already cost nothing that grew (`17 ms`): SwiftUI ran the
+  graph's content again only when the key at the cursor changed.
+
+**What was done.** The dots and knobs are one AppKit view that builds a key's menu when it
+is asked for (`CurveKeysView`); the plot is kept until the timeline, the live scene, the
+setting or the sample spacing changes; and a segment is sampled about every three points
+of the graph, where it had 36 steps whatever its width ([Timeline and video](../features/timeline-and-video.md), "The Curve
+Editor on a clip with many keys").
+
+Median milliseconds from a command until the app answers promptly again (Release; under
+about 30 ms is below what the method can tell apart). Ground Effect plots the camera
+target's x, the first setting it lists as animated; the 1,000-key clip plots Yaw.
+
+| Action, Curve Editor showing | Ground Effect | 1,000 key times, every track keyed |
+|---|---:|---:|
+| Curve Editor opened | 1,112 → 56 | 1,527 → 61 |
+| Cursor moved onto a key | 213 → under 30 | 483 → 35 |
+| Key selected | 227 → 36 | 490 → 37 |
+| Key edited | 385 → 35 | 540 → 80 |
+| Graph zoomed in (a press of **+**) | 416 → under 30 | 947 → under 30 |
+| Cursor moved, graph zoomed in | 409 → under 30 | 953 → under 30 |
+| Cursor moved onto a key, graph zoomed in | 420 → 34 | 984 → 32 |
+
+The main thread's busy time on Ground Effect after (Time Profiler): `29 ms` for a cursor
+move onto a key, `36 ms` for an edited key, and `76 ms` as the mean of closing and opening
+the editor, which the run alternates (the `614 ms` above is the same mean).
+
+Session 2 read `757 ms` for opening the Curve Editor on this clip where this sitting's
+before-number is `1,112`; how that one was taken is not recorded. Its other figures agree
+with this sitting's (`234` and `213`, `421` and `409`).
+
+- **A cursor move, a selection and an opening now cost what they do with the ruler showing**
+  (`41 ms` for a key selected there, in session 2's table).
+- **An edited key at 1,000 key times is the `75 ms` it is with the ruler showing**: the three
+  lists made again from every key ([bugs.md](../bugs.md)), not the Curve Editor.
+- **Zoomed far in, the curve is sampled in full again.** With Scale plotted on the
+  1,000-key clip (a Shape key's samples blend the fractal, a costlier blend than Yaw's,
+  which is worked out from the keys' own values): an edited key `702 → 82 ms` with the whole
+  clip in view, `704 → 87 ms` at 8 times, and `704 → 162 ms` at the deepest zoom (55 times),
+  where opening the editor takes `231 ms` (`1,903` before). Sampling only the stretch in
+  view would end that, and was not done: the value scale is fitted to the samples and would
+  shift as the graph scrolled.
+- Checked in the app with computer use: what the feature page lists under "Not verified".
 
 ## Not measured
 
@@ -351,3 +412,6 @@ shown `121 ms`.
   (`3.3 s` before): a client now gets the keys' elements when it asks, and they are made again
   only when the keys change.
 - How promptly the app answers while playing at 1,000 key times and more.
+- The Curve Editor at 5,000 key times, on a Debug build, and with an accessibility client
+  attached; a real drag of a dot on a dense clip (the control channel's `key set` stands in
+  for one movement of it).

@@ -43,8 +43,14 @@ nonisolated extension Timeline {
 
     /// Samples `parameter` across `0...length` using the exact timeline evaluation rules.
     /// `samplesPerSegment` controls visual curve resolution between adjacent keys.
+    ///
+    /// `sampleSpacing` (seconds) thins the samples where keys are close: a segment is cut into
+    /// steps no longer than the spacing, and one shorter than it is its two keys alone. The Curve Editor passes the
+    /// time a few points of its graph cover, so a clip of a thousand keys a point apart is not
+    /// sampled 36 times between each pair: every sample blends a whole scene, and that was
+    /// 0.16 s of each edit on a clip of 973 key times.
     func curvePlot(for parameter: CurveParameter, over live: SceneModel,
-                   samplesPerSegment: Int = 36) -> CurvePlot {
+                   samplesPerSegment: Int = 36, sampleSpacing: Double? = nil) -> CurvePlot {
         let track = track(parameter.track)
         let liveValue = parameter.get(live)
         guard !track.keys.isEmpty else {
@@ -74,7 +80,7 @@ nonisolated extension Timeline {
         }
         samples.append(CurveSample(time: first.time, value: first.value))
 
-        let steps = max(2, samplesPerSegment)
+        let mostSteps = max(2, samplesPerSegment)
         let evaluatesFullCamera = parameter.track == .camera
         let isCameraYaw = parameter.id == "camera.yaw"
         let isPlacementSpin = parameter.id == "placement.rotation[1]"
@@ -92,6 +98,10 @@ nonisolated extension Timeline {
                 continue
             }
 
+            var steps = mostSteps
+            if let sampleSpacing, sampleSpacing > 0 {
+                steps = min(mostSteps, max(1, Int(((to.time - from.time) / sampleSpacing).rounded(.up))))
+            }
             for step in 1..<steps {
                 let u = Double(step) / Double(steps)
                 let tTime = from.time + (to.time - from.time) * u

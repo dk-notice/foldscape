@@ -285,6 +285,35 @@ view over the part of the ruler in view:
 `TimelineRuler` keeps what each of those leads to: the drag's undo step and snapping, the
 selection, the menu's items, the tooltip's text.
 
+**The Curve Editor on a clip with many keys** (the third session, 2027-01-01). The same cure,
+and one of its own:
+
+- Its key dots and handle knobs are one AppKit view, `CurveKeysView`, over the part of the
+  graph in view. It draws them as one picture and takes the pointer for the whole graph;
+  `CurveKeys` finds what is under a point by halving (a dot before a knob, and of several
+  the nearest; a dot's click target is 20 points square round a 10-point mark, a knob's 18
+  round 7). A press on a dot or a knob is a click or a drag of it, a press anywhere else
+  moves the cursor, and a double-click in the plot (both clicks off the dots and knobs, and
+  below the band of seconds) adds a key. A drag ends when the button comes up, when its
+  key or knob goes, and when the window stops being the key window (an alert, another app). A key's right-click menu is built
+  when it is asked for: built with every dot at every redraw, the menus were 70 % of a
+  cursor move onto a key. The dots and knobs are listed to accessibility clients when one
+  asks, each dot a button with its name, value and a press that selects it; the view itself
+  is the "Curve time ruler", its value the cursor's time.
+- The plotted curve is kept by `AppState` (`curvePlot(for:sampleSpacing:)`) until the
+  timeline, the live scene, the plotted setting or the sample spacing changes, and it is
+  sampled about as finely as the graph can show: a segment is cut into steps no longer than
+  three points of the graph (between one and a half and three as drawn, by the doubling
+  below), one shorter than that is its two keys alone, and none gets more than the 36 steps
+  it had
+  (`Timeline.curvePlot`'s `sampleSpacing`). Every sample blends a whole scene, so 36 of them
+  between each pair of keys a point apart was `0.16 s` of each edit and each opening on a
+  clip of 973 key times. The spacing is taken at the next doubling of the zoom, so a pinch
+  samples the curve again when it crosses one, not at every step.
+
+`TimelineCurveEditor` keeps what each of those leads to: a drag's undo step, snapping and
+axis lock, the selection, the menu's items, the tooltip's text.
+
 **Inspector navigation** (step 40b). A section's track comes from the paths its heading is
 marked with (`Track.Name.holding`, each path's first name looked up in `TrackSetting.all` by
 `TrackSetting.track(of:)`; `InspectorMarkTests.everySectionBelongsToOneTrack` checks every
@@ -449,7 +478,7 @@ lighter than the PNGs.
   it starts).
 - Interface: `Foldscape/UI/TimelineRow.swift` (transport bar, Curves toggle, Quick Loops menu, contextual key controls, and lane labels),
   `TimelineRuler.swift` (the ruler, what a click, drag or menu choice on a key does, shared `PlaybackCursor`, the zoom buttons, and debounced hover preview trigger),
-  `RulerKeysView.swift` (the keys as one view: drawing, the pointer, the accessibility children), `RulerKeys.swift` (which key is under a point, which are in view), `ActionMenuItem.swift`,
+  `RulerKeysView.swift` (the keys as one view: drawing, the pointer, the accessibility children), `RulerKeys.swift` (which key is under a point, which are in view), `CurveKeysView.swift` and `CurveKeys.swift` (the same two for the Curve Editor's dots and knobs), `ActionMenuItem.swift`,
   `TimeScale.swift` (the scale of seconds and the zoomed scroll view the ruler and the Curve Editor share),
   `TimelineCurveEditor.swift` (toggleable graph view, parameter picker, 2D key drag, draggable Bézier handles, `Smooth Tangents`, `Init Keys [0,1]`),
   `KeyMark.swift`, `KeyRow+Display.swift`
@@ -470,7 +499,7 @@ lighter than the PNGs.
   `CurveEditorTests` (cubic Bézier solver, legacy easing bit-identity, handle JSON omission/round-trip/clamping, `Smooth Tangents`, `Init Keys [0,1]`, `CurveParameter` catalog/unrolling, `AppState` 2D drag/handles/undo/Camera key persistence, and `--control` curve commands),
   `SceneDocumentTests` (where an edit goes), `TimelineUndoTests` (undo, selection, opening a file),
   `TrackTests` (the tracks), `LaneTests`, `FullTurnsTests`,
-  `RulerZoomTests`, `RulerKeysTests` (the key under a point, the keys in a stretch, what a press, a drag and a vanished key report, the accessibility children), `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
+  `RulerZoomTests`, `RulerKeysTests` (the key under a point, the keys in a stretch, what a press, a drag and a vanished key report, the accessibility children), `CurveKeysTests` (the same for the Curve Editor's dots and knobs, and a double-click), `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
   `InspectorMarkTests` (what the inspector marks), `SectionKeysTests` (◀ ◆ ▶ on a tab),
   `InspectorCheckboxTests` (typing finishes before a cursor move), `TypingHandoffTests` (a key drag started while typing waits for the typed value), `VideoRenderTests` (frames, resume,
   stop and cancel, the folder), `VideoRenderPlanTests` (when the dialog asks to resume, replace or
@@ -484,9 +513,15 @@ lighter than the PNGs.
   from every key (the merged moments, the inspector's animated marks, the animated curve
   settings). About `40 ms` on a clip of 973 key times, `75 ms` at 1,000 key times with every
   track keyed and `0.3 s` at 5,000 (Release build); moving the cursor no longer grows with
-  the keys. **The Curve Editor is still slow on such a clip** (a view per key: `0.23 s` for a
-  cursor move onto a key on the 973-key-time clip). Both are in [bugs.md](../bugs.md); the
+  the keys. It is in [bugs.md](../bugs.md); the
   numbers are in [the measurements](../research/timeline-dense-keys.md).
+- **With the Curve Editor zoomed far in on a clip with many keys, an edit samples the whole
+  curve at full detail again**: at 1,000 key times with every track keyed and the graph at
+  its deepest zoom, an edited key takes `0.16 s` (Release build) where it takes `0.08 s`
+  with the whole clip in view. A key dragged there moves in steps that long.
+- In the Curve Editor, a Shift-drag and an Option-drag of a key, ⌘Z with a key or a handle
+  held, a pinch over the dots and VoiceOver on a dot have not been tried since the dots and
+  knobs became one view ([hand checks](../hand-checks.md)).
 - A pinch with the pointer over the ruler's keys, an Option-drag of a key, ⌘Z with a key
   held and VoiceOver on a key have not been tried since the keys became one view
   ([hand checks](../hand-checks.md)).
@@ -549,6 +584,7 @@ Not verified:
   Discard is not verified.
 - The Curve Editor's missing-light fix (light session, 2026-12-20) was checked live by `agent via --control` + `capture-window`: a clip whose first key has no extra light and whose second has Light 1 at brightness 2 plots `Light 1 brightness` rising from 0 to 2, with the first key's dot dimmed.
 - Step 57b's Spline Curve Editor toggle, empty state, `Init Keys [0,1]`, `4D Unfold` + `Smooth Tangents` Bézier handles, unrolled `Turntable 360°` yaw plot, exact Y-axis ticks, `Reset Handles` contextual button, and `1440×930` / `900×650` layouts were verified live by `agent via --control` + `capture-window`; interactive mouse feel for 2D key dragging (`Shift` axis lock / `Option` free snap), Bézier handle dragging, double-click key insert, and key context menu were checked by hand (`owner`, 2026-12-30).
+- The Curve Editor's one view for dots and knobs (bug session, 2027-01-01) was checked on the built app with computer use: a dot selected through accessibility, a click between keys, a drag of a dot in time and value and its one undo step, a drag of a handle's knob, a double-click that adds a key, the right-click menu and an easing chosen from it, a dot's tooltip, the zoom buttons, and the 973-key clip drawn at fit and zoomed in. Not tried: Shift and Option during a drag, ⌘Z with the button held, a pinch over the dots, VoiceOver ([hand checks](../hand-checks.md)).
 
 ## Decisions
 
@@ -669,6 +705,17 @@ Not verified:
   row at most and would make a + vanish. Camera and Surface hold one track each and don't open.
   A track row's key is a selection of its own, so the key controls never act on a track row the
   owner can't see.
+- **The Curve Editor's dots and knobs are one AppKit view too, and its curve is sampled by
+  what the graph can show** (bug session, 2027-01-01, the third). The profile came before
+  the fix and changed it: the time was not the views themselves but each dot's right-click
+  menu, built with the dot at every redraw (70 % of a cursor move onto a key), and the curve
+  sampled afresh at every edit. Where two dots' click targets overlap, the one nearest the
+  pointer is pressed (before, the later key's view lay on top). The sample spacing is three
+  points of the graph: the curve is a 2-point line, and the 36 steps a segment had are about
+  3 points apart on a ten-key clip at the window's usual width, so a clip that looked right
+  looks the same. Sampling only the stretch in view was not done: the value scale is fitted
+  to the samples, and it would shift as the graph scrolled. What that leaves is under Known
+  limits.
 - **The ruler's keys are one AppKit view, not a SwiftUI view each** (bug session, 2027-01-01).
   With a view per key, SwiftUI built, laid out and (with an accessibility client attached)
   described every key at every redraw, so a cursor move cost more with every key

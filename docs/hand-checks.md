@@ -116,7 +116,9 @@ and background control; these need a real pointer or a key pressed mid-drag.
   held, then let go. You should see the key back where it started, and Edit → Undo offering
   the step before the drag, not "Undo Move Key". → `docs/features/timeline-and-video.md`
 - [ ] **VoiceOver on a key**: with VoiceOver on (⌘F5), move to a key on the ruler. You should
-  hear its name and time, its easing, and what it changes; VO-Space selects it.
+  hear its name and time, its easing, and what it changes; VO-Space selects it, and its
+  actions (VO-Command-Space) hold the easings, Move 0.1 Seconds Later and Earlier, Duplicate
+  Key and Delete Key.
   → `docs/features/timeline-and-video.md`
 - [ ] **Undo while dragging a curve handle**: in the Curve Editor, drag a key's handle and press
   ⌘Z with the button held, then move on. You should see no other key's handle change.

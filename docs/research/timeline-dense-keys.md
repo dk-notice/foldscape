@@ -2,8 +2,8 @@
 
 Measured 2027-01-01 on `main` at commit `5e39510a` (after Step 79), on an Apple M4 Max with
 macOS 27.0. Nothing was fixed in that session: this page is the before-numbers and the plan.
-The first of the two fix sessions is built ("Session 1: what it gained", below); how the
-code works now is on [Timeline and video](../features/timeline-and-video.md).
+Both fix sessions are built ("Session 1: what it gained" and "Session 2: what it gained",
+below); how the code works now is on [Timeline and video](../features/timeline-and-video.md).
 
 **The report that started it.** A 50-second clip made through the control channel, *Ground
 Effect*, has 2,397 keys at 973 key times: 973 Camera, 973 Placement, 301 Lights, 75 Sky and 75
@@ -218,7 +218,8 @@ A guess at the result, from the shares above: Ground Effect's cursor move on Rel
 about 600 ms to 100 to 150 ms, and the hidden Timeline's cost close to nothing. The session
 measures it on the same scenes.
 
-**Session 2: the ruler's keys as one picture.**
+**Session 2: the ruler's keys as one picture.** Built, but for the Curve Editor; its numbers
+are in "Session 2: what it gained".
 
 - The keys of the part of the ruler in view are drawn in one canvas, as the ruler's ticks
   already are. The cursor and the selected key are drawn in layers of their own, so moving the
@@ -283,13 +284,66 @@ On Release, a cursor move between keys at the other sizes: `304 → 39 ms` at 10
 - The tooltip, the hover preview, the right-click menu with its turns and a key drag were
   checked in the app with a real pointer.
 
+## Session 2: what it gained
+
+Built 2027-01-01 and measured the same day, before and after in one sitting, with the same
+benchmark, scenes and window. "Before" is the app after session 1. Median milliseconds from a
+command until the app answers promptly again; a time under about 30 ms is below what the
+method can tell apart.
+
+| Action | Ground Effect, Release | Ground Effect, Debug | 1,000 key times, Release | 1,000 key times, Debug |
+|---|---:|---:|---:|---:|
+| Timeline shown | 504 → 78 | 650 → 79 | 897 → 76 | 1,072 → 80 |
+| Cursor moved between keys | 122 → under 30 | 209 → under 30 | 213 → under 30 | 469 → 37 |
+| Cursor moved onto a key | 133 → 38 | 238 → 45 | 239 → 39 | 505 → 106 |
+| Key selected | 135 → 41 | 262 → 94 | 242 → 41 | 484 → 106 |
+| Key retimed | 235 → 46 | 574 → 291 | 672 → 85 | 1,241 → 459 |
+| Key edited | 132 → 39 | 437 → 271 | 250 → 75 | 781 → 434 |
+| Cursor moved, ruler zoomed in | 285 → under 30 | 448 → under 30 | 559 → under 30 | 900 → 41 |
+
+At 5,000 key times (Release; "before" from session 1's table): a cursor move `1,201 → 34 ms`,
+a key selected `88 ms`, a key retimed `10.2 s → 0.34 s`, a key edited `0.30 s`, the Timeline
+shown `121 ms`.
+
+- **A cursor move no longer costs more on a long clip.** The main thread is busy `26.5 ms` an
+  event on Ground Effect and `28.6 ms` on a clip of 20 key times (Time Profiler, Release;
+  the time includes drawing the picture again, which is why neither is under a screen
+  frame), and `32.9 ms` at 1,000 key times with every track keyed.
+- **Selecting a key** takes what it takes on a ten-key clip (`41 ms` here, `47 ms` in the
+  first table): the inspector redraws for the new key.
+- **The zoomed ruler no longer costs more than the whole clip**, and **showing the Timeline
+  adds no memory that can be measured** (Release, hidden → showing: `1,016 → 1,006 MB` on
+  Ground Effect, `1,056 → 1,073` at 1,000 key times, `1,488 → 1,490` at 5,000). Both were
+  the views per key.
+- **Beyond the keys view**, three more lookups merged every track's keys again at each
+  redraw and now read the list kept per timeline: whether Stretch Keys to Length is on
+  offer, the selected key, and each row's Add Key button (`4 ms` of a cursor move at 1,000
+  key times).
+- **The target is met for a cursor move and a selected key, not for an edited key.** An edit
+  changes the timeline, and three lists are then made again from every key: the merged
+  moments, the inspector's animated marks and the settings the Curve Editor lists as
+  animated. At 1,000 key times with every track keyed that is most of the `86 ms` the main
+  thread is busy per edit (Release): `31 ms` the animated curve settings, which the Timeline
+  menu asks for, about `12 ms` each the other two. On Ground Effect an edit is `35 ms`
+  against `32 ms` on a 20-key clip. The Debug build is within `50 ms` for a cursor move and
+  not for a selection or an edit.
+- **The Curve Editor shows the same cost the ruler had** and was not changed: it has a view
+  per key of the plotted setting. With it showing on Ground Effect (Release), a cursor move
+  onto a key takes `234 ms`, a cursor move on the zoomed graph `421 ms`, and opening it
+  `757 ms`; at 1,000 key times `504 ms`, `950 ms` and `1.5 s`. The app before this session
+  gave the same numbers. It needs the same treatment in a session of its own
+  ([bugs.md](../bugs.md)).
+- Checked in the app with computer use: a click and a drag of a key, a click between keys,
+  the tooltip, the hover preview, the right-click menu with its turns, an easing chosen from
+  it, a sideways scroll over the keys, each key found and pressed as an accessibility element.
+
 ## Not measured
 
 - A real mouse drag with no accessibility client attached, and pinch-zooming or scrolling the
   zoomed ruler sideways: the control channel cannot send them, and computer use attaches an
   accessibility client.
-- The Curve Editor with many keys.
 - 5,000 key times on a Debug build.
-- What holds the memory that showing the Timeline adds.
-- Why a zoomed ruler costs two to three times as much.
+- What a redraw costs with an accessibility client attached, since the keys became one view
+  (`3.3 s` before): a client now gets the keys' elements when it asks, and they are made again
+  only when the keys change.
 - How promptly the app answers while playing at 1,000 key times and more.

@@ -9,18 +9,24 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **The Timeline is slow on a clip with many keys** (reported 2027-01-01 from a 973-key-time
-  clip; reproduced and measured the same day). The first of two fix sessions is built: on that
-  clip a cursor move with the Timeline showing went from `0.62 s` to `0.13 s` on a Release
-  build and from `4.1 s` to `0.22 s` on a Debug build, and costs nothing measurable with the
-  Timeline hidden. That is still eight screen frames, and the time still grows with the
-  number of keys (`0.22 s` at 1,000 key times with every track keyed, `1.2 s` at 5,000):
-  what is left is one view and one accessibility element per key mark. The second session
-  draws the ruler's keys as one picture and gives each key back the help text VoiceOver
-  reads, which the first left to the key under the pointer: the plan, its target and all
-  the numbers are in [the dense-timeline measurements](research/timeline-dense-keys.md). It
-  comes before Step 80 (recommended, owner OK'd, 2027-01-01), as a bug session of its own
-  (`/next-step`).
+- **The Curve Editor is slow on a clip with many keys** (measured 2027-01-01, in the second
+  session on the Timeline with many keys, which left it as it was). It has a view per key of
+  the plotted setting, as the ruler had: with it showing on a 973-key-time clip (Release
+  build) a cursor move onto a key takes `234 ms`, a cursor move on the zoomed graph `421 ms`
+  and opening it `757 ms`; at 1,000 key times with every track keyed `0.5 s`, `0.95 s` and
+  `1.5 s`. The fix is the ruler's: the keys and handles of the part in view as one view that
+  takes the pointer and lists them to accessibility when asked (`RulerKeysView`). A session
+  of its own (`/next-step`); the numbers are in
+  [the dense-timeline measurements](research/timeline-dense-keys.md).
+- **Editing a key costs more the more keys a clip has** (measured 2027-01-01, same session):
+  `39 ms` on the 973-key-time clip, `75 ms` at 1,000 key times with every track keyed and
+  `0.3 s` at 5,000 (Release; `0.27 s` and `0.43 s` for the first two on Debug), where a small
+  clip is under `30 ms`. Each edit changes the timeline, and three lists are made again from
+  every key: the merged moments (`Timeline.moments(in:)`), the inspector's animated marks
+  (`KeyChangeCache.animatedPaths`) and the animated curve settings
+  (`CurveParameter.animated(in:)`, `31 ms` of the `86` at 1,000 key times, asked by the
+  Timeline menu though the Curve Editor is closed). A fix would bring each up to date from
+  the one key that changed, or put off the last until the menu or the Curve Editor shows.
 - **The gradient ramp's histogram may still fail to follow a drag** (owner, 2026-12-30, during
   the hand checks of Steps 70-1 and 70b-2; not reproduced). The owner saw the histogram in
   **Inspector → Color** not update properly at times and couldn't say what set it off. One

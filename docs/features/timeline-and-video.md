@@ -279,8 +279,9 @@ view over the part of the ruler in view:
   asked for, and the pointer resting on a key is what opens its tooltip and hover preview.
 - It lists every key, in view or not, to accessibility clients (VoiceOver, computer use) as a
   button with its name, easing, help text and actions (select, move by a tenth of a second,
-  the easings, Duplicate, Delete), and the time ruler after them. The list is made when a
-  client first asks and kept until the keys change.
+  the easings, Duplicate, Delete). The list is made when a client first asks and kept until
+  the keys change. The view itself is the "Time ruler": its value is the cursor's time, and
+  two actions move the cursor by a tenth of a second.
 
 `TimelineRuler` keeps what each of those leads to: the drag's undo step and snapping, the
 selection, the menu's items, the tooltip's text.
@@ -480,10 +481,16 @@ lighter than the PNGs.
 
 ## Known limits
 
-- **A clip with many keys is still slow with the Timeline showing**: a cursor move takes about
-  `130 ms` on a clip of 973 key times and `220 ms` at 1,000 key times with every track keyed
-  (Release build; [bugs.md](../bugs.md) has the fix planned). Until that fix, VoiceOver reads
-  a key's help text (what the key changes) only for the key under the pointer.
+- **Editing a key costs more on a clip with many keys**: each edit makes three lists again
+  from every key (the merged moments, the inspector's animated marks, the animated curve
+  settings). About `40 ms` on a clip of 973 key times, `75 ms` at 1,000 key times with every
+  track keyed and `0.3 s` at 5,000 (Release build); moving the cursor no longer grows with
+  the keys. **The Curve Editor is still slow on such a clip** (a view per key: `0.23 s` for a
+  cursor move onto a key on the 973-key-time clip). Both are in [bugs.md](../bugs.md); the
+  numbers are in [the measurements](../research/timeline-dense-keys.md).
+- A pinch with the pointer over the ruler's keys, an Option-drag of a key and VoiceOver on a
+  key have not been tried since the keys became one view
+  ([hand checks](../hand-checks.md)).
 - An All keys mark, or a two-track lane's own mark (Shape, Light, Look), is drawn with the
   easing of the first track's key there, even when other tracks' keys at that time ease
   differently; open the lane to see each.
@@ -667,9 +674,12 @@ Not verified:
   fixed the drawing but not the rest: SwiftUI has no way to give a key's accessibility
   element, tooltip or menu only when asked, and AppKit asks a view for each. Two things
   follow. Where two keys' click targets overlap, the key nearest the pointer is the one
-  pressed (before, the later key's view lay on top). And the time ruler's accessibility
-  element offers no press, so a client's click there arrives as a real click, which knows
-  where it landed.
+  pressed (before, the later key's view lay on top). And the "Time ruler" is the view
+  itself, a group with no press: as a child element of its own (tried first) a client's
+  click between keys pressed it and the cursor stayed, where a real click knows where it
+  landed. The cursor's tenth-of-a-second moves are actions on it, not an adjustable value.
+  What a key or the view tells the ruler when it goes mid-press is sent after SwiftUI's
+  update, when the ruler's state may be written.
 - **Ruler zoom: buttons as well as a pinch, up to 1000 points a second** (step 40a). Buttons are
   easy to find and can be driven by background computer use; a pinch can't. The cap puts two keys
   at `Timeline.minimumGap` 20 points apart; 200 points a second hardly zoomed a short clip in a

@@ -27,6 +27,9 @@ bugs: they are under "Known limits" on the feature's page in
   (`CurveParameter.animated(in:)`, `31 ms` of the `86` at 1,000 key times, asked by the
   Timeline menu though the Curve Editor is closed). A fix would bring each up to date from
   the one key that changed, or put off the last until the menu or the Curve Editor shows.
+  The owner, after trying the ruler (2027-01-01): "much improved", and 5,000 keys "is an
+  extreme amount". Read here as: the 5,000-key figure alone is no reason to fix this; the
+  973-key clip's `39 ms` is the case that counts (an interpretation, not the owner's words).
 - **The gradient ramp's histogram may still fail to follow a drag** (owner, 2026-12-30, during
   the hand checks of Steps 70-1 and 70b-2; not reproduced). The owner saw the histogram in
   **Inspector → Color** not update properly at times and couldn't say what set it off. One

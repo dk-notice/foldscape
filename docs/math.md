@@ -215,12 +215,16 @@ Applied in fractal space before `iterate()` / `iterate4D()` in three stages:
    - Twist rotates `(u, v)` by `θ = kₜ·a`; Bend rotates `(u, a)` by `φ = k_b·a`. Both preserve `|p|`
      and are C∞ smooth everywhere. On a ball of radius `r`, Twist's exact largest singular value is
      `Lₜ(r) = (|kₜ|r + √(4 + (kₜr)²)) / 2`, and Bend's operator norm is bounded by
-     `L_b(r) = 1 + |k_b|r`. Dividing `d > 0` by `Lₜ(r_eff)·L_b(r_eff)` with
-     `r_eff = |p| + d` (or `min(|p| + d, max(|p|, B))` without sphere inversion) guarantees no
-     overshoot.
+     `L_b(r) = 1 + |k_b|r`. Dividing `d` by `Lₜ(r_eff)·L_b(r_eff)` with
+     `r_eff = |p| + |d|` (or `min(|p| + |d|, max(|p|, B))` without sphere inversion) guarantees no
+     overshoot: a step of `|d|` stays within `r_eff`, whether it is taken outside the solid
+     (`d > 0`) or inside it (`d < 0`, a ray in glass).
 3. **Off-center Sphere Inversion** around center **c** and radius `R`:
    - `p' = c + R²·(p − c) / |p − c|²`, with `r = |p − c|`. For `d' = d_fractal(p') > 0`, the exact
-     conformal chord identity yields the strict lower bound `d ≥ r²·d' / (R² + r·d')`. Because the
+     conformal chord identity yields the strict lower bound `d ≥ r²·d' / (R² + r·d')`. Inside the
+     solid (`d' < 0`) the same identity bounds the distance's size, `|d| ≥ r²·|d'| / (R² + r·|d'|)`,
+     so the code returns `r²·d' / (R² − r·d')` there; the plain scaling `r²/R² · d'` is longer
+     than that and overshoots away from the inversion's sphere. Because the
      unwarped fractal fits inside `|x'| ≤ B`, every inverted point satisfies
      `|x − c| ≥ r_min = R² / (B + |c|)`, giving the additional hole-ball bound `d ≥ r_min − r` and
      eliminating singularities near **c**.

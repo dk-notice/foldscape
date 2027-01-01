@@ -254,11 +254,13 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   keys to 1000 key times, 0.05 s apart, every track keyed at each, and `--scene <file>` opens a
   saved scene's own clip. An event can take seconds there, so nothing is paced: each event is
   sent once the app answers promptly again after the one before, the profiler records until
-  the run's events are done (`--events`, 8 unless given), and a third run, `toggle`, hides and
-  shows the timeline. `--timings` (with several sizes, `--keys 10,100,1000`) profiles nothing
+  the run's events are done (`--events`, 8 unless given), and a last run, `toggle`, hides and
+  shows the timeline (the `drag` run is left out of a scene whose busiest track is neither
+  Camera nor a Shape track keyed as often). `--timings` (with several sizes, `--keys 10,100,1000`) profiles nothing
   and launches once per size: it times showing and hiding the timeline, moving the cursor,
-  selecting, retiming and editing a key, the zoom buttons and answering while playing, each
-  from the command until the app answers promptly again, and reads the app's memory. A time
+  selecting, retiming and editing a key and the zoom buttons, each from the command until
+  the app answers promptly again; how fast it answers a question asked ten times a second
+  while playing for 3 s; and the app's memory. A time
   under about 30 ms there is below what it can tell apart. What was measured with it:
   [the dense-timeline measurements](research/timeline-dense-keys.md).
 - Where a frame's time goes: temporary `FileHandle.standardError` lines in `draw` and the completed

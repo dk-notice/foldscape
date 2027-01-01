@@ -13,7 +13,7 @@ about 4 s, and showing the Timeline took over 8 s.
 ## In short
 
 - The slowdown is real and repeats: on a Debug build one cursor move on Ground Effect takes
-  `4.1 s` with the Timeline showing and `0.18 s` with it hidden. A Release build is about six
+  `4.1 s` with the Timeline showing and `0.18 s` with it hidden. A Release build is six to seven
   times faster and still far too slow: `0.62 s`.
 - The time grows with the number of keys, and a clip does not need to be unusual to feel it:
   at 100 key times with every track keyed, a cursor move already takes `0.3 s` (Release).
@@ -22,8 +22,8 @@ about 4 s, and showing the Timeline took over 8 s.
   list of animated settings. Each is kept from being quick by something small and specific
   (below).
 - Two costs are left once those are gone: a view per key mark, and an accessibility element
-  per key mark. With an accessibility client attached, the second one alone costs about `3 s`
-  a redraw on Ground Effect (Release).
+  per key mark. With an accessibility client attached, the second one alone costs about
+  `3.3 s` a redraw on Ground Effect (Release).
 - The plan is two sessions: first the three specific costs, with no change on screen; then the
   ruler draws its keys as one picture of the part in view, so its cost no longer follows the
   number of keys.
@@ -44,8 +44,9 @@ keys") drives the built app through its control channel:
   few events are sent one at a time, and the report lists Foldscape's functions by the main
   thread's time in each and in what it calls.
 
-The window was 1440 × 930 points with the inspector's Fractal tab showing, the default lanes
-(All keys, Camera, Shape, Surface, Light, Look), denoising off and looping off.
+The window was 1440 × 930 points with the inspector's Fractal tab showing, the lanes closed
+(All keys, Camera, Shape, Surface, Light, Look; a lane without keys is not shown, so Ground
+Effect has no Surface row) and denoising off. Looping was off, except on the ten-key clip.
 
 ## Timings
 
@@ -67,6 +68,10 @@ Median time in milliseconds from a command until the app answers promptly again.
 | Ruler zoomed out (a press of **−**) | 1,472 | 11,458 |
 | Timeline hidden | 192 | 233 |
 | Memory, Timeline hidden → showing | 492 → 536 MB | 498 → 941 MB |
+
+A second Release run of the same timings came within 5 % on every action; its memory read
+831 → 866 MB, so the memory figures move from launch to launch by more than showing the
+Timeline adds here.
 
 The Debug column matches the report (4.1 to 4.3 s a cursor move, 8.4 s to show the Timeline),
 which was taken on a Debug build.
@@ -108,18 +113,21 @@ What the tables show:
   time), **then faster**: five times the keys, 1,000 to 5,000, takes seven times as long,
   `22.8 s` a cursor move. **Debug grows faster from the start**: from 100 to 1,000 key times a
   cursor move goes from `0.49 s` to `13.3 s`, 27 times. 5,000 key times was not run on Debug.
-- **Zooming in costs twice as much, not less.** The keys off screen are still built, and a
-  zoomed ruler seems to be built twice per event. Why twice was not profiled; a guess is that
-  the scroll position changing after the first pass starts a second one.
+- **Zooming in costs two to three times as much, not less** (1.8 to 2.4 times on Release,
+  2.5 to 2.9 on Debug). The keys off screen are still built. Why it costs more was not
+  profiled; a guess is that the scroll position changing after a first pass starts another.
 - **A hidden Timeline is not free.** `0.85 s` a cursor move at 1,000 key times with the ruler
   closed is the inspector's work (below).
-- **Playback keeps time.** The clock played 3.08 s of the clip in 3.08 s at every size on
-  Release, and the app answered within a millisecond while playing; pressing Play itself costs
-  one redraw, as long as a cursor move. On Debug at 1,000 key times that first redraw took
-  13.7 s.
+- **Playback keeps time, once it has started.** The clip's clock matched the wall clock at
+  every size. Pressing Play costs one redraw, as long as a cursor move (`13.7 s` on Debug at
+  1,000 key times). After it, at 10 to 500 key times and on Ground Effect (Release), the app
+  answered a question in under a millisecond (the median of 15 to 29 asked). At 1,000 and
+  5,000 key times the 3 s the benchmark plays for were used up by that first redraw, so
+  answering during playback was not measured there.
 - **Memory** with the Timeline showing rises by about 340 MB at 1,000 key times (Release,
-  772 → 1,110 MB) and by about 590 MB at 5,000 (1,450 → 2,039 MB). What holds it was not looked into. The readings with the Timeline hidden
-  vary between launches (369 to 986 MB at different sizes) and are not a trend.
+  772 → 1,110 MB) and by about 590 MB at 5,000 (1,450 → 2,039 MB). What holds it was not
+  looked into. Up to 1,000 key times the readings with the Timeline hidden vary between
+  launches (369 to 986 MB on Release) and are not a trend.
 
 ## Where the time goes
 
@@ -140,35 +148,40 @@ Editing a key and showing the Timeline have the same profile. The three costs:
    finished text, so all 3,295 marks of Ground Effect get theirs whether or not the pointer is
    near. The text compares the key with the one before it by encoding both to JSON
    (`Track.Name.savedValues`). `KeyChangeCache` is meant to keep each result, but it empties
-   itself whenever it holds more than 500, and Ground Effect needs about 2,300: it is emptied
-   several times within one redraw, so most marks are compared afresh every time.
+   itself whenever it holds more than 500, and Ground Effect has up to about 2,400 pairs of
+   neighbouring keys: it would be emptied several times within one redraw (worked out from
+   the counts, not watched), so most marks are compared afresh every time.
 2. **Every mark's menu facts rebuild the list of moments.** The menu's content is built with
    the mark, and it asks `Timeline.canTurn(momentAt:)` and `turns(ofMomentAt:)`, each of which
    builds the whole merged list of moments again to read one entry, then searches the track's
    keys from the start (`Track.keyIndex(at:)`). That is work proportional to the square of the
-   number of keys. On Debug builds the list copies every key with its settings
-   (`initializeWithCopy for Track.Key`, 27 % of the event), which is why Debug grows faster
-   than the key count and why this part is 71 % there.
+   number of keys. On Debug builds keys are copied with their settings on the way
+   (`initializeWithCopy for Track.Key`, 27 % of the event; whether in the list or in the
+   search was not told apart), which is probably why Debug grows faster than the key count
+   and why this part is 71 % there.
 3. **The inspector lists what is animated at every redraw.** `Inspector.marks` walks every key
    of every track (`Timeline.animatedPaths`) through its own `KeyChangeCache`, with the same
    limit of 500. It runs whether the Timeline shows or not, and a cursor move starts it though
    the answer depends only on the keys. This is the hidden Timeline's cost.
 
-The earlier suspicion that many small views were the main cost did not hold on these numbers:
-outside the three above, a Ground Effect redraw on Release spends about 55 ms making the marks'
-views and about 50 ms in SwiftUI's own layout and drawing (worked out by subtraction, so rough).
-That is still three to six screen frames, so it has to go too, but second.
+The earlier suspicion that many small views were the main cost did not hold on these numbers.
+Outside the three above, a Ground Effect redraw on Release spends about 55 ms making the marks'
+views and about 105 ms in the rest: the ruler's own lists of moments, and SwiftUI's layout and
+drawing (worked out by subtraction, and not split further). That is still about ten screen
+frames, so it has to go too, but second.
 
-`Track.keyIndex(at:)` and `Track.segment(at:)` search a track's keys from the start. Outside
-the menu facts they were a small share (19 % of the Debug event, inside the two costs above),
-and a binary search is a small, safe change to make with the rest.
+`Track.keyIndex(at:)` looks through a track's keys one by one from the start, and
+`Track.segment(at:)` from the end. `keyIndex` was 19 % of the Debug event, all of it inside the
+tooltip and menu costs above; `segment` showed in no profile. A search by halving is a small,
+safe change to make with the rest.
 
 ## With an accessibility client attached
 
 One real mouse drag along the ruler was sent with computer use (20 pointer positions, Release,
 Ground Effect). The app rebuilt the ruler three times for it, so pointer events are gathered,
-not handled one by one. But each rebuild took about `3.8 s` instead of `0.6 s`: the extra
-`3.3 s` was SwiftUI bringing every mark's accessibility element up to date
+not handled one by one. But each rebuild took about `3.8 s`: under half a second of
+Foldscape's own work, as before, and about `3.3 s` of SwiftUI bringing every mark's
+accessibility element up to date
 (`AccessibilityViewGraph`, `AccessibilityGestureModifier`). Each mark has a label, a value,
 traits and five or more actions.
 
@@ -235,4 +248,5 @@ are not touched by either session.
 - The Curve Editor with many keys.
 - 5,000 key times on a Debug build.
 - What holds the memory that showing the Timeline adds.
-- Why a zoomed ruler costs twice as much.
+- Why a zoomed ruler costs two to three times as much.
+- How promptly the app answers while playing at 1,000 key times and more.

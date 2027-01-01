@@ -80,8 +80,11 @@ def send(path, command, timeout=300):
         connection.connect(path)
         connection.sendall((command + "\n").encode())
         reply = b""
-        while chunk := connection.recv(65536):
-            reply += chunk
+        try:
+            while chunk := connection.recv(65536):
+                reply += chunk
+        except TimeoutError:
+            fail(f"'{command}' had no reply in {timeout} s")
     reply = reply.decode().strip()
     if reply.startswith("error:"):
         fail(f"'{command}' → {reply}")
@@ -108,6 +111,10 @@ def build_clip(path):
     short = [name for name, track in keys.items() if track["keys"] != 10]
     if short:
         fail(f"the clip wasn't built: tracks without 10 keys: {', '.join(short)}")
+    keep_window_size(path)
+
+
+def keep_window_size(path):
     # A window still opening can take back the size it was given: a bigger one lays out more,
     # and a run on it can't be compared with the others.
     for _ in range(20):
@@ -145,6 +152,7 @@ def open_scene(path, scene):
     for command in (f"window-size {WINDOW}", "mode animate", "inspector on", "browser off",
                     "timeline off", "tab fractal", "denoise off", f"open {scene}", "loop off"):
         send(path, command)
+    keep_window_size(path)
     settle(path, "timeline on")
 
 
@@ -152,6 +160,8 @@ def key_times(path):
     """The key times of the track with the most keys, and that track's name, and the clip's length."""
     info = json.loads(send(path, "timeline info"))
     name = max(info["tracks"], key=lambda track: info["tracks"][track]["keys"])
+    if info["tracks"][name]["keys"] < 3:
+        fail("the clip has no track with three keys or more: nothing to measure")
     return name, info["tracks"][name]["times"], info["length"], {n: t["keys"] for n, t in info["tracks"].items()}
 
 
@@ -167,6 +177,8 @@ def settle(path, command):
     quiet, settled = 0, None
     while quiet < 2:
         asked = time.monotonic()
+        if asked - start > 900:
+            fail(f"after '{command}' the app didn't answer within 30 ms for 15 minutes: is something else using the GPU?")
         send(path, "time")
         if time.monotonic() - asked < 0.03:
             quiet += 1
@@ -222,7 +234,7 @@ def timings(path, pid):
         moves += [f"key move {track}@{times[i]} {there}", f"key move {track}@{there} {times[i]}"]
     if moves:
         measure("key retimed", moves)
-    if track == "camera" or "camera" in counts and counts["camera"] == counts[track]:
+    if track == "camera":
         measure("key edited", [f'key set camera@{t} {{"camera":{{"yaw":{10 + n}}}}}' for n, t in enumerate(on_keys)])
     measure("ruler zoomed in", ["zoom in"] * 3)
     measure("cursor moved, ruler zoomed in", [f"time {t}" for t in gaps])
@@ -264,13 +276,14 @@ def dense_runs(path, events):
     track, times, length, counts = key_times(path)
     sweep = [between(times, length, (n + 0.5) / events) for n in range(events)]
     edited = times[len(times) // 3]
+    runs = [("scrub", f"time {times[0]}", [f"time {t}" for t in sweep])]
     if counts.get("shape") == counts[track]:
-        drag = [f"set Scale = {1.8 + 0.6 * n / events:.4f}" for n in range(events)]
+        runs.append(("drag", f"time {edited}", [f"set Scale = {1.8 + 0.6 * n / events:.4f}" for n in range(events)]))
+    elif track == "camera":
+        runs.append(("drag", f"time {edited}", [f'key set camera@{edited} {{"camera":{{"yaw":{10 + n}}}}}' for n in range(events)]))
     else:
-        drag = [f'key set {track}@{edited} {{"camera":{{"yaw":{10 + n}}}}}' for n in range(events)]
-    return (("scrub", f"time {times[0]}", [f"time {t}" for t in sweep]),
-            ("drag", f"time {edited}", drag),
-            ("toggle", f"time {sweep[0]}", ["timeline off", "timeline on"] * max(1, events // 4)))
+        print(f"no drag run: the clip's busiest track is {track}, and the run edits a Shape or Camera key", file=sys.stderr)
+    return runs + [("toggle", f"time {sweep[0]}", ["timeline off", "timeline on"] * max(1, events // 4))]
 
 
 def scrub_commands(count, rate):
@@ -310,9 +323,12 @@ def profile(pid, seconds, trace, work):
     time.sleep(2)  # the recorder takes a moment to attach
     if recorder.poll() is not None:
         fail(f"xctrace didn't start: {recorder.stdout.read().strip()}")
-    result = work()
-    if not seconds:
-        recorder.send_signal(signal.SIGINT)  # as Control-C: it finishes the trace and exits
+    try:
+        result = work()
+    finally:
+        # Also when the work fails: with no time limit the recorder would go on for good.
+        if not seconds:
+            recorder.send_signal(signal.SIGINT)  # as Control-C: it finishes the trace and exits
     recorder.wait(timeout=(seconds or 0) + 600)
     if not os.path.exists(trace):
         fail(f"xctrace left no trace: {recorder.stdout.read().strip()}")
@@ -423,7 +439,17 @@ def main():
     if any(size is not None and (size < 10 or size % 10) for size in sizes):
         fail("--keys takes tens: 10, 100, 1000")
 
-    sections = [f"scrub-benchmark {arguments.label}".rstrip() + f" ({os.path.relpath(arguments.app, ROOT)})"]
+    sections = []
+
+    def finished(section):
+        # Printed and written as it goes: a later size that fails must not lose this one.
+        sections.append(section)
+        print(section + "\n", flush=True)
+        if arguments.out:
+            with open(arguments.out, "w") as file:
+                file.write("\n\n".join(sections) + "\n")
+
+    finished(f"scrub-benchmark {arguments.label}".rstrip() + f" ({os.path.relpath(arguments.app, ROOT)})")
     for size in sizes:
         work = tempfile.mkdtemp(prefix="foldscape-scrub-")
         control, pid = launch(arguments.app, work)
@@ -438,7 +464,7 @@ def main():
                 clip = f"{size} key times"
             fixed = size == 10 and not arguments.timings
             if arguments.timings:
-                sections.append(f"{clip}\n" + timings(control, pid))
+                finished(f"{clip}\n" + timings(control, pid))
                 continue
             if fixed:
                 count = arguments.seconds * arguments.rate
@@ -452,8 +478,8 @@ def main():
                 seconds = arguments.seconds if fixed else None
                 work_of_run = (lambda: paced(control, commands, arguments.rate)) if fixed else (lambda: settled(control, commands))
                 events, slowest = profile(pid, seconds, trace, work_of_run)
-                sections.append(report(f"{clip}, {name}" if not fixed else name, events, slowest, seconds,
-                                       main_thread_samples(trace), arguments.top))
+                finished(report(f"{clip}, {name}" if not fixed else name, events, slowest, seconds,
+                                main_thread_samples(trace), arguments.top))
                 if arguments.keep_traces:
                     os.makedirs(arguments.keep_traces, exist_ok=True)
                     kept = os.path.join(arguments.keep_traces, f"{clip.replace(' ', '-')}-{name}.trace")
@@ -462,11 +488,6 @@ def main():
         finally:
             quit_app(control)
             shutil.rmtree(work, ignore_errors=True)
-    text = "\n\n".join(sections)
-    print(text)
-    if arguments.out:
-        with open(arguments.out, "w") as file:
-            file.write(text + "\n")
 
 
 if __name__ == "__main__":

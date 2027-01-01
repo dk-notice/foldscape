@@ -9,9 +9,14 @@ import Testing
 @Suite(.tags(.gpu))
 @MainActor
 struct PipelineCacheTests {
-    private func makeTempDir() -> URL {
-        FileManager.default.temporaryDirectory
-            .appending(path: "FoldscapePipelineCacheTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+    /// A cache folder of the calling test's own, empty, with the same name in every run: macOS
+    /// keeps a record of each path a binary archive was written to, and a new name per run
+    /// (a UUID, until 2027-01-01) filled that small database within days (`PipelineCache`).
+    private func makeTempDir(_ name: String = #function) -> URL {
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "FoldscapePipelineCacheTests-\(name.prefix { $0 != "(" })", directoryHint: .isDirectory)
+        try? FileManager.default.removeItem(at: folder)
+        return folder
     }
 
     @Test func roundTripsCompiledPipelinesAndInvalidatesOnKeyChange() async throws {
@@ -207,7 +212,7 @@ struct PipelineCacheTests {
                      "clearAdaptiveBlocks", "evaluateAdaptiveBlocks", "normalizeAdaptiveAccumulation"]
         let functions = try names.map { try #require(library.makeFunction(name: $0)) }
         for round in 0..<12 {
-            let dir = makeTempDir()
+            let dir = makeTempDir("aCacheFolderDeletedDuringAFlush-\(round)")
             let cache = try #require(PipelineCache(device: device, directory: dir, cacheKey: "vanishing"))
             for function in functions { _ = try cache.makeComputePipelineState(function: function) }
             // The delete lands before, during or after the write, a different moment each round.

@@ -784,6 +784,14 @@ final class Renderer {
         let samples = max(samples, 1)
         let accumulation = renderAccumulation(width: width, height: height, samples: samples,
                                               scene: scene, debugView: debugView, detailHeight: detailHeight)
+        return presentOffscreen(accumulation, samples: samples, scene: scene, debugView: debugView)
+    }
+
+    /// The picture of an accumulation image `renderAccumulation` made with `samples` samples:
+    /// `renderOffscreen`'s second half, for a test that reads the accumulation too and would
+    /// otherwise render the scene twice.
+    func presentOffscreen(_ accumulation: MTLTexture, samples: Int, scene: SceneModel, debugView: DebugView) -> MTLTexture {
+        let width = accumulation.width, height = accumulation.height
         // Shared: Apple Silicon shares memory, so the CPU can read it back.
         guard let output = device.makeTexture2D(Self.pixelFormat, width: width, height: height,
                                                 usage: [.shaderWrite], storageMode: .shared),

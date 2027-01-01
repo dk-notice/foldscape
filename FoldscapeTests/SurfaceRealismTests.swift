@@ -41,6 +41,8 @@ struct SurfaceRealismTests {
         return scene
     }
 
+    private static let plainNormals = RenderedOnce<SceneModel, [Float]>()
+
     /// Every micro-bump pattern perturbs the shading normal visible in the Normals debug view
     /// while leaving every pixel finite.
     @Test(arguments: Material.BumpPattern.allCases)
@@ -54,8 +56,11 @@ struct SurfaceRealismTests {
         bumped.material.bumpSize = 0.12
         bumped.material.bumpPattern = pattern
 
-        let a = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 1,
-                                                 scene: plain, debugView: .normals).averageBrightness(samples: 1)
+        // The same picture for every pattern but Grooves, which has a shape of its own.
+        let a = Self.plainNormals.picture(for: plain) {
+            Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 1,
+                                             scene: plain, debugView: .normals).averageBrightness(samples: 1)
+        }
         let b = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 1,
                                                  scene: bumped, debugView: .normals).averageBrightness(samples: 1)
         #expect(b.allSatisfy { $0.isFinite })

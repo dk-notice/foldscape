@@ -323,6 +323,8 @@ nonisolated struct ExtraLightTests {
         return atan((x * x + y * y).squareRoot()) * 180 / .pi
     }
 
+    @MainActor private static let allRound = RenderedOnce<SceneModel, [Float]>()
+
     /// The beam against the same lamp all round, pixel by pixel on the box's face: full inside
     /// the inner cone, nothing outside the outer one, and the eased share between
     /// (t²(3 − 2t), t running from the outer cone's cosine to the inner one's).
@@ -330,7 +332,8 @@ nonisolated struct ExtraLightTests {
     @MainActor func theBeamLightsItsConeAndFadesAtTheEdge(width: Double, edge: Double) {
         var scene = Self.boxScene()
         scene.lighting.lights = [Self.realLamp]
-        let allRound = Self.averages(scene, samples: 16)
+        // The same picture for all three beams.
+        let allRound = Self.allRound.picture(for: scene) { Self.averages(scene, samples: 16) }
         scene.lighting.lights[0].beamWidth = width
         scene.lighting.lights[0].beamEdge = edge
         let beam = Self.averages(scene, samples: 16)

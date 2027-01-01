@@ -113,7 +113,7 @@ struct FogRenderTests {
         var scene = GroundTests.skyLitScene()
         let point = GroundTests.onGround(-6, 3)
         let pixel = GroundTests.pixel(of: point, camera: scene.camera)
-        let clear = GroundTests.averages(scene, ground: GroundTests.ground(), samples: 128)[pixel]
+        let clear = GroundTests.sharedAverages(scene, ground: GroundTests.ground(), samples: 128)[pixel]
 
         scene.lighting.fog = Fog(isShown: true, distance: 12, hug: hug)
         let fogged = GroundTests.averages(scene, ground: GroundTests.ground(), samples: 128)[pixel]

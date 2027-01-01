@@ -358,7 +358,8 @@ nonisolated struct Slice4DTests {
                 width: 80, height: 60, samples: 8, scene: scene, debugView: .shaded))
         }
         let baseImg = renderShaded(base)
-        let combinedImg = renderShaded(combined)
+        let combinedImg = PixelImage(texture: ReferenceImageTests.renderer.presentOffscreen(
+            accum, samples: 8, scene: combined, debugView: .shaded))
 
         // Removing any one of the three features must visibly change the render, proving all three
         // actively combine rather than overriding or cancelling one another.

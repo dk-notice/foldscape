@@ -35,13 +35,13 @@ struct PlacementPictureTests {
         unplaced.camera.distance = camera.distance / placement.size
         unplaced.camera.yaw = camera.yaw - placement.rotation.y
 
-        let comparison = ImageComparison(Self.depth(placed), Self.depth(unplaced))
+        let unplacedPicture = Self.depth(unplaced)
+        let comparison = ImageComparison(Self.depth(placed), unplacedPicture)
         // Float rounding differs between the two (the point goes through the placement), so a
         // few pixels on silhouette edges may flip; the shape and its depths must not move.
         #expect(comparison.meanDifference <= 0.5, "mean \(comparison.meanDifference)")
         #expect(comparison.noticeableShare <= 0.01, "share \(comparison.noticeableShare)")
         // And the picture isn't empty: the test would pass on two blank skies.
-        let unplacedPicture = Self.depth(unplaced)
         let background = unplacedPicture.bytes[0]
         #expect(stride(from: 0, to: unplacedPicture.bytes.count, by: 4).filter { unplacedPicture.bytes[$0] != background }.count
                 > Self.width * Self.height / 10)

@@ -297,6 +297,42 @@ struct SafeDistanceTests {
         }
     }
 
+    /// Rays that travel inside the solid (Glass, Subsurface) step by the size of a negative
+    /// estimate, so from a start inside the shape no point nearer than that may be outside.
+    /// Bug fix (2026-12-31, outside review #1): Sphere Inversion used the plain scaling for a
+    /// negative distance, which is too long away from the inversion's sphere: with the center
+    /// close to the shape ("interior inversion") 936 of 1312 inside starts had open space within
+    /// their estimate at 0 iterations, the nearest at 0.8 × it. The shapes are tried at 0 and 2 iterations, where there is solid to be inside
+    /// of, from starts crowded round the middle. Without the sphere fold, whose derivative is an
+    /// approximation on either side of the surface (`randomShapesOvershootByLessThanHalf`).
+    @Test func theEverydayShapesNeverOvershootFromInside() throws {
+        let gpu = try TestGPU()
+        var invertedFromInside = Fractal()
+        invertedFromInside.warp.inversionEnabled = true
+        invertedFromInside.warp.inversionCenter = [0, 0, 0]
+        invertedFromInside.warp.inversionRadius = 1
+        var twistedHard = Fractal()
+        twistedHard.warp.twist = SpaceWarp.twistRange.upperBound
+        twistedHard.warp.bend = SpaceWarp.bendRange.upperBound
+        let shapes = Self.everyday.filter { !$0.1.sphereFold }
+            + [("inversion centered in the solid", invertedFromInside), ("hardest twist + bend", twistedHard)]
+        var insideStarts: [String: Int] = [:]
+        for (name, shape) in shapes {
+            for iterations in [0, 2] {
+                var fractal = shape
+                fractal.iterations = iterations
+                let nearest = try Self.nearestOutside(for: fractal, gpu)
+                insideStarts[name, default: 0] += nearest.count
+                let overshoots = nearest.count { $0 < 1 }
+                #expect(overshoots == 0, "\(name), \(iterations) iterations: \(overshoots) of \(nearest.count) inside starts have a point outside the shape at \(nearest.min() ?? 1) × their estimate")
+            }
+        }
+        // The warps this test was written for must have been tried from enough starts to mean it.
+        for name in ["inversion centered in the solid", "interior inversion", "twist + bend", "hardest twist + bend"] {
+            #expect(insideStarts[name, default: 0] > 200, "\(name): only \(insideStarts[name, default: 0]) starts were inside the shape")
+        }
+    }
+
     /// Random settings from the whole range, 8 iterations or more. Some overshoot: of 300 tried
     /// (before the 0.9 step share), 14 had a point inside the shape, the nearest at 0.6 × the estimate,
     /// mostly at scales below 1.6. Fewer iterations overshoot more (down to 0.5 × at 2 to 6). The
@@ -336,9 +372,31 @@ struct SafeDistanceTests {
         #expect(nonFinite == 0, "\(nonFinite) non-finite floats in extreme sphere-fold render")
     }
 
-    /// Per start point: the nearest distance, as a share of its estimate, at which a point inside
-    /// the shape was found (1: none).
+    /// Per start point outside the shape: the nearest distance, as a share of its estimate, at
+    /// which a point inside the shape was found (1: none, or the start is inside).
     static func nearestInside(for fractal: Fractal, _ gpu: TestGPU) throws -> [Float] {
+        try nearestAcross(for: fractal, gpu).map { $0 < 0 ? 1 : $0 }
+    }
+
+    /// The same for the starts inside the shape only, from `crowdedPoints`: the nearest distance,
+    /// as a share of the estimate's size, at which a point outside the shape was found (1: none).
+    static func nearestOutside(for fractal: Fractal, _ gpu: TestGPU) throws -> [Float] {
+        try nearestAcross(for: fractal, gpu, from: crowdedPoints).filter { $0 < 0 }.map { -$0 }
+    }
+
+    /// Starts for the inside case: a thin shape fills little of its bounding ball, and `points`
+    /// put only a few dozen starts inside one.
+    static let crowdedPoints: [SIMD4<Float>] = {
+        var random = SplitMix64(seed: 61)
+        return (0..<8192).map { _ in
+            SIMD4(Float.random(in: -0.6...0.6, using: &random), Float.random(in: -0.6...0.6, using: &random),
+                  Float.random(in: -0.6...0.6, using: &random), 0)
+        }
+    }()
+
+    /// What the kernel writes: positive for a start outside the shape, negative for one inside.
+    private static func nearestAcross(for fractal: Fractal, _ gpu: TestGPU,
+                                      from points: [SIMD4<Float>] = points) throws -> [Float] {
         let kernel = try gpu.kernel("safeDistanceCheck", constants: PipelineKey(for: fractal).constantValues)
         return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points)], width: points.count)
     }

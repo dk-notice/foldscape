@@ -558,6 +558,8 @@ static inline float evaluateMaterialDriver(MaterialDriverUniforms driver,
 // facing up, fading in between slopeStart and slopeFull, then the Material Mask's accent (step
 // 70e-1), any decoupled material drivers (a driven value ignores the mask) and Cut Face override
 // (step 64b).
+// `geomNormal` is the way the surface itself faces at p, `normal` the one the light sees
+// (Micro-bump's tilt included).
 // `finish` comes in as the whole surface's (roughness, metal); `coatAmount` as `material.coat`.
 // `emission` goes out as this point's emitted radiance (0 when non-emissive).
 // `gradientDriver` goes out as what the gradient ramp editor reads back (step 70b-2, the driver
@@ -568,7 +570,7 @@ static inline float evaluateMaterialDriver(MaterialDriverUniforms driver,
 // `mask` goes out as how much of the Material Mask's accent is here, 0…1 (0 with the mask off),
 // and `maskValue` as the raw value of the mask's pattern the weight was found from (step 70e-2,
 // the band bar's histogram and eyedropper; 0 with the mask off).
-static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float tolerance,
+static float3 surfaceColour(float3 p, float3 geomNormal, float3 normal, float3 viewDir, float tolerance,
                             constant FractalUniforms& fractal, constant MaterialUniforms& material,
                             thread float2& finish, thread float& coatAmount, thread float3& emission,
                             thread float2& gradientDriver, thread float& mask, thread float& maskValue)
@@ -580,8 +582,11 @@ static float3 surfaceColour(float3 p, float3 normal, float3 viewDir, float toler
     maskValue = 0.0;
     // The gradient and material drivers need the point on the surface itself (onSurface()).
     // Measured from the plain hit point they followed the pixel size: small renders came out in
-    // different colours from large ones.
-    const float3 pSurf = onSurface(p, normal, fractal);
+    // different colours from large ones. Found along the surface's own normal, not Micro-bump's
+    // tilted one (up to about 55° off at Amount 2), which lands on another part of the surface:
+    // the bump moved the Orbit, Cavity and Creases colours until 2026-12-31 (GradientSizeTests).
+    // `normal`, the tilted one, is for what reads the way the surface faces: Rim and Upward Tint.
+    const float3 pSurf = onSurface(p, geomNormal, fractal);
     const bool hasMix = material.gradientSourceMix > 0.0 && material.gradientSourceB != material.gradientSourceA;
     bool needsFormula = driverNeedsFormula(material.gradientSourceA)
         || (hasMix && driverNeedsFormula(material.gradientSourceB));
@@ -1149,7 +1154,13 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                     }
                     continue;
                 }
+                // The solid had no far side within reach (Max Distance, in an endless shape): the
+                // sky shows through as much glass as the ray crossed. Clear glass absorbs nothing
+                // and shows it as before; tinted glass showed it untinted until 2026-12-31.
                 insideVolume = false;
+                float depthWorld = max(material.absorptionDepth * max(fractal.placement.size, 1e-4), 1e-4);
+                float3 sigmaA = -log(sqrt(max(volumeTint, float3(0.002)))) / depthWorld;
+                throughput *= exp(-sigmaA * insideMarch.t);
                 light += throughput * sky(ray.direction, lighting, false);
                 break;
             }
@@ -1265,7 +1276,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         float2 gradientDriver = 0.0;
         float maskAmount = 0.0;
         float maskValue = 0.0;
-        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, normal, -ray.direction, tolerance, fractal, material, finish, coatAmount, emission, gradientDriver, maskAmount, maskValue);
+        float3 albedo = onGround ? lighting.ground.colour : surfaceColour(p, geomNormal, normal, -ray.direction, tolerance, fractal, material, finish, coatAmount, emission, gradientDriver, maskAmount, maskValue);
         // The colour above was found with the base amount's normal (Rim and Upward Tint read
         // it); the light below sees the band's own.
         if (maskBumps && hasBumpSlope) {

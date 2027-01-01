@@ -99,6 +99,37 @@ struct RefractionAndSSSTests {
         #expect(clearVal > deepVal + 0.05, "Longer absorption depth (\(clearVal)) should transmit more than short depth (\(deepVal))")
     }
 
+    /// Bug fix (2026-12-31, outside review #5): a ray that runs inside tinted glass until Max
+    /// Distance, in a shape whose solid has no end, shows the sky behind as dark as that much
+    /// glass makes it. It showed the sky untouched. Here the Sphere Inversion's center is in the
+    /// solid, so the solid fills everything far away, and the camera sits in the hollow it
+    /// leaves round the center: every ray into the glass ends at Max Distance.
+    /// Clear glass absorbs nothing and must stay as bright (a fix that ended such rays dark
+    /// would blacken it).
+    @Test func tintedGlassWithNoFarSideDarkensTheSkyBehindIt() {
+        var clear = Self.backlitGlassScene()
+        clear.fractal.warp.inversionEnabled = true
+        clear.fractal.warp.inversionCenter = [0, 0, 0]
+        clear.fractal.warp.inversionRadius = 1
+        clear.fractal.warp.maxMarchDistance = 20
+        clear.camera = OrbitCamera(target: [0, 0, 0], distance: 0.05, yaw: 0, pitch: 85, fieldOfView: 42)
+        clear.material.transmission = 1
+        clear.material.gradientColours = Array(repeating: [1, 1, 1], count: Material.gradientColourCount)
+        clear.material.absorptionDepth = Material.absorptionDepthRange.upperBound
+        var tinted = clear
+        tinted.material.gradientColours = Array(repeating: [0.25, 0.85, 0.45], count: Material.gradientColourCount)
+        tinted.material.absorptionDepth = 0.12
+
+        func level(_ scene: SceneModel) -> Float {
+            let picture = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 16,
+                                                           scene: scene, debugView: .shaded).averageBrightness(samples: 16)
+            return picture.reduce(0, +) / Float(picture.count)
+        }
+        let clearLevel = level(clear), tintedLevel = level(tinted)
+        #expect(clearLevel > 0.5, "clear glass with no far side should show the white sky: \(clearLevel)")
+        #expect(tintedLevel < 0.2 * clearLevel, "tinted glass \(tintedLevel) against clear glass \(clearLevel)")
+    }
+
     /// Higher IOR increases head-on dielectric Fresnel reflection off the front face (e.g. diamond
     /// IOR 2.4 reflects ~17% head-on vs ~2% for water IOR 1.33).
     @Test func higherIORIncreasesFrontFresnelReflection() {

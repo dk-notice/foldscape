@@ -745,7 +745,11 @@ static inline float distanceEstimateCore(float3 p, constant FractalUniforms& fra
                     d = (r2 * dRaw) / (invR2 + r * dRaw);
                     if (r < rMin) d = max(d, rMin - r);
                 } else {
-                    d = (r2 / invR2) * dRaw;
+                    // Inside the solid the same bound holds for the distance's size: a ray in
+                    // glass steps |d|, and the plain scaling r²/R² · d' that stood here until
+                    // 2026-12-31 is longer than that away from the inversion's sphere
+                    // (SafeDistanceTests, from inside).
+                    d = (r2 * dRaw) / (invR2 - r * dRaw);
                 }
             } else {
                 d = dRaw;

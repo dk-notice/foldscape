@@ -42,6 +42,7 @@ struct GuideImageTests {
         let motion = try readable(denoiser.guides.motion, commandBuffer)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
+        #expect(commandBuffer.status == .completed, "the GPU job failed: \(String(describing: commandBuffer.error))")
 
         var depthValues = [Float](repeating: 0, count: width * height)
         depth.getBytes(&depthValues, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
@@ -152,6 +153,7 @@ struct GuideImageTests {
                           denoiser.guides.roughness].map { try readable($0, commandBuffer) }
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
+        #expect(commandBuffer.status == .completed, "the GPU job failed: \(String(describing: commandBuffer.error))")
         let region = MTLRegionMake2D(0, 0, width, height)
         var depth = [Float](repeating: 0, count: width * height)
         copies[0].getBytes(&depth, bytesPerRow: width * 4, from: region, mipmapLevel: 0)
@@ -250,6 +252,7 @@ struct GuideImageTests {
         let motionGuideTex = try Self.readable(denoiser.guides.motion, commandBuffer)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
+        #expect(commandBuffer.status == .completed, "the GPU job failed: \(String(describing: commandBuffer.error))")
 
         let count = Self.width * Self.height
         let region = MTLRegionMake2D(0, 0, Self.width, Self.height)

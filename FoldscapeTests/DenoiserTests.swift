@@ -31,6 +31,7 @@ struct DenoiserTests {
                                debugView: .shaded, post: scene.post, denoised: denoiser.output)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
+        #expect(commandBuffer.status == .completed, "the GPU job failed: \(String(describing: commandBuffer.error))")
         return output
     }
 
@@ -97,6 +98,7 @@ struct DenoiserTests {
                                     denoisedSampleCount: 1, denoisedWeight: 1)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
+        #expect(commandBuffer.status == .completed, "the GPU job failed: \(String(describing: commandBuffer.error))")
 
         var exrHalfs = [Float16](repeating: 0, count: width * height * 4)
         exr.getBytes(&exrHalfs, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)

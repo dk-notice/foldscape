@@ -441,6 +441,14 @@ nonisolated struct EverySettingTests {
         let stuck = Set(try Self.stuck(a, b) { SceneModel.blend(a, b, $0) })
         #expect(stuck == Self.takeTheLarger,
                 "No blend rule (Blend.swift; docs/features/mixer.md): \(stuck.symmetricDifference(Self.takeTheLarger).sorted())")
+        // The other way round they don't stay: `takeTheLarger`'s settings are larger at `a`, so
+        // from `b` they take `a`'s at once. Without this a rule that always kept the first
+        // end's value would pass as "the larger" above. (Only these two are asked: 19 other
+        // settings stay `b`'s this way round, by rules this check doesn't look into.)
+        let stuckFromB = Self.takeTheLarger.intersection(try Self.stuck(b, a) { SceneModel.blend(b, a, $0) })
+        #expect(stuckFromB.isEmpty, "These keep the first end's value whichever is larger: \(stuckFromB.sorted())")
+        let wrongAtB = Self.differences(try Self.settings(of: SceneModel.blend(a, b, 1)), try Self.settings(of: b))
+        #expect(wrongAtB.isEmpty, "At the end of the blend these aren't the end's: \(wrongAtB.sorted())")
     }
 
     @Test func theMixerMovesWhatBCarriesAndNothingElse() throws {

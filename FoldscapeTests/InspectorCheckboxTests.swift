@@ -38,11 +38,17 @@ nonisolated struct InspectorCheckboxTests {
         let files = try Self.inspectorFiles()
         #expect(files.count > 5, "found the inspector's files")
         for file in files {
-            let toggles = try Self.text(of: file).components(separatedBy: "Toggle(").count - 1
-            // `checkbox`, in InspectorRows.swift, is the only one allowed (its `ControlToggle`);
+            let text = try Self.text(of: file)
+            // The two are counted apart. Counting "Toggle(" alone, as until 2027-01-01, also
+            // counted `ControlToggle(`, so a bare `Toggle(` in InspectorRows.swift passed as the
+            // one allowed there.
+            let bare = text.matches(of: /\bToggle\(/).count
+            #expect(bare == 0, "\(file.lastPathComponent) makes its own Toggle: use toggleRow")
+            // `checkbox`, in InspectorRows.swift, is the only `ControlToggle` allowed;
             // `toggleRow` is built on it.
+            let registered = text.components(separatedBy: "ControlToggle(").count - 1
             let allowed = file.lastPathComponent == "InspectorRows.swift" ? 1 : 0
-            #expect(toggles == allowed, "\(file.lastPathComponent) makes its own Toggle: use toggleRow")
+            #expect(registered == allowed, "\(file.lastPathComponent) makes its own ControlToggle: use toggleRow")
         }
     }
 
@@ -219,6 +225,17 @@ nonisolated struct InspectorCheckboxTests {
             "var camera = state.scene.camera\ncamera.yaw = 3\nstate.scene.camera = camera.clamped()",
         ]
         for source in stale { #expect(try Self.staleSets(in: source).count == 1, "\(source)") }
+        // A pause covers its own block only: the second button here never pauses.
+        let twoButtons = """
+            Button {
+                state.pause()
+                state.set(\\.fractal, to: state.scene.fractal.flipped(), actionName: name)
+            }
+            Button {
+                state.set(\\.fractal, to: state.scene.fractal.flipped(), actionName: name)
+            }
+            """
+        #expect(try Self.staleSets(in: twoButtons) == [6])
         let fine = [
             "state.pause()\nvar camera = state.scene.camera\ncamera.yaw = 3\nstate.scene.camera = camera.clamped()",
             "let fractal = state.scene.fractal\nstate.set(\\.fractal.boxFold, to: $0, actionName: name)",
@@ -230,6 +247,9 @@ nonisolated struct InspectorCheckboxTests {
 
     /// The lines (from 1) that hand on a value read from `state.scene` with no pause before the read.
     /// Follows locals from line to line and forgets them at the next `func` or computed property.
+    /// A pause counts until its block ends (the first line indented less than it): until
+    /// 2027-01-01 it counted to the end of the function or property, so one paused button hid
+    /// every later one in the same `body`.
     static func staleSets(in source: String) throws -> [Int] {
         let boundary = try Regex(#"\bfunc \w|^    (private |static |@ViewBuilder )*var \w+: [^=]*\{\s*$"#)
         // `let x = …`, `x = …` or `x.field = …`; not `x == …`.
@@ -237,6 +257,7 @@ nonisolated struct InspectorCheckboxTests {
         let handedOn = try Regex(#"state\.set\(.*?\bto: (.*?)(?:, actionName:.*|,)?$|state\.fillMixerB\(.*?from: (.*?)(?:, actionName:.*|,)?$|^\s*state\.scene(?:\.\w+)* = (.*)$"#)
         var fromScene: Set<String> = []
         var hasPaused = false
+        var pauseIndent = 0
         var found: [Int] = []
         func isStale(_ text: Substring) -> Bool {
             if text.contains("state.scene") { return !hasPaused }
@@ -249,7 +270,9 @@ nonisolated struct InspectorCheckboxTests {
         }
         for (i, line) in source.components(separatedBy: "\n").enumerated() {
             if line.contains(boundary) { fromScene = []; hasPaused = false }
-            if line.contains("state.pause()") { hasPaused = true }
+            let indent = line.prefix { $0 == " " }.count
+            if hasPaused, indent < pauseIndent, !line.allSatisfy({ $0 == " " }) { hasPaused = false }
+            if line.contains("state.pause()") { hasPaused = true; pauseIndent = indent }
             if let match = line.firstMatch(of: handedOn) {
                 let value = (1...3).lazy.compactMap { match.output[$0].substring }.first ?? ""
                 if isStale(value) { found.append(i + 1) }

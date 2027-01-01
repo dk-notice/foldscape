@@ -393,7 +393,7 @@ struct ControlVideoTests {
                                         pixelSize: SIMD2(48, 32), folder: folder.appending(path: "frames"), keepFinished: true)
         let state = state
         let older = Task { await state.respondToControl("video wait") }
-        while state.videoWaitTurn == 0 { await Task.yield() }
+        await waitByYielding { state.videoWaitTurn != 0 }
         let newer = await state.respondToControl("video wait 1")
         #expect(await older.value == "error: a newer 'video wait' took over: only one waits at a time")
         #expect(newer.hasPrefix("error: still rendering after 1 s (0 of 4 frames)"))

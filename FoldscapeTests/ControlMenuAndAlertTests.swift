@@ -93,10 +93,13 @@ struct ControlMenuBarTests {
     }
 }
 
-/// Tests for Step 65c-2's alert, dialog, notice, and modal-safe control-channel dispatch.
-@Suite(.serialized, .tags(.model))
+/// Step 65c-2's commands for alerts, dialogs and notices, where no alert is really run: what
+/// the parser makes of them, that every alert in the app goes through `ControlAlert`, the
+/// notices, and a sheet's dialog. Apart from `ControlAlertAndNoticeTests` since 2027-01-01, so
+/// these four needn't wait their turn behind its real alerts.
+@Suite(.tags(.model))
 @MainActor
-struct ControlAlertAndNoticeTests {
+struct ControlDialogAndNoticeTests {
     @Test func parsesMenuAlertAnswerAndNoticeCommands() {
         #expect(ControlCommand.parse("menus") == .success(.menus(filter: nil)))
         #expect(ControlCommand.parse("menus View > Camera Slots") == .success(.menus(filter: "View > Camera Slots")))
@@ -182,6 +185,14 @@ struct ControlAlertAndNoticeTests {
         #expect(await state.respondToControl("alert") == "none")
     }
 
+}
+
+/// Step 65c-2's modal-safe control-channel dispatch, with real alerts: each test runs an
+/// `NSAlert` in `runModal()`, which holds the main thread for the whole process, so they run one
+/// at a time.
+@Suite(.serialized, .tags(.model))
+@MainActor
+struct ControlAlertAndNoticeTests {
     /// Proves that while a real `NSAlert` is blocked in `runModal()` (pausing `DispatchQueue.main`
     /// and `@MainActor`), the control channel reads it back, refuses non-modal commands cleanly,
     /// fills its text field, and clicks a button to end the modal loop without deadlocking.

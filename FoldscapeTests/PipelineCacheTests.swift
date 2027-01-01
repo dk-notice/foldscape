@@ -154,6 +154,8 @@ struct PipelineCacheTests {
         var smooth = SceneModel()
         smooth.fractal.foldSmoothness = 0.08
         let renderer = Renderer(cacheDirectory: dir, cacheKey: "build-a")
+        // Before the folder goes: a flush still under way would be writing into it.
+        defer { renderer.flushPipelineCache() }
         let before = renderer.pipelineCacheMisses
         async let first: Void = renderer.ensurePipeline(for: smooth.fractal)
         async let second: Void = renderer.ensurePipeline(for: smooth.fractal)
@@ -168,12 +170,16 @@ struct PipelineCacheTests {
     @Test func anUrgentRequestRaisesTheQueuedCompileItJoins() async throws {
         let dir = makeTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let renderer = Renderer(cacheDirectory: dir, cacheKey: "build-a")
+        // Held, the compile stays queued long enough to look at. A queue of this renderer's
+        // own: holding the shared one (until 2027-01-01) held every other suite's compiles.
+        let queue = OperationQueue()
+        queue.isSuspended = true
+        defer { queue.isSuspended = false }
+        let renderer = Renderer(cacheDirectory: dir, cacheKey: "build-a", compileQueue: queue)
+        // Before the folder goes (the `defer` above runs after this one): a flush still under
+        // way would be writing into it.
+        defer { renderer.flushPipelineCache() }
         let fractal = SceneModel().fractal
-        // Held, the compile stays queued long enough to look at. Other suites' compiles wait
-        // these few milliseconds too.
-        Renderer.holdQueuedCompiles(true)
-        defer { Renderer.holdQueuedCompiles(false) }
         func settles(_ priority: Operation.QueuePriority) async -> Bool {
             let deadline = ContinuousClock.now + .seconds(10)
             while renderer.compilePriority(for: fractal) != priority, ContinuousClock.now < deadline { await Task.yield() }
@@ -183,7 +189,7 @@ struct PipelineCacheTests {
         #expect(await settles(.normal))
         let window = Task { await renderer.ensurePipeline(for: fractal, urgent: true) }
         #expect(await settles(.veryHigh))
-        Renderer.holdQueuedCompiles(false)
+        queue.isSuspended = false
         _ = await (thumbnail.value, window.value)
         #expect(renderer.hasCachedPipeline(for: fractal))
         #expect(renderer.compilePriority(for: fractal) == nil)

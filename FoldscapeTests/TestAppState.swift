@@ -10,6 +10,24 @@ nonisolated extension UserDefaults {
     static func ephemeral() -> UserDefaults { MemoryDefaults() }
 }
 
+/// Lets other main-actor work run until `condition` holds. Gives up after `seconds` and fails
+/// the test, so a wait for something that never comes can't hang the whole run (a bare
+/// `while … { await Task.yield() }` did, until 2027-01-01). The limit is long on purpose: in a
+/// full run other tests can hold the main thread for many seconds, and it is only a way out.
+@discardableResult
+func waitByYielding(atMost seconds: Double = 60, until condition: () -> Bool,
+                    sourceLocation: SourceLocation = #_sourceLocation) async -> Bool {
+    let deadline = ContinuousClock.now + .seconds(seconds)
+    while !condition() {
+        guard ContinuousClock.now < deadline else {
+            Issue.record("still waiting after \(seconds) s", sourceLocation: sourceLocation)
+            return false
+        }
+        await Task.yield()
+    }
+    return true
+}
+
 extension AppState {
     /// An app state isolated from real user presets and palettes, real macOS preferences, and Open Recent.
     /// A test about presets passes a library of its own, in the temp folder.

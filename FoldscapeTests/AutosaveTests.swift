@@ -3,10 +3,12 @@ import Testing
 @testable import Foldscape
 
 /// The crash backup (step 27b): what is written, when, and what restoring it does. Each test
-/// uses its own temporary folder. The launch question is an alert, checked on screen.
+/// uses its own temporary folder, removed when the test is over (a class for that: a struct
+/// has no `deinit`, and until 2027-01-01 eleven of the tests left their folder behind). The
+/// launch question is an alert, checked on screen.
 @Suite(.tags(.model))
 @MainActor
-struct AutosaveTests {
+final class AutosaveTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "AutosaveTests-\(UUID().uuidString)")
     let state = AppState.forTests()
     let undoManager = UndoManager.groupedByHand()
@@ -14,6 +16,10 @@ struct AutosaveTests {
     init() {
         state.undoManager = undoManager
         state.autosave = Autosave(folder: folder)
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: folder)
     }
 
     private var autosave: Autosave { Autosave(folder: folder) }

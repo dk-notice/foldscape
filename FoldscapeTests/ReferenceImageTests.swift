@@ -53,21 +53,27 @@ struct ReferenceImageTests {
     /// Compiles the kernels these shapes render with, side by side and off the main thread. A
     /// render compiles a missing kernel on the main thread, where every other test waits for it,
     /// so a test that renders with several kernels, or with one that is slow to compile (the 4D
-    /// slice's above all), calls this first (`docs/howto.md`, "Writing a test"). Not for a
-    /// shaded render of 64 × 64 or more: that one also needs the beam prepass's kernel.
-    static func compileKernels(for fractals: [Fractal]) async {
-        let compiles = fractals.map { fractal in Task { await renderer.ensurePipeline(for: fractal) } }
+    /// slice's above all), calls this first (`docs/howto.md`, "Writing a test"). `beam`: the beam
+    /// prepass's kernel too, which a shaded render of 64 × 64 or more also needs.
+    static func compileKernels(for fractals: [Fractal], beam: Bool = false) async {
+        let compiles = fractals.map { fractal in Task { await renderer.ensurePipeline(for: fractal, beam: beam) } }
         for compile in compiles { await compile.value }
     }
+
+    /// The shaded reference picture, 256 samples: rendered once, for `matchesReference` and for
+    /// `DenoiserTests`, which measures against the same picture (until 2027-01-01 each rendered
+    /// its own, 30 million rays twice).
+    static let shaded = PixelImage(texture: renderer.renderOffscreen(
+        width: width, height: height, samples: 256, scene: scene, debugView: .shaded))
 
     /// Debug views are finished after one sample. The path-traced view gets a fixed 256:
     /// the random numbers depend only on pixel and sample number, so the noise left in the
     /// image is the same on every run and the comparison stays tight.
     @Test(arguments: [("kifs-normals", DebugView.normals, 1), ("kifs-shaded", DebugView.shaded, 256)])
     func matchesReference(name: String, view: DebugView, samples: Int) throws {
-        let texture = Self.renderer.renderOffscreen(width: Self.width, height: Self.height, samples: samples,
-                                                    scene: Self.scene, debugView: view)
-        let actual = PixelImage(texture: texture)
+        let actual = view == .shaded && samples == 256 ? Self.shaded
+            : PixelImage(texture: Self.renderer.renderOffscreen(width: Self.width, height: Self.height, samples: samples,
+                                                                scene: Self.scene, debugView: view))
         let referenceURL = Self.referenceFolder.appending(path: "\(name).png")
 
         let actualURL = Self.outputFolder.appending(path: "\(name)-actual.png")

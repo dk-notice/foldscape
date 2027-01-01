@@ -78,7 +78,7 @@ struct FinalRenderTests {
     @Test func cancelWhilePausedThrows() async {
         let render = FinalRender(renderer: Self.renderer, scene: Self.scene, width: 32, height: 32, samples: 4)
         let task = Task { try await render.run(shouldPause: { true }) }
-        while !render.isPaused { await Task.yield() }
+        await waitByYielding { render.isPaused }
         #expect(render.isPaused && render.samplesDone == 0)
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
@@ -95,7 +95,7 @@ struct FinalRenderTests {
         // Stop that doesn't end the wait fails the count below instead of hanging the run.
         var asked = 0
         let task = Task { try await render.run(shouldPause: { asked += 1; return asked < 200 }) }
-        while !render.isPaused { await Task.yield() }
+        await waitByYielding { render.isPaused }
         render.stop()
         let askedAtStop = asked
         try await task.value

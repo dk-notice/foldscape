@@ -14,6 +14,9 @@ final class Renderer {
     let commandQueue: MTLCommandQueue
     /// Disk-backed `MTLBinaryArchive` cache (nil in tests unless an isolated folder is passed).
     private let pipelineCache: PipelineCache?
+    /// Where this renderer's background compiles wait their turn: the one queue every renderer
+    /// shares, unless a test gave it one of its own to hold.
+    private let backgroundCompiles: OperationQueue
     /// The present pass has no function constants, so one pipeline serves every scene.
     private let presentPipeline: MTLComputePipelineState
     /// Optical bloom pyramid pipelines (no function constants; run only when `post.bloom > 0`).
@@ -49,7 +52,10 @@ final class Renderer {
     /// 32-bit float per channel: a sum of thousands of samples keeps full precision.
     static let accumulationPixelFormat = MTLPixelFormat.rgba32Float
 
-    init(cacheDirectory: URL? = PipelineCache.defaultDirectory, cacheKey: String? = nil) {
+    /// `compileQueue`: for a test that holds queued compiles to look at them; holding the shared
+    /// queue would hold every other test's compiles too.
+    init(cacheDirectory: URL? = PipelineCache.defaultDirectory, cacheKey: String? = nil,
+         compileQueue: OperationQueue? = nil) {
         // No Metal means no app, so failing loudly beats limping on with a blank window.
         guard let device = MTLCreateSystemDefaultDevice() else { fatalError("Metal is not available") }
         guard let queue = device.makeCommandQueue() else { fatalError("Could not create a command queue") }
@@ -57,6 +63,7 @@ final class Renderer {
         guard let library = device.makeDefaultLibrary() else { fatalError("No shader library in the app") }
         self.device = device
         self.library = library
+        backgroundCompiles = compileQueue ?? Self.compileQueue
         commandQueue = queue
         if let cacheDirectory, let key = cacheKey ?? PipelineCache.defaultCacheKey(device: device) {
             pipelineCache = PipelineCache(device: device, directory: cacheDirectory, cacheKey: key)
@@ -170,13 +177,13 @@ final class Renderer {
         }
         let operation = BlockOperation()
         if urgent { operation.queuePriority = .veryHigh }
-        let task = Task { [library, device, pipelineCache] in
+        let task = Task { [library, device, pipelineCache, backgroundCompiles] in
             await withCheckedContinuation { continuation in
                 operation.addExecutionBlock {
                     continuation.resume(returning: Self.makePipeline(key, kernel: kernel, library: library,
                                                                      device: device, cache: pipelineCache))
                 }
-                Self.compileQueue.addOperation(operation)
+                backgroundCompiles.addOperation(operation)
             }
         }
         self[keyPath: building][key] = Build(task: task, operation: operation)
@@ -190,10 +197,6 @@ final class Renderer {
     func compilePriority(for fractal: Fractal) -> Operation.QueuePriority? {
         buildingPipelines[PipelineKey(for: fractal)]?.operation.queuePriority
     }
-
-    /// Holds every queued background compile until released (for tests: a compile that stays
-    /// queued can be looked at). Compiles already running finish.
-    nonisolated static func holdQueuedCompiles(_ hold: Bool) { compileQueue.isSuspended = hold }
 
     /// Runs `work` on the compile queue, in its turn (for the tests' own kernels, so they and the
     /// renderer's together never compile more at once than the queue's lanes).

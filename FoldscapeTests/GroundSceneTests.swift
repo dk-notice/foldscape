@@ -156,7 +156,7 @@ struct GroundUndoTests {
     }
 
     private func settle() async {
-        while state.isMeasuringGround { await Task.yield() }
+        await waitByYielding { !state.isMeasuringGround }
     }
 
     /// Switching it on measures the shape and puts the ground there, as one step.
@@ -207,7 +207,7 @@ struct GroundUndoTests {
             await withCheckedContinuation { resume = $0 }
         }
         state.setGroundShown(true)
-        while resume == nil { await Task.yield() }
+        await waitByYielding { resume != nil }
         // Switch files while the probe is in flight.
         var other = SceneModelTests.edited
         other.ground = Ground()

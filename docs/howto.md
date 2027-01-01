@@ -361,7 +361,11 @@ access below in its proposal, so one OK covers the plan and the check.
 - Computer use clicks an element by pressing it through accessibility when it can. A SwiftUI view placed
   with `.position` gets an accessibility frame as big as its parent, so clicks anywhere there pressed it
   (step 12d's keys): place small views with `.offset`, and give a clickable background its own element.
-- A drag on a view that moves during the drag (a key on the ruler) must measure in `.global`
+- The Timeline ruler's keys are accessibility children of one AppKit view (`RulerKeysView`):
+  `app_ax_find` with `title_contains: "key at"` lists the ones in view, and `app_click` with a
+  key's `element_index` selects it. A click by coordinate between keys arrives as a real click
+  and moves the cursor; `app_drag` from a key's middle retimes it.
+- A drag on a view that moves during the drag (a key in the Curve Editor) must measure in `.global`
   coordinates; in its own it seems to shrink as the view follows the mouse.
 - `.button`-style toggles look grey in a background window whether on or off: check their state another way.
 - Quitting a test run with unsaved edits shows "Save changes?" as its own window (`app_list_windows`).

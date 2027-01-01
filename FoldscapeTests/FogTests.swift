@@ -245,6 +245,30 @@ struct FogRenderTests {
         let withHeadlight = GroundTests.averages(scene, ground: nil, samples: 64)[openSkyPixel]
         #expect(withHeadlight > 0.02, "headlight should scatter visibly in volumetric fog: \(withHeadlight)")
     }
+
+    /// The haze a point light adds keeps the fall-off's old limit, a tenth of the reference
+    /// distance, where a surface's is a hundredth (step 78-2): every camera ray starts at a
+    /// headlight at the camera, so the limit alone sets how bright that haze is, and at a
+    /// hundredth it was about ten times brighter and speckled. Measured against the same
+    /// headlight with Fall-off 0, which has no limit to reach.
+    @Test func fogNearAPointLightKeepsTheWiderLimit() {
+        var scene = GroundTests.sunLitScene()
+        scene.camera = OrbitCamera(target: [0, 0, 0], distance: 8, yaw: 0, pitch: 8, fieldOfView: 50)
+        scene.lighting.skyBrightness = 0
+        scene.lighting.sunBrightness = 0
+        scene.lighting.haloStrength = 0
+        scene.lighting.fog = Fog(isShown: true, distance: 10, hug: 0, scatter: 1.0, anisotropy: 0.2)
+        let openSkyPixel = 15 * GroundTests.width + 12
+        func haze(falloff: Double) -> Float {
+            scene.lighting.lights = [Light(kind: .headlight, brightness: 1, falloff: falloff)]
+            return GroundTests.averages(scene, ground: nil, samples: 256)[openSkyPixel]
+        }
+        let even = haze(falloff: 0), lamp = haze(falloff: 1)
+        #expect(even > 0.01, "the headlight lights the fog: \(even)")
+        // About 18 at a tenth (twice the orbit distance over the limit, against the fog's own
+        // depth); about ten times that at a hundredth.
+        #expect(lamp > 9 * even && lamp < 40 * even, "the lamp's haze is \(lamp / even) times the even light's")
+    }
 }
 
 /// `fogClearance()` (Fog.h) on its own, against the integral added up in small steps.

@@ -865,7 +865,7 @@ struct ExtraLightTests {
 
     /// A carried headlight's bulb is sampled and limited as a local bulb is (step 78-2): it
     /// lights the box's face as a local bulb of the same size in the same place, with Full at
-    /// the camera's orbit distance, does. Three faults this catches in the headlight: its old
+    /// the camera's orbit distance, does. Two faults this catches in the headlight: its old
     /// limit a tenth of the orbit distance away; and the outside review's T2 #2, where the
     /// whole ball was sampled, its far side and the part behind the face too, so a face
     /// nearer than the bulb's radius got well under half its light.

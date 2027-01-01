@@ -722,10 +722,15 @@ static float directionalLightWeight(float3 lightColour, float3 dir, float cosRad
 // limit is never nearer than a hundredth of the reference distance (10,000 times the
 // brightness), because nothing else caps a sample and a wall touching the bulb would
 // speckle the picture.
-static inline float lightNearness(constant ExtraLightUniforms& extra, float distance2)
+// Fog (`inFog`) keeps the old limit, a tenth of the reference distance: a wall is rarely
+// that near a light, but fog is everywhere, on every camera ray that starts at a headlight
+// or passes a bulb, and the haze a point light adds grows as one over the limit (ten times
+// brighter at a hundredth, half of it from rare samples carrying 10,000 times: speckles).
+static inline float lightNearness(constant ExtraLightUniforms& extra, float distance2, bool inFog)
 {
     float reference2 = extra.referenceDistance * extra.referenceDistance;
-    float nearest = max(extra.bulbRadius, 0.01 * extra.referenceDistance);
+    float nearest = inFog ? 0.1 * extra.referenceDistance
+                          : max(extra.bulbRadius, 0.01 * extra.referenceDistance);
     float nearness = reference2 / max(distance2, nearest * nearest);
     if (extra.falloff != 1.0) nearness = pow(nearness, extra.falloff);
     return nearness;
@@ -756,7 +761,7 @@ static float extraLightWeight(constant ExtraLightUniforms& extra, float3 p, floa
         beam = beam * beam * (3.0 - 2.0 * beam);
         if (extra.bulbRadius <= 0.0 && beam <= 0.0) return 0.0;
     }
-    float nearness = lightNearness(extra, distSurface2);
+    float nearness = lightNearness(extra, distSurface2, false);
     if (extra.bulbRadius <= 0.0) {
         float facing = ndo / max(length(offset), 1e-20);
         return power * facing * beam * nearness;
@@ -779,12 +784,13 @@ struct LightReach {
 // the surface (`evaluateLight()`), a subsurface walk's exit (`sssExitDirectLight()`) and the fog
 // (`volumetricFogLight()`) all ask here, so a new kind of light or a change to the fall-off is
 // written once. `p` is the lit point (fall-off and beam are measured from it), `origin` the
-// shadow ray's start (`p` lifted off the surface; `p` itself in fog). False when nothing can
+// shadow ray's start (`p` lifted off the surface; `p` itself in fog, which says so with `inFog`
+// for the fall-off's limit). False when nothing can
 // arrive: the sample is outside a headlight's beam.
 // `extraLightWeight()` is not a caller on purpose: it estimates a whole bulb for picking a
 // light, and must not be zero because one sample falls outside the beam.
 static inline bool extraLightReach(constant ExtraLightUniforms& extra, float3 p, float3 origin,
-                                   float2 lightSample, thread LightReach& reach)
+                                   float2 lightSample, bool inFog, thread LightReach& reach)
 {
     if (extra.kind == LightKindDirectional) {
         reach.towards = towardsLight(extra.direction, extra.cosRadius, lightSample);
@@ -824,7 +830,7 @@ static inline bool extraLightReach(constant ExtraLightUniforms& extra, float3 p,
     reach.towards = offset / max(distance, 1e-20);
     reach.shadowDistance = distance;
     float3 fromSurface = position - p;
-    float nearness = lightNearness(extra, dot(fromSurface, fromSurface));
+    float nearness = lightNearness(extra, dot(fromSurface, fromSurface), inFog);
     reach.strength = beam * nearness;
     return true;
 }
@@ -849,7 +855,7 @@ static float3 evaluateLight(uint slot, constant LightingUniforms& lighting, floa
     } else {
         constant ExtraLightUniforms& extra = lighting.lights[slot - 1u];
         LightReach reach;
-        if (!extraLightReach(extra, p, origin, lightSample, reach)) return 0.0;
+        if (!extraLightReach(extra, p, origin, lightSample, false, reach)) return 0.0;
         towards = reach.towards;
         shadowDistance = reach.shadowDistance;
         lightPower = extra.light * (reach.strength * invPdf);
@@ -923,7 +929,7 @@ static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
         constant ExtraLightUniforms& extra = lighting.lights[i];
         if (all(extra.light <= 0.0)) continue;
         LightReach reach;
-        if (!extraLightReach(extra, p, origin, random.next2(), reach)) continue;
+        if (!extraLightReach(extra, p, origin, random.next2(), false, reach)) continue;
         float facing = dot(normal, reach.towards);
         if (facing > 0.0 && shadowUnoccluded(origin, reach.towards, reach.shadowDistance, fractal, lighting.ground, tolerance, random)) {
             total += extra.light * reach.strength * facing;
@@ -1013,7 +1019,7 @@ static float3 volumetricFogLight(Ray ray, float tMax, constant FractalUniforms& 
         lightSlot += 1u;
 
         LightReach reach;
-        if (!extraLightReach(extra, p, p, lightSample, reach)) continue;
+        if (!extraLightReach(extra, p, p, lightSample, true, reach)) continue;
         // Fog between the scatter point and a light that has a place dims it; a directional
         // light has no distance to dim it over.
         float clearance = extra.kind == LightKindDirectional

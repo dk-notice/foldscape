@@ -216,6 +216,10 @@ struct SavedPaletteTests {
         try FileManager.default.removeItem(at: library.folder.appending(component: "Ash.json"))
         try palettes.delete("Ash")
         #expect(palettes.palettes.map(\.name) == ["Lagoon"])
+        // A palette file named just ".json" has no name to show, rename or delete by: not listed.
+        try SavedPalette(name: "", from: Self.edited).fileData().write(to: library.folder.appending(component: ".json"))
+        palettes.reload()
+        #expect(palettes.palettes.map(\.name) == ["Lagoon"])
     }
 
     @Test func arrowKeysStepThroughSavedThenBuiltInPalettes() {

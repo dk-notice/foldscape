@@ -73,13 +73,8 @@ for one review. With the photo-palette bug above. It touches places under `AGENT
 - **#18 `VideoFolder.finishedFrameCount()` is case-sensitive** where its other readers are
   not, so frames renamed to capitals could let a resume replace a longer movie unwarned. Fix:
   lowercase the count and clamp the difference at 0; leave `prepare`'s cleanup alone.
-- **#15 User presets are read with no size or type check** (`PresetLibrary.loadPresets`): a
-  pipe or a huge `.json` in the Presets folder freezes the window. Fix: a size cap and no
-  pipes or devices, resolving links first so a linked preset still works.
 - **#10 `PhotoPaletteExtractor` skips its size check when an image has no size.** No harmful
   input was found (the image is refused anyway). Fix: refuse it there.
-- **T2 #4 A file named just `.json` makes a blank entry** that can't be renamed or deleted,
-  in presets and palettes. Fix: skip an empty name.
 - **T2 #5 Drivers saved before the Material Mask are converted before clamping.** Fix: clamp
   first.
 ### Session E-2: the control channel

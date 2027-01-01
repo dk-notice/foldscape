@@ -37,6 +37,10 @@ nonisolated struct PresetLibrary {
         builtInFolder: Bundle.main.resourceURL!,
         userFolder: URL.applicationSupportDirectory.appending(path: "Foldscape/Presets", directoryHint: .isDirectory))
 
+    /// A preset is about 10 KB, and a scene saved with a long timeline a few megabytes;
+    /// anything bigger in the Presets folder isn't one and is not read.
+    static let largestFile = 8 * 1024 * 1024
+
     /// Built-in presets carry this suffix (`Sandstone.preset.json`), which keeps them apart
     /// from any other JSON in the app's resources.
     static let builtInSuffix = ".preset.json"
@@ -185,19 +189,30 @@ nonisolated struct PresetLibrary {
     }
 
     /// Every readable scene file in `folder` ending in `suffix`, sorted by name. A file that
-    /// doesn't read (damaged, half-written, or from a newer Foldscape) is counted and skipped
-    /// rather than failing the menu.
+    /// doesn't read (damaged, half-written, from a newer Foldscape, far too big, or not a file
+    /// at all) is counted and skipped rather than failing the menu. A file named just the
+    /// suffix is passed over: a preset with no name can't be shown, renamed or deleted.
     private func loadPresets(in folder: URL, suffix: String) -> LoadedPresets {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         var presets: [Preset] = []
         var unreadableCount = 0
         for url in files where url.lastPathComponent.hasSuffix(suffix) {
-            guard let data = try? Data(contentsOf: url),
+            let name = String(url.lastPathComponent.dropLast(suffix.count))
+            guard !name.isEmpty else { continue }
+            // What kind of thing it is and its size are asked before reading: a pipe or a
+            // device would hold the window until someone wrote to it, and a huge file would
+            // be read whole into memory. A link is followed first, so a preset kept in
+            // another folder and linked here still works.
+            let target = url.resolvingSymlinksInPath()
+            guard let values = try? target.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                  values.isRegularFile == true,
+                  let size = values.fileSize, size <= Self.largestFile,
+                  let data = try? Data(contentsOf: target),
                   let scene = try? SceneFile.scene(from: data) else {
                 unreadableCount += 1
                 continue
             }
-            presets.append(Preset(name: String(url.lastPathComponent.dropLast(suffix.count)), scene: scene))
+            presets.append(Preset(name: name, scene: scene))
         }
         presets.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         return LoadedPresets(presets: presets, unreadableCount: unreadableCount)

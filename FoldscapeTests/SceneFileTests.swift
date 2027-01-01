@@ -385,6 +385,34 @@ struct PresetLibraryTests {
         #expect(library.userPresets().map(\.name) == ["Good"])
     }
 
+    /// The Presets folder can hold anything (outside review of 2026-12-30, #15 and T2 #4): a
+    /// file far too big to be a scene is not read into memory, and a file named just ".json"
+    /// would be a preset with no name, which the menu can't show, rename or delete. A link to
+    /// a scene kept elsewhere is still a preset.
+    @Test func aHugeFileAndANamelessFileAreNotPresets() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let fm = FileManager.default
+        try library.saveUserPreset(SceneModel(), named: "Good")
+        let scene = try SceneFile.data(for: SceneModelTests.edited)
+        // A scene that would read, padded past the limit: only its size keeps it out.
+        let padding = Data(repeating: UInt8(ascii: " "), count: PresetLibrary.largestFile + 1 - scene.count)
+        try (scene + padding).write(to: library.userFolder.appending(path: "Huge.json"))
+        try scene.write(to: library.userFolder.appending(path: ".json"))
+        let elsewhere = folder.appending(path: "Kept elsewhere.json")
+        try scene.write(to: elsewhere)
+        try fm.createSymbolicLink(at: library.userFolder.appending(path: "Linked.json"), withDestinationURL: elsewhere)
+        try fm.createSymbolicLink(at: library.userFolder.appending(path: "Dangling.json"),
+                                  withDestinationURL: folder.appending(path: "nothing there.json"))
+
+        // A pipe nobody writes to: reading it would never return.
+        #expect(mkfifo(library.userFolder.appending(path: "Pipe.json").path, 0o600) == 0)
+
+        let loaded = library.loadUserPresets()
+        #expect(loaded.presets.map(\.name) == ["Good", "Linked"])
+        #expect(loaded.presets.last?.scene == SceneModelTests.edited)
+        #expect(loaded.unreadableCount == 3)   // Huge, Dangling and Pipe; the nameless file is passed over
+    }
+
     @Test func missingFolderMeansNoPresets() {
         #expect(library.userPresets().isEmpty)
         #expect(library.builtInPresets().isEmpty)

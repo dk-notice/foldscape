@@ -638,6 +638,7 @@ extension AppState {
             "gpu-ms=\(gpuMs)",
             "size=\(size.x)x\(size.y)",
             "aspect=\(viewport.aspectLock.shortName)",
+            "guides=\(viewport.compositionGuides.shortName(ratio: viewport.aspectLock.ratio))",
             "denoise=\(onOff(viewport.denoise))",
             "hdr=\(onOff(viewport.hdr))",
             formatCamera(cam),

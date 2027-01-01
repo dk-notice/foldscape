@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// How the picture in the window is shown and what a drag in it acts on: the debug view, samples,
-/// Denoise, HDR, the moving preview's size, the aspect lock, the scroll preferences, the Move picker, the light
+/// Denoise, HDR, the moving preview's size, the aspect lock, the composition guides, the scroll preferences, the Move picker, the light
 /// that is picked, the HUD's notice, and what the renderer reports back. Viewing choices, none
 /// saved in a scene file or undone; the ones remembered across launches are written to the
 /// preferences here. `AppState` holds one as `viewport` (step 68a-1b).
@@ -51,6 +51,12 @@ final class ViewportState {
     /// measures from the view follows.
     var aspectLock: AspectLock {
         didSet { if aspectLock != oldValue { aspectLock.remember(in: userDefaults) } }
+    }
+    /// The composition guides laid over the picture (step 76). Remembered across launches; not
+    /// saved in scene files and not undone. The renderer never reads them: the window draws
+    /// them over the picture (`CompositionGuidesOverlay`), so no saved image has them.
+    var compositionGuides: CompositionGuides {
+        didSet { if compositionGuides != oldValue { compositionGuides.remember(in: userDefaults) } }
     }
     /// The choices above as the renderer pulls them each frame (`ViewportOptions`). Reading it
     /// reads each of them, which is also what wakes a paused viewport when one changes
@@ -161,6 +167,7 @@ final class ViewportState {
         previewResolution = PreviewResolution(remembered: userDefaults.string(forKey: "previewResolution"))
         previewFrameRateFloor = PreviewFrameRateFloor(remembered: userDefaults.object(forKey: "previewFrameRateFloor") as? Int)
         aspectLock = AspectLock(remembered: userDefaults)
+        compositionGuides = CompositionGuides(remembered: userDefaults)
         trackpadScrollZooms = userDefaults.bool(forKey: "trackpadScrollZooms")
         invertMouseScrollZoom = userDefaults.bool(forKey: "invertMouseScrollZoom")
     }

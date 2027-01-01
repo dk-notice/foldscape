@@ -24,6 +24,8 @@ struct PictureFrame<Picture: View>: View {
             // would work out the whole window again.
             let rect = Self.pictureRect(for: viewport.aspectLock, in: area.size, displayScale: displayScale)
             picture
+                // Over the picture itself, so the guides end where it does, never on the matte.
+                .overlay { CompositionGuidesOverlay(viewport: viewport) }
                 .frame(width: rect?.width, height: rect?.height)
                 .padding(.leading, rect?.minX ?? 0)
                 .padding(.top, rect?.minY ?? 0)

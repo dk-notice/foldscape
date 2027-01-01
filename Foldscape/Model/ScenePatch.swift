@@ -98,15 +98,30 @@ nonisolated enum ScenePatch {
     }
 
     /// The first key in `patch` (as a dotted path) that the patched scene, written out again,
-    /// doesn't have: a misspelling, which the decoder skips without a word.
+    /// doesn't have: a misspelling, which the decoder skips without a word. A list's entries
+    /// are checked too, each against the scene's entry at the same place (`lighting.lights[1].…`):
+    /// clamping keeps a list's order and only cuts its end, and an entry it cut has none to be
+    /// checked against.
     private static func firstKey(of patch: [String: Any], missingFrom scene: [String: Any], path: String) -> String? {
         for key in patch.keys.sorted() {
-            let value = patch[key]!
             let here = path.isEmpty ? key : "\(path).\(key)"
             guard let sceneValue = scene[key] else { return here }
-            if let inner = value as? [String: Any], let sceneInner = sceneValue as? [String: Any],
-               let missing = firstKey(of: inner, missingFrom: sceneInner, path: here) {
+            if let missing = firstKey(in: patch[key]!, missingFrom: sceneValue, path: here) {
                 return missing
+            }
+        }
+        return nil
+    }
+
+    private static func firstKey(in value: Any, missingFrom sceneValue: Any, path: String) -> String? {
+        if let inner = value as? [String: Any], let sceneInner = sceneValue as? [String: Any] {
+            return firstKey(of: inner, missingFrom: sceneInner, path: path)
+        }
+        if let list = value as? [Any], let sceneList = sceneValue as? [Any] {
+            for (index, (entry, sceneEntry)) in zip(list, sceneList).enumerated() {
+                if let missing = firstKey(in: entry, missingFrom: sceneEntry, path: "\(path)[\(index)]") {
+                    return missing
+                }
             }
         }
         return nil

@@ -53,8 +53,55 @@ struct ScenePatchTests {
         #"{"material":{"gradientColours":[null]}}"#,
         // Too big for a Double: must be an error, not an exception while writing JSON.
         #"{"post":{"exposure":1e999}}"#,
+        // A misspelling inside a list's entry (the outside review's #16).
+        #"{"lighting":{"lights":[{"brightnes":2}]}}"#,
+        #"{"fractal":{"planes":[{"normal":[0,1,0]},{"normal":[1,0,0],"ofset":0.1}]}}"#,
     ])
     func aPatchThatCannotApplyIsRefused(json: String) {
         #expect(throws: ScenePatch.PatchError.self) { try Self.patched(json) }
+    }
+
+    /// The error names the entry, so an agent can find its misspelling in a long list.
+    @Test func aMisspeltKeyInAListIsNamedWithItsEntry() {
+        let json = #"{"fractal":{"planes":[{"normal":[0,1,0]},{"normal":[1,0,0],"ofset":0.1}]}}"#
+        #expect(throws: ScenePatch.PatchError("unknown key 'fractal.planes[1].ofset'")) {
+            try Self.patched(json)
+        }
+    }
+
+    /// The list check must not refuse what the scene itself writes: every list of a scene with
+    /// lights, sent back as a patch over another scene, arrives whole. (As many lights as a
+    /// scene keeps, and one more, which clamping drops: the check has no entry to compare it with.)
+    @Test func aScenesOwnListsAreAcceptedAsAPatch() throws {
+        var source = Self.scene
+        source.lighting.lights = [.headlight, Light(kind: .local, brightness: 2), Light(elevation: 10)]
+        source.fractal.planes = FoldPlane.mengerStyle.map { FoldPlane(normal: $0.normal, offset: 0.05) }
+        source = source.clamped()
+        let written = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(source)) as? [String: Any])
+        let lighting = try #require(written["lighting"] as? [String: Any])
+        let fractal = try #require(written["fractal"] as? [String: Any])
+        var lights = try #require(lighting["lights"] as? [Any])
+        lights.append(lights[0])
+        #expect(lights.count > Lighting.maxExtraLights)
+        let patch: [String: Any] = ["lighting": ["lights": lights], "fractal": ["planes": try #require(fractal["planes"])]]
+
+        let patched = try ScenePatch.apply(patch, to: Self.scene)
+        #expect(patched.lighting.lights == source.lighting.lights)
+        #expect(patched.fractal.planes == source.fractal.planes)
+    }
+
+    /// `ScenePatch.apply` hands back, part by part, only what the patch names: a part of the
+    /// scene missing from that list would pass the unknown-key check and then be dropped, with
+    /// the reply "ok patch (no change)". So every part a scene is written with must change when
+    /// a patch changes a value in it. A new part fails here until `apply` copies it back.
+    @Test func aPatchReachesEveryPartOfTheScene() throws {
+        let written = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.scene)) as? [String: Any])
+        let other = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(SceneModel())) as? [String: Any])
+        for part in written.keys.sorted() {
+            // The whole part as another scene has it: `scene` differs from it in every part.
+            let patch: [String: Any] = [part: try #require(other[part])]
+            let patched = try ScenePatch.apply(patch, to: Self.scene)
+            #expect(patched != Self.scene, "a patch of '\(part)' changed nothing")
+        }
     }
 }

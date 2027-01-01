@@ -245,8 +245,8 @@ and [Surface tab](../controls.md#surface-tab).
     `0.02–5.0` fractal units, default `1.0`: Beer–Lambert absorption thickness tinted by the
     surface color).
   - **Subsurface** (0–1, default 0): multi-bounce volumetric subsurface scattering inside the
-    solid for wax, marble, jade, or opal. It acts on the non-metal part of the surface: half as
-    much at Metal 0.5, nothing on full metal. Beneath it: **Depth**
+    solid for wax, marble, jade, or opal. It acts on the non-metal part of the surface: at
+    Metal 0.5 half as much light goes under as at Metal 0, and none on full metal. Beneath it: **Depth**
     (logarithmic `0.01–1.0` fractal units, default `0.15`: mean free path inside the volume) and
     **Color** (subsurface scatter tint).
 - **Material Mask** (a section, collapsed at first; its heading shows the mask's Source):
@@ -519,17 +519,22 @@ These are particular to Foldscape:
   renders stay bit-identical.
 - **Subsurface's share of a part-metal surface is worked out per sample, not as
   `subsurface × (1 − metal)`** (outside review of 2026-12-30, T2 #1). Metal blends two
-  materials, so a sample's matte light is already smaller by the metal's part; multiplying by
-  `(1 − metal)` again counted Metal twice, and a satin half-metal sent a quarter of its light
-  under the surface where half should go. The share is `subsurface` times the non-metal's part
-  of that sample's matte light (`nonMetalPartOfMatte()` in `Gloss.h`): all of it at Metal 0,
-  none at Metal 1, and in between everything but what the metal's facets caught. The bounce
-  and the direct light use the same share, so a white surface still creates no light. Dropping
-  the factor alone (the review's fix) would have let Subsurface act on a rough full metal,
-  whose caught light is matte too.
-  `FurnaceTests.subsurfaceTakesTheWholeNonMetalHalfOfAHalfMetal` holds it. Pictures with
-  Metal at 0 or 1, or without Subsurface, did not change; a scene with both set between
-  scatters more than before.
+  materials, and a bounce that isn't a mirror one has the chance `1 − max3(mirrored)`, which
+  on a bright surface is already smaller by the metal's part; multiplying by `(1 − metal)`
+  again counted Metal twice, and a white satin half-metal sent under the surface about half
+  of what it should. The light that goes under is now `subsurface × (1 − metal)` of
+  everything but the non-metal's own mirror reflection, whatever the surface color: half of
+  Metal 0's at Metal 0.5, none at Metal 1. `nonMetalPartOfUnmirrored()` in `Gloss.h` gives
+  that as a share of the sample's unmirrored chance, and the bounce and the direct light use
+  the same share, so a white surface still creates no light. Two simpler fixes were wrong:
+  dropping the factor alone (the review's) lets Subsurface act on a rough full metal, whose
+  caught light leaves as matte light too; and a share measured on a white surface (tried
+  first, caught in code review) sends nearly all of a dark half-metal's light under, since
+  what a dark metal absorbs is unmirrored as well.
+  `FurnaceTests.subsurfaceTakesTheWholeNonMetalHalfOfAHalfMetal` holds it on a white and on
+  a black surface. Pictures with Metal at 0 or 1, or without Subsurface, did not change; a
+  scene with both set between scatters more than before, most on a bright surface and hardly
+  at all on a dark one.
 
 **The Material Mask and the material drivers** are read at the same surface point as the color
 (`surfaceColour()`), reusing the gradient's driver value when they read the same source.

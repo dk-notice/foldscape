@@ -82,7 +82,7 @@ shows the object darker or brighter. `FurnaceTests` checks a white box, a grey b
 a grey gradient and a white fractal (nearly gone: some paths stay trapped in its crevices past the
 8-bounce limit, so it may come out slightly darker, never brighter), and a white box and a white
 fractal with a shine, and a white box under a clear coat (the box may have a few darker edge pixels, never a brighter one; Roughness below 1 or Metal above 0 changes where a white surface sends light,
-never how much), and that Subsurface takes half of a half-metal's light under the surface and none of a full metal's (a black scatter color loses every such path, so the box's darkness is the share); `GlossTests` checks the same on single samples, without a picture; `FogRenderTests.furnaceWithFog`
+never how much), and that at Metal 0.5 Subsurface takes half as much light under the surface as at Metal 0 and none at Metal 1, on a white box (a black scatter color loses every such path, so the box's darkness is the share) and on a black one (a white scatter color, so its brightness is); `GlossTests` checks the same on single samples, without a picture; `FogRenderTests.furnaceWithFog`
 repeats it with fog, and `GroundRenderTests` with a white ground, matte, with a shine and with ripples (nearly gone close under the shape,
 exact when the ground is far below). The sun is off in all of them.
 

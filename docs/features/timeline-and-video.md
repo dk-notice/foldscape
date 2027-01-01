@@ -116,11 +116,12 @@ and [Timeline menu](../controls.md#timeline).
   runs. Shortening it past the cursor moves the cursor to the new end and drops a tweak not keyed
   (Auto-Key off).
 - **File → Render Video… (⇧⌘R)**, greyed out with no keys or while a render runs, opens the video
-  dialog ([controls.md, Render Video](../controls.md#render-video)): **Size** (HD by default),
+  dialog ([controls.md, Render Video](../controls.md#render-video)): **Size** (HD by default; under an [aspect lock](aspect-lock.md) the sizes of the locked shape
+  and Window size by default: [Final render](final-render.md), "Sizes that follow the aspect lock"),
   **Draft: half size**, **Frame rate** (30 by default), **Samples** (32 by default; below 32 or at half
   size it's a draft), **Adaptive sampling** (on by default; stops clean backdrop and flat areas early
   above 16 samples), **Seconds** from and to, **Format**, and for movies **Keep frames**. Its estimate
-  line shows the size, frame count, time (`up to about …` when Adaptive sampling is active) and disk space. The time reads "measuring time…" for a
+  line shows the size, frame count, time (`up to about …` when Adaptive sampling is active) and disk space, and says when the size is a different shape from the window's picture. The time reads "measuring time…" for a
   moment while it times up to eight frames spread over the chosen seconds. When the seconds, frame
   rate or shape change it times them again, and the old time stays until the new one is ready.
 - **Render…** asks for a folder (a PNG sequence) or a movie file. A movie's frames go in a folder

@@ -45,7 +45,9 @@ on when the pointer leaves it. The pills and notices stay where they were, over 
 matte included, and so does the colored hairline that shows Move is on Light or Fractal.
 
 What follows the picture's shape follows the lock: **Render Final Image…**'s *Window size* is the
-locked picture's size (in **Export Video…** too), **Frame Shape** fits the shape into the
+locked picture's size (in **Export Video…** too) and both dialogs list sizes of the locked
+shape, with the destination that shape is for ([Final render](final-render.md), "Sizes that
+follow the aspect lock"), **Frame Shape** fits the shape into the
 locked frame, Mutate and Variations check their candidates in it, and the
 [control channel](control-channel.md)'s `capture` saves the picture alone (`capture-window`
 shows the matte). Its `state` reports the lock as `aspect=` (`free`, `9:16`, a Custom shape by
@@ -82,7 +84,6 @@ preferences when it changes.
 - A panel that leaves too little room makes the picture smaller, and a resized picture starts
   its samples again. What the frame shows doesn't change.
 - A shape is exact only to the nearest pixel.
-- Final Render's and Video's size lists don't know the lock yet: only *Window size* follows it.
 - No test drives the real Metal view inside the frame: `PictureFrameTests` uses a stand-in, and
   the pointer's mapping in a locked picture was checked once in the built app.
 - Pinch, Shift-drag and right-drag that start at the matte's edge weren't tried: automated

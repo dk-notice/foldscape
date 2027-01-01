@@ -99,6 +99,7 @@ timeline all work on plain data and can be tested without a GPU.
 | Part | What it holds |
 |---|---|
 | `AspectLock` | The shape the window's picture is held to, and its fit into the room in whole pixels. A viewing choice kept beside the model's types because it is plain data; not part of `SceneModel`. |
+| `ExportSizes` | The sizes the two render dialogs offer under the aspect lock: the window's, the locked shape's, and the destinations (an iPhone wallpaper, Reels, …). |
 | `OrbitCamera` | Target, distance, yaw, pitch, field of view; the position is worked out from them (as `Double`). `OrbitCamera+Framing` decides where Frame Shape and Get Out put it. |
 | `Fractal` | The fold stack: iterations, scale, center, fold smoothness, fold planes (`FoldPlane`), fold passes, Menger fold and split, interleaved mid-fold transform (repeat all or split planes, rotate + shift between), two-stage hybrid schedule (`IterationSchedule`), pre-iteration space warps & infinite spatial mirroring/tiling (`SpaceWarp`), the box and sphere folds, pre- and post-transforms (`FractalTransform`), the `BaseShape`, a `ShapeMorph` when a blend left one between two shapes, an optional post-iteration `Cutout` (Slice or Sphere cavity), and an optional 4D KIFS extension and 3D slice (`Slice4D`). `Symmetry` fills in planes for a Platonic symmetry (not stored). |
 | `Placement` | Where the whole fractal stands: position, turn, size. Angles, matrices and quaternions in `Rotation`. |

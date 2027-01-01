@@ -50,6 +50,15 @@ and background control; these need a real pointer or a key pressed mid-drag.
   no "couldn't be written" question; the app quits once the file is there. Page:
   [Final render](features/final-render.md).
 
+- [ ] **The Size menu under an aspect lock** (step 75; an agent read the menu's items and the
+  estimate line through background control, which reads a menu without opening it and can't
+  work a Save panel): choose **View → Aspect Ratio → 16:9**, switch **Portrait** on, and open
+  **File → Render Final Image…**. Open **Size**. You should see four groups with a line between
+  them: the window's sizes, then `Reels (1080 × 1920)` and two `9:16` sizes, then the other
+  destinations, then Custom. Choose **Reels**, render it, and open the file: it should be
+  1080 × 1920 and show what the locked picture showed. Page:
+  [Final render](features/final-render.md).
+
 ## Camera and navigation
 
 - [ ] **Scrolling while a shader is prepared** (from the outside review's session C,

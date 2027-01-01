@@ -282,7 +282,7 @@ names the option to add.
 | Option | Values (the Render Video dialog's; left out, the first listed) |
 |---|---|
 | `format=` | `png`, `png16`, `h264`, `hevc10`, `prores` |
-| `size=` | `hd` (1920 × 1080), `720p`, `4k`, `window`, `window2x`, or `<w>x<h>` (each side `16..16384`; an odd side is made even) |
+| `size=` | `hd` (1920 × 1080), `720p`, `4k`, `window`, `window2x`, or `<w>x<h>` (each side `16..16384`; an odd side is made even). The names mean these sizes whatever the aspect lock; a destination's size is given as `<w>x<h>` |
 | `half=` | `off`, `on` (Draft: half size) |
 | `fps=` | `30`, `24`, `25`, `60` |
 | `samples=` | `32`, `8`, `12`, `16`, `64`, `128`, `256`, `512` |

@@ -27,16 +27,11 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Step 74, the aspect lock, is done (`docs/features/aspect-lock.md`).
-- **Next:** Step 75, Export follows the lock. Its section holds two lines from Step 74's
-  session: Instagram at both `3:4` and `4:5`, and Ultrawide as the lock's `2.39:1`.
-- **Left open:** `docs/bugs.md` (of the outside review's fixes one is left, T2 #2, which comes
-  after Step 77; owner, 2026-12-31: fix all, no idea dropped), `docs/tweaks.md`,
-  `docs/ideas.md` (a Reels and Shorts safe-area guide waits for the owner's word on Step 76),
-  `docs/plan.md` (the Polish batch's known inputs); nine hand checks wait
-  (`docs/hand-checks.md`).
-- Batch E is finished with its end checks (`docs/finished.md`); no release: the last public
-  release is `v2.2`.
+- Step 74 (the aspect lock) is done. **Next:** Step 75, Export follows the lock.
+- **Left open:** `docs/bugs.md` (of the outside review's fixes one is left, T2 #2, after
+  Step 77; owner, 2026-12-31: fix all, no idea dropped), `docs/tweaks.md`, `docs/ideas.md`
+  (a Reels safe-area guide: Step 76 or not is the owner's call), `docs/plan.md` (the
+  Polish batch's known inputs), and the hand checks (`docs/hand-checks.md`).
 
 ## Where things are
 
@@ -104,9 +99,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   preference or touching `AppState`.
 - **Inspector:** the rules for a new or moved control, with the tests that hold them:
   `docs/features/inspector.md`, "Rules for a new control".
-- **The picture's view is one view whatever the aspect lock's shape** (`PictureFrame`; no `if`
-  between layouts: a second view is a second renderer), and anything that needs the picture's
-  place measures from that view, not from the room around it (`docs/features/aspect-lock.md`).
+- **The picture's view is one view whatever the aspect lock's shape** (`aspect-lock.md`,
+  Decisions).
 - **A new viewing choice the renderer reads is a field of `ViewportOptions`**; any other input
   it pulls each frame joins `MetalViewport`'s `readRenderInputs`, or a paused view won't wake
   for it (`docs/features/rendering.md`, Decisions).
@@ -176,9 +170,8 @@ The reasons are on the pages named; not every page says whose choice it was.
   switches the sun on and leaves the headlight alone. The new bulb's start (the camera's
   distance, Fall-off 0, the fill light's brightness): recommended, owner OK'd on
   `NewBulbSheets`, 2026-12-27.
-- Step 74 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, Decisions): the aspect
-  lock is a viewing choice, not saved with the scene; its list of shapes; the picture's view
-  is made smaller, with no picture rectangle passed around.
+- Step 74 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, Decisions): a viewing
+  choice, not saved with the scene; its list of shapes.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post is six sections with a Reset

@@ -93,6 +93,20 @@ struct MaterialMaskTests {
         #expect(!disagreeing.mask.isEnabled && disagreeing.roughness == 0.6)
         #expect(disagreeing.roughnessDriver.isEnabled && disagreeing.metalDriver.rangeMin == 0.18)
 
+        // Numbers outside their ranges (a damaged or hand-written file) are brought inside
+        // first, so the mask is made from the drivers the scene would have shown: two ranges
+        // that start past the limit both start at it, and agree.
+        let wild = try Self.decoded(#"""
+            {"roughnessDriver":{"source":"crease","rangeMin":9,"rangeMax":0.04,"low":5,"high":0.2},
+             "metalDriver":{"source":"crease","rangeMin":7,"rangeMax":0.04,"low":0.1,"high":1.0}}
+            """#)
+        let limit = Material.gradientBoundRange.upperBound
+        let tame = try Self.decoded(#"""
+            {"roughnessDriver":{"source":"crease","rangeMin":\#(limit),"rangeMax":0.04,"low":1,"high":0.2},
+             "metalDriver":{"source":"crease","rangeMin":\#(limit),"rangeMax":0.04,"low":0.1,"high":1.0}}
+            """#)
+        #expect(tame.mask.isEnabled && wild.clamped() == tame.clamped())
+
         // Saved again, a scene is never converted a second time: its drivers are the owner's
         // "own pattern" now, even where they agree.
         var unlinked = Material()

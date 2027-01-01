@@ -85,8 +85,6 @@ final class RulerKeysNSView: NSView {
     private var elements: [NSAccessibilityElement]?
 
     override var isFlipped: Bool { true }
-    /// A click on a window behind still presses a key, as it did when the keys were SwiftUI views.
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     // MARK: Drawing
 
@@ -131,6 +129,10 @@ final class RulerKeysNSView: NSView {
     private func place(at event: NSEvent) -> RulerKeys.Place? { keys.place(at: stripPoint(event)) }
 
     override func mouseDown(with event: NSEvent) {
+        // A press still open had its mouse-up lost (a dialog or another app took the mouse):
+        // close it first, or its drag's undo step would stay open under this one.
+        if case .key = press { actions.keyDragCancelled() }
+        press = nil
         if let place = place(at: event) {
             press = .key(keys.key(at: place), keys.rows[place.row], startX: event.locationInWindow.x)
         } else {
@@ -158,11 +160,23 @@ final class RulerKeysNSView: NSView {
     }
 
     /// Ends a press whose key or view went with the button still down: without it the drag's
-    /// undo step would stay open and later edits would record none.
+    /// undo step would stay open and later edits would record none. The ruler hears of it a
+    /// moment later: this runs while SwiftUI is updating or removing the view (`updateNSView`,
+    /// `dismantleNSView`), when the ruler's own state must not be written.
     func cancelPress() {
-        if case .key = press { actions.keyDragCancelled() }
+        let actions = actions
+        if case .key = press { DispatchQueue.main.async { actions.keyDragCancelled() } }
         press = nil
-        setHovered(nil)
+        forgetHovered()
+    }
+
+    /// The hovered key went while SwiftUI was updating the view: told to the ruler a moment
+    /// later, as in `cancelPress`.
+    private func forgetHovered() {
+        guard hovered != nil else { return }
+        hovered = nil
+        let actions = actions
+        DispatchQueue.main.async { actions.hover(nil) }
     }
 
     override func viewDidMoveToWindow() {
@@ -197,7 +211,7 @@ final class RulerKeysNSView: NSView {
     /// accessibility children are out of date.
     private func keysChanged() {
         if case .key(let key, let row, _) = press, keys.place(of: key.id, on: row) == nil { cancelPress() }
-        if let hovered, keys.place(of: hovered.id, on: hovered.row) == nil { setHovered(nil) }
+        if let hovered, keys.place(of: hovered.id, on: hovered.row) == nil { forgetHovered() }
         // Only if something has asked for them: nothing is made, or announced, for nobody.
         if elements != nil {
             elements = nil
@@ -207,14 +221,27 @@ final class RulerKeysNSView: NSView {
 
     // MARK: Accessibility
 
+    // The view itself is the time ruler: a group that holds the keys, whose value is the
+    // cursor's time. It offers no press, so a client's click between keys (computer use) comes
+    // as a real click, which knows where it landed; a child element for the ruler, tried
+    // first, was pressed instead and the cursor stayed where it was.
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .group }
-    override func accessibilityLabel() -> String? { "Keys" }
+    override func accessibilityLabel() -> String? { "Time ruler" }
+    override func accessibilityValue() -> Any? { "\(actions.cursorValue()) seconds" }
+    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+        [("Move Cursor 0.1 Seconds Later", 0.1), ("Move Cursor 0.1 Seconds Earlier", -0.1)].map { name, step in
+            NSAccessibilityCustomAction(name: name) { [weak self] in
+                MainActor.assumeIsolated {
+                    self?.actions.nudgeCursor(step)
+                    return self != nil
+                }
+            }
+        }
+    }
 
-    /// Every key row by row, in view or not, then the time ruler. Made when asked for: given to
-    /// SwiftUI as views they were brought up to date at every redraw. The ruler comes last: its
-    /// frame covers the keys', and a client that looks for what is at a point by going through
-    /// the frames in order (computer use) must meet the key first.
+    /// Every key row by row, in view or not. Made when asked for: given to SwiftUI as views
+    /// they were brought up to date at every redraw.
     override func accessibilityChildren() -> [Any]? { accessibilityElements() }
 
     func accessibilityElements() -> [NSAccessibilityElement] {
@@ -223,13 +250,12 @@ final class RulerKeysNSView: NSView {
         for (rowIndex, row) in keys.rows.enumerated() {
             made += keys.keys[rowIndex].map { RulerKeyElement(key: $0, row: row, view: self) }
         }
-        made.append(TimeRulerElement(view: self))
         elements = made
         return made
     }
 
-    /// The key under a point of the screen, else the time ruler: a click on the ruler is never
-    /// taken for a click on a key.
+    /// The key under a point of the screen, else the ruler itself: a click on the ruler is
+    /// never taken for a click on a key.
     nonisolated override func accessibilityHitTest(_ point: NSPoint) -> Any? {
         let found: Any = onMain { self.element(atScreenPoint: point) }
         return found
@@ -238,9 +264,8 @@ final class RulerKeysNSView: NSView {
     private func element(atScreenPoint point: NSPoint) -> Any {
         guard let window else { return self }
         let inView = convert(window.convertPoint(fromScreen: point), from: nil)
-        let elements = accessibilityElements()
-        guard let place = keys.place(at: CGPoint(x: inView.x + left, y: inView.y)) else { return elements[elements.count - 1] }
-        return elements[keys.keys[..<place.row].reduce(0) { $0 + $1.count } + place.index]
+        guard let place = keys.place(at: CGPoint(x: inView.x + left, y: inView.y)) else { return self }
+        return accessibilityElements()[keys.keys[..<place.row].reduce(0) { $0 + $1.count } + place.index]
     }
 
     /// A rectangle of the strip, on screen.
@@ -322,54 +347,13 @@ nonisolated final class RulerKeyElement: NSAccessibilityElement {
                 self?.act { $0.setEasing(easing, $1, $2) } ?? false
             }
         }
+        // The two moves are listed too: a client offers increment and decrement on a slider
+        // or a stepper, not always on a button.
         return easings + [
+            NSAccessibilityCustomAction(name: "Move 0.1 Seconds Later") { [weak self] in self?.act { $0.nudge($1, $2, 0.1) } ?? false },
+            NSAccessibilityCustomAction(name: "Move 0.1 Seconds Earlier") { [weak self] in self?.act { $0.nudge($1, $2, -0.1) } ?? false },
             NSAccessibilityCustomAction(name: "Duplicate Key") { [weak self] in self?.act { $0.duplicate($1, $2) } ?? false },
             NSAccessibilityCustomAction(name: "Delete Key") { [weak self] in self?.act { $0.delete($1, $2) } ?? false },
         ]
-    }
-}
-
-/// The ruler's own surface under the keys, "Time ruler": its value is the cursor's time,
-/// adjustable by a tenth of a second.
-nonisolated final class TimeRulerElement: NSAccessibilityElement {
-    private weak var view: RulerKeysNSView?
-
-    init(view: RulerKeysNSView) {
-        self.view = view
-        super.init()
-    }
-
-    override func accessibilityRole() -> NSAccessibility.Role? { .slider }
-    override func isAccessibilityEnabled() -> Bool { true }
-    /// No press: a click on the ruler must reach the view as a real click, which knows where
-    /// it landed (an element that offers a press gets that instead, from computer use).
-    override func isAccessibilitySelectorAllowed(_ selector: Selector) -> Bool {
-        selector != #selector(NSAccessibilityElement.accessibilityPerformPress) && super.isAccessibilitySelectorAllowed(selector)
-    }
-    override func accessibilityParent() -> Any? { view }
-    override func accessibilityLabel() -> String? { "Time ruler" }
-    override func accessibilityValue() -> Any? {
-        let view = view
-        return onMain { view.map { "\($0.actions.cursorValue()) seconds" } }
-    }
-
-    override func accessibilityFrame() -> NSRect {
-        let view = view
-        return onMain {
-            guard let view, let window = view.window else { return .zero }
-            return window.convertToScreen(view.convert(view.bounds, to: nil))
-        }
-    }
-
-    override func accessibilityPerformIncrement() -> Bool { nudge(0.1) }
-    override func accessibilityPerformDecrement() -> Bool { nudge(-0.1) }
-
-    private func nudge(_ step: Double) -> Bool {
-        let view = view
-        return onMain {
-            guard let view else { return false }
-            view.actions.nudgeCursor(step)
-            return true
-        }
     }
 }

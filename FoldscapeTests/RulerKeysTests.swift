@@ -111,8 +111,9 @@ struct RulerKeysTests {
     }
 
     /// Delete Key or Undo with the button still down: the ruler must hear of it, or the drag's
-    /// undo step stays open and later edits record none.
-    @Test func aPressedKeyThatGoesEndsItsDragOnce() throws {
+    /// undo step stays open and later edits record none. So must it of a press whose mouse-up
+    /// never came, when the next press begins.
+    @Test func aPressedKeyThatGoesEndsItsDragOnce() async throws {
         let log = Log()
         var keys = Self.keys()
         let (view, _) = Self.view(keys, log: log)
@@ -124,10 +125,19 @@ struct RulerKeysTests {
         #expect(log.events.isEmpty)
         keys.keys[1].removeLast()
         view.keys = keys
+        // Told a moment later, not while SwiftUI is updating the view: after what is already
+        // waiting on the main queue.
+        #expect(log.events.isEmpty)
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
         #expect(log.events == ["cancel"])
         // The rest of the gesture is nobody's.
         view.mouseDragged(with: try Self.mouse(.leftMouseDragged, at: Self.point(8, row: 1), in: view))
         view.mouseUp(with: try Self.mouse(.leftMouseUp, at: Self.point(8, row: 1), in: view))
+        #expect(log.events == ["cancel"])
+        // A press with no mouse-up after it, then another press: the first is closed at once.
+        log.events = []
+        view.mouseDown(with: try Self.mouse(.leftMouseDown, at: Self.point(2, row: 1), in: view))
+        view.mouseDown(with: try Self.mouse(.leftMouseDown, at: Self.point(2, row: 0), in: view))
         #expect(log.events == ["cancel"])
     }
 
@@ -140,16 +150,17 @@ struct RulerKeysTests {
         let children = view.accessibilityElements()
         #expect(children.map { $0.accessibilityLabel() } == [
             "Key at 1 seconds", "Key at 2 seconds", "Key at 2.2 seconds", "Key at 6 seconds",
-            "Camera key at 2 seconds", "Camera key at 9 seconds", "Time ruler"])
+            "Camera key at 2 seconds", "Camera key at 9 seconds"])
         let cameraKey = try #require(children[5] as? RulerKeyElement)
         #expect(cameraKey.accessibilityRole() == .button)
         #expect(cameraKey.accessibilityHelp() == "What Camera 9.0 changes")
         #expect(cameraKey.accessibilityPerformPress())
         #expect(log.events == ["select Camera 9.0"])
-        // The element at a point of the screen is the key there, else the time ruler.
+        // The element at a point of the screen is the key there, else the ruler itself.
         let onScreen = { (point: CGPoint) in window.convertPoint(toScreen: view.convert(point, to: nil)) }
         #expect(view.accessibilityHitTest(onScreen(Self.point(9, row: 1))) as? NSAccessibilityElement === cameraKey)
-        #expect(view.accessibilityHitTest(onScreen(Self.point(5, row: 1))) as? NSAccessibilityElement === children[6])
+        #expect(view.accessibilityHitTest(onScreen(Self.point(5, row: 1))) as? NSView === view)
+        #expect(view.accessibilityLabel() == "Time ruler")
         #expect(cameraKey.accessibilityFrame().contains(onScreen(Self.point(9, row: 1))))
         // A cursor move or a new selection changes no key: the same elements answer, and say which is selected.
         keys.selectedRow = .lane(.camera)

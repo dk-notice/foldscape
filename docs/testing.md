@@ -12,8 +12,8 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 1236 tests, 1210 passed,
-0 failed, 26 skipped (40 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
+The script builds the app, runs the tests and prints one line (`Passed: 1248 tests, 1222 passed,
+0 failed, 26 skipped (28 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
 Testing name without `()` runs nothing (it adds them), and an old result is easy to mistake for a
@@ -23,8 +23,8 @@ A full run after a shader edit has every kernel to compile again. It compiles th
 runs asked for side by side while the tests start ([Rendering](features/rendering.md), "Warming
 the tests' kernels"); a run of named suites doesn't.
 
-There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app (the
-tests run inside a copy of Foldscape, so they use the real renderer on the Mac's GPU). 1236 tests;
+There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app's program (the
+tests run inside Foldscape's own code, so they use the real renderer on the Mac's GPU, but in a bare host with no window: `TestHost`). 1248 tests;
 the 26 opt-in ones (below) are skipped unless asked for. Every active suite or test is tagged
 `.model` (pure CPU) or `.gpu` (Metal/MetalFX/movie pipelines) in `TestTags.swift` so pure-CPU tests
 can be filtered on their own in Xcode. A test that takes arguments runs once per

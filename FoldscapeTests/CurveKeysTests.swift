@@ -139,6 +139,11 @@ struct CurveKeysTests {
         log.events = []
         try Self.gesture(view, from: CGPoint(x: 100, y: 60), to: CGPoint(x: 100, y: 60), clicks: 2)
         #expect(log.events == ["release key 0"])
+        // A click on a dot and a quick one beside it is no double-click on the graph.
+        log.events = []
+        try Self.gesture(view, from: CGPoint(x: 100, y: 60), to: CGPoint(x: 100, y: 60))
+        try Self.gesture(view, from: CGPoint(x: 112, y: 60), to: CGPoint(x: 112, y: 60), clicks: 2)
+        #expect(log.events == ["release key 0", "scrub 112.0", "scrub ended"])
     }
 
     /// Delete Key or Undo with the button still down: the editor must hear of it, or the drag's
@@ -147,7 +152,7 @@ struct CurveKeysTests {
     @Test func aPressedDotOrKnobThatGoesEndsItsDragOnce() async throws {
         let log = Log()
         var keys = Self.keys()
-        let (view, _) = Self.view(keys, log: log)
+        let (view, window) = Self.view(keys, log: log)
         view.mouseDown(with: try Self.mouse(.leftMouseDown, at: CGPoint(x: 400, y: 60), in: view))
         // Another key going, the pressed one moving, or the selection changing, is not the pressed key going.
         keys.dots.remove(at: 1)
@@ -177,6 +182,13 @@ struct CurveKeysTests {
         view.mouseDown(with: try Self.mouse(.leftMouseDown, at: CGPoint(x: 100, y: 60), in: view))
         view.mouseDown(with: try Self.mouse(.leftMouseDown, at: CGPoint(x: 300, y: 90), in: view))
         #expect(log.events == ["cancel key", "scrub 300.0"])
+        // An alert or another app taking the keyboard mid-drag may keep the mouse-up: the drag ends then.
+        view.mouseUp(with: try Self.mouse(.leftMouseUp, at: CGPoint(x: 300, y: 90), in: view))
+        log.events = []
+        view.mouseDown(with: try Self.mouse(.leftMouseDown, at: CGPoint(x: 100, y: 60), in: view))
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        #expect(log.events == ["cancel key"])
     }
 
     /// VoiceOver and computer use reach every dot and knob through these: each dot a button

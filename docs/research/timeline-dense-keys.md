@@ -363,8 +363,8 @@ thread was busy `219 ms` for a cursor move onto a key, `403 ms` for an edited ke
 
 **What was done.** The dots and knobs are one AppKit view that builds a key's menu when it
 is asked for (`CurveKeysView`); the plot is kept until the timeline, the live scene, the
-setting or the sample spacing changes; and a segment gets at most one sample every three
-points of the graph ([Timeline and video](../features/timeline-and-video.md), "The Curve
+setting or the sample spacing changes; and a segment is sampled about every three points
+of the graph, where it had 36 steps whatever its width ([Timeline and video](../features/timeline-and-video.md), "The Curve
 Editor on a clip with many keys").
 
 Median milliseconds from a command until the app answers promptly again (Release; under
@@ -382,7 +382,12 @@ target's x, the first setting it lists as animated; the 1,000-key clip plots Yaw
 | Cursor moved onto a key, graph zoomed in | 420 → 34 | 984 → 32 |
 
 The main thread's busy time on Ground Effect after (Time Profiler): `29 ms` for a cursor
-move onto a key, `36 ms` for an edited key, `76 ms` for closing or opening the editor.
+move onto a key, `36 ms` for an edited key, and `76 ms` as the mean of closing and opening
+the editor, which the run alternates (the `614 ms` above is the same mean).
+
+Session 2 read `757 ms` for opening the Curve Editor on this clip where this sitting's
+before-number is `1,112`; how that one was taken is not recorded. Its other figures agree
+with this sitting's (`234` and `213`, `421` and `409`).
 
 - **A cursor move, a selection and an opening now cost what they do with the ruler showing**
   (`41 ms` for a key selected there, in session 2's table).

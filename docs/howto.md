@@ -278,10 +278,12 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   the app answers promptly again; how fast it answers a question asked ten times a second
   while playing for 3 s; and the app's memory. A time
   under about 30 ms there is below what it can tell apart. `--curves` (or `--curves
-  fractal.scale`, to name the plotted setting) shows the Curve Editor: the profiled runs
-  are then its own (`scrub` moves the cursor onto keys, `toggle` closes and opens it), and
-  `--timings` adds opening it, cursor moves, selecting and editing a key with it showing,
-  and the same on the zoomed graph. What was measured with it:
+  fractal.scale`, to name the plotted setting) shows the Curve Editor. On a dense clip or
+  a scene the profiled runs are then its own (`scrub` moves the cursor onto keys, `toggle`
+  closes and opens it); on the fixed ten-key clip they are the usual two with it showing.
+  `--timings` adds opening and closing it, cursor moves and selecting a key with it
+  showing, editing one when the busiest track is Camera, and the zoom buttons and cursor
+  moves on the zoomed graph. What was measured with it:
   [the dense-timeline measurements](research/timeline-dense-keys.md).
 - Where a frame's time goes: temporary `FileHandle.standardError` lines in `draw` and the completed
   handler (draw start, GPU start/end, `presentedTime`), app opened with `open --stderr <log>`. 18b found
@@ -371,7 +373,8 @@ access below in its proposal, so one OK covers the plan and the check.
   and moves the cursor; `app_drag` from a key's middle retimes it.
 - The Curve Editor's dots and knobs are children of one AppKit view too (`CurveKeysView`):
   `title_contains: "key at"` lists the dots, a dot's `element_index` selects it, `app_drag`
-  from a dot or a knob drags it, and `app_click` with `count: 2` on the graph adds a key. Its
+  from a dot or a knob drags it, and `app_click` with `count: 2` in the plot, below the band
+  of seconds, adds a key. Its
   right-click menu and tooltips need full-screen control, as everywhere.
 - A drag on a SwiftUI view that moves during the drag must measure in `.global`
   coordinates; in its own it seems to shrink as the view follows the mouse. (The ruler's

@@ -585,9 +585,10 @@ struct CurveEditorTests {
     }
 
     /// On a clip with many keys the Curve Editor asks for no more samples than its graph can
-    /// show: a segment shorter than the spacing is its two keys alone, a long one keeps the
-    /// usual 36 steps, and the samples that are left are the ones the full plot has there.
-    @Test func closeKeysAreSampledNoFinerThanTheSpacingAsked() throws {
+    /// show: a segment shorter than the spacing is its two keys alone, one a few spacings long
+    /// is cut into that many steps, a long one keeps the usual 36, and the samples that are
+    /// left are the ones the full plot has there.
+    @Test func closeKeysAreSampledAboutOnceASpacing() throws {
         let scale = try #require(CurveParameter.parameter(id: "fractal.scale"))
         var timeline = Timeline(length: 10)
         for (time, value) in [(0.0, 2.0), (0.05, 2.2), (0.3, 2.1), (10, 2.6)] {

@@ -87,6 +87,9 @@ final class CurveKeysNSView: NSView {
         case handle(CurveKeys.Handle, start: CGPoint)
     }
     private var press: Press?
+    /// Whether the press before this one was on the graph too: a double-click adds a key
+    /// only when both its clicks were, not when the first selected a dot beside it.
+    private var lastPressWasOnGraph = false
     private var hovered: Hovered?
     /// The accessibility children, made when first asked for and kept until the keys change.
     private var elements: [NSAccessibilityElement]?
@@ -166,11 +169,14 @@ final class CurveKeysNSView: NSView {
         // close it first, or its drag's undo step would stay open under this one.
         cancelOpenDrag(later: false)
         press = nil
-        switch keys.hit(at: stripPoint(event)) {
+        let hit = keys.hit(at: stripPoint(event))
+        let isSecondClickOnGraph = lastPressWasOnGraph && event.clickCount == 2
+        lastPressWasOnGraph = hit == nil
+        switch hit {
         case .dot(let index): press = .key(keys.dots[index].key, start: event.locationInWindow)
         case .handle(let index): press = .handle(keys.handles[index], start: event.locationInWindow)
         case nil:
-            press = .graph(clicks: event.clickCount)
+            press = .graph(clicks: isSecondClickOnGraph ? 2 : 1)
             actions.scrub(stripPoint(event).x)
         }
     }
@@ -230,7 +236,16 @@ final class CurveKeysNSView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window == nil { cancelPress() }
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+        guard let window else { return cancelPress() }
+        NotificationCenter.default.addObserver(self, selector: #selector(windowResignedKey),
+                                               name: NSWindow.didResignKeyNotification, object: window)
+    }
+
+    /// An alert or another app took the keyboard with the button still down: the mouse-up may
+    /// go to it and never come here, so the drag ends now, as SwiftUI's gestures ended theirs.
+    @objc private func windowResignedKey(_ notification: Notification) {
+        cancelPress()
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {

@@ -293,15 +293,19 @@ and one of its own:
   `CurveKeys` finds what is under a point by halving (a dot before a knob, and of several
   the nearest; a dot's click target is 20 points square round a 10-point mark, a knob's 18
   round 7). A press on a dot or a knob is a click or a drag of it, a press anywhere else
-  moves the cursor, and a double-click there adds a key. A key's right-click menu is built
+  moves the cursor, and a double-click in the plot (both clicks off the dots and knobs, and
+  below the band of seconds) adds a key. A drag ends when the button comes up, when its
+  key or knob goes, and when the window stops being the key window (an alert, another app). A key's right-click menu is built
   when it is asked for: built with every dot at every redraw, the menus were 70 % of a
   cursor move onto a key. The dots and knobs are listed to accessibility clients when one
   asks, each dot a button with its name, value and a press that selects it; the view itself
   is the "Curve time ruler", its value the cursor's time.
 - The plotted curve is kept by `AppState` (`curvePlot(for:sampleSpacing:)`) until the
   timeline, the live scene, the plotted setting or the sample spacing changes, and it is
-  sampled no finer than the graph can show: a segment gets at most one sample every three
-  points of the graph, down to its two keys alone, and never more than the 36 steps it had
+  sampled about as finely as the graph can show: a segment is cut into steps no longer than
+  three points of the graph (between one and a half and three as drawn, by the doubling
+  below), one shorter than that is its two keys alone, and none gets more than the 36 steps
+  it had
   (`Timeline.curvePlot`'s `sampleSpacing`). Every sample blends a whole scene, so 36 of them
   between each pair of keys a point apart was `0.16 s` of each edit and each opening on a
   clip of 973 key times. The spacing is taken at the next doubling of the zoom, so a pinch

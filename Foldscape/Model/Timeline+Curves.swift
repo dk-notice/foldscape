@@ -44,8 +44,8 @@ nonisolated extension Timeline {
     /// Samples `parameter` across `0...length` using the exact timeline evaluation rules.
     /// `samplesPerSegment` controls visual curve resolution between adjacent keys.
     ///
-    /// `sampleSpacing` (seconds) thins the samples where keys are close: a segment gets no more
-    /// than one sample per spacing, down to its two keys alone. The Curve Editor passes the
+    /// `sampleSpacing` (seconds) thins the samples where keys are close: a segment is cut into
+    /// steps no longer than the spacing, and one shorter than it is its two keys alone. The Curve Editor passes the
     /// time a few points of its graph cover, so a clip of a thousand keys a point apart is not
     /// sampled 36 times between each pair: every sample blends a whole scene, and that was
     /// 0.16 s of each edit on a clip of 973 key times.

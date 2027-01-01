@@ -217,8 +217,9 @@ Applied in fractal space before `iterate()` / `iterate4D()` in three stages:
      `Lₜ(r) = (|kₜ|r + √(4 + (kₜr)²)) / 2`, and Bend's operator norm is bounded by
      `L_b(r) = 1 + |k_b|r`. Dividing `d` by `Lₜ(r_eff)·L_b(r_eff)` with
      `r_eff = |p| + |d|` (or `min(|p| + |d|, max(|p|, B))` without sphere inversion) guarantees no
-     overshoot: a step of `|d|` stays within `r_eff`, whether it is taken outside the solid
-     (`d > 0`) or inside it (`d < 0`, a ray in glass).
+     overshoot: a step of `|d|` stays within `r_eff` (or, with the cap, ends beyond `B`, where
+     there is no surface to step through), whether it is taken outside the solid (`d > 0`) or
+     inside it (`d < 0`, a ray in glass).
 3. **Off-center Sphere Inversion** around center **c** and radius `R`:
    - `p' = c + R²·(p − c) / |p − c|²`, with `r = |p − c|`. For `d' = d_fractal(p') > 0`, the exact
      conformal chord identity yields the strict lower bound `d ≥ r²·d' / (R² + r·d')`. Inside the

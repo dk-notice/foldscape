@@ -307,9 +307,9 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   than the estimate says, so a thin part may be stepped through (a speck or a gap). On 300 random
   shapes with 8 or more iterations, before the 0.9 step share, 14 overshot, the nearest inside point at
   0.6 × the estimate, mostly at scales below 1.6; at 2 to 6 iterations down to 0.5 × (one-off, with
-  `SafeDistanceTests`' kernel, step 47a). The everyday shapes tried showed none. The same holds
-  for rays inside the solid (Glass, Subsurface): the inside case of `SafeDistanceTests` leaves the
-  sphere fold out.
+  `SafeDistanceTests`' kernel, step 47a). The everyday shapes tried showed none. From inside the
+  solid (Glass, Subsurface), the everyday shapes without a sphere fold showed none at 0 and 2
+  iterations; the sphere fold is not tested from inside.
 - Picking a symmetry keeps the scale, so the new shape can come out as sparse dust.
 - **3D ↔ 4D blend boundary:** mixing a 3D scene (`slice4D` off) with a 4D scene starts 4D at all
   zeros (`foldAngle = 0`, `sliceW = 0`, `centreW = 0`, slice tilts `0°`). That matches the 3D
@@ -519,8 +519,8 @@ Not verified:
   `r²·d' / (R² + r·d')` with the empty hole-ball bound `R² / (B + |c|) − r` so rays step cleanly
   across `inversionCenter` with zero phantom singularity dot and zero float32 overflow. Both
   bounds hold for a negative distance's size too, for rays that march inside the solid (bug fix,
-  2026-12-31): Sphere Inversion's plain scaling `r²/R² · d'` overshot there (936 of 1312 inside
-  starts at 0 iterations); Twist and Bend widened their stretch only for `d > 0`, which no test
+  2026-12-31): Sphere Inversion's plain scaling `r²/R² · d'` overshot there (with the center close
+  to the shape, 936 of 1312 inside starts at 0 iterations); Twist and Bend widened their stretch only for `d > 0`, which no test
   could make overshoot (42 shapes to the sliders' limits), and now widen it by `|d|` as a margin
   that is proven rather than observed (recommended, owner OK'd, 2026-12-31). Measured on
   M4 Max (1600 × 1000, 64 samples, best of 5): leaving Space Warp checks un-gated slowed `Default` by

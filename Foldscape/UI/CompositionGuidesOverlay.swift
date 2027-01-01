@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The composition guides drawn over the window's picture (step 76): thin light lines with a
-/// dark edge, so they read on a bright picture and a dark one, and a light wash with a name
-/// over each part a phone covers. `PictureFrame` lays it over the picture's own view, so it
+/// dark edge, so they read on a bright picture and a dark one, and each part a phone covers
+/// dimmed, outlined and named. `PictureFrame` lays it over the picture's own view, so it
 /// has the picture's size whatever the aspect lock.
 ///
 /// It is a layer of the window, not of the render: the renderer knows nothing of it, so a
@@ -29,7 +29,8 @@ struct CompositionGuidesOverlay: View {
         for area in CompositionGuides.coveredAreas(of: guide) {
             let rect = CGRect(x: area.x * size.width, y: area.y * size.height,
                               width: area.width * size.width, height: area.height * size.height)
-            context.fill(Path(rect), with: .color(.white.opacity(0.14)))
+            // Dimmed, as the matte dims what is outside the frame.
+            context.fill(Path(rect), with: .color(.black.opacity(0.3)))
             stroke(Path(rect), in: &context)
             let label = Text(area.label).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.85))
             // One line of small text with a dark copy behind it, as the lines have a dark edge.
@@ -47,7 +48,7 @@ struct CompositionGuidesOverlay: View {
     }
 
     private static func stroke(_ path: Path, in context: inout GraphicsContext) {
-        context.stroke(path, with: .color(.black.opacity(0.35)), lineWidth: 2)
-        context.stroke(path, with: .color(.white.opacity(0.6)), lineWidth: 1)
+        context.stroke(path, with: .color(.black.opacity(0.45)), lineWidth: 2)
+        context.stroke(path, with: .color(.white.opacity(0.75)), lineWidth: 1)
     }
 }

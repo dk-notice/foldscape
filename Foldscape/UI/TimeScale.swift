@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Seconds ↔ points across a strip of time `width` points wide that shows a clip `length`
 /// seconds long: the Timeline's ruler and the Curve Editor's graph both draw on one.
-struct TimeScale {
+struct TimeScale: Equatable {
     let width: CGFloat
     let length: Double
 

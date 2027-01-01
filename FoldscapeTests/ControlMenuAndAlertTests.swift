@@ -269,7 +269,8 @@ struct ControlAlertAndNoticeTests {
                     }
                 }
             }
-            let chosen = await state.respondToControl("choose My Palettes = Save Current Gradient…")
+            // Three dots for the item's "…", as `menu` and `answer` take them (outside review, T2 #16).
+            let chosen = await state.respondToControl("choose My Palettes = Save Current Gradient...")
             let answered = await state.respondToControl("answer Cancel")
             return (chosen, answered)
         }
@@ -278,5 +279,67 @@ struct ControlAlertAndNoticeTests {
         #expect(result.chooseReply == "ok choose Palette Library/My Palettes (alert: \"Save Palette\")")
         #expect(result.answerReply == "ok answer Cancel")
         #expect(response == .alertSecondButtonReturn)
+    }
+
+    /// A button, or a dialog's button, whose action opens an alert itself instead of a turn of
+    /// the main queue later (`FileMenu.afterEditing`): `press` and `answer` still reply at once
+    /// and name the alert. Run inside the command's own run-loop block, the action would hold
+    /// the reply until the alert closed, which only another command can do (outside review,
+    /// T2 #15). No button does this today; the rule is for the next one.
+    @Test func aButtonThatOpensAnAlertItselfStillRepliesAtOnce() async {
+        let state = AppState.forTests()
+        state.tracksModalAlerts = true
+        let register = ControlRegister()
+        state.controlRegister = register
+        var responses: [NSApplication.ModalResponse] = []
+        let ask = {
+            let alert = NSAlert()
+            alert.messageText = "Replace File"
+            alert.addButton(withTitle: "Replace")
+            alert.addButton(withTitle: "Cancel")
+            responses.append(ControlAlert.run(alert))
+        }
+        register.update(UUID(), .init(section: "Export", name: "Save",
+                                      kind: .button(value: nil, press: ask), isEnabled: true))
+
+        // A dialog stays open under the alert: an answer goes to the alert while one is up.
+        // Its second button waits a turn of the main queue first, as the real dialogs' Render…
+        // does (`FileMenu.afterEditing`): the reply must wait for that turn too.
+        let dialog = ControlAlert.Dialog(title: "Render Video", lines: [], buttons: [
+            .init(title: "Render", isDefault: true) { ask() },
+            .init(title: "Render Later") { DispatchQueue.main.async { state.openDialog = nil; ask() } },
+        ])
+        state.openDialog = dialog
+
+        // Without the fix the reply waits for the alert: this closes it after a while, so the
+        // test fails on a reply that doesn't name the alert instead of hanging the run. It is
+        // cancelled before it acts when the replies come at once.
+        let rescue = Task.detached {
+            try await Task.sleep(for: .seconds(5))
+            ControlAlert.scheduleOnMainRunLoop {
+                if ControlAlert.currentAlert != nil { NSApp.stopModal(withCode: .abort) }
+            }
+        }
+        let driver = Task.detached { () -> [String] in
+            var replies = [await state.respondToControl("press Export/Save")]
+            replies.append(await state.respondToControl("answer Cancel"))
+            for button in ["Render", "Render Later"] {
+                replies.append(await state.respondToControl("answer \(button)"))
+                replies.append(await state.respondToControl("answer Cancel"))
+            }
+            return replies
+        }
+        let replies = await driver.value
+        rescue.cancel()
+
+        #expect(replies == [
+            "ok press Export/Save (alert: \"Replace File\")",
+            "ok answer Cancel (dialog: \"Render Video\")",
+            "ok answer Render (alert: \"Replace File\")",
+            "ok answer Cancel (dialog: \"Render Video\")",
+            "ok answer Render Later (alert: \"Replace File\")",
+            "ok answer Cancel",
+        ])
+        #expect(responses == Array(repeating: .alertSecondButtonReturn, count: 3))
     }
 }

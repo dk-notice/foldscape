@@ -192,7 +192,7 @@ tile edits its amount; at 0 or 100 the morph is over (`Fractal.clamped()` keeps 
 between its ends) and the tile goes, mid-scrub too.
 
 **Tooltips.** Every row function takes its tooltip as a required, non-optional `help:` argument: `SliderRow`,
-`ScrubField`, `scrubField`, `wholeNumberField` and `xyzTiles`, `numberRow`, `postRow`, `toggleRow`, `checkbox` and `row`, which wraps
+`ScrubField`, `scrubField`, `wholeNumberField` and `xyzTiles`, `postRow`, `toggleRow`, `checkbox` and `row`, which wraps
 `LabeledContent` for menus, swatches, steppers and read-only values. The tooltip covers the whole
 row, label and control; a control in it with its own `.help` (a plane's swatch, a fold plane's −
 button) shows that one instead. Every color swatch has its own, so `colourSwatch` requires
@@ -217,7 +217,7 @@ All in `Foldscape/UI/`:
 - `Inspector.swift`: the panel (its width, which sections are open, which sections each tab shows, the
   Mutate bar) and the timeline marks it passes to the rows.
 - `InspectorTabBar.swift`: the two rows of tabs and the Only Animated footer.
-- `InspectorRows.swift`: the row functions (`row`, `numberRow`, and for tiles `scrubField`,
+- `InspectorRows.swift`: the row functions (`row`, and for tiles `scrubField`,
   `wholeNumberField`, `xyzTiles`, `groupHeading`, and `menuTile`, `controlTile`, `colourTile` and `tileButton`
   for a menu, any control, a color swatch or a button in a tile's place), `note`, `tileNote`,
   `colourSwatch`, `toggleRow`, `checkbox` and `drag`. `scrubField`'s `owner:` puts a word before
@@ -683,7 +683,7 @@ reasons are under Decisions, below.
   uses it rather than its own flags. The tone curve's graph and the color wheel use it too: both
   kept flags of their own until 2026-12-27, without the wait for typing.
 - **The tab bar and the row functions have files of their own** (step 68a-2): `InspectorTabBar.swift` holds the tabs (step 68c
-  rewrote them there) and `InspectorRows.swift` holds the number rows step 68b replaces, so each change
+  rewrote them there) and `InspectorRows.swift` holds the row functions, so each change
   stays out of `Inspector.swift`.
 - **The pill segment label and the panel resize handle are written once** (step 68a-2): change `pillSegment` or `PanelResizeHandle`, not one user of it.
 - **Number tiles replace number rows, a section at a time** (step 68b; owner, 2026-12-24: scrubbable
@@ -856,7 +856,8 @@ reasons are under Decisions, below.
   Orientation Sphere, the on-canvas ghost Cutout plane and ViewCube, the Neutral Material Pad,
   the Interactive Gradient Strip, the Kelvin Temperature Strip, the Focus & Depth-of-Field
   Scale and the 3-Zone Color Grading Wheel. The exposure histogram and focus peaking that came
-  with them are not built either: they are readouts, so they can come back as ideas if missed.
+  with them were not built in Batch E either. Three of these are planned steps since
+  (`docs/plan.md`): Kelvin (Step 84), focus peaking (Step 102) and the histogram (Step 109).
   The light balls, color swatches and gradient ramp stay.
 - **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24):
   Batch E's tab steps rearranged what existed. The new features became the batches after it

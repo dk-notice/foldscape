@@ -18,6 +18,10 @@ struct ViewMenu: Commands {
                 .keyboardShortcut("9", modifiers: .command)
             Button("Get Out") { FileMenu.afterEditing { state.getOut() } }
                 .keyboardShortcut("0", modifiers: [.command, .shift])
+            // Step 80. In this menu because it reads the picture in view, like the two above;
+            // the button is in Post → Tone, beside the Exposure it sets.
+            Button("Meter Exposure") { FileMenu.afterEditing { state.meterExposure() } }
+                .keyboardShortcut("e", modifiers: .command)
             // Step 74. A viewing choice, like the debug views below: no `afterEditing`, no undo.
             let aspectLock = state.viewport.aspectLock
             Menu("Aspect Ratio") {

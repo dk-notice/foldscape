@@ -177,6 +177,10 @@ final class AppState {
     @ObservationIgnored var readMaskValue: ((_ x: Double, _ y: Double) -> Double?)?
     /// True while one of them is measuring, so a second press waits its turn instead of racing it.
     @ObservationIgnored var isMeasuringCamera = false
+    /// Reads the light of the picture on screen for the Meter (`AppState+Meter`): the brightness
+    /// of each of `ExposureMeter`'s cells. Set by `MetalViewport`.
+    @ObservationIgnored var measureLight: (() async -> Result<[Float], ViewportRenderer.ControlFailure>)?
+    @ObservationIgnored var isMetering = false
     /// Measures the shape's lowest point for Show Ground and Touch Shape (`AppState+Ground`), set
     /// by `MetalViewport` like the measurements above: scene → world height, or nil when no shape is seen.
     @ObservationIgnored var measureLowestPoint: ((SceneModel) async -> Double?)?

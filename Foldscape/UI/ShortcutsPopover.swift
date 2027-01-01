@@ -54,6 +54,7 @@ struct ShortcutsPopover: View {
                             ("⌘0", "Reset Camera"),
                             ("⌘9", "Frame Shape"),
                             ("⇧⌘0", "Get Out (back outside shape)"),
+                            ("⌘E", "Meter Exposure"),
                             ("⌘1 – ⌘8", "Shaded and Debug views"),
                             ("⌘D", "Toggle Denoise"),
                             ("⌥⌘G", "Show or hide composition guides"),

@@ -218,6 +218,27 @@ static inline Gloss glossAt(float3 normal, float3 view, float3 colour, float rou
     return glossAt(normal, view, colour, roughness, metal, random.next2());
 }
 
+// How much of this sample's matte share belongs to the non-metal, 0…1: what Subsurface may
+// take under the surface. Metal blends two materials (mirrorShare()), so of the light this
+// facet didn't mirror away, the non-metal's part is everything but its own mirror reflection,
+// and the metal's part is only what was caught between facets. Measured on a white surface, so
+// it doesn't depend on the colour: 1 at Metal 0, 0 at Metal 1, and on a smooth half-metal
+// nearly 1 (a smooth metal has next to no matte share). Multiplying Subsurface by (1 − Metal)
+// instead counted Metal twice, since the matte share is already that much smaller: a quarter
+// of the light scattered at Metal 0.5 where half should (outside review of 2026-12-30, T2 #1).
+// Worked out again from the Gloss, not stored in it, so only a surface with Subsurface pays.
+static float nonMetalPartOfMatte(Gloss gloss)
+{
+    float cosine = dot(gloss.view, normalize(gloss.view + gloss.mirrorDirection));
+    // As in pickFacet(): the share of the mirrored light that gets out past the other facets.
+    float out = dot(gloss.normal, gloss.mirrorDirection);
+    float hiddenFromView = hidden(dot(gloss.normal, gloss.view), gloss.alpha);
+    float leaves = out > 0.0 ? (1.0 + hiddenFromView) / (1.0 + hiddenFromView + hidden(out, gloss.alpha)) : 0.0;
+    float nonMetal = (1.0 - gloss.metal) * (1.0 - leaves * gloss.shine * fresnel(nonMetalReflectance, cosine).x);
+    float metal = gloss.metal * (1.0 - leaves);
+    return nonMetal / max(nonMetal + metal, 1e-6);
+}
+
 // A clear coat (step 32): a colourless glossy layer over the surface, like lacquer, glaze or a
 // film of water. It is the same kind of shine as a non-metal's, with its own Roughness, lying
 // over whatever is below (matte, satin, metal). Each sample picks one facet of the coat. That

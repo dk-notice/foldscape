@@ -227,10 +227,12 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
 
 - **Scene files and presets other people made** (`.foldscape`, `.json`, and a scene stored in a PNG
   or HEIC's metadata): decoded by Apple's `JSONDecoder` and ImageIO, never a parser of our own;
-  every loaded value is clamped (`SceneFile`).
+  every loaded value is clamped (`SceneFile`). In the Presets folder only an ordinary file of
+  at most 8 MB is read (`PresetLibrary`).
 - **Photo Palette Drop** (user-dropped or picked `.png`, `.jpg`, `.heic`, `.tiff`, `.webp` images
   for gradient extraction): decoded and downsampled to a small thumbnail by Apple's ImageIO
-  (`CGImageSource`), never a decoder of our own; extracted colors are clamped to
+  (`CGImageSource`), never a decoder of our own, after its size is checked (one that states
+  none is refused); extracted colors are clamped to
   `Material.colourRange` (`PhotoPaletteExtractor`; owner OK'd, 2026-12-21).
 - **Palette files other people made** (`.json` files in the user's Palettes folder, shown under
   My Palettes): decoded by Apple's `JSONDecoder` through `Material`'s own decoder, never a

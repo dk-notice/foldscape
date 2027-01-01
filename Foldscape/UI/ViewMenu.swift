@@ -43,9 +43,11 @@ struct ViewMenu: Commands {
             let guides = state.viewport.compositionGuides
             let pictureRatio = aspectLock.ratio
             Menu("Guides") {
+                // Ticked while something is drawn in this frame, not while something is chosen:
+                // a phone's guide chosen in another frame draws nothing here.
                 Toggle("Show Guides", isOn: Binding(
-                    get: { guides.isShown && !guides.chosen.isEmpty },
-                    set: { state.viewport.compositionGuides.show($0) }
+                    get: { !guides.drawn(ratio: pictureRatio).isEmpty },
+                    set: { state.viewport.compositionGuides.show($0, ratio: pictureRatio) }
                 ))
                 .keyboardShortcut("g", modifiers: [.command, .option])
                 Divider()

@@ -14,15 +14,19 @@ struct CompositionGuidesOverlay: View {
     var body: some View {
         // Read here, in this small view's body, so a change of guides redraws only this.
         let guides = viewport.compositionGuides.drawn(ratio: viewport.aspectLock.ratio)
-        Canvas { context, size in
-            guard size.width > 0, size.height > 0 else { return }
-            for guide in guides {
-                Self.draw(guide, in: &context, size: size)
+        // No canvas at all while nothing is drawn: an empty one is still a layer as large as
+        // the picture, blended over it on every frame.
+        if !guides.isEmpty {
+            Canvas { context, size in
+                guard size.width > 0, size.height > 0 else { return }
+                for guide in guides {
+                    Self.draw(guide, in: &context, size: size)
+                }
             }
+            .allowsHitTesting(false)
+            // Nothing to press: and computer use presses whatever element it finds at a point.
+            .accessibilityHidden(true)
         }
-        .allowsHitTesting(false)
-        // Nothing to press: and computer use presses whatever element it finds at a point.
-        .accessibilityHidden(true)
     }
 
     private static func draw(_ guide: CompositionGuides.Guide, in context: inout GraphicsContext, size: CGSize) {

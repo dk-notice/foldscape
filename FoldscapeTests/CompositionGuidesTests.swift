@@ -102,21 +102,35 @@ struct CompositionGuidesTests {
 
         guides.set(.diagonals, on: true)
         guides.set(.centerCross, on: true)
-        guides.show(false)
+        guides.show(false, ratio: nil)
         #expect(guides.drawn(ratio: nil).isEmpty)
         #expect(guides.chosen == [.diagonals, .centerCross])
-        guides.show(true)
+        guides.show(true, ratio: nil)
         #expect(guides.drawn(ratio: nil) == [.diagonals, .centerCross])
 
         // A tick made while they are hidden shows them: it would look broken otherwise.
-        guides.show(false)
+        guides.show(false, ratio: nil)
         guides.set(.thirds, on: true)
         #expect(guides.drawn(ratio: nil) == [.thirds, .diagonals, .centerCross])
 
         // Shown with nothing chosen, the switch still puts something on the picture.
         var empty = CompositionGuides()
-        empty.show(true)
+        empty.show(true, ratio: nil)
         #expect(!empty.drawn(ratio: nil).isEmpty)
+
+        // The same with only a phone's guide chosen, in a frame that isn't that phone's: the
+        // switch would otherwise be on with nothing to see. The phone's guide stays chosen.
+        var phoneOnly = CompositionGuides()
+        phoneOnly.set(.lockScreenClock, on: true)
+        #expect(phoneOnly.drawn(ratio: 1.5).isEmpty)
+        phoneOnly.show(true, ratio: 1.5)
+        #expect(!phoneOnly.drawn(ratio: 1.5).isEmpty)
+        #expect(phoneOnly.chosen.contains(.lockScreenClock))
+        // In its own frame it had something to draw, and nothing is added.
+        var inItsFrame = CompositionGuides()
+        inItsFrame.set(.lockScreenClock, on: true)
+        inItsFrame.show(true, ratio: Self.ratio(.iPhone, portrait: true))
+        #expect(inItsFrame.chosen == [.lockScreenClock])
     }
 
     @Test func theGuidesAreRememberedAcrossLaunchesAndNotSavedWithTheScene() {
@@ -127,7 +141,7 @@ struct CompositionGuidesTests {
 
         state.viewport.compositionGuides.set(.goldenRatio, on: true)
         state.viewport.compositionGuides.set(.lockScreenClock, on: true)
-        state.viewport.compositionGuides.show(false)
+        state.viewport.compositionGuides.show(false, ratio: nil)
         let relaunched = AppState.forTests(userDefaults: defaults).viewport.compositionGuides
         #expect(relaunched == state.viewport.compositionGuides)
         #expect(relaunched.chosen == [.goldenRatio, .lockScreenClock] && !relaunched.isShown)

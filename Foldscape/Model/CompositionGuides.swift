@@ -72,11 +72,12 @@ nonisolated struct CompositionGuides: Equatable, Sendable {
         }
     }
 
-    /// Shows or hides the chosen guides. Shown with none chosen, Thirds is chosen, so the
-    /// switch always puts something on the picture.
-    mutating func show(_ shown: Bool) {
+    /// Shows or hides the chosen guides in a picture of this shape. Shown with nothing to draw
+    /// there (none chosen, or only a phone's guide in another frame), Thirds is chosen too, so
+    /// the switch always puts something on the picture.
+    mutating func show(_ shown: Bool, ratio: Double?) {
         isShown = shown
-        if shown, chosen.isEmpty { chosen = [.thirds] }
+        if shown, drawn(ratio: ratio).isEmpty { chosen.insert(.thirds) }
     }
 
     /// What `state` reports: the guides drawn in a picture of this shape, or `none`.

@@ -56,6 +56,7 @@ struct ShortcutsPopover: View {
                             ("⇧⌘0", "Get Out (back outside shape)"),
                             ("⌘1 – ⌘8", "Shaded and Debug views"),
                             ("⌘D", "Toggle Denoise"),
+                            ("⌥⌘G", "Show or hide composition guides"),
                         ])
                         group("File, Timeline & Export", items: [
                             ("Space / ⌥Space", "Play or pause timeline"),

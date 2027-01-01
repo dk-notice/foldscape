@@ -23,8 +23,9 @@ any other shape their menu items are greyed out and nothing is drawn.
 - **View → Guides**, or the **Guides** row of the toolbar's **Viewport Quality** popover. Each
   guide has a checkmark; several can be on at once.
 - **Show Guides** (`⌥⌘G`) hides or shows the ticked guides without changing which are ticked.
-  Ticking a guide while they are hidden shows them; Show Guides with nothing ticked ticks
-  Thirds.
+  Ticking a guide while they are hidden shows them. Show Guides with nothing to draw in the
+  frame (nothing ticked, or only a phone's guide in another frame) ticks Thirds as well. Its
+  own checkmark is on while something is drawn.
 - A phone's guide needs that phone's frame: choose **View → Aspect Ratio → iPhone** for the
   Lock Screen, or **16:9** with **Portrait** on for Reels ([Aspect lock](aspect-lock.md)). A
   Custom frame typed as the same shape (`1080 : 1920`) counts. A phone's guide that is ticked
@@ -49,7 +50,8 @@ gives each guide's lines and covered areas as fractions of the picture. The cent
 needs the picture's shape, so that its two arms are the same length on screen.
 
 `CompositionGuidesOverlay` (the view) draws them with a SwiftUI `Canvas` laid over the
-picture's own view inside `PictureFrame`, so it always has the picture's size. Each line is
+picture's own view inside `PictureFrame`, so it always has the picture's size. While no guide
+is drawn there is no canvas at all. Each line is
 drawn twice, a wider dark stroke under a light one, so it reads on a bright picture and on a
 dark one. The overlay takes no input and is hidden from accessibility.
 
@@ -68,8 +70,8 @@ Whether a frame is a phone's is decided by its ratio, within the 1 % the export 
 - `Foldscape/UI/ViewMenu.swift` and `ViewportQualityPopover.swift`: the controls.
 - Tests: `CompositionGuidesTests` (where each guide's lines fall, the center cross's equal
   arms, which frame offers a phone's guide, the covered areas, Show Guides, the preferences)
-  and `PictureFrameTests` (with every guide on, the picture is still the same view and a click
-  at its middle reaches it).
+  and `PictureFrameTests` (with every guide ticked in a free picture, so the four general ones
+  drawn, the picture is still the same view and a click at its middle reaches it).
 
 ## Known limits
 

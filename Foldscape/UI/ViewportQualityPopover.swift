@@ -128,8 +128,8 @@ struct ViewportQualityPopover: View {
             Spacer(minLength: 0)
             Menu(title) {
                 Toggle("Show Guides", isOn: Binding(
-                    get: { guides.isShown && !guides.chosen.isEmpty },
-                    set: { state.viewport.compositionGuides.show($0) }
+                    get: { !drawn.isEmpty },
+                    set: { state.viewport.compositionGuides.show($0, ratio: ratio) }
                 ))
                 Divider()
                 ForEach(CompositionGuides.Guide.allCases, id: \.self) { guide in

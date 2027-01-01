@@ -27,9 +27,8 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 78-1 are done. **Next:** Step 78-2.
-- **Left open:** `docs/bugs.md` (one outside-review fix is left, T2 #2, before or after Step
-  78-2: the owner picks; owner, 2026-12-31: fix all, no idea dropped), `docs/tweaks.md`, `docs/ideas.md`,
+- Steps 74 to 78-2 are done. **Next:** Step 79.
+- **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs), and the hand checks
   (`docs/hand-checks.md`).
 
@@ -133,6 +132,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new fold or warp that stretches space unevenly** (like the sphere fold or Twist/Bend) multiplies
   the running `stretch` in both `iterate()` and `iterate4D()` (or pre-iteration in `distanceEstimate()` for warps) and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
+- **A new caller of `extraLightReach()` says whether it is fog** (`lights.md`, Decisions).
 - **A new kind of light goes in `extraLightReach()` and `extraLightWeight()`**; a Local
   light's place is read with `Light.localPosition(camera:around:)`, never from its raw
   angles (`lights.md`, Decisions).
@@ -172,8 +172,8 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 74 to 76 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, `final-render.md`,
   `composition-guides.md`, Decisions): the lock and the guides are viewing choices; the
   lock's shapes; the export sizes under it.
-- Step 78-1 (recommended, owner OK'd, 2027-01-01; `lights.md`, Decisions): the split; the
-  `Fixed | Turns | Travels` picker; **Full at**.
+- Steps 78-1 and 78-2 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
+  **Full at**, a point bulb's limit (recommended, owner OK'd); the headlight's limit (owner).
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post is six sections with a Reset

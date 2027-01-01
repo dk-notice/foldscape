@@ -4,7 +4,7 @@ import Testing
 /// The remembered inspector tab and the old names it still answers to (step 22c split Look
 /// into Surface and Light; step 70a split Shape into Fractal and Transform).
 @Suite(.tags(.model))
-@MainActor struct InspectorTabTests {
+nonisolated struct InspectorTabTests {
     @Test(arguments: InspectorTab.allCases)
     func rememberedChoiceComesBack(_ tab: InspectorTab) {
         #expect(InspectorTab(remembered: tab.rawValue) == tab)

@@ -60,6 +60,7 @@ struct BeamPrepassTests {
                                   debugView: .focusProbe, beamDepth: nil)
             cb.commit()
             cb.waitUntilCompleted()
+            #expect(cb.status == .completed, "the GPU job failed: \(String(describing: cb.error))")
 
             var beamValues = [Float](repeating: 0, count: bw * bh)
             beam.getBytes(&beamValues, bytesPerRow: bw * 4,
@@ -93,10 +94,15 @@ struct BeamPrepassTests {
         let bh = (64 + blockSize - 1) / blockSize
         let insideBeam = try #require(renderer.device.makeTexture2D(
             .r32Float, width: bw, height: bh, usage: [.shaderRead, .shaderWrite], storageMode: .shared))
+        // Filled with another value first: a new texture reads as zeros, so a prepass that
+        // wrote nothing would pass as one that wrote 0 everywhere.
+        let unwritten = [Float](repeating: 7, count: bw * bh)
+        insideBeam.replace(region: MTLRegionMake2D(0, 0, bw, bh), mipmapLevel: 0, withBytes: unwritten, bytesPerRow: bw * 4)
         let cb = try #require(renderer.commandQueue.makeCommandBuffer())
         renderer.encodeBeamPrepass(into: insideBeam, width: 64, height: 64, on: cb, scene: insideBox)
         cb.commit()
         cb.waitUntilCompleted()
+        #expect(cb.status == .completed, "the GPU job failed: \(String(describing: cb.error))")
         var insideValues = [Float](repeating: -1, count: bw * bh)
         insideBeam.getBytes(&insideValues, bytesPerRow: bw * 4,
                             from: MTLRegionMake2D(0, 0, bw, bh), mipmapLevel: 0)

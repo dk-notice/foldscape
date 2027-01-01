@@ -5,7 +5,7 @@ import Testing
 /// slider bars): also when the drag starts while a number is being typed, ends during that wait,
 /// is cancelled, or loses its row.
 @Suite(.tags(.model))
-struct EditDragTests {
+nonisolated struct EditDragTests {
     @Test func aDragOpensItsUndoStepOnceAndClosesItOnce() {
         var drag = EditDrag()
         #expect(drag.moved(isTyping: false) == .open)

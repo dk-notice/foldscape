@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Foldscape
 
-extension SceneModel {
+nonisolated extension SceneModel {
     /// A built-in preset's scene, by the name the Presets menu shows. Fails the test calling it
     /// when there is no such preset (one renamed or removed).
     static func builtInPreset(_ name: String, sourceLocation: SourceLocation = #_sourceLocation) throws -> SceneModel {

@@ -8,7 +8,7 @@ import Testing
 /// claim: a driver value, put through the material's mapping, lands on the ramp where the
 /// picture's color at that pixel comes from. These hold the pieces of that claim on the CPU.
 @Suite(.tags(.model))
-struct GradientDriverModelTests {
+nonisolated struct GradientDriverModelTests {
     /// A ramp that is nothing like the default: moved stops, biased midpoints.
     static func unevenMaterial(curve: Material.GradientCurve, clamp: Bool) -> Material {
         var material = Material()
@@ -253,10 +253,10 @@ struct EyedropperTests {
         #expect(state.viewport.highlightedStop == nil)
     }
 
-    @Test func theControlChannelReadsAndClicksLikeTheMouse() async {
-        #expect(try! ControlCommand.parse("eyedropper pick 0.25 0.75 new").get()
+    @Test func theControlChannelReadsAndClicksLikeTheMouse() async throws {
+        #expect(try ControlCommand.parse("eyedropper pick 0.25 0.75 new").get()
                 == .eyedropper(.pick(x: 0.25, y: 0.75, forcingNew: true)))
-        #expect(try! ControlCommand.parse("eyedropper highlight 3").get() == .eyedropper(.highlight(stop: 2)))
+        #expect(try ControlCommand.parse("eyedropper highlight 3").get() == .eyedropper(.highlight(stop: 2)))
         for wrong in ["eyedropper", "eyedropper at 0.5", "eyedropper at 2 0.5", "eyedropper pick 0.5 0.5 old",
                       "eyedropper highlight 0", "eyedropper highlight 9", "eyedropper histogram now"] {
             #expect(throws: ControlError.self) { try ControlCommand.parse(wrong).get() }
@@ -277,8 +277,8 @@ struct EyedropperTests {
     /// The Material Mask's eyedropper (step 70e-2): a click centers the band on the value its
     /// pattern has there, as one undo step that keeps the band's width; off the fractal it
     /// changes nothing. The control channel's click is the same one.
-    @Test func aClickCentersTheMasksBandOnTheValueThere() async {
-        #expect(try! ControlCommand.parse("eyedropper mask pick 0.25 0.75").get() == .eyedropper(.maskPick(x: 0.25, y: 0.75)))
+    @Test func aClickCentersTheMasksBandOnTheValueThere() async throws {
+        #expect(try ControlCommand.parse("eyedropper mask pick 0.25 0.75").get() == .eyedropper(.maskPick(x: 0.25, y: 0.75)))
         for wrong in ["eyedropper mask", "eyedropper mask at 0.5", "eyedropper mask pick 0.5 0.5 new",
                       "eyedropper mask highlight 2", "eyedropper mask histogram now"] {
             #expect(throws: ControlError.self) { try ControlCommand.parse(wrong).get() }

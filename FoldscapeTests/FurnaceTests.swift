@@ -45,6 +45,8 @@ struct FurnaceTests {
 
     /// No pixel brighter than the white sky: the renderer created no light.
     static func expectNoLightCreated(_ values: [Float], sourceLocation: SourceLocation = #_sourceLocation) throws {
+        // First, because `max()` and `min()` pass a NaN by: one not-a-number pixel is a fault.
+        #expect(values.allSatisfy { $0.isFinite }, "a pixel that is not a number", sourceLocation: sourceLocation)
         let brightest = try #require(values.max(), sourceLocation: sourceLocation)
         #expect(brightest <= 1.0001, "light created: brightest pixel \(brightest)", sourceLocation: sourceLocation)
     }

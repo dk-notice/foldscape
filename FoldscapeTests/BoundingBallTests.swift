@@ -8,7 +8,7 @@ import Testing
 /// at and beyond that radius, for random settings from the whole allowed range, and checks
 /// that every sample is outside the shape (a positive estimate).
 @Suite(.tags(.gpu))
-struct BoundingBallTests {
+nonisolated struct BoundingBallTests {
     static let pointsPerShell = 4096
     static let shellCount = 4
 
@@ -342,15 +342,19 @@ struct BoundingBallTests {
 
     /// The distance estimate on the shells, from the kernel the renderer picks for `fractal`, or
     /// from the one compiled for `key`.
-    static func estimates(for fractal: Fractal, key: PipelineKey? = nil, _ gpu: TestGPU) throws -> [Float] {
-        let kernel = try gpu.kernel("boundingBallCheck", constants: (key ?? PipelineKey(for: fractal)).constantValues)
-        return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .value(UInt32(pointsPerShell))],
-                           width: pointsPerShell * shellCount)
+    static func estimates(for fractal: Fractal, key: PipelineKey? = nil, _ gpu: TestGPU,
+                          sourceLocation: SourceLocation = #_sourceLocation) throws -> [Float] {
+        let kernel = try gpu.kernel("boundingBallCheck", key: key ?? PipelineKey(for: fractal))
+        let estimates: [Float] = try gpu.run(kernel, [.value(FractalUniforms(fractal)), .value(UInt32(pointsPerShell))],
+                                             width: pointsPerShell * shellCount)
+        // Said here because no caller's comparison can: `min()` and `<` pass a NaN by.
+        #expect(estimates.allSatisfy { $0.isFinite }, "an estimate that is not a number", sourceLocation: sourceLocation)
+        return estimates
     }
 }
 
 /// A small seeded random generator (SplitMix64, Vigna), so a failure repeats exactly.
-struct SplitMix64: RandomNumberGenerator {
+nonisolated struct SplitMix64: RandomNumberGenerator {
     var state: UInt64
     init(seed: UInt64) { state = seed }
     mutating func next() -> UInt64 {

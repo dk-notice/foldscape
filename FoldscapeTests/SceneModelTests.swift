@@ -4,7 +4,7 @@ import Testing
 @testable import Foldscape
 
 @Suite(.tags(.model))
-struct SceneModelTests {
+nonisolated struct SceneModelTests {
     /// A scene with many fields changed from their defaults, used across the tests as "an edited
     /// scene". Not every field: the scene with every setting changed, and a test that says so,
     /// is `EverySettingTests.changed`.
@@ -71,7 +71,7 @@ struct SceneModelTests {
 
 /// The default sun is the reference shader's direction, normalize(0.75, 0.32, −0.55).
 @Suite(.tags(.model))
-struct LightingTests {
+nonisolated struct LightingTests {
     @Test func defaultSunMatchesReference() {
         let reference = SIMD3<Double>(0.75, 0.32, -0.55)
         let expected: SIMD3<Double> = reference / (reference * reference).sum().squareRoot()
@@ -82,7 +82,7 @@ struct LightingTests {
 
 /// The inspector edits a plane as azimuth and elevation; those must describe the stored normal.
 @Suite(.tags(.model))
-struct FoldPlaneAngleTests {
+nonisolated struct FoldPlaneAngleTests {
     @Test func defaultPlanesReadAsExpectedAngles() {
         let planes = FoldPlane.mengerStyle
         #expect(abs(planes[0].azimuth - 90) < 1e-9 && abs(planes[0].elevation) < 1e-9)   // +x
@@ -123,7 +123,7 @@ struct FoldPlaneAngleTests {
 
 /// The Warm and Neutral buttons set the sun and sky colours together, nothing else (step 13a).
 @Suite(.tags(.model))
-struct LightColoursTests {
+nonisolated struct LightColoursTests {
     @Test func coloursSetSunAndSkyOnly() {
         var lighting = Lighting()
         #expect(lighting.colours == .cool)

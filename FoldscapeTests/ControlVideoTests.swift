@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Foldscape
 
-private func makeVideoTempDir() throws -> URL {
+nonisolated private func makeVideoTempDir() throws -> URL {
     // A space in the name: a video's path is the one argument that may hold them.
     let url = FileManager.default.temporaryDirectory.appending(path: "Foldscape video \(UUID().uuidString.prefix(8))")
     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -11,7 +11,7 @@ private func makeVideoTempDir() throws -> URL {
 
 /// Step 65g: `video check|start <path> [name=value …]` as the parser reads it.
 @Suite(.tags(.model))
-struct VideoRequestTests {
+nonisolated struct VideoRequestTests {
     @Test func aPathWithSpacesKeepsItsOptionsApart() throws {
         var expected = VideoRequest(path: "/tmp/My Clips/six second loop.mp4")
         expected.settings.format = .h264
@@ -83,7 +83,7 @@ struct VideoRequestTests {
 /// Step 65g: what stands between a video and its start, which the Render Video dialog asks
 /// about and `video start` wants answered on its line.
 @Suite(.tags(.model))
-struct VideoRenderPlanTests {
+nonisolated struct VideoRenderPlanTests {
     static let size = SIMD2(48, 32)
 
     static func plan(_ settings: VideoRenderSettings = VideoRenderTests.settings, in folder: URL, movie: URL? = nil) -> VideoRenderPlan {
@@ -393,7 +393,7 @@ struct ControlVideoTests {
                                         pixelSize: SIMD2(48, 32), folder: folder.appending(path: "frames"), keepFinished: true)
         let state = state
         let older = Task { await state.respondToControl("video wait") }
-        while state.videoWaitTurn == 0 { await Task.yield() }
+        await waitByYielding { state.videoWaitTurn != 0 }
         let newer = await state.respondToControl("video wait 1")
         #expect(await older.value == "error: a newer 'video wait' took over: only one waits at a time")
         #expect(newer.hasPrefix("error: still rendering after 1 s (0 of 4 frames)"))

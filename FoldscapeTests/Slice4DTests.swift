@@ -8,7 +8,7 @@ import Testing
 /// Guards decoding defaults, clamping, 0°/360° loop closure, Reset isolation, Mutation preservation,
 /// Swap-symmetric straight-angle and 3D↔4D blending, pipeline gating, bit-identity when off, and
 /// GPU rendering across a full 360° loop and combined with Softness + Cutout.
-struct Slice4DTests {
+nonisolated struct Slice4DTests {
     // MARK: Model & helpers
 
     @Test(.tags(.model)) func missingSlice4DDecodesAsOff() throws {
@@ -358,7 +358,8 @@ struct Slice4DTests {
                 width: 80, height: 60, samples: 8, scene: scene, debugView: .shaded))
         }
         let baseImg = renderShaded(base)
-        let combinedImg = renderShaded(combined)
+        let combinedImg = PixelImage(texture: ReferenceImageTests.renderer.presentOffscreen(
+            accum, samples: 8, scene: combined, debugView: .shaded))
 
         // Removing any one of the three features must visibly change the render, proving all three
         // actively combine rather than overriding or cancelling one another.

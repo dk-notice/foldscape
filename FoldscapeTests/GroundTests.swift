@@ -57,6 +57,22 @@ struct GroundTests {
         return texture.averageBrightness(samples: samples)
     }
 
+    private struct Asked: Equatable {
+        var scene: SceneModel
+        var samples: Int
+    }
+    private static let rendered = RenderedOnce<Asked, [Float]>()
+
+    /// `averages`, rendered once in a run for the same scene, ground and samples: for a picture
+    /// several tests (or several cases of one) start from.
+    static func sharedAverages(_ scene: SceneModel, ground: Ground?, samples: Int) -> [Float] {
+        var shown = scene
+        shown.ground = ground ?? Ground()
+        return rendered.picture(for: Asked(scene: shown, samples: samples)) {
+            averages(scene, ground: ground, samples: samples)
+        }
+    }
+
     /// The pixel a world point lands on (the inverse of `generateRay`, as in `Guides.h`).
     static func pixel(of point: SIMD3<Double>, camera: OrbitCamera) -> Int {
         let fromCamera = point - camera.position
@@ -142,7 +158,7 @@ struct GroundTests {
     static func showsGround(_ scene: SceneModel) -> [Bool] {
         var black = Self.ground()
         black.colour = SIMD3(repeating: 0)
-        return Self.averages(scene, ground: black, samples: 16).map { $0 == 0 }
+        return Self.sharedAverages(scene, ground: black, samples: 16).map { $0 == 0 }
     }
 
     /// A mirror ground shows the sky from the mirrored direction. With a black horizon colour
@@ -204,7 +220,7 @@ struct GroundTests {
         scene.lighting.bounces = 1  // the reflected box black, the reflected sky white
         var satin = Self.mirror()
         satin.roughness = 0.5
-        let sharp = Self.averages(scene, ground: Self.mirror(), samples: 64)
+        let sharp = Self.sharedAverages(scene, ground: Self.mirror(), samples: 64)
         let blurred = Self.averages(scene, ground: satin, samples: 64)
         // Pixels a mirror shows as pure sky or pure box: the blur brings both towards the middle.
         var skyDarkened = 0, boxLightened = 0
@@ -222,7 +238,7 @@ struct GroundTests {
         let scene = Self.skyLitScene()
         var oneBounce = scene
         oneBounce.lighting.bounces = 1
-        let dark = Self.averages(oneBounce, ground: Self.mirror(), samples: 64)
+        let dark = Self.sharedAverages(oneBounce, ground: Self.mirror(), samples: 64)
         let lit = Self.averages(scene, ground: Self.mirror(), samples: 64)
         let isGround = Self.showsGround(scene)
         let inReflection = dark.indices.filter { isGround[$0] && dark[$0] < 0.01 }
@@ -292,7 +308,7 @@ struct GroundTests {
         var graded = Self.skyLitScene()
         graded.lighting.skyHorizon = [0, 0, 0]
         graded.camera.pitch = 30
-        let flat = Self.averages(graded, ground: Self.mirror(), samples: 32)
+        let flat = Self.sharedAverages(graded, ground: Self.mirror(), samples: 32)
         let waved = Self.averages(graded, ground: rippled, samples: 32)
         let moved = zip(flat, waved).filter { abs($0 - $1) > 0.02 }.count
         #expect(moved > flat.count / 20, "only \(moved) pixels changed")
@@ -320,7 +336,7 @@ struct GroundTests {
         var rippled = Self.mirror()
         rippled.ripples = 0.3
         rippled.rippleSize = Ground.rippleSizeRange.lowerBound
-        let sharp = Self.averages(scene, ground: Self.mirror(), samples: 64)
+        let sharp = Self.sharedAverages(scene, ground: Self.mirror(), samples: 64)
         let blurred = Self.averages(scene, ground: rippled, samples: 64)
         var skyDarkened = 0, boxLightened = 0
         for index in sharp.indices {

@@ -5,14 +5,27 @@ import Testing
 // What the suites that edit through `AppState` share: an app state that never reads the user's
 // real presets or preferences, and undo grouped the way one mouse event groups it in the app.
 
-extension UserDefaults {
-    /// An isolated per-test preferences suite so tests never read or pollute real macOS preferences.
-    static func ephemeral() -> UserDefaults {
-        let name = "io.github.dk-notice.FoldscapeTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        return defaults
+nonisolated extension UserDefaults {
+    /// A preferences store of a test's own, so tests never read or change real macOS preferences.
+    static func ephemeral() -> UserDefaults { MemoryDefaults() }
+}
+
+/// Lets other main-actor work run until `condition` holds. Gives up after `seconds` and fails
+/// the test, so a wait for something that never comes can't hang the whole run (a bare
+/// `while … { await Task.yield() }` did, until 2027-01-01). The limit is long on purpose: in a
+/// full run other tests can hold the main thread for many seconds, and it is only a way out.
+@discardableResult
+func waitByYielding(atMost seconds: Double = 60, until condition: () -> Bool,
+                    sourceLocation: SourceLocation = #_sourceLocation) async -> Bool {
+    let deadline = ContinuousClock.now + .seconds(seconds)
+    while !condition() {
+        guard ContinuousClock.now < deadline else {
+            Issue.record("still waiting after \(seconds) s", sourceLocation: sourceLocation)
+            return false
+        }
+        await Task.yield()
     }
+    return true
 }
 
 extension AppState {
@@ -51,7 +64,7 @@ extension AppState {
     }
 }
 
-extension PresetLibrary {
+nonisolated extension PresetLibrary {
     /// Empty preset folders in the temp folder: tests never read the user's real presets.
     static var noPresets: PresetLibrary {
         let folder = FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPresets")
@@ -59,7 +72,7 @@ extension PresetLibrary {
     }
 }
 
-extension UndoManager {
+nonisolated extension UndoManager {
     /// An undo manager that groups only where a test says so (`asOneEvent`). In the app the run
     /// loop groups each mouse event; a test has no events, so it marks them itself.
     static func groupedByHand() -> UndoManager {
@@ -76,7 +89,7 @@ extension UndoManager {
     }
 }
 
-extension PaletteLibrary {
+nonisolated extension PaletteLibrary {
     /// A folder that is never made: tests never read the user's real palettes.
     static var noPalettes: PaletteLibrary {
         PaletteLibrary(folder: FileManager.default.temporaryDirectory.appending(path: "FoldscapeNoPalettes"))

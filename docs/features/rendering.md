@@ -703,12 +703,16 @@ Warm `OrbitBenchmark`: Default `59.4 fps` (95th-percentile frame gap `16.7 ms`, 
   nothing to compile; `92` and `94 s` with step 67c-4b's change.
 - **How:** `KernelList` keeps the kernels a full test run asked for in a file beside the built
   app (`test-kernels.txt`, in the build folder), with how long each took: every `renderSample`
-  and `beamPrepass` kernel a test compiled, and the ones the test host's own window compiles at
-  launch. The first `Renderer` a full
-  run makes (the test host's own window) puts them on the compile queue, slowest first, at low
-  priority within the queue so a test awaiting `ensurePipeline` gets the next free lane. Nothing is
-  kept from these compiles: they fill macOS's shader cache, which answers each renderer's own
-  compile at once (62 repeat compiles in the measured run took `0.0 s` together). The list is
+  and `beamPrepass` kernel a test compiled. The test host puts them on the compile queue when it
+  launches (`Renderer.warmListedKernels`; until 2027-01-01 the tests ran inside the whole app,
+  and its window's renderer started this), slowest first, at low
+  priority within the queue so a test awaiting `ensurePipeline` gets the next free lane. Each
+  compiled kernel is kept for the run and handed to the renderer that asks for it (one without a
+  binary archive, on the same GPU); until 2027-01-01 they were dropped and each renderer compiled
+  its own again, which macOS's shader cache answered at once (62 repeat compiles in the measured
+  run took `0.0 s` together). A sweep of the tests' own kernels (`TestGPU.kernels(_:for:)`) compiles
+  on the same queue, so the two never compile more at once than the queue's lanes; a single
+  test kernel (`TestGPU.kernel(_:key:)`) compiles where the test runs. The list is
   learned, not written by hand: a kernel no full run has asked for in 14 days is dropped, and a
   line that doesn't decode, or holds a plane count the shader can't take, is skipped. Only under
   tests, and only on a full run (`scripts/test.sh` sets `TEST_RUNNER_WARM_KERNELS` when no suite

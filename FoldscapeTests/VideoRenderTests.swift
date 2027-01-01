@@ -9,7 +9,7 @@ import Testing
 @MainActor
 struct VideoRenderTests {
     static let renderer = PostTests.renderer
-    static let scene = ReferenceImageTests.scene
+    nonisolated static let scene = ReferenceImageTests.scene
 
     /// A fresh, unique folder for one test (so parallel or overlapping runs never collide).
     /// Each test removes its own when it ends.
@@ -21,7 +21,7 @@ struct VideoRenderTests {
 
     /// One second, keys at 0 and 1 s (the camera turns), so frames differ. Made once: each key
     /// gets a new id when made, and the id is part of the timeline.
-    static let timeline: Timeline = {
+    nonisolated static let timeline: Timeline = {
         var turned = scene
         turned.camera.yaw += 20
         var timeline = Timeline(length: 1)
@@ -31,7 +31,7 @@ struct VideoRenderTests {
     }()
 
     /// 4 frames a second, 48 × 32, 4 samples: four tiny frames.
-    static var settings: VideoRenderSettings {
+    nonisolated static var settings: VideoRenderSettings {
         var settings = VideoRenderSettings()
         settings.frameRate = 4
         settings.samples = 4
@@ -278,7 +278,7 @@ struct VideoRenderTests {
 
     // MARK: Movies (14b)
 
-    static func settings(_ format: VideoRenderSettings.Format, keepFrames: Bool = false) -> VideoRenderSettings {
+    nonisolated static func settings(_ format: VideoRenderSettings.Format, keepFrames: Bool = false) -> VideoRenderSettings {
         var settings = settings
         settings.format = format
         settings.keepFrames = keepFrames

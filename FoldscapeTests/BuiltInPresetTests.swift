@@ -11,7 +11,7 @@ import Testing
 /// Reads the files in the repository (not the app's copies), so the test and the rewrite see the
 /// same files.
 @Suite(.tags(.model))
-struct BuiltInPresetTests {
+nonisolated struct BuiltInPresetTests {
     static let folder = InspectorCheckboxTests.appFolder.appending(path: "Presets")
 
     static func presetFiles() throws -> [URL] {

@@ -8,7 +8,7 @@ import simd
 /// the shape's lowest point, seen by the surface probe and the debug views but not by Frame
 /// Shape, and still passing the furnace test. The renderer's own ground maths is `GroundTests`.
 @Suite(.tags(.model))
-struct GroundModelTests {
+nonisolated struct GroundModelTests {
     static let shown = Ground(isShown: true, height: -1.5, colour: [0.6, 0.4, 0.2], shape: .disc, radius: 4)
 
     @Test func roundTripKeepsEveryValue() throws {
@@ -156,7 +156,7 @@ struct GroundUndoTests {
     }
 
     private func settle() async {
-        while state.isMeasuringGround { await Task.yield() }
+        await waitByYielding { !state.isMeasuringGround }
     }
 
     /// Switching it on measures the shape and puts the ground there, as one step.
@@ -207,7 +207,7 @@ struct GroundUndoTests {
             await withCheckedContinuation { resume = $0 }
         }
         state.setGroundShown(true)
-        while resume == nil { await Task.yield() }
+        await waitByYielding { resume != nil }
         // Switch files while the probe is in flight.
         var other = SceneModelTests.edited
         other.ground = Ground()

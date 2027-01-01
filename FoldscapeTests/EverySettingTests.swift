@@ -11,8 +11,7 @@ import Testing
 /// 1. give it a value in `changed` (and in `other`, where the blend needs both ends);
 /// 2. it must then survive a save and load, clamping, undo and Swap, and move with a blend.
 @Suite(.tags(.model))
-@MainActor
-struct EverySettingTests {
+nonisolated struct EverySettingTests {
     // MARK: The two scenes
 
     /// Every setting changed from its default, all inside the allowed ranges.
@@ -442,6 +441,14 @@ struct EverySettingTests {
         let stuck = Set(try Self.stuck(a, b) { SceneModel.blend(a, b, $0) })
         #expect(stuck == Self.takeTheLarger,
                 "No blend rule (Blend.swift; docs/features/mixer.md): \(stuck.symmetricDifference(Self.takeTheLarger).sorted())")
+        // The other way round they don't stay: `takeTheLarger`'s settings are larger at `a`, so
+        // from `b` they take `a`'s at once. Without this a rule that always kept the first
+        // end's value would pass as "the larger" above. (Only these two are asked: 19 other
+        // settings stay `b`'s this way round, by rules this check doesn't look into.)
+        let stuckFromB = Self.takeTheLarger.intersection(try Self.stuck(b, a) { SceneModel.blend(b, a, $0) })
+        #expect(stuckFromB.isEmpty, "These keep the first end's value whichever is larger: \(stuckFromB.sorted())")
+        let wrongAtB = Self.differences(try Self.settings(of: SceneModel.blend(a, b, 1)), try Self.settings(of: b))
+        #expect(wrongAtB.isEmpty, "At the end of the blend these aren't the end's: \(wrongAtB.sorted())")
     }
 
     @Test func theMixerMovesWhatBCarriesAndNothingElse() throws {
@@ -522,7 +529,7 @@ struct EverySettingTests {
     // MARK: Undo and Swap, through the app's state
 
     /// Undo covers everything but the camera.
-    @Test func undoAndRedoCoverEverySettingButTheCamera() throws {
+    @Test @MainActor func undoAndRedoCoverEverySettingButTheCamera() throws {
         let (state, undoManager) = AppState.forTestsWithUndo()
         undoManager.asOneEvent { state.load(Self.changed, from: nil, actionName: "Choose Preset") }
         #expect(state.scene == Self.changed)
@@ -539,7 +546,7 @@ struct EverySettingTests {
     }
 
     /// Swap exchanges exactly what B carries; undo puts both ends back.
-    @Test func swapExchangesEverySettingBCarries() throws {
+    @Test @MainActor func swapExchangesEverySettingBCarries() throws {
         let (state, undoManager) = AppState.forTestsWithUndo()
         undoManager.asOneEvent { state.load(Self.other, from: nil, actionName: "Choose Preset") }
         undoManager.asOneEvent { state.fillMixerB(named: "B", from: Self.changed, actionName: "Fill B") }

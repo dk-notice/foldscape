@@ -8,7 +8,7 @@ import Testing
 /// (`glossBounce`) and what a light adds (`reflected`). A slip in either (a missing π, a wrong
 /// shadowing term) would make highlights too bright or too dim with nothing on screen saying so.
 @Suite(.tags(.gpu))
-struct GlossTests {
+nonisolated struct GlossTests {
     struct Case {
         var roughness: Float, metal: Float, cosine: Float; var grey: Float = 1
         /// A clear coat over it (step 32); 0 is none.
@@ -117,6 +117,14 @@ struct GlossTests {
 struct GlossRenderTests {
     static let width = 160, height = 120
 
+    private static let rendered = RenderedOnce<SceneModel, [Float]>()
+
+    /// `brightness`, rendered once in a run for the same scene: for the plain polished and
+    /// satin faces several tests start from.
+    static func sharedBrightness(_ scene: SceneModel) -> [Float] {
+        rendered.picture(for: scene) { brightness(scene) }
+    }
+
     /// The bare box seen from above, looking at the middle of its top face, with a small sun
     /// placed where that face mirrors it straight to the camera: the same angle up, on the far side.
     static func mirroringTheSun(roughness: Double, metal: Double) -> SceneModel {
@@ -143,7 +151,7 @@ struct GlossRenderTests {
     /// middle of the picture here, far brighter than a matte face is there.
     @Test func thePolishedFaceMirrorsTheSunWhereAMirrorWould() throws {
         let matte = Self.brightness(Self.mirroringTheSun(roughness: 1, metal: 0))
-        let polished = Self.brightness(Self.mirroringTheSun(roughness: 0.2, metal: 1))
+        let polished = Self.sharedBrightness(Self.mirroringTheSun(roughness: 0.2, metal: 1))
         let centre = Self.height / 2 * Self.width + Self.width / 2
         let brightest = try #require(polished.indices.max { polished[$0] < polished[$1] })
         let offCentre = hypot(Double(brightest % Self.width - Self.width / 2), Double(brightest / Self.width - Self.height / 2))
@@ -158,7 +166,7 @@ struct GlossRenderTests {
         var coated = Self.mirroringTheSun(roughness: 0.6, metal: 1)
         coated.material.coat = 1
         coated.material.coatRoughness = 0.2
-        let bare = Self.brightness(Self.mirroringTheSun(roughness: 0.6, metal: 1)), with = Self.brightness(coated)
+        let bare = Self.sharedBrightness(Self.mirroringTheSun(roughness: 0.6, metal: 1)), with = Self.brightness(coated)
         let centre = Self.height / 2 * Self.width + Self.width / 2
         #expect(with[centre] > 2 * bare[centre], "coated \(with[centre]), bare \(bare[centre])")
         let aside = centre + 20
@@ -168,14 +176,14 @@ struct GlossRenderTests {
     /// Without a coat, Coat roughness changes nothing: not one bit of the picture.
     @Test func coatRoughnessDoesNothingWithoutACoat() throws {
         var scene = Self.mirroringTheSun(roughness: 0.6, metal: 1)
-        let before = Self.brightness(scene)
+        let before = Self.sharedBrightness(scene)
         scene.material.coatRoughness = 0.9
         #expect(Self.brightness(scene) == before)
     }
 
     /// A rougher face spreads the same light wider: a dimmer peak, over more pixels.
     @Test func roughnessSpreadsTheHighlight() throws {
-        let sharp = Self.brightness(Self.mirroringTheSun(roughness: 0.2, metal: 1))
+        let sharp = Self.sharedBrightness(Self.mirroringTheSun(roughness: 0.2, metal: 1))
         let soft = Self.brightness(Self.mirroringTheSun(roughness: 0.4, metal: 1))
         let sharpPeak = try #require(sharp.max()), softPeak = try #require(soft.max())
         let sharpSize = sharp.filter { $0 > sharpPeak / 2 }.count, softSize = soft.filter { $0 > softPeak / 2 }.count
@@ -236,7 +244,7 @@ struct GlossRenderTests {
     /// highlight exactly as sharp and as bright as it was, even at the slider's top.
     @Test func glitterSmoothingLeavesAFlatFaceAlone() throws {
         var scene = Self.mirroringTheSun(roughness: 0.2, metal: 1)
-        let plain = Self.brightness(scene)
+        let plain = Self.sharedBrightness(scene)
         scene.material.glitterSmoothing = 1
         let smoothed = Self.brightness(scene)
         let peak = try #require(plain.max())

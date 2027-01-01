@@ -39,8 +39,16 @@ struct GradientSizeTests {
         let difference = averageShapeColourDifference(small, shrunk)
 
         let label = "gradient-size-\(name)-\(repeats)"
-        try small.writePNG(to: ReferenceImageTests.outputFolder.appending(path: "\(label)-small.png"))
-        try shrunk.writePNG(to: ReferenceImageTests.outputFolder.appending(path: "\(label)-large.png"))
+        // The pictures are kept only when the check fails, as the reference images' are; an
+        // earlier failure's are cleared, so the folder shows current ones only.
+        let smallURL = ReferenceImageTests.outputFolder.appending(path: "\(label)-small.png")
+        let largeURL = ReferenceImageTests.outputFolder.appending(path: "\(label)-large.png")
+        try? FileManager.default.removeItem(at: smallURL)
+        try? FileManager.default.removeItem(at: largeURL)
+        if difference >= limit {
+            try small.writePNG(to: smallURL)
+            try shrunk.writePNG(to: largeURL)
+        }
         #expect(difference < limit, """
             \(name), Repeat \(repeats): the shape's average colour differs by \(difference) of 255 between \
             the small and large render (limit \(limit)). Both in \(ReferenceImageTests.outputFolder.path).
@@ -117,7 +125,7 @@ struct GradientSizeTests {
 /// between their average shape colours, 0–255. A colour shift moves it; finer detail at one size
 /// barely does. Only pixels that aren't background in either image count, so the sky doesn't
 /// dilute it. The sky runs from top to bottom, so each row is compared with its left-edge pixel.
-private func averageShapeColourDifference(_ a: PixelImage, _ b: PixelImage) -> Double {
+nonisolated private func averageShapeColourDifference(_ a: PixelImage, _ b: PixelImage) -> Double {
     precondition(a.width == b.width && a.height == b.height)
     func isBackground(_ image: PixelImage, _ pixel: Int) -> Bool {
         let edge = (pixel / image.width) * image.width

@@ -16,8 +16,7 @@ import Testing
 /// the GPU in at least one run. A setting that rightly never does goes in `staysOnTheCPU`, with
 /// its reason.
 @Suite(.tags(.model))
-@MainActor
-struct SettingReachesGPUTests {
+nonisolated struct SettingReachesGPUTests {
     /// Settings that change nothing the GPU is sent, and why. None today.
     static let staysOnTheCPU: [String: String] = [:]
 

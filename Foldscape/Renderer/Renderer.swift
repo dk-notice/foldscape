@@ -1,4 +1,5 @@
 import Metal
+import os
 import QuartzCore
 
 /// Owns every Metal object and turns snapshots of the model into images, one sample at a time.
@@ -13,6 +14,9 @@ final class Renderer {
     let commandQueue: MTLCommandQueue
     /// Disk-backed `MTLBinaryArchive` cache (nil in tests unless an isolated folder is passed).
     private let pipelineCache: PipelineCache?
+    /// Where this renderer's background compiles wait their turn: the one queue every renderer
+    /// shares, unless a test gave it one of its own to hold.
+    private let backgroundCompiles: OperationQueue
     /// The present pass has no function constants, so one pipeline serves every scene.
     private let presentPipeline: MTLComputePipelineState
     /// Optical bloom pyramid pipelines (no function constants; run only when `post.bloom > 0`).
@@ -48,7 +52,10 @@ final class Renderer {
     /// 32-bit float per channel: a sum of thousands of samples keeps full precision.
     static let accumulationPixelFormat = MTLPixelFormat.rgba32Float
 
-    init(cacheDirectory: URL? = PipelineCache.defaultDirectory, cacheKey: String? = nil) {
+    /// `compileQueue`: for a test that holds queued compiles to look at them; holding the shared
+    /// queue would hold every other test's compiles too.
+    init(cacheDirectory: URL? = PipelineCache.defaultDirectory, cacheKey: String? = nil,
+         compileQueue: OperationQueue? = nil) {
         // No Metal means no app, so failing loudly beats limping on with a blank window.
         guard let device = MTLCreateSystemDefaultDevice() else { fatalError("Metal is not available") }
         guard let queue = device.makeCommandQueue() else { fatalError("Could not create a command queue") }
@@ -56,6 +63,7 @@ final class Renderer {
         guard let library = device.makeDefaultLibrary() else { fatalError("No shader library in the app") }
         self.device = device
         self.library = library
+        backgroundCompiles = compileQueue ?? Self.compileQueue
         commandQueue = queue
         if let cacheDirectory, let key = cacheKey ?? PipelineCache.defaultCacheKey(device: device) {
             pipelineCache = PipelineCache(device: device, directory: cacheDirectory, cacheKey: key)
@@ -169,13 +177,13 @@ final class Renderer {
         }
         let operation = BlockOperation()
         if urgent { operation.queuePriority = .veryHigh }
-        let task = Task { [library, device, pipelineCache] in
+        let task = Task { [library, device, pipelineCache, backgroundCompiles] in
             await withCheckedContinuation { continuation in
                 operation.addExecutionBlock {
                     continuation.resume(returning: Self.makePipeline(key, kernel: kernel, library: library,
                                                                      device: device, cache: pipelineCache))
                 }
-                Self.compileQueue.addOperation(operation)
+                backgroundCompiles.addOperation(operation)
             }
         }
         self[keyPath: building][key] = Build(task: task, operation: operation)
@@ -190,9 +198,11 @@ final class Renderer {
         buildingPipelines[PipelineKey(for: fractal)]?.operation.queuePriority
     }
 
-    /// Holds every queued background compile until released (for tests: a compile that stays
-    /// queued can be looked at). Compiles already running finish.
-    nonisolated static func holdQueuedCompiles(_ hold: Bool) { compileQueue.isSuspended = hold }
+    /// Runs `work` on the compile queue, in its turn (for the tests' own kernels, so they and the
+    /// renderer's together never compile more at once than the queue's lanes).
+    nonisolated static func onCompileQueue(_ work: @escaping @Sendable () -> Void) {
+        compileQueue.addOperation(work)
+    }
 
     /// True when the exact compiled kernel for `fractal` is already in cache: the window asks
     /// before each frame, and compiles in the background when it isn't.
@@ -296,6 +306,13 @@ final class Renderer {
         let listed = KernelList.Kernel(name: kernel, key: key)
         compilesUnderWay.begin(listed)
         defer { compilesUnderWay.end(listed) }
+        // The test run's warm-up has compiled it: take that one. Not for a renderer with a
+        // binary archive, whose compiles must go through the archive, nor for another GPU.
+        if cache == nil, !forWarmUp,
+           let warmed = warmedKernels.withLock({ $0[listed] }), warmed.device.registryID == device.registryID {
+            KernelList.forTestRun?.noteCompile(of: listed, seconds: 0, askedFor: true)
+            return warmed
+        }
         // Inside the limit from here, after the wait for another thread's compile of this same
         // kernel: a waiter must not hold the one place while the compile it waits for needs it.
         // The time noted is then the compile's own, not the wait for its turn.
@@ -306,19 +323,28 @@ final class Renderer {
         }
         KernelList.forTestRun?.noteCompile(of: listed, seconds: CACurrentMediaTime() - start,
                                            askedFor: !forWarmUp)
+        if forWarmUp { warmedKernels.withLock { $0[listed] = built } }
         return built
     }
 
     private static var listedKernelsWarmed = false
 
+    /// Starts the test run's warm-up without a renderer: the test host calls it at launch, so
+    /// the compiles are under way before the first test asks for a kernel.
+    static func warmListedKernels() {
+        guard KernelList.forTestRun != nil, let device = MTLCreateSystemDefaultDevice(),
+              let library = device.makeDefaultLibrary() else { return }
+        warmListedKernelsOnce(library: library, device: device)
+    }
+
     /// In a full test run only (`KernelList.forTestRun`): compiles the kernels the last full runs
-    /// asked for on the compile queue, started by the first renderer made (the test host's own
-    /// window, before any test). Without it a test run after a shader edit compiles them one at a
-    /// time on the main thread, where every other test waits (`docs/features/rendering.md`,
-    /// "Warming the tests' kernels"). Low priority within the queue, so a test awaiting
-    /// `ensurePipeline` gets the next free lane. Nothing is kept: the compiles fill macOS's shader
-    /// cache, which answers each renderer's own compile at once. A kernel that no longer compiles
-    /// is skipped.
+    /// asked for on the compile queue, started by the test host at launch (`warmListedKernels`),
+    /// or else by the first renderer made. Without it a test run after a shader edit compiles
+    /// them one at a time on the main thread, where every other test waits
+    /// (`docs/features/rendering.md`, "Warming the tests' kernels"). Low priority within the
+    /// queue, so a test awaiting `ensurePipeline` gets the next free lane. Each compiled kernel
+    /// is kept (`warmedKernels`) and handed to the renderer that asks for it. A kernel that no
+    /// longer compiles is skipped.
     private static func warmListedKernelsOnce(library: MTLLibrary, device: MTLDevice) {
         guard !listedKernelsWarmed, let list = KernelList.forTestRun else { return }
         listedKernelsWarmed = true
@@ -331,6 +357,12 @@ final class Renderer {
             compileQueue.addOperation(warm)
         }
     }
+
+    /// The kernels the test run's warm-up compiled, kept for the run and handed to the renderer
+    /// that asks (`compile`). Until 2027-01-01 they were dropped, and each renderer compiled its
+    /// own again, counting on macOS's shader cache to answer at once.
+    nonisolated private static let warmedKernels =
+        OSAllocatedUnfairLock<[KernelList.Kernel: MTLComputePipelineState]>(initialState: [:])
 
     /// The coarse beam-prepass kernel for these constants, compiled lazily on first use.
     private func beamPipeline(_ key: PipelineKey) -> MTLComputePipelineState {
@@ -752,6 +784,14 @@ final class Renderer {
         let samples = max(samples, 1)
         let accumulation = renderAccumulation(width: width, height: height, samples: samples,
                                               scene: scene, debugView: debugView, detailHeight: detailHeight)
+        return presentOffscreen(accumulation, samples: samples, scene: scene, debugView: debugView)
+    }
+
+    /// The picture of an accumulation image `renderAccumulation` made with `samples` samples:
+    /// `renderOffscreen`'s second half, for a test that reads the accumulation too and would
+    /// otherwise render the scene twice.
+    func presentOffscreen(_ accumulation: MTLTexture, samples: Int, scene: SceneModel, debugView: DebugView) -> MTLTexture {
+        let width = accumulation.width, height = accumulation.height
         // Shared: Apple Silicon shares memory, so the CPU can read it back.
         guard let output = device.makeTexture2D(Self.pixelFormat, width: width, height: height,
                                                 usage: [.shaderWrite], storageMode: .shared),

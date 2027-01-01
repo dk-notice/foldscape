@@ -4,6 +4,7 @@ import Testing
 @testable import Foldscape
 
 /// The picture's place in the window under the aspect lock (step 74).
+@Suite(.tags(.model))
 @MainActor
 struct PictureFrameTests {
     /// Stands in for the Metal view: counts how often SwiftUI makes it.

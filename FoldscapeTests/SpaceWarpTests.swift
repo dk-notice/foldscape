@@ -7,7 +7,7 @@ import Testing
 /// Step 60: Space warps & infinite spatial mirroring (off-center sphere inversion, global Twist
 /// & Bend, and infinite Mirror / Tile domain repetition with max march distance).
 @Suite(.tags(.model))
-struct SpaceWarpModelTests {
+nonisolated struct SpaceWarpModelTests {
     @Test func defaultsAreOffAndDoNotActivateSpaceWarpPipeline() {
         let fractal = Fractal()
         #expect(!fractal.warp.isActive)
@@ -135,9 +135,8 @@ struct SpaceWarpModelTests {
 }
 
 @Suite(.tags(.gpu))
-@MainActor
-struct SpaceWarpGPUTests {
-    @Test func sphereInversionTwistBendAndTilingEachAlterTheRenderedShape() {
+nonisolated struct SpaceWarpGPUTests {
+    @Test @MainActor func sphereInversionTwistBendAndTilingEachAlterTheRenderedShape() {
         let base = SceneModel()
         let baseImage = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
             width: 96, height: 64, samples: 4, scene: base, debugView: .shaded))
@@ -173,7 +172,7 @@ struct SpaceWarpGPUTests {
         }
     }
 
-    @Test func rayAimedThroughInversionCenterDoesNotHitPhantomSingularity() async {
+    @Test @MainActor func rayAimedThroughInversionCenterDoesNotHitPhantomSingularity() async {
         // Aim a camera ray straight through inversionCenter = (0, 0, 0) from inside the empty hole
         // ball (`rMin = R² / B ≈ 4 / 1.78 ≈ 2.24`). The ray must pass cleanly through the center at
         // t = 0.4 without hitting a phantom singularity dot (any hit must lie beyond the hole ball).
@@ -296,7 +295,7 @@ struct SpaceWarpGPUTests {
             if let cached = pipelines[key] {
                 pipeline = cached
             } else {
-                pipeline = try gpu.kernel("boundingInfoCheck", constants: key.constantValues)
+                pipeline = try gpu.kernel("boundingInfoCheck", key: key)
                 pipelines[key] = pipeline
             }
             let info = try gpu.run(pipeline, [.value(FractalUniforms(fractal))], width: 1, as: SIMD2<Float>.self)[0]
@@ -332,7 +331,7 @@ struct SpaceWarpGPUTests {
         }
     }
 
-    @Test func spaceWarpsComposeCleanlyWith4DSliceMengerAndCutout() async {
+    @Test @MainActor func spaceWarpsComposeCleanlyWith4DSliceMengerAndCutout() async {
         var scene = SceneModel()
         scene.fractal.mengerFold = true
         scene.fractal.slice4D = Slice4D(isEnabled: true, foldAngle: 45)

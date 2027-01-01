@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-extension LightingUniforms {
+nonisolated extension LightingUniforms {
     /// The GPU's float copy of the light: angles turned into directions and cones, brightness
     /// folded into the colours. The camera's turn places lights that follow it; its position and
     /// orbit distance place a headlight (step 23a). The ground and the fog travel with the light
@@ -37,7 +37,7 @@ extension LightingUniforms {
     }
 }
 
-extension FogUniforms {
+nonisolated extension FogUniforms {
     /// The fog thickest at the ground's height, which it keeps while the ground is hidden.
     nonisolated init(_ fog: Fog, groundHeight: Double) {
         self.init(density: Float(fog.density), falloff: Float(fog.hug), height: Float(groundHeight),
@@ -45,7 +45,7 @@ extension FogUniforms {
     }
 }
 
-extension ExtraLightUniforms {
+nonisolated extension ExtraLightUniforms {
     nonisolated init(_ light: Light, camera: OrbitCamera, placement: Placement = Placement()) {
         self.init()
         self.light = simd_float3(light.colour * light.effectiveBrightness)

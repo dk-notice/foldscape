@@ -31,6 +31,7 @@ struct DenoiserTests {
                                debugView: .shaded, post: scene.post, denoised: denoiser.output)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
+        #expect(commandBuffer.status == .completed, "the GPU job failed: \(String(describing: commandBuffer.error))")
         return output
     }
 
@@ -47,8 +48,8 @@ struct DenoiserTests {
 
     /// Measured: 6.2 vs 10.2 at this size (step 6; docs/features/rendering.md); 0.75 leaves room for a macOS update.
     @Test func denoisingOneSampleBeatsRaw() throws {
-        let clean = PixelImage(texture: Self.renderer.renderOffscreen(
-            width: Self.width, height: Self.height, samples: 256, scene: Self.scene, debugView: .shaded))
+        // The reference test's own picture: same scene, size, samples and renderer.
+        let clean = ReferenceImageTests.shaded
         let raw = PixelImage(texture: Self.renderer.renderOffscreen(
             width: Self.width, height: Self.height, samples: 1, scene: Self.scene, debugView: .shaded))
         let denoised = PixelImage(texture: try Self.denoisedOneSample())
@@ -97,6 +98,7 @@ struct DenoiserTests {
                                     denoisedSampleCount: 1, denoisedWeight: 1)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
+        #expect(commandBuffer.status == .completed, "the GPU job failed: \(String(describing: commandBuffer.error))")
 
         var exrHalfs = [Float16](repeating: 0, count: width * height * 4)
         exr.getBytes(&exrHalfs, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)

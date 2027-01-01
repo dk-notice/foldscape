@@ -7,18 +7,20 @@ import Testing
 /// Step 59: conditional-Z Menger fold (Knighty's Menger3), interleaved mid-fold transforms
 /// (rotation + plane-list splitting), and two-stage per-iteration hybrid schedules.
 @Suite(.tags(.gpu))
-@MainActor
-struct MengerAndScheduleTests {
+nonisolated struct MengerAndScheduleTests {
     /// Evaluates `distanceEstimate()` on the GPU at `points` (in fractal space, not scaled by
     /// bounding radius) using the exact kernel `PipelineKey(for: fractal)` picks.
     private static func distances(at points: [SIMD4<Float>], for fractal: Fractal,
                                   _ gpu: TestGPU) throws -> [Float] {
-        let kernel = try gpu.kernel("extendedStackCheck", constants: PipelineKey(for: fractal).constantValues)
+        let kernel = try gpu.kernel("extendedStackCheck", key: PipelineKey(for: fractal))
         // `extendedStackCheck` multiplies input points by `boundingRadius()`, so divide it back out
         // to query exact fractal-space coordinates.
         let r = Float(fractal.estimatedBoundingRadius)
         let scaled = points.map { SIMD4<Float>($0.x / r, $0.y / r, $0.z / r, 0) }
-        return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(scaled)], width: points.count)
+        let distances: [Float] = try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(scaled)], width: points.count)
+        // The callers' comparisons (`<`, `max()`) pass a NaN by.
+        #expect(distances.allSatisfy { $0.isFinite }, "a distance that is not a number")
+        return distances
     }
 
     /// Canonical Menger sponge: octahedral planes, scale 3, centre (1, 1, 1), box half-size 1,
@@ -219,7 +221,7 @@ struct MengerAndScheduleTests {
 
     /// Evaluates GPU `boundingRadius(fractal)` via `boundingRadiusCheck`.
     static func gpuBoundingRadius(for fractal: Fractal, _ gpu: TestGPU) throws -> Float {
-        let kernel = try gpu.kernel("boundingRadiusCheck", constants: PipelineKey(for: fractal).constantValues)
+        let kernel = try gpu.kernel("boundingRadiusCheck", key: PipelineKey(for: fractal))
         return try gpu.run(kernel, [.value(FractalUniforms(fractal))], width: 1)[0]
     }
 
@@ -259,7 +261,7 @@ struct MengerAndScheduleTests {
     /// Shaded renders with `Creases` gradient exercise `trackCrease = true` and `foldDetailOnce()`
     /// (6-plane Octahedral detail over 3-plane Icosahedral main) in both 3D and 4D, producing
     /// finite pixels distinct from the base scene.
-    @Test func shadedCreaseAndPlaneColoringWorkIn3DAnd4D() {
+    @Test @MainActor func shadedCreaseAndPlaneColoringWorkIn3DAnd4D() {
         let renderer = ReferenceImageTests.renderer
         var base = SceneModel()
         base.material.gradientSource = .crease

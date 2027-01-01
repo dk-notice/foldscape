@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-extension MaterialUniforms {
+nonisolated extension MaterialUniforms {
     /// The scene's material as GPU uniforms.
     nonisolated init(_ scene: SceneModel) {
         self.init(scene.material)
@@ -110,7 +110,7 @@ extension MaterialUniforms {
     }
 }
 
-extension MaterialDriverUniforms {
+nonisolated extension MaterialDriverUniforms {
     nonisolated init(_ driver: MaterialDriver) {
         self.init()
         enabled = driver.isEnabled ? 1 : 0
@@ -122,7 +122,7 @@ extension MaterialDriverUniforms {
     }
 }
 
-extension GradientDriver {
+nonisolated extension GradientDriver {
     nonisolated init(_ source: Material.GradientSource) {
         switch source {
         case .orbit: self = .orbit
@@ -137,7 +137,7 @@ extension GradientDriver {
     }
 }
 
-extension BumpPattern {
+nonisolated extension BumpPattern {
     nonisolated init(_ pattern: Material.BumpPattern) {
         switch pattern {
         case .grain: self = .grain
@@ -148,7 +148,7 @@ extension BumpPattern {
     }
 }
 
-extension GradientCurve {
+nonisolated extension GradientCurve {
     nonisolated init(_ curve: Material.GradientCurve) {
         switch curve {
         case .smooth: self = .smooth

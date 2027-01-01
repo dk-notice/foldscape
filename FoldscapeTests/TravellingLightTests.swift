@@ -7,8 +7,7 @@ import simd
 /// the camera's target, follows its turn and tilt, and counts its Distance, Radius and
 /// reference distance in camera distances; the reference distance is saved with every local
 /// light. Switching how a light is held never moves it.
-@MainActor
-struct TravellingLightTests {
+nonisolated struct TravellingLightTests {
     /// A camera that looks off the shape's middle, turned and tilted, so that every part of
     /// the conversion counts.
     static let camera = OrbitCamera(target: [0.5, -0.2, 0.3], distance: 4.5, yaw: 35, pitch: 20)
@@ -294,7 +293,7 @@ struct TravellingLightTests {
 
     // MARK: In the app
 
-    @Test(.tags(.model)) func thePlacementSwitchIsOneUndoStepAndPlaceAtCameraFixesTheLight() {
+    @Test(.tags(.model)) @MainActor func thePlacementSwitchIsOneUndoStepAndPlaceAtCameraFixesTheLight() {
         let (state, undoManager) = AppState.forTestsWithUndo()
         state.scene.camera = Self.camera
         state.scene.placement = Placement(position: Self.centre)
@@ -325,7 +324,7 @@ struct TravellingLightTests {
 
     /// Step 79's button: the travelling bulb made Fixed where it is, as one undo step with a
     /// name of its own; on a bulb that is Fixed already it does nothing.
-    @Test(.tags(.model)) func leaveItHereFixesATravellingLightWhereItIsAsOneUndoStep() {
+    @Test(.tags(.model)) @MainActor func leaveItHereFixesATravellingLightWhereItIsAsOneUndoStep() {
         let (state, undoManager) = AppState.forTestsWithUndo()
         state.scene.camera = Self.camera
         state.scene.placement = Placement(position: Self.centre)
@@ -351,7 +350,7 @@ struct TravellingLightTests {
 
     /// Follows camera's own action, reached on a travelling light (its checkbox is not shown for
     /// one, but the action is there): it must not shift the camera-frame azimuth by the camera's turn.
-    @Test(.tags(.model)) func followsCameraSetOnATravellingLightHoldsItWithoutMovingIt() {
+    @Test(.tags(.model)) @MainActor func followsCameraSetOnATravellingLightHoldsItWithoutMovingIt() {
         let (state, _) = AppState.forTestsWithUndo()
         state.scene.camera = Self.camera
         state.scene.placement = Placement(position: Self.centre)
@@ -387,7 +386,7 @@ struct TravellingLightTests {
     /// `ExtraLightTests.localLightFollowsInverseSquareFalloffIndependentOfCameraZoom`: 2 units
     /// from the face, which is the reference. From 8 units the bulb has moved out with the
     /// camera and its reference has grown with it.
-    @Test(.tags(.gpu)) func aTravellingLightMovesAndScalesWithTheCamera() {
+    @Test(.tags(.gpu)) @MainActor func aTravellingLightMovesAndScalesWithTheCamera() {
         var scene = ExtraLightTests.boxScene()
         var light = Light(kind: .local, azimuth: 0, elevation: 0, brightness: 1.6, falloff: 1,
                           localDistance: 0.6, localRadius: 0, referenceDistance: 0.4)

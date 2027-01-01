@@ -10,8 +10,7 @@ import Testing
 /// alone (to `EverySettingTests.changed`'s value), and the kernel the renderer picks must give
 /// the same distances as the one with every option compiled in (step 40c-1).
 @Suite(.tags(.gpu))
-@MainActor
-struct ExtendedStackTests {
+nonisolated struct ExtendedStackTests {
     /// Points through the bounding ball (as multiples of its radius), inside and outside the
     /// shape: a seeded random spread.
     static let points: [SIMD4<Float>] = {
@@ -89,9 +88,15 @@ struct ExtendedStackTests {
         }
     }
 
-    /// The distance estimate at `points`, from the kernel compiled for `key`.
-    static func estimates(for fractal: Fractal, key: PipelineKey, _ gpu: TestGPU) throws -> [Float] {
-        let kernel = try gpu.kernel("extendedStackCheck", constants: key.constantValues)
-        return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points)], width: points.count)
+    /// The distance estimate at `points` (this suite's own unless given), from the kernel
+    /// compiled for `key`. Fails the test on an estimate that is not a number: the callers'
+    /// comparisons (`<`, `max()`) pass one by.
+    static func estimates(for fractal: Fractal, key: PipelineKey, _ gpu: TestGPU,
+                          at points: [SIMD4<Float>] = points,
+                          sourceLocation: SourceLocation = #_sourceLocation) throws -> [Float] {
+        let kernel = try gpu.kernel("extendedStackCheck", key: key)
+        let estimates: [Float] = try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points)], width: points.count)
+        #expect(estimates.allSatisfy { $0.isFinite }, "an estimate that is not a number", sourceLocation: sourceLocation)
+        return estimates
     }
 }

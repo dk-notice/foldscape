@@ -5,7 +5,7 @@ import Testing
 
 /// The crossfader (step 12a): blending rules (`Blend`), the exact ends, saving beside the scene,
 /// and the two tricks that keep a blend from jumping, checked on the GPU.
-struct MixerTests {
+nonisolated struct MixerTests {
     static func mixer(towards scene: SceneModel, _ amount: Double) -> Mixer {
         Mixer(b: Mixer.Channel(name: "B", from: scene), amount: amount)
     }

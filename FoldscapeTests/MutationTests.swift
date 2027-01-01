@@ -6,7 +6,7 @@ import Testing
 /// Scoped scene mutations (`Mutation`) and Variations grid behavior: deterministic per seed,
 /// scoped strictly to Shape / Surface / Light (preserving framing and untouched parts), clamped
 /// to valid ranges, and undoable in one step.
-struct MutationTests {
+nonisolated struct MutationTests {
     @Test(.tags(.model)) func shapeMutationPreservesFramingAndLook() {
         let base = SceneModel()
         for strength in Mutation.Strength.allCases {

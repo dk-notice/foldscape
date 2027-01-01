@@ -6,7 +6,7 @@ import Testing
 /// The formula's colour output (colourSources in DistanceEstimate.h): crease proximity and
 /// Space Warp colour/shape parity.
 @Suite(.tags(.gpu))
-struct ColourSourcesTests {
+nonisolated struct ColourSourcesTests {
     static let fractal = Fractal(iterations: 1, planes: [FoldPlane(normal: [1, 0, 0]), FoldPlane(normal: [0, 1, 0])],
                                  preTransform: FractalTransform(), postTransform: FractalTransform(),
                                  scale: 2, centre: [1, 1, 1], shape: BaseShape(size: 1))
@@ -105,7 +105,7 @@ struct ColourSourcesTests {
     /// Evaluates `colourSources()` on the GPU for each point.
     static func evaluate(at points: [SIMD3<Float>], fractal: Fractal = Self.fractal) throws -> [SourceSample] {
         let gpu = try TestGPU()
-        let kernel = try gpu.kernel("colourSourcesCheck", constants: PipelineKey(for: fractal).constantValues)
+        let kernel = try gpu.kernel("colourSourcesCheck", key: PipelineKey(for: fractal))
         let stride = 4
         let values: [Float] = try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points.map { SIMD4<Float>($0, 0) })],
                                           width: points.count, outputCount: points.count * stride)

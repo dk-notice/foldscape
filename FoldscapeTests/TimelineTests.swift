@@ -6,7 +6,7 @@ import simd
 /// The timeline (step 12d): the picture at a time, easing, the 12d blending rules (camera,
 /// lens, post), editing keys, and saving beside the scene. Tracks and old files: `TrackTests`.
 @Suite(.tags(.model))
-struct TimelineTests {
+nonisolated struct TimelineTests {
     static let a = SceneModel()
     static let b = SceneModelTests.edited
 

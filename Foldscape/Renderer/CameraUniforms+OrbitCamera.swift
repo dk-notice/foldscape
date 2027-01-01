@@ -1,6 +1,6 @@
 import simd
 
-extension CameraUniforms {
+nonisolated extension CameraUniforms {
     /// The GPU's float copy of the camera and its lens. The model stays in Double; precision
     /// is only given up here, at the last moment, once per frame.
     init(_ camera: OrbitCamera, lens: Lens, aspect: Double) {
@@ -24,7 +24,7 @@ extension CameraUniforms {
 /// The camera as the two matrices the MetalFX denoiser wants. They must describe exactly the
 /// projection the shaders use (`generateRay` in CameraRay.h, `imagePosition` and
 /// `reversedDepth` in Guides.h). Built in Double, converted at the end.
-extension OrbitCamera {
+nonisolated extension OrbitCamera {
     /// The near plane of the depth guide image: a thousandth of the distance to the target,
     /// so it moves in with the camera and anything near the target has plenty of depth precision.
     var nearPlane: Double { distance * 1e-3 }

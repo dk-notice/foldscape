@@ -440,7 +440,7 @@ reasons are under Decisions, below.
   (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn`, and
   `everyControlHasANameOfItsOwnInTheOtherModes` for a sphere base shape, a sphere cutout and a
   gradient that repeats). Every `NSAlert` runs through
-  `ControlAlert.run(_:)` (`ControlAlertAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
+  `ControlAlert.run(_:)` (`ControlDialogAndNoticeTests.everyNSAlertRunsThroughControlAlert`).
 - A control that is relabelled or changes section keeps its old name in
   `ControlRegister.olderNames`, so scripts written for the control channel still find it
   (`ControlRegisterViewTests.everyControlOnATabHasANameOfItsOwn` holds the Surface, Light, World and Post lists).

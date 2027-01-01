@@ -6,7 +6,7 @@ import Testing
 /// The Material Mask's rules as plain data (step 70e-1): the band's shape, how a scene saved
 /// with material drivers opens, and how two masks blend.
 @Suite(.tags(.model))
-struct MaterialMaskTests {
+nonisolated struct MaterialMaskTests {
     /// What `sampleMaterialDriver()` (`PathTracer.h`) gives a driver's ramp at `value`, 0…1.
     private static func rampWeight(_ value: Double, min rangeMin: Double, max rangeMax: Double) -> Double {
         let span = rangeMax - rangeMin
@@ -467,13 +467,13 @@ struct MaterialMaskRenderTests {
         var falling = SceneModel()
         falling.material.roughnessDriver = MaterialDriver(source: .crease, rangeMin: 0.20, rangeMax: 0.04, low: 0.88, high: 0.2)
         falling.material.metalDriver = MaterialDriver(source: .crease, rangeMin: 0.20, rangeMax: 0.04, low: 0, high: 1)
+        let plain = Self.render(SceneModel(), samples: 8)
         for (name, driven) in [("rising", rising), ("falling", falling)] {
             var masked = driven
             masked.material.replaceSharedDriversWithMask()
             #expect(masked.material.mask.isEnabled && !masked.material.hasMaterialDrivers)
             let before = Self.render(driven, samples: 8), after = Self.render(masked, samples: 8)
             #expect(Self.largestDifference(before, after) <= 1, "\(name): the mask's picture differs from its drivers'")
-            let plain = Self.render(SceneModel(), samples: 8)
             #expect(Self.largestDifference(before, plain) > 30, "\(name): the drivers show in this view")
         }
     }

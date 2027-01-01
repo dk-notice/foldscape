@@ -5,7 +5,7 @@ import Testing
 /// matched too much would rewrite pictures nobody looked at; one that matched too little would
 /// leave an old picture in `docs/images/` beside the change it was meant to show.
 @Suite(.tags(.model))
-struct DocsPictureNamesTests {
+nonisolated struct DocsPictureNamesTests {
     @Test func onlyTheNamedPicturesAreMade() {
         #expect(DocsPictures.isWanted("preset-east-gate", only: nil))
         #expect(DocsPictures.isWanted("preset-east-gate", only: ["default", "preset-east-gate"]))

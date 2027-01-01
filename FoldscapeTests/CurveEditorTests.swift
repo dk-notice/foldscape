@@ -6,7 +6,7 @@ import Testing
 /// of optional handles, `Smooth Tangents`, `Init Keys [0,1]`, `CurveParameter` catalog/unrolling,
 /// and `AppState` 2D drag/handle/undo behavior.
 @Suite(.tags(.model))
-struct CurveEditorTests {
+nonisolated struct CurveEditorTests {
     // MARK: Cubic Bézier timing
 
     @Test func cubicBezierEvaluationHitsEndsIsMonotonicAndMatchesLinearDiagonal() {

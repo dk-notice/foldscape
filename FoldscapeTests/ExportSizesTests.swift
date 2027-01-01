@@ -4,7 +4,7 @@ import Testing
 
 /// The sizes the export dialogs offer under an aspect lock (step 75).
 @Suite(.tags(.model))
-struct ExportSizesTests {
+nonisolated struct ExportSizesTests {
     private typealias Size = FinalRenderSettings.Size
 
     /// Every lock the menus can make: each shape both ways up, and a Custom one at its limit.

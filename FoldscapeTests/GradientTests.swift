@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 
 /// The gradient colouring's model side (step 13b): the ramp, the named sets, blending.
 @Suite(.tags(.model))
-struct GradientTests {
+nonisolated struct GradientTests {
     @Test(arguments: [SIMD3<Double>(0, 0, 0), [1, 1, 1], [0.5, 0.2, 0.1], [0.05, 0.6, 0.9]])
     func oklabRoundTrip(_ colour: SIMD3<Double>) {
         #expect(simd_distance(Oklab.toLinear(Oklab.fromLinear(colour)), colour) < 1e-6)
@@ -546,7 +546,7 @@ struct GradientTests {
         #expect(GradientRampEditor.index(3, afterEditedStopMovedFrom: 2, to: nil) == 3, "the editor closed meanwhile")
     }
 
-    @Test func midpointHandlesMatchWrapClampAndSkipCollapsedSegments() {
+    @Test @MainActor func midpointHandlesMatchWrapClampAndSkipCollapsedSegments() {
         var wrap = Material()
         wrap.applyGradientSet(.carmine)  // 3 stops at 0, 1/3, 2/3
         let wrapHandles = GradientRampEditor.midpointHandles(for: wrap)

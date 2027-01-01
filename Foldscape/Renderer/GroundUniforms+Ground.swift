@@ -1,6 +1,6 @@
 import simd
 
-extension GroundUniforms {
+nonisolated extension GroundUniforms {
     /// The GPU's copy of the ground. A disc stands centred under the fractal's middle, so it moves
     /// with the placement. Hidden, or fully dissolved, it is off: the shader then skips every test.
     /// Roughness 1 with Metal 0 is the matte mode, whose shader lines are those from before the

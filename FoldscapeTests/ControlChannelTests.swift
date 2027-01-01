@@ -9,7 +9,7 @@ import simd
 
 /// A fresh folder in macOS's per-user temp directory, short enough that a socket path inside it
 /// stays well under the 103-byte `sun_path` limit.
-private func makeControlTempDir(prefix: String = "fc-") throws -> URL {
+nonisolated private func makeControlTempDir(prefix: String = "fc-") throws -> URL {
     let dir = FileManager.default.temporaryDirectory
         .appendingPathComponent("\(prefix)\(UUID().uuidString.prefix(8))", isDirectory: true)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -355,7 +355,7 @@ struct ControlChannelSocketTests {
 
 /// Command-line grammar parsing (`ControlCommand`).
 @Suite(.tags(.model))
-struct ControlCommandTests {
+nonisolated struct ControlCommandTests {
     @Test func parsesEveryValidCommandShape() throws {
         #expect(try ControlCommand.parse("help").get() == .help)
         #expect(try ControlCommand.parse("state").get() == .state)
@@ -1063,6 +1063,11 @@ struct ControlDispatchTests {
             standardDefaults: standardDefaults
         )
         defer { controlState.cleanupEphemeralDefaults() }
+        // A `--control` launch refuses most commands while an alert is open anywhere in the
+        // process, and `ControlAlertAndNoticeTests` runs real ones beside this test: its
+        // `samples 256` was refused once in a full run (2027-01-01). Alerts are not this test's
+        // subject, so it doesn't look for them.
+        controlState.tracksModalAlerts = false
 
         var notedURLs: [URL] = []
         controlState.onNoteRecentFile = { notedURLs.append($0) }
@@ -1416,8 +1421,9 @@ struct ViewportRendererControlTests {
         }
         // The waiter wakes the view once its task runs; one yield doesn't promise that on a busy
         // main thread (this failed once in a full run, 2026-12-23), so wait for the waking itself.
-        let woken = ContinuousClock.now + .seconds(10)
-        while harness.view.isPaused, ContinuousClock.now < woken { await Task.yield() }
+        // Up to a minute: a full run's renders hold the main thread for 8 to 11 s in one stretch,
+        // and the 10 s this had until 2027-01-01 ran out in one such run.
+        await waitByYielding { !harness.view.isPaused }
 
         // Submit a frame for the initial scene, then mutate the scene synchronously on @MainActor
         // before the GPU completion handler can run: completing the stale scene's frame must NOT

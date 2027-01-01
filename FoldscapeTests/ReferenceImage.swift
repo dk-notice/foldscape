@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// An 8-bit BGRA image in plain memory, as the renderer's offscreen texture holds it.
 /// Reads and writes PNGs, and compares two images within a tolerance.
-struct PixelImage {
+nonisolated struct PixelImage {
     let width: Int
     let height: Int
     var bytes: [UInt8]  // B, G, R, A per pixel, rows top to bottom
@@ -71,7 +71,7 @@ struct PixelImage {
 
 /// How two images differ, pixel by pixel. A pixel's difference is its largest channel
 /// difference, 0…255.
-struct ImageComparison {
+nonisolated struct ImageComparison {
     let meanDifference: Double
     /// Share of pixels differing by more than `ImageComparison.noticeable`.
     let noticeableShare: Double

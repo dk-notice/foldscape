@@ -7,9 +7,8 @@ import Testing
 /// unbiasedness on dark multi-bounce fractals, and multi-light linearity under stochastic
 /// indirect light selection.
 @Suite(.tags(.gpu))
-@MainActor
-struct SamplingTests {
-    static let renderer = ReferenceImageTests.renderer
+nonisolated struct SamplingTests {
+    @MainActor static let renderer = ReferenceImageTests.renderer
 
     private static func runSobolCheck(pixel: SIMD2<UInt32>, offset: UInt32, dim: UInt32, count: UInt32) throws -> [SIMD4<Float>] {
         let gpu = try TestGPU()
@@ -67,7 +66,7 @@ struct SamplingTests {
     /// `L_4(a) − L_3(a) = a³ · (L_4(1) − L_3(1))`, where `a = 1` bypasses Russian Roulette
     /// completely. Checks both unclamped (`a = 0.5`, `survive = 0.125`) and floor-clamped
     /// (`a = 0.3`, `survive = 0.05`) regimes plus energy boundedness.
-    @Test func russianRouletteKeepsDarkMultiBounceUnbiasedAndBounded() {
+    @Test @MainActor func russianRouletteKeepsDarkMultiBounceUnbiasedAndBounded() {
         let width = 80, height = 60, samples = 256
         // Close-up on the default Fractal Dodecahedron's deep cavities so a substantial share of
         // paths bounce 3+ times before escaping to the uniform white sky.
@@ -103,7 +102,7 @@ struct SamplingTests {
 
     /// Verifies that rendering `base` together with `extras` (using bounce-2+ stochastic light
     /// selection) matches the sum of rendering the sun and each extra light individually.
-    private static func expectLinearIndirectTransport(
+    @MainActor private static func expectLinearIndirectTransport(
         base: SceneModel,
         extras: [Light],
         label: String,
@@ -162,7 +161,7 @@ struct SamplingTests {
     /// point headlight + carried finite-bulb headlight, mixed matte/glossy, sky off) using
     /// stochastic indirect light selection from bounce 2 onward must converge to the exact sum
     /// of rendering each light alone, exercising directional, point-beam, and finite-bulb culling.
-    @Test func stochasticIndirectLightsMatchSumOfIndividualLights() {
+    @Test @MainActor func stochasticIndirectLightsMatchSumOfIndividualLights() {
         var base = SceneModel()
         base.lighting.skyBrightness = 0
         base.lighting.bounces = 4
@@ -186,7 +185,7 @@ struct SamplingTests {
     /// Linearity of light transport for free-standing local bulbs (point `localRadius == 0` and
     /// finite-radius `localRadius > 0`) alongside the sun from bounce 2 onward, guarding
     /// `extraLightWeight()` culling and `evaluateLight()` for `LightKindLocal`.
-    @Test func stochasticIndirectLocalLightsMatchSumOfIndividualLights() {
+    @Test @MainActor func stochasticIndirectLocalLightsMatchSumOfIndividualLights() {
         var base = SceneModel()
         base.lighting.skyBrightness = 0
         base.lighting.bounces = 4

@@ -56,8 +56,10 @@ struct IterationDetailTests {
     @Test(arguments: [(12, 13), (13, 14)])
     func eachIterationAddsDetailCloseUp(fewer: Int, more: Int) async throws {
         let scene = try await Self.closeUp(distance: 1e-4)
-        let share = Self.changedShare(try Self.normals(scene, iterations: fewer, name: "1e-4"),
-                                      try Self.normals(scene, iterations: more, name: "1e-4"))
+        // The pair is in the name: both cases render 13 iterations, and a picture of one name
+        // written by two cases at once is a file half one's and half the other's.
+        let share = Self.changedShare(try Self.normals(scene, iterations: fewer, name: "1e-4-\(fewer)-to-\(more)"),
+                                      try Self.normals(scene, iterations: more, name: "1e-4-\(fewer)-to-\(more)"))
         #expect(share > 0.6, """
             Close up, \(fewer) → \(more) iterations changed only \(Int(share * 100))% of the pixels. \
             Pictures in \(ReferenceImageTests.outputFolder.path).

@@ -1,7 +1,7 @@
 @testable import Foldscape
 
 /// Short forms for tests whose timelines key every track, so no live scene shows through.
-extension Timeline {
+nonisolated extension Timeline {
     /// The picture at `time` over a default live scene; nil with no keys.
     func scene(at time: Double) -> SceneModel? { isEmpty ? nil : scene(at: time, over: SceneModel()) }
 

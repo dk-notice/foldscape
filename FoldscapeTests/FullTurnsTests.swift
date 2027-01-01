@@ -6,7 +6,7 @@ import Testing
 /// Full turns between keys (step 38d): a Camera or Placement key adds whole turns on the way to
 /// the next, so two equal keys make a perfect spin.
 @Suite(.tags(.model))
-struct FullTurnsTests {
+nonisolated struct FullTurnsTests {
     /// Two keys in every track holding the same scene, at 0 s and 4 s, Steady; the first key of
     /// `tracks` adds `turns`.
     static func spin(_ turns: Int, in tracks: [Track.Name], scene: SceneModel = SceneModel()) -> Timeline {

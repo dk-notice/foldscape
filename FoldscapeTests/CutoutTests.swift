@@ -7,7 +7,7 @@ import Testing
 /// Guards decoding defaults, clamping, Flip / Face Camera / Scoop Front helpers, Mutation
 /// preservation, pop-free Swap-symmetric Mixer/Timeline blending, pipeline gating, bit-identity
 /// when off, and GPU geometry / cross-section normals / emissive interior exposure.
-struct CutoutTests {
+nonisolated struct CutoutTests {
     // MARK: Model & helpers
 
     @Test(.tags(.model)) func missingOrUnknownCutoutDecodesAsOff() throws {
@@ -315,8 +315,8 @@ struct CutoutTests {
         let nonFinite = slicedAccum.rgbaFloats().count { !$0.isFinite }
         #expect(nonFinite == 0, "\(nonFinite) non-finite floats in sliced emissive geode render")
 
-        let slicedImage = PixelImage(texture: ReferenceImageTests.renderer.renderOffscreen(
-            width: 96, height: 64, samples: 16, scene: geode, debugView: .shaded))
+        let slicedImage = PixelImage(texture: ReferenceImageTests.renderer.presentOffscreen(
+            slicedAccum, samples: 16, scene: geode, debugView: .shaded))
         let diff = ImageComparison(uncutImage, slicedImage)
         #expect(diff.meanDifference > 4.0, "expected slicing Obsidian Geode to visibly expose its interior (mean diff \(diff.meanDifference))")
 

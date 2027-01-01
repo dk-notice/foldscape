@@ -21,20 +21,26 @@ struct PipelineCacheTests {
         // First launch: cold cache compiles presentImage + renderSample + beamPrepass and writes archive.
         let cold = Renderer(cacheDirectory: dir, cacheKey: "build-a")
         #expect(!cold.pipelineCacheLoadedFromDisk)
+        // The kernels every renderer compiles when made (present, bloom, adaptive sampling). The
+        // counts below are exact and start from it: as lower bounds (until 2027-01-01) these
+        // alone met every one, whether or not a render's own kernels went through the cache.
+        let fixed = cold.pipelineCacheMisses
+        #expect(fixed > 0)
         let defaultScene = SceneModel()
         _ = cold.renderOffscreen(width: 64, height: 64, samples: 1, scene: defaultScene, debugView: .shaded)
         cold.flushPipelineCache()
 
         let archiveA = try #require(cold.pipelineCacheArchiveURL)
         #expect(FileManager.default.fileExists(atPath: archiveA.path))
-        #expect(cold.pipelineCacheMisses >= 3)  // presentImage, renderSample, beamPrepass
+        #expect(cold.pipelineCacheMisses == fixed + 2)  // renderSample, beamPrepass
         #expect(cold.pipelineCacheHits == 0)
 
         // Second launch with the same key: all three hit the binary archive with zero misses.
         let warm = Renderer(cacheDirectory: dir, cacheKey: "build-a")
         #expect(warm.pipelineCacheLoadedFromDisk)
+        #expect(warm.pipelineCacheHits == fixed)
         _ = warm.renderOffscreen(width: 64, height: 64, samples: 1, scene: defaultScene, debugView: .shaded)
-        #expect(warm.pipelineCacheHits >= 3)
+        #expect(warm.pipelineCacheHits == fixed + 2)
         #expect(warm.pipelineCacheMisses == 0)
 
         // Compiling a new option pipeline appends cleanly onto the loaded archive and persists.
@@ -42,12 +48,12 @@ struct PipelineCacheTests {
         smoothScene.fractal.foldSmoothness = 0.08
         _ = warm.renderOffscreen(width: 64, height: 64, samples: 1, scene: smoothScene, debugView: .shaded)
         warm.flushPipelineCache()
-        #expect(warm.pipelineCacheMisses >= 2)  // smooth renderSample + beamPrepass
+        #expect(warm.pipelineCacheMisses == 2)  // smooth renderSample + beamPrepass
 
         let third = Renderer(cacheDirectory: dir, cacheKey: "build-a")
         _ = third.renderOffscreen(width: 64, height: 64, samples: 1, scene: defaultScene, debugView: .shaded)
         _ = third.renderOffscreen(width: 64, height: 64, samples: 1, scene: smoothScene, debugView: .shaded)
-        #expect(third.pipelineCacheHits >= 5)
+        #expect(third.pipelineCacheHits == fixed + 4)
         #expect(third.pipelineCacheMisses == 0)
 
         // New build key invalidates and deletes the old archive automatically.
@@ -78,8 +84,10 @@ struct PipelineCacheTests {
         // After recovery and flush, the rebuilt archive loads cleanly on the next launch.
         let reloaded = Renderer(cacheDirectory: dir, cacheKey: "corrupt-key")
         #expect(reloaded.pipelineCacheLoadedFromDisk)
+        let fixed = reloaded.pipelineCacheHits
+        #expect(fixed > 0)
         _ = reloaded.renderOffscreen(width: 32, height: 32, samples: 1, scene: SceneModel(), debugView: .normals)
-        #expect(reloaded.pipelineCacheHits >= 2)
+        #expect(reloaded.pipelineCacheHits == fixed + 1)  // the normals view's renderSample; it runs no beam prepass
         #expect(reloaded.pipelineCacheMisses == 0)
     }
 
@@ -146,6 +154,8 @@ struct PipelineCacheTests {
         var smooth = SceneModel()
         smooth.fractal.foldSmoothness = 0.08
         let renderer = Renderer(cacheDirectory: dir, cacheKey: "build-a")
+        // Before the folder goes: a flush still under way would be writing into it.
+        defer { renderer.flushPipelineCache() }
         let before = renderer.pipelineCacheMisses
         async let first: Void = renderer.ensurePipeline(for: smooth.fractal)
         async let second: Void = renderer.ensurePipeline(for: smooth.fractal)
@@ -160,12 +170,16 @@ struct PipelineCacheTests {
     @Test func anUrgentRequestRaisesTheQueuedCompileItJoins() async throws {
         let dir = makeTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let renderer = Renderer(cacheDirectory: dir, cacheKey: "build-a")
+        // Held, the compile stays queued long enough to look at. A queue of this renderer's
+        // own: holding the shared one (until 2027-01-01) held every other suite's compiles.
+        let queue = OperationQueue()
+        queue.isSuspended = true
+        defer { queue.isSuspended = false }
+        let renderer = Renderer(cacheDirectory: dir, cacheKey: "build-a", compileQueue: queue)
+        // Before the folder goes (the `defer` above runs after this one): a flush still under
+        // way would be writing into it.
+        defer { renderer.flushPipelineCache() }
         let fractal = SceneModel().fractal
-        // Held, the compile stays queued long enough to look at. Other suites' compiles wait
-        // these few milliseconds too.
-        Renderer.holdQueuedCompiles(true)
-        defer { Renderer.holdQueuedCompiles(false) }
         func settles(_ priority: Operation.QueuePriority) async -> Bool {
             let deadline = ContinuousClock.now + .seconds(10)
             while renderer.compilePriority(for: fractal) != priority, ContinuousClock.now < deadline { await Task.yield() }
@@ -175,7 +189,7 @@ struct PipelineCacheTests {
         #expect(await settles(.normal))
         let window = Task { await renderer.ensurePipeline(for: fractal, urgent: true) }
         #expect(await settles(.veryHigh))
-        Renderer.holdQueuedCompiles(false)
+        queue.isSuspended = false
         _ = await (thumbnail.value, window.value)
         #expect(renderer.hasCachedPipeline(for: fractal))
         #expect(renderer.compilePriority(for: fractal) == nil)

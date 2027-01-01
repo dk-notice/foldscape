@@ -67,6 +67,17 @@ bugs: they are under "Known limits" on the feature's page in
   Metal 0.5 and Glass 1 that would be half glass, about a quarter metal and about a quarter
   matte, where half glass and half metal is meant. A cousin of T2 #1, which Subsurface had
   inside the matte share; a fix would give the rest to the metal alone.
+- **A test run's log says `MDB_MAP_FULL: Environment mapsize limit reached` about 30 times**
+  (found 2027-01-01; harmless as far as seen). The message is macOS's, not Foldscape's: Metal
+  keeps a small database of which binary archives an app used
+  (`$(getconf DARWIN_USER_CACHE_DIR)/io.github.dk-notice.Foldscape/com.apple.metal/archiveUsage.db`),
+  and on this Mac it has been at its 1 MB limit since 2026-12-24, so every write to it fails.
+  The shader cache beside it is a different set of files and still works; a fresh-eyes review
+  took the message for the shader cache filling up, which it is not. The tests that make
+  binary archives in new temporary folders (`PipelineCacheTests`) are the likely source of its
+  records. Deleting that one folder stops the message until it fills again (a guess: it took
+  three days of test runs the first time). A lasting fix would have those tests reuse one
+  archive path, if the records are kept by path, which isn't known.
 
 ## From the outside review of 2026-12-30
 

@@ -4,7 +4,7 @@ import Testing
 
 /// A partial scene edit merged onto a whole scene (`ScenePatch`, the control channel's `patch`).
 @Suite(.tags(.model))
-struct ScenePatchTests {
+nonisolated struct ScenePatchTests {
     /// A scene away from the defaults in every section, so a section that came back as a default
     /// (or as what older files meant) would show.
     static let scene: SceneModel = {

@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 78-2 are done. **Next:** Step 79.
+- Steps 74 to 79 are done. **Next:** Step 80.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs), and the hand checks
   (`docs/hand-checks.md`).
@@ -136,6 +136,10 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new kind of light goes in `extraLightReach()` and `extraLightWeight()`**; a Local
   light's place is read with `Light.localPosition(camera:around:)`, never from its raw
   angles (`lights.md`, Decisions).
+- **A new number of a Local light that is the camera's while it travels** (as Distance, Radius
+  and Full at are) is converted in `Light.held`: switching Placement, Leave It Here and a
+  blend between a travelling and a pinned end all go through it (`TravellingLightTests`).
+  `Light.blend` takes whole views (`Light.Frames`), not the camera's turn.
 - **Post never restarts the picture** (`docs/features/lens-and-post.md`).
 - **What the window reads back about the first hit comes out of the path tracer's own
   functions** (the gradient driver image, step 70b-2: an output of `surfaceColour()`), never a
@@ -174,6 +178,9 @@ The reasons are on the pages named; not every page says whose choice it was.
   lock's shapes; the export sizes under it.
 - Steps 78-1 and 78-2 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
   **Full at**, a point bulb's limit (recommended, owner OK'd); the headlight's limit (owner).
+- Step 79 (recommended, owner OK'd, 2027-01-01; `lights.md`, Decisions): a travelling and a
+  pinned end blend in the camera's terms, not the world's; Leave It Here is Placement's Fixed
+  under its own name, for a Local light only (a Headlight's: open, at Step 81).
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post is six sections with a Reset

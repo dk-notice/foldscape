@@ -637,6 +637,7 @@ extension AppState {
             "preview=\(viewport.renderProgress.isPreview)",
             "gpu-ms=\(gpuMs)",
             "size=\(size.x)x\(size.y)",
+            "aspect=\(viewport.aspectLock.shortName)",
             "denoise=\(onOff(viewport.denoise))",
             "hdr=\(onOff(viewport.hdr))",
             formatCamera(cam),

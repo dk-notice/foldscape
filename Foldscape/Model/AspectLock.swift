@@ -122,7 +122,7 @@ nonisolated struct AspectLock: Equatable, Sendable {
         case .sixteenByNine: return turned("16", "9")
         case .cinema: return turned("2.39", "1") + " (Cinema, Ultrawide)"
         case .iPhone: return "iPhone (\(turned("19.5", "9")))"
-        case .custom: return "Custom"
+        case .custom: return "Custom (\(Self.sideText(customWidth)):\(Self.sideText(customHeight)))"
         }
     }
 

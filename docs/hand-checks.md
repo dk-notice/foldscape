@@ -106,6 +106,18 @@ and background control; these need a real pointer or a key pressed mid-drag.
 - [ ] **A pinch on the ruler cut short**: start a pinch on the timeline ruler and switch apps
   (⌘Tab) mid-pinch; come back and, with the cursor in view, press the strip's Zoom In button (the magnifier with a
   +). You should see the zoom centered on the cursor, not on where the pinch was. → `docs/features/timeline-and-video.md`
+- [ ] **A pinch over the ruler's keys** (the keys became one view, 2027-01-01): with the
+  pointer on a row of keys, pinch on the trackpad. You should see the ruler zoom about the
+  point between the fingers, as it does over an empty stretch. → `docs/features/timeline-and-video.md`
+- [ ] **Option-drag a key**: hold Option and drag a key on the ruler past a half second. You
+  should see it move freely, without catching on the half second, the cursor or other keys.
+  → `docs/features/timeline-and-video.md`
+- [ ] **⌘Z while dragging a key**: drag a key on the ruler and press ⌘Z with the button still
+  held, then let go. You should see the key back where it started, and Edit → Undo offering
+  the step before the drag, not "Undo Move Key". → `docs/features/timeline-and-video.md`
+- [ ] **VoiceOver on a key**: with VoiceOver on (⌘F5), move to a key on the ruler. You should
+  hear its name and time, its easing, and what it changes; VO-Space selects it.
+  → `docs/features/timeline-and-video.md`
 - [ ] **Undo while dragging a curve handle**: in the Curve Editor, drag a key's handle and press
   ⌘Z with the button held, then move on. You should see no other key's handle change.
   → `docs/features/timeline-and-video.md`

@@ -12,7 +12,7 @@ scripts/test.sh SceneFileTests                           # one suite
 scripts/test.sh SceneFileTests/roundTripKeepsEveryValue  # one test
 ```
 
-The script builds the app, runs the tests and prints one line (`Passed: 1255 tests, 1228 passed,
+The script builds the app, runs the tests and prints one line (`Passed: 1257 tests, 1230 passed,
 0 failed, 27 skipped (28 s incl. build)`) plus each failure's message; the full log is `build/test.log`. It exits 1 on
 any failure. It exists because running `xcodebuild test` by hand goes wrong in quiet ways: the run
 waits silently while this checkout's app is open (the script refuses to start then), a Swift
@@ -24,8 +24,8 @@ runs asked for side by side while the tests start ([Rendering](features/renderin
 the tests' kernels"); a run of named suites doesn't.
 
 There is one test target, `FoldscapeTests`, written with Swift Testing and hosted in the app's program (the
-tests run inside Foldscape's own code, so they use the real renderer on the Mac's GPU, but in a bare host with no window: `TestHost`). 1255 tests;
-the 26 opt-in ones (below) are skipped unless asked for. Every active suite or test is tagged
+tests run inside Foldscape's own code, so they use the real renderer on the Mac's GPU, but in a bare host with no window: `TestHost`). 1257 tests;
+the 27 opt-in ones (below) are skipped unless asked for. Every active suite or test is tagged
 `.model` (pure CPU) or `.gpu` (Metal/MetalFX/movie pipelines) in `TestTags.swift` so pure-CPU tests
 can be filtered on their own in Xcode. A test that takes arguments runs once per
 argument: Xcode's test navigator lists each argument as its own case, while the script's total
@@ -136,7 +136,7 @@ folder; the one exception, `writePresetsOut`, writes the repository's preset fil
 | `MorphSheets` | `TEST_RUNNER_MORPH_SHEETS=1` | 0 %, 25 %, 50 %, 75 % and 100 % crossfade strips across built-in symmetries, presets and plane offsets (`FoldscapeMorphs/symmetry-morphs.png`; step 49) |
 | `HeadlightSheets` | `TEST_RUNNER_HEADLIGHT_SHEETS=1` | one sheet per headlight setting (new against old, fall-off, brightness, beam width, distance, size, soft edge), each across five views from inside hollows of sunlit presets and the Megastructure fixture (steps 29, 29b) |
 | `NewBulbSheets` | `TEST_RUNNER_NEW_BULB_SHEETS=1` | the light **+** adds: four scenes whose camera is 2.2 to 48 units out (the default, the Megastructure fixture, Brain Coral, Sierpinski Octahedron) down; across, the sun alone, the directional fill light, a lamp at a fixed distance with fall-off 1, and the bulb as built at half, once and twice the fill's brightness (step 71b-1) |
-| `MeterSheets` | `TEST_RUNNER_METER_SHEETS=1` | the Meter's two numbers: eight scenes down (the default, the default with a bulb twelve times too bright, Fractal Dodecahedron, Sierpinski Octahedron, Brain Coral, Salt Garden, Bioluminescent Cavern, Night Lantern); across, the scene as saved, then as the Meter would leave it for five pairs of percentile and landing level, each caption with its Exposure. Tiles are rendered at four times their size and metered as the window meters |
+| `MeterSheets` | `TEST_RUNNER_METER_SHEETS=1` | the Meter's two numbers: eight scenes down (the default, the default with a bulb twelve times too bright, Fractal Dodecahedron, Sierpinski Octahedron, Brain Coral, Salt Garden, Bioluminescent Cavern, Night Lantern); across, the scene as saved, then as the Meter would leave it for five pairs of percentile and landing level, each caption with its Exposure. Tiles are rendered at four times their size and metered at half that, each pixel the average of four, as the window meters; unlike the window's reading, the sheet's leaves out the vignette, lens distortion and fringes |
 | `MaterialSheets` (4) | `TEST_RUNNER_MATERIAL_SHEETS=1` | one sheet per scene (the default, the default in gold, the Megastructure fixture, the fixture in steel, a hollow by headlight): Roughness across, Metal down (step 30a); `coat.png` and `coat-roughness.png`: six surfaces (matte, satin, rough metal) down, Coat or Coat roughness across (step 32); `presets.png`: every Material preset across, a sphere, a rounded cube and the default seen close down (step 33a) |
 | `BuiltInPresetTests/writePresetsOut` | `TEST_RUNNER_WRITE_PRESETS=1` | the built-in presets in `Foldscape/Presets/`, written out again with every setting after a new setting is added (the suite's other test is off meanwhile) |
 | `StructuralColorSheets` (3) | `TEST_RUNNER_STRUCTURAL_SHEETS=1` | `gradient-sources.png` (Orbit vs Cavity vs Creases across 4 shapes), `expanded-drivers.png` (all 8 structural/spatial drivers and Wrap vs Clamp windowing), and `showcase-looks.png` (Obsidian Geode, Kintsugi Basalt, Bioluminescent Cavern and a smooth Cavity → Creases morph strip; step 50) |

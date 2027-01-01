@@ -14,13 +14,13 @@ extension AppState {
     }
 
     enum MeterFailure: Error {
-        case busy, notShaded, nothingBright, pictureChanged
+        case notReady, busy, notShaded, nothingBright, pictureChanged
         case couldNotRead(String)
 
         /// What the HUD says; nil for a press that is simply dropped.
         var notice: String? {
             switch self {
-            case .busy, .pictureChanged: nil
+            case .notReady, .busy, .pictureChanged: nil
             case .notShaded: "The Meter reads the Shaded view"
             case .nothingBright: "Nothing bright to meter"
             case .couldNotRead: "Couldn't read the picture to meter it"
@@ -29,6 +29,7 @@ extension AppState {
 
         var controlText: String {
             switch self {
+            case .notReady: "renderer meter reading is not ready"
             case .busy: "a meter reading is already in progress"
             case .notShaded: "the Meter reads the Shaded view"
             case .nothingBright: "nothing bright to meter"
@@ -61,7 +62,8 @@ extension AppState {
     }
 
     private func meter() async throws -> Metered {
-        guard let measureLight, !isMetering else { throw MeterFailure.busy }
+        guard let measureLight else { throw MeterFailure.notReady }
+        guard !isMetering else { throw MeterFailure.busy }
         guard viewport.debugView == .shaded else { throw MeterFailure.notShaded }
         pause()  // the picture metered must be the scene the new Exposure goes into
         isMetering = true
@@ -72,12 +74,14 @@ extension AppState {
         case .success(let read): light = read
         case .failure(let failure): throw MeterFailure.couldNotRead(failure.description)
         }
+        // Sorting a million values or more: off the main thread, which draws the window.
+        let found = await Task.detached { ExposureMeter.brightEnd(of: light) }.value
         guard shownScene == before else { throw MeterFailure.pictureChanged }
-        guard let brightEnd = ExposureMeter.brightEnd(of: light) else { throw MeterFailure.nothingBright }
-        // The stops are measured on the picture shown and added to the scene being edited:
-        // the same thing, unless the mixer shows a blend of it (then A moves by the stops the
-        // picture needs, and the picture by A's share of them).
+        guard let brightEnd = found else { throw MeterFailure.nothingBright }
         let stops = ExposureMeter.stops(toLand: brightEnd, toneMap: before.post.toneMap)
+        // The picture's Exposure is the edited scene's, with the Mixer on too: post is on no
+        // Mixer track, so the stops the picture needs are the stops to add
+        // (`ExposureMeterTests.underTheMixerThePictureStillLands`).
         let exposure = scene.post.exposure
         guard let moved = ExposureMeter.exposure(exposure, movedBy: stops) else {
             return Metered(brightEnd: brightEnd, exposure: exposure)

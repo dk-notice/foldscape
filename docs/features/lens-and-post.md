@@ -108,8 +108,12 @@ at close-up scale swings the picture by stops. **Meter** (Post → Tone, or **Vi
 Exposure**, ⌘E) sets Exposure once, from the picture on screen: the brightness that 99 % of
 the picture stays under is put at 90 % of screen white. It is one undo step ("Meter
 Exposure"), a brief notice on the picture says the Exposure it set, and nothing goes on
-metering afterwards: move the light and press again. Nothing is saved but the Exposure. In a
-debug view, or on a picture with no light in it, it changes nothing, beeps and says why.
+metering afterwards: move the light and press again. Nothing is saved but the Exposure. A
+press pauses a playing clip first, as any edit does. In a debug view, on a picture with no
+light in it, or when the picture can't be read (no sample drawn within 10 s, say), it changes
+nothing, beeps and says why. The Exposure stays within its range (−10 to +10), and a change
+of under a hundredth of a stop isn't made. A press while a reading is under way, or whose
+picture changed during the reading, is dropped.
 
 How it reads the picture (`ExposureMeter`, `ViewportRenderer.meteredLight()`):
 
@@ -123,7 +127,7 @@ How it reads the picture (`ExposureMeter`, `ViewportRenderer.meteredLight()`):
   picture that is nearly all black (a small specimen on a black backdrop) the percentile
   falls on the black, and the same percentile of the lit pixels is used instead.
 - **The landing level is a screen value,** turned into light through the scene's own tone
-  curve: AgX reaches 90 % of white at about 2.5 times the light that ACES needs for it.
+  curve: AgX reaches 90 % of white at about 2.7 times the light that ACES needs for it.
   For that the four curves are written again in Swift (`Post.ToneMap.curve`), held to the
   shader's by a test.
 - It waits until the window has drawn one sample of the current scene at full size, so a
@@ -156,14 +160,17 @@ How it reads the picture (`ExposureMeter`, `ViewportRenderer.meteredLight()`):
 - Opening a preset or older file sets its own lens (a pinhole for files from before it existed).
 - The Meter doesn't count bloom, the grade or the Tone Curve, so with any of them brightening
   the picture its bright end lands above the level metered for.
+- The landing level is worked out for white light. A strongly colored bright end lands
+  darker: AgX mixes the channels before its curve, so a pure red as bright as the target
+  is shown well under it.
+- With a light's **Solo** on, the Meter reads the soloed picture, and the Exposure it sets
+  is the whole scene's.
 - The Meter reads the raw samples, not the denoised picture the window blends in while a
   picture is young. Pressed on a picture of one sample it gave +2.40 EV where the same picture at 32
   samples gave +2.51 (Sierpinski Octahedron): noise counts as brightness.
 - How bright a lacy shape's faces read depends on the picture's size: a pixel that holds a
   face and its holes reads darker than the face. The same scene metered +2.51 EV in a
   window 2366 pixels wide and +2.27 in one 1744 wide.
-- With the Mixer showing a blend, the Meter moves A's Exposure by the stops the picture
-  needs, and the picture follows only by A's share of the mix: press again, or meter at A.
 
 Not verified:
 

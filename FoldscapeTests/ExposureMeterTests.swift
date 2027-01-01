@@ -29,8 +29,7 @@ nonisolated struct ExposureMeterTests {
     }
 
     /// Whatever the tone curve, light moved by the stops the Meter gives is shown at the
-    /// landing level; and Exposure moves in hundredths, stays in its range, and is left alone
-    /// by a change too small to show.
+    /// landing level.
     @Test(.tags(.model), arguments: Post.ToneMap.allCases)
     func theBrightEndLandsJustUnderWhite(_ toneMap: Post.ToneMap) throws {
         let landing = ExposureMeter.linear(fromScreen: ExposureMeter.landing)
@@ -39,6 +38,11 @@ nonisolated struct ExposureMeterTests {
             let stops = ExposureMeter.stops(toLand: brightEnd, toneMap: toneMap)
             #expect(abs(toneMap.curve(grey: brightEnd * exp2(stops)) - landing) < 1e-6, "\(toneMap) at \(brightEnd)")
         }
+    }
+
+    /// Exposure moves in hundredths, stays in its range, and is left alone by a change too
+    /// small to show.
+    @Test(.tags(.model)) func exposureMovesInHundredthsWithinItsRange() {
         #expect(ExposureMeter.exposure(1.2, movedBy: 0.004) == nil)
         #expect(ExposureMeter.exposure(1.2, movedBy: -0.5049) == 0.7)
         #expect(ExposureMeter.exposure(9.5, movedBy: 30) == Post.exposureRange.upperBound)
@@ -120,31 +124,22 @@ nonisolated struct ExposureMeterTests {
     @MainActor
     @Test(.tags(.model)) func aPressSetsExposureAsOneUndoStep() async throws {
         let state = AppState.forTests()
-        let undoManager = UndoManager()
-        state.undoManager = undoManager
-        #expect(await state.respondToControl("meter") == "error: a meter reading is already in progress")
+        state.undoManager = UndoManager.groupedByHand()
+        #expect(await state.respondToControl("meter") == "error: renderer meter reading is not ready")
 
-        // A picture read at the scene's Exposure: its light doubles with each stop, as the
-        // window's does.
         let start = state.scene.post.exposure
-        let lightAtZero: Float = 0.02
-        state.measureLight = { [unowned state] in
-            .success([Float](repeating: lightAtZero * Float(state.scene.post.exposureScale), count: 400))
-        }
+        state.measureLight = Self.picture(of: state)
         let reply = await state.respondToControl("meter")
         #expect(reply.hasPrefix("ok exposure="))
         let metered = state.scene.post.exposure
         #expect(metered != start)
-        let toneMap = state.scene.post.toneMap
-        let shown = toneMap.curve(grey: Double(lightAtZero) * exp2(metered))
-        #expect(abs(shown - ExposureMeter.linear(fromScreen: ExposureMeter.landing)) < 0.01)
-        #expect(undoManager.undoActionName == "Meter Exposure")
+        #expect(abs(Self.shownBrightEnd(of: state) - ExposureMeter.linear(fromScreen: ExposureMeter.landing)) < 0.01)
 
         _ = await state.respondToControl("meter")
         #expect(state.scene.post.exposure == metered)
-        undoManager.undo()
+        #expect(await state.respondToControl("undo") == "ok undo Meter Exposure")
         #expect(state.scene.post.exposure == start)
-        #expect(!undoManager.canUndo)
+        #expect(await state.respondToControl("undo") == "error: nothing to undo")
 
         state.measureLight = { .success([Float](repeating: 0, count: 400)) }
         #expect(await state.respondToControl("meter") == "error: nothing bright to meter")
@@ -159,5 +154,39 @@ nonisolated struct ExposureMeterTests {
         await waitByYielding { state.viewport.notice != nil }
         #expect(state.viewport.notice == "The Meter reads the Shaded view")
         #expect(beeps == 1)
+    }
+
+    /// The Mixer blends no post setting, so with all of B in the picture a press still
+    /// lands the picture's bright end by moving A's Exposure. Fails when post joins a Mixer
+    /// track: the Meter must then count A's share of the Exposure shown.
+    @MainActor
+    @Test(.tags(.model)) func underTheMixerThePictureStillLands() async throws {
+        let state = AppState.forTests()
+        state.undoManager = UndoManager.groupedByHand()
+        var other = SceneModel()
+        other.post.exposure = -1
+        state.setMixer(MixerTests.mixer(towards: other, 1), actionName: "Mix")
+        state.measureLight = Self.picture(of: state)
+        #expect(await state.respondToControl("meter").hasPrefix("ok exposure="))
+        #expect(abs(Self.shownBrightEnd(of: state) - ExposureMeter.linear(fromScreen: ExposureMeter.landing)) < 0.01)
+    }
+
+    /// A flat picture's light before Exposure, in these tests.
+    static let lightAtZero = 0.02
+
+    /// A stand-in for the window's reading: a flat picture whose light doubles with each stop
+    /// of the Exposure shown, as the window's does.
+    @MainActor
+    static func picture(of state: AppState) -> () async -> Result<[Float], ViewportRenderer.ControlFailure> {
+        { [unowned state] in
+            .success([Float](repeating: Float(lightAtZero * state.shownScene.post.exposureScale), count: 400))
+        }
+    }
+
+    /// The screen light that picture's bright end is shown at now.
+    @MainActor
+    static func shownBrightEnd(of state: AppState) -> Double {
+        let post = state.shownScene.post
+        return post.toneMap.curve(grey: lightAtZero * post.exposureScale)
     }
 }

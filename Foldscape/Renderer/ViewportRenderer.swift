@@ -960,11 +960,13 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         guard failedFrames <= failedFramesBefore else {
             return .failure(ControlFailure("the GPU failed to draw the frame being metered"))
         }
-        var values = [Float](repeating: 0, count: width * height * 4)
-        values.withUnsafeMutableBytes { bytes in
+        var read = [Float](repeating: 0, count: width * height * 4)
+        read.withUnsafeMutableBytes { bytes in
             output.getBytes(bytes.baseAddress!, bytesPerRow: width * 4 * MemoryLayout<Float>.stride,
                             from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         }
-        return .success(ExposureMeter.brightnesses(rgba: values))
+        let values = read
+        // A million pixels or more: off the main thread, which draws the window.
+        return .success(await Task.detached { ExposureMeter.brightnesses(rgba: values) }.value)
     }
 }

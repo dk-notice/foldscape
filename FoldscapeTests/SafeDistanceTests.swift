@@ -397,6 +397,10 @@ nonisolated struct SafeDistanceTests {
     /// What the kernel writes: positive for a start outside the shape, negative for one inside.
     private static func nearestAcross(for fractal: Fractal, _ gpu: TestGPU,
                                       from points: [SIMD4<Float>] = points) throws -> [Float] {
+        // The kernel below can't say that an estimate was not a number: it compares it with 0,
+        // and a NaN then reads as a start outside the shape with nothing found near it, a pass.
+        // So the estimates at the starts are read too, and checked there.
+        _ = try ExtendedStackTests.estimates(for: fractal, key: PipelineKey(for: fractal), gpu, at: points)
         let kernel = try gpu.kernel("safeDistanceCheck", key: PipelineKey(for: fractal))
         return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(points)], width: points.count)
     }

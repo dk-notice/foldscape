@@ -17,7 +17,10 @@ nonisolated struct MengerAndScheduleTests {
         // to query exact fractal-space coordinates.
         let r = Float(fractal.estimatedBoundingRadius)
         let scaled = points.map { SIMD4<Float>($0.x / r, $0.y / r, $0.z / r, 0) }
-        return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(scaled)], width: points.count)
+        let distances: [Float] = try gpu.run(kernel, [.value(FractalUniforms(fractal)), .list(scaled)], width: points.count)
+        // The callers' comparisons (`<`, `max()`) pass a NaN by.
+        #expect(distances.allSatisfy { $0.isFinite }, "a distance that is not a number")
+        return distances
     }
 
     /// Canonical Menger sponge: octahedral planes, scale 3, centre (1, 1, 1), box half-size 1,

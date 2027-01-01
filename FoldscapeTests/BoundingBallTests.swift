@@ -342,10 +342,14 @@ nonisolated struct BoundingBallTests {
 
     /// The distance estimate on the shells, from the kernel the renderer picks for `fractal`, or
     /// from the one compiled for `key`.
-    static func estimates(for fractal: Fractal, key: PipelineKey? = nil, _ gpu: TestGPU) throws -> [Float] {
+    static func estimates(for fractal: Fractal, key: PipelineKey? = nil, _ gpu: TestGPU,
+                          sourceLocation: SourceLocation = #_sourceLocation) throws -> [Float] {
         let kernel = try gpu.kernel("boundingBallCheck", key: key ?? PipelineKey(for: fractal))
-        return try gpu.run(kernel, [.value(FractalUniforms(fractal)), .value(UInt32(pointsPerShell))],
-                           width: pointsPerShell * shellCount)
+        let estimates: [Float] = try gpu.run(kernel, [.value(FractalUniforms(fractal)), .value(UInt32(pointsPerShell))],
+                                             width: pointsPerShell * shellCount)
+        // Said here because no caller's comparison can: `min()` and `<` pass a NaN by.
+        #expect(estimates.allSatisfy { $0.isFinite }, "an estimate that is not a number", sourceLocation: sourceLocation)
+        return estimates
     }
 }
 

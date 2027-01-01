@@ -338,7 +338,10 @@ nonisolated struct FogClearanceTests {
                                   width: 1, as: SIMD4<Float>.self)[0]
             let (tScatter, weight, tauAt, tauMax) = (res.x, res.y, res.z, res.w)
             let oneMinusT = 1.0 - exp(-tauMax)
-            guard oneMinusT > 1e-6 else { continue }
+            // Every case's fog is thick enough along its ray to scatter some light: a depth of
+            // 0, or one that is not a number, is a fault and not a case to pass over.
+            #expect(tauMax.isFinite, "the optical depth is not a number")
+            try #require(oneMinusT > 1e-6, "no fog along the ray (optical depth \(tauMax))")
             #expect(tScatter.isFinite && tScatter >= 0 && tScatter <= tMax + 1e-4,
                     "tScatter \(tScatter) out of [0, \(tMax)] for u=\(u)")
             #expect(abs(weight - Float(fog.scatter) * oneMinusT) < 1e-4,

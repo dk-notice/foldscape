@@ -110,7 +110,8 @@ into empty sky or a pure-black decoupled backdrop):
   bounded weight `scatter · (1 − T(tMax))`.
 - From that scatter point, `volumetricFogLight()` draws per-light samples (`DimFogLight0` in
   `Random.h`) and traces a shadow ray (`reachesSky()` / `shadowUnoccluded()`) to the sun and
-  every active extra light (directional, local sphere/point bulb, and headlight, with local and
+  every active extra light (directional, local sphere/point bulb, and headlight, each placed
+  by `extraLightReach()` as at a surface: [Lights](lights.md); local and
   headlight power attenuated by `fogClearance()` along the shadow segment), weighted by the
   Henyey–Greenstein phase function (`henyeyGreenstein()`).
 - Density is ln 2 / Distance, so a surface at that distance is half hidden.

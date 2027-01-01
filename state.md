@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-31 (Batch F: Steps 74 to 76 done, Step 77 next)
+Updated: 2027-01-01
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -27,9 +27,9 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 76 are done. **Next:** Step 77, Light sampling in one place.
-- **Left open:** `docs/bugs.md` (of the outside review's fixes one is left, T2 #2, after
-  Step 77; owner, 2026-12-31: fix all, no idea dropped), `docs/tweaks.md`, `docs/ideas.md`,
+- Steps 74 to 77 are done. **Next:** Step 78.
+- **Left open:** `docs/bugs.md` (one outside-review fix is left, T2 #2, before or after Step 78:
+  the owner picks; owner, 2026-12-31: fix all, no idea dropped), `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs), and the hand checks
   (`docs/hand-checks.md`).
 
@@ -133,6 +133,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new fold or warp that stretches space unevenly** (like the sphere fold or Twist/Bend) multiplies
   the running `stretch` in both `iterate()` and `iterate4D()` (or pre-iteration in `distanceEstimate()` for warps) and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
+- **A new kind of light goes in `extraLightReach()` and `extraLightWeight()`** (`lights.md`,
+  Decisions).
 - **Post never restarts the picture** (`docs/features/lens-and-post.md`).
 - **What the window reads back about the first hit comes out of the path tracer's own
   functions** (the gradient driver image, step 70b-2: an output of `surfaceColour()`), never a
@@ -237,7 +239,6 @@ None waiting. `/triage` stays Foldscape-only, not copied to the template (owner,
   command once, and its session-start report says so.
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
-- Picture sessions run the art copy (`scripts/art-copy.sh`; `docs/howto.md`, "The art copy").
 - Both the Claude app and Antigravity have macOS Screen Recording permission (verified live with
   `scripts/control.sh capture-window`), and Antigravity has macOS Accessibility permission.
 - Owner granted standing permission to quit Foldscape automatically before running `scripts/test.sh`.

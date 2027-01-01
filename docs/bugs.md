@@ -65,5 +65,5 @@ sessions, one after another. Sessions A (playback and the timeline), B (typed nu
 ### Sessions of their own
 
 - **T2 #2 A headlight carried ahead darkens surfaces nearer than its bulb's radius** (the
-  whole ball is sampled). The fix changes every such headlight's soft shadows, so it comes
-  after Step 77 as a change of its own, not inside it.
+  whole ball is sampled). The fix changes every such headlight's soft shadows, so it was
+  kept out of Step 77 and is a change of its own, in `extraLightReach()` (`PathTracer.h`).

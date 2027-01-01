@@ -272,7 +272,7 @@ extension AppState {
             }
             switch probe {
             case .surface(let distance):
-                // Seven significant digits: the GPU measures in single precision, so more would
+                // Up to seven significant digits: the GPU measures in single precision, so more would
                 // be noise, and fixed decimals read a deep zoom's hit as 0.
                 return "ok hit=true distance=\(String(format: "%.7g", distance)) inside=false"
             case .sky:
@@ -648,10 +648,11 @@ extension AppState {
         return parts.joined(separator: " ")
     }
 
-    /// The camera as text that reads back to the same camera: every number in Swift's shortest
-    /// form that gives the same `Double` again (`0.000145`, `2.7e-05`, `45.0`), which `camera`
-    /// takes as written. Fixed decimals lost a deep zoom, whose distance is a few
-    /// hundred-thousandths: it read `dist=0.000`, which `camera` refuses.
+    /// The camera as text that reads back: every number in Swift's shortest form that gives the
+    /// same `Double` again (`0.000145`, `2.7e-05`, `45.0`), which `camera` takes as written
+    /// (all but the field of view, which it has no argument for). Fixed decimals lost a deep
+    /// zoom, whose distance is a few hundred-thousandths: it read `dist=0.000`, which `camera`
+    /// refuses.
     private func formatCamera(_ camera: OrbitCamera) -> String {
         "yaw=\(camera.yaw) pitch=\(camera.pitch) dist=\(camera.distance) "
             + "target=\(camera.target.x),\(camera.target.y),\(camera.target.z) "

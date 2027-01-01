@@ -68,6 +68,37 @@ struct GradientSizeTests {
         #expect(difference < 4.0, "Curvature average colour shifted by \(difference) of 255 across render sizes")
     }
 
+    /// Bug fix (2026-12-31, outside review #4): Micro-bump tilts the normal the light sees, and
+    /// must leave the gradient alone. It didn't: the point the gradient reads (`onSurface()`)
+    /// was found by stepping along the tilted normal, which lands somewhere else on the
+    /// surface, so the colours moved as the Amount went up.
+    /// Compared in the albedo view with the Upward Tint off (that one reads the tilted normal on
+    /// purpose). `moved` is the pixels, of 1000, that differ by more than 2 of 255: measured
+    /// 135 (Orbit), 136 (Cavity) and 191 (Creases) before the fix, fewer than 2 after it.
+    @Test(arguments: [Material.GradientSource.orbit, .cavity, .crease])
+    func microBumpDoesntMoveTheGradient(source: Material.GradientSource) throws {
+        var flat = try Self.scene("Gradient coloring")
+        flat.material.gradientSource = source
+        flat.material.gradientCount = 5
+        flat.material.slopeAmount = 0
+        var bumpy = flat
+        bumpy.material.bump = Material.bumpRange.upperBound
+
+        let renderer = ReferenceImageTests.renderer
+        func picture(_ scene: SceneModel) -> PixelImage {
+            PixelImage(texture: renderer.renderOffscreen(
+                width: Self.small.width, height: Self.small.height, samples: Self.samples, scene: scene, debugView: .albedo))
+        }
+        let a = picture(flat), b = picture(bumpy)
+        var differing = 0
+        for pixel in 0..<(a.width * a.height) {
+            let difference = (0..<3).map { abs(Int(a.bytes[pixel * 4 + $0]) - Int(b.bytes[pixel * 4 + $0])) }.max() ?? 0
+            if difference > 2 { differing += 1 }
+        }
+        let moved = 1000 * differing / (a.width * a.height)
+        #expect(moved < 2, "\(source): Micro-bump changed the colour of \(moved) pixels in 1000")
+    }
+
     /// Fixed scale-2 Menger-style fractal framed close, independent of current defaults.
     static var scaleTwoScene: SceneModel {
         var scene = ReferenceImageTests.scene

@@ -61,30 +61,8 @@ code on 2026-12-31 by reading; none has been reproduced in the app, so a fix sta
 reproducing it (a failing test where one is possible). The numbers are the review's (`T2` is its
 second tier). Where its suggested fix was found wrong or incomplete, the entry says what to do
 instead. The owner chose to fix all of these before Batch F (owner, 2026-12-31), grouped into
-the sessions below, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector) and C (the renderer and the tests' own guards) are done. Points found wrong or left on purpose are in
+the sessions below, one after another. Sessions A (playback and the timeline), B (typed numbers and drags in the inspector), C (the renderer and the tests' own guards) and D (distances inside the solid, and two color faults) are done. Points found wrong or left on purpose are in
 [ideas.md](ideas.md), "Not taken".
-
-### Session D: distances inside the solid, and two color faults
-
-Shader changes: each needs the picture check and the timing run
-([howto.md](howto.md), "Timing a shader change"), and lands before Step 77, whose rule is that
-no picture changes.
-
-- **#4 Micro-bump shifts the Orbit, Cavity and Creases colors:** `radiance()` passes the
-  bumped normal to `surfaceColour()`, which uses it for `onSurface()`; the tilt reaches about
-  55° at Micro-bump 2. Fix: the geometric normal for `onSurface()`, the bumped one only for
-  Rim and Upward Tint. A bumped case in `GradientSizeTests` would hold it.
-- **#5 Tinted glass shows unabsorbed sky** where an inside ray reaches Max Distance (Mirror
-  Repeat or Sphere Inversion with solid running that far). Fix: apply the absorption before
-  adding the sky; not the review's "end dark", which blackens clear glass.
-- **#1 Sphere Inversion's distance is unsafe from inside the solid** (`distanceEstimateCore`
-  uses the linear form for a negative distance; 15,534 of 20,000 random cases overshot, the
-  review's formula none). Nothing shows at the usual detail; it needs inversion with Glass,
-  Subsurface or Backlight at few iterations. Fix: the review's
-  `(r2 * dRaw) / (invR2 - r * dRaw)`, and an inside case in `SafeDistanceTests`.
-- **#2 Twist and Bend likewise:** the stretch is widened along the step only for a positive
-  distance. Fix: the same widening with the distance's size. `docs/math.md` covers the
-  positive case only, for both.
 
 ### Session E: blends, files and the control channel
 

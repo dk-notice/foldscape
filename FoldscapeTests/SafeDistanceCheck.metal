@@ -14,15 +14,20 @@ constant uint radiusCount = 12;
 // One thread per start point, given as a multiple of the shape's bounding radius. If the
 // estimate there is d > 0, the marcher may step d in any direction, so no point closer than d
 // should be inside the shape. Writes the nearest distance, as a share of d, at which a point
-// inside the shape was found: 1 if none (or the start grazes the surface or is inside it, where
-// float rounding alone gives neighbours a hair below 0, on plain shapes too).
+// inside the shape was found: 1 if none (or the start grazes the surface, where float rounding
+// alone gives neighbours a hair below 0, on plain shapes too).
+// A start inside the shape (d < 0) is the same question the other way round: rays that travel
+// inside the solid (glass, subsurface) step |d|, so no point closer than |d| should be outside.
+// Its answer is written negative, so the two kinds of start can be told apart: -1 if none.
 kernel void safeDistanceCheck(constant FractalUniforms& fractal [[buffer(0)]],
                               constant float4* points [[buffer(1)]],
-                              device float* nearestInside [[buffer(2)]],
+                              device float* nearestAcross [[buffer(2)]],
                               uint index [[thread_position_in_grid]])
 {
     const float3 p = points[index].xyz * boundingRadius(fractal);
-    const float d = distanceEstimate(p, fractal);
+    const float signedD = distanceEstimate(p, fractal);
+    const float side = signedD < 0.0 ? -1.0 : 1.0;
+    const float d = abs(signedD);
     float nearest = 1.0;
     if (d > 1e-4 * boundingRadius(fractal)) {
         for (uint k = 0; k < directions; k++) {
@@ -31,12 +36,12 @@ kernel void safeDistanceCheck(constant FractalUniforms& fractal [[buffer(0)]],
             const float angle = float(k) * 2.39996323;  // the golden angle
             const float3 direction = float3(ring * cos(angle), ring * sin(angle), z);
             for (uint r = 0; r < radiusCount && radiusShares[r] < nearest; r++) {
-                if (distanceEstimate(p + direction * (d * radiusShares[r]), fractal) < 0.0) {
+                if (side * distanceEstimate(p + direction * (d * radiusShares[r]), fractal) < 0.0) {
                     nearest = radiusShares[r];
                     break;
                 }
             }
         }
     }
-    nearestInside[index] = nearest;
+    nearestAcross[index] = side * nearest;
 }

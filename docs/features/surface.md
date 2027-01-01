@@ -497,7 +497,9 @@ These are particular to Foldscape:
   `Gloss.h`, and `radiance()` in `PathTracer.h`): entering air → glass splits energy by exact
   unpolarized dielectric Fresnel at the sampled GGX microfacet (`eta = 1 / ior`), steps slightly
   inside along `-geomNormal`, marches through the interior (`placedDistance < 0`) to the exit wall, applies
-  Beer–Lambert absorption (`exp(-sigmaA * t)` using `sqrt(albedo)` over `absorptionDepth`), and
+  Beer–Lambert absorption (`exp(-sigmaA * t)` using `sqrt(albedo)` over `absorptionDepth`; a ray
+  that finds no far wall within Max Distance, in an endless shape, shows the sky through that
+  much glass), and
   handles total internal reflection (TIR) or refraction back into air, with the roughness found
   where the path entered (the Roughness driver's or Cut Face's value there when one is on, not the slider's). Internal glass steps get
   extra bounce headroom up to `2 × MaxBounces` so multi-strut crystals stay luminous at default
@@ -900,7 +902,10 @@ Not verified:
   Added **Glass**, **Frosted Glass**, and **Wax** to `MaterialPreset.finishes`; chromatic
   dispersion stays out for now to keep refraction fast to converge.
 - **Physical surface realism: micro-bump, Charlie sheen, and 2-probe translucency (step 66b).**
-  Micro-bump perturbs only the shading normal after `onSurface()` (never `distanceEstimate()`),
+  Micro-bump perturbs only the shading normal after `onSurface()` (never `distanceEstimate()`;
+  `surfaceColour()` finds its own point on the surface along the untilted normal and reads the
+  tilted one only for Rim and Upward Tint, so the bump doesn't move the gradient: bug fix,
+  2026-12-31, `GradientSizeTests`),
   keeping ray lift-off along `geomNormal` and fading by pixel footprint so there is zero marching
   overshoot or distant glitter. Sheen uses an analytical grazing share + Charlie direct-light lobe
   splitting energy below the coat (no 2D LUT texture), keeping `FurnaceTests` exact on every sample.

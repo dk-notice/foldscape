@@ -227,9 +227,11 @@ fractal point):
    the central cell and 1-Lipschitz at any spacing),
 2. **Global Twist & Bend** (2D rotations driven by the primary axis: both C∞ smooth everywhere and
    norm-preserving, with conservative local Jacobian stretch bound `((aₜ + √(4 + aₜ²))/2) · (1 + |k_b|·r)`
-   where `aₜ = |kₜ|·r`, dividing the returned distance so marching stays overshoot-free),
+   where `aₜ = |kₜ|·r`, dividing the returned distance so marching stays overshoot-free, outside
+   the solid and inside it),
 3. **Off-center Sphere Inversion** (`p' = c + R²·(p − c) / |p − c|²`), returning the exact conformal
-   lower bound `r²·d' / (R² + r·d')` for `d' > 0` combined with the empty hole-ball lower bound
+   lower bound `r²·d' / (R² + r·d')` for `d' > 0` (and the same bound on the distance's size
+   inside the solid, `r²·d' / (R² − r·d')` for `d' < 0`) combined with the empty hole-ball lower bound
    `R² / (B + |c|) − r` so rays step cleanly across the inversion center without hitting a singularity
    dot or overflowing float32.
 
@@ -305,7 +307,9 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
   than the estimate says, so a thin part may be stepped through (a speck or a gap). On 300 random
   shapes with 8 or more iterations, before the 0.9 step share, 14 overshot, the nearest inside point at
   0.6 × the estimate, mostly at scales below 1.6; at 2 to 6 iterations down to 0.5 × (one-off, with
-  `SafeDistanceTests`' kernel, step 47a). The everyday shapes tried showed none.
+  `SafeDistanceTests`' kernel, step 47a). The everyday shapes tried showed none. From inside the
+  solid (Glass, Subsurface), the everyday shapes without a sphere fold showed none at 0 and 2
+  iterations; the sphere fold is not tested from inside.
 - Picking a symmetry keeps the scale, so the new shape can come out as sparse dust.
 - **3D ↔ 4D blend boundary:** mixing a 3D scene (`slice4D` off) with a 4D scene starts 4D at all
   zeros (`foldAngle = 0`, `sliceW = 0`, `centreW = 0`, slice tilts `0°`). That matches the 3D
@@ -513,7 +517,12 @@ Not verified:
   cut when an asymmetric shape wraps past ±π) with conservative local Jacobian stretch bound
   `((aₜ + √(4 + aₜ²))/2) · (1 + |k_b|·r)` (with `aₜ = |kₜ|·r`) and zero bounding-ball growth. Off-center Sphere Inversion combines the exact conformal lower bound
   `r²·d' / (R² + r·d')` with the empty hole-ball bound `R² / (B + |c|) − r` so rays step cleanly
-  across `inversionCenter` with zero phantom singularity dot and zero float32 overflow. Measured on
+  across `inversionCenter` with zero phantom singularity dot and zero float32 overflow. Both
+  bounds hold for a negative distance's size too, for rays that march inside the solid (bug fix,
+  2026-12-31): Sphere Inversion's plain scaling `r²/R² · d'` overshot there (with the center close
+  to the shape, 936 of 1312 inside starts at 0 iterations); Twist and Bend widened their stretch only for `d > 0`, which no test
+  could make overshoot (42 shapes to the sliders' limits), and now widen it by `|d|` as a margin
+  that is proven rather than observed (recommended, owner OK'd, 2026-12-31). Measured on
   M4 Max (1600 × 1000, 64 samples, best of 5): leaving Space Warp checks un-gated slowed `Default` by
   5.7 % (`9.854 → 10.420 ms/sample`), `Brain Coral` by 8.4 % (`23.983 → 25.998 ms/sample`), and
   `Megastructure` by 34.9 % (`6.863 → 9.255 ms/sample`); gating them behind `FunctionConstantSpaceWarp`

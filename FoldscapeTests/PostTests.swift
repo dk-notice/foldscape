@@ -17,12 +17,13 @@ struct PostTests {
                                                           scene: ReferenceImageTests.scene, debugView: .shaded)
 
     /// The shared accumulation through `post`, as 8-bit sRGB pixels.
-    static func present(_ post: Post, debugView: DebugView = .shaded) throws -> PixelImage {
+    /// `focusRatio`: where the focus plane is, as the window and a final render pass the lens's.
+    static func present(_ post: Post, debugView: DebugView = .shaded, focusRatio: Float = 1) throws -> PixelImage {
         let output = try #require(renderer.device.makeTexture2D(Renderer.pixelFormat, width: width, height: height,
             usage: .shaderWrite, storageMode: .shared))
         let commandBuffer = try #require(renderer.commandQueue.makeCommandBuffer())
         renderer.encodePresent(from: accumulation, sampleCount: 16, into: output, on: commandBuffer,
-                               debugView: debugView, post: post)
+                               debugView: debugView, post: post, focusRatio: focusRatio)
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         return PixelImage(texture: output)
@@ -226,6 +227,17 @@ struct PostTests {
         }
         #expect(greenDiffers == 0)
         #expect(redOrBlueDiffers > plain.bytes.count / 4 / 10)
+
+        // Coupled to depth: the shift grows with a pixel's distance from the focus plane, so
+        // moving the plane changes the picture. (An aberration that ignored depth passed
+        // before: outside review T2 #17.)
+        let focusedNear = try Self.present(post, focusRatio: 0.25)
+        var movedWithTheFocus = 0
+        for index in stride(from: 0, to: shifted.bytes.count, by: 4)
+        where shifted.bytes[index] != focusedNear.bytes[index] || shifted.bytes[index + 2] != focusedNear.bytes[index + 2] {
+            movedWithTheFocus += 1
+        }
+        #expect(movedWithTheFocus > plain.bytes.count / 4 / 10, "the shift doesn't follow the focus plane")
     }
 
     /// Barrel and pincushion lens distortion bend the image without leaving black border pixels.

@@ -567,12 +567,20 @@ final class Renderer {
         let highlight = driver == nil || debugView != .shaded || mode != .picture ? nil : highlight
         let effectiveDenoisedWeight: Float = denoised == nil ? 0 : denoisedWeight
         var bloomTexture: MTLTexture = placeholderBloom
-        if debugView == .shaded && post.bloom > 0,
-           let mips = bloomPyramid(forWidth: output.width, height: output.height) {
-            encodeBloom(from: accumulation, sampleCount: sampleCount, denoised: denoised,
-                        denoisedSampleCount: denoisedSampleCount, denoisedWeight: effectiveDenoisedWeight,
-                        post: post, into: mips, on: commandBuffer)
-            bloomTexture = mips[0]
+        var post = post
+        if debugView == .shaded && post.bloom > 0 {
+            if let mips = bloomPyramid(forWidth: output.width, height: output.height) {
+                encodeBloom(from: accumulation, sampleCount: sampleCount, denoised: denoised,
+                            denoisedSampleCount: denoisedSampleCount, denoisedWeight: effectiveDenoisedWeight,
+                            post: post, into: mips, on: commandBuffer)
+                bloomTexture = mips[0]
+            } else {
+                // The GPU couldn't give the bloom its textures (out of memory): this picture goes
+                // without. The present pass would otherwise add the placeholder, which nothing
+                // has written, at the Bloom setting's strength. Not reached by a test: no test
+                // can make the allocation fail.
+                post.bloom = 0
+            }
         }
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         // `SettingReachesGPUTests.sent` builds these uniforms the same way: a new one goes there too.

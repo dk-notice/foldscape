@@ -5,7 +5,9 @@ import simd
 /// Like `MaterialPreset`, applying a mood writes plain numbers into `Lighting` (nothing extra is
 /// stored in scene files), so every setting stays editable and blends cleanly in the Mixer and
 /// Timeline. Each mood sets `followsCamera = true` so key and rim directions read consistently
-/// from any camera orbit angle, while leaving `fog` and `bounces` untouched.
+/// from any camera orbit angle, while leaving `fog` and `bounces` untouched. The two macro
+/// moods (step 90) hold their main light on an arm fixed to the camera instead
+/// (`Light.travelsWithCamera`), so it keeps its place, size and fall-off in a close-up too.
 nonisolated struct LightingMood: Equatable {
     var name: String
     var help: String
@@ -16,6 +18,9 @@ nonisolated struct LightingMood: Equatable {
     var skyZenith: SIMD3<Double>
     var haloStrength: Double
     var haloSize: Double
+    /// The mood is made for light passing through the shape (Surface → Light Through):
+    /// applied to a shape with no Subsurface, the window says where to switch it on.
+    var wantsSubsurface = false
 
     /// Museum specimen on pure black: warm-neutral front-right key and cool back-left rim.
     static let pureBlack = LightingMood(
@@ -82,7 +87,52 @@ nonisolated struct LightingMood: Equatable {
         haloSize: 18
     )
 
-    static let all: [LightingMood] = [.pureBlack, .charcoal, .rimLit, .goldenHour]
+    /// A close-up on black (step 90): a big, near bulb off to the upper right, travelling with
+    /// the camera, and the sun as a faint cool rim from behind. Its fall-off is half a real
+    /// lamp's: with the whole of it, the far half of a wall-to-wall close-up went dark.
+    /// Chosen by the owner on `MoodSheets` (candidate E, 2027-01-01).
+    static let macroSoftbox = LightingMood(
+        name: "Macro Softbox",
+        help: "A big, close, soft light from the upper right on black, with a faint cool rim (travels with the camera).",
+        sun: Light(kind: .directional, azimuth: -140, elevation: 25, size: 16, brightness: 0.5,
+                   colour: [0.74, 0.85, 1.0], followsCamera: true),
+        extraLights: [
+            Light(kind: .local, azimuth: 55, elevation: 35, brightness: 3, colour: [1.0, 0.97, 0.93],
+                  followsCamera: true, falloff: 0.5, localDistance: 1, localRadius: 0.35,
+                  travelsWithCamera: true, referenceDistance: 1),
+        ],
+        skyBrightness: 0,
+        skyHorizon: [0, 0, 0],
+        skyZenith: [0, 0, 0],
+        haloStrength: 0,
+        haloSize: Lighting.referenceHaloSize
+    )
+
+    /// Thin parts lit from behind (step 90): a molten orange bulb behind the shape and to the
+    /// left, travelling with the camera, and the sun as a low warm key grazing in from the
+    /// right. The glow through fins and petals needs Subsurface; without it the backlight
+    /// draws a rim along the edges the key leaves dark. Chosen by the owner on `MoodSheets`
+    /// (candidate C, 2027-01-01).
+    static let backlitCoral = LightingMood(
+        name: "Backlit Coral",
+        help: "A molten backlight behind the shape and a low warm key from the right, on black. Thin parts glow with Surface → Light Through → Subsurface on (travels with the camera).",
+        sun: Light(kind: .directional, azimuth: 100, elevation: 14, size: 8, brightness: 1.2,
+                   colour: [1.0, 0.84, 0.66], followsCamera: true),
+        extraLights: [
+            Light(kind: .local, azimuth: -130, elevation: 20, brightness: 8, colour: [1.0, 0.42, 0.12],
+                  followsCamera: true, falloff: 1, localDistance: 1, localRadius: 0.3,
+                  travelsWithCamera: true, referenceDistance: 1),
+        ],
+        skyBrightness: 0,
+        skyHorizon: [0, 0, 0],
+        skyZenith: [0, 0, 0],
+        haloStrength: 0,
+        haloSize: Lighting.referenceHaloSize,
+        wantsSubsurface: true
+    )
+
+    /// In the order of the chips, two to a row.
+    static let all: [LightingMood] = [.pureBlack, .charcoal, .rimLit, .goldenHour, .macroSoftbox, .backlitCoral]
 }
 
 nonisolated extension Lighting {
@@ -137,6 +187,19 @@ nonisolated extension Lighting {
                 && abs(a.size - b.size) < 1e-3
                 && abs(a.brightness - b.brightness) < 1e-3
                 && simd_distance(a.colour, b.colour) < 1e-3
+                && (a.kind != .local || localPartsMatch(a, b))
+        }
+        // What only a local light reads (step 90, the first moods with one): where the bulb
+        // stands, its size, its fall-off and its beam.
+        func localPartsMatch(_ a: Light, _ b: Light) -> Bool {
+            a.travelsWithCamera == b.travelsWithCamera
+                && abs(a.localDistance - b.localDistance) < 1e-3
+                && abs(a.localRadius - b.localRadius) < 1e-3
+                && abs(a.referenceDistance - b.referenceDistance) < 1e-3
+                && abs(a.falloff - b.falloff) < 1e-3
+                && abs(a.beamWidth - b.beamWidth) < 1e-3
+                && abs(a.beamEdge - b.beamEdge) < 1e-3
+                && simd_distance(a.aimOffset, b.aimOffset) < 1e-3
         }
         let placed = lights.filter { $0.kind != .headlight }
         guard lightMatches(sun, mood.sun),

@@ -11,14 +11,12 @@ extension Inspector {
         return InspectorSection(title: "Mood", isExpanded: $showsMood,
                                 status: InspectorStatus.mood(lighting)) {
             VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 4) {
-                    ForEach(LightingMood.all.prefix(2), id: \.name) { mood in
-                        lightingMoodButton(mood, isSelected: lighting.matches(mood))
-                    }
-                }
-                HStack(spacing: 4) {
-                    ForEach(LightingMood.all.dropFirst(2), id: \.name) { mood in
-                        lightingMoodButton(mood, isSelected: lighting.matches(mood))
+                // Two chips to a row.
+                ForEach(Array(stride(from: 0, to: LightingMood.all.count, by: 2)), id: \.self) { first in
+                    HStack(spacing: 4) {
+                        ForEach(LightingMood.all[first..<min(first + 2, LightingMood.all.count)], id: \.name) { mood in
+                            lightingMoodButton(mood, isSelected: lighting.matches(mood))
+                        }
                     }
                 }
                 HStack(spacing: 4) {

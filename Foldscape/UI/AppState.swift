@@ -670,6 +670,7 @@ final class AppState {
     /// Applies a studio or outdoor lighting mood as one undo step, pausing playback first. A
     /// separate backdrop is kept when the Backdrop section says so; otherwise the mood makes
     /// the backdrop the sky again and a notice says it did, since the switch is on another tab.
+    /// A mood made for light through the shape says where Subsurface is when the shape has none.
     func applyLightingMood(_ mood: LightingMood) {
         pause()
         let hadBackdrop = scene.lighting.separateBackground
@@ -678,10 +679,16 @@ final class AppState {
         if case .light(.extra) = viewport.soloedSource { viewport.soloedSource = nil }
         set(\.lighting, to: scene.lighting.applying(mood, keepingBackdrop: keeps),
             actionName: "\(mood.name) Mood")
-        if hadBackdrop, !keeps { viewport.showNotice(Self.backdropRelinkedNotice) }
+        if hadBackdrop, !keeps {
+            viewport.showNotice(Self.backdropRelinkedNotice)
+        } else if mood.wantsSubsurface, scene.material.subsurface <= 0 {
+            // One notice at a time: the backdrop's says something was switched off, so it wins.
+            viewport.showNotice(Self.moodWantsSubsurfaceNotice)
+        }
     }
 
     static let backdropRelinkedNotice = "Backdrop switched off by the mood · to keep it: World → Backdrop"
+    static let moodWantsSubsurfaceNotice = "For thin parts to glow: Surface → Light Through → Subsurface"
 
     /// Match Sky (step 71-2): the backdrop takes the sky's brightness and colors and stays a
     /// separate one, as one undo step.

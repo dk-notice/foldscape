@@ -75,6 +75,7 @@ struct MoodSheets {
 
     static let softWhite = SIMD3<Double>(1.0, 0.97, 0.93)
 
+    /// E became `LightingMood.macroSoftbox` (owner, 2027-01-01).
     static func softboxCandidates() -> [LightingMood] {
         func key(_ azimuth: Double, _ elevation: Double, _ distance: Double, _ radius: Double,
                  _ brightness: Double, falloff: Double = 1) -> Light {
@@ -107,7 +108,8 @@ struct MoodSheets {
     static let emberZenith = SIMD3<Double>(0.03, 0.015, 0.012)
 
     /// The backlight stands behind the shape on the side away from the key, so its rim
-    /// falls along the edges the key leaves dark.
+    /// falls along the edges the key leaves dark. C became `LightingMood.backlitCoral`
+    /// (owner, 2027-01-01).
     static func backlitCandidates() -> [LightingMood] {
         func back(_ azimuth: Double, _ elevation: Double, _ brightness: Double) -> Light {
             travelling(azimuth: azimuth, elevation: elevation, distance: 1.0, radius: 0.3,

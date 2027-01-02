@@ -455,6 +455,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
     /// only, as before the mask's band bar (step 70e-2) had the image written in its view too:
     /// a click on the black-and-white mask must not add a gradient stop.
     private var shownDriver: (image: DriverImage, material: Material, lensDistortion: Double, isShaded: Bool)?
+    /// `shownDriver` as it was before the frame now on the GPU was encoded: what the readers
+    /// go back to if that frame fails (`frameFailed`). One frame is out at a time.
+    private var driverShownBefore: (image: DriverImage, material: Material, lensDistortion: Double, isShaded: Bool)?
     /// The span the mask's histogram was last counted along, and for which pattern. A moving
     /// picture keeps it, so the band bar's ends hold still under a drag; a settled one fits anew.
     private var maskSpan: (source: Material.GradientSource, span: ClosedRange<Double>)?
@@ -538,6 +541,7 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // Material Mask view reads the image where it points.
         let isShaded = presented.debugView == .shaded
         let bend = isShaded ? presented.look.post.lensDistortion : 0
+        driverShownBefore = shownDriver
         shownDriver = presented.driver.map { ($0, presented.material, bend, isShaded) }
     }
 
@@ -618,11 +622,12 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
             let frameMilliseconds = validTiming && startedAt > 0 ? max((end - startedAt) * 1000, 0) : 0
             Task { @MainActor in
                 self?.frameInFlight = false
+                let wroteDriver = self?.driverWriteInFlight ?? false
                 self?.driverWriteInFlight = false
                 // One value for both uses below: a failure the tests' hook simulated was handled
                 // as one, then its histogram reported all the same.
                 let frameFailure = failure ?? self?.simulatedFailure?()
-                if let frameFailure { self?.frameFailed(frameFailure) }
+                if let frameFailure { self?.frameFailed(frameFailure, wroteDriver: wroteDriver) }
                 self?.notifySampleWaitersIfReady()
                 if frameFailure == nil, let self, self.histogramIsDue { self.reportHistogram(settled: !self.isPreview) }
                 self?.onFrameCompleted?()
@@ -704,8 +709,23 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
 
     /// The GPU didn't finish a frame that `draw` had already counted: whatever the samples hold now
     /// is not a sum of `sampleCount` samples, so start the picture again (or give it up).
-    private func frameFailed(_ reason: String) {
+    /// `wroteDriver`: the frame was one that writes the gradient driver image.
+    private func frameFailed(_ reason: String, wroteDriver: Bool) {
         failedFrames += 1
+        // The frame's image is not a picture to count or to read under the pointer
+        // (`shownDriver` was set when it was encoded, before its outcome was known): the
+        // readers go back to the image they had. Unless this frame wrote that very image (a
+        // retry of the same picture does): then there is none, until a frame is drawn. It
+        // showed once a picture was given up: the Color tab opened then counted the failed
+        // frame's image.
+        // A frame of a view with no image to read (a debug view) leaves none: the Shaded
+        // picture shown before it is not this view's.
+        if shownDriver == nil || (wroteDriver && driverShownBefore?.image.texture === shownDriver?.image.texture) {
+            shownDriver = nil
+        } else {
+            shownDriver = driverShownBefore
+        }
+        driverShownBefore = nil
         Self.log.error("The GPU failed to draw a frame (\(self.failedFrames) for this picture): \(reason, privacy: .public)")
         restart(preview: isPreview)
         previewHistoryIsValid = false

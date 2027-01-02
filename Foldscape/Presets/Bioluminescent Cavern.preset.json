@@ -191,6 +191,7 @@
         0.25,
         0.25
       ],
+      "edgeFade" : 0,
       "height" : -1,
       "isShown" : false,
       "metal" : 0,

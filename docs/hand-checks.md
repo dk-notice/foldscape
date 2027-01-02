@@ -25,6 +25,12 @@ and background control; these need a real pointer or a key pressed mid-drag.
   switch the backdrop on, choose **Radial**, raise **Brightness**, give **Center** a light color
   (both colors start black) and drag **Pool size**: the pool behind the shape should grow and shrink. Then **Undo** twice: each drag should go back
   in one step. Page: [Sky and fog](features/sky-and-fog.md).
+- [ ] **The ground's Edge fade, dragged** (step 86; an agent set it as a number and pressed
+  the recipe chips through `--control`, and undid a recipe and a Reset with its `undo`; the
+  menu's Undo can't be read in a background window). On **World → Ground** switch the ground
+  on, choose **Disc**, and drag **Edge fade** up from 0: the disc's rim should soften as you
+  drag. Click **Mirror**, then **Edit → Undo** twice: the recipe, then the drag, should each go
+  back in one step. Page: [Ground](features/ground.md).
 - [ ] **A gradient pin dragged past its neighbor** (**Color → Palette**): drag the second pin
   to the right of the third and release without moving on. You should see the pin you dragged
   outlined in the accent color and its part of the fractal lit, not the neighbor's. Page:

@@ -27,6 +27,7 @@ nonisolated extension GroundUniforms {
                   rippleSize: Float(ground.rippleSize.clamped(to: Ground.rippleSizeRange)),
                   ripplePattern: pattern,
                   rippleAngle: Float(ground.rippleAngle.radians),
-                  ripplePhase: Float(ground.ripplePhase))
+                  ripplePhase: Float(ground.ripplePhase),
+                  edgeFade: Float(ground.edgeFade))
     }
 }

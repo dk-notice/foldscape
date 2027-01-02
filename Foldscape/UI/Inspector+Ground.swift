@@ -21,8 +21,20 @@ extension Inspector {
             marks: ["ground"]
         ) {
             if ground.isShown || state.filtersInspector {
-                // Where it is and how far it reaches, then what it is made of, then its
-                // ripples last, so the rows they add push nothing else down.
+                // Ready-made grounds first (step 86); not settings, so hidden with "only
+                // animated" on. Then where it is and how far it reaches, then what it is made
+                // of, then its ripples last, so the rows they add push nothing else down.
+                if !state.filtersInspector {
+                    // Two rows of three: more names in one are cut short at the inspector's narrowest.
+                    VStack(spacing: 5) {
+                        HStack(spacing: 4) {
+                            ForEach(GroundRecipe.all.prefix(3), id: \.name) { groundRecipeButton($0, ground) }
+                        }
+                        HStack(spacing: 4) {
+                            ForEach(GroundRecipe.all.dropFirst(3), id: \.name) { groundRecipeButton($0, ground) }
+                        }
+                    }
+                }
                 ScrubFieldRow(marks: ["ground.height"]) {
                     // No natural range (the shape may stand anywhere), so no bar: a fixed
                     // amount a point, as Placement's Position.
@@ -38,7 +50,7 @@ extension Inspector {
                         }
                     }
                 }
-                ScrubFieldRow(marks: ["ground.shape", "ground.radius"]) {
+                ScrubFieldRow(marks: ["ground.shape", "ground.radius", "ground.edgeFade"]) {
                     controlTile("Shape", help: "An endless ground to the horizon, or a round disc centered under the fractal, like a stage.") {
                         ControlPicker("Shape", selection: sceneValue(\.ground.shape, actionName: "Change Ground Shape"),
                                       ["Endless": .endless, "Disc": .disc])
@@ -52,6 +64,11 @@ extension Inspector {
                                help: "How far the disc reaches from its middle, under the fractal. Grayed out for an endless ground.")
                         .disabled(ground.shape != .disc && dimsInertControls)
                         .marked("ground.radius")
+                    scrubField("Edge fade", \.ground.edgeFade, range: Ground.edgeFadeRange, bar: .groundEdgeFade,
+                               owner: "Ground",
+                               help: "Softens the disc's rim: the share of its radius, in from the edge, over which it fades into the backdrop. 0: a hard edge. Grayed out for an endless ground.")
+                        .disabled(ground.shape != .disc && dimsInertControls)
+                        .marked("ground.edgeFade")
                 }
                 let colourHelp = "The ground's color. On a metal ground it tints the reflection too."
                 ScrubFieldRow(marks: ["ground.colour", "ground.roughness", "ground.metal"]) {
@@ -111,7 +128,23 @@ extension Inspector {
         }
     }
 
-    /// Color, roughness, metal, ripples (steepness, size, pattern), shape and radius back to their defaults; whether it
+    /// Makes the ground of a recipe in one undo step; where it is and its shape stay.
+    private func groundRecipeButton(_ recipe: GroundRecipe, _ ground: Ground) -> some View {
+        let isSelected = ground.matches(recipe)
+        return ControlButton(recipe.name, value: isSelected ? "selected" : nil, action: {
+            FileMenu.afterEditing {
+                state.change(\.ground, actionName: "\(recipe.name) Ground") { $0 = $0.made(of: recipe) }
+            }
+        }) {
+            quickChipLabel(recipe.name, isSelected: isSelected)
+        }
+        .buttonStyle(.plain)
+        .help(recipe.help)
+        .accessibilityLabel(recipe.name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// Color, roughness, metal, ripples (steepness, size, pattern), shape, radius and edge fade back to their defaults; whether it
     /// shows and its height stay.
     private func resetGround() {
         state.change(\.ground, actionName: "Reset Ground") {

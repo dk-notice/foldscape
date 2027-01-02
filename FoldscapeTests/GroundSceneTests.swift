@@ -41,6 +41,21 @@ nonisolated struct GroundModelTests {
         #expect(ground.ripples == Ground.ripplesRange.upperBound && ground.rippleSize == Ground.rippleSizeRange.lowerBound)
     }
 
+    /// Edge fade (step 86): saved, a hard edge (0) in a file from before it, clamped to 0…1,
+    /// and blended straight.
+    @Test func edgeFadeIsSavedClampedAndBlended() throws {
+        var scene = SceneModel()
+        scene.ground = Ground(isShown: true, shape: .disc, edgeFade: 0.4)
+        #expect(try SceneFile.scene(from: try SceneFile.data(for: scene)).ground.edgeFade == 0.4)
+        let older = #"{ "format": "foldscape-scene", "version": 1, "scene": { "ground": { "isShown": true, "shape": "disc" } } }"#
+        #expect(try SceneFile.scene(from: Data(older.utf8)).ground.edgeFade == 0)
+        let bad = #"{ "format": "foldscape-scene", "version": 1, "scene": { "ground": { "edgeFade": 7 } } }"#
+        #expect(try SceneFile.scene(from: Data(bad.utf8)).ground.edgeFade == 1)
+        var soft = Self.shown
+        soft.edgeFade = 0.8
+        #expect(abs(Ground.blend(Self.shown, soft, 0.25).edgeFade - 0.2) < 1e-12)
+    }
+
     /// A file from before step 30b has a ground with no shine: it stays matte.
     @Test func anOlderGroundIsMatte() throws {
         let json = #"{ "format": "foldscape-scene", "version": 1, "scene": { "ground": { "isShown": true } } }"#

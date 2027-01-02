@@ -3,16 +3,23 @@
 ## What it does
 
 A level ground under the fractal that catches its shadows and lights it a little from below.
-It is endless (out to the horizon) or a disc, and is seen from above only. It is matte, or has a
-shine: a mirror, brushed metal, still water, a polished floor. It is flat, or has ripples: water
-in a breeze, rings spreading from the shape, rippled sand.
+It is endless (out to the horizon) or a disc, whose rim can fade softly into the backdrop, and is
+seen from above only. It is matte, or has a shine: a mirror, brushed metal, still water, a
+polished floor. It is flat, or has ripples: water in a breeze, rings spreading from the shape,
+rippled sand. Six recipes set a whole ground in one click.
 
 | Endless, touching the shape | Disc (radius 3) |
 |---|---|
 | ![An endless ground under the default shape](../images/feature-ground-endless.jpg) | ![A disc under the default shape](../images/feature-ground-disc.jpg) |
 
 Both pictures are the default scene with Show ground on, so the ground sits at the shape's lowest
-point. For an endless ground melting into the horizon, see the fog pictures on
+point.
+
+| The disc with Edge fade 0.5 |
+|---|
+| ![The disc with its rim fading into the sky behind it](../images/feature-ground-edge-fade.jpg) |
+
+The same disc with its outer half fading out. For an endless ground melting into the horizon, see the fog pictures on
 [Sky and fog](sky-and-fog.md).
 
 | A mirror | Brushed | Dark and polished, like still water |
@@ -36,6 +43,16 @@ Inspector → World tab, **Ground** section. Every row: [controls.md, World tab]
 - **Header switch (Show ground):** flipping the **Ground** header switch on puts the ground at the shape's lowest point (measured on the picture
   shown). If no shape is in sight, or it keeps changing while it is measured (more than three
   times), the ground keeps its old height; a lowest point below −20 is held at −20.
+- **Recipes:** six chips at the top set what the ground is made of, as one undo step: **Matte
+  Stone** (a warm mid grey, matte), **Obsidian** (near black, Roughness 0.12), **Still Water**
+  (a dark blue-green, Roughness 0), **Rippled Water** (the same with Ripples 0.1, Choppy, size
+  0.3), **Mirror** (a light metal, Roughness 0) and **Dark Mirror** (a dark metal, Roughness
+  0.08: black acrylic, which reflects from any angle where Obsidian and the waters reflect a few
+  percent seen from above). A recipe sets Color, Roughness, Metal and Ripples (with the ripples'
+  size and pattern when it has ripples); Height, Shape, Radius, Edge fade, Wind direction and
+  Water drift stay. A chip shows selected while the ground still has its values. The chips are
+  two rows of three, and are hidden while Show Only Animated Settings is on (they are not
+  settings).
 - **Height** (±20, on a tile without a bar: a drag moves it 0.01 a point) and **Touch Shape**, which measures the lowest point
   again: use it after moving or changing the fractal.
 - **Color** (mid grey by default).
@@ -54,10 +71,12 @@ Inspector → World tab, **Ground** section. Every row: [controls.md, World tab]
   downwind for repeatable animated water in videos. Ripples show best on a ground with a shine,
   where the sun glitters on them at any Roughness. On a matte ground they show as light and shade,
   like rippled sand.
-- **Shape** (Endless or Disc) and the disc's **Radius** (0.5–50 on
-  the slider, 0.1–50 typed; dimmed for an endless ground). A disc is centered under the fractal's [placement](placement.md), so it
-  moves with it.
-- Reset puts color, roughness, metal, ripples, ripple size, pattern, shape and radius back and keeps whether it shows and its height (it also makes
+- **Shape** (Endless or Disc), the disc's **Radius** (0.5–50 on
+  the slider, 0.1–50 typed) and its **Edge fade** (0–1; both dimmed for an endless ground). A disc is centered under the fractal's [placement](placement.md), so it
+  moves with it. Edge fade is the share of the radius, counted in from the rim, over which the
+  disc fades into what is behind it: 0 is a hard edge, 0.5 fades the outer half, 1 fades from
+  the middle. Its shadows and reflections fade with it.
+- Reset puts color, roughness, metal, ripples, ripple size, pattern, wind direction, water drift, shape, radius and edge fade back and keeps whether it shows and its height (it also makes
   a half-dissolved ground whole).
 
 Double-clicking the ground focuses the lens on it, and ⌘-double-click orbits a spot on it, like the
@@ -65,7 +84,7 @@ shape ([controls.md, In the picture](../controls.md#in-the-picture)). Frame Shap
 
 The ground is saved and undone (Show ground and Touch Shape are one undo step each). It goes with the
 light: the mixer's B carries it, and the timeline blends it. With a ground on both ends, height, color,
-roughness, metal, radius and ripples blend straight, the ripples' size on a log scale, and Endless ↔ Disc
+roughness, metal, radius, edge fade and ripples blend straight, the ripples' size on a log scale, and Endless ↔ Disc
 and the ripples' pattern switch at halfway. When one end is flat, the other end's ripple size and
 pattern are used all the way, so its ripples just grow. With a ground on one end only, it
 **dissolves** in or out.
@@ -132,11 +151,29 @@ fills it), then a wider and a narrow one close under the lowest point found so f
 so the passes refine it to about 0.001 × the fractal's size. If the shape changes while measuring,
 it measures again.
 
-**Dissolving:** a blend with a ground on one end gives it a hidden amount between 0 and 1. Each ray
-(camera, bounce and shadow alike) passes through it with chance 1 − amount, so the average shows the
-ground partly there, shadows included. The random number is drawn only when a ray meets a part-way
-ground, so every other picture keeps its random numbers and renders still repeat exactly. Show
-ground (off, then on) makes a dissolved ground whole again.
+**Dissolving:** a blend with a ground on one end gives it a hidden amount between 0 and 1. A
+bounce or shadow ray passes through it with chance 1 − amount, so the average shows the ground
+partly there, shadows included; the camera's own ray is treated as told under Edge fade, below.
+The random number is drawn only when a ray meets a part-way ground, so every other picture keeps
+its random numbers and renders still repeat exactly. Show ground (off, then on) makes a
+dissolved ground whole again.
+
+**Edge fade** (step 86) is the same dissolve with a share that depends on the place: whole up to
+1 − Edge fade of the radius from the disc's middle, gone at the rim, eased at both ends
+(`groundThere()` in `Ground.h`, which also holds the blend's amount; the two multiply). Bounce
+and shadow rays pass through by that chance, so the rim's shadow and the light it bounces fade
+with it. The camera's own ray is treated better, in two ways, because a yes or no drawn
+independently for each sample showed as grain on the rim at a video's 32 samples:
+
+- **With nothing but the sky behind the ground** (the shape's march left its bounding ball) the
+  ray meets the ground every time, and the result is mixed with the sky by the share, as picture
+  fog is mixed in. What the ground reflects then gets every sample.
+- **With the shape behind it, or with fog's Light shafts on,** the ray passes or not, but by a
+  stratified sample of its own (`DimGroundThere` in `Random.h`): of a pixel's samples the share
+  that meet the ground is the share there to within one sample.
+
+A ground dissolving during a blend takes the same two paths. A whole ground takes neither and
+draws no number, so its pictures kept every bit.
 
 **Probes and debug views:** the pointer's surface probe sees the ground (double-click focus,
 ⌘-double-click, scrolling towards the pointer). Frame Shape, Get Out and the lowest point measure the
@@ -147,11 +184,12 @@ denoiser's guides have it.
 
 ## Files
 
-- Model: `Foldscape/Model/Ground.swift` (settings, ranges, the hidden amount, the ripples);
+- Model: `Foldscape/Model/Ground.swift` (settings, ranges, the hidden amount, the ripples),
+  `GroundRecipe.swift` (the recipes, what one sets and which chip is selected);
   blending in `Blend.swift`.
 - Renderer: `GroundUniforms+Ground.swift` (the disc's center under the placement; matte or shiny),
   `Renderer+CameraProbes.swift` (`lowestPoint`, and the probes that switch the ground off).
-- Shaders: `Foldscape/Shaders/Ground.h` (`groundDistance`; the ripples: `rippledNormal` and the
+- Shaders: `Foldscape/Shaders/Ground.h` (`groundDistance`, `groundThere`; the ripples: `rippledNormal` and the
   three patterns); the ground hit in `radiance()` and the
   shadow rays in `PathTracer.h`; the shine in `Gloss.h`; `DebugViews.h` (`groundBeforeShape`); the focus probe in
   `Render.metal`.
@@ -159,8 +197,9 @@ denoiser's guides have it.
   Shape).
 - Tests: `GroundTests` (the ground, its shine and ripples against sums worked out by hand),
   `GroundModelTests` (file, clamping, blends, the GPU values), `GroundUndoTests`,
-  `GroundRenderTests` (lowest point, furnace, debug views), `EverySettingTests` (save, load,
-  undo); `GroundSheets` (option, shine and ripple sheets; opt-in) and `SampleSheets`
+  `GroundRenderTests` (lowest point, furnace, debug views), `GroundEdgeFadeTests` (the faded
+  rim), `GroundRecipeTests`, `EverySettingTests` (save, load,
+  undo); `GroundSheets` (option, shine, ripple, recipe and Edge fade sheets; opt-in) and `SampleSheets`
   (samples a shiny ground needs; opt-in); the gallery and reference pictures with the ground off.
 
 ## Known limits
@@ -183,7 +222,15 @@ denoiser's guides have it.
   ground, not what shows in it.
 - A rough ground seen from low down, looking towards the sun, shows a wide bright glare, as a wet
   road does. That is the model working, but it can turn the ground white.
-- A disc has a hard edge.
+- A mirror's reflection on a faded rim is a little grainier than on a whole disc at the same
+  samples (about 1.4 times the error at 32 samples, measured on the default shape, against 2.7
+  times before the camera's ray was mixed with the sky); why is not known.
+- Where the shape itself is behind a faded rim, or fog's Light shafts are on, the rim is
+  grainier still: the camera's ray there passes or not, sample by sample.
+- A faded rim seen in a reflection on the shape, and the rim's shadow, settle as a dissolve
+  does: by chance per ray.
+- Edge fade is round and centered under the shape; from a low camera a disc is a thin strip,
+  and the fade with it.
 - A shadow on far ground is only as sharp as one ground pixel there (by design: a ground hit sets
   the footprint later rays use).
 - A bounce ray still marches the fractal to its bounding ball even when the ground is nearer (a
@@ -267,6 +314,29 @@ Not verified:
 - **Probes are told apart by the scene, not a shader flag.** Frame Shape, Get Out and the lowest
   point send a copy of the scene with `ground.isShown = false`; the pointer's probe sends the scene
   as it is and needs no path of its own (step 24b).
+- **Edge fade is the dissolve made a function of radius, not a fade of the ground's color**
+  (step 86). Camera, bounce and shadow rays then agree, and nothing has to match the backdrop's
+  color: the rim shows whatever is behind it. It is a share of the Radius (0–1), so a look
+  survives a change of Radius; default 0, so older pictures and the built-in presets keep every
+  bit. The three functions that answer for a partly-there ground (`groundDistance`,
+  `groundLetsBy`, `groundSeen`) all read `groundThere()`.
+- **The fade is eased (the smoothstep curve)** (recommended, owner OK'd, 2027-01-01, from a
+  one-off sheet of three curves): a straight ramp showed a faint line where the fade starts,
+  and a long tail ((1 − x)²) made the disc look smaller than its Radius.
+- **The camera's ray mixes a partly-there ground with the sky; it doesn't draw a yes or no**
+  (step 86; proposed by Gemini and ChatGPT in a second opinion, owner agreed to try it,
+  2027-01-01). The fractal is marched before the ground is tested, so where it was missed, what
+  is behind the ground is the sky's formula and needs no second path. At 32 samples a faded
+  matte rim's error against a settled picture went from 0.044 (independent draws) to 0.014
+  (stratified draws, which the ray still uses where it can't be mixed) to 0.005 (mixed), and a faded mirror's, scaled by the share left, from 2.7 to 1.4 times a
+  whole mirror's (`GroundEdgeFadeTests`). The guides and one-look views get the same mix, and
+  count the ground as a surface where it is at least half there.
+- **Recipes write plain numbers and are not saved as a choice** (step 86), like the Surface
+  tab's materials and the Light tab's moods: every value stays editable and blends. A recipe
+  is what the ground is made of; where it is and how far it reaches stay. The six and their
+  values: recommended, owner OK'd on a sheet, 2027-01-01 (Dark Mirror proposed by Gemini: a
+  non-metal reflects about 4 % seen from above, so Obsidian and the waters could not give a
+  plinth's reflection).
 - **The dissolve amount is saved,** like a shape morph, so Keep Mix part-way through a dissolve
   keeps the picture (step 24b).
 - **The ground goes with the light in the mixer.** It is saved with the sky and fog (the Sky track), and the mixer's B

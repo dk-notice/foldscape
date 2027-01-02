@@ -99,7 +99,7 @@ in the setting's range. The rules:
   keying 0° to 360° on the timeline sweeps one complete seamless loop instead of standing still.
 - **Sizes and distances on a log scale**, so ½ to 2 passes 1 halfway: the camera's distance,
   the placement's size, Space Warp's max march distance, the fog's distance, the ground's ripple size, and the surface's bump size and translucency, glass and scatter depths. Other sizes (base shape, light, ground
-  radius, halo) blend straight.
+  radius and edge fade, halo) blend straight.
 - **Placement:** position straight, the turn as one rotation the shortest way (quaternions), size on
   a log scale.
 - **Fold planes:** the two lists are paired by nearest normal (the one-to-one assignment maximizing

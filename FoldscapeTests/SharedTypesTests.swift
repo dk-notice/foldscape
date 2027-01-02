@@ -132,6 +132,7 @@ nonisolated struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.ripplePattern) == 56)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.rippleAngle) == 60)
         #expect(MemoryLayout<GroundUniforms>.offset(of: \.ripplePhase) == 64)
+        #expect(MemoryLayout<GroundUniforms>.offset(of: \.edgeFade) == 68)
         #expect(MemoryLayout<GroundUniforms>.stride == 80)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.light) == 16)
         #expect(MemoryLayout<ExtraLightUniforms>.offset(of: \.axis) == 32)

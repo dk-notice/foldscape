@@ -72,6 +72,8 @@ constant uint DimPerBounce = DimRoulette + 1u;
 // (including mirror-ground bounces up to 2 * MaxBounces) so existing bounce dimensions never shift.
 constant uint DimFogDistance = DimBounceBase + 2u * uint(MaxBounces) * DimPerBounce;  // 1D: scatter distance
 constant uint DimFogLight0 = DimFogDistance + 1u;  // 2D: slots for sun + MaxExtraLights in volumetric fog
+// Whether the camera's ray meets a ground that is only partly there (step 86): after the fog's slots.
+constant uint DimGroundThere = DimFogLight0 + 1u + uint(MaxExtraLights);  // 1D
 
 // Concentric mapping from [0, 1)^2 to the unit disc (Shirley & Chiu, 1997; PBRT).
 // Area-preserving like polar mapping, but keeps 2D Sobol strata contiguous without pinching at r = 0.

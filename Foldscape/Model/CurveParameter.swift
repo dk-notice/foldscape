@@ -553,6 +553,7 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                range: Ground.ripplePhaseRange, display: 0...10, \.ground.ripplePhase),
         scalar("ground.radius", .sky, "Ground radius",
                range: Ground.radiusRange, display: 0.5...50, \.ground.radius),
+        scalar("ground.edgeFade", .sky, "Ground edge fade", range: Ground.edgeFadeRange, \.ground.edgeFade),
     ]
 
     private static let lens: [CurveParameter] = [

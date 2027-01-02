@@ -31,6 +31,10 @@ nonisolated struct Ground: Codable, Equatable {
     var shape = Shape.endless
     /// A disc's radius in world units; unused when endless.
     var radius: Double = 3
+    /// A disc's soft edge (step 86): the share of its radius, counted in from the rim, over which
+    /// it dissolves into what is behind it. 0 is the hard edge; 1 fades from the middle. Unused
+    /// when endless.
+    var edgeFade = 0.0
     /// How much of the ground is there, 0…1. Always 1 but during a mixer or timeline blend with a
     /// ground on one end only, where it dissolves in: each ray passes through with probability
     /// 1 − amount. Saved, so Keep Mix keeps a half-dissolved ground; Show Ground sets it back to 1.
@@ -51,6 +55,7 @@ nonisolated struct Ground: Codable, Equatable {
     static let colourRange: ClosedRange<Double> = 0...1
     static let shineRange: ClosedRange<Double> = 0...1
     static let radiusRange: ClosedRange<Double> = 0.1...50
+    static let edgeFadeRange: ClosedRange<Double> = 0...1
     static let amountRange: ClosedRange<Double> = 0...1
     static let ripplesRange: ClosedRange<Double> = 0...1
     static let rippleSizeRange: ClosedRange<Double> = 0.01...10
@@ -76,6 +81,7 @@ nonisolated extension Ground {
         // A choice a later version added takes the default rather than refusing the file.
         shape = (try? c.decodeIfPresent(Shape.self, forKey: .shape)) ?? d.shape
         radius = try c.decodeIfPresent(Double.self, forKey: .radius) ?? d.radius
+        edgeFade = try c.decodeIfPresent(Double.self, forKey: .edgeFade) ?? d.edgeFade
         amount = try c.decodeIfPresent(Double.self, forKey: .amount) ?? d.amount
         ripples = try c.decodeIfPresent(Double.self, forKey: .ripples) ?? d.ripples
         rippleSize = try c.decodeIfPresent(Double.self, forKey: .rippleSize) ?? d.rippleSize
@@ -91,6 +97,7 @@ nonisolated extension Ground {
         ground.roughness = roughness.clamped(to: Self.shineRange)
         ground.metal = metal.clamped(to: Self.shineRange)
         ground.radius = radius.clamped(to: Self.radiusRange)
+        ground.edgeFade = edgeFade.clamped(to: Self.edgeFadeRange)
         ground.amount = amount.clamped(to: Self.amountRange)
         ground.ripples = ripples.clamped(to: Self.ripplesRange)
         ground.rippleSize = rippleSize.clamped(to: Self.rippleSizeRange)

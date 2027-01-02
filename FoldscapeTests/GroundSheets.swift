@@ -7,14 +7,15 @@ import Testing
 /// and a low sun, for the owner to choose from (step 24a). Kept to compare grounds again.
 /// And the ground's shine (step 30b): one sheet per scene, the ground's Roughness across, its
 /// Metal and colour down. And its ripples (step 30c): the three patterns down, steepness or
-/// size across, on a mirror and on dark water.
+/// size across, on a mirror and on dark water. And the recipes across, in daylight and on black,
+/// and a disc's Edge fade across with each recipe down (step 86).
 /// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_GROUND_SHEETS=1 scripts/test.sh GroundSheets
 ///
 /// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeGround/ground-options.png` and
 /// `ground-shine-default.png`, `ground-shine-megastructure.png`, `ripple-steepness-….png`,
-/// `ripple-size-….png`. Choices: `docs/features/ground.md`.
+/// `ripple-size-….png`, `ground-recipes.png`, `ground-edge-fade.png`. Choices: `docs/features/ground.md`.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GROUND_SHEETS"] != nil))
 struct GroundSheets {
@@ -185,6 +186,56 @@ struct GroundSheets {
                 }
             }
         }
+        print("GROUND SHEET: \(Self.output.path)")
+    }
+
+    /// The view for the recipe and edge sheets: a studio shot on black (the Pure Black mood),
+    /// where a ground's edge and its reflections show most.
+    static func studio(_ scene: SceneModel, pitch: Double) -> SceneModel {
+        var scene = scene
+        scene.camera.pitch = pitch
+        scene.lighting = scene.lighting.applying(.pureBlack)
+        return scene
+    }
+
+    /// The recipes (step 86) across, from above and from low down, in daylight and on black.
+    @Test func recipeSheet() throws {
+        let base = try Self.scenes()[0].scene
+        let (lowest, _) = Self.footprint(of: base)
+        var daylight = base
+        daylight.camera.pitch = 8
+        let rows: [(name: String, scene: SceneModel)] = [
+            ("from above", base), ("from low down", daylight),
+            ("on black, from above", Self.studio(base, pitch: 22)), ("on black, from low down", Self.studio(base, pitch: 8)),
+        ]
+        let grid = Self.grid(columns: GroundRecipe.all.count, rows: rows.count)
+        for (rowIndex, row) in rows.enumerated() {
+            for (column, recipe) in GroundRecipe.all.enumerated() {
+                var tile = row.scene
+                tile.ground = Ground(isShown: true, height: lowest).made(of: recipe)
+                grid.render(tile, samples: Self.samples, caption: "\(recipe.name), \(row.name)", column: column, row: rowIndex)
+            }
+        }
+        try grid.write("ground-recipes", into: Self.output)
+        print("GROUND SHEET: \(Self.output.path)")
+    }
+
+    /// A disc's Edge fade (step 86) across, each recipe down, on black: the disc reaches twice
+    /// as far as the shape.
+    @Test func edgeFadeSheet() throws {
+        let fades = [0.0, 0.15, 0.3, 0.5, 0.75, 1.0]
+        let base = Self.studio(try Self.scenes()[0].scene, pitch: 22)
+        let (lowest, reach) = Self.footprint(of: base)
+        let grid = Self.grid(columns: fades.count, rows: GroundRecipe.all.count)
+        for (rowIndex, recipe) in GroundRecipe.all.enumerated() {
+            for (column, fade) in fades.enumerated() {
+                var tile = base
+                tile.ground = Ground(isShown: true, height: lowest, shape: .disc, radius: 2 * reach, edgeFade: fade)
+                    .made(of: recipe)
+                grid.render(tile, samples: Self.samples, caption: "\(recipe.name), Edge fade \(fade)", column: column, row: rowIndex)
+            }
+        }
+        try grid.write("ground-edge-fade", into: Self.output)
         print("GROUND SHEET: \(Self.output.path)")
     }
 }

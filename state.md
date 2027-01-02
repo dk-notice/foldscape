@@ -26,10 +26,10 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch F — Framing and the macro light** (`docs/plan.md`): Steps 74 to 90 built.
-- **Next:** batch-end checks, then Batch G.
-- **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
-  `docs/plan.md` (Polish batch inputs) and `docs/hand-checks.md`.
+**Batch G — Softboxes** (`docs/plan.md`): Steps 91 to 98, none started.
+- **Next:** `/triage` (`docs/howto.md`, "Picking the next batch"), then Step 91.
+- Batch F (Steps 74 to 90) and its batch-end checks are in `docs/finished.md`; its checks
+  for the owner are in `docs/hand-checks.md`.
 
 ## Where things are
 
@@ -74,9 +74,6 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   reason). A setting `DistanceEstimate.h` reads only under `extendedStack` goes in
   `Fractal.usesExtendedStack` (`ExtendedStackTests`). A new uniform built in
   `Renderer.encodeSample` or `encodePresent` is added to `SettingReachesGPUTests.sent` too.
-- **A new document part** (beside the scene, mixer, timeline and camera slots in `SceneDocument`) is stored
-  by `AppState.document` and saved through `SceneFile.Contents`; every place it needs a line is in
-  `docs/howto.md`, "Adding a scene part" (`EveryDocumentPartTests`).
 - **Files:** a new setting is a new optional key, with no version bump: a missing field takes its
   default (`init()`), unknown or removed keys/enums fall back to defaults, and everything loaded is
   clamped (`docs/features/files-and-presets.md`).
@@ -90,8 +87,6 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   into one (`Material.replaceSharedDriversWithMask()`): don't remove it as a legacy shim. A
   file is decided as a whole (`Material.blendWithoutAStep(_:)`): a new place in a scene file
   that holds a `Material` joins `SceneFile.Envelope.materials`, or it escapes that check.
-- **Built-in presets** store every setting (`BuiltInPresetTests`): a new setting fails it until
-  they are written out again (`docs/howto.md`, "Adding a scene part").
 - **Viewing choices and `AppState`'s area objects** (what is saved or undone, where a new
   preference lives): `docs/how-it-works.md`, "Viewing choices". Read it before adding a
   preference or touching `AppState`.
@@ -217,8 +212,6 @@ The reasons are on the pages named; not every page says whose choice it was.
   no third-party UI libraries; the layout and its reasons are in `docs/features/studio.md` and
   `docs/features/inspector.md`, Decisions.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
-- **Batches F to M: all agreed, built before Polish, none dropped untried, sessions no
-  limit** (owner, 2026-12-27; M, the shutter, 2026-12-29; `docs/plan.md`).
 - **The control channel should be as capable as agents need** to check their own work, instead
   of handing checks to the owner (owner, 2026-12-22): a gap an agent meets there is worth
   proposing as a step or an idea (`docs/features/control-channel.md`).
@@ -227,8 +220,6 @@ The reasons are on the pages named; not every page says whose choice it was.
 ## Known limits
 
 Each feature page lists its own. Cross-cutting:
-- Float precision limits deep zoom and high iteration counts (`docs/features/shape.md`, Known
-  limits; double-float deep zoom is in `docs/plan.md`'s Optional backlog).
 
 ## Workflow changes to upstream
 
@@ -239,8 +230,6 @@ None waiting. `/triage` stays Foldscape-only (owner, 2026-12-20).
 
 ## Machine setup
 
-- Git hooks are on in this clone (`git config core.hooksPath .githooks`); another clone needs that
-  command once, and its session-start report says so.
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
 - Xcode 27.2 at `/Applications/Xcode.app`, Metal Toolchain downloaded.
 - The Claude app and Antigravity have macOS Screen Recording permission; Antigravity also has Accessibility.

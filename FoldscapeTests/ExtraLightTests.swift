@@ -208,6 +208,47 @@ nonisolated struct ExtraLightTests {
         #expect(worst < 1e-4, "differ by up to \(worst)")
     }
 
+    /// The same with each layer of the surface on. The surface's answer to one light is
+    /// written twice in `PathTracer.h`: in `evaluateLight()`, and again in `radiance()`'s path
+    /// for a scene whose only light is the sun, so a term added or corrected in one alone
+    /// would change the sun's light the moment any extra light is added. Direct light only
+    /// (Bounces 1): that is the part written twice.
+    @Test(.tags(.gpu), arguments: [
+        "gloss", "metal", "coat", "sheen", "translucency", "glass", "subsurface", "coat, sheen and subsurface",
+    ])
+    @MainActor func directionalLightMatchesTheSunOnEverySurfaceLayer(_ layer: String) {
+        var sunLit = Self.boxScene()
+        sunLit.camera.pitch = 20
+        sunLit.lighting.sunBrightness = 2
+        sunLit.lighting.sunFollowsCamera = true
+        sunLit.lighting.sunAzimuth = 30
+        sunLit.lighting.sunElevation = 40
+        switch layer {
+        case "gloss": sunLit.material.roughness = 0.3
+        case "metal": (sunLit.material.roughness, sunLit.material.metal) = (0.3, 1)
+        case "coat": sunLit.material.coat = 1
+        case "sheen": sunLit.material.sheen = 1
+        case "translucency": sunLit.material.translucency = 1
+        case "glass": (sunLit.material.roughness, sunLit.material.transmission) = (0.3, 0.8)
+        case "subsurface": sunLit.material.subsurface = 0.8
+        default:
+            (sunLit.material.roughness, sunLit.material.coat) = (0.4, 1)
+            (sunLit.material.sheen, sunLit.material.subsurface) = (1, 0.5)
+        }
+        var extraLit = sunLit
+        extraLit.lighting.lights = [sunLit.lighting.sun]
+        extraLit.lighting.sunBrightness = 0
+
+        var plainScene = sunLit
+        plainScene.material = Self.boxScene().material
+        let plain = Self.averages(plainScene, samples: 8)
+        let a = Self.averages(sunLit, samples: 8), b = Self.averages(extraLit, samples: 8)
+        let worst = zip(a, b).map { abs($0 - $1) }.max() ?? 0
+        #expect(a.contains { $0 > 0.05 }, "the sun lit nothing")
+        #expect(zip(a, plain).contains { abs($0 - $1) > 0.01 }, "the layer changed nothing, so nothing was compared")
+        #expect(worst < 1e-4, "differ by up to \(worst)")
+    }
+
     /// A headlight as a real lamp (fall-off 1), all round: the only kind before step 29.
     static let realLamp = Light(kind: .headlight, brightness: 0.5, falloff: 1)
     static let centre = (height / 2) * width + width / 2

@@ -211,6 +211,12 @@ Not verified:
 
 ## Decisions
 
+- **A new document part and a new setting are held by tests, not by memory.** A part beside
+  the scene, mixer, timeline and camera slots in `SceneDocument` is stored by
+  `AppState.document` and saved through `SceneFile.Contents` (`EveryDocumentPartTests` fails
+  until it is); the built-in presets store every setting (`BuiltInPresetTests` fails until
+  they are written out again). Every place each needs a line:
+  [howto.md, "Adding a scene part"](../howto.md#adding-a-scene-part-eg-step-12s-mixer-or-timeline).
 - **`clamped()` changes a copy of the value, and undo stores the whole scene.** Before step 27d
   nine `clamped()` functions built a new value with the memberwise initializer, and
   `AppState.Undoable` held the scene's parts one by one: a new setting left out of a `clamped()`

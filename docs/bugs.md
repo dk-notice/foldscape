@@ -9,16 +9,28 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **A click in the picture ignores Lens Distortion** (2027-01-01, Step 83; reproduced through
-  the control channel). With **Post → Lens distortion** at `0.5`, `light-click aim 0.3 0.3`
-  aimed the light at a spot the window shows at `0.237, 0.237` (the Light Guide's cross and the
-  lit pool both sat there; with `-0.5`, a click at `0.72, 0.7` landed at `0.744, 0.722`). Off
-  by nothing at the picture's middle and most towards its corners. First guess at the cause:
-  the surface probe sends its ray through the clicked point of the unbent picture
-  (`measureSurfaceSpot`, `Renderer.probeSpot`), where the gradient's and the mask's
-  eyedroppers first map the point as the present pass does (`ViewportRenderer.distorted`).
-  A mouse click with an In picture tool goes the same way (`AppState.clickLight`); the
-  double-click that focuses the lens and the ⌘-double-click probably do too (not tried).
+- **A double-click or a scroll in the picture may ignore Lens Distortion** (2027-01-01; not
+  tried). The double-click that focuses the lens, the ⌘-double-click that sets the orbit
+  point and a scroll towards the pointer send the surface probe's ray through the pointer's
+  place in the unbent picture (`ViewportView.probe(at:)`, `probeForZoom(at:)`), where the
+  window shows the Shaded picture bent. A click with a light's In picture tool did the same,
+  was measured (up to `0.06` of the picture off at Lens distortion `0.5`) and is fixed
+  (`AppState.clickLight`, which maps the point with `ViewportRenderer.distorted` first): the
+  same mapping would go in these two probes. Off by nothing at the picture's middle and most
+  towards its corners.
+- **The Meter overexposes a small bright shape on pure black** (2027-01-01, batch-end code
+  review; worked out from the code, not tried in the app). `ExposureMeter.brightEnd` takes
+  the 99th percentile of every pixel, and only when that lands on black does it take the
+  99th percentile of the lit pixels instead. So with a lit shape on under 1 % of a black
+  picture the Meter reads the shape's bright end, and just over 1 % it reads the shape's
+  *darkest* pixels (at 1.1 % lit, about the 9th percentile of the lit part; at 2 %, the
+  middle), raises Exposure by stops and burns the shape out; a slight zoom across the 1 %
+  line makes the result jump. Pictures more than about a tenth lit are hardly touched.
+  `ExposureMeterTests`' specimen is 0.5 % of its picture, all one brightness, so it passes.
+  A fix: always take the percentile of the lit pixels (no step, and the same answer as now
+  for a picture with no black in it). That moves the metered Exposure of every picture with
+  pure black in it, and the Meter's two numbers were chosen by the owner on `MeterSheets`
+  (`docs/features/lens-and-post.md`, Decisions), so it wants a look at the sheets again.
 - **Editing a key costs more the more keys a clip has** (measured 2027-01-01, same session):
   `39 ms` on the 973-key-time clip, `75 ms` at 1,000 key times with every track keyed and
   `0.3 s` at 5,000 (Release; `0.27 s` and `0.43 s` for the first two on Debug), where a ten-key

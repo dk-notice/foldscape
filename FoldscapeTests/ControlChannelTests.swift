@@ -1394,11 +1394,15 @@ struct ViewportRendererControlTests {
     }
 
     @Test func waitForSamplesTimesOutWhenTargetNotReached() async {
-        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .shaded, sampleTarget: 32)
+        // A target no run reaches. The test drives no frames, but waiting wakes the view and an
+        // awake view may draw by itself: with a target of 32 and 16 asked for, this failed once
+        // in a full run beside another copy of the app (2027-01-01). The likely cause, not
+        // confirmed: on a busy main thread the 40 ms ran long enough for 16 frames to be drawn.
+        let far = 1_000_000
+        let harness = await ViewportRendererTests.Viewport.compiled(debugView: .shaded, sampleTarget: far)
         defer { harness.close() }
 
-        // No frames are driven on the offscreen view, so waiting for 16 samples must time out.
-        let result = await harness.renderer.waitForSamples(16, timeout: .milliseconds(40))
+        let result = await harness.renderer.waitForSamples(far, timeout: .milliseconds(40))
         harness.view.isPaused = true
         switch result {
         case .success(let met):

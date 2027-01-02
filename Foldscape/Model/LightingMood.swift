@@ -101,6 +101,8 @@ nonisolated extension Lighting {
         lighting.skyBrightness = mood.skyBrightness
         lighting.skyHorizon = mood.skyHorizon
         lighting.skyZenith = mood.skyZenith
+        // None of these moods darkens the sky below the horizon; the colour stays stored.
+        lighting.skyBelowAmount = 0
         if !keepingBackdrop { lighting.separateBackground = false }
         lighting.haloStrength = mood.haloStrength
         lighting.haloSize = mood.haloSize
@@ -116,6 +118,8 @@ nonisolated extension Lighting {
         lighting.backgroundBrightness = skyBrightness
         lighting.backgroundHorizon = skyHorizon
         lighting.backgroundZenith = skyZenith
+        // The sky is a fade from below to above, never a pool.
+        lighting.backgroundRadial = 0
         return lighting
     }
 
@@ -142,6 +146,7 @@ nonisolated extension Lighting {
               abs(skyBrightness - mood.skyBrightness) < 1e-3,
               simd_distance(skyHorizon, mood.skyHorizon) < 1e-3,
               simd_distance(skyZenith, mood.skyZenith) < 1e-3,
+              skyBelowAmount < 1e-3,
               abs(haloStrength - mood.haloStrength) < 1e-3,
               mood.haloStrength == 0 || abs(haloSize - mood.haloSize) < 1e-3 else {
             return false

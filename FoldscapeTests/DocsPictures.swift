@@ -349,6 +349,26 @@ struct DocsPictures {
         var warm = SceneModel()
         warm.lighting.colours = .warm
         scenes.append(("feature-sky-warm", warm))
+        // The sky's Below colour (step 85), seen from under the shape so its underside shows,
+        // against a plain separate backdrop so only the light on the shape changes.
+        var fromBelow = SceneModel()
+        fromBelow.camera.pitch = -20
+        fromBelow.lighting.separateBackground = true
+        fromBelow.lighting.backgroundBrightness = 1
+        fromBelow.lighting.backgroundHorizon = [0.08, 0.08, 0.08]
+        fromBelow.lighting.backgroundZenith = [0.08, 0.08, 0.08]
+        var shadedBelow = fromBelow
+        shadedBelow.lighting.skyBelowAmount = 1
+        scenes.append(("feature-sky-below-off", fromBelow))
+        scenes.append(("feature-sky-below-on", shadedBelow))
+        // A radial backdrop (step 85): a warm grey pool on near black.
+        var pool = SceneModel()
+        pool.lighting.separateBackground = true
+        pool.lighting.backgroundBrightness = 1
+        pool.lighting.backgroundHorizon = [0.01, 0.01, 0.012]
+        pool.lighting.backgroundZenith = [0.3, 0.29, 0.27]
+        pool.lighting.backgroundRadial = 1
+        scenes.append(("feature-backdrop-pool", pool))
         // Ground: shown at the shape's lowest point, measured as Show ground does.
         var ground = SceneModel()
         ground.ground.isShown = true

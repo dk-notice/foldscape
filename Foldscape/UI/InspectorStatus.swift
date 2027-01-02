@@ -211,7 +211,8 @@ nonisolated enum InspectorStatus {
 
     static func backdrop(_ lighting: Lighting) -> String? {
         guard lighting.separateBackground else { return nil }
-        return lighting.backgroundBrightness <= 0 ? "Black" : "Separate"
+        if lighting.backgroundBrightness <= 0 { return "Black" }
+        return lighting.backgroundRadial >= 0.5 ? "Radial" : "Separate"
     }
 
     static func globalLight(_ lighting: Lighting) -> String? {

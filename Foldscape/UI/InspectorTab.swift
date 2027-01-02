@@ -103,6 +103,7 @@ nonisolated enum InspectorTab: String, CaseIterable, Sendable {
     /// its others on the Sky track are on Light.
     static let backdropSettings: Set<Substring> = [
         "separateBackground", "backgroundBrightness", "backgroundHorizon", "backgroundZenith",
+        "backgroundRadial", "backgroundRadialSize",
     ]
 
     /// The tab holding the row of a saved-value path in `SettingName`'s form ("camera.yaw",

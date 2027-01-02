@@ -18,6 +18,13 @@ From the fixes of 2026-12-31 (the outside review's session B). An agent checked 
 the stop popover's Move Right and Only Animated on the Light and Post tabs through `--control`
 and background control; these need a real pointer or a key pressed mid-drag.
 
+- [ ] **The sky's Below amount and the backdrop's Pool size, dragged** (step 85; an agent set
+  both as numbers through `--control`, and the menu's Undo was disabled in its background
+  window). On **Light → Sky Light** drag **Below amount** up from 0: the shape's underside
+  should darken as you drag, and the **Below** tile stop being dimmed. On **World → Backdrop**
+  switch the backdrop on, choose **Radial**, raise **Brightness**, give **Center** a light color
+  (both colors start black) and drag **Pool size**: the pool behind the shape should grow and shrink. Then **Undo** twice: each drag should go back
+  in one step. Page: [Sky and fog](features/sky-and-fog.md).
 - [ ] **A gradient pin dragged past its neighbor** (**Color → Palette**): drag the second pin
   to the right of the third and release without moving on. You should see the pin you dragged
   outlined in the accent color and its part of the fractal lit, not the neighbor's. Page:

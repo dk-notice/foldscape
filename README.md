@@ -153,7 +153,7 @@ Eight tabs in two rows (View → Inspector Tab, ⌥⌘1–8):
   sun and up to 3 more, a live-lit light ball with **Front / Rim** toggle and Azimuth and
   Elevation tiles; the Light Stack lists every light with the sky and glowing surfaces, each with an On box, Solo and its brightness (read in stops too)), Sky Light (the sky's brightness and colors, the sun's halo),
   Global (bounces, emissive multiplier).
-- **World:** Backdrop (a separate one behind the shape, which a lighting mood can keep), Fog, Ground.
+- **World:** Backdrop (a separate one behind the shape, a fade or a soft pool of light, which a lighting mood can keep), Fog, Ground.
 - **Camera:** Camera (field of view, distance, angles and target), Lens (aperture, focus and bokeh).
 - **Post:** exposure, tone map, bloom, grade and film effects.
 

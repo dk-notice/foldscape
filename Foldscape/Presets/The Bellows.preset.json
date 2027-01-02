@@ -216,6 +216,8 @@
         0.4313402138074096,
         0.4313402138074096
       ],
+      "backgroundRadial" : 0,
+      "backgroundRadialSize" : 0.5,
       "backgroundZenith" : [
         0.002585825596234168,
         0.1061560678127439,
@@ -238,6 +240,12 @@
 
       ],
       "separateBackground" : true,
+      "skyBelow" : [
+        0,
+        0,
+        0
+      ],
+      "skyBelowAmount" : 0,
       "skyBrightness" : 0.2,
       "skyHorizon" : [
         0.8671355375209048,

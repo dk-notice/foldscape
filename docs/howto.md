@@ -627,7 +627,9 @@ computed property over a private stored one (`currentTime`).
    in `TrackSetting.all`, which says which timeline track holds it:
    `TrackTests.everySettingIsInExactlyOneTrack` fails until it has one. Every value it saves
    needs an on-screen name for a key's tooltip, in `SettingName.all` in inspector order:
-   `KeyChangesTests.everySavedValueHasAName` lists the missing ones. A list whose items can be
+   `KeyChangesTests.everySavedValueHasAName` lists the missing ones. A number among them also
+   needs an entry in `CurveParameter`'s list for its track, so the Curve Editor can plot it
+   (`CurveEditorTests`, which a run of the suites above doesn't include). A list whose items can be
    added or removed also needs a `.count` name for its length (as `lights`); the test doesn't
    check that. Then defaults and out-of-range clamping in `SceneFileTests`, and
    the blend rule itself in `MixerTests` or the part's own tests. `BuiltInPresetTests` fails too,

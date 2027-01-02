@@ -793,10 +793,17 @@ nonisolated extension Lighting {
             mix.skyBrightness = Blend.value(a.skyBrightness, b.skyBrightness, t)
             mix.skyHorizon = Blend.vector(a.skyHorizon, b.skyHorizon, t)
             mix.skyZenith = Blend.vector(a.skyZenith, b.skyZenith, t)
+            // The sky below the horizon (step 85): the amount fades in from 0, and the
+            // colour is the end's that uses it, so it never drifts towards one that shows
+            // nowhere.
+            mix.skyBelowAmount = Blend.value(a.skyBelowAmount, b.skyBelowAmount, t)
+            mix.skyBelow = Blend.activeSide(a.skyBelow, b.skyBelow, t, aOn: a.skyBelowAmount > 0,
+                                            bOn: b.skyBelowAmount > 0, with: Blend.vector)
         case (true, false):
             mix.skyBrightness = a.skyBrightness * (1 - t)
         case (false, true):
             (mix.skyIsOn, mix.skyHorizon, mix.skyZenith) = (true, b.skyHorizon, b.skyZenith)
+            (mix.skyBelowAmount, mix.skyBelow) = (b.skyBelowAmount, b.skyBelow)
             mix.skyBrightness = b.skyBrightness * t
         }
         if a.separateBackground == b.separateBackground {
@@ -804,6 +811,12 @@ nonisolated extension Lighting {
             mix.backgroundBrightness = Blend.value(a.backgroundBrightness, b.backgroundBrightness, t)
             mix.backgroundHorizon = Blend.vector(a.backgroundHorizon, b.backgroundHorizon, t)
             mix.backgroundZenith = Blend.vector(a.backgroundZenith, b.backgroundZenith, t)
+            // A fade at one end and a pool at the other (step 85): the pool grows out of
+            // the fade at its own size.
+            mix.backgroundRadial = Blend.value(a.backgroundRadial, b.backgroundRadial, t)
+            mix.backgroundRadialSize = Blend.activeSide(
+                a.backgroundRadialSize, b.backgroundRadialSize, t,
+                aOn: a.backgroundRadial > 0, bOn: b.backgroundRadial > 0, with: Blend.logScale)
         } else {
             // One end uses the sky as its backdrop, the other a separate backdrop: blend from the
             // sky end's visible sky into the separate backdrop so there is no pop at either end.
@@ -817,6 +830,12 @@ nonisolated extension Lighting {
             mix.backgroundBrightness = Blend.value(aBrightness, bBrightness, t)
             mix.backgroundHorizon = Blend.vector(aHorizon, bHorizon, t)
             mix.backgroundZenith = Blend.vector(aZenith, bZenith, t)
+            // The sky is a fade, never a pool: the pool grows in at the separate end's size.
+            // (The sky's own Below colour is not carried into the backdrop: a known limit,
+            // docs/features/sky-and-fog.md.)
+            mix.backgroundRadial = Blend.value(a.separateBackground ? a.backgroundRadial : 0,
+                                               b.separateBackground ? b.backgroundRadial : 0, t)
+            mix.backgroundRadialSize = a.separateBackground ? a.backgroundRadialSize : b.backgroundRadialSize
         }
         switch (a.emissiveIsOn, b.emissiveIsOn) {
         case (true, true), (false, false):

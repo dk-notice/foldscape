@@ -274,7 +274,18 @@ struct ControlRegisterViewTests {
             #expect(names.contains("Fog/Reset") && names.contains("Ground/Reset"), "fog and the ground are on World")
             // The backdrop's rows came from Light's Sky section by way of step 71-1's
             // Backdrop section: every name they had still leads to a control here.
-            let showing = Set(names.map { $0.lowercased() })
+            // The two swatches have those names while the backdrop is a fade from below to
+            // above; as a pool of light (step 85, this scene's) they are its Edge and Center.
+            #expect(names.contains("Backdrop/Backdrop Edge") && names.contains("Backdrop/Backdrop Center")
+                    && names.contains("Backdrop/Pool size") && names.contains("Backdrop/Backdrop Shape"),
+                    "a radial backdrop's controls")
+            var vertical = EverySettingTests.changed
+            vertical.lighting.backgroundRadial = 0
+            let verticalNames = try await Self.namesShowing(on: tab, scene: vertical)
+            #expect(!verticalNames.contains("Backdrop/Pool size"), "the pool's size shows only with a pool")
+            // Ground's Shape picker keeps the bare name to itself.
+            #expect(names.filter { $0.hasSuffix("/Shape") } == ["Ground/Shape"])
+            let showing = Set(verticalNames.map { $0.lowercased() })
             let older = ControlRegister.olderNames.filter { $0.value.hasPrefix("backdrop/") }
             #expect(older.count >= 6, "the backdrop's switch, brightness and two swatches are listed")
             let lost = older.filter { !showing.contains($0.value) }.keys.sorted()

@@ -54,6 +54,10 @@ nonisolated struct EverySettingTests {
         scene.lighting.backgroundBrightness = 0.8
         scene.lighting.backgroundHorizon = [0.2, 0.3, 0.5]
         scene.lighting.backgroundZenith = [0.1, 0.15, 0.25]
+        scene.lighting.backgroundRadial = 0.75
+        scene.lighting.backgroundRadialSize = 0.8
+        scene.lighting.skyBelowAmount = 0.6
+        scene.lighting.skyBelow = [0.05, 0.1, 0.02]
         scene.lighting.emissiveMultiplier = 2.5
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: 20, elevation: 10, size: 3, brightness: 0.7, colour: [1, 0.8, 0.6],
@@ -147,6 +151,10 @@ nonisolated struct EverySettingTests {
         scene.lighting.backgroundBrightness = 0.25
         scene.lighting.backgroundHorizon = [0.6, 0.4, 0.2]
         scene.lighting.backgroundZenith = [0.3, 0.2, 0.4]
+        scene.lighting.backgroundRadial = 0.25
+        scene.lighting.backgroundRadialSize = 0.3
+        scene.lighting.skyBelowAmount = 0.9
+        scene.lighting.skyBelow = [0.2, 0.15, 0.1]
         scene.lighting.lights = [
             Light(kind: .headlight, azimuth: -60, elevation: 40, size: 1, brightness: 1.5, colour: [0.9, 1, 0.7],
                   beamWidth: 40, beamEdge: 0.7, falloff: 0.8, distanceAhead: 0.2,

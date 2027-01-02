@@ -428,7 +428,7 @@ nonisolated struct CurveEditorTests {
         // Only parameters blended via `Blend.logScale` should plot logarithmically.
         let logIDs = Set(CurveParameter.standard.filter(\.isLogarithmic).map(\.id))
         #expect(logIDs == ["camera.distance", "placement.size", "fractal.warp.maxMarchDistance",
-                           "fog.distance", "ground.rippleSize",
+                           "fog.distance", "ground.rippleSize", "backgroundRadialSize",
                            "material.bumpSize", "material.translucencyDepth",
                            "material.absorptionDepth", "material.subsurfaceDepth"])
 

@@ -439,6 +439,14 @@ typedef struct {
     uint32_t separateBackground;
     simd_float3 backgroundHorizon;  // colour × brightness, below the horizon
     simd_float3 backgroundZenith;   // colour × brightness, straight up
+    // The sky below the horizon (step 85): `skyBelow.xyz` is its colour × the sky's brightness,
+    // `skyBelow.w` how far the sky is taken towards it there; 0 leaves the sky as it was.
+    simd_float4 skyBelow;
+    // A pool of light as the separate backdrop (step 85): `xyz` is the unit direction of its
+    // middle (from the camera through the shape's middle), `w` is 1 / the tangent of the angle
+    // at which it is half way from `backgroundZenith` (its centre) to `backgroundHorizon`.
+    simd_float4 backgroundPool;
+    float backgroundRadial;         // 0: the fade from below to above; 1: the pool; between: a blend's mix
 } LightingUniforms;
 
 // The most colours a gradient can hold (step 13b, raised to 8 in step 70b-1).

@@ -9,7 +9,8 @@ extension Inspector {
         return InspectorSection(title: "Sky Light", isExpanded: $showsSky, reset: {
             state.change(\.lighting, actionName: "Reset Sky Light") { $0 = $0.withDefaults(.sky) }
         }, status: InspectorStatus.sky(lighting),
-                                marks: ["skyIsOn", "skyBrightness", "skyHorizon", "skyZenith", "haloStrength", "haloSize"]) {
+                                marks: ["skyIsOn", "skyBrightness", "skyHorizon", "skyZenith", "skyBelowAmount", "skyBelow",
+                                        "haloStrength", "haloSize"]) {
             // Brightness carries the switch's mark too: the switch is in the Light Stack, under
             // another track's heading, and "only animated" would leave this section empty for a
             // clip that only switches the sky.
@@ -26,6 +27,17 @@ extension Inspector {
                     .marked("skyZenith")
             }
             stopsRow(.sky, name: "Sky Brightness", mark: "skyBrightness")
+            ScrubFieldRow(marks: ["skyBelowAmount", "skyBelow"]) {
+                scrubField("Below amount", \.lighting.skyBelowAmount, range: Lighting.skyBelowAmountRange,
+                           bar: .skyBelowAmount, owner: "Sky",
+                           help: "How far the sky below the horizon is taken to the Below color, so less light comes from underneath and a floating shape's underside falls into shadow. 0: the sky as it was, the Horizon color all the way down. The sky above the horizon doesn't change.")
+                    .marked("skyBelowAmount")
+                // In place whatever the amount is, so its tile keeps its width (as Halo size).
+                colourTile("Below", title: "Sky Below", \.lighting.skyBelow, range: Lighting.colourRange,
+                           help: "Below: the sky's color under the horizon, by Below amount. Black gives no light from below; a dim tint is light bounced off a floor. Grayed out while Below amount is 0.")
+                    .disabled(lighting.skyBelowAmount <= 0 && dimsInertControls)
+                    .marked("skyBelow")
+            }
             ScrubFieldRow(marks: ["haloStrength", "haloSize"]) {
                 scrubField("Halo", \.lighting.haloStrength, range: Lighting.haloStrengthRange, bar: .halo,
                            help: "A glow around the sun, in the sky and in fog. 0: off.")

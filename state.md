@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 81-2 and the Curve Editor's bug session are done. **Next:** Step 82.
+- Steps 74 to 82 are done. **Next:** Step 82-2.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -131,7 +131,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   the running `stretch` in both `iterate()` and `iterate4D()` (or pre-iteration in `distanceEstimate()` for warps) and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
 - **A new caller of `extraLightReach()` says whether it is fog** (`lights.md`, Decisions).
-- **A new kind of light goes in `extraLightReach()` and `extraLightWeight()`**; a Local
+- **A new kind of light goes in `extraLightReach()`, `extraLightWeight()`,
+  `LightClickTool.works(on:)` and `Light.putHighlight`**; a Local
   light's place is read with `Light.localPosition(camera:around:)`, never from its raw
   angles (`lights.md`, Decisions).
 - **A new number a travelling Local light counts in the camera's terms** is converted in
@@ -174,9 +175,11 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 74 to 76 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, `final-render.md`,
   `composition-guides.md`, Decisions): the lock and the guides are viewing choices; the
   lock's shapes; the export sizes under it.
-- Steps 78-1 to 81-2 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
+- Steps 78-1 to 82 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
   **Full at**, a point bulb's limit, a travelling end's blend, Leave It Here (a headlight's
-  too), a Local light's beam and aim (recommended, owner OK'd); the headlight's limit (owner).
+  too), a Local light's beam and aim, the In picture switches, Distance to Aim, `light-click`
+  (recommended, owner OK'd); the headlight's limit, and a placed bulb's distance off the
+  surface a control, no rule (owner).
 - Step 80 (recommended, owner OK'd, 2027-01-01; `lens-and-post.md`): the Meter's two numbers.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
@@ -212,7 +215,6 @@ The reasons are on the pages named; not every page says whose choice it was.
   no third-party UI libraries; the layout and its reasons are in `docs/features/studio.md` and
   `docs/features/inspector.md`, Decisions.
 - **Everything moves independently** (owner, 2026-12-01): camera, fractal, sun and each extra light.
-  Click to light a spot is Step 82 (owner, 2026-12-27).
 - **Batches F to M: all agreed, built before Polish, none dropped untried, sessions no
   limit** (owner, 2026-12-27; M, the shutter, 2026-12-29; `docs/plan.md`).
 - **The control channel should be as capable as agents need** to check their own work, instead
@@ -238,7 +240,6 @@ None waiting. `/triage` stays Foldscape-only, not copied to the template (owner,
 - Git hooks are on in this clone (`git config core.hooksPath .githooks`); another clone needs that
   command once, and its session-start report says so.
 - The `foldscape-notary` keychain profile for `scripts/release.sh` is set up on this Mac.
-- Xcode 27.2 at `/Applications/Xcode.app` (checked 2026-11-29), Metal Toolchain downloaded.
-- The Claude app and Antigravity have macOS Screen Recording permission (verified live with
-  `scripts/control.sh capture-window`); Antigravity also has Accessibility.
+- Xcode 27.2 at `/Applications/Xcode.app`, Metal Toolchain downloaded.
+- The Claude app and Antigravity have macOS Screen Recording permission; Antigravity also has Accessibility.
 - Owner's standing permission: quit Foldscape before running `scripts/test.sh`.

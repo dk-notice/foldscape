@@ -138,15 +138,16 @@ Use these gallery concepts to judge the ideas above alongside the planned
 - A golden spiral among the composition guides (2026-12-31, left out of step 76): it has four orientations, so it needs a way to pick one (a second click cycling them, say) → only if missed ([Composition guides](features/composition-guides.md)).
 - Fly camera mode (WASD + mouse-look), speed scaled by the distance estimate so it slows near surfaces.
   ray does this (slows to at most 3× the distance ahead per second, stops short) and it's its main
-  way into crevices → only if missed ([plan.md](plan.md), backlog).
+  way into crevices → only if deep interior presets like `Bioluminescent Cavern` feel cramped
+  with orbit, Shift-pan, scroll-toward-pointer and `Get Out`.
 - Fly-through path with a tunnel carved along it so the camera never hits geometry (the megastructure's
   fly-through) → with the fly camera.
 - **Deep-zoom precision** (parked, owner, 2026-12-24): past about 14 iterations at scale 2.75 (more at
   lower scales) `float` runs out, and from 10⁻⁵ away the close-up turns flat and blocky (measured,
   `docs/features/shape.md`). The routes past it (ray-march basics, a double-float hybrid to about
   10⁻¹², perturbation beyond), their sources and a check against the code are in
-  `docs/research/deep-zoom-precision.md`. The double-float route is in the plan's backlog;
-  perturbation is dropped there. A route that needs no extra precision: "Endless zoom from
+  `docs/research/deep-zoom-precision.md`. The double-float route is built only if the 10⁻⁵
+  wall gets in the way of making pictures; perturbation is dropped ("Zoom forever", Not wanted). A route that needs no extra precision: "Endless zoom from
   self-similarity" (below). New since that decision (owner found it, 2026-12-27): Fractal Lab, a
   browser app, zooms a Mandelbox and a Mandelbulb to ×10²⁰ with 3D perturbation, so it can be
   done in real time; what its script shows is in the research page, "What existing programs do".

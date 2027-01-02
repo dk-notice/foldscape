@@ -4,6 +4,9 @@
 #   scripts/test.sh                          all tests
 #   scripts/test.sh SceneFileTests           one suite
 #   scripts/test.sh SceneFileTests/roundTripKeepsEveryValue   one test ("()" is added for Swift Testing)
+#   scripts/test.sh 'SomeTests/someTest(label:)'              one test that takes arguments: its argument
+#                                                            labels must be given ("_" for one without),
+#                                                            or nothing runs
 #
 # Several names may be given. Environment values for the test host still need the TEST_RUNNER_
 # prefix (TEST_RUNNER_SAMPLE_SHEETS=1 scripts/test.sh SampleSheets).

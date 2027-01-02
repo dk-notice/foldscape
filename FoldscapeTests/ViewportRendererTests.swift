@@ -26,8 +26,13 @@ struct ViewportRendererTests {
             scene = initialScene
             let frame = NSRect(x: -2000, y: -2000, width: width, height: height)
             view = MTKView(frame: NSRect(origin: .zero, size: frame.size), device: metal.device)
+            // Starts paused and drawn on request, so the display link sends no stream of frames
+            // between the test's own. Not a promise of none: the renderer wakes the view itself (a
+            // wait for samples, a failed frame), and a paused one can still draw a frame of its own
+            // (seen 2027-01-02). A test that needs it quiet takes its delegate away for that
+            // stretch, as `ViewportRendererControlTests`' stale-frame test does.
             view.isPaused = true
-            view.enableSetNeedsDisplay = true  // no display-link frames between the test's own
+            view.enableSetNeedsDisplay = true
             view.autoResizeDrawable = false
             view.drawableSize = frame.size
             window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -73,7 +78,7 @@ struct ViewportRendererTests {
         }
 
         /// Draws one frame and waits until the GPU is done with it. Paused around it: awake, the
-        /// view may draw frames of its own.
+        /// view draws frames of its own. (Paused, it still can now and then: see `init`.)
         /// Asks again until a frame goes out: the view has no drawable to give now and then, and
         /// `draw` returns without drawing. Once one is on the GPU it only waits: another `draw`
         /// then would count as a tick with the camera still, which restarts the Motion view.

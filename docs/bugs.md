@@ -50,7 +50,7 @@ bugs: they are under "Known limits" on the feature's page in
   (noticed 2027-01-01 while fixing the rest of that drag; so before the fix too). A dragged
   key that carries the cursor with it goes back on ⌘Z, the cursor doesn't: it isn't part
   of the document, so Undo has nothing to put back.
-- **A test failed in three full runs, cause not found:**
+- **A test failed in four full runs, cause not found:**
   `ControlRegisterViewTests/aStopEditorKeepsItsControlsWhenItsStopChangesNumber` (2026-12-31,
   the first full run of review session C; and two full runs in a row on 2027-01-01, in the
   Curve Editor's bug session, while `CurveKeysTests` posted
@@ -78,6 +78,9 @@ bugs: they are under "Known limits" on the feature's page in
     its 10 s; the popover was still found on the first look every time (0.1 s after the
     press at most).
   - Eight full runs, no failure. Nothing was changed for it.
+  - Failed again in a full run later on 2027-01-02 (a branch that changed only comments
+    and docs), with the same message; it passed in the next full run. Whether someone
+    was at the Mac then wasn't noted.
 - **A test run's log will say `MDB_MAP_FULL: Environment mapsize limit reached` again one day**
   (found and slowed 2027-01-01; harmless as far as seen). The message is macOS's, not
   Foldscape's: Metal keeps a small database of the paths an app's binary archives were
@@ -101,6 +104,22 @@ bugs: they are under "Known limits" on the feature's page in
   (a build of `main`) running beside a step's build, both archives were there at once, so the
   next launch of either removes the other's and that copy compiles its kernels again. A fix:
   name the folder after the running copy's bundle ID.
+- **Two tests that could fail by chance, not seen to** (found by reading, 2027-01-02; neither
+  seen failing). The viewport tests' view can draw a frame of its own beside the ones a test
+  asks for (the harness's `init` says so), and two tests have a stretch where one would fail
+  them. A fix for both: take the view's delegate away for that stretch, as
+  `ViewportRendererControlTests/waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait` does.
+  - `ViewportRendererTests/theMotionViewIsGrayOnceTheCameraStops` expects the picture to show
+    motion after its one moving frame. A stray frame 0.15 s or more after that one was asked
+    for (`stillDelay`; a full run has stalled the main thread for longer) restarts the Motion
+    view: the picture is gray again, or not there yet and `picture()` throws.
+  - `GradientDriverViewportTests/lightingUpAStopDimsTheRestAndKeepsEverySample`, at its end,
+    clears the lit stop, waits for a capture, then calls `drawOneFrame`. A stray frame during
+    the capture presents the new look, so `drawOneFrame` has nothing left to draw and fails
+    after its 30 s ("no frame was drawn").
+
+  The other three uses of `drawOneFrame` were read too: a stray frame changes nothing they
+  check.
 
 ## From the outside review of 2026-12-30
 

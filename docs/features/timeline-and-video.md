@@ -147,6 +147,8 @@ video](control-channel.md#rendering-a-video).
 The timeline is saved in the scene file and undoable: a key edit, Add, Delete or Move Key, easing,
 length and the camera path. As everywhere, cameras aren't undone: undo puts the keys back but each
 key keeps the camera it has now, except a key that comes back (undoing Delete) brings its own.
+Undo while a key on the ruler, or a key or handle in the Curve Editor, is being dragged ends that
+drag: the key goes back, and moving on with the button held does nothing until the next press.
 Opening a file brings every key's saved camera, even when it is the file already open (orbiting on a
 key, then reopening and answering Don't Save, gives the saved view back). The cursor, playing and Loop are viewing choices, not saved. Video settings are remembered while the app
 runs, not saved.
@@ -283,7 +285,11 @@ view over the part of the ruler in view:
   two actions move the cursor by a tenth of a second.
 
 `TimelineRuler` keeps what each of those leads to: the drag's undo step and snapping, the
-selection, the menu's items, the tooltip's text.
+selection, the menu's items, the tooltip's text. An undo with the button still down drops the
+drag's step without the ruler hearing of it (the key is still there, so the keys view has
+nothing to cancel): the ruler asks `AppState.editDragWasDropped` at each movement and moves
+nothing more, neither the key nor the cursor that travels with it. The Curve Editor does the
+same for a key and for a handle.
 
 **The Curve Editor on a clip with many keys** (the third session, 2027-01-01). The same cure,
 and one of its own:
@@ -498,6 +504,7 @@ lighter than the PNGs.
   `TimelineActionsTests` (Quick Loops, Close Loop, Duplicate Key, Stretch Keys to Length, Auto-Key OFF preview/commit/discard, Custom Camera playback override, Go to End),
   `CurveEditorTests` (cubic Bézier solver, legacy easing bit-identity, handle JSON omission/round-trip/clamping, `Smooth Tangents`, `Init Keys [0,1]`, `CurveParameter` catalog/unrolling, `AppState` 2D drag/handles/undo/Camera key persistence, and `--control` curve commands),
   `SceneDocumentTests` (where an edit goes), `TimelineUndoTests` (undo, selection, opening a file),
+  `UndoDuringDragTests` (the real ruler and Curve Editor in unshown windows, mouse events sent to their keys views: after an undo mid-drag the rest of a key's or a handle's drag moves nothing, the cursor stays and Redo stays),
   `TrackTests` (the tracks), `LaneTests`, `FullTurnsTests`,
   `RulerZoomTests`, `RulerKeysTests` (the key under a point, the keys in a stretch, what a press, a drag and a vanished key report, the accessibility children), `CurveKeysTests` (the same for the Curve Editor's dots and knobs, and a double-click), `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
   `InspectorMarkTests` (what the inspector marks), `SectionKeysTests` (◀ ◆ ▶ on a tab),

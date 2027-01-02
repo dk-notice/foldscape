@@ -305,6 +305,9 @@ struct TimelineRuler: View {
     /// moves is a click, which selects the key.
     private func drag(_ key: Timeline.Moment, row: KeyRow, by translation: CGFloat, _ scale: TimeScale) {
         guard keyDrag != nil || abs(translation) >= 2 else { return }
+        // An undo dropped this drag with the button still down: the key stays where the undo
+        // left it, and so does the cursor, until the button comes up (`endKeyDrag`).
+        if keyDrag != nil, state.editDragWasDropped { return }
         // The key moves during the drag: measure from where it was when the drag began.
         if keyDrag == nil {
             switch typingHandoff.request(isTyping: FileMenu.isTyping) {

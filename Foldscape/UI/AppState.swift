@@ -333,6 +333,8 @@ final class AppState {
     /// key at `currentTime` commit to `document`; tracks with keys elsewhere auto-key when
     /// `autoKey` is on, or stay in `unkeyedPreview` when `autoKey` is off.
     private func applySceneEdit(_ edited: SceneModel, actionName: String?) {
+        // The rest of a drag an undo dropped (`set` has the same): no tweak is staged either.
+        if editDragWasDropped { return }
         let next = document.editing(edited, at: currentTime, autoKey: autoKey)
         syncUnkeyedPreview(for: edited)
         guard next != document else { return }
@@ -523,6 +525,15 @@ final class AppState {
     /// Observed mirror of `beforeDrag != nil` (flips only at drag start and end, never per tick),
     /// so `Inspector`, `TimelineRuler`, and `StudioBrowser` skip live work mid-drag and refresh once on release.
     private(set) var isEditingDrag = false
+    /// True from the undo or history jump that dropped an open drag (`discardActiveEditDrag`)
+    /// until the view that was dragging ends it (`endEditDrag`): the mouse button is still down
+    /// and the view goes on sending the drag's movements. They are ignored (`set`,
+    /// `applySceneEdit`): each would be an edit of its own from the undone scene, a step per
+    /// movement, and clear Redo. The
+    /// ruler and the Curve Editor read it too, for what their drags move besides the document
+    /// (the cursor, a Camera key's value, their own readouts). The picture's and the light
+    /// ball's drags have `pictureDragDiscards` for the same.
+    @ObservationIgnored private(set) var editDragWasDropped = false
 
     /// The file the scene was last opened from or saved to; nil for a new or preset scene,
     /// so Save asks where to put it rather than overwriting something.
@@ -820,6 +831,9 @@ final class AppState {
     }
 
     private func set(_ changed: SceneDocument, actionName: String) {
+        let isReplay = undoManager?.isUndoing == true || undoManager?.isRedoing == true
+        // The rest of a drag an undo dropped. Another undo or a redo meanwhile still goes through.
+        if editDragWasDropped && !isReplay { return }
         let before = document.withoutLiveCamera
         document = changed.keepingCameras(of: document)
         // The cursor directly, not `currentTime`: an undo mid-drag mustn't commit the
@@ -831,7 +845,6 @@ final class AppState {
             if !Timeline.isSameMoment(time, cursorTime) { leaveMoment() }
             cursorTime = time
         }
-        let isReplay = undoManager?.isUndoing == true || undoManager?.isRedoing == true
         if beforeDrag == nil || isReplay { registerUndo(back: before, actionName: actionName) }
     }
 
@@ -875,6 +888,7 @@ final class AppState {
     func beginEditDrag() {
         pause()
         cancelShapeMutation()
+        editDragWasDropped = false
         beforeDrag = document.withoutLiveCamera
         dragStartScene = scene
         dragStartViewportCamera = activeViewportCamera
@@ -883,6 +897,8 @@ final class AppState {
     }
 
     func endEditDrag(actionName: String) {
+        // Also the end of a drag an undo dropped: the button is up, and edits count again.
+        editDragWasDropped = false
         guard let before = beforeDrag else { return }
         beforeDrag = nil
         dragStartScene = nil
@@ -893,9 +909,11 @@ final class AppState {
     }
 
     /// Discards an in-progress slider/key drag by restoring its pre-drag document so an undo or
-    /// history jump mid-drag never snapshots uncommitted drag state onto the Redo stack.
+    /// history jump mid-drag never snapshots uncommitted drag state onto the Redo stack. The
+    /// view doesn't hear of it: until it ends the drag, `editDragWasDropped` says so.
     private func discardActiveEditDrag() {
         guard let before = beforeDrag else { return }
+        editDragWasDropped = true
         beforeDrag = nil
         dragStartScene = nil
         dragStartViewportCamera = nil

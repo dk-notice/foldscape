@@ -270,6 +270,34 @@ nonisolated struct Light: Codable, Equatable {
         return light
     }
 
+    /// A headlight written as the local light that is the same lamp (step 81-2): a bulb that
+    /// travels with the camera, on its line of sight, its beam straight ahead. Both count in
+    /// camera distances, so no camera is needed, and the renderer gets the same numbers from
+    /// either (`ExtraLightUniforms`). Leave It Here fixes this light where it is, and a blend
+    /// between a headlight and a local light goes through it (`Lighting.blend`). Any other
+    /// kind of light is returned as it is.
+    var asTravellingLocal: Light {
+        guard kind == .headlight else { return self }
+        var light = self
+        light.kind = .local
+        light.followsCamera = false
+        light.travelsWithCamera = true
+        // The camera is 1 camera distance from its target, on the viewer's side (azimuth 0
+        // in its own frame); carried past the target the bulb is on the far side.
+        let towardsViewer = 1 - distanceAhead
+        light.azimuth = towardsViewer >= 0 ? 0 : 180
+        light.elevation = 0
+        light.localDistance = abs(towardsViewer)
+        // A headlight's bulb is as wide as `size` degrees look from the camera.
+        light.localRadius = distanceAhead * tan((size / 2).radians)
+        // Its brightness is what arrives one orbit distance of the camera's away.
+        light.referenceDistance = 1
+        // Its beam is about the way the camera looks: the aim is one camera distance
+        // straight ahead of the bulb (the target itself for a headlight at the camera).
+        light.aimOffset = [0, 0, -distanceAhead]
+        return light
+    }
+
     /// The same light as another kind. Only a local light travels with the camera: one that
     /// does turns with the camera instead as another kind, from where it is now.
     func changed(to newKind: Kind, camera: OrbitCamera, around centre: SIMD3<Double>) -> Light {

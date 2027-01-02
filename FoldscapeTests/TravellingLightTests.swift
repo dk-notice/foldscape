@@ -481,4 +481,110 @@ nonisolated struct TravellingLightTests {
         (c.aimOffset, d.aimOffset) = ([1, 0, 0], [0, 2, 0])
         #expect(Light.blend(c, d, 0.25, frames: frames).aimOffset == [0.75, 0.5, 0])
     }
+
+    // MARK: A headlight left behind (step 81-2)
+
+    static func headlight(ahead: Double, beamWidth: Double) -> Light {
+        var light = Light.headlight
+        (light.distanceAhead, light.size, light.beamWidth, light.beamEdge) = (ahead, 24, beamWidth, 0.3)
+        (light.brightness, light.falloff, light.colour) = (1.7, 0.8, [1, 0.8, 0.6])
+        return light
+    }
+
+    /// How far apart two lights are as the renderer gets them, kind aside: the largest
+    /// difference in any number, distances counted against the camera's.
+    static func difference(_ a: Light, _ b: Light, camera: OrbitCamera) -> Float {
+        let placement = Placement(position: centre)
+        let (one, other) = (ExtraLightUniforms(a, camera: camera, placement: placement),
+                            ExtraLightUniforms(b, camera: camera, placement: placement))
+        let scale = Float(camera.distance)
+        return [simd_distance(one.direction, other.direction) / scale,
+                simd_distance(one.light, other.light), simd_distance(one.axis, other.axis),
+                abs(one.referenceDistance - other.referenceDistance) / scale,
+                abs(one.bulbRadius - other.bulbRadius) / scale,
+                abs(one.beamCosOuter - other.beamCosOuter), abs(one.beamCosInner - other.beamCosInner),
+                abs(one.falloff - other.falloff), abs(one.cosRadius - other.cosRadius)].max() ?? 0
+    }
+
+    /// A headlight is the same lamp as the travelling local light it is written as: the
+    /// renderer gets the same place, bulb, fall-off and beam from either, at the camera, ahead
+    /// of it, on the target and past it, from any camera. Fixed where it is, it is still the
+    /// same lamp for the camera it was left from.
+    @Test(.tags(.model)) func aHeadlightIsTheSameLampAsTheLocalLightItIsWrittenAs() {
+        for ahead in [0, 0.4, 1, 1.7] {
+            for beamWidth in [Light.allRoundBeam, 40] {
+                let headlight = Self.headlight(ahead: ahead, beamWidth: beamWidth)
+                let local = headlight.asTravellingLocal
+                #expect(local.kind == .local && local.placement == .travels)
+                #expect(local == local.clamped(), "its numbers are inside their ranges")
+                for camera in [Self.camera, Self.laterCamera] {
+                    #expect(Self.difference(headlight, local, camera: camera) < 1e-5,
+                            "travelling, \(ahead) ahead, beam \(beamWidth)")
+                    let left = local.held(.fixed, camera: camera, around: Self.centre)
+                    #expect(left.placement == .fixed)
+                    #expect(Self.difference(headlight, left, camera: camera) < 1e-5,
+                            "fixed, \(ahead) ahead, beam \(beamWidth)")
+                }
+            }
+        }
+        // A light that is no headlight is left as it is.
+        #expect(Self.light(.turns).asTravellingLocal == Self.light(.turns))
+    }
+
+    /// The button on a headlight: it becomes a Fixed local light where it is, the same lamp
+    /// for the camera it was left from, as one undo step; the camera then moves on without
+    /// it, and the headlight switched on again is the one that was left.
+    @Test(.tags(.model)) @MainActor func leaveItHereMakesAHeadlightAFixedLocalLightAsOneUndoStep() {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        state.scene.camera = Self.camera
+        state.scene.placement = Placement(position: Self.centre)
+        let headlight = Self.headlight(ahead: 0.4, beamWidth: 40)
+        state.scene.lighting.lights = [headlight]
+        let before = state.scene.lighting
+
+        undoManager.asOneEvent { state.leaveLightHere(.extra(0)) }
+        let left = state.scene.lighting.lights[0]
+        #expect(left.kind == .local && left.placement == .fixed)
+        #expect(undoManager.undoActionName == "Leave Headlight Here")
+        #expect(Self.difference(headlight, left, camera: Self.camera) < 1e-5)
+        let place = Self.camera.position + 0.4 * Self.camera.distance * Self.camera.forward
+        #expect(simd_distance(left.localPosition(camera: Self.laterCamera, around: Self.centre), place) < 1e-9,
+                "it stays in the world when the camera moves on")
+
+        undoManager.asOneEvent { state.switchHeadlight(on: true) }
+        #expect(state.scene.lighting.lights.count == 2 && state.scene.lighting.lights[1] == headlight)
+        undoManager.undo()
+        undoManager.undo()
+        #expect(state.scene.lighting == before)
+    }
+
+    /// A headlight at one end and the light it was left as at the other: one lamp all the
+    /// way. It never dims, rides on the camera's line of sight with its beam straight ahead,
+    /// and ends as the light that was left. (Two other kinds in one place still dim and swap:
+    /// `ExtraLightTests.differentKindsSwapAtHalfwayInTheDark`.)
+    @Test(.tags(.model)) func aHeadlightHandsOverToTheLightItWasLeftAsWithoutDimming() {
+        let headlight = Self.headlight(ahead: 0.4, beamWidth: 40)
+        let left = headlight.asTravellingLocal.held(.fixed, camera: Self.laterCamera, around: Self.centre)
+        var a = Lighting(), b = Lighting()
+        (a.lights, b.lights) = ([headlight], [left])
+        for (from, to, flip) in [(a, b, false), (b, a, true)] {
+            for step in [1e-9, 0.25, 0.5 - 1e-9, 0.5 + 1e-9, 0.75, 1 - 1e-9] {
+                // `t` counts from the headlight's end, whichever way the blend runs.
+                let t = flip ? 1 - step : step
+                let camera = OrbitCamera.blend(Self.camera, Self.laterCamera, t)
+                let frames = flip
+                    ? (Light.Frame(camera: Self.laterCamera, centre: Self.centre),
+                       Light.Frame(camera: Self.camera, centre: Self.centre),
+                       Light.Frame(camera: camera, centre: Self.centre))
+                    : Self.frames(mix: camera)
+                let mix = Lighting.blend(from, to, step, frames: frames).lights[0]
+                #expect(abs(mix.brightness - headlight.brightness) < 1e-9, "dimmed at \(t)")
+                // What a headlight carried by the blended camera would be.
+                #expect(Self.difference(headlight, mix, camera: camera) < 1e-4, "off the line of sight at \(t)")
+            }
+            let frames = Self.frames(mix: Self.camera)
+            #expect(Lighting.blend(from, to, 0, frames: frames) == from)
+            #expect(Lighting.blend(from, to, 1, frames: frames) == to)
+        }
+    }
 }

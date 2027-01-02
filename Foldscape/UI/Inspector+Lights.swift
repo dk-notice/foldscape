@@ -189,6 +189,12 @@ extension Inspector {
                     }
                 }
             }
+            if light.kind == .headlight && !filters {
+                tileButton("Leave It Here",
+                           help: "Leave this lamp where it is now: it becomes a Fixed Local light with the same bulb, fall-off and beam, shining the way the camera looks, so the camera can move on without it. With Lights keys in the Timeline, once this is keyed the lamp rides with the camera up to this moment and stays.") {
+                    FileMenu.afterEditing { state.leaveLightHere(choice) }
+                }
+            }
             if !isSun && (light.kind != .directional || filters) {
                 // A headlight's beam and a local light's (step 81-1): the same two numbers.
                 ScrubFieldRow(marks: [lightMark(choice, extra: "lights[#].beamWidth"),

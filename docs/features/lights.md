@@ -12,7 +12,8 @@ spot, a spotlight), or the
 **headlight** (a light at the camera that reaches into crevices and insides: a gentle fill light
 when new, narrowed to a beam like a torch's, or carried a little ahead of the camera like a
 lantern). Every directional and local light can be placed by eye on a light ball, dragged in the
-picture, or typed in as angles; the headlight travels with the camera and shines where it looks.
+picture, or typed in as angles; the headlight travels with the camera and shines where it looks,
+until **Leave It Here** turns it into a local light standing where it was.
 Every light, the sun too, has an **On** switch: off, it lights nothing and keeps its settings.
 
 | The sun alone (the default) | Plus a directional fill light | Plus a headlight |
@@ -159,6 +160,15 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
     dimmed.
   - **Fall-off:** how fast the light fades with distance. 0 lights near and far alike, which is
     what a fill light wants; 1 is a real lamp, four times as bright at half the distance.
+  - **Leave It Here:** the headlight becomes a **Fixed** local light in the same row, standing
+    where the headlight was, with the same bulb, fall-off, color and beam, shining the way
+    the camera looked: the picture doesn't change, and the camera can then move on without
+    it. One undo step, "Leave Headlight Here". Its numbers are the local light's from then
+    on (Distance, Radius and Full at in world units, and an aim one camera distance ahead of
+    the bulb). The Headlight row is free again: switched on, it brings a headlight with the
+    settings the one left behind had. With Lights keys in the Timeline it is an edit at the
+    cursor like a local light's: from the key before it the lamp rides with the camera and
+    stops where it was left.
 - **Follows camera:** the light turns with the camera, so orbiting keeps the picture lit from the
   same side. Azimuth 0 then lights from behind the camera, 90 from the picture's right. Only the turn
   follows: elevation stays the world's, so tilting the view never drops a light below the horizon.
@@ -193,7 +203,9 @@ at a key (**Leave It Here**) rides with the camera up to that key and stays ther
 Timeline the cameras are the Camera track's at each Lights key's time, wherever its own keys are. A
 light on one end only fades in from brightness 0, and so does a light that is there at both
 ends but switched off at one: it stays where the lit end has it and fades by its brightness, so
-Keep Mix halfway keeps a light that is on at half its brightness. Two different kinds in one place (such as
+Keep Mix halfway keeps a light that is on at half its brightness. A headlight and a local light in one place
+blend as one lamp: the headlight is read as the local light that travels with the camera in its
+place, so it never dims, and between the two ends the light is a local one. Any other two kinds in one place (such as
 Directional ↔ Local): the first dims to 0 at halfway, then the second rises, so no light pops. Ends
 that differ in Follows camera blend in the world and switch at halfway without a jump.
 
@@ -247,6 +259,11 @@ gets a width: a ball that looks Size degrees wide from the camera (so it grows w
 Distance and is a point at the camera). Each sample takes a point on the disc the ball shows to the lit surface as the light's place
 (for the shadow ray, the distance and the beam), as a local bulb does, which softens the
 shadows' edges as the sun's disc does.
+A headlight is the same lamp as a local light that travels with the camera
+(`Light.asTravellingLocal`): on the camera's line of sight, 1 − Distance camera distances from
+its target, with Radius Distance × tan(Size / 2), Full at 1 and its aim one camera distance
+straight ahead of the bulb. The renderer gets the same numbers from either, which is what
+**Leave It Here** and a blend between the two kinds use.
 Point/headlight shadow rays (`shadowUnoccluded()`) pass `tMax = distance` into `march()` so rays
 stop at the light rather than continuing to the far side of the bounding ball.
 
@@ -324,7 +341,7 @@ timings):
   `TravellingLightTests` (a local light that travels with the camera: switching Placement leaves
   it where it is, it keeps its place, size and fall-off in the frame through orbit, tilt, pan
   and zoom, saving, an older file's light, blending, a travelling end handed over to a fixed or
-  turning one in place in a blend, the Timeline and the Mixer, Leave It Here, its beam kept on the same spot through a Placement switch and a blend, and on the GPU), `SamplingTests`
+  turning one in place in a blend, the Timeline and the Mixer, Leave It Here, its beam kept on the same spot through a Placement switch and a blend, and on the GPU; a headlight sent to the renderer as the local light it is written as, left behind with Leave It Here, and handed over to a local light in a blend without dimming), `SamplingTests`
   (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
@@ -348,8 +365,11 @@ timings):
 - Between a travelling end and a fixed or turning one, the bulb's path is the camera's: with a
   moving camera it is not a straight line through the world, and its size and fall-off follow
   the zoom until the blend ends.
-- **Leave It Here** is for a local light: a headlight has no such button yet (Step 81-2 in
-  [the plan](../plan.md)).
+- Between a Headlight key and a Local key the light is a local one, so the inspector shows a
+  local light's tiles there, and the Light Stack's Headlight row shows no headlight.
+- A headlight left behind by a camera more than 1000 units from its target gets a **Full at**
+  of 1000, the tile's limit, where the headlight's was the camera's distance: with a Fall-off
+  above 0 the light left is dimmer than the headlight was.
 - A local light's aim shows only as the pool of light: nothing in the picture or on the light
   ball marks it, and there are no tiles for its numbers (the Curve Editor plots them).
 - **Aim Here** aims at the point the camera orbits, which is not always on a surface: the
@@ -692,8 +712,16 @@ Not verified:
 - **Leave It Here is Placement's Fixed under a name of its own** (step 79; recommended, owner
   OK'd, 2027-01-01). Switching Placement already kept the position, radius and Full at, so the
   button adds no second way of pinning, only one that can be found by what it is for, and its
-  own undo name. Not for a headlight yet: left behind it becomes a local light with the same
-  beam, which is Step 81-2 (recommended, owner OK'd, 2027-01-01).
+  own undo name.
+- **A headlight left behind becomes a local light, and the two kinds blend as one lamp** (step
+  81-2; recommended, owner OK'd, 2027-01-01). A headlight is exactly a local light that
+  travels with the camera on its line of sight (`Light.asTravellingLocal`; the renderer's
+  numbers are the same, which `TravellingLightTests` holds), so Leave It Here is that light
+  made Fixed, with no new kind and no new setting. Every Headlight ↔ Local pair in one place
+  blends through it, not only one the button made: a marker saying where a light came from
+  would be a hidden setting in the file. The blended light is a local one from just past the
+  Headlight end, because off the camera's line of sight it is no headlight. A Directional
+  light has no place, and still dims out and swaps with either.
 - **A local light's beam is the headlight's, about the way to an aim point** (step 81-1;
   recommended, owner OK'd, 2027-01-01). The same two settings (`beamWidth`, `beamEdge`), the
   same cones and the same lines in the shader, which now asks whether a light has a beam

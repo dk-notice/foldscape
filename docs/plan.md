@@ -61,18 +61,8 @@ Rules for Batches F to M:
 ### Batch F — Framing and the macro light
 
 A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop, and light sampling gathered in one place (Step 77, built); then a light that
-travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built), and a beam and an aim for a Local light (Step 81-1, built); then the sky, ground and
+travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built), a beam and an aim for a Local light (Step 81-1, built), and a headlight that can be left behind as one (Step 81-2, built); then the sky, ground and
 fog a studio shot needs; then the two moods that prove it.
-
-#### Step 81-2: Leave It Here for a Headlight (`L3`)
-
-Step 81-1 (built) gave a Local light the Headlight's beam and an aim, so a headlight left
-behind can now become a Fixed Local light with the same beam, bulb and fall-off, shining the
-way the camera looked (recommended, owner OK'd, 2027-01-01). To build with it: in a blend, a
-Headlight and a Local light in one place dim to nothing at halfway and swap
-(`Lighting.blend`), so a keyed Leave It Here would blink; a headlight is a lamp that travels
-with the camera, and should hand over to the light it was left as in place, as a travelling
-Local light does (`Light.blend`, step 79).
 
 #### Step 82: Click to light a spot (`L13`)
 

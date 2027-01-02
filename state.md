@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 86 are done. **Next:** Step 87.
+- Steps 74 to 87 are done. **Next:** Step 88.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -135,6 +135,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   the running `stretch` in both `iterate()` and `iterate4D()` (or pre-iteration in `distanceEstimate()` for warps) and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
 - **A new caller of `extraLightReach()` says whether it is fog** (`lights.md`, Decisions).
+- **Fog along the camera's ray is asked through `cameraFogClearance()` and
+  `sampleCameraFogDistance()`,** which know its Start; the fog between a scatter point and a
+  light keeps the plain functions (`sky-and-fog.md`, Decisions).
 - **A new kind of light goes in `extraLightReach()`, `extraLightWeight()`,
   `LightClickTool.works(on:)` and `Light.putHighlight`**; a Local
   light's place is read with `Light.localPosition(camera:around:)`, never from its raw
@@ -181,9 +184,10 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 78-1 to 82-2 and 84 (2027-01-01; `lights.md`, Decisions, which says how each was
   decided): a travelling or Local light, the In picture tools, Kelvin.
   Step 83: `light-guide.md`.
-- Steps 80, 85 and 86 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
+- Steps 80, 85, 86 and 87 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
   `ground.md`): the Meter's two numbers; the sky's Below color, the radial backdrop; the
-  ground's recipes, Edge fade's curve, the camera ray's mix.
+  ground's recipes, Edge fade's curve, the camera ray's mix; the fog's tint (an amount, a
+  color and a brightness, never on the backdrop) and its Start (in camera distances, bar 0–2).
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions, which says who chose what): Post's

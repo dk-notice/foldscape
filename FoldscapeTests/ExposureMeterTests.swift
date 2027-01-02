@@ -22,6 +22,32 @@ nonisolated struct ExposureMeterTests {
         #expect(ExposureMeter.brightEnd(of: []) == nil)
     }
 
+    /// Pure black is no part of what is metered: a lit shape on a black picture has the same
+    /// bright end whatever its share of the picture, so a slight zoom can't move Exposure by
+    /// stops. (The percentile was once taken of every pixel, and of the lit ones only when it
+    /// fell on black: a shape covering just over 1 % of the picture was read at its dark end.)
+    /// And a picture with no black in it reads as the plain percentile of all of it.
+    @Test(.tags(.model)) func aShapeOnBlackIsMeteredTheSameAtAnySize() throws {
+        let pixels = 100_000
+        // A shape shaded evenly from 0.02 to 2, not in order.
+        func shape(_ count: Int) -> [Float] { (1...count).map { 0.02 + 1.98 * Float($0) / Float(count) }.shuffled() }
+        var readings: [Double] = []
+        for share in [0.005, 0.009, 0.011, 0.02, 0.1, 0.5, 1] {
+            let count = Int(Double(pixels) * share)
+            let picture = shape(count) + [Float](repeating: 0, count: pixels - count)
+            readings.append(try #require(ExposureMeter.brightEnd(of: picture)))
+        }
+        // Within a fiftieth of a stop of each other (the shape's own steps), and near its top.
+        let lowest = try #require(readings.min()), highest = try #require(readings.max())
+        #expect(log2(highest / lowest) < 0.02, "bright ends by share of the picture: \(readings)")
+        #expect(lowest > 1.9 && highest < 2)
+
+        // No black: value number 990 of 1000, the one 99 % of them are at or below.
+        let full = (1...1000).map { Float($0) }.shuffled()
+        #expect(ExposureMeter.brightEnd(of: full) == 990)
+        #expect(ExposureMeter.brightEnd(of: full, percentile: 0.5) == 501)
+    }
+
     /// A pixel is as bright as its brightest channel, and one that isn't a number is left out.
     @Test(.tags(.model)) func aPixelIsAsBrightAsItsBrightestChannel() {
         let rgba: [Float] = [0.1, 0.8, 0.2, 9,  3, 0, 0, 0,  .nan, 1, 1, 0,  0, 0, 0, 1]

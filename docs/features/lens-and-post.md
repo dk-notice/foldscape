@@ -106,7 +106,7 @@ white it can show), capped at 4×, keeping its hue.
 With lights whose brightness falls with the square of the distance, moving a light a little
 at close-up scale swings the picture by stops. **Meter** (Post → Tone, or **View → Meter
 Exposure**, ⌘E) sets Exposure once, from the picture on screen: the brightness that 99 % of
-the picture stays under is put at 90 % of screen white. It is one undo step ("Meter
+the picture's lit part stays under is put at 90 % of screen white. It is one undo step ("Meter
 Exposure"), a brief notice on the picture says the Exposure it set, and nothing goes on
 metering afterwards: move the light and press again. Nothing is saved but the Exposure. A
 press pauses a playing clip first, as any edit does. In a debug view, on a picture with no
@@ -123,9 +123,10 @@ How it reads the picture (`ExposureMeter`, `ViewportRenderer.meteredLight()`):
   The picture on screen is clipped at white, so it couldn't tell a glint one stop over from
   one four stops over.
 - **The brightest channel of each pixel**, since white is where the first channel clips.
-- **A percentile, not the maximum,** so a few stray sparkles don't darken the picture. On a
-  picture that is nearly all black (a small specimen on a black backdrop) the percentile
-  falls on the black, and the same percentile of the lit pixels is used instead.
+- **A percentile of the lit pixels, not the maximum,** so a few stray sparkles don't darken
+  the picture. Pure black (a black sky or backdrop behind the shape) isn't counted, so a
+  shape on black is metered the same whatever its share of the picture. A picture with no
+  black in it is read whole.
 - **The landing level is a screen value,** turned into light through the scene's own tone
   curve: AgX reaches 90 % of white at about 2.7 times the light that ACES needs for it.
   For that the four curves are written again in Swift (`Post.ToneMap.curve`), held to the
@@ -163,6 +164,9 @@ How it reads the picture (`ExposureMeter`, `ViewportRenderer.meteredLight()`):
 - The landing level is worked out for white light. A strongly colored bright end lands
   darker: AgX mixes the channels before its curve, so a pure red as bright as the target
   is shown well under it.
+- Only pure black is left out. Behind a background that is nearly black but not quite, a
+  shape covering less than about a tenth of the picture is metered by a darker part of
+  itself the smaller it gets, and under 1 % by the background: it comes out too bright.
 - With a light's **Solo** on, the Meter reads the soloed picture, and the Exposure it sets
   is the whole scene's.
 - The Meter reads the raw samples, not the denoised picture the window blends in while a
@@ -187,6 +191,13 @@ Not verified:
   the Exposure the built-in presets were saved with while pulling a bulb twelve times too
   bright back by 1.4 stops. At 95 % a sky-backed picture's sky goes white; at 80 % every
   scene comes out darker than it was saved.
+- **The Meter's percentile is of the lit pixels; pure black is never counted** (recommended,
+  owner OK'd on the before and after `MeterSheets`, 2027-01-01). At first the percentile was of every pixel, and of the lit ones
+  only when it fell on black. A shape on a black sky was then read at its bright end while
+  it covered under 1 % of the picture and at its darkest pixels just over 1 %: on
+  `MeterSheets`, the default under the Pure Black mood metered +1.47 EV from 6 times as far
+  (0.8 % lit), +4.25 from 5 times (1.2 %), +2.34 from 4 times (1.8 %). Now +1.47, +1.42,
+  +1.43, and +1.38 up close. Pictures with no black in them meter as before.
 - **The Meter reads pixels, not averaged cells, and not the denoised picture** (step 80).
   Both were built first. Cells a 256th of the picture wide, meant to smooth a young
   picture's noise, mix a lacy shape's white faces with its dark holes: Sierpinski Octahedron

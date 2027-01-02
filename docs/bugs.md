@@ -9,19 +9,13 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **The Meter overexposes a small bright shape on pure black** (2027-01-01, batch-end code
-  review; worked out from the code, not tried in the app). `ExposureMeter.brightEnd` takes
-  the 99th percentile of every pixel, and only when that lands on black does it take the
-  99th percentile of the lit pixels instead. So with a lit shape on under 1 % of a black
-  picture the Meter reads the shape's bright end, and just over 1 % it reads the shape's
-  *darkest* pixels (at 1.1 % lit, about the 9th percentile of the lit part; at 2 %, the
-  middle), raises Exposure by stops and burns the shape out; a slight zoom across the 1 %
-  line makes the result jump. Pictures more than about a tenth lit are hardly touched.
-  `ExposureMeterTests`' specimen is 0.5 % of its picture, all one brightness, so it passes.
-  A fix: always take the percentile of the lit pixels (no step, and the same answer as now
-  for a picture with no black in it). That moves the metered Exposure of every picture with
-  pure black in it, and the Meter's two numbers were chosen by the owner on `MeterSheets`
-  (`docs/features/lens-and-post.md`, Decisions), so it wants a look at the sheets again.
+- **Under the Backlit Coral mood the Meter lands 2 to 3 stops from the Exposure saved with
+  the scene** (seen 2027-01-01 on `MeterSheets`, before and after the Meter's fix for
+  shapes on black; not a fault of that fix). *Gills* meters −3.45 EV against −0.31 saved and
+  *A Second Match* about −1.9 against +0.69: the molten backlight's hot rim is the bright
+  end, and the rest of the shape goes dim. *Selvedge* goes the other way (+1.93 against
+  −0.30). Whether the Meter should read such a picture differently is the owner's to decide
+  on sheets (`docs/features/lens-and-post.md`, Decisions).
 - **Editing a key costs more the more keys a clip has** (measured 2027-01-01, same session):
   `39 ms` on the 973-key-time clip, `75 ms` at 1,000 key times with every track keyed and
   `0.3 s` at 5,000 (Release; `0.27 s` and `0.43 s` for the first two on Debug), where a ten-key

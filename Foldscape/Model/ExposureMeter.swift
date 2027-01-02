@@ -9,7 +9,7 @@ import Foundation
 /// a high percentile, not the maximum: a few stray sparkles shouldn't darken the whole picture.
 /// Bloom, the grade and the Tone Curve aren't counted.
 nonisolated enum ExposureMeter {
-    /// The share of the picture that stays darker than the metered bright end. Chosen with
+    /// The share of the picture's lit pixels that stay darker than the metered bright end. Chosen with
     /// `landing` on the `MeterSheets` sheet (docs/features/lens-and-post.md, Decisions).
     static let percentile = 0.99
     /// Where the bright end lands, as a screen value (white is 1).
@@ -36,21 +36,18 @@ nonisolated enum ExposureMeter {
         return values
     }
 
-    /// The brightness that `percentile` of these values are at or below; nil for a picture
+    /// The brightness that `percentile` of the lit values are at or below; nil for a picture
     /// with no light in it.
+    ///
+    /// Pure black (a black sky or backdrop behind the shape) is no part of what is metered,
+    /// so a shape on black reads the same whatever its share of the picture. Black was once
+    /// left out only when the percentile of every pixel fell on it: a shape covering just over
+    /// 1 % of a black picture was then read at its darkest pixels, and a slight zoom across
+    /// that line moved Exposure by stops.
     static func brightEnd(of brightnesses: [Float], percentile: Double = percentile) -> Double? {
-        let sorted = brightnesses.filter { $0.isFinite && $0 >= 0 }.sorted()
-        guard let brightest = sorted.last, brightest > 0 else { return nil }
-        func value(in values: ArraySlice<Float>) -> Double {
-            let index = values.startIndex + Int((Double(values.count - 1) * percentile).rounded())
-            return Double(values[index])
-        }
-        let overall = value(in: sorted[...])
-        if overall > 0 { return overall }
-        // A picture that is nearly all black (a small specimen on a black backdrop) has its
-        // percentile fall on the black: then the same percentile of its lit part stands in.
-        let firstLit = sorted.firstIndex { $0 > 0 } ?? sorted.startIndex
-        return value(in: sorted[firstLit...])
+        let lit = brightnesses.filter { $0.isFinite && $0 > 0 }.sorted()
+        guard !lit.isEmpty else { return nil }
+        return Double(lit[Int((Double(lit.count - 1) * percentile).rounded())])
     }
 
     /// How many stops to add to Exposure so light shown at brightness `brightEnd` (linear,

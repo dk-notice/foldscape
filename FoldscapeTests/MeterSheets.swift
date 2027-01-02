@@ -40,8 +40,8 @@ struct MeterSheets {
             var scene = base
             scene.lighting = base.lighting.applying(mood)
             scene.camera.distance *= distance
-            let far = distance == 1 ? "" : String(format: " from %g× as far", distance)
-            return ("\(name), \(mood.name)\(far)", scene.clamped())
+            let far = distance == 1 ? "" : String(format: ", %g× far", distance)
+            return ("\(name), \(mood.name.replacing("Macro ", with: "").replacing(" Coral", with: ""))\(far)", scene.clamped())
         }
         let softbox = try MoodSheets.scenes(withWax: false), backlit = try MoodSheets.scenes(withWax: true)
         let black: [(name: String, scene: SceneModel)] =
@@ -90,7 +90,8 @@ struct MeterSheets {
             }
             let light = ExposureMeter.brightnesses(rgba: halved)
             let lit = 100 * Double(light.count(where: { $0 > 0 })) / Double(max(light.count, 1))
-            var columns = [(String(format: "%@: as saved, %+.2f EV, %.1f %% lit", name, base.post.exposure, lit),
+            var columns = [(String(format: lit < 10 ? "%@: %+.2f EV saved, %.1f %% lit" : "%@: %+.2f EV saved, %.0f %% lit",
+                                   name, base.post.exposure, lit),
                             base.post.exposure)]
             for (percentile, landing) in Self.candidates {
                 guard let brightEnd = ExposureMeter.brightEnd(of: light, percentile: percentile) else { continue }

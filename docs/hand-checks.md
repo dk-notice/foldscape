@@ -43,7 +43,9 @@ and background control; these need a real pointer or a key pressed mid-drag.
   placed by the control channel, not in motion): show a Local light, set **Move** to **Light**
   and drag in the picture, then orbit with **Move** on **Camera** and the Light tab open. You
   should see the circle, line and cross move with the light and stay on the picture through the
-  orbit, without trailing it visibly. Page: [Light Guide](features/light-guide.md).
+  orbit, without trailing it visibly. Then press **⌥⌘L** twice with the **View** menu opened
+  in between: the guide should go and come back, and **Light Guide**'s checkmark with it (the
+  checkmark was not seen by an agent). Page: [Light Guide](features/light-guide.md).
 - [ ] **A Local light's Distance tile and a ball drag's Undo** (**Light**, Step 82-2,
   2027-01-01; an agent set the tile through the control channel and dragged the ball in the
   background, where the Undo menu can't be read): add a light (**+**), switch **Place** on

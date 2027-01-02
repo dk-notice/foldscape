@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 87 are done. **Next:** Step 88.
+- Steps 74 to 88 are done. **Next:** Step 89.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -137,6 +137,10 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new caller of `extraLightReach()` says whether it is fog** (`lights.md`, Decisions).
 - **Fog on the camera's ray goes through `cameraFogClearance()` and
   `sampleCameraFogDistance()`** (its Start), light paths not (`sky-and-fog.md`).
+- **Fog's Distance and Hug ground are read through `Fog.density(cameraDistance:)` and
+  `Fog.falloff(cameraDistance:)`,** never raw: with Scale with camera they count in camera
+  distances (step 88). A Sky-track setting whose blend reads the camera gets the Camera
+  track's through `Track.scene(at:)`'s `lightFrame`, as the fog does: a Sky key holds none.
 - **A new kind of light goes in `extraLightReach()`, `extraLightWeight()`,
   `LightClickTool.works(on:)` and `Light.putHighlight`**; a Local
   light's place is read with `Light.localPosition(camera:around:)`, never from its raw
@@ -182,9 +186,9 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 78-1 to 82-2 and 84 (2027-01-01; `lights.md`, Decisions): a travelling or Local
   light, the In picture tools, Kelvin.
   Step 83: `light-guide.md`.
-- Steps 80, 85, 86 and 87 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
-  `ground.md`): the Meter; the sky's Below color, the radial backdrop, the fog's tint and
-  Start; the ground's recipes and Edge fade.
+- Steps 80 and 85 to 88 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
+  `ground.md`): the Meter; the sky's Below color, the radial backdrop, the fog's tint,
+  Start and Scale with camera; the ground's recipes and Edge fade.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles.
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post's six sections.

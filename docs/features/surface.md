@@ -81,7 +81,15 @@ or powdery mineral bloom; **Backlight** (the saved `translucency`) lights thin e
 from behind through two fast distance-estimate thickness probes; **Glass** (the saved `transmission`) turns the fractal into
 refractive glass or crystal with Snell/Fresnel internal ray marching and Beer–Lambert color
 absorption; and **Subsurface** runs a multi-bounce volumetric random walk inside the solid for
-wax, marble, jade, or milky crystal.
+wax, marble, jade, or milky crystal. Its **Directionality** makes that light keep its
+direction, so thin parts glow when a light is behind them:
+
+| Subsurface, Directionality 0 | Directionality 0.75 |
+|---|---|
+| ![Thin plates lit from straight behind, scattering evenly](../images/feature-surface-directionality-0.jpg) | ![The same view with Directionality 0.75: the plates in front of the sun glow](../images/feature-surface-directionality-075.jpg) |
+
+(The Megastructure test scene with the sun straight behind it, a dim sky, and Subsurface 1
+at Depth 0.4: the default scene's parts are too thick for the effect to show.)
 
 **Cut Face** turns [Transform → Cutout](shape.md) into true geodes and banded agates: whenever a ray
 hits the exposed Slice or Sphere cross-section, it can override the cut face's color (with
@@ -247,8 +255,15 @@ and [Surface tab](../controls.md#surface-tab).
   - **Subsurface** (0–1, default 0): multi-bounce volumetric subsurface scattering inside the
     solid for wax, marble, jade, or opal. It acts on the non-metal part of the surface: at
     Metal 0.5 half as much light goes under as at Metal 0, and none on full metal. Beneath it: **Depth**
-    (logarithmic `0.01–1.0` fractal units, default `0.15`: mean free path inside the volume) and
-    **Color** (subsurface scatter tint).
+    (logarithmic `0.01–1.0` fractal units, default `0.15`: mean free path inside the volume),
+    **Directionality** (the saved `subsurfaceAnisotropy`; `0–0.9`, default `0`: how straight
+    light keeps going inside the solid) and **Color** (subsurface scatter tint).
+    With Directionality up, a thin part with a light behind it glows towards the camera, like
+    a leaf held against the sun, while thick parts stay as they were; seen with the light
+    well off to one side the same thin part is a little darker, since that light now goes on
+    past the camera. In cloudy glass (Glass with Subsurface) it makes the haze scatter
+    forward, so what is behind shows through more. No material button sets it: Wax scatters
+    evenly.
 - **Material Mask** (a section, collapsed at first; its heading shows the mask's Source):
   - **Source**: `Off`, or the pattern the band selects along, one of the eight structural
     drivers. The Color tab's gradient keeps a source of its own.
@@ -517,6 +532,21 @@ These are particular to Foldscape:
   gathers direct light at the exit surface, and continues into the scene for sky and indirect GI.
   When both `transmission` and `subsurface` are `0`, none of the volume code runs and existing
   renders stay bit-identical.
+- **Directionality** (step 89; `subsurfaceAnisotropy`, the Henyey–Greenstein `g`) changes three
+  things in that walk, none of them at `0`, where the lines from before the step run:
+  - *Inside*, each scatter turns the light by a Henyey–Greenstein draw about its heading
+    (`henyeyGreensteinDirection()`) instead of sending it anywhere. The steps are made
+    `(1 − g)` times as long and each absorbs `(1 − g)` times as much, so the absorption
+    along a path is what it was and Depth and Color keep their meaning; a walk may take
+    `24 / (1 − g)` steps instead of 24.
+  - *On the way in*, the camera's ray goes straight on with the chance `g ×` the cosine it
+    met the surface at, and otherwise enters as matte light, as before.
+  - *On the way out* (`sssExitDirection()`, `sssExitShare()`), a walk keeps near its heading
+    with the chance `g × (heading · normal)`, spread by a lobe of sharpness `0.5 + 4g/9`
+    and mirrored back at the surface; otherwise it leaves as matte light. A light's share at
+    the exit is that same spread, so a lamp and the sky are taken alike.
+  The cloudy-glass scatter in `radiance()` uses the same draw about the ray's direction,
+  with nothing made up for it.
 - **Subsurface's share of a part-metal surface is worked out per sample, not as
   `subsurface × (1 − metal)`** (outside review of 2026-12-30, T2 #1). Metal blends two
   materials, and a bounce that isn't a mirror one has the chance `1 − max3(mirrored)`, which
@@ -607,7 +637,8 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
   `MaterialMaskTests` (the band's shape, every kind of driver ramp as a band with the same weights, old scenes opening, blending, materials, shine and Mutate), `MaskBandBarTests` (the band bar: what a press takes hold of, what a drag does, the band's outline, the histogram and its span) and `MaterialMaskRenderTests` (Show mask against the surface's color, a mask made from drivers giving their picture, the accent's Micro-bump, no light created),
   `SurfaceRealismTests` (all four micro-bump patterns in Normals view, Grooves as deep at a fine Size as a broad one, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
-  `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, and backlit volumetric SSS transmission),
+  `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, backlit volumetric SSS transmission, and Directionality lighting a thin backlit slab far more than a thick one and dimming it under a sun to one side),
+  `SubsurfaceExitTests` (with Directionality, a light's share at a walk's exit adds up to all of it and has the same spread as the directions the path goes on in),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
   (same colors at any size), `GradientDriverModelTests`, `GradientDriverImageTests`,
   `GradientDriverViewportTests` and `EyedropperTests` (the driver image, histogram, band
@@ -621,6 +652,21 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 
 ## Known limits
 
+- **Directionality shows only where the solid is thin for its Depth and a light is nearly
+  behind it.** On a slab lit from straight behind, at Depth `0.35` and Directionality `0.9`,
+  one `0.1` thick came out `3.9` times as bright as at `0`, one `0.5` thick `1.7` times; with
+  the sun `60°` off that line the thin one was half as bright as at `0` (step 89). A shape
+  whose parts are all thick for the Depth hardly changes.
+- **Its correction for depth is approximate.** Absorption along a path is kept exactly; the
+  scattering left after the correction is a little too strong in a color's dark channels, so
+  a deep color can come out slightly more saturated. A front-lit thick slab changed by at
+  most `6 %` in brightness across the bar.
+- **A thick, nearly white solid at a small Depth renders slower with it.** Its walks are
+  hardly ever ended early, and take up to ten times the steps at `0.9`: a solid white box at
+  Depth `0.01` took `2.5` times as long as at `0`. The default scene with Subsurface on took
+  the same time at `0` and `0.9`.
+- **Directionality is not a refracting surface.** Light goes straight in and out; nothing
+  bends at the boundary. Glass with Subsurface is the refracting kind.
 - **The Material Mask is one band of one pattern.** Two patterns combined, an edge broken into
   flecks and an animated spread are parked ([ideas.md](../ideas.md), Surface weathering).
 - **A band converted from a driver has numbers past the bar's ends.** A driver's ramp is one
@@ -758,6 +804,32 @@ Not verified:
 - The Coat roughness bar's steps could not be told apart on its range sheet's 240 × 160-pixel tiles.
 
 ## Decisions
+
+- **Directionality keeps the light's direction at the surface too, not only inside the walk**
+  (step 89; recommended, owner OK'd, 2027-01-01, after second opinions from Gemini and
+  ChatGPT). The plan's line was a Henyey–Greenstein direction inside the walk. Measured on a
+  slab lit from behind, that did nothing that could be told from a setting already there:
+  with the depth correction the picture moved by under `3 %`, because a walk that enters and
+  leaves as matte light forgets its direction at both ends; without the correction it acted
+  as a larger Depth (a `0.22` slab at Depth `0.05`, g `0.8` gave `1.41`, at Depth `0.15`, g
+  `0` `1.48`) and brightened thick parts most. With the two ends kept, a thin slab rises
+  steadily with g and a thick one much less (Known limits has the numbers).
+  - The exit's chance hangs on the heading and the normal only, so the light's share is
+    exactly π × the chance of the direction drawn. The first trial mixed by `g` alone and
+    left the mirrored half out of the light's share: it lost up to `45 %` of a light, which
+    the furnace (sun off) can't see. `SubsurfaceExitTests` holds it.
+  - The exit lobe's sharpness is `0.5 + 4g/9`, not `g`: with `g` itself a thin backlit slab
+    got darker up to about `0.3` before it brightened (`3.00`, `2.82`, `3.16` at `0`, `0.3`,
+    `0.5`), since a wide lobe sends less straight on than matte light does.
+  - The way in is the ray itself, not a lobe about it: a second scatter there widened the
+    light again.
+  - The depth correction is one step length for all three colors (`× (1 − g)`, with each
+    step's absorption `× (1 − g)`), which keeps absorption per distance exact. The exact
+    relation needs a step length per color.
+  - The step cap rises to `24 / (1 − g)`. A white box in the furnace lost no more light
+    with it than at `0` (`FurnaceTests`).
+  - Range `0–0.9`, no backward scattering: a negative value has no look here that a lower
+    Depth doesn't give. No material button sets it.
 
 - **Always eight gradient stop slots stored (step 70b-1; was five in step 13b; recommended, owner
   OK'd, 2026-12-26).** Whatever the number in use (`2–8`), `gradientColours`, `gradientEmissions`,

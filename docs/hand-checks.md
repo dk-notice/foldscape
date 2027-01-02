@@ -45,6 +45,12 @@ and background control; these need a real pointer or a key pressed mid-drag.
   on, choose **Disc**, and drag **Edge fade** up from 0: the disc's rim should soften as you
   drag. Click **Mirror**, then **Edit → Undo** twice: the recipe, then the drag, should each go
   back in one step. Page: [Ground](features/ground.md).
+- [ ] **Directionality by hand** (**Surface → Light Through**, step 89): set **Subsurface**
+  to 1 and drag the **Directionality** tile up and down. You should see the picture restart
+  as you drag and **Edit → Undo** put the drag back in one step, named "Change Subsurface
+  Directionality". Then put a light behind a thin part of a shape and raise it: that part
+  should glow. Set and undone through the control channel only so far; the glow was judged
+  on test renders, not in the window. Page: [Surface](features/surface.md).
 - [ ] **A gradient pin dragged past its neighbor** (**Color → Palette**): drag the second pin
   to the right of the third and release without moving on. You should see the pin you dragged
   outlined in the accent color and its part of the fractal lit, not the neighbor's. Page:

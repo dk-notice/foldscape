@@ -88,6 +88,10 @@ Not verified:
 
 ## Decisions
 
+- **`v2.2` was a one-off** release in the middle of Batch D, so a friend could try the app
+  (owner, 2026-12-23). The rule it stepped around stands: no per-batch version bumps or GitHub
+  Releases while only the owner uses the app (owner, 2026-12-19, in place of 2026-12-04's
+  release at every batch end; `state.md`, "Owner decided").
 - **A zip, not a disk image** (release 1.3): GitHub shows it as a plain download, `ditto` makes it
   in one line, and the stapled app inside opens offline. A DMG adds a window to design and a second
   thing to sign.

@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 84 are done. **Next:** Step 85.
+- Steps 74 to 85 are done. **Next:** Step 86.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -67,7 +67,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new setting needs a timeline track:** a line in `TrackSetting.all`
   (`TrackTests.everySettingIsInExactlyOneTrack`), and an on-screen name in `SettingName.all`
   (`KeyChangesTests.everySavedValueHasAName`), and its inspector row tagged with that name
-  (`.marked(…)`; `InspectorMarkTests.everySavedValueHasATaggedRow`).
+  (`.marked(…)`; `InspectorMarkTests.everySavedValueHasATaggedRow`). A number also needs a
+  `CurveParameter` (`CurveEditorTests`).
 - **A new setting must reach the GPU:** changed alone, it must change the uniforms or the kernel
   (`SettingReachesGPUTests`; one that rightly doesn't goes in its `staysOnTheCPU` with the
   reason). A setting `DistanceEstimate.h` reads only under `extendedStack` goes in
@@ -156,9 +157,8 @@ The reasons are on the pages named; not every page says whose choice it was.
 - No third-party packages (2026-11-30).
 - Older files must still open, but needn't keep their look (2026-11-30).
 - Skip per-batch version bumps and GitHub Releases while only the owner uses the app (owner,
-  2026-12-19; supersedes 2026-12-04's per-batch release rule): keep batch-end checks, and tag /
-  notarize a release only when ready for a public milestone (`releases.md`). `v2.2` was a one-off
-  mid-Batch D release so a friend could try the app (owner, 2026-12-23); the rule stands.
+  2026-12-19): keep batch-end checks, and tag /
+  notarize a release only when ready for a public milestone (`releases.md`).
 - One window, not a document app; a crash backup every 15 s (27b; `files-and-presets.md`).
 - The Move picker, with no click-to-select (`lights.md`).
 - Zooming out gently recenters an off-center orbit target toward the shape's placed middle
@@ -180,7 +180,8 @@ The reasons are on the pages named; not every page says whose choice it was.
   end's blend, Leave It Here, a Local light's beam and aim, the In picture tools and
   `light-click`, a Local light counted from its aim, Kelvin sets a color, never
   saved. Step 83: `light-guide.md`.
-- Step 80 (recommended, owner OK'd, 2027-01-01; `lens-and-post.md`): the Meter's two numbers.
+- Step 80 (`lens-and-post.md`): the Meter's two numbers. Step 85 (`sky-and-fog.md`): the sky's
+  Below color, the radial backdrop. Both 2027-01-01; their Decisions say how each was made.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post's six sections, a Reset each

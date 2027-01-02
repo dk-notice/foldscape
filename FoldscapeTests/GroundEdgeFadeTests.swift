@@ -135,4 +135,48 @@ nonisolated struct GroundEdgeFadeTests {
         #expect(count > 300, "the fade's band has \(count) pixels")
         #expect(error.isFinite && error < 0.025, "off by \(error) over \(count) pixels")
     }
+
+    /// A mirror's reflection of the shape settles nearly as fast on a faded rim as on a whole
+    /// disc: the camera's ray meets a partly-there ground every time and is mixed with the sky
+    /// behind it, so the reflection gets every sample. The default shape on black over a
+    /// mirror disc, from low down; 32 samples against 512, over the pixels the fade changes.
+    @MainActor @Test func aFadedMirrorSettlesNearlyAsFastAsAWholeOne() {
+        var scene = SceneModel()
+        scene.lighting = scene.lighting.applying(.pureBlack)
+        scene.camera.pitch = 9
+        scene.camera.distance = 7
+        let whole = Ground(isShown: true, height: -1.618, shape: .disc, radius: 2.2).made(of: .mirror)
+        var faded = whole
+        faded.edgeFade = 0.6
+        func picture(_ ground: Ground, _ samples: Int) -> [Float] {
+            var scene = scene
+            scene.ground = ground
+            return GroundTests.renderer.renderAccumulation(width: 240, height: 136, samples: samples,
+                                                           scene: scene, debugView: .shaded)
+                .averageBrightness(samples: samples)
+        }
+        let wholeSettled = picture(whole, 512), wholeQuick = picture(whole, 32)
+        let fadedSettled = picture(faded, 512), fadedQuick = picture(faded, 32)
+        #expect(fadedQuick.allSatisfy { $0.isFinite })
+        // Where the fade leaves a twentieth to a half of a reflection that is there to see:
+        // the faded picture's error, scaled back up by the share left, beside the whole
+        // disc's in the same pixels, both as a share of the whole disc's brightness.
+        var fadedSquares = 0.0, wholeSquares = 0.0, wholeLight = 0.0, count = 0
+        for index in fadedSettled.indices where wholeSettled[index] > 0.02 {
+            let share = Double(fadedSettled[index] / wholeSettled[index])
+            guard share > 0.05 && share < 0.5 else { continue }
+            let fadedOff = Double(fadedQuick[index] - fadedSettled[index]) / share
+            let wholeOff = Double(wholeQuick[index] - wholeSettled[index])
+            fadedSquares += fadedOff * fadedOff
+            wholeSquares += wholeOff * wholeOff
+            wholeLight += Double(wholeSettled[index] * wholeSettled[index])
+            count += 1
+        }
+        let fadedError = (fadedSquares / max(wholeLight, 1e-12)).squareRoot()
+        let wholeError = (wholeSquares / max(wholeLight, 1e-12)).squareRoot()
+        #expect(count > 300, "the fade changes \(count) pixels")
+        // Measured (step 86): the whole disc 0.19, the faded one 0.27; with one sample in so
+        // many passing through the ground instead, 0.53.
+        #expect(fadedError < 1.8 * wholeError, "faded \(fadedError), whole \(wholeError), over \(count) pixels")
+    }
 }

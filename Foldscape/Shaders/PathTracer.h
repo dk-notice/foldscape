@@ -1103,6 +1103,9 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
     // carried like the tint: the way out used the Roughness slider instead until 2026-12-24,
     // so glass polished by its driver had frosted exits.
     float volumeAlpha = smallestAlpha;
+    // The camera's ray on a ground partly there: the share of it, and the sky behind it.
+    float groundShare = 1.0;
+    float3 behindGround = 0.0;
     for (uint bounce = 0; bounce < bounces; bounce++) {
         if (hasVolume && insideVolume) {
             float tScatter = 1e30;
@@ -1209,7 +1212,31 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         }
         // The ground (step 24), if it is nearer than the shape.
         float tShape = marched.end == MarchEnd::leftBounds ? noGround : marched.t;
-        float tGround = groundDistance(ray.origin, ray.direction, lighting.ground, random, bounce == 0);
+        float tGround;
+        if (bounce == 0 && marched.end == MarchEnd::leftBounds
+            && !(lighting.fog.density > 0.0 && lighting.fog.scatter > 0.0)) {
+            // The camera's ray with no shape behind the ground: what shows through a ground
+            // only partly there (groundThere()) is the sky, a formula. So the ray meets the
+            // ground every time and the two are mixed by the share, instead of one sample in
+            // so many passing through: what the ground reflects then gets every sample,
+            // where a half-faded mirror's reflection got half of them and was grainy
+            // (step 86; the split picture fog makes below, from a second opinion by Gemini
+            // and ChatGPT). A whole ground takes none of these lines' numbers.
+            tGround = groundHit(ray.origin, ray.direction, lighting.ground);
+            if (tGround < noGround) {
+                float there = groundThere(ray.origin, ray.direction, tGround, lighting.ground);
+                if (there <= 0.0) {
+                    tGround = noGround;
+                } else if (there < 1.0) {
+                    groundShare = there;
+                    behindGround = sky(ray.direction, lighting, true);
+                }
+            }
+        } else {
+            // A shape behind it, or light shafts along the ray (their length hangs on where
+            // the ray ends): the ray passes or not, by the pixel's stratified samples.
+            tGround = groundDistance(ray.origin, ray.direction, lighting.ground, random, bounce == 0);
+        }
         bool onGround = tGround < tShape;
         if (!onGround && marched.end == MarchEnd::leftBounds) {
             float3 skyLight = sky(ray.direction, lighting, bounce == 0);
@@ -1323,6 +1350,20 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             firstHit.gloss *= clearance;
             firstHit.metal *= clearance;
             firstHit.roughness = mix(1.0, firstHit.roughness, clearance);
+        }
+        // A ground partly there (above): the denoiser's guides and the one-look views get the
+        // mix too, and count the ground as a surface where it is at least half there, as
+        // groundSeen() does.
+        if (bounce == 0 && groundShare < 1.0) {
+            firstHit.albedo = mix(behindGround, firstHit.albedo, groundShare);
+            firstHit.gloss *= groundShare;
+            firstHit.metal *= groundShare;
+            firstHit.roughness = mix(1.0, firstHit.roughness, groundShare);
+            if (groundShare < 0.5) {
+                firstHit.hitSurface = false;
+                firstHit.position = ray.origin;
+                firstHit.normal = -ray.direction;
+            }
         }
         // DebugViewAlbedo, DebugViewMotion and DebugViewMask only read `firstHit`: skip emission,
         // shadow rays, glossy shading, and further bounces without duplicating the bounce-0 hit logic.
@@ -1674,6 +1715,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             if (into < 0.001) ray.direction = normalize(ray.direction - (into - 0.001) * 2.0 * geomNormal);
         }
     }
+    if (groundShare < 1.0) return (1.0 - groundShare) * behindGround + groundShare * light;
     return light;
 }
 

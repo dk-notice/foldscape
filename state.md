@@ -27,9 +27,9 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 89 are done. **Next:** Step 90, the last of the batch.
+- Steps 74 to 89 done. **Next:** Step 90.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
-  `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
+  `docs/plan.md` (the Polish batch's inputs) and `docs/hand-checks.md`.
 
 ## Where things are
 
@@ -116,11 +116,6 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   `scripts/docs-pictures.sh` (no picture may change, but for a difference that is only the
   compiler's rounding: owner, 2026-12-24, and how to tell): the gallery alone missed a few changed
   pixels in step 30a (`docs/howto.md`, "Checking a cleanup").
-- **A subsurface walk's exit is one spread, written twice:** `sssExitDirection()` draws the
-  direction the path goes on in and `sssExitShare()` weighs a light by the same spread
-  (`SubsurfaceExitTests`; the furnace, its sun off, can't see a mismatch). A change to
-  either changes both, and Directionality `0` keeps the lines from before step 89
-  (`surface.md`, Decisions).
 - **How much of the ground is there comes from `groundThere()`,** never `ground.amount` alone;
   a new way out of `radiance()` past the camera ray's ground hit applies `groundShare`
   (`ground.md`, Decisions).
@@ -188,10 +183,8 @@ The reasons are on the pages named; not every page says whose choice it was.
   `composition-guides.md`, Decisions): the aspect lock, its export sizes, the guides.
 - Steps 78-1 to 84 but 80 (2027-01-01; `lights.md`, Decisions; 83: `light-guide.md`): a
   travelling or Local light, the In picture tools, Kelvin.
-- Steps 80 and 85 to 88 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
-  `ground.md`): the Meter; the sky, backdrop and fog; the ground.
-- Step 89 (recommended, owner OK'd, 2027-01-01; `surface.md`, Decisions): Subsurface's
-  Directionality keeps the light's direction at the surface too, wider than the plan's line.
+- Steps 80 and 85 to 89 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
+  `ground.md`, `surface.md`): the Meter; sky, backdrop, fog; ground; Directionality.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles.
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post's six sections.

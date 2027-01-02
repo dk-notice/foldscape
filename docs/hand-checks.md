@@ -22,8 +22,8 @@ and background control; these need a real pointer or a key pressed mid-drag.
   both as numbers through `--control`, and the menu's Undo was disabled in its background
   window). On **Light → Sky Light** drag **Below amount** up from 0: the shape's underside
   should darken as you drag, and the **Below** tile stop being dimmed. On **World → Backdrop**
-  switch the backdrop on, choose **Radial**, raise **Brightness** and drag **Pool size**: the
-  pool behind the shape should grow and shrink. Then **Undo** twice: each drag should go back
+  switch the backdrop on, choose **Radial**, raise **Brightness**, give **Center** a light color
+  (both colors start black) and drag **Pool size**: the pool behind the shape should grow and shrink. Then **Undo** twice: each drag should go back
   in one step. Page: [Sky and fog](features/sky-and-fog.md).
 - [ ] **A gradient pin dragged past its neighbor** (**Color → Palette**): drag the second pin
   to the right of the third and release without moving on. You should see the pin you dragged

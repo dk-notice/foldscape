@@ -27,7 +27,9 @@ extension Inspector {
             let isRadial = lighting.backgroundRadial >= 0.5
             if lighting.separateBackground || state.filtersInspector {
                 row("Shape", help: "Vertical: the backdrop fades from the Horizon color below to the Zenith color above. Radial: a soft pool of the Center color behind the shape, falling off to the Edge color, like a light on a studio's seamless paper.") {
-                    ControlPicker("Shape", selection: Binding(
+                    // "Backdrop Shape" to the control channel: Ground's picker on this tab is
+                    // "Shape" too, and a bare `choose Shape = Disc` must go on naming one control.
+                    ControlPicker("Backdrop Shape", selection: Binding(
                         get: { isRadial },
                         set: { radial in
                             FileMenu.afterEditing {
@@ -78,7 +80,7 @@ extension Inspector {
                             Text("Match Sky")
                         }
                         .controlSize(.small)
-                        .help("Copies the sky's brightness and colors into the backdrop, to darken or tint from there. The backdrop stays separate: later changes to the sky don't move it.")
+                        .help("Copies the sky's brightness and colors into the backdrop, to darken or tint from there, and makes a Radial backdrop Vertical, as the sky is. The backdrop stays separate: later changes to the sky don't move it.")
                     }
                     Spacer(minLength: 4)
                     skyLightLink

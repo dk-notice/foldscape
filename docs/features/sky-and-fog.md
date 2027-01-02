@@ -72,7 +72,7 @@ Inspector → Light tab for the **Mood**, **Sky Light** and **Global** sections,
 - **Backdrop** section (World): the switch in its heading (off by default) gives the visible
   background a **Brightness** and **Horizon** and **Zenith** colors of its own, independent of
   the sky's light. **Match Sky** copies the sky's brightness and two colors into the backdrop,
-  a starting point to darken or tint; the backdrop stays separate, so a later change to the
+  a starting point to darken or tint, and makes a Radial backdrop Vertical, as the sky is; the backdrop stays separate, so a later change to the
   sky doesn't move it. **Shape** is **Vertical** (the fade from Horizon below to Zenith
   above) or **Radial**: a soft pool of the **Center** color behind the shape, falling off to
   the **Edge** color (the same two colors under other names), with **Pool size** (default
@@ -114,8 +114,9 @@ backdrop; a separate backdrop doesn't take it. At amount 0 those lines don't run
 middle, which is the direction from the camera through the shape's placed middle (Transform's
 Position; straight ahead for a camera standing in it), falling as 2^−(r / size)², where r is the
 tangent of the angle from that middle and size is Pool size × the picture's height in the same
-terms (2 × tan of half the field of view). So the pool is round, half way to its edge at Pool
-size, and the same in the frame at any field of view. The weight picks between the backdrop's
+terms (2 × tan of half the field of view). So a pool in the middle of the picture is round, half way to its edge at Pool
+size, and the same in the frame at any field of view; one well off the middle is stretched a
+little, as anything round is towards the edge of a wide view (about a tenth at 17° off; worked out, not measured). The weight picks between the backdrop's
 two colors as the fade's did. `backgroundRadial` is 0 or 1 from the inspector; a blend between
 the two shapes passes through the values between, which mix the two weights.
 

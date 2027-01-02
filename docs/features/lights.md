@@ -186,7 +186,9 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
   halo together with `Follows camera` on so they light the subject consistently from any camera
   angle while leaving Fog and Bounces untouched; **Warm**, **Neutral**, and **Cool** below them set
-  only the sun and sky colors. Each is one undo step. A mood switches the sun on and replaces
+  only the sun and sky colors. Each is one undo step. A mood also takes Sky Light's **Below
+  amount** to 0, and its chip goes out while that amount is above 0
+  ([Sky and fog](sky-and-fog.md)). A mood switches the sun on and replaces
   the extra lights, but leaves a headlight as it is, on or off. A mood switches a separate backdrop
   (World → Backdrop) off, so the backdrop is the mood's sky, and a notice on the picture says
   so; with that section's **Keep when applying a Mood** ticked it leaves the backdrop alone.

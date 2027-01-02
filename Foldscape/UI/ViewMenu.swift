@@ -64,6 +64,12 @@ struct ViewMenu: Commands {
                     .disabled(!CompositionGuides.isOffered(guide, ratio: pictureRatio))
                 }
             }
+            // Step 83. A viewing choice too: the shown Local light's outline over the picture.
+            Toggle("Light Guide", isOn: Binding(
+                get: { state.viewport.lightGuideIsOn },
+                set: { state.viewport.lightGuideIsOn = $0 }
+            ))
+            .keyboardShortcut("l", modifiers: [.command, .option])
             let trackpadScrollZooms = state.viewport.trackpadScrollZooms
             let invertMouseScrollZoom = state.viewport.invertMouseScrollZoom
             let cameraSlots = state.cameraSlots

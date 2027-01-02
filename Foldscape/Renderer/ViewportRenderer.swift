@@ -186,6 +186,11 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         view.isPaused = false
     }
 
+    /// Told the scene each frame is drawn from, and the lens distortion its picture is shown
+    /// with, at the start of the frame: for what the window draws over the picture and must
+    /// move with it (the Light Guide, step 83). A report, like `progress`: nothing comes back.
+    var onSceneDrawn: ((SceneModel, _ lensDistortion: Double) -> Void)?
+
     func draw(in view: MTKView) {
         // Post settings and the screen's HDR headroom only change the present pass, so they're
         // kept out of `Inputs`: changing them never restarts the picture. The next present picks
@@ -206,6 +211,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
                         highlight: bandHighlight(of: scene.material, stop: options.highlightedStop))
         scene.post = Post()
         guard width > 0, height > 0 else { return }
+        // Before the wait for a kernel: the window's overlay follows the scene even while the
+        // picture is still the last shape's. Only the Shaded view is bent (`presentImage`).
+        onSceneDrawn?(scene, debugView == .shaded ? look.post.lensDistortion : 0)
         // Asked before the benchmark turns the camera: its clock starts with its first frame,
         // and ran through the compile (a run after a shader change measured part of its time
         // with no frames, or none at all: 0 fps).

@@ -59,6 +59,13 @@ struct MetalViewport: NSViewRepresentable {
                 return benchmark
             }
         )
+        // The Light Guide follows the scene each frame is drawn from (step 83), so it moves
+        // with an orbit or a light drag, which SwiftUI doesn't watch.
+        viewportRenderer.onSceneDrawn = { [weak view, state] scene, lensDistortion in
+            guard let view else { return }
+            let aspect = view.bounds.height > 0 ? view.bounds.width / view.bounds.height : 0
+            view.showLightGuide(state.lightGuide(in: scene, lensDistortion: lensDistortion, aspect: aspect))
+        }
         context.coordinator.viewportRenderer = viewportRenderer
         state.waitForSamples = { [weak viewportRenderer] requested, timeout in
             guard let viewportRenderer else {
@@ -134,6 +141,9 @@ struct MetalViewport: NSViewRepresentable {
         // nothing to list by hand, and nothing to forget (unobserved drags wake it through
         // `onViewportNeedsRedraw`).
         context.coordinator.readRenderInputs()
+        // Read here so that a paused view wakes for them too: the next frame hands the view
+        // its guide (`onSceneDrawn`).
+        _ = (state.showsLightGuide, state.shownLight)
         view.isPaused = false
         view.eyedropperIsOn = state.viewport.eyedropperIsOn || state.viewport.maskEyedropperIsOn
             || state.viewport.lightClickTool != nil

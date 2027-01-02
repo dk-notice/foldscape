@@ -131,6 +131,7 @@ final class ViewportView: MTKView {
     override func layout() {
         super.layout()
         updateReticlePosition()
+        drawLightGuide()
     }
 
     // MARK: Orbit pivot reticle (step 56)
@@ -220,6 +221,110 @@ final class ViewportView: MTKView {
         let scale = window?.backingScaleFactor ?? 2
         pivotReticleLayer?.contentsScale = scale
         pivotReticleLayer?.sublayers?.forEach { $0.contentsScale = scale }
+        lightGuideLayer?.contentsScale = scale
+        lightGuideLayer?.sublayers?.forEach { $0.contentsScale = scale }
+    }
+
+    // MARK: The Light Guide (step 83)
+
+    /// The shown Local light's outline over the picture (`LightGuide`): its bulb, the line to
+    /// its aim, a cross on the aim and a narrowed beam's rim. Layers, like the pivot reticle,
+    /// and handed a new guide as each frame starts (`MetalViewport`), so an orbit or a light
+    /// drag moves it with nothing for SwiftUI to watch.
+    private var lightGuideLayer: CALayer?
+    private var lightGuide: LightGuide?
+    /// What the layers were last drawn from, so a frame that changes nothing costs a comparison.
+    private var drawnLightGuide: (guide: LightGuide, size: CGSize)?
+
+    /// The arms of the cross on the aim, from `crossGap` to `crossArm` points out, and the
+    /// dot at the bulb's middle: sizes on screen, whatever the zoom.
+    private static let crossGap: CGFloat = 3
+    private static let crossArm: CGFloat = 9
+    private static let bulbDot: CGFloat = 2
+
+    func showLightGuide(_ guide: LightGuide?) {
+        lightGuide = guide.flatMap { $0.isEmpty ? nil : $0 }
+        drawLightGuide()
+    }
+
+    private func drawLightGuide() {
+        guard let guide = lightGuide, bounds.width > 0, bounds.height > 0 else {
+            if drawnLightGuide != nil {
+                drawnLightGuide = nil
+                withoutAnimation { lightGuideLayer?.isHidden = true }
+            }
+            return
+        }
+        if let drawn = drawnLightGuide, drawn.guide == guide, drawn.size == bounds.size { return }
+        drawnLightGuide = (guide, bounds.size)
+
+        // The guide counts 0…1 across and down the picture; the view's points count up.
+        let size = bounds.size
+        func point(_ at: SIMD2<Double>) -> CGPoint {
+            CGPoint(x: at.x * size.width, y: (1 - at.y) * size.height)
+        }
+        func add(_ runs: [LightGuide.Run], to path: CGMutablePath) {
+            for run in runs { path.addLines(between: run.map(point)) }
+        }
+        let solid = CGMutablePath()
+        add(guide.bulbOutline, to: solid)
+        add(guide.aimLine, to: solid)
+        if let bulb = guide.bulb.map(point) {
+            let dot = Self.bulbDot
+            solid.addEllipse(in: CGRect(x: bulb.x - dot, y: bulb.y - dot, width: dot * 2, height: dot * 2))
+        }
+        if let aim = guide.aim.map(point) {
+            for (dx, dy) in [(1.0, 0.0), (-1, 0), (0, 1), (0, -1)] as [(CGFloat, CGFloat)] {
+                solid.move(to: CGPoint(x: aim.x + dx * Self.crossGap, y: aim.y + dy * Self.crossGap))
+                solid.addLine(to: CGPoint(x: aim.x + dx * Self.crossArm, y: aim.y + dy * Self.crossArm))
+            }
+        }
+        let dashed = CGMutablePath()
+        add(guide.beamRing, to: dashed)
+
+        let layers = ensureLightGuideLayers()
+        withoutAnimation {
+            layers.container.frame = bounds
+            layers.container.isHidden = false
+            for (shape, path) in zip(layers.shapes, [solid, solid, dashed, dashed]) { shape.path = path }
+        }
+    }
+
+    /// The container and its four shapes: the solid lines and the dashed beam rim, each a dark
+    /// line under a light one, as the pivot reticle's, so the guide reads on any picture.
+    private func ensureLightGuideLayers() -> (container: CALayer, shapes: [CAShapeLayer]) {
+        if let container = lightGuideLayer, let shapes = container.sublayers as? [CAShapeLayer] {
+            return (container, shapes)
+        }
+        wantsLayer = true
+        let container = CALayer()
+        container.zPosition = 5  // under the pivot reticle
+        // A bulb or a beam bigger than the picture ends at the picture's edge.
+        container.masksToBounds = true
+        let shapes = [false, false, true, true].enumerated().map { index, isDashed in
+            let shape = CAShapeLayer()
+            let isHalo = index % 2 == 0
+            shape.fillColor = nil
+            shape.strokeColor = isHalo ? NSColor.black.withAlphaComponent(0.55).cgColor
+                : NSColor.white.withAlphaComponent(0.9).cgColor
+            shape.lineWidth = isHalo ? 2.6 : 1.1
+            shape.lineCap = .round
+            shape.lineJoin = .round
+            if isDashed { shape.lineDashPattern = [5, 4] }
+            container.addSublayer(shape)
+            return shape
+        }
+        layer?.addSublayer(container)
+        lightGuideLayer = container
+        updateReticleScale()
+        return (container, shapes)
+    }
+
+    private func withoutAnimation(_ change: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        change()
+        CATransaction.commit()
     }
 
     // MARK: The eyedroppers: the gradient ramp's (step 70b-2) and the Material Mask's (step 70e-2)

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Distance fog (step 25a), on the World tab between Backdrop and Ground: off by default. The
-/// fog takes the visible background's color in each direction, so it has no color of its own.
-/// Two rows of number tiles (step 71-2). Every change is one undo step.
+/// fog takes the visible background's color in each direction unless Tint amount gives it one
+/// of its own (step 87). Three rows of tiles (step 71-2). Every change is one undo step.
 extension Inspector {
     var fogSection: some View {
         let fog = state.scene.lighting.fog
@@ -20,7 +20,7 @@ extension Inspector {
             marks: ["fog"]
         ) {
             if fog.isShown || state.filtersInspector {
-                ScrubFieldRow(marks: ["fog.distance", "fog.hug"]) {
+                ScrubFieldRow(marks: ["fog.distance", "fog.start", "fog.hug"]) {
                     // How far is far depends on the scene's size, so the tile has no bar. It
                     // scrubs by a share of its value a point, not an amount: the same drag
                     // serves a close-up's 0.05 and a landscape's 500.
@@ -33,6 +33,10 @@ extension Inspector {
                                owner: "Fog",
                                help: "How far away things are half hidden. Smaller: thicker fog.")
                         .marked("fog.distance")
+                    scrubField("Start", \.lighting.fog.start, range: Fog.startRange, bar: .fogStart,
+                               actionName: "Change Fog Start", resetName: "Reset Fog Start",
+                               help: "How far in front of the camera the fog begins, as a multiple of the camera's distance to its target. 0: at the lens. 1: at the target, so everything nearer stays clear and only what is behind it hazes. Light shafts begin there too.")
+                        .marked("fog.start")
                     scrubField("Hug ground", \.lighting.fog.hug, range: Fog.hugRange, bar: .fogHug,
                                actionName: "Change Fog Hug", resetName: "Reset Fog Hug",
                                help: "0: even haze everywhere. Higher: mist that lies low at the ground's height and thins upward, even with the ground hidden.")
@@ -52,6 +56,23 @@ extension Inspector {
                         .disabled(fog.scatter <= 0 && dimsInertControls)
                         .marked("fog.anisotropy")
                 }
+                ScrubFieldRow(marks: ["fog.tintAmount", "fog.tint", "fog.tintBrightness"]) {
+                    scrubField("Tint amount", \.lighting.fog.tintAmount, range: Fog.tintAmountRange, bar: .fogTintAmount,
+                               actionName: "Change Fog Tint Amount", resetName: "Reset Fog Tint Amount",
+                               help: "How far the fog takes a color of its own instead of the background's. 0: the fog fades things into the sky or backdrop behind them. 1: the fog is the Tint color everywhere, so it shows against a black backdrop.")
+                        .marked("fog.tintAmount")
+                    // In place whatever the amount is, so the tiles keep their width (as Halo size).
+                    colourTile("Tint", title: "Fog Tint", \.lighting.fog.tint, range: Lighting.colourRange,
+                               help: "Tint: the fog's own color, by Tint amount. Light shafts keep the color of their lights. Grayed out while Tint amount is 0.")
+                        .disabled(fog.tintAmount <= 0 && dimsInertControls)
+                        .marked("fog.tint")
+                    scrubField("Tint brightness", \.lighting.fog.tintBrightness, range: Fog.tintBrightnessRange,
+                               bar: .fogTintBrightness,
+                               actionName: "Change Fog Tint Brightness", resetName: "Reset Fog Tint Brightness",
+                               help: "How bright the fog's own color is, as Brightness is for the sky's colors. Grayed out while Tint amount is 0.")
+                        .disabled(fog.tintAmount <= 0 && dimsInertControls)
+                        .marked("fog.tintBrightness")
+                }
             } else {
                 tileNote("Turn on above to add distance fog.")
             }
@@ -62,7 +83,7 @@ extension Inspector {
     /// seventy points, and an arrow key moves it five percent. Option makes each a tenth.
     static let fogDistancePerPoint = 0.01, fogDistanceNudge = 0.05
 
-    /// Distance and hug back to their defaults; whether it shows stays.
+    /// Every fog setting back to its default; whether it shows stays.
     private func resetFog() {
         state.change(\.lighting, actionName: "Reset Fog") { $0 = $0.withDefaults(.fog) }
     }

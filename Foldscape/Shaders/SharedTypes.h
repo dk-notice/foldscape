@@ -417,6 +417,7 @@ typedef struct {
     float height;      // world y where it is `density` thick: the ground's height
     float scatter;     // 0: picture fog only; 0…1: volumetric single-scattering strength (step 67a)
     float anisotropy;  // Henyey–Greenstein g in −0.8…0.95: forward vs. back scattering
+    float start;       // world units along a camera ray before the fog begins (step 87); 0 is at the lens
 } FogUniforms;
 
 // The light (Model/Lighting), with brightness folded into the colours.
@@ -448,6 +449,9 @@ typedef struct {
     // at which it is half way from `backgroundZenith` (its centre) to `backgroundHorizon`.
     simd_float4 backgroundPool;
     float backgroundRadial;         // 0: the fade from below to above; 1: the pool; between: a blend's mix
+    // The fog's own colour (step 87): `xyz` is its colour × its brightness, `w` how far the fog
+    // is taken towards it from the visible background's colour; 0 leaves the fog as it was.
+    simd_float4 fogTint;
 } LightingUniforms;
 
 // The most colours a gradient can hold (step 13b, raised to 8 in step 70b-1).

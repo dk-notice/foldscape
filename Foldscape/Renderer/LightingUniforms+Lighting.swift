@@ -29,7 +29,8 @@ nonisolated extension LightingUniforms {
             }
         }
         ground = GroundUniforms(scene.ground, placement: scene.placement)
-        fog = FogUniforms(lighting.fog, groundHeight: scene.ground.height)
+        fog = FogUniforms(lighting.fog, groundHeight: scene.ground.height, cameraDistance: camera.distance)
+        fogTint = simd_float4(simd_float3(lighting.fog.tintLight), Float(lighting.fog.tintAmount))
         emissiveMultiplier = Float(lighting.effectiveEmissiveMultiplier)
         separateBackground = lighting.separateBackground ? 1 : 0
         backgroundHorizon = simd_float3(lighting.backgroundHorizon * lighting.backgroundBrightness)
@@ -49,10 +50,12 @@ nonisolated extension LightingUniforms {
 }
 
 nonisolated extension FogUniforms {
-    /// The fog thickest at the ground's height, which it keeps while the ground is hidden.
-    nonisolated init(_ fog: Fog, groundHeight: Double) {
+    /// The fog thickest at the ground's height, which it keeps while the ground is hidden, and
+    /// beginning its `start` × the camera's distance along each camera ray.
+    nonisolated init(_ fog: Fog, groundHeight: Double, cameraDistance: Double) {
         self.init(density: Float(fog.density), falloff: Float(fog.hug), height: Float(groundHeight),
-                  scatter: Float(fog.scatter), anisotropy: Float(fog.anisotropy))
+                  scatter: Float(fog.scatter), anisotropy: Float(fog.anisotropy),
+                  start: Float(fog.startDistance(cameraDistance: cameraDistance)))
     }
 }
 

@@ -40,6 +40,18 @@ static float fogClearance(float3 origin, float3 direction, float t, constant Fog
     return exp(-fogOpticalDepth(origin, direction, t, fog));
 }
 
+// The same for a camera ray, whose fog begins `fog.start` along it (step 87): nothing nearer is
+// hidden, and the rest is the fog from that point on, which moving the origin there gives
+// (`fogOpticalDepth()` holds from any origin). Only camera rays ask here: the fog between a
+// scatter point and a light is counted the whole way (`volumetricFogLight()`). At start 0 the
+// old call runs alone, so earlier pictures keep every bit.
+static float cameraFogClearance(float3 origin, float3 direction, float t, constant FogUniforms& fog)
+{
+    if (fog.start <= 0.0) return fogClearance(origin, direction, t, fog);
+    if (t <= fog.start) return 1.0;
+    return fogClearance(origin + fog.start * direction, direction, t - fog.start, fog);
+}
+
 // Henyey–Greenstein phase function, multiplied by π to match Foldscape's irradiance/π light
 // convention (where a matte surface facing a light of `sunLight` reflects `albedo * sunLight`).
 // Isotropic (g = 0) returns 0.25; higher g concentrates forward-scattered god rays.
@@ -92,6 +104,23 @@ static bool sampleFogDistance(float3 origin, float3 direction, float tMax,
         tScatter = clamp(bt / b, 0.0, tMax);
     }
     weight = fog.scatter * oneMinusT;
+    return true;
+}
+
+// The same along a camera ray whose fog begins `fog.start` along it (step 87): the scatter
+// point is drawn from [start, tMax], the stretch that has fog, and `tScatter` counts from the
+// ray's origin as before.
+static bool sampleCameraFogDistance(float3 origin, float3 direction, float tMax,
+                                    constant FogUniforms& fog, float u,
+                                    thread float& tScatter, thread float& weight)
+{
+    if (fog.start <= 0.0) return sampleFogDistance(origin, direction, tMax, fog, u, tScatter, weight);
+    if (tMax <= fog.start) return false;
+    if (!sampleFogDistance(origin + fog.start * direction, direction, tMax - fog.start, fog, u,
+                           tScatter, weight)) {
+        return false;
+    }
+    tScatter += fog.start;
     return true;
 }
 

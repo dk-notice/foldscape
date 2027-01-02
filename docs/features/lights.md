@@ -5,7 +5,7 @@
 The fractal is lit by the sun and the sky (see [Sky and fog](sky-and-fog.md)), plus up to three
 extra lights. An extra light is **directional** (far away, like a second sun), **local** (a
 free-standing 3D sphere or point bulb placed spherically around the shape, dropped inside a
-hollow with **Place at Camera**, or made to **travel** with the camera like a lamp on an arm and left where it is with
+hollow with **Place at Camera**, set off a surface by a click on it (**Place**), or made to **travel** with the camera like a lamp on an arm and left where it is with
 **Leave It Here**,
 with physical distance fall-off and a radius, all round or narrowed to a **beam** aimed at a
 spot, a spotlight), or the
@@ -15,6 +15,9 @@ lantern). Every directional and local light can be placed by eye on a light ball
 picture, or typed in as angles; the headlight travels with the camera and shines where it looks,
 until **Leave It Here** turns it into a local light standing where it was.
 Every light, the sun too, has an **On** switch: off, it lights nothing and keeps its settings.
+Three tools work by a click on the surface in the picture: **Aim** points a local light's beam
+at the spot, **Place** stands its bulb off the surface there, and **Highlight** moves any light
+but a headlight so that its reflection lands there.
 
 | The sun alone (the default) | Plus a directional fill light | Plus a headlight |
 |---|---|---|
@@ -109,12 +112,18 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   - **Beam width** and **Soft edge:** the headlight's two tiles (below), about the way from the
     bulb to its aim. At 360 the bulb shines every way, as a new one does; narrower, it is a
     spotlight.
-  - **Aim Here** and **Aim at Center** say where the beam points (dimmed while the bulb shines
-    all round). A new light aims at the middle of what it stands around: the shape's center,
+  - **Aim Here** and **Aim at Center** say where the beam points. A new light aims at the middle of what it stands around: the shape's center,
     or the point the camera looks at for a bulb that travels. **Aim Here** points it at the
     point the camera orbits now, the middle of the picture (the shape's center only until the
     view is panned); **Aim at Center** puts it back, and is dimmed while the aim is there. The beam stays on its spot when the bulb is moved, by a
     drag or its tiles. Each is one undo step.
+  - **Distance to Aim:** how far the bulb is from the spot it aims at (world units; camera
+    distances for a bulb that travels). Scrubbing or typing it slides the bulb along the line
+    between the two, nearer or farther, and the aim stays: after **Place** it is how far off
+    the surface the bulb stands. Its bar runs evenly in powers of ten, `0.001…1000` (`0.001…10`
+    for a bulb that travels), and the number shows four significant digits, so it works in a
+    deep zoom; typed, it takes `0…100000`. For a bulb still aimed at the center it reads the
+    same as Distance. Not saved by itself: it is worked out from the bulb's place and its aim.
   - **Placement** says how the bulb is held. Switching never moves the light in the picture
     or changes its bulb or fall-off, and its beam stays on the same spot: the numbers are
     converted. One undo step. A bulb that turns or travels carries its aim with it.
@@ -137,6 +146,27 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
     choosing Fixed does; with Lights keys in the Timeline it is an edit at the cursor like any
     other (keyed there with Auto-Key on, or once the previewed edit is keyed), and from the
     key before it the lamp then rides with the camera and stops where it was left.
+- **In picture** (a row of three switches under the Aim buttons, one on at a time): the tools
+  that work by a click on the surface. While one is on the pointer over the picture is a
+  crosshair and every click acts on the light shown, as one undo step; drags still do what
+  **Move** says, and a double-click doesn't focus the lens. **Escape**, a second press, another
+  tab or a collapsed Lights section switches it off, and so does either eyedropper (Color and
+  Surface tabs), which takes the picture's clicks in the same way. A click on the sky says
+  "No surface under the pointer".
+  - **Aim** (a local light): points the beam at the clicked spot, which is on a surface,
+    where **Aim Here** takes the point the camera orbits. The bulb stays. Undo name "Aim Light".
+  - **Place** (a local light): puts the bulb off the surface at the spot, on the side the
+    surface faces, aims it at the spot and makes it **Fixed**, as Place at Camera does. How
+    far off: the bulb's **Distance to Aim** as it is, so a distance you set carries from one
+    click to the next; a bulb still aimed at the center has none of its own and starts a tenth
+    of the way from the spot to the camera, and at least one and a half times its Radius.
+    Then set **Distance to Aim**. Undo name "Place Light".
+  - **Highlight** (the sun, a directional or a local light): moves the light to where a mirror
+    at the spot would show it to the camera, so its highlight sits there. A directional light
+    and the sun turn; a local bulb goes onto that line, as far from the spot as it was, keeps
+    its Placement and aims at the spot, so Distance to Aim then slides it along the line with
+    the highlight kept. Undo name "Place Highlight".
+  - A headlight rides on the camera: the row is not shown for it.
 - **Lighting Moods (Mood section, above Lights):** four one-click camera-relative moods (**Pure Black**,
   **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
   halo together with `Follows camera` on so they light the subject consistently from any camera
@@ -274,6 +304,17 @@ light's beam (a headlight's, or a local light's with Radius 0) are culled locall
 power-weighted + 20 % uniform PDF (`evaluateLight()`, `directionalLightWeight()`,
 `extraLightWeight()`), keeping multi-light transport unbiased (`SamplingTests`).
 
+A click with one of the **In picture** tools measures a spot (`SurfaceSpot`: a point and the
+way the surface faces there) with the surface probe behind double-click focus: a 5 × 5 patch of
+rays a few pixels across, rendered twice in one GPU job, once for the distance along each ray
+and once as the Normals debug view, whose color is turned back into the normal. The point is
+the middle ray's (or the nearest one that hit, on a lacy edge); the normal is the mean over the
+rays that landed beside it. A normal that points away from the camera is turned to face it by a
+few degrees. The mirrored way is the law of reflection about that normal, `2 (v · n) n − v` for
+the way `v` to the camera. Placing, aiming and the highlight are then the model's arithmetic
+(`Light+Spot`), in the terms the light is held in, so they work for a bulb that turns or
+travels with the camera too.
+
 Where an extra light is for one sample, how far the shadow ray goes and how much of the light's
 brightness arrives (the fall-off, times the beam for a headlight or a local light that has one) is worked out in one function,
 `extraLightReach()`. The surface (`evaluateLight()`), the exit of a subsurface walk
@@ -314,10 +355,10 @@ timings):
 
 - Model: `Foldscape/Model/Lighting.swift` (the sun, the list of lights, `sun` as a `Light`),
   `Light.swift` (kinds, the fill light, the headlight, clamping), `Light+View.swift` (the ball
-  maths, swinging, names), `LightChoice.swift`, `LightingMood.swift` (camera-relative studio and
+  maths, swinging, names), `Light+Spot.swift` and `SurfaceSpot.swift` (aiming at a spot, placing off it, the highlight, Distance to Aim), `LightChoice.swift`, `LightingMood.swift` (camera-relative studio and
   outdoor lighting moods), `LightSource.swift` (a stack row and what Solo shows for it),
   `Stops.swift`; blending in `Blend.swift`.
-- Renderer: `LightingUniforms+Lighting.swift` (world directions, a local light's world position, radius, reference distance and beam axis, a headlight's place and bulb radius, and the beam's two cones for the GPU).
+- Renderer: `Renderer+SurfaceProbe.swift` (`probeSpot`, the spot under a click), `LightingUniforms+Lighting.swift` (world directions, a local light's world position, radius, reference distance and beam axis, a headlight's place and bulb radius, and the beam's two cones for the GPU).
 - Shaders: in `Foldscape/Shaders/PathTracer.h`, `radiance()` (the direct and stochastic light
   loops), `evaluateLight()` and `shadowUnoccluded()` (unified shadow march), `extraLightReach()`
   (where an extra light is and how much arrives, for the surface, subsurface and fog),
@@ -326,7 +367,7 @@ timings):
 - Interface: `Foldscape/UI/Inspector+Lights.swift`, `Inspector+LightStack.swift` (the stack's
   rows, Solo, the stops line), `Inspector+Mood.swift`, `LightBall.swift`,
   `AppState+Lights.swift` (adding, removing, the headlight's switch, Solo, halve and double), `AppState+LightMove.swift`
-  (the drags, Front/Rim flipping, Follows camera, a local light's Placement, Place at Camera, Leave It Here, Aim Here and Aim at Center), `MoveTarget.swift`.
+  (the drags, Front/Rim flipping, Follows camera, a local light's Placement, Place at Camera, Leave It Here, Aim Here and Aim at Center), `AppState+LightClick.swift` and `LightClickTool.swift` (the In picture tools and the Distance to Aim tile), `MoveTarget.swift`.
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
   inside hollows), `NewBulbSheets.swift` (the light **+** adds, on four scenes of very
   different sizes).
@@ -341,7 +382,7 @@ timings):
   `TravellingLightTests` (a local light that travels with the camera: switching Placement leaves
   it where it is, it keeps its place, size and fall-off in the frame through orbit, tilt, pan
   and zoom, saving, an older file's light, blending, a travelling end handed over to a fixed or
-  turning one in place in a blend, the Timeline and the Mixer, Leave It Here, its beam kept on the same spot through a Placement switch and a blend, and on the GPU; a headlight sent to the renderer as the local light it is written as, left behind with Leave It Here, also while a clip plays, and handed over to a local light in a blend without dimming), `SamplingTests`
+  turning one in place in a blend, the Timeline and the Mixer, Leave It Here, its beam kept on the same spot through a Placement switch and a blend, and on the GPU; a headlight sent to the renderer as the local light it is written as, left behind with Leave It Here, also while a clip plays, and handed over to a local light in a blend without dimming), `LightSpotTests` (the In picture tools: Place, the stand-off it starts from and keeps, Distance to Aim, the highlight for a directional and a local light however it is held, a normal turned to face the camera, each click as one undo step, a click on the sky or with the wrong light, an answer about an older picture dropped, and the control channel's click), `SurfaceProbeTests` (the spot's point and normal on a box's faces and the ground, on the GPU), `SamplingTests`
   (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
@@ -374,9 +415,26 @@ timings):
   of 1000, the tile's limit, where the headlight's was the camera's distance: with a Fall-off
   above 0 the light left is dimmer than the headlight was.
 - A local light's aim shows only as the pool of light: nothing in the picture or on the light
-  ball marks it, and there are no tiles for its numbers (the Curve Editor plots them).
+  ball marks it, and there are no tiles for its place (the Curve Editor plots it); **Distance
+  to Aim** says how far from the bulb it is.
 - **Aim Here** aims at the point the camera orbits, which is not always on a surface: the
-  beam passes through that point and lights whatever is on its way.
+  beam passes through that point and lights whatever is on its way. (**Aim** in the picture
+  takes a point on a surface.)
+- The light ball, a picture drag, Front | Rim and the Azimuth, Elevation and Distance tiles
+  still move a local bulb around the shape's center, not around the spot it was placed or
+  aimed at: swinging a placed bulb changes its Distance to Aim.
+- **Place** stands the bulb along the way the surface faces and doesn't look for other walls:
+  in a narrow hollow it can land inside the far wall, where its light is shut off. Bring it in
+  with Distance to Aim.
+- The way a surface faces is the mean over a patch a few pixels across. On a fine, lacy
+  surface that is the way the patch faces as a whole, not one facet's, so a highlight may sit
+  beside the clicked pixel.
+- **Highlight** places the light by a mirror's rule whatever the surface is: on a matte
+  surface there is no highlight to see, only the light turned towards the spot, and another
+  part of the shape in the way still shadows it.
+- The In picture tools act on the light as the window's camera sees the scene, paused: a
+  click while a clip plays stops it first. While mixing they change end A's light.
+- Nothing under the pointer shows what a click will hit before it is made.
 - A bulb standing exactly on its own aim (Distance 0 with the aim at the center) has no way to
   point, and shines all round whatever its Beam width.
 - The beam is measured from each sample's point on the bulb, so a wide bulb (a large Radius)
@@ -744,6 +802,31 @@ Not verified:
   turn an old scene's bulb into a spotlight. A file written since always has the aim, and a
   light written by the control channel's `patch` or a key edit counts as new without naming
   one (`ScenePatch`).
+- **The In picture tools are switches in the light's rows, and a click is a press and release
+  in one place** (step 82; recommended, owner OK'd, 2027-01-01). They take the picture's
+  clicks exactly as the eyedroppers do, through the same code in `ViewportView`, so drags
+  keep working and the Move picker stays what chooses a drag's target (no click-to-select).
+  On the Move pill they would have been nearer the click, but the pill was full and the
+  control channel already presses inspector switches.
+- **How far off the surface a placed bulb stands is the owner's to set, not a rule** (owner,
+  2027-01-01): a fixed share of the camera's distance was refused. **Distance to Aim is worked
+  out from the bulb's place and its saved aim, so nothing new is saved** (step 82;
+  recommended, owner OK'd, 2027-01-01, after second opinions from two other models). The
+  first plan, a tile tied to the clicked spot only until the bulb was next moved, would have
+  been lost on reopening the file. Place aims the bulb at the spot, so the tile is the
+  stand-off, it survives a save, and it works for any local light, placed by a click or not.
+  Only a bulb with no aim of its own starts from the framing (`Light.standOff`).
+- **The spot's normal is read from the Normals debug view, through the probe's own camera**
+  (`Renderer.probeSpot`, step 82), not a new output of the probe: the debug view is chosen by
+  a uniform, so no kernel changed and no stored picture could. It is the mean over the patch
+  because one pixel's normal on a crinkled surface can point far off the way the surface
+  faces, and a lamp is placed by it.
+- **A local light still counts its Distance and angles around the shape's center, not around
+  its aim** (step 82). Counting them around the aim is the model of studio lighting programs
+  and would make the ball and the drags orbit the lit spot; it rewrites the place maths of
+  steps 78-1 to 81-2, so it is a step of its own ([plan.md](../plan.md), Step 82-2).
+- **The aim's two buttons are no longer dimmed for an all-round bulb** (step 82): the aim is
+  now also what Distance to Aim measures to.
 - **Place at Camera aims the beam where the camera looks** (step 81-1; recommended, owner
   OK'd, 2027-01-01): left aimed at the shape's middle, a bulb dropped inside a hollow would
   rarely have its beam on what is in view.

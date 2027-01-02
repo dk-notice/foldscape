@@ -192,7 +192,7 @@ Three layers that never mix. Code lives in `Foldscape/`:
 |---|---|---|
 | Model | `Foldscape/Model/` | Plain Swift structs, `Codable` + `Equatable`. No Metal or SwiftUI imports. The single source of truth: camera, fractal, materials, lights, lens, post. Undo, save/load and presets all work on the model. |
 | Renderer | `Foldscape/Renderer/` | Owns every Metal object. Each frame it receives an immutable snapshot of the model and never writes back (it only reports progress, `RenderProgress`). A changed snapshot resets accumulation. |
-| UI | `Foldscape/UI/` | SwiftUI views that edit the model. Only `MetalViewport` creates renderer objects: it feeds the window's renderer a snapshot each frame and hands out closures for the one-off jobs (a final render, the export dialogs' trial render and the Frame Shape / Get Out measurements, the Meter's reading of the picture and the control channel's center probe for `AppState`, the surface probe for `ViewportView`). |
+| UI | `Foldscape/UI/` | SwiftUI views that edit the model. Only `MetalViewport` creates renderer objects: it feeds the window's renderer a snapshot each frame and hands out closures for the one-off jobs (a final render, the export dialogs' trial render and the Frame Shape / Get Out measurements, the Meter's reading of the picture and the control channel's center probe and the spot under a light tool's click for `AppState`, the surface probe for `ViewportView`). |
 
 - **Shared types:** every struct passed between CPU and GPU is defined once in
   `Foldscape/Shaders/SharedTypes.h`, used by Swift through the bridging header and by Metal directly.
@@ -252,7 +252,9 @@ Where Foldscape meets the outside world (recommended, owner OK'd, 2026-12-19):
   readouts of the picture on screen and click in the picture with the ramp's eyedropper
   (`eyedropper`, step 70b-2; recommended, owner OK'd, 2026-12-26), and the same for the
   Material Mask's band bar: its readouts, and a click that centers the band (`eyedropper
-  mask`, step 70e-2; recommended, owner OK'd, 2026-12-27). The palettes it saves,
+  mask`, step 70e-2; recommended, owner OK'd, 2026-12-27), and click in the picture with the
+  shown light's Aim, Place and Highlight tools (`light-click`, step 82; recommended, owner
+  OK'd, 2027-01-01). The palettes it saves,
   renames or deletes through the Palette Library's menu are in a temporary folder of that
   launch, never the user's, and its Move to Trash deletes there instead of using the Trash
   (step 70d).

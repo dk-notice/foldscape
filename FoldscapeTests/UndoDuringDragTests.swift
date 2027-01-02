@@ -170,6 +170,11 @@ struct UndoDuringDragTests {
 
         setVignette(0.5)
         setVignette(0.7)
+        // The Mix bar's drag writes the mixer, which goes another way into the document.
+        var mixer = state.mixer
+        mixer.amount = 0.5
+        state.setMixer(mixer, actionName: "Change Mix")
+        #expect(state.mixer.amount != 0.5)
         let stillUndone = state.scene == undone
         #expect(stillUndone, "moving on changes nothing")
         #expect(undoManager.canRedo)

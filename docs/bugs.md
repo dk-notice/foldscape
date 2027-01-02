@@ -79,7 +79,8 @@ bugs: they are under "Known limits" on the feature's page in
     press at most).
   - Eight full runs, no failure. Nothing was changed for it.
   - Failed again in a full run later on 2027-01-02 (a branch that changed only comments
-    and docs), with the same message; someone was at the Mac, which fits the guess above.
+    and docs), with the same message; it passed in the next full run. Whether someone
+    was at the Mac then wasn't noted.
 - **A test run's log will say `MDB_MAP_FULL: Environment mapsize limit reached` again one day**
   (found and slowed 2027-01-01; harmless as far as seen). The message is macOS's, not
   Foldscape's: Metal keeps a small database of the paths an app's binary archives were

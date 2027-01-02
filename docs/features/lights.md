@@ -120,10 +120,11 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   - **Distance to Aim:** how far the bulb is from the spot it aims at (world units; camera
     distances for a bulb that travels). Scrubbing or typing it slides the bulb along the line
     between the two, nearer or farther, and the aim stays: after **Place** it is how far off
-    the surface the bulb stands. Its bar runs evenly in powers of ten, `0.001…1000` (`0.001…10`
-    for a bulb that travels), and the number shows four significant digits, so it works in a
-    deep zoom; typed, it takes `0…100000`. For a bulb still aimed at the center it reads the
-    same as Distance. Not saved by itself: it is worked out from the bulb's place and its aim.
+    the surface the bulb stands. The tile has no bar: a scrub moves it one percent of its
+    value a point and an arrow key five, and the number shows up to four significant digits,
+    so it is as fine in a deep zoom as on a whole shape; typed, it takes `0…100000`. For a
+    bulb still aimed at the center it reads the same as Distance. Hidden, with the In picture
+    row, while the inspector shows only animated settings. Not saved by itself: it is worked out from the bulb's place and its aim.
   - **Placement** says how the bulb is held. Switching never moves the light in the picture
     or changes its bulb or fall-off, and its beam stays on the same spot: the numbers are
     converted. One undo step. A bulb that turns or travels carries its aim with it.
@@ -146,20 +147,26 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
     choosing Fixed does; with Lights keys in the Timeline it is an edit at the cursor like any
     other (keyed there with Auto-Key on, or once the previewed edit is keyed), and from the
     key before it the lamp then rides with the camera and stops where it was left.
-- **In picture** (a row of three switches under the Aim buttons, one on at a time): the tools
-  that work by a click on the surface. While one is on the pointer over the picture is a
-  crosshair and every click acts on the light shown, as one undo step; drags still do what
-  **Move** says, and a double-click doesn't focus the lens. **Escape**, a second press, another
-  tab or a collapsed Lights section switches it off, and so does either eyedropper (Color and
-  Surface tabs), which takes the picture's clicks in the same way. A click on the sky says
-  "No surface under the pointer".
+- **In picture** (a row of three switches above Azimuth and Elevation, one on at a time): the
+  tools that work by a click on the surface, the ground included. While one is on the pointer
+  over the picture is a crosshair and every click acts on the light shown, as one undo step;
+  drags still do what **Move** says, and a double-click doesn't focus the lens. A tool the
+  light shown doesn't take is dimmed (Aim and Place for the sun and a directional light).
+  **Escape**, a second press, another tab, a collapsed Lights section, picking the headlight
+  or showing only animated settings switches it off, and so does either eyedropper (Color
+  and Surface tabs), which takes the picture's clicks in the same way; picking another light
+  keeps it on. A click on the sky, or with the camera inside the shape, says "No surface
+  under the pointer"; one while the shape's shader is still being prepared does nothing and
+  says "Shader still preparing"; one with a tool left on for a light it doesn't take says so
+  ("Place works on a Local light").
   - **Aim** (a local light): points the beam at the clicked spot, which is on a surface,
     where **Aim Here** takes the point the camera orbits. The bulb stays. Undo name "Aim Light".
   - **Place** (a local light): puts the bulb off the surface at the spot, on the side the
     surface faces, aims it at the spot and makes it **Fixed**, as Place at Camera does. How
     far off: the bulb's **Distance to Aim** as it is, so a distance you set carries from one
-    click to the next; a bulb still aimed at the center has none of its own and starts a tenth
-    of the way from the spot to the camera, and at least one and a half times its Radius.
+    click to the next; a bulb still aimed at the center (or with a Distance to Aim of 0) has
+    none of its own and starts a tenth of the way from the spot to the camera, and at least
+    one and a half times its Radius.
     Then set **Distance to Aim**. Undo name "Place Light".
   - **Highlight** (the sun, a directional or a local light): moves the light to where a mirror
     at the spot would show it to the camera, so its highlight sits there. A directional light
@@ -306,11 +313,11 @@ power-weighted + 20 % uniform PDF (`evaluateLight()`, `directionalLightWeight()`
 
 A click with one of the **In picture** tools measures a spot (`SurfaceSpot`: a point and the
 way the surface faces there) with the surface probe behind double-click focus: a 5 × 5 patch of
-rays a few pixels across, rendered twice in one GPU job, once for the distance along each ray
+rays about a fiftieth of the picture's height across (at least 10 pixels), rendered twice in one GPU job, once for the distance along each ray
 and once as the Normals debug view, whose color is turned back into the normal. The point is
 the middle ray's (or the nearest one that hit, on a lacy edge); the normal is the mean over the
-rays that landed beside it. A normal that points away from the camera is turned to face it by a
-few degrees. The mirrored way is the law of reflection about that normal, `2 (v · n) n − v` for
+rays that landed beside it. Place and the highlight use it turned to face the camera by at
+least about 3° (a measured one can point a little away on a crease). The mirrored way is the law of reflection about that normal, `2 (v · n) n − v` for
 the way `v` to the camera. Placing, aiming and the highlight are then the model's arithmetic
 (`Light+Spot`), in the terms the light is held in, so they work for a bulb that turns or
 travels with the camera too.
@@ -426,9 +433,10 @@ timings):
 - **Place** stands the bulb along the way the surface faces and doesn't look for other walls:
   in a narrow hollow it can land inside the far wall, where its light is shut off. Bring it in
   with Distance to Aim.
-- The way a surface faces is the mean over a patch a few pixels across. On a fine, lacy
-  surface that is the way the patch faces as a whole, not one facet's, so a highlight may sit
-  beside the clicked pixel.
+- The way a surface faces is the mean over a patch about a fiftieth of the picture's height
+  across. On a fine, lacy surface that is the way the patch faces as a whole, not one facet's,
+  so a highlight may sit beside the clicked pixel. It is the normal the Normals view shows,
+  so Micro-bump and a ground's ripples tilt it.
 - **Highlight** places the light by a mirror's rule whatever the surface is: on a matte
   surface there is no highlight to see, only the light turned towards the spot, and another
   part of the shape in the way still shadows it.
@@ -815,7 +823,9 @@ Not verified:
   first plan, a tile tied to the clicked spot only until the bulb was next moved, would have
   been lost on reopening the file. Place aims the bulb at the spot, so the tile is the
   stand-off, it survives a save, and it works for any local light, placed by a click or not.
-  Only a bulb with no aim of its own starts from the framing (`Light.standOff`).
+  Only a bulb with no aim of its own starts from the framing (`Light.standOff`). The tile has
+  no bar and scrubs by a share of its value, as Fog's Distance does: a bar with ends pinned a
+  deep zoom's small distances to its lower end at the first point of a scrub.
 - **The spot's normal is read from the Normals debug view, through the probe's own camera**
   (`Renderer.probeSpot`, step 82), not a new output of the probe: the debug view is chosen by
   a uniform, so no kernel changed and no stored picture could. It is the mean over the patch

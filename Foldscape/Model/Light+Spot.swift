@@ -43,10 +43,13 @@ nonisolated extension Light {
     /// has an aim of its own keeps its distance to it, so a distance set on the Distance to
     /// Aim tile carries from one click to the next. One still aimed at the middle of what it
     /// stands around has none to keep: it starts a tenth of the way from the spot to the
-    /// camera, and clear of its own bulb.
+    /// camera, and clear of its own bulb; and so does a bulb standing on its aim (a Distance
+    /// to Aim of 0), which would otherwise be put on the surface itself.
     func standOff(for spot: SurfaceSpot, camera: OrbitCamera, around centre: SIMD3<Double>) -> Double {
         if aimOffset != .zero {
-            return distanceToAim(camera: camera, around: centre) * unit(for: camera)
+            let unit = unit(for: camera)
+            let kept = distanceToAim(camera: camera, around: centre) * unit
+            if kept > 1e-9 * max(unit, 1e-300) { return kept }
         }
         return max(Self.firstStandOffShare * simd_distance(camera.position, spot.point),
                    Self.firstStandOffRadii * worldRadius(camera: camera))

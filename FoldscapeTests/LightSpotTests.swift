@@ -76,6 +76,12 @@ nonisolated struct LightSpotTests {
         light.setDistanceToAim(0.07, camera: Self.camera, around: Self.centre)
         let other = SurfaceSpot(point: Self.spot.point + [0.3, 0, 0.1], normal: Self.spot.normal)
         #expect(abs(light.standOff(for: other, camera: Self.camera, around: Self.centre) - 0.07) < 1e-9)
+
+        // A bulb brought onto its aim has no distance to keep: it starts from the framing again,
+        // not on the surface itself.
+        light.setDistanceToAim(0, camera: Self.camera, around: Self.centre)
+        let otherToCamera = simd_distance(Self.camera.position, other.point)
+        #expect(abs(light.standOff(for: other, camera: Self.camera, around: Self.centre) - 0.1 * otherToCamera) < 1e-12)
     }
 
     // MARK: Distance to Aim

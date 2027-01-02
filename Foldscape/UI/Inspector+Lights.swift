@@ -273,14 +273,18 @@ extension Inspector {
                                                           around: state.scene.placement.position) ?? 0
                                    },
                                    set: { state.setLightDistanceToAim(choice, $0, actionName: actionName) }),
-                               travel: travels ? .travellingLightDistanceToAim : .lightDistanceToAim,
+                               travel: .lightDistanceToAim,
                                help: travels
                                    ? "How far the bulb is from the spot it aims at, in camera distances. Changing it slides the bulb along the line between them; the aim stays. After Place in the picture, this is how far off the surface the bulb stands."
                                    : "How far the bulb is from the spot it aims at, in world units. Changing it slides the bulb along the line between them; the aim stays. After Place in the picture, this is how far off the surface the bulb stands.",
                                // Significant digits, not decimals: in a deep zoom the
                                // distances that matter are far below 0.001.
                                format: .number.precision(.significantDigits(1...4)),
-                               onDrag: drag(actionName))
+                               onDrag: drag(actionName),
+                               // A share of the value a point and a press, with no bar: how
+                               // far is far depends on the zoom (`lightDistanceToAim`).
+                               scrubPerPoint: Self.distanceToAimPerPoint, nudgeAmount: Self.distanceToAimNudge,
+                               showsBar: false)
                 }
             }
             if light.hasDirection || filters {
@@ -344,6 +348,10 @@ extension Inspector {
             }
         }
     }
+
+    /// Distance to Aim moves one percent of its value for a point of a scrub and five for an
+    /// arrow key, the camera Distance tile's speeds.
+    private static let distanceToAimPerPoint = 0.01, distanceToAimNudge = 0.05
 
     private static let lightColourHelp = "The light's color: everything it reaches takes on its tint. Mood's Warm, Neutral and Cool set the sun's too."
 

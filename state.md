@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 82-2 are done. **Next:** Step 83.
+- Steps 74 to 83 are done. **Next:** Step 84.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -139,6 +139,10 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   `Light.held` (Placement, Leave It Here, the blend); **one a headlight or Local light sends
   the renderer** also in `Light.asTravellingLocal` (a headlight as a Local light) and
   `TravellingLightTests.difference` (`lights.md`, Decisions).
+- **A new kind of light that has a place in the scene gets a guide** in `LightGuide`, which
+  draws Local lights only; and anything else the window draws over the picture that must
+  move with it is fed from the frame loop (`ViewportRenderer.onSceneDrawn`), not from a
+  SwiftUI view that watches the camera (`light-guide.md`, Decisions).
 - **A light read from JSON without `aimOffset` opens all round** (an older file's; not a
   headlight): code writing one as JSON adds it, as `ScenePatch` does.
 - **Post never restarts the picture** (`docs/features/lens-and-post.md`).
@@ -180,6 +184,9 @@ The reasons are on the pages named; not every page says whose choice it was.
   close-up limits, a travelling end's blend, Leave It Here, a Local light's beam and aim,
   the In picture tools and `light-click`, a Local light counted from its aim (older aimed
   scenes not converted).
+- Step 83 (recommended, owner OK'd, 2027-01-01; `light-guide.md`, Decisions): the Light
+  Guide shows only while lights are worked on, with a switch that starts on; Local lights
+  only; the beam's ring.
 - Step 80 (recommended, owner OK'd, 2027-01-01; `lens-and-post.md`): the Meter's two numbers.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).

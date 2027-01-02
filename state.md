@@ -30,7 +30,8 @@ Keeping it short without losing anything:
 - **Next:** Step 91. The triage before it is done (2027-01-02, bugs and tweaks only; the
   ideas were not gone through): nine of the ten items the owner ticked are fixed, and the
   stop editor's test that failed in full runs stays in `docs/bugs.md` with what was ruled out.
-  The fixes' checks for the owner are in `docs/hand-checks.md`.
+  The fixes' checks for the owner are in `docs/hand-checks.md`; an agent ran the ones it
+  could on 2027-01-02, all as expected, and each item says what is still untried.
 - Batch F (Steps 74 to 90) and its batch-end checks are in `docs/finished.md`; its checks
   for the owner are in `docs/hand-checks.md`.
 

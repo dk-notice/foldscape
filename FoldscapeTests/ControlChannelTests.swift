@@ -1449,7 +1449,9 @@ struct ViewportRendererControlTests {
                 harness.close()
                 throw NeverWoke()
             }
-            guard await waitByYielding(until: {
+            // Shorter than the waiter's own 30 s: a view that never gives a drawable ends here as
+            // `NeverDrew`, not as the waiter's timeout taken for an early answer and tried again.
+            guard await waitByYielding(atMost: 20, until: {
                 if waiting.finished { return true }
                 if !harness.renderer.frameInFlight { harness.renderer.draw(in: harness.view) }
                 return harness.renderer.frameInFlight

@@ -63,7 +63,9 @@ image until the next restart, one for the preview's size and one for the full si
 
 **A frame the GPU fails to draw** isn't counted: the picture starts again, up to 3 retries, then
 stops until something changes. Each failure is logged (subsystem `io.github.dk-notice.Foldscape`,
-category `viewport`).
+category `viewport`). Its gradient driver image isn't read either: the histograms and the
+eyedroppers go back to the image they had before that frame, or to none when the failed frame
+wrote that very image (a retry of the same picture does), until a frame is drawn.
 
 **The preview** defaults to **Auto**, rendering half the window's width and height (a quarter of
 the pixels), and stepping smaller (44, 40, 36 or 33 %) when a moving frame exceeds the **Target

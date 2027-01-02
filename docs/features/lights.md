@@ -37,6 +37,12 @@ camera.
 
 All three local-light pictures dim the sun and sky so the bulb's close inverse-square fall-off, radial cavity shadows and beam stand out.
 
+| The **Macro Softbox** mood (Fossil Reliquary) | The **Backlit Coral** mood (Undertow, with Subsurface 1, Depth 0.4, Directionality 0.75) |
+|---|---|
+| ![A pale knobbly shape on black, lit softly from the upper right, its hollows in shadow](../images/feature-lights-mood-macro-softbox.jpg) | ![A twisted ribbon of thin fins on black, its thin fins glowing warm where the light behind them comes through](../images/feature-lights-mood-backlit-coral.jpg) |
+
+Both moods hold their main light on a bulb that travels with the camera. Backlit Coral's picture has Subsurface switched on: its glow is light coming through thin parts.
+
 ## How to use it
 
 Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab](../controls.md#light-tab).
@@ -182,10 +188,19 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
     its Placement and aims at the spot, so Distance then slides it along the line with
     the highlight kept. Undo name "Place Highlight".
   - A headlight rides on the camera: the row is not shown for it.
-- **Lighting Moods (Mood section, above Lights):** four one-click camera-relative moods (**Pure Black**,
-  **Charcoal**, **Rim Lit**, **Golden Hour**) set the sun, extra lights, sky brightness/colors, and
+- **Lighting Moods (Mood section, above Lights):** six one-click camera-relative moods (**Pure Black**,
+  **Charcoal**, **Rim Lit**, **Golden Hour**, **Macro Softbox**, **Backlit Coral**) set the sun, extra lights, sky brightness/colors, and
   halo together with `Follows camera` on so they light the subject consistently from any camera
-  angle while leaving Fog and Bounces untouched; **Warm**, **Neutral**, and **Cool** below them set
+  angle while leaving Fog and Bounces untouched. The two macro moods (step 90) are for close-ups
+  and floating specimens on black, and hold their main light on a Local bulb that **Travels**
+  with the camera, so it keeps its place in the frame, its size and its fall-off at any zoom:
+  **Macro Softbox** is a big, near, soft bulb from the upper right, with the sun as a faint
+  cool rim from behind; **Backlit Coral** is a molten orange bulb behind the shape and to the
+  left, with the sun as a low warm key from the right. Backlit Coral's glow is light through
+  thin parts, so it needs Surface → Light Through → **Subsurface** (with **Directionality**
+  up for the strongest glow); applied to a shape with none, a notice on the picture says where
+  to switch it on, and the backlight then only draws a rim along the dark edges. A mood does not
+  change Exposure: after Backlit Coral on a thin shape, **Meter** (⌘E) usually helps. **Warm**, **Neutral**, and **Cool** below them set
   only the sun and sky colors. Each is one undo step. A mood also takes Sky Light's **Below
   amount** to 0, and its chip goes out while that amount is above 0
   ([Sky and fog](sky-and-fog.md)). A mood switches the sun on and replaces
@@ -440,7 +455,7 @@ close to the temperatures in between but not exactly them.
   turning one in place in a blend, the Timeline and the Mixer, Leave It Here, its beam kept on the same spot through a Placement switch and a blend, and on the GPU; a headlight sent to the renderer as the local light it is written as, left behind with Leave It Here, also while a clip plays, and handed over to a local light in a blend without dimming), `LightSpotTests` (a local light counted from its aim: one never aimed standing where it did, Distance sliding the bulb along the line to its aim, the ball, a drag and the angle tiles taking it round the aim at the same distance, aiming and the aim buttons leaving the bulb where it is, an aimed bulb kept in place however it is held; the In picture tools: Place, the stand-off it starts from and keeps, the highlight for a directional and a local light however it is held, a normal turned to face the camera, each click as one undo step, a click on the sky or with the wrong light, an answer about an older picture dropped, and the control channel's click), `SurfaceProbeTests` (the spot's point and normal on a box's faces and the ground, on the GPU), `SamplingTests`
   (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
-  ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
+  ball, its sides, live shading), `LightingMoodTests` (the six moods), `LightHandlingTests`
   (Move → Light, names, Solo of a light, the sky and the glow, halve and double, stops), `HeadlightSheets` (opt-in sheet), `RangeSheets` (a local light's Radius and Full at bars, and a travelling light's two); `GalleryTests` and `ReferenceImageTests` cover the sun and sky in warm, neutral and
   orange colors.
 
@@ -648,6 +663,22 @@ Not verified:
   Setting `followsCamera = true` on `Pure Black`, `Charcoal`, `Rim Lit`, and `Golden Hour` keeps key
   and rim lighting predictable from any camera orbit angle while leaving Fog, Bounces, and the
   tint-only Warm / Neutral / Cool buttons intact.
+- **The two macro moods are lights and sky only, on a travelling bulb, with the sun as the
+  second light** (step 90; the reach: recommended, owner OK'd, 2027-01-01; the values: owner,
+  2027-01-01, candidates E and C on `MoodSheets`, judged on ten scenes from the Lumen gallery).
+  The plan's line had them made "from the lights, sky, ground and fog": left out, because a
+  chip that rewrites the World tab is hard to take back by hand, and black comes from a sky at
+  brightness 0. The bulb travels because only that kind keeps its place behind the shape at
+  any tilt and its size at any zoom. The sun stays on as the rim or the key instead of a third
+  light, which keeps "a mood switches the sun on". Macro Softbox's Fall-off is `0.5`: at `1`
+  the far half of a wall-to-wall close-up went dark. Backlit Coral's backlight stands `130°`
+  round from the camera, not straight behind: nearer `180°` it put no rim on a shape without
+  Subsurface. A mood can't switch Subsurface on (it is the Surface tab's), hence the notice;
+  when the mood also switches a backdrop off, one notice says both, since most saved scenes
+  have a backdrop and its notice alone hid the hint.
+- **A mood's chip compares what a local light reads** (step 90): its Placement, Distance,
+  Radius, Full at, Fall-off, beam and aim, for a Local light only. A directional light keeps
+  whatever those fields hold, so they are not compared for it.
 - **A mood is the lights and the sky; the backdrop is not part of what it matches** (step
   71-2). A mood's chip stays lit with a separate backdrop on, kept through the mood or switched
   on afterwards (until then it went out): the backdrop is World's, and a chip that went out

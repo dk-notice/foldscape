@@ -18,6 +18,12 @@ From the fixes of 2026-12-31 (the outside review's session B). An agent checked 
 the stop popover's Move Right and Only Animated on the Light and Post tabs through `--control`
 and background control; these need a real pointer or a key pressed mid-drag.
 
+- [ ] **The two macro moods by eye** (**Light → Mood**, step 90; an agent pressed both chips
+  through `--control` and looked at window captures, which show no tooltip and no HDR): rest
+  the pointer on **Macro Softbox** and **Backlit Coral** and read their tooltips; open a
+  close-up, press **Macro Softbox**, then orbit and zoom: the light should keep its side and
+  softness. Press **Backlit Coral** on a shape with thin parts and Subsurface on, and orbit:
+  the glow should stay behind the shape ([Lights](features/lights.md)).
 - [ ] **The sky's Below amount and the backdrop's Pool size, dragged** (step 85; an agent set
   both as numbers through `--control`, and the menu's Undo was disabled in its background
   window). On **Light → Sky Light** drag **Below amount** up from 0: the shape's underside

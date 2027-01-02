@@ -515,6 +515,13 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   without the vignette, lens distortion or fringes), then shrunk: a meter reads
   a small render of a lacy shape differently (its holes are already blended into its faces),
   the trap to remember for any sheet about a reading of the picture.
+- `MoodSheets` (the Macro Softbox and Backlit Coral moods, step 90):
+  `TEST_RUNNER_MOOD_SHEETS=1 scripts/test.sh MoodSheets`. Writes `FoldscapeMoods/macro-softbox.png`
+  and `backlit-coral.png` (six candidates across, five scenes down) and `survey.png` (every
+  built-in preset under one candidate of each mood, as saved and as wax). Its scenes are
+  pictures from the Lumen gallery, stored in `FoldscapeTests/MoodScenes/`: on the built-in
+  presets and the Megastructure fixture the candidates could hardly be told apart. The
+  scenes to borrow for a light meant for close-ups and thin, translucent parts.
 - `GroundSheets` (kinds of ground, colors and heights, step 24a; the ground's shine, step 30b; ripples, step 30c):
   `TEST_RUNNER_GROUND_SHEETS=1`. Writes `FoldscapeGround/ground-options.png` and
   `ground-shine-default.png`, `ground-shine-megastructure.png` (the ground's Roughness across,

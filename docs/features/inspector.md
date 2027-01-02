@@ -33,7 +33,7 @@ how the number rows, color swatches and checkboxes behave. In short:
   Through**, **Material Mask** and **Emission** follow on number tiles, the last four closed
   at first with a summary in their headings ([Surface](surface.md)). On
   **Light**, the **Mood** section's four camera-relative chips (**Pure Black**, **Charcoal**, **Rim Lit**,
-  **Golden Hour**) sit above the **Warm / Neutral / Cool** color chips; **Lights**, **Sky
+  **Golden Hour**, **Macro Softbox**, **Backlit Coral**) sit above the **Warm / Neutral / Cool** color chips; **Lights**, **Sky
   Light** and **Global** follow on number tiles ([Lights](lights.md), [Sky and fog](sky-and-fog.md)). On **World**, **Backdrop**, **Fog** and **Ground**, each with a switch in its heading, are on number tiles too ([Sky and fog](sky-and-fog.md), [Ground](ground.md)). On **Camera**, the **Camera** section's Field of view, Distance, Yaw, Pitch and Target are number tiles over a read-only Position line, and **Lens** has tiles for Aperture, Focus, Bokeh and Bokeh angle with a link to Post ([Camera](camera.md), [Lens and post](lens-and-post.md));
   on **Shape**, **Placement** sits at the bottom and individual **Mirror Planes** sit inside a
   collapsed disclosure under **Folds**. Inactive secondary rows (the ground's **Pattern**, **Wind direction** and **Water drift**

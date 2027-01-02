@@ -98,7 +98,8 @@ target scale about the surface point along its ray so that spot stays on its pix
 over a gap or far wall slows smoothly near a front edge instead of punching inside. The anchor is
 reused while the pointer stays within 3 points, nothing else moves the camera, the fractal and its
 placement are the ones measured (a key or the control channel can change the shape under a still
-pointer), and more than half
+pointer; with Custom Camera on over a playing clip the shape may change), the picture is bent
+as it was, and more than half
 the measured clearance remains (refreshing once half the gap closes). A wheel click that arrives
 while the probe is out (about a frame) waits for its answer. ⌘-double-click and double-click focus
 use the same 5 × 5 neighborhood fallback (`probeSurface`).

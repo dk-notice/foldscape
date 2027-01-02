@@ -369,5 +369,11 @@ struct CameraMoveTests {
         undoManager.asOneEvent { state.set(\.placement.size, to: state.scene.placement.size * 1.5, actionName: "Change Size") }
         view.zoom(by: 0.99, at: pointer)
         #expect(probes == 3, "the shape placed elsewhere: the surface is looked for again")
+        view.zoom(by: 0.99, at: pointer)
+        #expect(probes == 3)
+
+        undoManager.asOneEvent { state.set(\.post.lensDistortion, to: 0.5, actionName: "Change Lens Distortion") }
+        view.zoom(by: 0.99, at: pointer)
+        #expect(probes == 4, "the picture bent otherwise: another part of the shape is under the pointer")
     }
 }

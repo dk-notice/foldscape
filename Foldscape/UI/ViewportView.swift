@@ -583,9 +583,14 @@ final class ViewportView: MTKView {
     /// shape (0.09 of the picture away a quarter in from a corner at Lens distortion 0.5).
     private func pictureRead(at point: CGPoint, in scene: SceneModel, pixelSize: SIMD2<Int>) -> SIMD2<Double> {
         let pointed = imagePoint(point)
-        let bend = state.viewport.debugView == .shaded ? scene.post.lensDistortion : 0
         return ViewportRenderer.distorted(SIMD2(pointed.x, pointed.y),
-                                          aspect: Double(pixelSize.x) / Double(pixelSize.y), amount: bend)
+                                          aspect: Double(pixelSize.x) / Double(pixelSize.y), amount: shownBend(of: scene))
+    }
+
+    /// How far the window shows `scene`'s picture bent: its Lens distortion in the Shaded view,
+    /// none in a debug view (the present pass bends only the Shaded picture).
+    private func shownBend(of scene: SceneModel) -> Double {
+        state.viewport.debugView == .shaded ? scene.post.lensDistortion : 0
     }
 
     /// Probes both the cursor's neighborhood and forward clearance (`Renderer.probeZoom`).
@@ -667,11 +672,17 @@ final class ViewportView: MTKView {
         /// inspector edit with the pointer left over the picture) has its surface elsewhere.
         var fractal: Fractal
         var placement: Placement
+        /// How far the picture was shown bent (`shownBend`): bent otherwise, another part of
+        /// the shape is under the same pointer.
+        var bend: Double
 
         /// Whether the picture still is the one this was measured on and moved to since, as
-        /// `AppState.pictureStillShows` asks of a probe's answer.
-        func stillHolds(for shown: SceneModel) -> Bool {
-            camera == shown.camera && fractal == shown.fractal && placement == shown.placement
+        /// `answerStillHolds` asks of a probe's answer: with `cameraOnly` (Custom Camera over a
+        /// playing clip, whose shape animates under a camera that stays put) the shape may
+        /// differ, or every tick of a scroll would probe again.
+        func stillHolds(for shown: SceneModel, bend shownBend: Double, cameraOnly: Bool) -> Bool {
+            guard camera == shown.camera, bend == shownBend else { return false }
+            return cameraOnly || (fractal == shown.fractal && placement == shown.placement)
         }
     }
     private var zoomAnchor: ZoomAnchor?
@@ -722,7 +733,9 @@ final class ViewportView: MTKView {
             pendingZoom = pending * factor
             return
         }
-        if var anchor = zoomAnchor, anchor.stillHolds(for: state.shownScene),
+        if var anchor = zoomAnchor,
+           anchor.stillHolds(for: state.shownScene, bend: shownBend(of: state.shownScene),
+                             cameraOnly: state.usesCustomCamera && state.isPlaying),
            hypot(cursor.x - anchor.cursor.x, cursor.y - anchor.cursor.y) <= anchorSlack {
             let beforePos = anchor.camera.position
             let after = dolly(by: factor, towards: anchor.point, nearestAhead: anchor.remainingAhead)
@@ -769,7 +782,8 @@ final class ViewportView: MTKView {
                 zoomAnchor = keepAnchor
                     ? ZoomAnchor(cursor: cursor, point: result.surface,
                                  measuredAhead: result.nearestAhead, remainingAhead: remaining, camera: after,
-                                 fractal: scene.fractal, placement: scene.placement)
+                                 fractal: scene.fractal, placement: scene.placement,
+                                 bend: self.shownBend(of: scene))
                     : nil
             }
             finishZoom(commit)

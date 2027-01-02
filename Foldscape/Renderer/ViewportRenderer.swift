@@ -718,7 +718,9 @@ final class ViewportRenderer: NSObject, MTKViewDelegate {
         // retry of the same picture does): then there is none, until a frame is drawn. It
         // showed once a picture was given up: the Color tab opened then counted the failed
         // frame's image.
-        if wroteDriver, driverShownBefore?.image.texture === shownDriver?.image.texture {
+        // A frame of a view with no image to read (a debug view) leaves none: the Shaded
+        // picture shown before it is not this view's.
+        if shownDriver == nil || (wroteDriver && driverShownBefore?.image.texture === shownDriver?.image.texture) {
             shownDriver = nil
         } else {
             shownDriver = driverShownBefore

@@ -10,7 +10,9 @@
 //     depth = density(lower end) · t · (1 − e^(−|k|)) / |k|
 //
 // What the fog hides is replaced by the sky in that direction (PathTracer.h), so far surfaces
-// melt into the sky and an endless ground meets it at the horizon without a seam.
+// melt into the sky and an endless ground meets it at the horizon without a seam; or by the
+// fog's own tint, by its amount (step 87). On a camera ray the fog may begin some way along
+// it (`cameraFogClearance()`, `sampleCameraFogDistance()`).
 
 #ifndef Fog_h
 #define Fog_h

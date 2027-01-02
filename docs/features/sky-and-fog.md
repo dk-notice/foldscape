@@ -36,7 +36,7 @@ only the light on the shape changes.
 |---|
 | ![The default shape in front of a pool of light on a dark backdrop](../images/feature-backdrop-pool.jpg) |
 
-Both fog pictures show the ground on and the camera lowered (pitch 8°, distance 14), so the horizon
+The two fog pictures above show the ground on and the camera lowered (pitch 8°, distance 14), so the horizon
 is in view.
 
 | Thick fog (Distance 2.8), Start 0 | Start 1: the fog begins at the orbit target |
@@ -95,11 +95,11 @@ Inspector → Light tab for the **Mood**, **Sky Light** and **Global** sections,
 - **Fog** section (World): inline header switch to show or hide fog, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40,
   0.01–1000, on a tile without a bar: a drag changes it by 1 % a point and an arrow key by 5 %, Option a tenth of that, so a close-up's 0.05 is set as easily as a landscape's 500), **Hug ground** (0: even everywhere; higher: thick at the ground's height,
   thinning above it and thicker still below, a low mist), **Light shafts** (0–1, default 0: volumetric single-scattering strength from the sun and extra lights through the fog), and **Directionality** (dimmed while Light shafts is 0; `−0.8…0.95`, default 0.6: Henyey–Greenstein phase asymmetry; higher values concentrate forward-scattered god rays toward the camera, 0 gives even isotropic mist, negative back-scatters). Hug ground measures from the ground's height even while the
-  ground is hidden. **Start** (default 0; bar 0–2, typed to 10) is how far in front of the camera the fog begins, as a multiple of the camera's distance to its orbit target, as the lens's Focus is: at 0 it begins at the lens, at 1 at the target, so everything nearer stays clear; light shafts begin there too. **Tint amount** (0–1, default 0) takes the fog from the background's color to its own: the **Tint** color times **Tint brightness** (default white at 1; bar 0–2, typed to 10; both dimmed while the amount is 0). At 0 the fog is as it always was; at 1 it is the tint everywhere it hides something, whatever the backdrop, so haze shows in front of black. Its Reset keeps whether fog shows, resets every other fog setting, and makes a fog left half-thinned by a blend whole.
+  ground is hidden. **Start** (default 0; bar 0–2, typed to 10) is how far in front of the camera the fog begins, as a multiple of the camera's distance to its orbit target, as the lens's Focus is: at 0 it begins at the lens, at 1 at the target, so everything nearer stays clear, and Distance counts from there; light shafts begin there too. **Tint amount** (0–1, default 0) takes the fog from the background's color to its own: the **Tint** color times **Tint brightness** (default white at 1; bar 0–2, typed to 10; both dimmed while the amount is 0). At 0 the fog is as it always was; at 1 it is the tint everywhere it hides something, whatever the backdrop, so haze shows in front of black. Its Reset keeps whether fog shows, resets every other fog setting, and makes a fog left half-thinned by a blend whole.
 
 Sky, halo and fog are part of the light, so they are saved, undone, carried by the mixer's B and
 blended by the timeline: Below amount straight (its color is the end's that uses it), a pool
-growing out of a backdrop without one at its own size, fog distance on a log scale, Hug ground, Light shafts, Start, Tint amount (the tint's color and brightness are the end's that uses them) and the halo straight
+growing out of a backdrop without one at its own size, fog distance on a log scale, Hug ground, Light shafts, Start, Tint amount (the tint's color and brightness are the end's that uses them) and the halo straight, where fog shows at both ends
 (Directionality keeps the active side when only one end has Light shafts, and the halo's
 strength and size keep the lit end's when the sun is off at one end), and a fog on one
 end only thins in.
@@ -150,10 +150,10 @@ is 0 (the default), bounce and shadow rays pass clear and existing fog renders k
 
 When **Light shafts** (`fog.scatter`) is above 0, `volumetricFogLight()` in `PathTracer.h` adds
 unbiased single-scattering along the camera ray—on both surface hits (`[0, t]`) and sky misses
-(capped at `min(max(8 / density, 100), 2000)` world units so shafts stream past fractal silhouettes
+(capped at `min(max(8 / density, 100), 2000)` world units past the fog's Start so shafts stream past fractal silhouettes
 into empty sky or a pure-black decoupled backdrop):
 
-- `sampleFogDistance()` (`Fog.h`) importance-samples one stratified scatter point along the ray
+- `sampleFogDistance()` (`Fog.h`; reached through `sampleCameraFogDistance()`, below) importance-samples one stratified scatter point along the ray
   using a dedicated Owen-scrambled Sobol dimension (`DimFogDistance` in `Random.h`) by inverting
   `fogOpticalDepth()` in closed form for both uniform and height fog. Because the PDF is
   proportional to `σ(t) · exp(−τ(t))`, density and transmittance cancel analytically to the

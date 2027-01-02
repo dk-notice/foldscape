@@ -50,28 +50,34 @@ bugs: they are under "Known limits" on the feature's page in
   (noticed 2027-01-01 while fixing the rest of that drag; so before the fix too). A dragged
   key that carries the cursor with it goes back on ⌘Z, the cursor doesn't: it isn't part
   of the document, so Undo has nothing to put back.
-- **A test failed once in a full run:**
+- **A test failed in three full runs, cause not found:**
   `ControlRegisterViewTests/aStopEditorKeepsItsControlsWhenItsStopChangesNumber` (2026-12-31,
-  the first full run of review session C; it passed alone and in the next full run). The
-  stop's editor, a real popover on a window brought to the front, had not registered its
-  controls within the 10 s the test waits. Another copy of Foldscape (the art copy) was
-  running, and the run before it had driven the app through background control; whether
-  either matters isn't known. If it comes back, look at whether a popover can be refused
-  while another app's window is being driven. A lead (2027-01-01, the Curve Editor's bug
-  session): this test failed in two full runs in a row while another suite posted
-  `NSWindow.didResignKeyNotification` for a window of its own, and passed once that post was
-  gone; so anything in the test host that makes a window lose the keyboard, or says one did,
-  while the popover opens is a suspect.
-- **A test failed once in a full run:**
-  `ViewportRendererControlTests/waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait`
-  (2027-01-01, Step 80's last full runs: it failed in one of four, "waitForSamples resolved
-  on a stale frame after the scene changed", and passed alone and in the full run after).
-  The art copy was open, as in the three runs that passed. The step didn't change the test
-  or `waitForSamples`; it added one test that draws an offscreen viewport on the shared
-  renderer (`ExposureMeterTests/theWindowsPictureIsMeteredAsShown`), which may or may not
-  matter. The test was last changed on 2027-01-01 to start again when its waiter is
-  answered before it can draw: if it comes back, look at whether that early answer can
-  also arrive after the scene change.
+  the first full run of review session C; and two full runs in a row on 2027-01-01, in the
+  Curve Editor's bug session, while `CurveKeysTests` posted
+  `NSWindow.didResignKeyNotification` for a window of its own; it passed alone and in the
+  runs after). The stop's editor, a real popover on a window brought to the front, was not
+  in the register after the press and the 10 s the test then waits ("the stop's editor
+  opened"). Looked at on 2027-01-02, with the art copy running as before:
+  - Two things make that exact failure on purpose, each a notice posted with the popover
+    open: `NSWindow.didResignKeyNotification` for the test's own window, and
+    `NSApplication.didResignActiveNotification`. The popover closes (it is a transient
+    one) and stays closed. Neither was seen to happen by itself: the test's window has no
+    title bar and never has the keyboard, and the test host was never the active app in
+    the runs watched. A guess, and the lead left: started while someone is at the Mac the
+    host may become the active app, and a click into another app then posts the second
+    notice for real. Not tried: it takes the keyboard away from whoever is at the Mac.
+  - Ruled out: a resign-key notice posted for another window (before the press, after it,
+    and five more times with the popover open; and the old
+    post put back in `CurveKeysTests` for four full runs, beside the one
+    `UndoDuringDragTests` still posts: the only two such notices in the whole run where they were logged, both
+    3 s or more before the press); a real alert run in the host with the popover open; another
+    window of the host asking for the keyboard; the main thread held for 10 s while the press is
+    answered.
+  - Measured in full runs: the main thread's run loop goes up to 13 s without a pass in
+    the run's first 20 s, so the test takes about 20 s and its first wait alone outlasts
+    its 10 s; the popover was still found on the first look every time (0.1 s after the
+    press at most).
+  - Eight full runs, no failure. Nothing was changed for it.
 - **A test run's log will say `MDB_MAP_FULL: Environment mapsize limit reached` again one day**
   (found and slowed 2027-01-01; harmless as far as seen). The message is macOS's, not
   Foldscape's: Metal keeps a small database of the paths an app's binary archives were

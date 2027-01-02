@@ -58,7 +58,7 @@ nonisolated struct EditDrag: Equatable {
     /// True during the one-turn wait for a typed value to land.
     private(set) var isWaitingForTyping = false
     private var endedWhileWaiting = false
-    /// `DroppedEditDrags.count` when this drag began.
+    /// `DroppedEditDrags.count` when this drag's undo step opened.
     private var dropsAtStart = 0
 
     /// The pointer moved. Ask on every movement: only the first one opens anything. `drops` is
@@ -82,11 +82,14 @@ nonisolated struct EditDrag: Equatable {
         isOpen && drops != dropsAtStart
     }
 
-    /// The turn after `waitForTyping`: the typed value is in the scene.
-    mutating func typingLanded() -> AfterTyping {
+    /// The turn after `waitForTyping`: the typed value is in the scene. `drops` is
+    /// `DroppedEditDrags.count` now: the step opens here, so the drag counts from here. An
+    /// undo during the wait had no step of this drag to drop and must not end it.
+    mutating func typingLanded(drops: Int) -> AfterTyping {
         guard isWaitingForTyping else { return .calledOff }
         isWaitingForTyping = false
         isOpen = true
+        dropsAtStart = drops
         guard endedWhileWaiting else { return .open }
         endedWhileWaiting = false
         return .openThenEnd

@@ -188,7 +188,7 @@ struct SliderBar: View {
                     // `onDrag(true)` snapshots undo state or writes the dragged value.
                     drag.pendingFineKey = fineKey
                     FileMenu.afterEditing {
-                        let after = drag.edit.typingLanded()
+                        let after = drag.edit.typingLanded(drops: DroppedEditDrags.count)
                         guard after != .calledOff else { return }
                         beginDrag(fineKey: drag.pendingFineKey)
                         if after == .openThenEnd { endDrag() }

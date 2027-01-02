@@ -116,8 +116,8 @@ undo step (the Camera section's tiles don't: the camera isn't undone, except whe
 key; [Files and presets](files-and-presets.md)). A press on a bar first sends a number half-typed in any box.
 Undo (⌘Z) with the button still down ends that drag: the value goes back, moving on does nothing until
 the next press, and Redo stays. Only that drag is ignored: an edit from anywhere else (a shortcut, the
-control channel) lands as usual. Each undo, redo and history jump adds to an app-wide count
-(`DroppedEditDrags`); a drag notes it when it begins, and once the count differs `EditDrag` answers
+control channel) lands as usual. Each undo, redo and history jump of a scene edit adds to an app-wide count
+(`DroppedEditDrags`); a drag notes it when its undo step opens, and once the count differs `EditDrag` answers
 every movement with "dropped", which the bar, the tile, the color wheel, the tone curve, the band bar
 and the gradient ramp each ignore (on the ramp, letting go then tears no stop off). The Camera
 section's bars and tiles stop the same way. A color popover holds the color as its own hue, saturation

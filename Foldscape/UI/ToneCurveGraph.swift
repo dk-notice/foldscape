@@ -117,7 +117,7 @@ struct ToneCurveGraph: View {
                             // A number being typed (a Post box) lands first, as its own undo
                             // step; the drag's step opens the turn after.
                             FileMenu.afterEditing {
-                                let after = drag.edit.typingLanded()
+                                let after = drag.edit.typingLanded(drops: DroppedEditDrags.count)
                                 guard after != .calledOff else { return }
                                 beginDrag()
                                 apply()

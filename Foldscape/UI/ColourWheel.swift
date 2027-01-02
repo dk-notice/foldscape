@@ -54,7 +54,7 @@ struct ColourWheel: View {
                     // An H, S or B being typed in the popover lands first, as its own undo
                     // step; the wheel then sets hue and saturation over it.
                     FileMenu.afterEditing {
-                        let after = drag.edit.typingLanded()
+                        let after = drag.edit.typingLanded(drops: DroppedEditDrags.count)
                         guard after != .calledOff else { return }
                         onDrag(true)
                         apply()

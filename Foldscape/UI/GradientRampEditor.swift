@@ -666,7 +666,7 @@ struct GradientRampEditor: View {
             open()
         case .waitForTyping:
             FileMenu.afterEditing {
-                let after = drag.edit.typingLanded()
+                let after = drag.edit.typingLanded(drops: DroppedEditDrags.count)
                 guard after != .calledOff else { return }
                 open()
                 // Released during the wait: the step just opened is closed again.

@@ -48,6 +48,10 @@ bugs: they are under "Known limits" on the feature's page in
   with a real failure). The readers no longer take the failed frame's image, but nothing
   counts the histogram again or clears it until a later refresh (reopening the Color tab,
   the next good frame that is due one). Shows only after a picture is given up.
+- **After an Undo in the middle of a Curve Editor drag, the rail's readout shows the undone
+  time and value until the button is let go** (2027-01-01, code review of the fix for the
+  rest of that drag; not tried). `railStatus` in `TimelineCurveEditor` reads the drag's own
+  last values while the drag's state exists. Nothing is written; the readout is stale.
 - **An Undo in the middle of a key's drag leaves the cursor where the drag carried it**
   (noticed 2027-01-01 while fixing the rest of that drag; so before the fix too). A dragged
   key that carries the cursor with it goes back on ⌘Z, the cursor doesn't: it isn't part

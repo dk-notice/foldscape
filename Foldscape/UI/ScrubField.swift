@@ -277,7 +277,7 @@ struct ScrubField: View {
         case .waitForTyping:
             // Another box's typed number lands first, as its own undo step.
             FileMenu.afterEditing {
-                let after = press.edit.typingLanded()
+                let after = press.edit.typingLanded(drops: DroppedEditDrags.count)
                 guard after != .calledOff else { return }
                 beginScrub()
                 if after == .openThenEnd { endScrub() }

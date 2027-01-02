@@ -190,7 +190,7 @@ struct MaskBandBarView: View {
                     // A number being typed lands first, as its own undo step; the drag then
                     // starts from the mask with that number in it.
                     FileMenu.afterEditing {
-                        let after = drag.edit.typingLanded()
+                        let after = drag.edit.typingLanded(drops: DroppedEditDrags.count)
                         guard after != .calledOff else { return }
                         drag.start = state.scene.material.mask.clamped()
                         beginDrag()

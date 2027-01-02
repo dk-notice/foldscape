@@ -26,7 +26,7 @@ nonisolated struct EditDragTests {
         #expect(drag.moved(isTyping: true, drops: 0) == .underway)
         #expect(drag.moved(isTyping: false, drops: 0) == .underway)
         #expect(!drag.isOpen)
-        #expect(drag.typingLanded() == .open)
+        #expect(drag.typingLanded(drops: 0) == .open)
         #expect(drag.isOpen)
         #expect(drag.gestureEnded() == true)
     }
@@ -37,7 +37,7 @@ nonisolated struct EditDragTests {
         // Released before the typed value landed: nothing is open yet, so nothing closes...
         #expect(drag.gestureEnded() == false)
         // ...and the landing opens the step and asks for it to be ended at once.
-        #expect(drag.typingLanded() == .openThenEnd)
+        #expect(drag.typingLanded(drops: 0) == .openThenEnd)
         #expect(drag.viewWentAway() == true)
         #expect(!drag.isOpen)
     }
@@ -52,7 +52,7 @@ nonisolated struct EditDragTests {
         #expect(waiting.moved(isTyping: true, drops: 0) == .waitForTyping)
         #expect(waiting.viewWentAway() == false)
         // The turn that was scheduled finds nothing to do, and opens nothing.
-        #expect(waiting.typingLanded() == .calledOff)
+        #expect(waiting.typingLanded(drops: 0) == .calledOff)
         #expect(!waiting.isOpen)
     }
 
@@ -76,11 +76,12 @@ nonisolated struct EditDragTests {
         #expect(drag.moved(isTyping: false, drops: 9) == .open)
         #expect(drag.moved(isTyping: false, drops: 9) == .underway)
 
-        // A drag that waited for a typed number counts from its first movement.
+        // A drag that waited for a typed number counts from when its step opens: an undo
+        // during the wait had nothing of this drag to drop.
         var waited = EditDrag()
         #expect(waited.moved(isTyping: true, drops: 3) == .waitForTyping)
-        #expect(waited.typingLanded() == .open)
-        #expect(waited.moved(isTyping: false, drops: 3) == .underway)
-        #expect(waited.moved(isTyping: false, drops: 4) == .dropped)
+        #expect(waited.typingLanded(drops: 4) == .open)
+        #expect(waited.moved(isTyping: false, drops: 4) == .underway)
+        #expect(waited.moved(isTyping: false, drops: 5) == .dropped)
     }
 }

@@ -12,8 +12,8 @@ nonisolated struct GroundRecipeTests {
                                shape: .disc, radius: 4, edgeFade: 0.35, amount: 0.6, ripples: 0.2, rippleSize: 1.5,
                                ripplePattern: .rings, rippleAngle: 40, ripplePhase: 2)
 
-    @Test func thereAreFiveWithNamesOfTheirOwn() {
-        #expect(GroundRecipe.all.map(\.name) == ["Matte Stone", "Obsidian", "Still Water", "Rippled Water", "Mirror"])
+    @Test func thereAreSixWithNamesOfTheirOwn() {
+        #expect(GroundRecipe.all.map(\.name) == ["Matte Stone", "Obsidian", "Still Water", "Rippled Water", "Mirror", "Dark Mirror"])
     }
 
     @Test(arguments: GroundRecipe.all)
@@ -59,12 +59,12 @@ nonisolated struct GroundRecipeTests {
         #expect(moved.matches(recipe))
     }
 
-    /// Matte Stone runs the shader's matte ground lines; the other four its shine.
+    /// Matte Stone runs the shader's matte ground lines; the other five its shine.
     @Test func onlyMatteStoneIsMatte() {
         var whole = Self.edited
         whole.amount = 1
         let modes = GroundRecipe.all.map { GroundUniforms(whole.made(of: $0), placement: Placement()).mode }
-        #expect(modes == [.matte, .shiny, .shiny, .shiny, .shiny])
+        #expect(modes == [.matte, .shiny, .shiny, .shiny, .shiny, .shiny])
     }
 
     /// The untouched ground (Show ground's mid grey) is no recipe's: no chip starts selected.

@@ -25,7 +25,7 @@ extension Inspector {
                 // animated" on. Then where it is and how far it reaches, then what it is made
                 // of, then its ripples last, so the rows they add push nothing else down.
                 if !state.filtersInspector {
-                    // Two rows: five names in one are cut short at the inspector's narrowest.
+                    // Two rows of three: more names in one are cut short at the inspector's narrowest.
                     VStack(spacing: 5) {
                         HStack(spacing: 4) {
                             ForEach(GroundRecipe.all.prefix(3), id: \.name) { groundRecipeButton($0, ground) }

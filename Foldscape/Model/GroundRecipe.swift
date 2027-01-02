@@ -45,8 +45,16 @@ nonisolated struct GroundRecipe: Equatable {
         help: "A light, perfect mirror: the shape stands on its own reflection.",
         colour: [0.8, 0.8, 0.8], roughness: 0, metal: 1)
 
+    /// A dark metal: where Obsidian and the waters (Metal 0) reflect a few percent seen from
+    /// above, this reflects its color's share from any angle, and has no matte layer to turn
+    /// grey under a strong light. The black acrylic of a museum plinth.
+    static let darkMirror = GroundRecipe(
+        name: "Dark Mirror",
+        help: "Black acrylic: a dim, clear reflection from any angle, and no grey floor under a strong light.",
+        colour: [0.18, 0.18, 0.18], roughness: 0.08, metal: 1)
+
     /// In the order of the chips.
-    static let all = [matteStone, obsidian, stillWater, rippledWater, mirror]
+    static let all = [matteStone, obsidian, stillWater, rippledWater, mirror, darkMirror]
 }
 
 nonisolated extension Ground {

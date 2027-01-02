@@ -69,7 +69,7 @@ the side, outside the picture, so the halo doesn't show.
 Inspector → Light tab for the **Mood**, **Sky Light** and **Global** sections, World tab for **Backdrop** and **Fog**. Every row: [controls.md, Light tab](../controls.md#light-tab) and [World tab](../controls.md#world-tab).
 
 - **Mood** section: **Warm / Neutral / Cool** set the sun's color and both sky colors together
-  (one undo step); the four moods above them are on the [Lights](lights.md) page.
+  (one undo step); the six moods above them are on the [Lights](lights.md) page.
 - **Sky Light** section: **Brightness**, the **Horizon** and **Zenith** colors, **Halo**
   (strength; 0 is off) and **Halo size** (dimmed while Halo is 0; degrees from the sun
   where it is half as bright). **Below amount** (0–1, default 0) takes the sky under the

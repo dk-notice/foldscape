@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import Foldscape
 
-/// The Light tab's camera-relative studio and outdoor lighting moods (step 52c): clamping,
-/// preserving fog and bounces, active-chip matching, and undo.
+/// The Light tab's camera-relative studio and outdoor lighting moods (step 52c; the two macro
+/// moods, step 90): clamping, preserving fog and bounces, active-chip matching, and undo.
 @Suite(.tags(.model))
 @MainActor
 struct LightingMoodTests {
@@ -12,8 +12,57 @@ struct LightingMoodTests {
         let lighting = Lighting().applying(mood)
         #expect(lighting.clamped() == lighting)
         #expect(lighting.sun.followsCamera == true)
-        let allExtraFollow = lighting.lights.allSatisfy { $0.followsCamera }
+        // A mood reads the same from any view: each light turns with the camera or, a local
+        // one, travels with it (step 90).
+        let allExtraFollow = lighting.lights.allSatisfy { $0.placement != .fixed }
         #expect(allExtraFollow == true)
+        #expect(mood.extraLights.allSatisfy { $0.kind != .local || $0.placement == .travels },
+                "a bulb placed in world units would miss a shape of another size")
+    }
+
+    /// The first moods with a local light (step 90): the chip goes out when what only a local
+    /// light reads changes, which the match did not compare until then.
+    @Test(arguments: [LightingMood.macroSoftbox, .backlitCoral])
+    func aChangedLocalLightUnmatchesItsMood(_ mood: LightingMood) throws {
+        let applied = Lighting().applying(mood)
+        let index = try #require(applied.lights.firstIndex { $0.kind == .local })
+        let changes: [(String, (inout Light) -> Void)] = [
+            ("distance", { $0.localDistance += 0.2 }), ("radius", { $0.localRadius += 0.1 }),
+            ("full at", { $0.referenceDistance += 0.5 }), ("fall-off", { $0.falloff = 0.25 }),
+            ("beam", { $0.beamWidth = 60 }), ("aim", { $0.aimOffset.x = 0.2 }),
+            ("placement", { $0.travelsWithCamera = false }),
+        ]
+        for (name, change) in changes {
+            var lighting = applied
+            change(&lighting.lights[index])
+            #expect(lighting.clamped().matches(mood) == false, "\(name) changed")
+        }
+    }
+
+    /// Backlit Coral is made for light through thin parts: on a shape with no Subsurface the
+    /// window says where to switch it on; with Subsurface on, or for another mood, it says
+    /// nothing, and a backdrop switched off is said in the same notice (most saved scenes
+    /// have a backdrop, which hid the hint when the backdrop's notice came alone).
+    @Test func backlitCoralPointsToSubsurfaceWhenTheShapeHasNone() {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        state.applyLightingMood(.backlitCoral)
+        #expect(state.viewport.lastNotice == AppState.moodWantsSubsurfaceNotice)
+
+        state.viewport.clearNoticeHistory()
+        state.applyLightingMood(.macroSoftbox)
+        #expect(state.viewport.lastNotice == nil)
+
+        state.viewport.clearNoticeHistory()
+        undoManager.asOneEvent { state.change(\.material, actionName: "Subsurface") { $0.subsurface = 0.5 } }
+        state.applyLightingMood(.backlitCoral)
+        #expect(state.viewport.lastNotice == nil)
+
+        undoManager.asOneEvent {
+            state.change(\.material, actionName: "Subsurface") { $0.subsurface = 0 }
+            state.change(\.lighting, actionName: "Backdrop") { $0.separateBackground = true }
+        }
+        state.applyLightingMood(.backlitCoral)
+        #expect(state.viewport.lastNotice == AppState.backdropRelinkedAndSubsurfaceNotice)
     }
 
     @Test func namesAreUnique() {

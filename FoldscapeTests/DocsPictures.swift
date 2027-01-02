@@ -313,6 +313,18 @@ struct DocsPictures {
         fill.lighting.lights = [Light.fill(for: fill.lighting)]
         var headlight = SceneModel()
         headlight.lighting.lights = [Light.headlight]
+        // The two macro moods (step 90), on presets of the kind they are for. Backlit Coral
+        // glows through thin parts, so its picture has Subsurface on (the caption says so).
+        var softbox = try SceneModel.builtInPreset("Fossil Reliquary")
+        softbox.lighting = softbox.lighting.applying(.macroSoftbox)
+        var backlit = try SceneModel.builtInPreset("Undertow")
+        backlit.material.roughness = 0.3
+        backlit.material.subsurface = 1
+        backlit.material.subsurfaceDepth = 0.4
+        backlit.material.subsurfaceAnisotropy = 0.75
+        backlit.lighting = backlit.lighting.applying(.backlitCoral)
+        scenes.append(("feature-lights-mood-macro-softbox", softbox))
+        scenes.append(("feature-lights-mood-backlit-coral", backlit))
         scenes.append(("feature-lights-sun", SceneModel()))
         scenes.append(("feature-lights-fill", fill))
         scenes.append(("feature-lights-headlight", headlight))

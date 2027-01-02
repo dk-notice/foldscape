@@ -69,8 +69,9 @@ subsurface light that keeps its direction, so thin backlit parts glow (Step 89, 
 Two built-in moods from the lights, sky, ground and fog above, picked on sheets: a big close
 off-axis key on black with a faint cool rim, and a warm grazing key against a molten backlight.
 From Step 89: Subsurface's Directionality shows only where the solid is thin for its Depth
-and a light is nearly behind it as the camera sees it. On that step's sheet Brain Coral and
-Gossamer Cage hardly changed at Depth 0.4; the Backlit Coral mood needs a close-up of thin
+and a light is nearly behind it as the camera sees it. On a one-off sheet in that step Brain
+Coral and Gossamer Cage hardly changed at Depth 0.4 (the kept `RangeSheets` row renders the
+default scene and Megastructure only); the Backlit Coral mood needs a close-up of thin
 fins and a Depth to match ([Surface](features/surface.md), Known limits).
 
 ### Batch G — Softboxes

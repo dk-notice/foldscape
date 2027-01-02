@@ -110,7 +110,7 @@ extension Inspector {
                             .marked("material.subsurfaceDepth")
                         scrubField("Directionality", \.material.subsurfaceAnisotropy, range: Material.subsurfaceAnisotropyRange,
                                    bar: .subsurfaceAnisotropy, owner: "Subsurface",
-                                   help: "How straight light keeps going inside the solid. Higher values make thin edges glow when lit from behind while thick parts stay dark. 0: scattered evenly.")
+                                   help: "How straight light keeps going inside the solid. Higher values make thin edges glow when lit from behind, while thick parts look as before. 0: scattered evenly.")
                             .marked("material.subsurfaceAnisotropy")
                         colourTile("Color", title: "Subsurface Color", \.material.subsurfaceColour, range: Material.colourRange,
                                    help: "Color of light scattered inside the volume during multi-bounce subsurface scattering.")

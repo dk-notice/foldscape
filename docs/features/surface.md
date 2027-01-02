@@ -262,8 +262,8 @@ and [Surface tab](../controls.md#surface-tab).
     a leaf held against the sun, while thick parts stay as they were; seen with the light
     well off to one side the same thin part is a little darker, since that light now goes on
     past the camera. In cloudy glass (Glass with Subsurface) it makes the haze scatter
-    forward, so what is behind shows through more. No material button sets it: Wax scatters
-    evenly.
+    forward, so what is behind shows through more. No material button raises it: Wax
+    puts it back to 0 (and is lit only at 0); the others leave it alone.
 - **Material Mask** (a section, collapsed at first; its heading shows the mask's Source):
   - **Source**: `Off`, or the pattern the band selects along, one of the eight structural
     drivers. The Color tab's gradient keeps a source of its own.
@@ -539,12 +539,16 @@ These are particular to Foldscape:
     `(1 − g)` times as long and each absorbs `(1 − g)` times as much, so the absorption
     along a path is what it was and Depth and Color keep their meaning; a walk may take
     `24 / (1 − g)` steps instead of 24.
-  - *On the way in*, the camera's ray goes straight on with the chance `g ×` the cosine it
-    met the surface at, and otherwise enters as matte light, as before.
+  - *On the way in*, the ray that met the surface (the camera's, or a bounce's) goes straight
+    on with the chance `g ×` the cosine it met the surface at, and otherwise enters as matte
+    light, as before.
   - *On the way out* (`sssExitDirection()`, `sssExitShare()`), a walk keeps near its heading
     with the chance `g × (heading · normal)`, spread by a lobe of sharpness `0.5 + 4g/9`
     and mirrored back at the surface; otherwise it leaves as matte light. A light's share at
-    the exit is that same spread, so a lamp and the sky are taken alike.
+    the exit is that same spread, so a lamp and the sky are taken alike. On a path that was
+    already spread when it met the surface the chance is less by the path's blur
+    (`g × (1 − blur)`; none after a matte bounce), so only light seen directly, or in a
+    mirror, gets the sharp exit.
   The cloudy-glass scatter in `radiance()` uses the same draw about the ray's direction,
   with nothing made up for it.
 - **Subsurface's share of a part-metal surface is worked out per sample, not as
@@ -638,7 +642,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `MaterialMaskTests` (the band's shape, every kind of driver ramp as a band with the same weights, old scenes opening, blending, materials, shine and Mutate), `MaskBandBarTests` (the band bar: what a press takes hold of, what a drag does, the band's outline, the histogram and its span) and `MaterialMaskRenderTests` (Show mask against the surface's color, a mask made from drivers giving their picture, the accent's Micro-bump, no light created),
   `SurfaceRealismTests` (all four micro-bump patterns in Normals view, Grooves as deep at a fine Size as a broad one, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
   `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, backlit volumetric SSS transmission, and Directionality lighting a thin backlit slab far more than a thick one and dimming it under a sun to one side),
-  `SubsurfaceExitTests` (with Directionality, a light's share at a walk's exit adds up to all of it and has the same spread as the directions the path goes on in),
+  `SubsurfaceExitTests` (with Directionality, a light's share at a walk's exit adds up to all of it and has the same average direction as the directions the path goes on in; its kernel is `SubsurfaceExitCheck.metal`),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
   (same colors at any size), `GradientDriverModelTests`, `GradientDriverImageTests`,
   `GradientDriverViewportTests` and `EyedropperTests` (the driver image, histogram, band
@@ -655,8 +659,11 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
 - **Directionality shows only where the solid is thin for its Depth and a light is nearly
   behind it.** On a slab lit from straight behind, at Depth `0.35` and Directionality `0.9`,
   one `0.1` thick came out `3.9` times as bright as at `0`, one `0.5` thick `1.7` times; with
-  the sun `60°` off that line the thin one was half as bright as at `0` (step 89). A shape
-  whose parts are all thick for the Depth hardly changes.
+  the sun `60°` off that line the thin one was half as bright as at `0` (measured once, step
+  89; the test holds the relations, not these numbers). A shape whose parts are all thick
+  for the Depth hardly changes.
+- **The glow is for light seen directly.** In a matte surface's bounce light a walk's exit
+  is matte, as without Directionality ("How it works").
 - **Its correction for depth is approximate.** Absorption along a path is kept exactly; the
   scattering left after the correction is a little too strong in a color's dark channels, so
   a deep color can come out slightly more saturated. A front-lit thick slab changed by at
@@ -826,10 +833,15 @@ Not verified:
   - The depth correction is one step length for all three colors (`× (1 − g)`, with each
     step's absorption `× (1 − g)`), which keeps absorption per distance exact. The exact
     relation needs a step length per color.
-  - The step cap rises to `24 / (1 − g)`. A white box in the furnace lost no more light
-    with it than at `0` (`FurnaceTests`).
+  - The step cap rises to `24 / (1 − g)`. A white box in the furnace is held to the same
+    floor with it as at `0` (no light created, mean at least `0.90`: `FurnaceTests`); measured
+    once, it lost no more (`0.974` against `0.972` at Depth `0.2`).
+  - The sharp exit fades with the path's blur (found by the code review): at `0.9` a light
+    straight ahead of a walk counts up to about 43 times a matte exit's share, and on a path
+    that had already bounced off something matte that is a speckle, the fault
+    `Gloss.lightAlpha` guards the shine against.
   - Range `0–0.9`, no backward scattering: a negative value has no look here that a lower
-    Depth doesn't give. No material button sets it.
+    Depth doesn't give. No material button raises it; Wax puts it back to 0.
 
 - **Always eight gradient stop slots stored (step 70b-1; was five in step 13b; recommended, owner
   OK'd, 2026-12-26).** Whatever the number in use (`2–8`), `gradientColours`, `gradientEmissions`,

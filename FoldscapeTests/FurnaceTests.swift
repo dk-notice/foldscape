@@ -199,7 +199,7 @@ struct FurnaceTests {
     /// Volumetric random-walk subsurface scattering with white scatter color creates no light
     /// in a white furnace (step 67b). Matte, satin, and a half-metal, where Subsurface shares
     /// the matte light with the metal. With Directionality (step 89) too, whose walks take
-    /// more and shorter steps: no more light may be lost at their step cap than without it.
+    /// more and shorter steps: held to the same floor for light lost at their step cap.
     @Test(arguments: [(1.0, 0.0, 0.2, 0.0), (0.3, 0.0, 0.15, 0.0), (0.6, 0.5, 0.15, 0.0),
                       (1.0, 0.0, 0.2, 0.9), (0.6, 0.5, 0.15, 0.5)])
     func aWhiteSubsurfaceBoxCreatesNoLight(roughness: Double, metal: Double, depth: Double, directionality: Double) throws {

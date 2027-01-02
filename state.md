@@ -37,7 +37,7 @@ Keeping it short without losing anything:
 
 ## Where things are
 
-- Rules: `AGENTS.md`, read by every coding agent (`CLAUDE.md` only imports it; what differs for Antigravity: `.agents/rules/foldscape.md`). The plan, visual target and backlog: `docs/plan.md`. Finished
+- Rules: `AGENTS.md`, read by every coding agent (`CLAUDE.md` only imports it; what differs for Antigravity: `.agents/rules/foldscape.md`). The plan and visual target: `docs/plan.md`. Finished
   steps (the key to "step N") and batch-end checks: `docs/finished.md`. How each feature works now and why: `docs/features/`. Terms, layers and one frame:
   `docs/how-it-works.md`. Every control: `docs/controls.md`. What is tested: `docs/testing.md`.
   Maths: `docs/math.md`; sources: `docs/references.md`; research write-ups: `docs/research/`.

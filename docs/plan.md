@@ -466,9 +466,3 @@ works on (owner, 2026-12-24):
 | 9 | Simplicity vs. premature abstraction | 8 | 9 |
 | 10 | Readability, naming and doc truthfulness | 7 | 9 |
 | | Overall | about 7 | about 8.5 |
-
----
-
-## Optional / lower-priority backlog (only if missed later)
-- **Fly camera (WASD):** only if deep interior presets like `Bioluminescent Cavern` feel cramped with orbit, Shift-pan, scroll-toward-pointer, and `Get Out`.
-- **Double-float deep zoom (~10⁻¹²):** only if the ~10⁻⁵ float zoom wall gets in the way of making pictures (research stays in `docs/research/deep-zoom-precision.md`).

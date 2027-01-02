@@ -297,8 +297,8 @@ Maths: [math.md](../math.md) ("A fold", "Symmetry", "One iteration", "The distan
 ## Known limits
 
 - Past about 14 iterations at scale 2.75 nothing more appears: float rounding grows by the scale
-  every iteration. Closer than about 10⁻⁵ to the surface the picture turns blocky. (Optional
-  backlog: double-float deep zoom in [plan.md](../plan.md).)
+  every iteration. Closer than about 10⁻⁵ to the surface the picture turns blocky. (Parked:
+  double-float deep zoom, in [ideas.md](../ideas.md), "Camera".)
 - A morph holds two base shapes at most; blending towards a third keeps the two heaviest, so the
   picture jumps where the newcomer outweighs one of them.
 - Dense architectural Scale-1 shapes (**Mid-fold → Repeat all**) are meant to be seen from outside: from inside

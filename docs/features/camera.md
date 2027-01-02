@@ -101,6 +101,13 @@ the measured clearance remains (refreshing once half the gap closes). A wheel cl
 while the probe is out (about a frame) waits for its answer. ⌘-double-click and double-click focus
 use the same 5 × 5 neighborhood fallback (`probeSurface`).
 
+The window shows the Shaded picture bent by [Lens distortion](lens-and-post.md), and a probe's
+ray goes through the unbent one. So all three probes ask at the point where the window reads
+the picture under the pointer (`ViewportRenderer.distorted`, as the eyedroppers and a light
+tool's click do): with Lens distortion at `0.5`, a quarter in from a corner, that is `0.09` of
+the picture away from the pointer's own place. A debug view is shown unbent and is probed
+where the pointer is.
+
 The probe runs the shape's own kernel and never compiles one. While the window is still
 waiting for a new combination of shape options to compile ([Rendering](rendering.md), "The
 window never compiles a kernel itself"), nothing is measured: the picture still shows the last

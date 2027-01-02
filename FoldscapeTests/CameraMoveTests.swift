@@ -290,4 +290,84 @@ struct CameraMoveTests {
         view.mouseDown(with: click)
         #expect(state.isPlaying == false)
     }
+
+    /// A viewport view with no renderer behind it: its probes are answered by the test.
+    private func pictureView() -> ViewportView {
+        let view = ViewportView(state: state)
+        view.frame = CGRect(x: 0, y: 0, width: 400, height: 300)
+        view.autoResizeDrawable = false
+        view.drawableSize = CGSize(width: 400, height: 300)
+        return view
+    }
+
+    private func doubleClick(at point: CGPoint, modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
+        try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: modifiers,
+                                        timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0,
+                                        clickCount: 2, pressure: 1))
+    }
+
+    /// The window shows the Shaded picture bent by Lens distortion, so a double-click (focus),
+    /// a ⌘-double-click (orbit point) and a scroll towards the pointer look for the surface
+    /// where the window reads the picture under the pointer (`ViewportRenderer.distorted`), as
+    /// a light tool's click does. A debug view is shown unbent. (Until 2027-01-01 all three
+    /// probed at the pointer's place in the unbent picture.)
+    @Test func aDoubleClickAndAScrollProbeWhereTheBentPictureIsRead() throws {
+        let pointer = CGPoint(x: 100, y: 225)  // a quarter across and a quarter down the picture
+        let clicked = SIMD2(0.25, 0.25)
+        for bend in [0.5, -0.5, 0.0] {
+            for debugView in [DebugView.shaded, .normals] {
+                state.scene.post.lensDistortion = bend
+                state.viewport.debugView = debugView
+                var asked: [SIMD2<Double>] = []
+                let view = pictureView()
+                view.probeSurface = { _, x, y, _, completion in
+                    asked.append(SIMD2(x, y))
+                    completion(nil)
+                }
+                view.probeZoom = { _, x, y, _, completion in
+                    asked.append(SIMD2(x, y))
+                    completion(SurfaceProbeResult())
+                }
+                view.mouseDown(with: try doubleClick(at: pointer))
+                view.mouseDown(with: try doubleClick(at: pointer, modifiers: .command))
+                view.zoom(by: 0.9, at: pointer)
+                let read = debugView == .shaded
+                    ? ViewportRenderer.distorted(clicked, aspect: 400.0 / 300.0, amount: bend)
+                    : clicked
+                #expect(asked.count == 3, "bend \(bend), \(debugView)")
+                let off = asked.map { simd_distance($0, read) }.max() ?? 1
+                #expect(off < 1e-12, "bend \(bend), \(debugView): asked \(asked), read at \(read)")
+                #expect((simd_distance(read, clicked) > 0.02) == (bend != 0 && debugView == .shaded))
+            }
+        }
+    }
+
+    /// Scrolling in reuses the surface found under the pointer while the camera and the pointer
+    /// stay put, and looks afresh once the shape or its placement is another: the point found
+    /// was on the old shape. (Until 2027-01-01 it went on heading for the old surface.)
+    @Test func scrollingInAfterTheShapeChangesLooksForTheSurfaceAgain() {
+        let pointer = CGPoint(x: 200, y: 150)
+        var probes = 0
+        let view = pictureView()
+        view.probeZoom = { scene, _, _, _, completion in
+            probes += 1
+            // A surface far ahead, so no scroll here uses up half the clearance (which also
+            // makes the view look again).
+            completion(SurfaceProbeResult(surface: scene.camera.target, nearestAhead: 1000))
+        }
+        view.zoom(by: 0.99, at: pointer)
+        #expect(probes == 1)
+        view.zoom(by: 0.99, at: pointer)
+        #expect(probes == 1, "the same shape, camera and pointer: the surface found is kept")
+
+        undoManager.asOneEvent { state.set(\.fractal.scale, to: state.scene.fractal.scale + 0.25, actionName: "Change Scale") }
+        view.zoom(by: 0.99, at: pointer)
+        #expect(probes == 2, "another shape: the surface is looked for again")
+        view.zoom(by: 0.99, at: pointer)
+        #expect(probes == 2)
+
+        undoManager.asOneEvent { state.set(\.placement.size, to: state.scene.placement.size * 1.5, actionName: "Change Size") }
+        view.zoom(by: 0.99, at: pointer)
+        #expect(probes == 3, "the shape placed elsewhere: the surface is looked for again")
+    }
 }

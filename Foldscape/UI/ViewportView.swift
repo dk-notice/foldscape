@@ -572,9 +572,20 @@ final class ViewportView: MTKView {
             completion(scene, nil)
             return
         }
-        let x = point.x / bounds.width
-        let y = 1 - point.y / bounds.height  // view points count up from the bottom; the image counts down
-        probeSurface(scene, x, y, size) { completion(scene, $0) }
+        let at = pictureRead(at: point, in: scene, pixelSize: size)
+        probeSurface(scene, at.x, at.y, size) { completion(scene, $0) }
+    }
+
+    /// Where the window reads `scene`'s picture under a view point, as an image point (0…1
+    /// across and down). The Shaded view is shown bent by Lens distortion while a probe's ray
+    /// goes through the unbent picture, so the probes ask here, as a light tool's click does
+    /// (`AppState.clickLight`): off the middle the pointer's own place is another part of the
+    /// shape (0.09 of the picture away a quarter in from a corner at Lens distortion 0.5).
+    private func pictureRead(at point: CGPoint, in scene: SceneModel, pixelSize: SIMD2<Int>) -> SIMD2<Double> {
+        let pointed = imagePoint(point)
+        let bend = state.viewport.debugView == .shaded ? scene.post.lensDistortion : 0
+        return ViewportRenderer.distorted(SIMD2(pointed.x, pointed.y),
+                                          aspect: Double(pixelSize.x) / Double(pixelSize.y), amount: bend)
     }
 
     /// Probes both the cursor's neighborhood and forward clearance (`Renderer.probeZoom`).
@@ -586,12 +597,11 @@ final class ViewportView: MTKView {
             completion(scene, SurfaceProbeResult())
             return
         }
-        let x = point.x / bounds.width
-        let y = 1 - point.y / bounds.height
+        let at = pictureRead(at: point, in: scene, pixelSize: size)
         if let probeZoom {
-            probeZoom(scene, x, y, size) { completion(scene, $0) }
+            probeZoom(scene, at.x, at.y, size) { completion(scene, $0) }
         } else if let probeSurface {
-            probeSurface(scene, x, y, size) { completion(scene, SurfaceProbeResult(surface: $0, nearestAhead: nil)) }
+            probeSurface(scene, at.x, at.y, size) { completion(scene, SurfaceProbeResult(surface: $0, nearestAhead: nil)) }
         } else {
             completion(scene, SurfaceProbeResult())
         }
@@ -685,7 +695,9 @@ final class ViewportView: MTKView {
         return state.pictureStillShows(scene)
     }
 
-    private func zoom(by factor: Double, at cursor: CGPoint) {
+    /// A scroll or a pinch at `cursor` (view points). Not private: the tests call it, since a
+    /// scroll or pinch event with a place in a view can't be made by hand.
+    func zoom(by factor: Double, at cursor: CGPoint) {
         pauseForCameraProbe()
         // Zooming out backs away from the orbit target (gently drifting toward the shape's placed
         // middle), so it needs no probe, and the surface found for zooming in is no longer under

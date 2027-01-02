@@ -41,7 +41,8 @@ struct LightingMoodTests {
 
     /// Backlit Coral is made for light through thin parts: on a shape with no Subsurface the
     /// window says where to switch it on; with Subsurface on, or for another mood, it says
-    /// nothing, and a backdrop switched off is said first.
+    /// nothing, and a backdrop switched off is said in the same notice (most saved scenes
+    /// have a backdrop, which hid the hint when the backdrop's notice came alone).
     @Test func backlitCoralPointsToSubsurfaceWhenTheShapeHasNone() {
         let (state, undoManager) = AppState.forTestsWithUndo()
         state.applyLightingMood(.backlitCoral)
@@ -61,7 +62,7 @@ struct LightingMoodTests {
             state.change(\.lighting, actionName: "Backdrop") { $0.separateBackground = true }
         }
         state.applyLightingMood(.backlitCoral)
-        #expect(state.viewport.lastNotice == AppState.backdropRelinkedNotice)
+        #expect(state.viewport.lastNotice == AppState.backdropRelinkedAndSubsurfaceNotice)
     }
 
     @Test func namesAreUnique() {

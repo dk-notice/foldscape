@@ -679,16 +679,22 @@ final class AppState {
         if case .light(.extra) = viewport.soloedSource { viewport.soloedSource = nil }
         set(\.lighting, to: scene.lighting.applying(mood, keepingBackdrop: keeps),
             actionName: "\(mood.name) Mood")
-        if hadBackdrop, !keeps {
+        // One notice at a time, so both are said in one when both apply.
+        let relinked = hadBackdrop && !keeps
+        let hint = mood.wantsSubsurface && scene.material.subsurface <= 0
+        if relinked && hint {
+            viewport.showNotice(Self.backdropRelinkedAndSubsurfaceNotice, duration: .seconds(5))
+        } else if relinked {
             viewport.showNotice(Self.backdropRelinkedNotice)
-        } else if mood.wantsSubsurface, scene.material.subsurface <= 0 {
-            // One notice at a time: the backdrop's says something was switched off, so it wins.
+        } else if hint {
             viewport.showNotice(Self.moodWantsSubsurfaceNotice)
         }
     }
 
     static let backdropRelinkedNotice = "Backdrop switched off by the mood · to keep it: World → Backdrop"
     static let moodWantsSubsurfaceNotice = "For thin parts to glow: Surface → Light Through → Subsurface"
+    static let backdropRelinkedAndSubsurfaceNotice =
+        "Backdrop switched off by the mood (to keep it: World → Backdrop) · for thin parts to glow: Surface → Light Through → Subsurface"
 
     /// Match Sky (step 71-2): the backdrop takes the sky's brightness and colors and stays a
     /// separate one, as one undo step.

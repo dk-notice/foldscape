@@ -93,11 +93,15 @@ in `Inspector.swift`; the inspector is given the launch's own preferences
 A number row is a `SliderRow`: a `SliderBar` (the bar, drawn by Foldscape, with the setting's name
 on it) and beside it a `NumberField` for typing (clicking into the box selects its value, as Tab
 does, so typing replaces it; a second click places the cursor). A row is given one `SliderTravel` (its range,
-kind and step), which holds the bar's arithmetic and no views, so tests can check it:
+kind and step), which holds the bar's arithmetic and no views, so tests can check it. A bar
+whose places mean colors (a light's Temperature, step 84) is given a `track`: the colors are
+painted along its bottom edge and it has no fill, since a temperature is a place and not an
+amount; a row whose number can be only the nearest one has a fixed place for a `≈` before it:
 
 - where a value sits along the bar, and which value a place on the bar means (a whole step on a
-  stepped bar). A bar is one of three kinds: **linear** (even in the value), **logarithmic**
-  (even in powers of ten, for a range that never reaches zero) or **curved** (the value is the
+  stepped bar). A bar is one of four kinds: **linear** (even in the value), **logarithmic**
+  (even in powers of ten, for a range that never reaches zero), **reciprocal** (even in
+  1 / value, for a light's Temperature) or **curved** (the value is the
   range's top × place², so zero is still the left end and the bottom quarter of the range gets
   half the bar; for a brightness or a strength, where 0 means off; two glow bars and a far light's
   Size are steeper, see Decisions);
@@ -266,8 +270,8 @@ All in `Foldscape/UI/`:
 - An Option-drag on a value past the bar's range brings it back inside the range at the first
   inward movement. Such a value can be typed, or come from a scene saved when the bar was longer:
   a headlight brighter than 4, Grain above 5 %.
-- A logarithmic bar's range must start above zero and a curved bar's at zero (`SliderTravel`
-  stops the app otherwise).
+- A logarithmic or reciprocal bar's range must start above zero and a curved bar's at zero
+  (`SliderTravel` stops the app otherwise).
 - A bar's range suits the default scene and Megastructure. Some settings depend on how big
   the scene is and have a tile without a bar instead: Position (step 69c), the ground's
   Height and fog's Distance (step 71-2), the camera's Distance (step 72-1) and a local
@@ -858,7 +862,9 @@ reasons are under Decisions, below.
   the Interactive Gradient Strip, the Kelvin Temperature Strip, the Focus & Depth-of-Field
   Scale and the 3-Zone Color Grading Wheel. The exposure histogram and focus peaking that came
   with them were not built in Batch E either. Three of these are planned steps since
-  (`docs/plan.md`): Kelvin (Step 84), focus peaking (Step 102) and the histogram (Step 109).
+  (`docs/plan.md`): focus peaking (Step 102) and the histogram (Step 109); Kelvin was built in
+  step 84 as a Temperature strip in a light's color editor ([Lights](lights.md), "Color by
+  temperature").
   The light balls, color swatches and gradient ramp stay.
 - **A new feature is a step of its own, not a rider on a tab's step** (owner, 2026-12-24):
   Batch E's tab steps rearranged what existed. The new features became the batches after it

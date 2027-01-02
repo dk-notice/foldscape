@@ -7,8 +7,10 @@ nonisolated struct SliderTravel: Equatable {
     /// How values are spread along the bar. `linear`: evenly. `logarithmic`: evenly in powers of
     /// ten, for a range that never reaches zero (a distance, a size). `curved`: from zero, with
     /// the small values spread out and zero still at the left end, for a brightness or a
-    /// strength where 0 means off (the taper of an audio fader).
-    enum Scale { case linear, logarithmic, curved }
+    /// strength where 0 means off (the taper of an audio fader). `reciprocal`: evenly in
+    /// 1 / value, for a color temperature: colors are even in mireds (a million / kelvin), so
+    /// 2000 to 3333 K gets as much of the bar as 3333 to 10000 K.
+    enum Scale { case linear, logarithmic, curved, reciprocal }
 
     /// On a curved bar the value is the range's top × place²: the bottom quarter of the range
     /// gets half the bar. (Chosen on step 28b's sheets, where renders at places evenly spaced
@@ -28,6 +30,7 @@ nonisolated struct SliderTravel: Equatable {
         // log10 of zero or less has no place on the bar.
         precondition(scale != .logarithmic || range.lowerBound > 0, "a logarithmic slider's range must be above zero")
         precondition(scale != .curved || range.lowerBound == 0, "a curved slider's range must start at zero")
+        precondition(scale != .reciprocal || range.lowerBound > 0, "a reciprocal slider's range must be above zero")
         self.range = range
         self.scale = scale
         self.step = step
@@ -38,11 +41,12 @@ nonisolated struct SliderTravel: Equatable {
     /// allow more) pins the bar at that end.
     func fraction(of value: Double) -> Double {
         let (low, high) = ends
-        guard high > low else { return 0 }
+        guard high != low else { return 0 }
         let along = switch scale {
         case .linear: value
         case .logarithmic: log10(max(value, range.lowerBound))
         case .curved: pow(max(value, 0), 1 / power)
+        case .reciprocal: 1 / max(value, range.lowerBound)
         }
         return ((along - low) / (high - low)).clamped(to: 0...1)
     }
@@ -55,6 +59,7 @@ nonisolated struct SliderTravel: Equatable {
         case .linear: along
         case .logarithmic: pow(10, along)
         case .curved: pow(along, power)
+        case .reciprocal: 1 / along
         }
         // On a curved bar the first points from zero are values a tile shows as 0 (a fourth
         // power's first 8%): they are 0, so a glow isn't on while its number reads off.
@@ -76,12 +81,14 @@ nonisolated struct SliderTravel: Equatable {
     }
 
     /// The bar's two ends in the units the bar is even in: powers of ten on a logarithmic scale,
-    /// so 0.01–0.1 gets as much travel as 1–10; square roots on a curved one.
+    /// so 0.01–0.1 gets as much travel as 1–10; square roots on a curved one; on a reciprocal
+    /// one 1 / value, which runs downwards (the left end is the larger number).
     private var ends: (low: Double, high: Double) {
         switch scale {
         case .linear: (range.lowerBound, range.upperBound)
         case .logarithmic: (log10(range.lowerBound), log10(range.upperBound))
         case .curved: (0, pow(range.upperBound, 1 / power))
+        case .reciprocal: (1 / range.lowerBound, 1 / range.upperBound)
         }
     }
 
@@ -147,7 +154,7 @@ nonisolated struct SliderTravel: Equatable {
     /// as fine at 0.05 as at 500 (step 71-3, Fog Distance). On a curved bar a point has no one
     /// amount.
     func scrubDistance(perPoint: Double) -> Double {
-        precondition(scale != .curved, "a scrub by an amount per point needs a straight or logarithmic bar")
+        precondition(scale != .curved && scale != .reciprocal, "a scrub by an amount per point needs a straight or logarithmic bar")
         precondition(perPoint > 0, "a scrub's amount per point must be above zero")
         if scale == .logarithmic {
             return log(range.upperBound / range.lowerBound) / log(1 + perPoint)

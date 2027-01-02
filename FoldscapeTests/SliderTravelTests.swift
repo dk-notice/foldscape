@@ -22,6 +22,20 @@ nonisolated struct SliderTravelTests {
         #expect(abs(travel.value(at: 1.0 / 3) - 0.1) < 1e-12)
     }
 
+    /// A color temperature's bar: even in 1 / value, so the middle of 2000–10000 K is 3333 K,
+    /// not 6000 K; the ends are exact, and steps still snap.
+    @Test func aReciprocalBarIsEvenInOneOverTheValue() {
+        let travel = SliderTravel(range: 2000...10000, scale: .reciprocal)
+        #expect(travel.fraction(of: 2000) == 0)
+        #expect(travel.fraction(of: 10000) == 1)
+        #expect(abs(travel.value(at: 0.5) - 10000.0 / 3) < 1e-9)
+        #expect(abs(travel.fraction(of: 10000.0 / 3) - 0.5) < 1e-12)
+        #expect(travel.value(at: 0) == 2000)
+        #expect(travel.value(at: 1) == 10000)
+        #expect(travel.fraction(of: 20000) == 1)
+        #expect(SliderTravel(range: 2000...10000, scale: .reciprocal, step: 50).value(at: 0.5) == 3350)
+    }
+
     /// Zero stays at the left end, and the small values get most of the bar: a quarter of the
     /// range is at the middle.
     @Test func aCurvedBarSpreadsTheSmallValuesAndKeepsZero() {

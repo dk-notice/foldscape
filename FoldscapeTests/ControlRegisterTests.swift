@@ -517,6 +517,29 @@ struct ControlRegisterViewTests {
         #expect(lastColour == SIMD3(0.8, 0.2, 0.1))
         #expect(await state.respondToControl("press Color/Gradient Color 1").hasPrefix("ok press Color/Gradient Color 1"))
         #expect(movedRight == 0)
+
+        // A light's color editor (step 84): Temperature sets the color as one drag does and
+        // keeps its brightness.
+        var lightColour = SIMD3<Double>(0.1, 0.5, 0.2)
+        var drags: [Bool] = []
+        let editorWindow = Self.unshownWindow(
+            width: 260, height: 380,
+            showing: ColourEditorPopover(label: "Sun Color", colour: lightColour,
+                                         set: { lightColour = $0 }, onDrag: { drags.append($0) },
+                                         hasTemperature: true, close: {})
+                .environment(\.controlRegister, register)
+                .environment(\.controlSection, "Sun Color")
+        )
+        defer { editorWindow.close() }
+        await Self.registered("Sun Color/Temperature", in: register)
+        // The whole reply: the strip reads its number from the color, which this window
+        // never hands back, so the answer is the temperature only if the strip shows what
+        // it just wrote (the app answered with the old one until it did).
+        #expect(await state.respondToControl("set Sun Color/Temperature = 3000") == "ok set Sun Color/Temperature = 3000")
+        #expect(lightColour.x == 0.5 && lightColour.x > lightColour.y && lightColour.y > lightColour.z)
+        #expect(drags == [true, false])
+        let read = try #require(ColourTemperature.nearest(to: lightColour))
+        #expect(abs(read.kelvin - 3000) < 1 && read.isOnCurve)
     }
 
     /// A stop's editor stays open while it changes which stop it edits: its Position carries the

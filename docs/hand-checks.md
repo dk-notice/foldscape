@@ -74,6 +74,17 @@ and background control; these need a real pointer or a key pressed mid-drag.
   1080 × 1920 and show what the locked picture showed. Page:
   [Final render](features/final-render.md).
 
+From step 84 (Temperature). An agent set the strip through `--control` and by a click on
+it under background control, and looked at window captures; a background drag closed the
+editor before it reached the strip, so a real drag is untried.
+
+- [ ] **Dragging the Temperature strip** (**Light → a light's Color swatch → Temperature**):
+  drag along the strip, fast and slow, then Option-drag. You should see the editor stay
+  open, the number move in steps of 50 K (more slowly with Option, still in steps of 50),
+  the strip's line, the wheel's ring and the picture follow without jumping back, and one
+  **Undo** step per drag ("Change Sun Color"; "Change Light Color" for an extra light or
+  the headlight). Page: [Lights](features/lights.md).
+
 ## Camera and navigation
 
 - [ ] **The Meter's shortcut and its look on an HDR screen** (Step 80, 2027-01-01; an agent

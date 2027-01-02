@@ -30,6 +30,10 @@ struct SliderBar: View {
     /// double-clicking resets `value` to `defaultValue` inside `onDrag(true) ... onDrag(false)`.
     var onReset: (() -> Void)? = nil
     var onDrag: (Bool) -> Void = { _ in }
+    /// Colors to paint along the bar's bottom edge, left to right, for a bar whose places mean
+    /// colors (a light's Temperature). The bar then has no fill: a fill up to the value would
+    /// say "this much", and a temperature is a place, not an amount.
+    var track: [Color]? = nil
 
     private let height: CGFloat = 20
 
@@ -69,9 +73,15 @@ struct SliderBar: View {
             let start = travel.fillStart
             ZStack(alignment: .leading) {
                 Rectangle().fill(.primary.opacity(0.07))
-                Rectangle().fill(isActive ? AnyShapeStyle(.tint.opacity(0.42)) : AnyShapeStyle(.primary.opacity(0.16)))
-                    .frame(width: abs(at - start) * width)
-                    .offset(x: min(at, start) * width)
+                if let track {
+                    LinearGradient(colors: track, startPoint: .leading, endPoint: .trailing)
+                        .frame(height: 4)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                } else {
+                    Rectangle().fill(isActive ? AnyShapeStyle(.tint.opacity(0.42)) : AnyShapeStyle(.primary.opacity(0.16)))
+                        .frame(width: abs(at - start) * width)
+                        .offset(x: min(at, start) * width)
+                }
                 // The value's line; kept inside the bar at both ends.
                 Rectangle().fill(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.45)))
                     .frame(width: 2)

@@ -23,6 +23,8 @@ struct ColourSwatch: View {
     /// The swatch's tooltip; nil shows its label ("Gradient Color 2"), to tell apart the swatches
     /// of a row that has several.
     var help: String? = nil
+    /// A light's color: the editor also has a Temperature strip (step 84).
+    var hasTemperature = false
 
     /// Move, duplicate, and remove controls for an individual gradient stop.
     struct StopActions {
@@ -83,6 +85,7 @@ struct ColourSwatch: View {
                 set: set,
                 onDrag: onDrag,
                 stopActions: stopActions,
+                hasTemperature: hasTemperature,
                 close: { isEditing = false }
             )
             .preferredColorScheme(colorScheme)
@@ -121,10 +124,15 @@ struct ColourEditorPopover: View {
     var position: ColourSwatch.PositionEditing? = nil
     var emission: ColourSwatch.EmissionEditing? = nil
     var stopActions: ColourSwatch.StopActions? = nil
+    var hasTemperature = false
     let close: () -> Void
 
     @State private var ownDrag = OwnDrag()
     @State private var hsb = HSBColour(hue: 0, saturation: 0, brightness: 0)
+    /// The color the Temperature strip just wrote, until `colour` comes back as it: the
+    /// strip reads its number from the color, and the new one arrives a pass or two after
+    /// the write (the control channel read the old temperature back as its reply).
+    @State private var writtenByTemperature: SIMD3<Double>?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -190,6 +198,9 @@ struct ColourEditorPopover: View {
                 numberBox("S", "Saturation", \.saturation, scale: 100, unit: "%")
                 numberBox("B", "Brightness", \.brightness, scale: 100, unit: "%")
             }
+            if hasTemperature {
+                temperatureRow
+            }
             if let position {
                 Divider()
                 SliderRow(
@@ -226,8 +237,58 @@ struct ColourEditorPopover: View {
         // drag's end, and undo would stay waiting for it.
         .onDisappear { ownDrag.endIfOpen() }
         .onChange(of: colour) {
+            writtenByTemperature = nil
             if !Self.matches(hsb.linear, colour) { hsb = HSBColour(linear: colour) }
         }
+    }
+
+    /// A second way to set a light's color: the color of a glowing body at a temperature
+    /// (`ColourTemperature`). It writes hue and saturation and keeps the brightness, as the
+    /// wheel does; nothing but the color is stored, so the strip shows the temperature
+    /// nearest to the color, with "≈" when the color isn't a temperature's (a green).
+    private var temperatureRow: some View {
+        // A black has no color to read: then the hue and saturation the editor still holds.
+        let colour = writtenByTemperature ?? colour
+        let shown = ColourTemperature.nearest(to: colour)
+            ?? ColourTemperature.nearest(to: HSBColour(hue: hsb.hue, saturation: hsb.saturation, brightness: 1).linear)
+        return SliderRow(
+            label: "Temperature",
+            value: Binding(
+                get: { shown?.kelvin ?? Self.white },
+                set: { kelvin in
+                    let kelvin = kelvin.clamped(to: ColourTemperature.range)
+                    let full = HSBColour(linear: ColourTemperature.colour(kelvin: kelvin))
+                    hsb.hue = full.hue
+                    hsb.saturation = full.saturation
+                    // The color itself is worked out in linear light, where keeping the
+                    // largest channel keeps the temperature exact at any brightness; through
+                    // hue and saturation a dark color would drift (the screen curve's toe).
+                    let written = ColourTemperature.colour(kelvin: kelvin, asBrightAs: colour)
+                    // Nil when it is the color the view already holds: no change will come
+                    // back to clear it, and an older write still waiting must not stay shown.
+                    writtenByTemperature = written == self.colour ? nil : written
+                    set(written)
+                }
+            ),
+            bar: Self.temperatureBar,
+            help: "The color of a lamp at this temperature: low is candle orange, about 6500 K is white, high is shade blue. It sets the color above and keeps its brightness. ≈ marks the nearest temperature to a color that isn't a lamp's.",
+            format: .number.precision(.fractionLength(0)).grouping(.never),
+            unit: "K",
+            onDrag: ownDrag.tracking(onDrag),
+            track: Self.temperatureTrack,
+            prefix: shown?.isOnCurve == false ? "≈" : ""
+        )
+    }
+
+    /// A guard only: a color at full brightness always has a nearest temperature, so a
+    /// black opened in the editor reads white's (about 6535 K).
+    private static let white = 6500.0
+    /// Even in 1 / temperature, in steps of 50 K.
+    private static let temperatureBar = SliderTravel(range: ColourTemperature.range, scale: .reciprocal, step: 50)
+    /// The bar's own colors, at even places along it.
+    private static let temperatureTrack: [Color] = (0...16).map { place in
+        let c = ColourTemperature.colour(kelvin: temperatureBar.value(at: Double(place) / 16))
+        return Color(.sRGBLinear, red: c.x, green: c.y, blue: c.z)
     }
 
     /// Closes the popover once a number typed in it without Return has landed and the button's

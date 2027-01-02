@@ -37,7 +37,7 @@ camera.
 
 All three local-light pictures dim the sun and sky so the bulb's close inverse-square fall-off, radial cavity shadows and beam stand out.
 
-| The **Macro Softbox** mood (Fossil Reliquary) | The **Backlit Coral** mood (Undertow, with Subsurface 1, Depth 0.4, Directionality 0.75) |
+| The **Macro Softbox** mood (Fossil Reliquary) | The **Backlit Coral** mood (Undertow, with Roughness 0.3, Subsurface 1, Depth 0.4, Directionality 0.75) |
 |---|---|
 | ![A pale knobbly shape on black, lit softly from the upper right, its hollows in shadow](../images/feature-lights-mood-macro-softbox.jpg) | ![A twisted ribbon of thin fins on black, its thin fins glowing warm where the light behind them comes through](../images/feature-lights-mood-backlit-coral.jpg) |
 
@@ -660,7 +660,7 @@ Not verified:
   the **Front | Rim** control makes switching sides discoverable in one click (and handles exact
   side-on lights by nudging half a degree onto the chosen side).
 - **Camera-relative Lighting Moods (`LightingMood`) alongside Warm / Neutral / Cool** (step 52c).
-  Setting `followsCamera = true` on `Pure Black`, `Charcoal`, `Rim Lit`, and `Golden Hour` keeps key
+  Setting `followsCamera = true` on that step's four moods (`Pure Black`, `Charcoal`, `Rim Lit`, `Golden Hour`) keeps key
   and rim lighting predictable from any camera orbit angle while leaving Fog, Bounces, and the
   tint-only Warm / Neutral / Cool buttons intact.
 - **The two macro moods are lights and sky only, on a travelling bulb, with the sun as the

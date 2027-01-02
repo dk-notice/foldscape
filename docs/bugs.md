@@ -101,6 +101,15 @@ bugs: they are under "Known limits" on the feature's page in
   (a build of `main`) running beside a step's build, both archives were there at once, so the
   next launch of either removes the other's and that copy compiles its kernels again. A fix:
   name the folder after the running copy's bundle ID.
+- **A test that could fail by chance, not seen to:**
+  `ViewportRendererTests/theMotionViewIsGrayOnceTheCameraStops` (found by reading,
+  2027-01-02; never seen failing). After the one frame that moves it expects the picture to
+  show motion, and a further frame with the camera still turns the Motion view gray again.
+  The test's paused view can deliver a frame of its own now and then (the harness's `init`
+  says so), so one landing between `drawOneFrame` and `picture()` would fail it. A fix: take
+  the view's delegate away for that stretch, as
+  `ViewportRendererControlTests/waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait` does. The other
+  tests that use `drawOneFrame` were read too: a stray frame changes nothing they check.
 
 ## From the outside review of 2026-12-30
 

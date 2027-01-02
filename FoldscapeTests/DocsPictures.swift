@@ -377,6 +377,10 @@ struct DocsPictures {
         disc.ground.shape = .disc
         scenes.append(("feature-ground-endless", ground))
         scenes.append(("feature-ground-disc", disc))
+        // Edge fade (step 86): the same disc with its outer half fading out.
+        var softDisc = disc
+        softDisc.ground.edgeFade = 0.5
+        scenes.append(("feature-ground-edge-fade", softDisc))
         // The ground's shine (step 30b), from lower down so the reflection shows: a mirror
         // (a light metal, polished), the same brushed, and dark and polished like still water.
         var mirror = ground

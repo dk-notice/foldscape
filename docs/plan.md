@@ -61,15 +61,8 @@ Rules for Batches F to M:
 ### Batch F — Framing and the macro light
 
 A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop, and light sampling gathered in one place (Step 77, built); then a light that
-travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built), a beam and an aim for a Local light (Step 81-1, built), and a headlight that can be left behind as one (Step 81-2, built), and a light aimed, placed or given its highlight by a click in the picture (Step 82, built), and a Local light's place counted from its aim, so it swings round the spot it lights (Step 82-2, built), and the Light Guide that draws the light over the picture (Step 83, built), and a Temperature strip as a second way to set a light's color (Step 84, built), and a color for the sky below the horizon and a radial backdrop (Step 85, built); then the ground and
+travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built), a beam and an aim for a Local light (Step 81-1, built), and a headlight that can be left behind as one (Step 81-2, built), and a light aimed, placed or given its highlight by a click in the picture (Step 82, built), and a Local light's place counted from its aim, so it swings round the spot it lights (Step 82-2, built), and the Light Guide that draws the light over the picture (Step 83, built), and a Temperature strip as a second way to set a light's color (Step 84, built), and a color for the sky below the horizon and a radial backdrop (Step 85, built), and ground recipes and a soft edge for the disc (Step 86, built); then the
 fog a studio shot needs; then the two moods that prove it.
-
-#### Step 86: Ground recipes and a soft-edged disc (`W2`, `W3`)
-
-One-click ground starting points (Matte Stone, Obsidian, Still Water, Rippled Water, Mirror),
-and an Edge fade on the disc: the ray-by-ray dissolve `ground.amount` already does, made a
-function of radius, the same in `groundDistance`, `groundLetsBy` and `groundSeen`. The rim is
-checked in a moving 32-sample clip as well as a still.
 
 #### Step 87: Fog tint and start distance (`W4`, `W5`)
 

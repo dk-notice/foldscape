@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 81-1 and the Curve Editor's bug session are done. **Next:** Step 81-2.
+- Steps 74 to 81-2 and the Curve Editor's bug session are done. **Next:** Step 82.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -46,16 +46,15 @@ Keeping it short without losing anything:
 ## Decisions that steer future work
 
 Only what a step in any area must respect, one line each. How a feature behaves, and why (its
-"Decisions"), is on its page in `docs/features/`; working rules are in `AGENTS.md` and
-`docs/plan.md`, Part 2. Don't repeat those here.
+"Decisions"), is on its page in `docs/features/`: don't repeat it here.
 
 ### Project
 - Swift 6, main-actor by default, model types `nonisolated`. Signed with the owner's Apple
   Development certificate (team `T2XFMRXG55`), so macOS keeps its permissions across rebuilds.
-- The project is outside iCloud since 2026-12-02 (out of the synced Documents folder, where
-  "name 2.jpg" conflict copies kept appearing). `scripts/docs-pictures.sh` still stops on
-  such copies; `.gitignore` no longer hides them (2026-12-05), so a stray one shows in
-  `git status` and a real file like `Batch 4.png` isn't silently ignored.
+- The project is outside iCloud since 2026-12-02 (its synced Documents folder made
+  "name 2.jpg" conflict copies). `scripts/docs-pictures.sh` still stops on such copies;
+  `.gitignore` no longer hides them (2026-12-05), so a stray one shows in `git status` and
+  a real file like `Batch 4.png` isn't ignored.
 - MCP servers not used by Foldscape are denied in `.claude/settings.json` (owner, 2026-12-02);
   computer-use and the app's `ccd_*` servers stay. Connectors that belong to one person's account
   are denied in `.claude/settings.local.json`, which is not committed.
@@ -136,7 +135,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   light's place is read with `Light.localPosition(camera:around:)`, never from its raw
   angles (`lights.md`, Decisions).
 - **A new number a travelling Local light counts in the camera's terms** is converted in
-  `Light.held`, which Placement, Leave It Here and the blend all use (`lights.md`, Decisions).
+  `Light.held` (Placement, Leave It Here, the blend); **one a headlight or Local light sends
+  the renderer** also in `Light.asTravellingLocal` (a headlight as a Local light) and
+  `TravellingLightTests.difference` (`lights.md`, Decisions).
 - **A light read from JSON without `aimOffset` opens all round** (an older file's; not a
   headlight): code writing one as JSON adds it, as `ScenePatch` does.
 - **Post never restarts the picture** (`docs/features/lens-and-post.md`).
@@ -164,8 +165,8 @@ The reasons are on the pages named; not every page says whose choice it was.
   shape about its placed middle (22a, 22b, 56; `camera.md`).
 - Camera Memory Slots `[1–4]` persist in `.foldscape` scene files (omitted when empty; recommended,
   owner OK'd, 2026-12-19; `camera.md`, `files-and-presets.md`).
-- Dragging a Headlight in `Move: Light` (or with Option-drag) leaves the camera still and displays a
-  HUD notice instead of silently orbiting (recommended, owner OK'd, 2026-12-19; `lights.md`).
+- Dragging a Headlight in `Move: Light` (or with Option-drag) leaves the camera still and shows a
+  notice instead of orbiting (recommended, owner OK'd, 2026-12-19; `lights.md`).
 - The sun stays the main light; at most three extra lights (`lights.md`). The headlight has
   a switch of its own and is one of the three (owner asked, 2026-12-02); since step 71b-1
   that is the On switch every light has, on the Light Stack's Headlight row, and off keeps
@@ -173,10 +174,9 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 74 to 76 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, `final-render.md`,
   `composition-guides.md`, Decisions): the lock and the guides are viewing choices; the
   lock's shapes; the export sizes under it.
-- Steps 78-1 to 81-1 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
-  **Full at**, a point bulb's limit, a travelling end blending in the camera's terms, Leave
-  It Here as Placement's Fixed, a Local light's beam and aim (recommended, owner OK'd); the
-  headlight's limit (owner).
+- Steps 78-1 to 81-2 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
+  **Full at**, a point bulb's limit, a travelling end's blend, Leave It Here (a headlight's
+  too), a Local light's beam and aim (recommended, owner OK'd); the headlight's limit (owner).
 - Step 80 (recommended, owner OK'd, 2027-01-01; `lens-and-post.md`): the Meter's two numbers.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
@@ -200,7 +200,7 @@ The reasons are on the pages named; not every page says whose choice it was.
   `rendering.md`).
 - Test speed: no GPU test is shrunk or dropped to save time (owner, 2026-12-06, when a full
   `scripts/test.sh` run took 15–33 s). Reopened for the cold run only (owner, 2026-12-23): a full
-  run after a shader edit had grown to about 5 minutes and now warms its kernels first
+  run after a shader edit (about 5 minutes then) now warms its kernels first
   (`rendering.md`, "Warming the tests' kernels"). Asked again on
   2026-12-25 (recommended, owner OK'd): `Slice4DTests`' unfold loop keeps every built-in
   preset, no render is made smaller, and the lean pass's list of tests to remove was

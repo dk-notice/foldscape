@@ -350,7 +350,10 @@ rays that landed beside it. Place and the highlight use it turned to face the ca
 least about 3° (a measured one can point a little away on a crease). The mirrored way is the law of reflection about that normal, `2 (v · n) n − v` for
 the way `v` to the camera. Placing, aiming and the highlight are then the model's arithmetic
 (`Light+Spot`), in the terms the light is held in, so they work for a bulb that turns or
-travels with the camera too.
+travels with the camera too. The window shows the Shaded picture bent by
+[Lens distortion](lens-and-post.md) and the probe's ray goes through the unbent one, so the
+click is first taken to where the window reads the picture there
+(`ViewportRenderer.distorted`, as the eyedroppers do).
 
 Where an extra light is for one sample, how far the shadow ray goes and how much of the light's
 brightness arrives (the fall-off, times the beam for a headlight or a local light that has one) is worked out in one function,

@@ -32,7 +32,12 @@ extension AppState {
         }
         guard let measureSurfaceSpot else { return .outOfDate }
         let measured = shownScene
-        let spot = await measureSurfaceSpot(measured, x, y)
+        // The Shaded picture is shown bent by Lens distortion, and the probe's ray goes through
+        // the unbent one: the click is measured where the window reads the picture, as the
+        // eyedroppers are (it landed up to a fifteenth of the picture away until 2027-01-01).
+        let bend = viewport.debugView == .shaded ? measured.post.lensDistortion : 0
+        let at = ViewportRenderer.distorted(SIMD2(x, y), aspect: viewport.aspect, amount: bend)
+        let spot = await measureSurfaceSpot(measured, at.x, at.y)
         guard pictureStillShows(measured), shownLight == choice else { return .outOfDate }
         guard let spot else {
             viewport.showNotice("No surface under the pointer")

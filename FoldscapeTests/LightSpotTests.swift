@@ -264,6 +264,33 @@ nonisolated struct LightSpotTests {
                               Self.spot.mirrored(from: Self.camera.position)) < 1e-9)
     }
 
+    /// The window shows the Shaded picture bent by Lens distortion, so a click is measured
+    /// where the window reads the picture there (`ViewportRenderer.distorted`), not at the
+    /// point clicked: off the middle the two differ, and in a debug view, which is shown
+    /// unbent, they don't. (Until 2027-01-01 the click was measured where it was made.)
+    @Test(.tags(.model)) @MainActor func aClickIsMeasuredWhereTheBentPictureIsRead() async {
+        final class Asked { var at: SIMD2<Double>? }
+        let clicked = SIMD2(0.3, 0.3)
+        for bend in [0.5, -0.5, 0.0] {
+            let (state, _) = Self.state(showing: Self.spot)
+            state.scene.post.lensDistortion = bend
+            let asked = Asked()
+            state.measureSurfaceSpot = { _, x, y in
+                asked.at = SIMD2(x, y)
+                return Self.spot
+            }
+            #expect(await state.clickLight(.aim, atImageX: clicked.x, y: clicked.y) == .done(Self.spot))
+            let at = try? #require(asked.at)
+            let read = ViewportRenderer.distorted(clicked, aspect: state.viewport.aspect, amount: bend)
+            #expect(at == read, "bend \(bend)")
+            #expect((simd_distance(read, clicked) > 0.02) == (bend != 0), "bend \(bend) moves the point")
+
+            state.viewport.debugView = .normals
+            _ = await state.clickLight(.aim, atImageX: clicked.x, y: clicked.y)
+            #expect(asked.at == clicked, "a debug view is shown unbent (bend \(bend))")
+        }
+    }
+
     /// A camera moved while the spot was measured: the answer is about another picture.
     @Test(.tags(.model)) @MainActor func anAnswerAboutAnOlderPictureIsDropped() async {
         let (state, undoManager) = Self.state(showing: Self.spot)

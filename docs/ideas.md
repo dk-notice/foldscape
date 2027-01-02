@@ -370,7 +370,8 @@ If a client needs MCP, wrap the existing tools externally.
   something a no-behavior-change pass can't give):
   - *Needs a timing run and the picture check* (`PathTracer.h`, `Present.metal`,
     `DistanceEstimate.h`): the surface's answer to one light, written in `evaluateLight` and
-    again in the single-light fast path; the headlight's beam edge, twice since step 77 (`extraLightReach()` and the estimate in `extraLightWeight()`); Russian
+    again in the single-light fast path (kept in step by
+    `ExtraLightTests/directionalLightMatchesTheSunOnEverySurfaceLayer` since 2027-01-01); the headlight's beam edge, twice since step 77 (`extraLightReach()` and the estimate in `extraLightWeight()`); Russian
     roulette, four times; the Clamp mapping `(value − min) / span`, four times across
     `PathTracer.h` and `Present.metal`; the raw average blended with the denoised picture, three
     times in `Present.metal`; `foldRangeOnce` and `foldDetailOnce`, one pass over two plane
@@ -512,6 +513,8 @@ again without a new reason. One line each.
 - Cancelling the ground probe from Show Ground or a drag: its main case can't happen from the UI (outside review #26, 2026-12-31).
 - Publishing `shownDriver` only when the GPU is done: reading during a write is accepted in `ViewportRenderer` (outside review #7, 2026-12-31).
 - Deferring `isThumbnailRendererReady` and separate bloom caches: no symptom (outside review T2 #11 and #8, 2026-12-31).
+- Tinting the sky behind a tinted fog: the tint leaves the backdrop alone, the owner's choice on sheets ([sky-and-fog.md](features/sky-and-fog.md), Decisions, step 87) (fresh-eyes review, 2027-01-01).
+- Wider stored ranges so a Placement switch, fog's Scale with camera or a key added mid-blend holds in a very deep zoom: Known limits on [lights.md](features/lights.md) and [sky-and-fog.md](features/sky-and-fog.md) (fresh-eyes review, 2027-01-01).
 
 ## Not wanted
 

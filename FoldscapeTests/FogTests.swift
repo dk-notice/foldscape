@@ -60,7 +60,8 @@ nonisolated struct FogModelTests {
         #expect(abs(scaled.density(cameraDistance: 0.5) * 20 * 0.5 - log(2)) < 1e-12)
         #expect(scaled.falloff(cameraDistance: 0.5) == 4)
 
-        for camera in [0.05, 6.0] {
+        // Within the tiles' ranges at both zooms; past them the numbers are held there.
+        for camera in [0.05, 4.0] {
             let switched = Self.shown.scalingWithCamera(true, cameraDistance: camera)
             #expect(switched.scalesWithCamera && switched.distance != Self.shown.distance)
             #expect(abs(switched.density(cameraDistance: camera) / Self.shown.density(cameraDistance: camera) - 1) < 1e-12)
@@ -184,7 +185,9 @@ struct FogRenderTests {
         var depth = 0.0
         for i in 0..<steps {
             let y = origin.y + (point.y - origin.y) * (Double(i) + 0.5) / Double(steps)
-            depth += fog.density * exp(-fog.hug * (y - groundHeight)) * length / Double(steps)
+            // World units: these fogs don't scale with the camera, so its distance is no matter.
+            let thickness: Double = fog.density(cameraDistance: 1) * exp(-fog.hug * (y - groundHeight))
+            depth += thickness * length / Double(steps)
         }
         return exp(-depth)
     }

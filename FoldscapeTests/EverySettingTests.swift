@@ -174,8 +174,7 @@ nonisolated struct EverySettingTests {
         scene.lighting.emissiveIsOn = false
         for index in scene.lighting.lights.indices { scene.lighting.lights[index].isOn = false }
         scene.lighting.fog = Fog(isShown: true, distance: 25, hug: 0.5, amount: 0.9, scatter: 0.35, anisotropy: -0.2,
-                                 tintAmount: 0.7, tint: [0.9, 0.6, 0.3], tintBrightness: 1.4, start: 0.8,
-                                 scalesWithCamera: true)
+                                 tintAmount: 0.7, tint: [0.9, 0.6, 0.3], tintBrightness: 1.4, start: 0.8)
         scene.ground = Ground(isShown: true, height: -0.5, colour: [0.6, 0.5, 0.2], roughness: 0.9, metal: 0.1, shape: .endless, radius: 2,
                               amount: 0.5, ripples: 0.05, rippleSize: 0.2, ripplePattern: .waves,
                               rippleAngle: -30, ripplePhase: 0.5)

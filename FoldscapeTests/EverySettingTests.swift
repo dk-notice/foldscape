@@ -108,6 +108,7 @@ nonisolated struct EverySettingTests {
         scene.material.subsurface = 0.6
         scene.material.subsurfaceDepth = 0.35
         scene.material.subsurfaceColour = [0.3, 0.85, 0.65]
+        scene.material.subsurfaceAnisotropy = 0.7
         scene.ground.rippleAngle = 45
         scene.ground.edgeFade = 0.4
         scene.ground.ripplePhase = 2.5
@@ -203,6 +204,7 @@ nonisolated struct EverySettingTests {
         scene.material.subsurface = 0.2
         scene.material.subsurfaceDepth = 0.08
         scene.material.subsurfaceColour = [0.9, 0.5, 0.4]
+        scene.material.subsurfaceAnisotropy = 0.3
         return scene
     }()
 

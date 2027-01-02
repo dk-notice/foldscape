@@ -45,6 +45,7 @@ struct MaterialPresetTests {
         reflectionPutBack.absorptionDepth = before.absorptionDepth
         reflectionPutBack.subsurface = before.subsurface
         reflectionPutBack.subsurfaceDepth = before.subsurfaceDepth
+        reflectionPutBack.subsurfaceAnisotropy = before.subsurfaceAnisotropy
         reflectionPutBack.sheen = before.sheen
         reflectionPutBack.sheenRoughness = before.sheenRoughness
         reflectionPutBack.sheenColour = before.sheenColour

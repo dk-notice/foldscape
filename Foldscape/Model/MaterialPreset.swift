@@ -97,6 +97,8 @@ nonisolated extension Material {
         material.subsurface = preset.subsurface
         if preset.subsurface > 0 {
             material.subsurfaceDepth = preset.subsurfaceDepth
+            // No material scatters forward (step 89): Wax after a backlit coral is plain wax.
+            material.subsurfaceAnisotropy = 0
         }
         // A preset is a material for the whole surface: the mask and finish drivers go off.
         material.mask.source = nil
@@ -138,7 +140,8 @@ nonisolated extension Material {
               abs(transmission - preset.transmission) < 1e-4,
               preset.transmission == 0 || (abs(ior - preset.ior) < 1e-4 && abs(absorptionDepth - preset.absorptionDepth) < 1e-4),
               abs(subsurface - preset.subsurface) < 1e-4,
-              preset.subsurface == 0 || abs(subsurfaceDepth - preset.subsurfaceDepth) < 1e-4 else {
+              preset.subsurface == 0 || (abs(subsurfaceDepth - preset.subsurfaceDepth) < 1e-4
+                                         && subsurfaceAnisotropy < 1e-4) else {
             return false
         }
         guard let colour = preset.colour else { return true }

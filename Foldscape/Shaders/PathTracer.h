@@ -938,6 +938,22 @@ static float3 uniformSphereDirection(float2 u)
     return float3(s * cos(phi), s * sin(phi), z);
 }
 
+// A direction scattered away from `forward` by the Henyey–Greenstein rule (step 89), for
+// light inside a solid that mostly keeps going: `g` is the mean cosine of the turn, above 0
+// (at 0 the callers keep uniformSphereDirection(), and the pictures from before the step).
+// The usual inverse of the rule's cumulative distribution (Pharr, Jakob & Humphreys,
+// "Physically Based Rendering", 11.3.1; Blender Cycles' random-walk subsurface samples the same).
+static float3 henyeyGreensteinDirection(float3 forward, float g, float2 u)
+{
+    float s = (1.0 - g * g) / (1.0 - g + 2.0 * g * u.x);
+    float cosTheta = clamp((1.0 + g * g - s * s) / (2.0 * g), -1.0, 1.0);
+    float sinTheta = sqrt(max(1.0 - cosTheta * cosTheta, 0.0));
+    float phi = 2.0 * M_PI_F * u.y;
+    float3 a, b;
+    perpendiculars(forward, a, b);
+    return normalize(sinTheta * (cos(phi) * a + sin(phi) * b) + cosTheta * forward);
+}
+
 // Direct light gathered at the exit point of a volumetric SSS random walk (Lambertian exit,
 // throughput already carries the volume's scatter albedo).
 static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
@@ -966,6 +982,11 @@ static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
     return total;
 }
 
+// The most scatters one subsurface walk makes before its light is given up as lost, at
+// Directionality 0; a walk with it takes 1 / (1 − g) times as many, since its steps are that
+// much shorter (subsurfaceRandomWalk()).
+#define SubsurfaceWalkSteps 24u
+
 // Multi-bounce volumetric subsurface random walk inside the solid SDF (step 67b).
 // Returns true if the ray exited the solid (updating `ray`, `throughput`, and adding exit direct
 // light to `light`), or false if the walk was absorbed inside.
@@ -974,13 +995,25 @@ static bool subsurfaceRandomWalk(float3 p, float3 geomNormal, float tolerance,
                                  constant MaterialUniforms& material, thread RandomStream& random,
                                  thread Ray& ray, thread float3& throughput, thread float3& light)
 {
-    const float mfp = max(material.subsurfaceDepth * max(fractal.placement.size, 1e-4), 1e-4);
+    float mfp = max(material.subsurfaceDepth * max(fractal.placement.size, 1e-4), 1e-4);
     const float3 entryTint = sqrt(saturate(material.subsurfaceColour));
-    const float3 scatterAlbedo = sssSingleScatterAlbedo(entryTint);
+    float3 scatterAlbedo = sssSingleScatterAlbedo(entryTint);
+    // Directionality (step 89): each scatter turns the light only a little, so by itself it
+    // would reach (1 − g) times deeper and come out paler than the same Depth and Color
+    // without it. The steps are made that much shorter and each absorbs that much less
+    // (the similarity relation for the step, with the absorption along a path kept exactly),
+    // so a thick part looks as it did and a thin one lets more straight through.
+    const float g = material.subsurfaceAnisotropy;
+    uint maxWalk = SubsurfaceWalkSteps;
+    if (g > 0.0) {
+        mfp *= 1.0 - g;
+        scatterAlbedo = 1.0 - (1.0 - scatterAlbedo) * (1.0 - g);
+        maxWalk = uint(float(SubsurfaceWalkSteps) / (1.0 - g));
+    }
     throughput *= entryTint;
     float3 walkP = p - 4.0 * tolerance * geomNormal;
     float3 walkDir = cosineDirection(-geomNormal, random.next2());
-    for (uint walk = 0u; walk < 24u; walk++) {
+    for (uint walk = 0u; walk < maxWalk; walk++) {
         float tStep = -log(max(random.next(), 1e-6)) * mfp;
         March wm = march(Ray{walkP, walkDir}, fractal, 0.0, tolerance, 64u, tStep, 0.0, 4.0 * tolerance, -1.0);
         if (wm.end == MarchEnd::startedInside || wm.end == MarchEnd::hitSurface || wm.end == MarchEnd::ranOutOfSteps) {
@@ -996,7 +1029,8 @@ static bool subsurfaceRandomWalk(float3 p, float3 geomNormal, float tolerance,
         if (wm.t < tStep) return false;
         walkP = walkP + tStep * walkDir;
         throughput *= scatterAlbedo;
-        walkDir = uniformSphereDirection(random.next2());
+        walkDir = g > 0.0 ? henyeyGreensteinDirection(walkDir, g, random.next2())
+                          : uniformSphereDirection(random.next2());
         if (walk >= 3u) {
             float maxT = max3(throughput.x, throughput.y, throughput.z);
             if (maxT <= 0.0) return false;
@@ -1127,7 +1161,13 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                     float depthWorld = max(material.absorptionDepth * max(fractal.placement.size, 1e-4), 1e-4);
                     float3 sigmaA = -log(sqrt(max(volumeTint, float3(0.002)))) / depthWorld;
                     throughput *= exp(-sigmaA * tScatter) * sssSingleScatterAlbedo(material.subsurfaceColour);
-                    ray = Ray{ray.origin + tScatter * ray.direction, uniformSphereDirection(random.next2())};
+                    // Directionality here is the haze's own (step 89), with nothing made up
+                    // for it: each scatter is one of the path's bounces, which shorter steps
+                    // would use up.
+                    float g = material.subsurfaceAnisotropy;
+                    float3 scattered = g > 0.0 ? henyeyGreensteinDirection(ray.direction, g, random.next2())
+                                               : uniformSphereDirection(random.next2());
+                    ray = Ray{ray.origin + tScatter * ray.direction, scattered};
                     blur = 1.0;
                     if (bounces < 2u * uint(MaxBounces)) bounces += 1u;
                     float maxT = max3(throughput.x, throughput.y, throughput.z);

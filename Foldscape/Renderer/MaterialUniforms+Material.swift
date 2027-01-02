@@ -80,6 +80,7 @@ nonisolated extension MaterialUniforms {
         absorptionDepth = Float(material.absorptionDepth.clamped(to: Material.absorptionDepthRange))
         subsurface = Float(material.subsurface)
         subsurfaceDepth = Float(material.subsurfaceDepth.clamped(to: Material.subsurfaceDepthRange))
+        subsurfaceAnisotropy = Float(material.subsurfaceAnisotropy.clamped(to: Material.subsurfaceAnisotropyRange))
         withUnsafeMutableBytes(of: &gradientPosition) { slots in
             let positions = slots.bindMemory(to: Float.self)
             for (index, pos) in material.gradientPositions.prefix(positions.count).enumerated() {

@@ -94,7 +94,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   **Local** and **Directional** (keeping Azimuth, Elevation, Follows camera, Brightness, and Color;
   a bulb that travels with the camera becomes a Directional light that turns with it, from
   where the bulb is).
-  Every light starts with Brightness and Color; the sun and a directional light have Size
+  Every light starts with Brightness and Color (its editor has a **Temperature** strip:
+  below, "Color by temperature"); the sun and a directional light have Size
   between them (softer shadows, 0 to 90°; its bar is curved, so the small sizes, where shadows
   change most, get half of it, and its right end is a light a quarter of the sky wide, a
   scrim overhead), a local light and a headlight Fall-off. The sun, directional and local
@@ -370,9 +371,37 @@ timings):
 | Default | 8.94 | 11.40 | 14.18 | 16.63 | 11.60 |
 | Megastructure | 5.84 | 7.32 | 8.74 | 9.98 | 7.66 |
 
+### Color by temperature
+
+A light's color editor has a **Temperature** strip under the color wheel (step 84), for the
+sun, an extra light and the headlight. It is a second way to set the color, not a setting:
+a scene file, a preset and the Timeline hold the color and nothing else, and two keys blend
+as colors, so a blend from 2500 K to 9000 K passes through the colors in between, which are
+close to the temperatures in between but not exactly them.
+
+- **The color** of a temperature is a black body's: the point of the Planckian locus at that
+  temperature (Krystek's 1985 approximation, good from 1000 to 15000 K), turned into linear
+  sRGB and scaled so its largest channel is 1 (`ColourTemperature`). A channel the screen
+  can't show is 0. Setting a temperature keeps the color's largest channel, so a dimmed
+  color stays as dim.
+- **White is about 6500 K**, the screen's own white (D65): there is no white balance to
+  move it, so 5500 K "daylight" is slightly warm. At 2000 K the color is about `1, 0.26,
+  0.01`; at 10000 K about `0.61, 0.70, 1`.
+- **The strip is even in 1 / temperature** (mireds, a million divided by the kelvins), the
+  scale on which equal steps look like equal changes of color: its middle is 3333 K, not
+  6000 K (`SliderTravel`'s `reciprocal` scale). A drag moves in steps of 50 K; a typed
+  number is kept as typed, within 2000 to 10000.
+- **Read back from the color:** the strip shows the temperature whose color is nearest, in
+  whole kelvins (a scan in even steps of mireds, then a golden-section search). A color
+  within `0.02` a channel of that temperature's color counts as it; any other shows `≈`
+  before the number (a green, a magenta, a color warmer than 2000 K, which sits at the
+  strip's end).
+- The [control channel](control-channel.md) sets and reads it as a number while the editor
+  is open: `press Lights/Sun Color`, then `set Sun Color/Temperature = 3200`.
+
 ## Files
 
-- Model: `Foldscape/Model/Lighting.swift` (the sun, the list of lights, `sun` as a `Light`),
+- Model: `Foldscape/Model/ColourTemperature.swift` (a temperature's color and the nearest temperature to a color), `Foldscape/Model/Lighting.swift` (the sun, the list of lights, `sun` as a `Light`),
   `Light.swift` (kinds, the fill light, the headlight, clamping), `Light+View.swift` (the ball
   maths, swinging, names), `Light+Spot.swift` and `SurfaceSpot.swift` (placing off a spot, the highlight), `LightChoice.swift`, `LightingMood.swift` (camera-relative studio and
   outdoor lighting moods), `LightSource.swift` (a stack row and what Solo shows for it),
@@ -390,7 +419,7 @@ timings):
 - Sheets: `FoldscapeTests/HeadlightSheets.swift` (the headlight's settings in five views from
   inside hollows), `NewBulbSheets.swift` (the light **+** adds, on four scenes of very
   different sizes).
-- Tests: `ExtraLightTests` (extra lights, local light saving/clamping/blending, placement around
+- Tests: `ColourTemperatureTests` (the curve against published points, the colors from orange through white to blue, a temperature read back from its own color at any brightness, and a color off the curve marked as only near), `ExtraLightTests` (extra lights, local light saving/clamping/blending, placement around
   `placement.position`, `Place at Camera`, zoom-independent inverse-square fall-off and occlusion,
   the headlight's beam, fall-off, switch and carried distance, on the GPU too; the close-up
   limit of a local bulb and a point bulb, and a carried headlight lighting as a local bulb in
@@ -410,6 +439,12 @@ timings):
 
 ## Known limits
 
+- Temperature sets a light's color only: the sky's, the backdrop's and a glow's swatches
+  have no strip, and there is no white balance, so white stays at about 6500 K.
+- A temperature is not stored: a color edited by the wheel afterwards, or blended between
+  two Timeline keys, shows the nearest temperature, with `≈` when it has left the curve.
+- A black (Brightness 0) has no color to read: the strip then shows the hue the editor
+  still holds, or white's temperature (about 6500 K) when the editor was opened on a black.
 - A wide sun or directional light (Size past about 45°) leaves more grain in its shadows at
   the same sample count: its samples are spread over a bigger part of the sky.
 - An extra light's Azimuth and Elevation tiles have no default: no modified dot, and
@@ -527,6 +562,16 @@ Not verified:
 - No stored picture uses the default (Cool) colors.
 
 ## Decisions
+
+- **Kelvin is a way to set a light's color, never a saved setting** (step 84; recommended,
+  owner OK'd, 2027-01-01). A stored temperature would be a second source of a light's color
+  beside the swatch: every file, preset, blend and Timeline track would have to say which
+  one counts. So the strip writes the color and reads the nearest temperature back.
+  It lives in the color editor, not on the light's row of tiles, which already holds up to
+  four (the other option offered; the owner chose the editor). It writes the color in
+  linear light, keeping the largest channel: through hue and saturation a dark color
+  drifted off its temperature (the screen curve's toe), and the strip read back a
+  different number than it was given.
 
 - **An extra light is placed and measured in one function, `extraLightReach()`; the estimate
   that picks a light is not a caller.** The surface, a subsurface exit and the fog each had a

@@ -121,7 +121,7 @@ themselves, so a script can show that a button, slider or menu does its job.
 | `press <control>` | Presses a button, flips a checkbox or switch, or toggles a color swatch's editor popover open or closed |
 | `set <control> = on\|off` | Ticks or clears a checkbox or a section's switch (`(no change)` when it is already so) |
 | `set <control> = <number>` | Sets a slider row, number tile, number box or stepper, in the units the row shows. The reply gives the value the row then shows, so a clamped number is visible |
-| `set <control> = <r> <g> <b>` | Sets a color swatch (linear light, as scene files store it) |
+| `set <control> = <r> <g> <b>` | Sets a color swatch (linear light, as scene files store it); a light's open color editor also takes a temperature in kelvins, `set Sun Color/Temperature = 3200` |
 | `choose <control> = <item>` | Picks an item of a pop-up menu or segmented picker by its title (`...` is read as `…`, as `menu` and `answer` read it); an item in a submenu is `Submenu > Item` |
 
 ### The timeline

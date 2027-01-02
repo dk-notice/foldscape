@@ -19,21 +19,26 @@ import simd
 struct MoodSheets {
     static let output = URL(filePath: NSTemporaryDirectory()).appending(path: "FoldscapeMoods")
 
-    /// The scenes, chosen on `survey`: floating specimens and close-ups, the pictures these
-    /// moods are for. The backlight's sheet has two of them again as wax with Directionality,
-    /// which is what that light is for.
+    /// The scenes: ten pictures from the Lumen gallery (https://dk-notice.github.io/lumen/),
+    /// chosen by the owner's wish from its collections as the kind these moods are for, and
+    /// stored without their timelines in `FoldscapeTests/MoodScenes/`. For the softbox, matte
+    /// specimens and close-ups of bone, porcelain and coral. For the backlight, thin fins,
+    /// petals and sheets: the two from The Thin Places have Subsurface of their own, the
+    /// other three are made wax with Directionality, which is what that light is for.
     static func scenes(withWax: Bool) throws -> [(name: String, scene: SceneModel)] {
-        func preset(_ name: String, wax: Bool = false) throws -> (name: String, scene: SceneModel) {
-            var scene = try SceneModel.builtInPreset(name)
+        func stored(_ name: String, wax: Bool = false) throws -> (name: String, scene: SceneModel) {
+            let url = try #require(Bundle(for: MoodSceneToken.self).url(forResource: name, withExtension: "foldscape"),
+                                   "no stored scene \(name)")
+            var scene = try SceneFile.contents(from: Data(contentsOf: url)).scene
             if wax { Self.makeWax(&scene) }
             return (wax ? "\(name), wax" : name, scene)
         }
         if withWax {
-            return [try preset("Fossil Reliquary"), try preset("Fossil Reliquary", wax: true),
-                    try preset("Brain Coral"), try preset("Undertow"), try preset("Undertow", wax: true)]
+            return [try stored("Gills", wax: true), try stored("A Second Match"), try stored("Selvedge", wax: true),
+                    try stored("The Silk Merchant", wax: true), try stored("Orchard at Dawn")]
         }
-        return [try preset("Fossil Reliquary"), try preset("Brain Coral"), try preset("Undertow"),
-                try preset("Shakudo Carapace"), try preset("Verdigris")]
+        return [try stored("Fossil of a Song"), try stored("Porcelain"), try stored("Porcelain Reef"),
+                try stored("A Borrowed Coat"), try stored("A Creature That Remembered the Sea")]
     }
 
     /// Subsurface as the backlight wants it: deep for the part's thickness, mostly straight on.
@@ -169,3 +174,5 @@ struct MoodSheets {
         print("MOOD SHEET: \(Self.output.path)/\(name).png")
     }
 }
+
+private final class MoodSceneToken {}

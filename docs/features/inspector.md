@@ -99,8 +99,9 @@ painted along its bottom edge and it has no fill, since a temperature is a place
 amount; a row whose number can be only the nearest one has a fixed place for a `≈` before it:
 
 - where a value sits along the bar, and which value a place on the bar means (a whole step on a
-  stepped bar). A bar is one of three kinds: **linear** (even in the value), **logarithmic**
-  (even in powers of ten, for a range that never reaches zero) or **curved** (the value is the
+  stepped bar). A bar is one of four kinds: **linear** (even in the value), **logarithmic**
+  (even in powers of ten, for a range that never reaches zero), **reciprocal** (even in
+  1 / value, for a light's Temperature) or **curved** (the value is the
   range's top × place², so zero is still the left end and the bottom quarter of the range gets
   half the bar; for a brightness or a strength, where 0 means off; two glow bars and a far light's
   Size are steeper, see Decisions);

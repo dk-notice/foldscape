@@ -14,7 +14,8 @@ nonisolated enum ColourTemperature {
     /// Where the black-body curve (the Planckian locus) is at `kelvin`, as CIE 1931 x, y.
     /// Krystek's approximation (M. Krystek, "An algorithm to calculate correlated colour
     /// temperature", Color Research & Application 10, 1985): a ratio of two quadratics for
-    /// each of CIE 1960 u and v, then the standard change to x, y.
+    /// each of CIE 1960 u and v, within 0.0001 of the curve from 1000 to 15000 K, then the
+    /// standard change to x, y. Coefficients as printed on Wikipedia's "Planckian locus".
     static func chromaticity(kelvin: Double) -> SIMD2<Double> {
         let t = kelvin
         let u = (0.860117757 + 1.54118254e-4 * t + 1.28641212e-7 * t * t)
@@ -26,15 +27,18 @@ nonisolated enum ColourTemperature {
     }
 
     /// The colour of `kelvin` in linear light, its largest channel 1: a light's brightness is
-    /// a setting of its own. A channel the screen can't show (blue, a little below 2000 K)
-    /// is 0.
+    /// a setting of its own. A temperature outside `range` gives the colour of the nearer
+    /// end, where every channel is still one the screen can show (blue is 0.008 at 2000 K,
+    /// and would go below 0 a little under 1900 K).
     static func colour(kelvin: Double) -> SIMD3<Double> {
         let xy = chromaticity(kelvin: kelvin.clamped(to: range))
-        // x, y → XYZ with Y = 1, then XYZ → linear sRGB (IEC 61966-2-1's matrix, D65 white).
+        // x, y → XYZ with Y = 1, then XYZ → linear sRGB: the inverse of the matrix sRGB's
+        // primaries (x, y: 0.64, 0.33; 0.30, 0.60; 0.15, 0.06) and white (D65: 0.3127,
+        // 0.3290) give, worked out from them, so that white comes out as 1, 1, 1.
         let x = xy.x / xy.y, z = (1 - xy.x - xy.y) / xy.y
-        let rgb = SIMD3(3.2404542 * x - 1.5371385 - 0.4985314 * z,
-                        -0.9692660 * x + 1.8760108 + 0.0415560 * z,
-                        0.0556434 * x - 0.2040259 + 1.0572252 * z)
+        let rgb = SIMD3(3.2409699 * x - 1.5373832 - 0.4986108 * z,
+                        -0.9692436 * x + 1.8759675 + 0.0415551 * z,
+                        0.0556301 * x - 0.2039770 + 1.0569715 * z)
             .clampedComponents(to: 0...Double.infinity)
         return rgb / max(rgb.x, rgb.y, rgb.z)
     }
@@ -46,9 +50,12 @@ nonisolated enum ColourTemperature {
     }
 
     /// A channel may be this far from the curve's colour (both with their largest channel 1)
-    /// and the colour still counts as a temperature: a little more than the rounding of a
-    /// colour typed as whole percents of hue, saturation and brightness.
-    static let onCurveTolerance = 0.02
+    /// and the colour still counts as a temperature. Wide enough for plain white and the
+    /// built-in light colours: the curve passes a little to the pink side of the screen's
+    /// white (6500 K is 1, 0.94, 0.99), so white itself is 0.055 from it, and a new light
+    /// would otherwise open marked as not a lamp's colour. A blend half way between two
+    /// far-apart temperatures is 0.07 or more off, and stays marked.
+    static let onCurveTolerance = 0.06
 
     /// The temperature whose colour is nearest to `colour`, whatever its brightness, and
     /// whether the colour is that temperature's (`isOnCurve`) or only near it (a green, a

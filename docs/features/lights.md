@@ -380,24 +380,29 @@ as colors, so a blend from 2500 K to 9000 K passes through the colors in between
 close to the temperatures in between but not exactly them.
 
 - **The color** of a temperature is a black body's: the point of the Planckian locus at that
-  temperature (Krystek's 1985 approximation, good from 1000 to 15000 K), turned into linear
-  sRGB and scaled so its largest channel is 1 (`ColourTemperature`). A channel the screen
-  can't show is 0. Setting a temperature keeps the color's largest channel, so a dimmed
-  color stays as dim.
+  temperature (Krystek's 1985 approximation, good from 1000 to 15000 K; coefficients as on
+  Wikipedia's "Planckian locus"), turned into linear sRGB and scaled so its largest channel
+  is 1 (`ColourTemperature`). Setting a temperature keeps the color's largest channel, so a
+  dimmed color stays as dim.
 - **White is about 6500 K**, the screen's own white (D65): there is no white balance to
-  move it, so 5500 K "daylight" is slightly warm. At 2000 K the color is about `1, 0.26,
-  0.01`; at 10000 K about `0.61, 0.70, 1`.
+  move it, so 5500 K "daylight" is slightly warm (`1, 0.85, 0.75`). At 2000 K the color is
+  about `1, 0.26, 0.01`; at 10000 K about `0.61, 0.70, 1`. No temperature gives exactly
+  `1, 1, 1`: the curve passes a little to the pink side of the screen's white, so 6500 K is
+  `1, 0.94, 0.99` and plain white reads as about 6535 K.
 - **The strip is even in 1 / temperature** (mireds, a million divided by the kelvins), the
   scale on which equal steps look like equal changes of color: its middle is 3333 K, not
-  6000 K (`SliderTravel`'s `reciprocal` scale). A drag moves in steps of 50 K; a typed
-  number is kept as typed, within 2000 to 10000.
+  6000 K (`SliderTravel`'s `reciprocal` scale). A drag moves in steps of 50 K, with Option
+  too (slower, not finer); a typed number isn't snapped to them: it is kept to the whole
+  kelvin, within 2000 to 10000.
 - **Read back from the color:** the strip shows the temperature whose color is nearest, in
   whole kelvins (a scan in even steps of mireds, then a golden-section search). A color
-  within `0.02` a channel of that temperature's color counts as it; any other shows `≈`
-  before the number (a green, a magenta, a color warmer than 2000 K, which sits at the
-  strip's end).
+  within `0.06` a channel of that temperature's color (both with their largest channel 1)
+  counts as it, which takes in plain white (`0.055` off) and the built-in suns; any other
+  shows `≈` before the number (a green, a magenta, a blend half way between a warm and a
+  cool lamp, a color warmer than 2000 K, which sits at the strip's end).
 - The [control channel](control-channel.md) sets and reads it as a number while the editor
-  is open: `press Lights/Sun Color`, then `set Sun Color/Temperature = 3200`.
+  is open: `press Lights/Sun Color`, then `set Sun Color/Temperature = 3200`; for an extra
+  light or the headlight, `press Lights/Light Color` and `set Light Color/Temperature = …`.
 
 ## Files
 
@@ -443,8 +448,12 @@ close to the temperatures in between but not exactly them.
   have no strip, and there is no white balance, so white stays at about 6500 K.
 - A temperature is not stored: a color edited by the wheel afterwards, or blended between
   two Timeline keys, shows the nearest temperature, with `≈` when it has left the curve.
-- A black (Brightness 0) has no color to read: the strip then shows the hue the editor
-  still holds, or white's temperature (about 6500 K) when the editor was opened on a black.
+- A black (Brightness 0) has no color to read: the strip then shows the temperature of the
+  hue and saturation the editor still holds, which is white's (about 6535 K) when the
+  editor was opened on a black.
+- Typing the number the strip already shows sends nothing, as in every number box, so a
+  color marked `≈` can't be made that temperature by retyping it: click the strip, or type
+  another number first.
 - A wide sun or directional light (Size past about 45°) leaves more grain in its shadows at
   the same sample count: its samples are spread over a bigger part of the sky.
 - An extra light's Azimuth and Elevation tiles have no default: no modified dot, and

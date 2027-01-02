@@ -532,7 +532,10 @@ struct ControlRegisterViewTests {
         )
         defer { editorWindow.close() }
         await Self.registered("Sun Color/Temperature", in: register)
-        #expect(await state.respondToControl("set Sun Color/Temperature = 3000").hasPrefix("ok set Sun Color/Temperature"))
+        // The whole reply: the strip reads its number from the color, which this window
+        // never hands back, so the answer is the temperature only if the strip shows what
+        // it just wrote (the app answered with the old one until it did).
+        #expect(await state.respondToControl("set Sun Color/Temperature = 3000") == "ok set Sun Color/Temperature = 3000")
         #expect(lightColour.x == 0.5 && lightColour.x > lightColour.y && lightColour.y > lightColour.z)
         #expect(drags == [true, false])
         let read = try #require(ColourTemperature.nearest(to: lightColour))

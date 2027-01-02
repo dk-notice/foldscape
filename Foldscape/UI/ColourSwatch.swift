@@ -264,7 +264,9 @@ struct ColourEditorPopover: View {
                     // largest channel keeps the temperature exact at any brightness; through
                     // hue and saturation a dark color would drift (the screen curve's toe).
                     let written = ColourTemperature.colour(kelvin: kelvin, asBrightAs: colour)
-                    if written != self.colour { writtenByTemperature = written }
+                    // Nil when it is the color the view already holds: no change will come
+                    // back to clear it, and an older write still waiting must not stay shown.
+                    writtenByTemperature = written == self.colour ? nil : written
                     set(written)
                 }
             ),
@@ -278,7 +280,8 @@ struct ColourEditorPopover: View {
         )
     }
 
-    /// Shown for a color with no temperature to read (a black whose hue is gone too).
+    /// A guard only: a color at full brightness always has a nearest temperature, so a
+    /// black opened in the editor reads white's (about 6535 K).
     private static let white = 6500.0
     /// Even in 1 / temperature, in steps of 50 K.
     private static let temperatureBar = SliderTravel(range: ColourTemperature.range, scale: .reciprocal, step: 50)

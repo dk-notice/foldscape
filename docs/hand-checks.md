@@ -79,9 +79,11 @@ it under background control, and looked at window captures; a background drag cl
 editor before it reached the strip, so a real drag is untried.
 
 - [ ] **Dragging the Temperature strip** (**Light → a light's Color swatch → Temperature**):
-  drag along the strip, then Option-drag. You should see the editor stay open, the number
-  move in steps of 50 K (finely with Option), the wheel's ring and the picture follow, and
-  one **Undo** step per drag, "Change Sun Color". Page: [Lights](features/lights.md).
+  drag along the strip, fast and slow, then Option-drag. You should see the editor stay
+  open, the number move in steps of 50 K (more slowly with Option, still in steps of 50),
+  the strip's line, the wheel's ring and the picture follow without jumping back, and one
+  **Undo** step per drag ("Change Sun Color"; "Change Light Color" for an extra light or
+  the headlight). Page: [Lights](features/lights.md).
 
 ## Camera and navigation
 

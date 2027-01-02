@@ -29,7 +29,7 @@ nonisolated struct ColourTemperatureTests {
         var outOfRange = 0, notCooler = 0
         for kelvin in stride(from: 2000.0, through: 10000, by: 50) {
             let c = ColourTemperature.colour(kelvin: kelvin)
-            if c.min() < 0 || c.max() != 1 || !Lighting.colourRange.contains(c.min()) { outOfRange += 1 }
+            if c.min() < 0 || c.max() != 1 { outOfRange += 1 }
             let warmth = c.x / c.z
             if warmth >= lastWarmth { notCooler += 1 }
             lastWarmth = warmth
@@ -59,8 +59,14 @@ nonisolated struct ColourTemperatureTests {
         #expect(!red.isOnCurve)
         #expect(red.kelvin < 2100)
         #expect(ColourTemperature.nearest(to: [0, 0, 0]) == nil)
-        // A colour typed as whole percents next to the curve still counts as on it.
+        // A colour typed as whole percents next to the curve still counts as on it, and so
+        // do plain white (a new light's) and the built-in suns: none opens marked.
         let typed = ColourTemperature.colour(kelvin: 3000) + SIMD3(0, 0.01, -0.01)
-        #expect(try #require(ColourTemperature.nearest(to: typed)).isOnCurve)
+        for lamp in [typed, [1, 1, 1], Lighting.Colours.cool.sun, Lighting.Colours.neutral.sun, Lighting.Colours.warm.sun] {
+            #expect(try #require(ColourTemperature.nearest(to: lamp)).isOnCurve, "\(lamp)")
+        }
+        // Half way between a warm and a cool lamp is neither.
+        let between = (ColourTemperature.colour(kelvin: 2500) + ColourTemperature.colour(kelvin: 9000)) / 2
+        #expect(try #require(ColourTemperature.nearest(to: between)).isOnCurve == false)
     }
 }

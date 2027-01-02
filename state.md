@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 82 are done. **Next:** Step 82-2.
+- Steps 74 to 82-2 are done. **Next:** Step 83.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -134,7 +134,7 @@ Only what a step in any area must respect, one line each. How a feature behaves,
 - **A new kind of light goes in `extraLightReach()`, `extraLightWeight()`,
   `LightClickTool.works(on:)` and `Light.putHighlight`**; a Local
   light's place is read with `Light.localPosition(camera:around:)`, never from its raw
-  angles (`lights.md`, Decisions).
+  angles (counted from its aim); written with `Light.stand` (`lights.md`, Decisions).
 - **A new number a travelling Local light counts in the camera's terms** is converted in
   `Light.held` (Placement, Leave It Here, the blend); **one a headlight or Local light sends
   the renderer** also in `Light.asTravellingLocal` (a headlight as a Local light) and
@@ -175,11 +175,11 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 74 to 76 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, `final-render.md`,
   `composition-guides.md`, Decisions): the lock and the guides are viewing choices; the
   lock's shapes; the export sizes under it.
-- Steps 78-1 to 82 (2027-01-01; `lights.md`, Decisions): the split, the Placement picker,
-  **Full at**, a point bulb's limit, a travelling end's blend, Leave It Here (a headlight's
-  too), a Local light's beam and aim, the In picture switches, Distance to Aim, `light-click`
-  (recommended, owner OK'd); the headlight's limit, and a placed bulb's distance off the
-  surface a control, no rule (owner).
+- Steps 78-1 to 82-2 (2027-01-01; `lights.md`, Decisions, which says how each was
+  decided): the Placement picker, **Full at**, the bulb's
+  close-up limits, a travelling end's blend, Leave It Here, a Local light's beam and aim,
+  the In picture tools and `light-click`, a Local light counted from its aim (older aimed
+  scenes not converted).
 - Step 80 (recommended, owner OK'd, 2027-01-01; `lens-and-post.md`): the Meter's two numbers.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).

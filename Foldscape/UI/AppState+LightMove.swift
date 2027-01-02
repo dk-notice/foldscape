@@ -108,7 +108,7 @@ extension AppState {
     }
 
     /// Aim Here (step 81-1): points a local light's beam at the point the picture's camera
-    /// orbits. One undo step.
+    /// orbits, the bulb left where it is. One undo step.
     func aimLightHere(_ choice: LightChoice) {
         pause()
         guard let light = scene.lighting.light(choice), light.kind == .local else { return }
@@ -120,12 +120,18 @@ extension AppState {
     }
 
     /// Aim at Center (step 81-1): a local light's beam back on the middle of what the bulb
-    /// stands around, where a new light's is. One undo step.
+    /// stands around, where a new light's is, the bulb left where it is. One undo step.
     func aimLightAtCentre(_ choice: LightChoice) {
         pause()
         guard let light = scene.lighting.light(choice), light.kind == .local else { return }
+        let camera = shownScene.camera
+        let centre = shownScene.placement.position
         change(\.lighting, actionName: "Aim Light at Center") {
-            $0.changeLight(choice) { $0.aimOffset = .zero }
+            $0.changeLight(choice) {
+                $0.aimAtMiddle(camera: camera, around: centre)
+                // Exactly the middle, whatever the rounding: it is what dims the button.
+                $0.aimOffset = .zero
+            }
         }
     }
 

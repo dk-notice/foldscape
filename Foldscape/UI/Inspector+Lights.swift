@@ -177,12 +177,20 @@ extension Inspector {
                 ScrubFieldRow(marks: [lightMark(choice, extra: "lights[#].localDistance"),
                                       lightMark(choice, extra: "lights[#].localRadius"),
                                       lightMark(choice, extra: "lights[#].referenceDistance")]) {
-                    lightTile("Distance", choice, \.localDistance, noun: noun,
-                              bar: travels ? .travellingLightDistance : .localLightDistance,
+                    // From the spot the light aims at (step 82-2), so after Place in the
+                    // picture it is how far off the surface the bulb stands. No bar, and a
+                    // share of the value a point and a press: how far is far depends on the
+                    // zoom (`localLightDistance`), at the camera's Distance tile's speeds
+                    // (`distancePerPoint`, `distanceNudge`). Significant digits, not decimals: in a
+                    // deep zoom the distances that matter are far below 0.001.
+                    lightTile("Distance", choice, \.localDistance, noun: noun, bar: .localLightDistance,
                               mark: lightMark(choice, extra: "lights[#].localDistance"),
                               help: travels
-                                  ? "How far the bulb sits from the point the camera looks at, in camera distances: 1 is as far from it as the camera is."
-                                  : "How far the bulb sits from the shape's center, in world units. 0 puts it right at the center.")
+                                  ? "How far the bulb is from the spot it aims at, in camera distances: the point the camera looks at until the light is aimed, and 1 is as far from it as the camera is. Changing it slides the bulb along the line to the spot."
+                                  : "How far the bulb is from the spot it aims at, in world units: the shape's center until the light is aimed. Changing it slides the bulb along the line to the spot. After Place in the picture, this is how far off the surface the bulb stands.",
+                              format: .number.precision(.significantDigits(1...4)),
+                              scrubPerPoint: Self.distancePerPoint, nudgeAmount: Self.distanceNudge,
+                              showsBar: false)
                     lightTile("Radius", choice, \.localRadius, noun: noun,
                               bar: travels ? .travellingLightRadius : .localLightRadius,
                               mark: lightMark(choice, extra: "lights[#].localRadius"),
@@ -237,14 +245,15 @@ extension Inspector {
             }
             if !isSun && (light.kind == .local || filters) {
                 // Where a local light's beam points. Not grayed out while it shines all round
-                // (as it was until step 82): the aim is also what Distance to Aim measures to.
+                // (as it was until step 82): the aim is also what the bulb's Distance and
+                // angles are counted from (step 82-2).
                 HStack(spacing: 4) {
                     tileButton("Aim Here",
-                               help: "Point this light's beam at the point the camera orbits: the middle of the picture. The beam then stays on that spot when the bulb is moved.") {
+                               help: "Point this light's beam at the point the camera orbits: the middle of the picture. The bulb stays where it is, and from then on it swings around that spot: Distance, Azimuth and Elevation are counted from it.") {
                         FileMenu.afterEditing { state.aimLightHere(choice) }
                     }
                     tileButton("Aim at Center",
-                               help: "Point this light's beam back at the middle of what the bulb stands around: the shape's center, or the point the camera looks at for a bulb that travels with the camera.") {
+                               help: "Point this light's beam back at the shape's center, or at the point the camera looks at for a bulb that travels with the camera. The bulb stays where it is.") {
                         FileMenu.afterEditing { state.aimLightAtCentre(choice) }
                     }
                     .disabled(light.aimOffset == .zero)
@@ -260,32 +269,6 @@ extension Inspector {
                 // A tool works on the light in view: it goes off with its row (another tab, a
                 // collapsed section, a headlight picked), so no click moves a light nobody sees.
                 .onDisappear { state.viewport.lightClickTool = nil }
-            }
-            if light.kind == .local && !filters {
-                let travels = light.placement == .travels
-                let actionName = "Change Light Distance to Aim"
-                ScrubFieldRow {
-                    ScrubField(label: "Distance to Aim",
-                               value: Binding(
-                                   get: {
-                                       state.scene.lighting.light(choice)?
-                                           .distanceToAim(camera: state.activeViewportCamera,
-                                                          around: state.scene.placement.position) ?? 0
-                                   },
-                                   set: { state.setLightDistanceToAim(choice, $0, actionName: actionName) }),
-                               travel: .lightDistanceToAim,
-                               help: travels
-                                   ? "How far the bulb is from the spot it aims at, in camera distances. Changing it slides the bulb along the line between them; the aim stays. After Place in the picture, this is how far off the surface the bulb stands."
-                                   : "How far the bulb is from the spot it aims at, in world units. Changing it slides the bulb along the line between them; the aim stays. After Place in the picture, this is how far off the surface the bulb stands.",
-                               // Significant digits, not decimals: in a deep zoom the
-                               // distances that matter are far below 0.001.
-                               format: .number.precision(.significantDigits(1...4)),
-                               onDrag: drag(actionName),
-                               // A share of the value a point and a press, with no bar: how
-                               // far is far depends on the zoom (`lightDistanceToAim`).
-                               scrubPerPoint: Self.distanceToAimPerPoint, nudgeAmount: Self.distanceToAimNudge,
-                               showsBar: false)
-                }
             }
             if light.hasDirection || filters {
                 // The ball above aims by eye; these two are the same aim as numbers.
@@ -349,10 +332,6 @@ extension Inspector {
         }
     }
 
-    /// Distance to Aim moves one percent of its value for a point of a scrub and five for an
-    /// arrow key, the camera Distance tile's speeds.
-    private static let distanceToAimPerPoint = 0.01, distanceToAimNudge = 0.05
-
     private static let lightColourHelp = "The light's color: everything it reaches takes on its tint. Mood's Warm, Neutral and Cool set the sun's too."
 
     /// All the way round and from straight below to straight above. A typed azimuth past an end
@@ -365,7 +344,10 @@ extension Inspector {
     /// (`hasDefault`: then no modified dot either).
     private func lightTile(_ label: String, _ choice: LightChoice, _ keyPath: WritableKeyPath<Light, Double>,
                            noun: String, bar: SliderTravel, unit: String = "", hasDefault: Bool = true,
-                           mark: String, help: String) -> some View {
+                           mark: String, help: String,
+                           format: FloatingPointFormatStyle<Double>? = nil,
+                           scrubPerPoint: Double? = nil, nudgeAmount: Double? = nil,
+                           showsBar: Bool = true) -> some View {
         let actionName = "Change \(noun) \(label)"
         let fallback = defaultLight(for: choice)[keyPath: keyPath]
         let reset = {
@@ -375,10 +357,12 @@ extension Inspector {
             }
         }
         return ScrubField(label: label, value: lightValue(choice, keyPath, actionName: actionName),
-                          travel: bar, help: help, format: NumberField.format(unit: unit),
+                          travel: bar, help: help, format: format ?? NumberField.format(unit: unit),
                           defaultValue: hasDefault ? fallback : nil,
                           onReset: hasDefault ? reset : nil,
-                          onDrag: drag(actionName), unit: unit)
+                          onDrag: drag(actionName),
+                          scrubPerPoint: scrubPerPoint, nudgeAmount: nudgeAmount,
+                          unit: unit, showsBar: showsBar)
             .marked(mark)
     }
 

@@ -63,15 +63,4 @@ extension AppState {
         }
         return .done(spot)
     }
-
-    /// The Distance to Aim tile: slides a local light's bulb along the line from its aim until
-    /// it is `distance` from it (`Light.setDistanceToAim`), as the picture's camera sees it.
-    func setLightDistanceToAim(_ choice: LightChoice, _ distance: Double, actionName: String) {
-        guard let light = scene.lighting.light(choice), light.kind == .local else { return }
-        let camera = shownScene.camera
-        let centre = shownScene.placement.position
-        change(\.lighting, actionName: actionName) {
-            $0.changeLight(choice) { $0.setDistanceToAim(distance, camera: camera, around: centre) }
-        }
-    }
 }

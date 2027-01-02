@@ -52,7 +52,7 @@ nonisolated enum LightClickTool: String, CaseIterable, Sendable {
         case .aim:
             "Aim in the picture: while on, a click on the surface points this light's beam at that spot. Drags still do what Move says. Press Escape or click again to switch off."
         case .place:
-            "Place in the picture: while on, a click on the surface puts the bulb off the surface there, facing it, Fixed in the world and aimed at the spot. Distance to Aim then moves it nearer or farther. Press Escape or click again to switch off."
+            "Place in the picture: while on, a click on the surface puts the bulb off the surface there, facing it, Fixed in the world and aimed at the spot. Distance then moves it nearer or farther. Press Escape or click again to switch off."
         case .highlight:
             "Highlight in the picture: while on, a click on the surface moves this light so its reflection toward the camera lands on that spot. Press Escape or click again to switch off."
         }

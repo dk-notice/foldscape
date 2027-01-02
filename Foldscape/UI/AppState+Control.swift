@@ -297,8 +297,8 @@ extension AppState {
                 }
                 var reply = "ok \(tool.rawValue) point=\(triple(spot.point)) normal=\(triple(spot.normal))"
                 if let light = scene.lighting.light(shownLight), light.kind == .local {
-                    let apart = light.distanceToAim(camera: shownScene.camera, around: shownScene.placement.position)
-                    reply += " distance-to-aim=\(String(format: "%.7g", apart))"
+                    // The bulb's Distance: from the spot it aims at (step 82-2).
+                    reply += " distance=\(String(format: "%.7g", light.localDistance))"
                 }
                 return reply
             case .noSurface:

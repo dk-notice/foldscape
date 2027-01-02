@@ -91,13 +91,15 @@ nonisolated struct Timeline: Equatable {
             guard snapsToKeys, let k = track.keyIndex(at: time) else { return time }
             return track.keys[k].time
         }
-        // Only lights use the view at a time (`Light.blend`), so only their track pays for it.
+        // Only lights use the view at a time (`Light.blend`), and the Sky track's fog between
+        // a key that scales with the camera and one that doesn't (`Fog.blend`, step 88): only
+        // those pay for it (`Track.scene(at:)` asks for it on the Sky track only then).
         // The camera at its time itself is worked out once: this runs every frame.
         let cameraTime = ownTime(of: track(.camera))
         let cameraNow = camera(at: cameraTime)
         let frame = lightFrame(over: live, knowing: (cameraTime, cameraNow))
         for track in tracks where track.name != .camera {
-            if let value = track.scene(at: ownTime(of: track), lightFrame: track.name == .lights ? frame : nil,
+            if let value = track.scene(at: ownTime(of: track), lightFrame: track.name == .lights || track.name == .sky ? frame : nil,
                                        sunIsLit: sunIsLit(for: track)) {
                 track.name.copy(from: value, into: &scene)
             }
@@ -106,7 +108,7 @@ nonisolated struct Timeline: Equatable {
         return scene
     }
 
-    /// The view at a time, for the Lights track (`Track.scene(at:)`): the Camera track's camera
+    /// The view at a time, for the Lights and Sky tracks (`Track.scene(at:)`): the Camera track's camera
     /// and the Placement track's position there, `live`'s where a track has no keys. `knowing`
     /// is a camera already worked out for one time.
     func lightFrame(over live: SceneModel, knowing known: (time: Double, camera: OrbitCamera?)? = nil)

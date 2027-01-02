@@ -93,6 +93,32 @@ nonisolated struct FogModelTests {
         #expect(abs(after.density / before.density - 1) < 0.01 && abs(after.falloff / before.falloff - 1) < 0.01)
     }
 
+    /// On the Timeline the Sky track holds no camera: between a key with a world fog and one
+    /// with a scaled fog, the blend reads the Camera track's camera at each key's time and now.
+    /// Here the two keys are the same haze in the frame (half hidden two camera distances
+    /// out), so it stays that all the way in, through the switch's flip.
+    @Test func skyKeysHeldDifferentlyBlendWithTheCameraTracksCamera() {
+        let live = SceneModel()
+        var timeline = Timeline()
+        var view = live
+        view.camera.distance = 6
+        timeline.addKey(view, at: 0, in: [.camera])
+        view.camera.distance = 0.5
+        timeline.addKey(view, at: 4, in: [.camera])
+        var foggy = live
+        foggy.lighting.fog = Fog(isShown: true, distance: 12, hug: 0.5)
+        timeline.addKey(foggy, at: 0, in: [.sky])
+        foggy.lighting.fog = Fog(isShown: true, distance: 2, hug: 3, scalesWithCamera: true)
+        timeline.addKey(foggy, at: 4, in: [.sky])
+
+        for time in [0.0, 1, 1.9, 2.1, 3, 4] {
+            let scene = timeline.scene(at: time, over: live)
+            let camera = scene.camera.distance, fog = scene.lighting.fog
+            #expect(abs(fog.density(cameraDistance: camera) * camera * 2 / log(2) - 1) < 1e-9, "thickness at \(time)")
+            #expect(abs(fog.falloff(cameraDistance: camera) * camera / 3 - 1) < 1e-9, "hug at \(time)")
+        }
+    }
+
     @Test func twoFogsBlendDistanceOnALogScale() {
         let a = Fog(isShown: true, distance: 10, hug: 0, scatter: 0.2, anisotropy: 0.2)
         let b = Fog(isShown: true, distance: 40, hug: 4, scatter: 0.8, anisotropy: 0.8)

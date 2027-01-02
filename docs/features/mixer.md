@@ -191,7 +191,9 @@ in the setting's range. The rules:
 - **A fog that scales with the camera against one that doesn't:** Distance and Hug ground
   are blended in camera distances, each end written for its own camera, and the switch flips
   at the halfway point with the two numbers rewritten for the camera of that moment, so the
-  thickness never jumps (as a light whose Placement is Travels at one end only).
+  thickness never jumps (as a light whose Placement is Travels at one end only). On the
+  Timeline the cameras are the Camera track's at the two Sky keys' times and now: a Sky key
+  holds no camera.
 - **The fog's Start and Tint amount** blend straight where fog shows at both ends (or at
   neither); the tint's color and brightness are the end's that uses them (both, where both
   ends have a tint). Fog at one end only keeps that end's Start and tint whole while it thins in.

@@ -105,7 +105,10 @@ nonisolated struct Track: Equatable {
     /// keys before the first and after the last, between two keys their blend. Nil with no keys.
     /// `lightFrame` is the view at a time (the camera, and the shape's placed middle), which a
     /// light held one way in one key and another way in the next needs (`Light.blend`): the
-    /// Lights track passes it, and without it the keys' own are used. `sunIsLit` is for the Sky track, which holds
+    /// Lights track passes it, and without it the keys' own are used. The Sky track passes it
+    /// too, for a fog that scales with the camera in one key and not in the next (`Fog.blend`,
+    /// step 88), and it is asked only between two such keys: the Sky track's keys hold no
+    /// camera of their own. `sunIsLit` is for the Sky track, which holds
     /// the sun's halo but not the sun's switch (the Lights track's): whether the sun is lit at
     /// a time, so a halo keyed where the sun is off doesn't blend into one where it is lit
     /// (`Lighting.blend`). A key's own switch is the default's and means nothing there.
@@ -119,9 +122,13 @@ nonisolated struct Track: Equatable {
         if let sunIsLit, case let (fromLit, toLit) = (sunIsLit(from.time), sunIsLit(to.time)), fromLit != toLit {
             (fromScene.lighting.sunIsOn, toScene.lighting.sunIsOn) = (fromLit, toLit)
         }
-        var mix = SceneModel.blend(fromScene, toScene, t, lightFrames: lightFrame.map {
+        // Working the view out costs a camera at three times: not for a Sky stretch that
+        // doesn't read it.
+        let readsTheView = name != .sky
+            || fromScene.lighting.fog.scalesWithCamera != toScene.lighting.fog.scalesWithCamera
+        var mix = SceneModel.blend(fromScene, toScene, t, lightFrames: readsTheView ? lightFrame.map {
             ($0(from.time), $0(to.time), $0(time))
-        })
+        } : nil)
         // Whole turns change nothing at the ends, so the keys stay exact.
         if from.turns != 0, t > 0, t < 1 { mix.turn(by: Double(from.turns) * 360 * t, in: name) }
         return mix

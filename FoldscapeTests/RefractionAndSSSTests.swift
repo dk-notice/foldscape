@@ -130,6 +130,45 @@ struct RefractionAndSSSTests {
         #expect(tintedLevel < 0.2 * clearLevel, "tinted glass \(tintedLevel) against clear glass \(clearLevel)")
     }
 
+    /// Glass takes the whole non-metal part of a part-metal surface (bug fix, 2027-01-01). Metal
+    /// blends two materials, so with Glass 1 a half-metal is half glass and half metal, and
+    /// nothing of it is the plain surface a non-metal has without Glass. Before the fix what
+    /// Glass left was blended by Metal a second time: half glass, a quarter metal and a quarter
+    /// plain surface.
+    /// A white polished box under the sun with a black sky: the plain surface is lit all over
+    /// its sunlit faces, while glass and a polished metal show little but a highlight, so the
+    /// picture's brightness tells how much plain surface there is. The box is convex, so each
+    /// path meets the outside once and the pictures add up as the shares do.
+    /// Glass 1 at Metal 0.5 is halfway between glass and metal; Glass 0.5 at Metal 0.5 is half
+    /// metal, a quarter glass and a quarter plain.
+    @Test(arguments: [1.0, 0.5])
+    func glassTakesTheWholeNonMetalPartOfAHalfMetal(glass: Double) {
+        func level(metal: Double, glass: Double) -> Float {
+            var scene = FurnaceTests.furnace(FurnaceTests.box)
+            scene.lighting.skyBrightness = 0
+            scene.lighting.sunBrightness = 2
+            scene.lighting.sunFollowsCamera = true
+            scene.lighting.sunAzimuth = 30
+            scene.lighting.sunElevation = 40
+            scene.material.roughness = 0.2
+            scene.material.metal = metal
+            scene.material.transmission = glass
+            let picture = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 16,
+                                                           scene: scene, debugView: .shaded).averageBrightness(samples: 16)
+            return picture.reduce(0, +) / Float(picture.count)
+        }
+        let plain = level(metal: 0, glass: 0), allGlass = level(metal: 0, glass: 1)
+        let allMetal = level(metal: 1, glass: 1)
+        let halfMetal = level(metal: 0.5, glass: glass)
+        let nonMetalPart = Float(glass) * allGlass + Float(1 - glass) * plain
+        let expected = (allMetal + nonMetalPart) / 2
+        // What tells the shares apart: the plain surface against the glass and the metal.
+        let range = plain - max(allGlass, allMetal)
+        #expect(range > 0.05, "the plain surface should be much the brightest: \(plain), glass \(allGlass), metal \(allMetal)")
+        #expect(abs(halfMetal - expected) < 0.03 * range + 0.001,
+                "Metal 0.5 with Glass \(glass) gives \(halfMetal); its shares of plain \(plain), glass \(allGlass) and metal \(allMetal) give \(expected)")
+    }
+
     /// Higher IOR increases head-on dielectric Fresnel reflection off the front face (e.g. diamond
     /// IOR 2.4 reflects ~17% head-on vs ~2% for water IOR 1.33).
     @Test func higherIORIncreasesFrontFresnelReflection() {

@@ -78,13 +78,6 @@ bugs: they are under "Known limits" on the feature's page in
   matter. The test was last changed on 2027-01-01 to start again when its waiter is
   answered before it can draw: if it comes back, look at whether that early answer can
   also arrive after the scene change.
-- **Glass on a part-metal surface leaves a matte non-metal part that should be glass** (seen
-  in the code while fixing the review's T2 #1, 2026-12-31; not reproduced). Glass takes
-  `transmission × (1 − metal)` of a sample's light and the rest goes to the whole surface,
-  half-metal and half-non-metal again (`transShare` in `radiance()` and `evaluateLight()`). At
-  Metal 0.5 and Glass 1 that would be half glass, about a quarter metal and about a quarter
-  matte, where half glass and half metal is meant. A cousin of T2 #1, which Subsurface had
-  inside the matte share; a fix would give the rest to the metal alone.
 - **A test run's log will say `MDB_MAP_FULL: Environment mapsize limit reached` again one day**
   (found and slowed 2027-01-01; harmless as far as seen). The message is macOS's, not
   Foldscape's: Metal keeps a small database of the paths an app's binary archives were

@@ -247,8 +247,9 @@ and [Surface tab](../controls.md#surface-tab).
     lights behind the shape. Beneath it: **Depth** (logarithmic `0.01–1.0` fractal units: how
     thick an edge can still transmit backlight) and **Color** (subsurface tint).
   - **Glass** (the saved `transmission`; 0–1, default 0): dielectric glass / crystal refraction
-    through the solid (scaled down by Metal, so it does nothing on full metal; Roughness smoothly
-    controls clear crystal → frosted glass). Beneath it: **IOR** (`1.0–2.5`, default `1.5`: water
+    through the solid (Roughness smoothly controls clear crystal → frosted glass). It acts on
+    the non-metal part of the surface: at Metal 0.5, Glass 1 makes the surface half glass and
+    half metal, and it does nothing on full metal. Beneath it: **IOR** (`1.0–2.5`, default `1.5`: water
     `1.33`, glass `1.5`, sapphire `1.77`, diamond `2.42`) and **Absorption depth** (logarithmic
     `0.02–5.0` fractal units, default `1.0`: Beer–Lambert absorption thickness tinted by the
     surface color).
@@ -569,6 +570,23 @@ These are particular to Foldscape:
   a black surface. Pictures with Metal at 0 or 1, or without Subsurface, did not change; a
   scene with both set between scatters more than before, most on a bright surface and hardly
   at all on a dark one.
+- **Glass takes the non-metal part of a part-metal surface, and what it leaves is blended by
+  Metal over what is left, not by Metal** (bug fix, 2027-01-01; a cousin of T2 #1 above).
+  Glass's share of a sample's light is `transmission × (1 − metal)`. The rest is the metal,
+  whole, and the non-metal's part Glass didn't take, so the surface under the glass share is
+  built with Metal `metal / (1 − transmission × (1 − metal))` (`metalBelowGlass` in
+  `radiance()`): at Metal 0.5 that is a full metal under Glass 1 (half glass, half metal) and
+  Metal ⅔ under Glass 0.5 (half metal, a quarter glass, a quarter plain non-metal). Before,
+  the rest was blended by Metal itself, which counted Metal twice: Glass 1 at Metal 0.5 gave
+  half glass, a quarter metal and a quarter plain non-metal, lit like a surface without Glass.
+  The change is to the one `Gloss` that lights and bounces both read, so the two copies of
+  the surface's answer to a light stay in step, and Subsurface takes its share of the same
+  rest: on a part-metal surface with Glass it scatters `subsurface` of the non-metal part
+  Glass left, none under Glass 1. Without Glass or without Metal the lines don't run.
+  `RefractionAndSSSTests.glassTakesTheWholeNonMetalPartOfAHalfMetal` holds the shares;
+  `FurnaceTests.aWhiteGlassBoxCreatesNoLight` has two part-metal cases. Only a surface with
+  Glass above 0 and Metal between 0 and 1 (by the slider, the Material Mask, a driver or a
+  Cut Face) changed its picture: less plain surface, more mirror.
 
 **The Material Mask and the material drivers** are read at the same surface point as the color
 (`surfaceColour()`), reusing the gradient's driver value when they read the same source.
@@ -641,7 +659,7 @@ Maths: [math.md, "Colour"](../math.md#colour) and ["A surface with a shine"](../
   `GeodeAndMaterialDriverTests` (solid/agate/emissive Cut Face, all four decoupled drivers, white-furnace energy conservation, blending & preset rules),
   `MaterialMaskTests` (the band's shape, every kind of driver ramp as a band with the same weights, old scenes opening, blending, materials, shine and Mutate), `MaskBandBarTests` (the band bar: what a press takes hold of, what a drag does, the band's outline, the histogram and its span) and `MaterialMaskRenderTests` (Show mask against the surface's color, a mask made from drivers giving their picture, the accent's Micro-bump, no light created),
   `SurfaceRealismTests` (all four micro-bump patterns in Normals view, Grooves as deep at a fine Size as a broad one, velvet/mineral sheen brightening, and backlit thin-slab vs. thick-box translucency, no backlight from a sun under the ground, a near-black extra light not darkening translucency seen through glass),
-  `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, backlit volumetric SSS transmission, and Directionality lighting a thin backlit slab far more than a thick one and dimming it under a sun to one side),
+  `RefractionAndSSSTests` (glass light transmission and Beer–Lambert depth absorption, higher-IOR Fresnel reflection, glass polished by its Roughness driver matching glass polished by the slider, Glass 1 on a half-metal being half glass and half metal, backlit volumetric SSS transmission, and Directionality lighting a thin backlit slab far more than a thick one and dimming it under a sun to one side),
   `SubsurfaceExitTests` (with Directionality, a light's share at a walk's exit adds up to all of it and has the same average direction as the directions the path goes on in; its kernel is `SubsurfaceExitCheck.metal`),
   `GradientTests`, `GradientAgreementTests` (shader and strip ramp agree), `GradientSizeTests`
   (same colors at any size), `GradientDriverModelTests`, `GradientDriverImageTests`,

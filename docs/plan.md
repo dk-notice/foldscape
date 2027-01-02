@@ -125,7 +125,8 @@ moods that use a strip softbox added to Step 90's.
 
 ### Batch H — Camera and focus
 
-Focal length and roll for the camera, then tools for seeing and placing focus.
+Focal length and roll for the camera, tools for seeing and placing focus, and the bokeh's
+softness.
 
 #### Step 99: Focal length and Keep framing (`C4`, `C12`)
 
@@ -331,7 +332,8 @@ whole rig. Last of the lighting steps, so a saved rig holds every kind of light.
 
 ### Batch K — Lenses and views
 
-Lens shift and bokeh shapes, deeper focus, other projections, and framings found for you.
+Lens shift, finer camera moves, bokeh shapes and Lens Looks; a near clip and deeper focus;
+other projections; and framings found for you.
 
 #### Step 125: Lens shift (`C5`)
 

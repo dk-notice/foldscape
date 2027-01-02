@@ -71,9 +71,10 @@ project's own folder.
   on any failure. Full log: `build/test.log`; results: `build/TestResults/last.xcresult`.
 - What the script guards against, from earlier sessions: `xcodebuild test` waits silently while this
   checkout's app is open (once for 30 minutes), so it refuses to start then; Swift Testing runs nothing
-  for a test name without `()`, so it adds them (a test that takes arguments needs its labels
-  too, and those it can't guess: write `'SuiteName/testName(label:)'`, in quotes for the shell; named
-  without them it runs nothing); an old result is easy to mistake for a new one, so it
+  for a test name without `()`, so it adds them (a test that takes arguments needs its argument
+  labels too, which it can't guess: `'SuiteName/testName(label:)'`, in quotes for the shell, with the
+  label a caller writes, `_` for an argument without one (`testName(_:)`, not run to check) and
+  one per argument (`(roughness:metal:)`); named without them it runs nothing); an old result is easy to mistake for a new one, so it
   deletes the last result first and says so when no tests ran; a failed build still leaves a result
   bundle, so it looks for compiler errors first; a test host that dies between two tests can leave
   no test marked failed, so a pass also needs xcodebuild's exit code 0 and the result `Passed`.

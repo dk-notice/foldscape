@@ -101,15 +101,22 @@ bugs: they are under "Known limits" on the feature's page in
   (a build of `main`) running beside a step's build, both archives were there at once, so the
   next launch of either removes the other's and that copy compiles its kernels again. A fix:
   name the folder after the running copy's bundle ID.
-- **A test that could fail by chance, not seen to:**
-  `ViewportRendererTests/theMotionViewIsGrayOnceTheCameraStops` (found by reading,
-  2027-01-02; never seen failing). After the one frame that moves it expects the picture to
-  show motion, and a further frame with the camera still turns the Motion view gray again.
-  The test's paused view can deliver a frame of its own now and then (the harness's `init`
-  says so), so one landing between `drawOneFrame` and `picture()` would fail it. A fix: take
-  the view's delegate away for that stretch, as
-  `ViewportRendererControlTests/waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait` does. The other
-  tests that use `drawOneFrame` were read too: a stray frame changes nothing they check.
+- **Two tests that could fail by chance, not seen to** (found by reading, 2027-01-02; neither
+  seen failing). The viewport tests' view can draw a frame of its own beside the ones a test
+  asks for (the harness's `init` says so), and two tests have a stretch where one would fail
+  them. A fix for both: take the view's delegate away for that stretch, as
+  `ViewportRendererControlTests/waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait` does.
+  - `ViewportRendererTests/theMotionViewIsGrayOnceTheCameraStops` expects the picture to show
+    motion after its one moving frame. A stray frame 0.15 s or more after that one was asked
+    for (`stillDelay`; a full run has stalled the main thread for longer) restarts the Motion
+    view: the picture is gray again, or not there yet and `picture()` throws.
+  - `GradientDriverViewportTests/lightingUpAStopDimsTheRestAndKeepsEverySample`, at its end,
+    clears the lit stop, waits for a capture, then calls `drawOneFrame`. A stray frame during
+    the capture presents the new look, so `drawOneFrame` has nothing left to draw and fails
+    after its 30 s ("no frame was drawn").
+
+  The other three uses of `drawOneFrame` were read too: a stray frame changes nothing they
+  check.
 
 ## From the outside review of 2026-12-30
 

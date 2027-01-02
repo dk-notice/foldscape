@@ -147,7 +147,7 @@ Use these gallery concepts to judge the ideas above alongside the planned
   `docs/features/shape.md`). The routes past it (ray-march basics, a double-float hybrid to about
   10⁻¹², perturbation beyond), their sources and a check against the code are in
   `docs/research/deep-zoom-precision.md`. The double-float route is built only if the 10⁻⁵
-  wall gets in the way of making pictures; perturbation is dropped. A route that needs no extra precision: "Endless zoom from
+  wall gets in the way of making pictures; perturbation is dropped ("Zoom forever", Not wanted). A route that needs no extra precision: "Endless zoom from
   self-similarity" (below). New since that decision (owner found it, 2026-12-27): Fractal Lab, a
   browser app, zooms a Mandelbox and a Mandelbulb to ×10²⁰ with 3D perturbation, so it can be
   done in real time; what its script shows is in the research page, "What existing programs do".

@@ -50,7 +50,7 @@ bugs: they are under "Known limits" on the feature's page in
   (noticed 2027-01-01 while fixing the rest of that drag; so before the fix too). A dragged
   key that carries the cursor with it goes back on ⌘Z, the cursor doesn't: it isn't part
   of the document, so Undo has nothing to put back.
-- **A test failed in three full runs, cause not found:**
+- **A test failed in four full runs, cause not found:**
   `ControlRegisterViewTests/aStopEditorKeepsItsControlsWhenItsStopChangesNumber` (2026-12-31,
   the first full run of review session C; and two full runs in a row on 2027-01-01, in the
   Curve Editor's bug session, while `CurveKeysTests` posted
@@ -78,6 +78,8 @@ bugs: they are under "Known limits" on the feature's page in
     its 10 s; the popover was still found on the first look every time (0.1 s after the
     press at most).
   - Eight full runs, no failure. Nothing was changed for it.
+  - Failed again in a full run later on 2027-01-02 (a branch that changed only comments
+    and docs), with the same message; someone was at the Mac, which fits the guess above.
 - **A test run's log will say `MDB_MAP_FULL: Environment mapsize limit reached` again one day**
   (found and slowed 2027-01-01; harmless as far as seen). The message is macOS's, not
   Foldscape's: Metal keeps a small database of the paths an app's binary archives were

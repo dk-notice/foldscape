@@ -4,9 +4,11 @@
 
 The **sky** surrounds the scene: a fade from a horizon color to a zenith color overhead. It is a
 light in its own right (soft light from every direction, filling the shadows) and, by default, the
-background of the picture. With the **Backdrop** section switched on, camera rays and fog see an independent
+background of the picture. Below the horizon the sky can be taken to a **Below** color of its own,
+so less light comes from underneath and a floating shape's underside falls into shadow. With the **Backdrop** section switched on, camera rays and fog see an independent
 backdrop color and brightness while bounced light and reflections still use the sky above — so a
-pure-black or tinted studio backdrop can sit behind a brightly sky-lit specimen. Around the sun the
+pure-black or tinted studio backdrop can sit behind a brightly sky-lit specimen. That backdrop is
+a fade from below to above, like the sky, or **Radial**: a soft pool of light behind the shape. Around the sun the
 sky has a **halo**, a glow you see when looking towards the sun. **Fog** makes far things fade into
 the visible background's color, so an endless ground melts into the horizon, and optional
 volumetric **Light shafts** scatter direct sunlight and extra lights through the mist so crevices,
@@ -20,6 +22,17 @@ scales all glowing surfaces together from one master control.
 | Ground, no fog: a hard horizon line | Fog on (distance 40): the horizon melts |
 |---|---|
 | ![A ground seen from a low camera without fog](../images/feature-fog-off.jpg) | ![The same view with fog](../images/feature-fog-on.jpg) |
+
+| Seen from below, Below amount 0 | Below amount 1, Below black |
+|---|---|
+| ![The default shape from below, lit from all round](../images/feature-sky-below-off.jpg) | ![The same with no light from under the horizon](../images/feature-sky-below-on.jpg) |
+
+The two Below pictures lower the camera (pitch −20°) and use a plain gray separate backdrop, so
+only the light on the shape changes.
+
+| A radial backdrop: Center warm gray, Edge near black, Pool size 0.35 |
+|---|
+| ![The default shape in front of a pool of light on a dark backdrop](../images/feature-backdrop-pool.jpg) |
 
 Both fog pictures show the ground on and the camera lowered (pitch 8°, distance 14), so the horizon
 is in view.
@@ -40,7 +53,12 @@ Inspector → Light tab for the **Mood**, **Sky Light** and **Global** sections,
   (one undo step); the four moods above them are on the [Lights](lights.md) page.
 - **Sky Light** section: **Brightness**, the **Horizon** and **Zenith** colors, **Halo**
   (strength; 0 is off) and **Halo size** (dimmed while Halo is 0; degrees from the sun
-  where it is half as bright). Its Reset puts those back; the sun's color (set by Warm /
+  where it is half as bright). **Below amount** (0–1, default 0) takes the sky under the
+  horizon to the **Below** color (black by default; dimmed while the amount is 0): at 1 the
+  sky is all Below from about 6° under the horizon, and at 0 it is as it always was, the
+  Horizon color all the way down. Black gives an underside in shadow; a dim tint reads as
+  light bounced off a floor. The sky above the horizon doesn't change, and where the sky is
+  the backdrop the Below color shows in the picture too. Its Reset puts those back; the sun's color (set by Warm /
   Neutral / Cool too) is the Lights section's Reset.
   The sky's **On** box is on its row of the Light Stack ([Lights](lights.md)): off is this
   Brightness at 0, with the number kept, and the collapsed heading reads `Off`. Sky Light's
@@ -55,17 +73,23 @@ Inspector → Light tab for the **Mood**, **Sky Light** and **Global** sections,
   background a **Brightness** and **Horizon** and **Zenith** colors of its own, independent of
   the sky's light. **Match Sky** copies the sky's brightness and two colors into the backdrop,
   a starting point to darken or tint; the backdrop stays separate, so a later change to the
-  sky doesn't move it. A lighting mood switches a separate backdrop off (a notice on the
+  sky doesn't move it. **Shape** is **Vertical** (the fade from Horizon below to Zenith
+  above) or **Radial**: a soft pool of the **Center** color behind the shape, falling off to
+  the **Edge** color (the same two colors under other names), with **Pool size** (default
+  0.35; bar 0.1–2, typed 0.05–4): how far from its middle the pool is half way to the Edge
+  color, as a share of the picture's height. The pool keeps that size in the frame at any
+  zoom or lens, and stays behind the shape wherever the shape is in the picture. A lighting mood switches a separate backdrop off (a notice on the
   picture says so) unless **Keep when applying a Mood** is ticked: the checkbox shows with the
   backdrop on or off, and the choice is remembered by the app, not saved in the scene. **Edit Sky Light →** opens Light → Sky Light. Its Reset
-  puts the three values back and leaves the switch.
+  puts the brightness, the colors, the shape and the pool's size back and leaves the switch.
 - **Fog** section (World): inline header switch to show or hide fog, **Distance** (how far away a surface is half hidden, at the ground's height when Hug ground is above 0; default 40,
   0.01–1000, on a tile without a bar: a drag changes it by 1 % a point and an arrow key by 5 %, Option a tenth of that, so a close-up's 0.05 is set as easily as a landscape's 500), **Hug ground** (0: even everywhere; higher: thick at the ground's height,
   thinning above it and thicker still below, a low mist), **Light shafts** (0–1, default 0: volumetric single-scattering strength from the sun and extra lights through the fog), and **Directionality** (dimmed while Light shafts is 0; `−0.8…0.95`, default 0.6: Henyey–Greenstein phase asymmetry; higher values concentrate forward-scattered god rays toward the camera, 0 gives even isotropic mist, negative back-scatters). Hug ground measures from the ground's height even while the
   ground is hidden. Its Reset keeps whether fog shows, resets Distance, Hug ground, Light shafts and Directionality, and makes a fog left half-thinned by a blend whole.
 
 Sky, halo and fog are part of the light, so they are saved, undone, carried by the mixer's B and
-blended by the timeline: fog distance on a log scale, Hug ground, Light shafts and the halo straight
+blended by the timeline: Below amount straight (its color is the end's that uses it), a pool
+growing out of a backdrop without one at its own size, fog distance on a log scale, Hug ground, Light shafts and the halo straight
 (Directionality keeps the active side when only one end has Light shafts, and the halo's
 strength and size keep the lit end's when the sun is off at one end), and a fog on one
 end only thins in.
@@ -79,6 +103,21 @@ pick up the sky's light; that is what lights the shadows. When the separate back
 camera-ray fog — sample `backgroundHorizon` / `backgroundZenith` instead, while every bounced ray
 still samples `skyHorizon` / `skyZenith`. The denoiser's albedo guide for missed pixels uses the
 same visible backdrop.
+
+**The Below color** is mixed in after that fade, for directions under the horizon only: by
+Below amount × a smooth step that is 0 at the horizon and 1 once the direction's height is
+−0.1 (about 6° down; `SkyBelowFade` in `PathTracer.h`). It is part of the sky, so bounced rays
+see it (that is what darkens the underside) and so does the camera where the sky is the
+backdrop; a separate backdrop doesn't take it. At amount 0 those lines don't run.
+
+**A radial backdrop** replaces the fade's up-and-down weight with a pool's: 1 at the pool's
+middle, which is the direction from the camera through the shape's placed middle (Transform's
+Position; straight ahead for a camera standing in it), falling as 2^−(r / size)², where r is the
+tangent of the angle from that middle and size is Pool size × the picture's height in the same
+terms (2 × tan of half the field of view). So the pool is round, half way to its edge at Pool
+size, and the same in the frame at any field of view. The weight picks between the backdrop's
+two colors as the fade's did. `backgroundRadial` is 0 or 1 from the inspector; a blend between
+the two shapes passes through the values between, which mix the two weights.
 
 **Emissive multiplier** scales all emitted surface radiance in `radiance()` (`emission *
 lighting.emissiveMultiplier`), skipped when `hasEmission == 0` and bit-identical at `1.0`. Solo
@@ -138,6 +177,8 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
   reference, horizon, furnace, halo, volumetric sun shafts/shadows/anisotropy, and local/headlight scattering), `FogUndoTests`, `DecoupledBackdropTests` (one-sided backdrop
   blending, Mood/Solo interaction, GPU sky vs. backdrop decoupling, fog into backdrop, linear
   emissive scaling and mute at 0), `LightingMoodTests` (a mood keeps or relinks a separate backdrop; Match Sky), `LightHandlingTests` (Solo turns fog off),
+  `SkyBelowAndBackdropPoolTests` (the Below color's and the pool's blends, a mood and Match Sky; on
+  the GPU, the sky darkened under the horizon only and the pool behind the shape, half way to its edge at its size),
   `FurnaceTests` (white world stays white), `LightColoursTests` (Warm / Neutral / Cool); the gallery
   and reference pictures cover the default sky and halo.
 
@@ -146,10 +187,20 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 - Volumetric fog is single-scattering on camera rays only: bounce rays, surface shadow rays, and
   fog shadow rays to distant directional lights (the sun and directional extra lights) are not
   attenuated by the fog, and there is no multi-bounce volume scattering.
+- A separate backdrop has no Below color: Match Sky copies the sky's Horizon and Zenith only,
+  and a blend between an end whose backdrop is the sky with a Below color showing and an end
+  with a separate backdrop jumps by that color at the sky's end.
+- The pool is centered on the shape's placed middle, not on what is in view: framed close on
+  one corner of a large shape, its middle can be outside the picture. It has one falloff; its
+  softness is not a setting.
+- The sun's ball in the Light tab ([Lights](lights.md)) doesn't show the Below color.
 - Extra lights have no sky halo and don't show as discs in the sky, though they do scatter in
   volumetric fog when Light shafts is above 0.
 
 Not verified:
+
+- Below amount and Pool size were set as numbers through the control channel; a real drag on
+  their bars, and Undo from the menu after them, were not tried in the app.
 
 - Bounces: no test checks what a given count looks like; the gallery pictures fix the default (3).
 - Hug ground with the camera inside the mist was not looked at on screen.
@@ -195,6 +246,23 @@ Not verified:
   how a button behaves. Off, the mood relinks the backdrop as before and now shows a notice,
   since the switch it turned off is on another tab. Rejected: never touching a backdrop that
   is on, which leaves no way to get a mood's whole look in one click.
+- **The sky's Below color is an amount and a color, not a switch** (step 85; recommended,
+  owner OK'd, 2027-01-01). At amount 0 the shader's old lines run alone, so every earlier
+  picture keeps every bit, and a blend fades the amount instead of popping a switch. The fade
+  under the horizon is short (`SkyBelowFade` 0.1, about 6°), chosen by the owner on sheets
+  against 0.35 and 0.8: with a long fade the light from just under the horizon still arrives
+  and even amount 1 is faint, and a weaker shadow is what a lower amount is for. The sky above
+  the horizon is left alone, so switching it on never changes the light from above. A mood
+  sets the amount to 0 and is not matched while it is above 0: a mood is the sky's whole look.
+- **A radial backdrop reuses the backdrop's two colors, and its pool is behind the shape**
+  (step 85; the pool's place: owner, 2027-01-01, over the picture's middle; the rest
+  recommended, owner OK'd). Zenith is the pool's Center and Horizon its Edge, under those
+  names in the inspector: two new saved settings (`backgroundRadial`, `backgroundRadialSize`)
+  instead of four, and a fade and a pool blend into each other. The pool follows the shape's
+  placed middle, so a shape composed off-center keeps it behind it, as a subject in a studio
+  does. Its size is a share of the picture's height (default 0.35, chosen by the owner on a
+  sheet), not an angle, so a change of lens or zoom doesn't resize it in the frame. One
+  Gaussian falloff; a softness setting waits for someone to miss it.
 - **Emissive multiplier lives on `Lighting` (Light → Global) rather than `Material`** (step 65a). It
   balances self-emission alongside sun, extra lights, and sky fill in one place, scales every
   emissive source uniformly (per-color, Emission driver, and Cut Face), and lets Solo mute surface

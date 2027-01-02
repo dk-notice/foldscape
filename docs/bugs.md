@@ -62,16 +62,6 @@ bugs: they are under "Known limits" on the feature's page in
   `NSWindow.didResignKeyNotification` for a window of its own, and passed once that post was
   gone; so anything in the test host that makes a window lose the keyboard, or says one did,
   while the popover opens is a suspect.
-- **A test failed once in a full run:**
-  `ViewportRendererControlTests/waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait`
-  (2027-01-01, Step 80's last full runs: it failed in one of four, "waitForSamples resolved
-  on a stale frame after the scene changed", and passed alone and in the full run after).
-  The art copy was open, as in the three runs that passed. The step didn't change the test
-  or `waitForSamples`; it added one test that draws an offscreen viewport on the shared
-  renderer (`ExposureMeterTests/theWindowsPictureIsMeteredAsShown`), which may or may not
-  matter. The test was last changed on 2027-01-01 to start again when its waiter is
-  answered before it can draw: if it comes back, look at whether that early answer can
-  also arrive after the scene change.
 - **A test run's log will say `MDB_MAP_FULL: Environment mapsize limit reached` again one day**
   (found and slowed 2027-01-01; harmless as far as seen). The message is macOS's, not
   Foldscape's: Metal keeps a small database of the paths an app's binary archives were

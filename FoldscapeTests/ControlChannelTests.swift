@@ -1414,17 +1414,26 @@ struct ViewportRendererControlTests {
     }
 
     @Test func waitForSamplesWaitsForNewSceneWhenSceneChangesMidWait() async throws {
-        /// A viewport with a waiter registered and nothing drawn yet. The waiter wakes the view
-        /// once its task runs, and one yield doesn't promise that on a busy main thread (this
-        /// failed once in a full run, 2026-12-23), so the waking itself is waited for. But the
-        /// waiter can be answered before this test gets its next turn, with the view paused
-        /// again and nothing left to test: seen three times in full runs on 2027-01-01, once
-        /// after a whole minute's wait. (The likely cause, not confirmed: the awake view drew
-        /// the first scene by itself.) Then it starts again with a new viewport.
+        /// A viewport with a waiter registered and a frame of the first scene on the GPU, not
+        /// yet answered. The waiter wakes the view once its task runs, and one yield doesn't
+        /// promise that on a busy main thread (this failed once in a full run, 2026-12-23), so
+        /// the waking itself is waited for. But the waiter can be answered before this test
+        /// gets its next turn, with the view paused again and nothing left to test: seen three
+        /// times in full runs on 2027-01-01, once after a whole minute's wait. (The awake view
+        /// draws the first scene by itself.) Then it starts again with a new viewport.
+        ///
+        /// The frame is asked for until one is on the GPU: the view has no drawable to give now
+        /// and then, and `draw` returns without drawing. The scene changed after such a draw
+        /// left no stale frame at all: the awake view then drew the new scene by itself, that
+        /// frame rightly answered the waiter, and this test called it stale (made to happen by
+        /// having `draw` skip one drawable; the one way found to the failure seen once in a
+        /// full run, 2027-01-01). Whose frame it is doesn't matter, this test's or one the view
+        /// drew: the scene is still the first.
         final class Waiting {
             var finished = false
         }
         struct NeverWoke: Error {}
+        struct NeverDrew: Error {}
         typealias Answer = Result<ViewportRenderer.SampleWaitResult, ViewportRenderer.ControlFailure>
         func viewportWithAWaiter() async throws -> (ViewportRendererTests.Viewport, Task<Answer, Never>, Waiting)? {
             let harness = await ViewportRendererTests.Viewport.compiled(debugView: .normals)
@@ -1440,6 +1449,14 @@ struct ViewportRendererControlTests {
                 harness.close()
                 throw NeverWoke()
             }
+            guard await waitByYielding(until: {
+                if waiting.finished { return true }
+                if !harness.renderer.frameInFlight { harness.renderer.draw(in: harness.view) }
+                return harness.renderer.frameInFlight
+            }) else {
+                harness.close()
+                throw NeverDrew()
+            }
             if waiting.finished {
                 // Answered early: it must at least be a true answer, a frame of the scene.
                 let early = await waitTask.value
@@ -1454,10 +1471,17 @@ struct ViewportRendererControlTests {
         let (harness, waitTask, waiting) = try #require(ready, "the waiter was answered early ten times in a row")
         defer { harness.close() }
 
-        // Submit a frame for the initial scene, then mutate the scene synchronously on @MainActor
+        // With the initial scene's frame on the GPU, mutate the scene synchronously on @MainActor
         // before the GPU completion handler can run: completing the stale scene's frame must NOT
         // satisfy waitForSamples.
         #expect(harness.view.isPaused == false)
+        try #require(harness.renderer.frameInFlight && !waiting.finished,
+                     "this test lost its turn between the first scene's frame going out and the scene change")
+        // The view's own ticks stay away until that frame is done. One with the new scene starts
+        // the picture again, and the stale frame then finds no sample counted, whatever the
+        // waiter's own check of the scene does: the check this test is for. (Asleep is not
+        // enough: a paused view was seen to tick once more.)
+        harness.view.delegate = nil
         let completed = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             var resumed = false
             let timeout = DispatchWorkItem {
@@ -1474,7 +1498,6 @@ struct ViewportRendererControlTests {
                 continuation.resume(returning: true)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(30), execute: timeout)
-            harness.renderer.draw(in: harness.view)
             var updated = SceneModel()
             updated.fractal.scale = 2.15
             harness.scene = updated
@@ -1483,7 +1506,9 @@ struct ViewportRendererControlTests {
         #expect(completed, "initial frame did not complete in time")
         #expect(waiting.finished == false, "waitForSamples resolved on a stale frame after the scene changed")
 
-        // Drawing the updated scene now satisfies the pending waiter.
+        // Drawing the updated scene now satisfies the pending waiter. With its ticks back, the
+        // view draws by itself if this draw gets no drawable.
+        harness.view.delegate = harness.renderer
         harness.renderer.draw(in: harness.view)
         let result = try await waitTask.value.get()
         harness.view.isPaused = true

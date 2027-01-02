@@ -14,6 +14,19 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
+- [ ] **⌘Z in the middle of a slider drag** (bug fix, 2027-01-01; only the rule is tested,
+  `EditDragTests`: no test can drive a bar's gesture and no scripted pointer can press a key with
+  the button down): change
+  **Shape → Scale** once, then drag another bar (**Post → Vignette**) and, with the button still
+  down, press ⌘Z; keep moving the mouse, then let go. You should see both values back where
+  they were before and staying there while you move, **Edit → Redo** still offered, and the
+  Undo History (⌥⌘Z) with no new rows. A new drag on the bar then works as usual. The same on
+  a number tile (**Shape → Center**), the tone curve (**Post**), a pin of the gradient ramp (pull it
+  down past the tear-off point after the ⌘Z and let go: no stop is removed) and the color wheel
+  in a swatch's popover: there the wheel's knob and the H, S and B boxes should go back to the
+  color before the drag, and a Brightness drag after it should keep that hue.
+  → `docs/features/inspector.md`
+
 From the fixes of 2026-12-31 (the outside review's session B). An agent checked the tab switch,
 the stop popover's Move Right and Only Animated on the Light and Post tabs through `--control`
 and background control; these need a real pointer or a key pressed mid-drag.
@@ -179,6 +192,15 @@ editor before it reached the strip, so a real drag is untried.
   Page: [Composition guides](features/composition-guides.md).
 
 ## Timeline and video
+
+- [ ] **⌘Z in the middle of a key drag** (bug fix, 2027-01-01; `UndoDuringDragTests` sends the
+  mouse events to the real ruler and Curve Editor, but not through a window on screen): make a
+  Turntable 360° loop, change **Shape → Scale** on a key, then drag a key along the ruler and,
+  with the button still down, press ⌘Z; keep moving, then let go. You should see the key back
+  where it was and staying there, the cursor not following the mouse, and **Edit → Redo** still
+  offered. Drag the key again: it moves, as one undo step. Then the same with **Curves** on:
+  a key's dot, and a handle's knob (the knob should not follow the pointer after the ⌘Z).
+  → `docs/features/timeline-and-video.md`
 
 - [ ] **Zoom in while a clip plays** (the fixes of 2026-12-31): play a Turntable 360° loop, then
   scroll the mouse wheel, or pinch, in towards the shape. You should see the clip pause and the camera move

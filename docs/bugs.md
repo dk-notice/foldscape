@@ -48,12 +48,14 @@ bugs: they are under "Known limits" on the feature's page in
   with a real failure). The readers no longer take the failed frame's image, but nothing
   counts the histogram again or clears it until a later refresh (reopening the Color tab,
   the next good frame that is due one). Shows only after a picture is given up.
-- **An Undo while a key, a curve handle or a slider is being dragged leaves the rest of that
-  drag recording a step per movement** (seen in the code while fixing the review's #34,
-  2026-12-31; not reproduced). The undo discards the open drag (`discardActiveEditDrag`), but
-  the view's own drag state lives on, so each later movement is an edit of its own and clears
-  Redo. The Light Ball already guards against it (`pictureDragDiscards`); the ruler, the Curve
-  Editor and the sliders don't.
+- **After an Undo in the middle of a Curve Editor drag, the rail's readout shows the undone
+  time and value until the button is let go** (2027-01-01, code review of the fix for the
+  rest of that drag; not tried). `railStatus` in `TimelineCurveEditor` reads the drag's own
+  last values while the drag's state exists. Nothing is written; the readout is stale.
+- **An Undo in the middle of a key's drag leaves the cursor where the drag carried it**
+  (noticed 2027-01-01 while fixing the rest of that drag; so before the fix too). A dragged
+  key that carries the cursor with it goes back on ⌘Z, the cursor doesn't: it isn't part
+  of the document, so Undo has nothing to put back.
 - **A test failed once in a full run:**
   `ControlRegisterViewTests/aStopEditorKeepsItsControlsWhenItsStopChangesNumber` (2026-12-31,
   the first full run of review session C; it passed alone and in the next full run). The

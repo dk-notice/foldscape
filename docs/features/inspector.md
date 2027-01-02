@@ -114,6 +114,14 @@ A click jumps to the pointer; dragging starts immediately and moves the value fr
 doesn't jump; double-clicking resets that parameter to its default without jumping first. A row reports when a drag starts and ends (`Inspector.drag`; `EditDrag` decides when), so one drag is one
 undo step (the Camera section's tiles don't: the camera isn't undone, except where an edit adds a Camera
 key; [Files and presets](files-and-presets.md)). A press on a bar first sends a number half-typed in any box.
+Undo (⌘Z) with the button still down ends that drag: the value goes back, moving on does nothing until
+the next press, and Redo stays. Only that drag is ignored: an edit from anywhere else (a shortcut, the
+control channel) lands as usual. Each undo, redo and history jump of a scene edit adds to an app-wide count
+(`DroppedEditDrags`); a drag notes it when its undo step opens, and once the count differs `EditDrag` answers
+every movement with "dropped", which the bar, the tile, the color wheel, the tone curve, the band bar
+and the gradient ramp each ignore (on the ramp, letting go then tears no stop off). The Camera
+section's bars and tiles stop the same way. A color popover holds the color as its own hue, saturation
+and brightness: when the undo changes the scene's color it takes that one back.
 
 A number tile is a `ScrubField`: the name, a `NumberField` and behind them a fill drawn from the
 same `SliderTravel` a row would have. A transparent layer over the tile takes the mouse until
@@ -250,7 +258,9 @@ All in `Foldscape/UI/`:
   curve of each bar the range sheets render.
 - `SpaceWarp.togglingRepeat(_:)` (`SpaceWarp.swift`): what a press of Mirror Repeat's X, Y or Z does.
 - Tests: `SpaceWarpModelTests.anAxisButtonChangesOnlyItsOwnAxisAndOffAgainLeavesNoTrace`, `SliderTravelTests` (the bar's arithmetic, a tile's scrub and nudge, by an amount or by a share of the value, the far lights' Size bar, and the modified-dot threshold), `SymmetryTests.resetPutsTheCentreOnTheActiveSymmetrysVertex`, `SymmetryTests.resettingOneAxisOfTheCentreFollowsThePlanesAsTheyAre`, `SymmetryTests.theCentresFormIsNamedByItsDirectionAndPickedAlone`, `ExtendedStackTests.roundingPastItsLimitChangesNothing` (the Rounding tile's limit is the shader's), `EditDragTests` (when a drag
-  opens and closes its undo step), `UndoTests` (a drag is one step),
+  opens and closes its undo step), `UndoTests` (a drag is one step), `UndoDuringDragTests` (an undo,
+  a redo and a history jump each count as a dropped drag and an edit doesn't; a color popover goes
+  back to the scene's color after an undo),
   `InspectorTabTests`, `SectionKeysTests` (every setting is on one tab; which tab a key opens), `InspectorStatusTests` (collapsed status pills and `InspectorDisclosure` rules), `InspectorCheckboxTests`, `InspectorHelpTests` (tooltips), `InspectorMarkTests`
   (row marks), `EverySettingTests` (each Reset puts back exactly its own settings),
   `MenuObservationTests` (a scene edit doesn't rebuild the menus),
@@ -366,6 +376,11 @@ Not verified:
   tile taking no drag or click. Option-drag and Option-click were checked by hand (`owner`, 2026-12-30); typing after a nudge by `agent via computer use` (2026-12-28).
 - No test covers the slider's view itself: the gesture, reading the Option key, the drawing,
   sending a half-typed number at a press, and closing the undo step when a row goes away mid-drag.
+  That goes for ⌘Z in the middle of a drag too, on a bar, a tile, the color wheel, the tone curve,
+  the band bar and the gradient ramp: the rule is tested (`EditDragTests`), each view's use of it is
+  not. Mouse events sent to an unshown window, or straight to its hosting view, reach no SwiftUI
+  gesture (tried 2027-01-01), and a scripted pointer can't press a key with the button down, so it
+  waits for a person ([hand-checks.md](../hand-checks.md)).
 - `InspectorCheckboxTests` reads only the `Inspector*` files for its checkbox and button checks: a
   checkbox in another file escapes it. A button in another file (such as the Solo notice's End in `ViewportHUD.swift`) is
   checked only where it moves the timeline's cursor, opens a Render dialog, or calls a
@@ -685,6 +700,17 @@ reasons are under Decisions, below.
 - **Other rows use a fixed 92-point label column** (`InspectorRow.labelWidth`), not
   `.formStyle(.columns)`: that style makes the column as wide as the longest label, so one long label
   pushed the controls past the edge of the panel (step 12c).
+- **An undo mid-drag is noticed by the dragging view, through one count for the app** (bug fix,
+  2027-01-01). Before, each movement after the undo was an undo step of its own and cleared Redo.
+  The picture and the light ball note `AppState.pictureDragDiscards` at the press and ignore their
+  drag once it differs. A slider bar can't read an `AppState`: it is handed a value and an
+  `onDrag` through its row or a color popover. Passing the count down as well would touch some
+  twenty-five call sites, and a forgotten one would fail silently. So the count for value drags
+  is the app's (`DroppedEditDrags`, beside `EditDrag`), not a window's: one mouse drags one thing
+  at a time, and a drag only asks whether the count changed. Rejected after a review: a flag in
+  `AppState` that ignored every edit between the undo and the drag's end. It also swallowed a
+  load, a key edit or a control-channel command arriving meanwhile, while their side effects
+  (the file's name, the cursor) still ran, and a drag that never reported its end left it set.
 - **Value drags are built on `EditDrag`** (step 68a-2). It holds the open-once, close-once and
   wait-for-typing rules that each fixed a real bug, as a value with tests. A new draggable number
   uses it rather than its own flags. The tone curve's graph and the color wheel use it too: both

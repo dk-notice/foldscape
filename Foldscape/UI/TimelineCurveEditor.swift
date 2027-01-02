@@ -37,6 +37,9 @@ struct TimelineCurveEditor: View {
     @State private var hovered: CurveKeysNSView.Hovered?
     /// A key or handle drag started while typing waits for the typed value to commit first.
     @State private var typingHandoff = TypingHandoff()
+    /// `DroppedEditDrags.count` when the key or handle drag began: once it differs, an undo has
+    /// dropped it.
+    @State private var dropsAtPress = 0
 
     private struct KeyDragState {
         let id: UUID
@@ -503,9 +506,12 @@ struct TimelineCurveEditor: View {
     /// handle never turns it into a custom one or records an undo step.
     private func drag(_ place: CurveKeys.Handle, by translation: CGSize, track: Track.Name, yScale: YScale) {
         guard handleDrag != nil || hypot(translation.width, translation.height) >= 1 else { return }
+        // An undo dropped this drag with the button still down: the rest of it moves nothing.
+        if handleDrag != nil, DroppedEditDrags.count != dropsAtPress { return }
         if handleDrag == nil {
             guard startDragAfterTyping() else { return }
             state.beginEditDrag()
+            dropsAtPress = DroppedEditDrags.count
             handleDrag = HandleDragState(
                 id: place.keyID,
                 side: place.side,
@@ -560,9 +566,13 @@ struct TimelineCurveEditor: View {
         yScale: YScale
     ) {
         guard keyDrag != nil || hypot(translation.width, translation.height) >= 2 else { return }
+        // An undo dropped this drag with the button still down: the rest of it moves nothing
+        // (the key, the cursor with it, a Camera key's value, the rail's readout).
+        if keyDrag != nil, DroppedEditDrags.count != dropsAtPress { return }
         if keyDrag == nil {
             guard startDragAfterTyping() else { return }
             state.beginEditDrag()
+            dropsAtPress = DroppedEditDrags.count
             let movesCursor = Timeline.isSameMoment(state.currentTime, key.time)
             let angleClamp: ClosedRange<Double>?
             if parameter.wrapsAngle {

@@ -893,8 +893,12 @@ final class AppState {
     }
 
     /// Discards an in-progress slider/key drag by restoring its pre-drag document so an undo or
-    /// history jump mid-drag never snapshots uncommitted drag state onto the Redo stack.
+    /// history jump mid-drag never snapshots uncommitted drag state onto the Redo stack. The
+    /// view that was dragging still has the button down: it reads `DroppedEditDrags` at each
+    /// movement and moves nothing more (counted with or without an open step, as
+    /// `pictureDragDiscards` is: a drag under way across an undo ends either way).
     private func discardActiveEditDrag() {
+        DroppedEditDrags.oneMore()
         guard let before = beforeDrag else { return }
         beforeDrag = nil
         dragStartScene = nil

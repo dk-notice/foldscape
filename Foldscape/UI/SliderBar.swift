@@ -172,7 +172,9 @@ struct SliderBar: View {
             .updating($gestureIsLive) { _, live, _ in live = true }
             .onChanged { gesture in
                 let fineKey = NSEvent.modifierFlags.contains(.option)
-                let movement = drag.edit.moved(isTyping: FileMenu.isTyping)
+                let movement = drag.edit.moved(isTyping: FileMenu.isTyping, drops: DroppedEditDrags.count)
+                // An undo with the button still down dropped this drag: the rest of it moves nothing.
+                if movement == .dropped { return }
                 if movement != .underway {
                     drag.didDrag = true
                     drag.lastX = gesture.startLocation.x
@@ -186,7 +188,7 @@ struct SliderBar: View {
                     // `onDrag(true)` snapshots undo state or writes the dragged value.
                     drag.pendingFineKey = fineKey
                     FileMenu.afterEditing {
-                        let after = drag.edit.typingLanded()
+                        let after = drag.edit.typingLanded(drops: DroppedEditDrags.count)
                         guard after != .calledOff else { return }
                         beginDrag(fineKey: drag.pendingFineKey)
                         if after == .openThenEnd { endDrag() }
@@ -194,7 +196,7 @@ struct SliderBar: View {
                     return
                 case .open:
                     beginDrag(fineKey: fineKey)
-                case .underway:
+                case .underway, .dropped:
                     break
                 }
                 let distanceAway = max(0, abs(gesture.location.y - height / 2) - height / 2)

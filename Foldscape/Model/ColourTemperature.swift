@@ -75,7 +75,8 @@ nonisolated enum ColourTemperature {
             if distance(c) < distance(d) { b = d } else { a = c }
         }
         let mired = (a + b) / 2
-        let kelvin = (1e6 / mired).clamped(to: range)
+        // Whole kelvins: the search stops a hair short of a value, and 9999.999999 is 10000.
+        let kelvin = (1e6 / mired).rounded().clamped(to: range)
         let off = abs(self.colour(kelvin: kelvin) - target)
         return (kelvin, max(off.x, off.y, off.z) <= onCurveTolerance)
     }

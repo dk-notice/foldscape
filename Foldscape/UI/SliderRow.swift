@@ -24,8 +24,10 @@ struct SliderRow: View {
     var onDrag: (Bool) -> Void = { _ in }
     /// Colors along the bar's bottom edge (`SliderBar.track`).
     var track: [Color]? = nil
-    /// Shown before the number: "≈" when the value is only the nearest one.
-    var prefix = ""
+    /// Shown before the number: "≈" when the value is only the nearest one, "" when it is
+    /// exact. A row that can have one keeps a place for it, so the bar doesn't change width
+    /// as it comes and goes. Nil: no place.
+    var prefix: String? = nil
 
     var body: some View {
         // No label column here (unlike the menus and checkboxes, `InspectorRow`): the bar gets
@@ -36,8 +38,8 @@ struct SliderRow: View {
             SliderBar(label: label, value: $value, travel: bar,
                       valueText: unit.isEmpty ? value.formatted(format) : "\(value.formatted(format)) \(unit)",
                       defaultValue: defaultValue, onReset: onReset, onDrag: onDrag, track: track)
-            if !prefix.isEmpty {
-                Text(prefix).foregroundStyle(.secondary)
+            if let prefix {
+                Text(prefix).foregroundStyle(.secondary).frame(width: 9)
             }
             NumberField(label: label, value: $value, format: format, registers: false)
                 .textFieldStyle(.plain)

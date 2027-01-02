@@ -75,7 +75,7 @@ struct SliderBar: View {
                 Rectangle().fill(.primary.opacity(0.07))
                 if let track {
                     LinearGradient(colors: track, startPoint: .leading, endPoint: .trailing)
-                        .frame(height: 5)
+                        .frame(height: 4)
                         .frame(maxHeight: .infinity, alignment: .bottom)
                 } else {
                     Rectangle().fill(isActive ? AnyShapeStyle(.tint.opacity(0.42)) : AnyShapeStyle(.primary.opacity(0.16)))

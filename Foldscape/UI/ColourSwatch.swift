@@ -129,6 +129,10 @@ struct ColourEditorPopover: View {
 
     @State private var ownDrag = OwnDrag()
     @State private var hsb = HSBColour(hue: 0, saturation: 0, brightness: 0)
+    /// The color the Temperature strip just wrote, until `colour` comes back as it: the
+    /// strip reads its number from the color, and the new one arrives a pass or two after
+    /// the write (the control channel read the old temperature back as its reply).
+    @State private var writtenByTemperature: SIMD3<Double>?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -233,6 +237,7 @@ struct ColourEditorPopover: View {
         // drag's end, and undo would stay waiting for it.
         .onDisappear { ownDrag.endIfOpen() }
         .onChange(of: colour) {
+            writtenByTemperature = nil
             if !Self.matches(hsb.linear, colour) { hsb = HSBColour(linear: colour) }
         }
     }
@@ -243,6 +248,7 @@ struct ColourEditorPopover: View {
     /// nearest to the color, with "≈" when the color isn't a temperature's (a green).
     private var temperatureRow: some View {
         // A black has no color to read: then the hue and saturation the editor still holds.
+        let colour = writtenByTemperature ?? colour
         let shown = ColourTemperature.nearest(to: colour)
             ?? ColourTemperature.nearest(to: HSBColour(hue: hsb.hue, saturation: hsb.saturation, brightness: 1).linear)
         return SliderRow(
@@ -257,7 +263,9 @@ struct ColourEditorPopover: View {
                     // The color itself is worked out in linear light, where keeping the
                     // largest channel keeps the temperature exact at any brightness; through
                     // hue and saturation a dark color would drift (the screen curve's toe).
-                    set(ColourTemperature.colour(kelvin: kelvin, asBrightAs: colour))
+                    let written = ColourTemperature.colour(kelvin: kelvin, asBrightAs: colour)
+                    if written != self.colour { writtenByTemperature = written }
+                    set(written)
                 }
             ),
             bar: Self.temperatureBar,

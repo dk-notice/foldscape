@@ -778,7 +778,8 @@ nonisolated extension Lighting {
     /// The sun and each extra light blend as `Light.blend`; the sky straight. Extra lights pair up
     /// by place in the list: a light on one end only fades in from (or out to) nothing, and two
     /// different kinds in one place dim to nothing at the halfway point and swap there, so no light
-    /// ever pops on or off (step 23a). `frames.mix` is the blended view; the mixer has one
+    /// ever pops on or off (step 23a); but a headlight and a local light, both lamps with a
+    /// place, blend as one light (step 81-2). `frames.mix` is the blended view; the mixer has one
     /// view for both ends.
     static func blend(_ a: Lighting, _ b: Lighting, _ t: Double, frames: Light.Frames) -> Lighting {
         if t <= 0 { return a }
@@ -840,6 +841,12 @@ nonisolated extension Lighting {
             switch (lightA, lightB) {
             case let (lightA?, lightB?) where lightA.kind == lightB.kind:
                 return Light.blend(lightA, lightB, t, frames: frames)
+            case let (lightA?, lightB?) where lightA.kind != .directional && lightB.kind != .directional:
+                // A headlight and a local light (step 81-2): the headlight is a lamp that
+                // travels with the camera, so it hands over in place, as a travelling local
+                // light does, instead of dimming out. Between the ends the light is a local
+                // one: off the camera's line of sight it is no headlight.
+                return Light.blend(lightA.asTravellingLocal, lightB.asTravellingLocal, t, frames: frames)
             case let (lightA?, lightB?):
                 return t < 0.5 ? lightA.dimmed(by: 1 - 2 * t) : lightB.dimmed(by: 2 * t - 1)
             case let (lightA?, nil):

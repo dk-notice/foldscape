@@ -151,9 +151,30 @@ extension AppState {
     /// name of its own. With Lights keys, it is an edit at the cursor like any other: once a
     /// key there holds the fixed light (at once with Auto-Key on), the lamp rides with the
     /// camera from the key before it and stops here (`Light.blend`).
+    ///
+    /// A headlight (step 81-2) becomes the Fixed local light that is the same lamp where it
+    /// is now: same bulb, fall-off and beam, shining the way the picture's camera looks
+    /// (`Light.asTravellingLocal`). It is remembered as a removed headlight is, so switching
+    /// the headlight on again brings one with the settings this one had.
     func leaveLightHere(_ choice: LightChoice) {
-        guard let light = scene.lighting.light(choice), light.kind == .local, light.placement != .fixed else { return }
-        setLightPlacement(choice, .fixed, actionName: "Leave Light Here")
+        // First: while a clip plays, `scene` is still the one from where Play began, and the
+        // light to leave (and the headlight to remember) is the one of the moment it stops at.
+        pause()
+        guard let light = scene.lighting.light(choice) else { return }
+        switch light.kind {
+        case .local:
+            guard light.placement != .fixed else { return }
+            setLightPlacement(choice, .fixed, actionName: "Leave Light Here")
+        case .headlight:
+            let camera = shownScene.camera
+            let centre = shownScene.placement.position
+            viewport.lastHeadlight = light
+            change(\.lighting, actionName: "Leave Headlight Here") {
+                $0.changeLight(choice) { $0 = $0.asTravellingLocal.held(.fixed, camera: camera, around: centre) }
+            }
+        case .directional:
+            return
+        }
     }
 
     /// Turns "Follows camera" on or off, leaving the light where it is in the picture: as the

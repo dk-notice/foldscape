@@ -112,7 +112,9 @@ into masks that blend smoothly keeps its drivers throughout, so an old clip play
 ([Surface](surface.md), "Decisions"). One more value is read differently by the file's age: a local or
 directional light in a file without an aim (`aimOffset`, saved since step 81-1) opens all
 round whatever Beam width it carries, because a beam showed only on a headlight until then
-([Lights](lights.md), "Decisions").
+([Lights](lights.md), "Decisions"). And one is not converted: a local light's Distance and
+angles are counted from its aim since step 82-2, so a scene saved in steps 81-1 to 82 with a
+moved aim opens with that bulb in another place ([Lights](lights.md), "Known limits").
 
 **Presets are scene files** too. The built-in ones are `Foldscape/Presets/*.preset.json`, copied
 into the app when it is built; yours are `.json` files in the Presets folder. Before reading

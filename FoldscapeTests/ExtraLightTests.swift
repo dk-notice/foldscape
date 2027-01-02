@@ -997,7 +997,10 @@ nonisolated struct ExtraLightTests {
         let aimed = state.scene.lighting.lights[0]
         #expect(simd_distance(aimed.aimPoint(camera: camera, around: centre), camera.target) < 1e-9)
         #expect(undoManager.undoActionName == "Aim Light Here")
-        #expect(aimed.localPosition(camera: camera, around: centre) == before.lights[0].localPosition(camera: camera, around: centre))
+        // The bulb stays, to rounding: its numbers are written again, counted from the new aim
+        // (step 82-2; until then aiming didn't touch them, and this was exact).
+        #expect(simd_distance(aimed.localPosition(camera: camera, around: centre),
+                              before.lights[0].localPosition(camera: camera, around: centre)) < 1e-12)
 
         undoManager.asOneEvent { state.placeLightAtCamera(.extra(0)) }
         let placed = state.scene.lighting.lights[0]

@@ -39,6 +39,14 @@ and background control; these need a real pointer or a key pressed mid-drag.
   the button still down, press ⌥⌘1. Come back with ⌥⌘5. You should see the sun where you left
   it, the Azimuth and Elevation tiles still working, and one **Undo** ("Move Sun") putting it
   back. Page: [Lights](features/lights.md).
+- [ ] **A Local light's Distance tile and a ball drag's Undo** (**Light**, Step 82-2,
+  2027-01-01; an agent set the tile through the control channel and dragged the ball in the
+  background, where the Undo menu can't be read): add a light (**+**), switch **Place** on
+  and click a surface. Scrub **Distance** left and right: the number should change by about
+  one percent a point with no bar showing, and the pool of light should stay on the spot
+  while the bulb comes nearer or backs off. Drag the light's dot on the ball: the pool stays
+  on the spot, and one **Undo** ("Move Light") puts the bulb back. Page:
+  [Lights](features/lights.md).
 - [ ] **A deleted palette's name** (**Color → Palette Library**): save a palette, rest the
   pointer on its tile, right-click → **Move to Trash…**, and confirm. You should see the strip
   under the grid no longer show the deleted palette's name (it shows the tile now under the

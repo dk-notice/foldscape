@@ -19,24 +19,21 @@ nonisolated extension SliderTravel {
     /// Curved: the light is usually carried a little way, and inside a hollow a small share of
     /// the orbit distance is already at the far wall.
     static let headlightDistance = SliderTravel(range: 0...1, scale: .curved)
-    /// Curved: fine precision inside hollows and close to the specimen (0…4), reaching wider rigs up to 15.
-    static let localLightDistance = SliderTravel(range: 0...15, scale: .curved)
     /// Curved: 0 is a crisp point light, small bulbs (0.05…0.5) get half the bar, up to 2 for wide wrap.
     static let localLightRadius = SliderTravel(range: 0...2, scale: .curved)
-    /// A local light's "Full at", the distance where its Brightness arrives: the Distance bar's
-    /// span, since it is measured in the same space.
+    /// A local light's "Full at", the distance where its Brightness arrives.
     static let localLightReference = SliderTravel(range: 0...15, scale: .curved)
-    /// Distance to Aim (step 82): how far a local bulb is from the spot it aims at, in world
+    /// A local light's Distance: how far the bulb is from the spot it aims at (step 82-2; the
+    /// Distance to Aim tile of step 82 until then), in world
     /// units or camera distances. What is near depends on the zoom (a bulb off a surface in a
     /// deep zoom stands millionths of a unit out, one lighting a whole shape tens), so the
     /// tile shows no bar and scrubs by a share of its value, as Fog's Distance does; this is
     /// only the span a scrub or an arrow key stays inside. A bar with ends would pin a value
     /// beyond them to the end at the first point of a scrub.
-    static let lightDistanceToAim = SliderTravel(range: 1e-9...Light.localDistanceRange.upperBound, scale: .logarithmic)
-    /// The three of a bulb that travels with the camera, in camera distances (step 78-1). 1 is
-    /// the camera's own distance from its target: curved, so the bar's first half is the bulb
-    /// beside or in front of the lens, and 4 is a far key light.
-    static let travellingLightDistance = SliderTravel(range: 0...4, scale: .curved)
+    static let localLightDistance = SliderTravel(range: 1e-9...Light.localDistanceRange.upperBound, scale: .logarithmic)
+    /// Radius and Full at of a bulb that travels with the camera, in camera distances (step
+    /// 78-1). 1 is the camera's own distance from its target: curved, so the bar's first half
+    /// is near the lens.
     static let travellingLightRadius = SliderTravel(range: 0...1, scale: .curved)
     static let travellingLightReference = SliderTravel(range: 0...4, scale: .curved)
     /// Straight, where a far light's is curved: a bulb carried ahead softens its shadows

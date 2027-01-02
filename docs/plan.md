@@ -34,15 +34,22 @@ is seven batches of photographic work, G to M: lights, world, camera
 and post for close-up pictures that are dramatic and soft at once, and a shutter for motion
 (Batch M, added 2026-12-29 and built after Batch H).
 
+**Build order:** G, H, M, I, J, K, L, then Polish. The batches below are in that order; Batch
+M's step numbers (143 to 148) are out of sequence because it was added later.
+
 Where the new steps came from, and the findings each one starts from, is
 [the lighting and camera ideas](research/lighting-and-camera-ideas.md): the ideas keep their
 names from it (`L2`, `C7`, `P1`) so a step can be traced to its discussion. Its Section 12.1
-lists three costs every step here must count: light sampling written in several places (four
-then; two since Step 77: `extraLightReach()` places a light, and the estimate that picks one,
-`extraLightWeight()`, is the second place a new kind of light must reach), every saved setting has a fixed checklist (`state.md`, "Rules a step in any area can
-break"), and each new `march()` call is another copy of the distance function in every kernel.
+lists three costs every step here must count:
 
-Rules for Batches F to M:
+- **Light sampling is written in more than one place** (four then; two since Step 77):
+  `extraLightReach()` places a light, and the estimate that picks one, `extraLightWeight()`,
+  is the second place a new kind of light must reach.
+- **Every saved setting has a fixed checklist** (`state.md`, "Rules a step in any area can
+  break").
+- **Each new `march()` call** is another copy of the distance function in every kernel.
+
+Rules for Batches G to M:
 
 - **Every idea listed is agreed, and all of it is built before Polish** (owner, 2026-12-27),
   so the Polish audit covers the final lights, camera and post code. Dropped: a headlight off
@@ -91,13 +98,14 @@ measured at 32 and 128 samples.
 
 #### Step 95: Feathering, placement and controls (`L22`, `L20`)
 
-Owner asked (2026-12-30), not yet agreed: a closer look at the Light tab's layout, put off
-from Batch E's hand checks because Batches F and G change the tab. Still to settle: what
-about the layout the owner wants changed. Kept for this step, once softboxes have added
-their rows (recommended, owner OK'd, 2027-01-01; asked before on 2026-12-31).
-
 Brightness that rolls off across the panel; the camera-relative placement of Step 78-1; the
 Softbox in the Light Stack, the Light Ball and Light Guides.
+
+- Owner asked (2026-12-30), not yet agreed: a closer look at the Light tab's layout. It was
+  put off from Batch E's hand checks because Batches F and G change the tab, and it waits
+  for this step, when softboxes have added their rows (recommended, owner OK'd, 2027-01-01;
+  asked before on 2026-12-31). Still to settle: what about the layout the owner wants
+  changed.
 
 #### Step 96: Visible to Camera (`L25`)
 
@@ -116,6 +124,8 @@ Speckle and energy measured on mirror-smooth surfaces against a long reference r
 moods that use a strip softbox added to Step 90's.
 
 ### Batch H — Camera and focus
+
+Focal length and roll for the camera, then tools for seeing and placing focus.
 
 #### Step 99: Focal length and Keep framing (`C4`, `C12`)
 
@@ -320,6 +330,8 @@ whole rig. Last of the lighting steps, so a saved rig holds every kind of light.
 - Needs the owner's OK on an Exposure line (`AGENTS.md`): files other people made.
 
 ### Batch K — Lenses and views
+
+Lens shift and bokeh shapes, deeper focus, other projections, and framings found for you.
 
 #### Step 125: Lens shift (`C5`)
 

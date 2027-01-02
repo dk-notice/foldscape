@@ -514,7 +514,9 @@ its own folder under `$(getconf DARWIN_USER_TEMP_DIR)`:
   to borrow for any light whose strength could hang on the shape's size.
 - `MeterSheets` (the Meter's percentile and landing level, step 80):
   `TEST_RUNNER_METER_SHEETS=1 scripts/test.sh MeterSheets`. Writes `FoldscapeMeter/meter.png`:
-  eight scenes down, the scene as saved and five pairs of the two numbers across. Its tiles
+  scenes down (built-in presets, then shapes on a pure black sky under the moods), the
+  scene as saved and five pairs of the two numbers across; the log (`build/test.log`) has
+  one `METER ROW` line a scene with the same numbers. Its tiles
   are rendered at four times their size and metered at half that (as the window meters, but
   without the vignette, lens distortion or fringes), then shrunk: a meter reads
   a small render of a lacy shape differently (its holes are already blended into its faces),

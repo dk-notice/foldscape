@@ -29,7 +29,7 @@ Keeping it short without losing anything:
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
 - Steps 74 to 89 done. **Next:** Step 90.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
-  `docs/plan.md` (the Polish batch's inputs) and `docs/hand-checks.md`.
+  `docs/plan.md` (Polish batch inputs) and `docs/hand-checks.md`.
 
 ## Where things are
 
@@ -184,7 +184,7 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 78-1 to 84 but 80 (2027-01-01; `lights.md`, Decisions; 83: `light-guide.md`): a
   travelling or Local light, the In picture tools, Kelvin.
 - Steps 80 and 85 to 89 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
-  `ground.md`, `surface.md`): the Meter; sky, backdrop, fog; ground; Directionality.
+  `ground.md`, `surface.md`): Meter; sky, backdrop, fog; ground; Directionality.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles.
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post's six sections.

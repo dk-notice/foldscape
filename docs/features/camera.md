@@ -96,10 +96,20 @@ an aspect-matched forward cone (7 rows tall, width scaled to the viewport's aspe
 target scale about the surface point along its ray so that spot stays on its pixel, and
 `OrbitCamera.surfaceAwareDollyFactor` scales/caps step travel against `nearestAhead` so a wheel tick
 over a gap or far wall slows smoothly near a front edge instead of punching inside. The anchor is
-reused while the pointer stays within 3 points, nothing else moves the camera, and more than half
+reused while the pointer stays within 3 points, nothing else moves the camera, the fractal and its
+placement are the ones measured (a key or the control channel can change the shape under a still
+pointer; with Custom Camera on over a playing clip the shape may change), the picture is bent
+as it was, and more than half
 the measured clearance remains (refreshing once half the gap closes). A wheel click that arrives
 while the probe is out (about a frame) waits for its answer. ⌘-double-click and double-click focus
 use the same 5 × 5 neighborhood fallback (`probeSurface`).
+
+The window shows the Shaded picture bent by [Lens distortion](lens-and-post.md), and a probe's
+ray goes through the unbent one. So all three probes ask at the point where the window reads
+the picture under the pointer (`ViewportRenderer.distorted`, as the eyedroppers and a light
+tool's click do): with Lens distortion at `0.5`, a quarter in from a corner, that is `0.09` of
+the picture away from the pointer's own place. A debug view is shown unbent and is probed
+where the pointer is.
 
 The probe runs the shape's own kernel and never compiles one. While the window is still
 waiting for a new combination of shape options to compile ([Rendering](rendering.md), "The

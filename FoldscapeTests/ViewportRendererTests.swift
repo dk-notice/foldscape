@@ -211,6 +211,65 @@ struct ViewportRendererTests {
         #expect(viewport.driverReadout.maskHistogram != nil)
     }
 
+    /// A picture given up after its retries leaves no image to read: its frames wrote the
+    /// image the readers had, so a histogram asked for afterwards (the Color tab opened then)
+    /// and the value under the pointer are nothing, not a count of a frame the GPU failed to
+    /// draw. (Until 2027-01-01 the failed frame's image stayed the one read.)
+    @Test func aPictureGivenUpLeavesNoImageToRead() async throws {
+        var scene = SceneModel.reference
+        scene.material.mask = MaterialMask(source: .radial)
+        // The Material Mask view: no preview there, so every frame writes the one image.
+        let viewport = await Viewport.compiled(debugView: .mask, scene: scene)
+        defer { viewport.close() }
+        viewport.renderer.simulatedFailure = { "simulated" }
+        let result = await viewport.drawUntilSettled()
+        #expect(throws: ViewportRenderer.ControlFailure.self) { try result.get() }
+        viewport.driverReadout.maskIsWanted = true  // no frame is out: counted now, if there is an image
+        #expect(viewport.driverReadout.maskHistogram == nil, "counted from a frame the GPU failed to draw")
+        #expect(viewport.renderer.maskValue(atImageX: 0.5, y: 0.5) == nil, "read from a frame the GPU failed to draw")
+
+        viewport.renderer.simulatedFailure = nil
+        viewport.scene.fractal.scale = 2.1
+        _ = try await viewport.drawUntilSettled().get()
+        #expect(viewport.driverReadout.maskHistogram != nil)
+        #expect(viewport.renderer.maskValue(atImageX: 0.5, y: 0.5) != nil)
+    }
+
+    /// A failed frame's image and gradient never become the ones the histogram is counted
+    /// from: after a finished picture, a change whose frames all fail leaves the readers the
+    /// finished picture's image with its own gradient (the preview's frames write another
+    /// image), or none once a failed frame has written that one too. (Until 2027-01-01 it
+    /// was the failed frame's image, counted with the new gradient.)
+    @Test func aFailedFramesImageIsNotTheOneCounted() async throws {
+        let viewport = await Viewport.compiled(debugView: .shaded, sampleTarget: 2, scene: .reference)
+        defer { viewport.close() }
+        _ = try await viewport.drawUntilSettled().get()
+        viewport.driverReadout.isWanted = true
+        let finished = try #require(viewport.driverReadout.histogram)
+
+        // Another mapping of the same picture: counted with it, the histogram is another one.
+        var squeezed = viewport.scene.material
+        squeezed.gradientRepeat = 3
+        squeezed.gradientOffset = 0.37
+        viewport.scene.material = squeezed
+        viewport.renderer.simulatedFailure = { "simulated" }
+        let result = await viewport.drawUntilSettled()
+        #expect(throws: ViewportRenderer.ControlFailure.self) { try result.get() }
+        viewport.driverReadout.isWanted = false
+        viewport.driverReadout.isWanted = true
+        let counted = viewport.driverReadout.histogram
+        #expect(counted == nil || counted == finished, "counted from a frame the GPU failed to draw")
+
+        // The test's own check: a frame that is drawn with the new gradient does count differently.
+        viewport.renderer.simulatedFailure = nil
+        viewport.scene.camera.yaw += 0.001  // another picture, so it is tried again
+        _ = try await viewport.drawUntilSettled().get()
+        viewport.driverReadout.isWanted = false
+        viewport.driverReadout.isWanted = true
+        let drawn = try #require(viewport.driverReadout.histogram)
+        #expect(drawn != finished)
+    }
+
     /// The Motion view shows movement while the camera moves and goes back to gray when it stops.
     @Test func theMotionViewIsGrayOnceTheCameraStops() async throws {
         let viewport = await Viewport.compiled(debugView: .motion)

@@ -266,7 +266,9 @@ struct ScrubField: View {
 
     /// The pointer moved `points` sideways during a scrub (0 at its start).
     private func scrubMoved(by points: Double) {
-        let movement = press.edit.moved(isTyping: FileMenu.isTyping)
+        let movement = press.edit.moved(isTyping: FileMenu.isTyping, drops: DroppedEditDrags.count)
+        // An undo with the button still down dropped this drag: the rest of it moves nothing.
+        if movement == .dropped { return }
         if movement != .underway {
             press.fraction = travel.fraction(of: value)
             press.startFraction = press.fraction
@@ -275,7 +277,7 @@ struct ScrubField: View {
         case .waitForTyping:
             // Another box's typed number lands first, as its own undo step.
             FileMenu.afterEditing {
-                let after = press.edit.typingLanded()
+                let after = press.edit.typingLanded(drops: DroppedEditDrags.count)
                 guard after != .calledOff else { return }
                 beginScrub()
                 if after == .openThenEnd { endScrub() }
@@ -283,7 +285,7 @@ struct ScrubField: View {
             return
         case .open:
             beginScrub()
-        case .underway:
+        case .underway, .dropped:
             break
         }
         let moved = SliderTravel.fraction(press.fraction, scrubbedBy: points,

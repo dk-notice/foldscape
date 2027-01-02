@@ -9,28 +9,13 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **A double-click or a scroll in the picture may ignore Lens Distortion** (2027-01-01; not
-  tried). The double-click that focuses the lens, the ⌘-double-click that sets the orbit
-  point and a scroll towards the pointer send the surface probe's ray through the pointer's
-  place in the unbent picture (`ViewportView.probe(at:)`, `probeForZoom(at:)`), where the
-  window shows the Shaded picture bent. A click with a light's In picture tool did the same,
-  was measured (up to `0.06` of the picture off at Lens distortion `0.5`) and is fixed
-  (`AppState.clickLight`, which maps the point with `ViewportRenderer.distorted` first): the
-  same mapping would go in these two probes. Off by nothing at the picture's middle and most
-  towards its corners.
-- **The Meter overexposes a small bright shape on pure black** (2027-01-01, batch-end code
-  review; worked out from the code, not tried in the app). `ExposureMeter.brightEnd` takes
-  the 99th percentile of every pixel, and only when that lands on black does it take the
-  99th percentile of the lit pixels instead. So with a lit shape on under 1 % of a black
-  picture the Meter reads the shape's bright end, and just over 1 % it reads the shape's
-  *darkest* pixels (at 1.1 % lit, about the 9th percentile of the lit part; at 2 %, the
-  middle), raises Exposure by stops and burns the shape out; a slight zoom across the 1 %
-  line makes the result jump. Pictures more than about a tenth lit are hardly touched.
-  `ExposureMeterTests`' specimen is 0.5 % of its picture, all one brightness, so it passes.
-  A fix: always take the percentile of the lit pixels (no step, and the same answer as now
-  for a picture with no black in it). That moves the metered Exposure of every picture with
-  pure black in it, and the Meter's two numbers were chosen by the owner on `MeterSheets`
-  (`docs/features/lens-and-post.md`, Decisions), so it wants a look at the sheets again.
+- **Under the Backlit Coral mood the Meter lands 2 to 3 stops from the Exposure saved with
+  the scene** (seen 2027-01-01 on `MeterSheets`, before and after the Meter's fix for
+  shapes on black; not a fault of that fix). *Gills* meters −3.45 EV against −0.31 saved and
+  *A Second Match* about −1.9 against +0.69: the molten backlight's hot rim is the bright
+  end, and the rest of the shape goes dim. *Selvedge* goes the other way (+1.93 against
+  −0.30). Whether the Meter should read such a picture differently is the owner's to decide
+  on sheets (`docs/features/lens-and-post.md`, Decisions).
 - **Editing a key costs more the more keys a clip has** (measured 2027-01-01, same session):
   `39 ms` on the 973-key-time clip, `75 ms` at 1,000 key times with every track keyed and
   `0.3 s` at 5,000 (Release; `0.27 s` and `0.43 s` for the first two on Debug), where a ten-key
@@ -52,24 +37,19 @@ bugs: they are under "Known limits" on the feature's page in
   known: with the tab open, edits sent through the control channel were followed every time,
   but a real mouse scrub of Repeat, Offset, Min or Max was not tried. Delete this entry if the
   owner doesn't see it again.
-- **An Undo while a key, a curve handle or a slider is being dragged leaves the rest of that
-  drag recording a step per movement** (seen in the code while fixing the review's #34,
-  2026-12-31; not reproduced). The undo discards the open drag (`discardActiveEditDrag`), but
-  the view's own drag state lives on, so each later movement is an edit of its own and clears
-  Redo. The Light Ball already guards against it (`pictureDragDiscards`); the ruler, the Curve
-  Editor and the sliders don't.
-- **Scrolling in right after the shape changes can head for the old shape's surface** (seen in
-  the code during review session C's code review, 2026-12-31; not reproduced). `ViewportView.zoom`
-  reuses the surface found for the scroll (`zoomAnchor`) while the camera is unchanged and the
-  pointer within 3 points, without checking that the shape is still the one measured. It needs
-  the shape changed with the pointer and camera still (a key, the control channel). A fix:
-  keep the fractal and placement with the anchor and drop it when they differ, as
-  `AppState.pictureStillShows` compares them.
-- **A frame the GPU failed to draw leaves its image as the one the histogram and the
-  eyedropper read** (same review, 2026-12-31; not reproduced). `ViewportRenderer.encodePresent`
-  sets `shownDriver` before the frame's outcome is known, and `frameFailed` doesn't put the
-  earlier one back. It shows only when a picture is given up after its retries, which no
-  plain run has been seen to do: opening the Color tab then counts the failed frame's image.
+- **After a frame the GPU failed to draw, the histogram already on screen stays as it was**
+  (noticed 2027-01-01 while fixing which image a failed frame leaves to read; not reproduced
+  with a real failure). The readers no longer take the failed frame's image, but nothing
+  counts the histogram again or clears it until a later refresh (reopening the Color tab,
+  the next good frame that is due one). Shows only after a picture is given up.
+- **After an Undo in the middle of a Curve Editor drag, the rail's readout shows the undone
+  time and value until the button is let go** (2027-01-01, code review of the fix for the
+  rest of that drag; not tried). `railStatus` in `TimelineCurveEditor` reads the drag's own
+  last values while the drag's state exists. Nothing is written; the readout is stale.
+- **An Undo in the middle of a key's drag leaves the cursor where the drag carried it**
+  (noticed 2027-01-01 while fixing the rest of that drag; so before the fix too). A dragged
+  key that carries the cursor with it goes back on ⌘Z, the cursor doesn't: it isn't part
+  of the document, so Undo has nothing to put back.
 - **A test failed once in a full run:**
   `ControlRegisterViewTests/aStopEditorKeepsItsControlsWhenItsStopChangesNumber` (2026-12-31,
   the first full run of review session C; it passed alone and in the next full run). The
@@ -92,13 +72,6 @@ bugs: they are under "Known limits" on the feature's page in
   matter. The test was last changed on 2027-01-01 to start again when its waiter is
   answered before it can draw: if it comes back, look at whether that early answer can
   also arrive after the scene change.
-- **Glass on a part-metal surface leaves a matte non-metal part that should be glass** (seen
-  in the code while fixing the review's T2 #1, 2026-12-31; not reproduced). Glass takes
-  `transmission × (1 − metal)` of a sample's light and the rest goes to the whole surface,
-  half-metal and half-non-metal again (`transShare` in `radiance()` and `evaluateLight()`). At
-  Metal 0.5 and Glass 1 that would be half glass, about a quarter metal and about a quarter
-  matte, where half glass and half metal is meant. A cousin of T2 #1, which Subsurface had
-  inside the matte share; a fix would give the rest to the metal alone.
 - **A test run's log will say `MDB_MAP_FULL: Environment mapsize limit reached` again one day**
   (found and slowed 2027-01-01; harmless as far as seen). The message is macOS's, not
   Foldscape's: Metal keeps a small database of the paths an app's binary archives were

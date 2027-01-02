@@ -181,7 +181,18 @@ final class RulerKeysNSView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window == nil { cancelPress() }
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+        guard let window else { return cancelPress() }
+        NotificationCenter.default.addObserver(self, selector: #selector(windowResignedKey),
+                                               name: NSWindow.didResignKeyNotification, object: window)
+    }
+
+    /// An alert or another app took the keyboard with the button still down: the mouse-up may
+    /// go to it and never come here, so the drag ends now, as the Curve Editor's keys view ends
+    /// its own (`CurveKeysNSView`). Left open until the next press on the ruler, the drag's undo
+    /// step swallowed every edit made meanwhile.
+    @objc func windowResignedKey(_ notification: Notification) {
+        cancelPress()
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {

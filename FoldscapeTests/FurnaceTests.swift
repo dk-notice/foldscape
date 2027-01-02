@@ -184,16 +184,20 @@ struct FurnaceTests {
     }
 
     /// Clear and frosted white dielectric glass creates no light in a white furnace (step 67b).
-    @Test(arguments: [(0.0, 1.5), (0.25, 1.5), (0.05, 2.4)])
-    func aWhiteGlassBoxCreatesNoLight(roughness: Double, ior: Double) throws {
+    /// On a part-metal surface too, where Glass shares the light with the metal: all of the
+    /// non-metal part as glass, and half of it.
+    @Test(arguments: [(0.0, 1.5, 0.0, 1.0), (0.25, 1.5, 0.0, 1.0), (0.05, 2.4, 0.0, 1.0),
+                      (0.25, 1.5, 0.5, 1.0), (0.4, 1.5, 0.5, 0.5)])
+    func aWhiteGlassBoxCreatesNoLight(roughness: Double, ior: Double, metal: Double, glass: Double) throws {
         var scene = Self.furnace(Self.box)
         scene.material.roughness = roughness
-        scene.material.transmission = 1
+        scene.material.metal = metal
+        scene.material.transmission = glass
         scene.material.ior = ior
         let values = Self.averages(scene)
         try Self.expectNoLightCreated(values)
         let mean = values.reduce(0, +) / Float(values.count)
-        #expect(mean >= 0.94, "too much light lost in white glass (r=\(roughness), ior=\(ior)): mean \(mean)")
+        #expect(mean >= 0.94, "too much light lost in white glass (r=\(roughness), ior=\(ior), metal=\(metal), glass=\(glass)): mean \(mean)")
     }
 
     /// Volumetric random-walk subsurface scattering with white scatter color creates no light

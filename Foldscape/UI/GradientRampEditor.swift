@@ -505,7 +505,8 @@ struct GradientRampEditor: View {
                 }
                 .onEnded { value in
                     let wasClick = !drag.hasMoved
-                    let tearOff = drag.pendingTearOff
+                    // Not after an undo dropped the drag: letting go removes nothing then.
+                    let tearOff = drag.pendingTearOff && !drag.edit.isDropped(drops: DroppedEditDrags.count)
                     let finalIndex = drag.currentStopIndex
                     if !wasClick && !tearOff {
                         // No pin hears the pointer enter or leave during a drag, so the hovered
@@ -660,12 +661,12 @@ struct GradientRampEditor: View {
             state.beginEditDrag()
             drag.pendingApply?()
         }
-        switch drag.edit.moved(isTyping: FileMenu.isTyping) {
+        switch drag.edit.moved(isTyping: FileMenu.isTyping, drops: DroppedEditDrags.count) {
         case .open:
             open()
         case .waitForTyping:
             FileMenu.afterEditing {
-                let after = drag.edit.typingLanded()
+                let after = drag.edit.typingLanded(drops: DroppedEditDrags.count)
                 guard after != .calledOff else { return }
                 open()
                 // Released during the wait: the step just opened is closed again.
@@ -681,6 +682,11 @@ struct GradientRampEditor: View {
             if !drag.edit.isWaitingForTyping {
                 apply()
             }
+        case .dropped:
+            // An undo with the button still down dropped this drag: the rest of it moves
+            // nothing, and shows no guide or tear-off for a move that won't happen.
+            activeGuideU = nil
+            pendingTearOffIndex = nil
         }
     }
 

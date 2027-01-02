@@ -113,6 +113,8 @@ struct LightBallTests {
             )],
             skyHorizon: [0, 0, 0],
             skyZenith: [0, 0, 0],
+            skyBelow: [0, 0, 0],
+            skyBelowAmount: 0,
             skyBrightness: 0
         )
         let lit = shading.srgbColour(atX: 0.6, y: 0.2)
@@ -131,6 +133,8 @@ struct LightBallTests {
             )],
             skyHorizon: [0, 0, 0],
             skyZenith: [0, 0, 0],
+            skyBelow: [0, 0, 0],
+            skyBelowAmount: 0,
             skyBrightness: 0
         )
         let center = shading.srgbColour(atX: 0, y: 0)
@@ -148,6 +152,8 @@ struct LightBallTests {
             )],
             skyHorizon: [0, 0, 0],
             skyZenith: [0, 0, 0],
+            skyBelow: [0, 0, 0],
+            skyBelowAmount: 0,
             skyBrightness: 0
         )
         let warmCenter = warm.srgbColour(atX: 0, y: 0)
@@ -157,12 +163,16 @@ struct LightBallTests {
             lights: [],
             skyHorizon: [0.2, 0.4, 0.9],
             skyZenith: [0.1, 0.3, 0.9],
+            skyBelow: [0, 0, 0],
+            skyBelowAmount: 0,
             skyBrightness: 1.0
         )
         let darkSky = LightBall.Shading(
             lights: [],
             skyHorizon: [0.2, 0.4, 0.9],
             skyZenith: [0.1, 0.3, 0.9],
+            skyBelow: [0, 0, 0],
+            skyBelowAmount: 0,
             skyBrightness: 0
         )
         let skySample = coolSky.srgbColour(atX: 0, y: 0)
@@ -172,6 +182,31 @@ struct LightBallTests {
 
         let image = try #require(coolSky.makeImage(size: 32))
         #expect(image.width == 32 && image.height == 32)
+    }
+
+    /// The sky's Below color (step 85) shows on the ball as it lights the shape: with Below
+    /// amount up the ball's lower half goes to that color, all of it from about 6° under the
+    /// middle as in `sky()`, and the upper half is left alone. (Until 2027-01-01 the ball
+    /// took the Horizon and Zenith colors only, so its underside stayed lit.)
+    @Test func liveShadingTakesTheLowerHalfToTheSkysBelowColour() {
+        func ball(amount: Double, below: SIMD3<Double> = [0, 0, 0]) -> LightBall.Shading {
+            LightBall.Shading(lights: [], skyHorizon: [0.5, 0.6, 0.8], skyZenith: [0.3, 0.45, 0.9],
+                              skyBelow: below, skyBelowAmount: amount, skyBrightness: 1)
+        }
+        let plain = ball(amount: 0), dark = ball(amount: 1), half = ball(amount: 0.5)
+        let upper = (x: 0.2, y: 0.5), lower = (x: 0.2, y: -0.5)
+        #expect(dark.srgbColour(atX: upper.x, y: upper.y) == plain.srgbColour(atX: upper.x, y: upper.y))
+        #expect(dark.srgbColour(atX: 0, y: 0) == plain.srgbColour(atX: 0, y: 0), "the middle is the horizon")
+        let lit = plain.srgbColour(atX: lower.x, y: lower.y)
+        let shaded = dark.srgbColour(atX: lower.x, y: lower.y)
+        let between = half.srgbColour(atX: lower.x, y: lower.y)
+        #expect(shaded.max() < 0.5 * lit.min(), "Below black at amount 1 leaves the underside unlit by the sky")
+        #expect(between.z < lit.z - 0.05 && between.z > shaded.z + 0.05, "half the amount, part of the way")
+        // A Below color of its own tints the underside.
+        let red = ball(amount: 1, below: [0.8, 0.1, 0.1]).srgbColour(atX: lower.x, y: lower.y)
+        #expect(red.x > red.z + 0.3 && lit.z > lit.x)
+        // At amount 0 the color does nothing.
+        #expect(ball(amount: 0, below: [0.8, 0.1, 0.1]).srgbColour(atX: lower.x, y: lower.y) == lit)
     }
 
     @Test func setLightSideSwitchesBetweenFrontAndRimAndHandlesSideOn() {

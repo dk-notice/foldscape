@@ -25,8 +25,14 @@ extension Inspector {
                 // animated" on. Then where it is and how far it reaches, then what it is made
                 // of, then its ripples last, so the rows they add push nothing else down.
                 if !state.filtersInspector {
-                    HStack(spacing: 4) {
-                        ForEach(GroundRecipe.all, id: \.name) { groundRecipeButton($0, ground) }
+                    // Two rows: five names in one are cut short at the inspector's narrowest.
+                    VStack(spacing: 5) {
+                        HStack(spacing: 4) {
+                            ForEach(GroundRecipe.all.prefix(3), id: \.name) { groundRecipeButton($0, ground) }
+                        }
+                        HStack(spacing: 4) {
+                            ForEach(GroundRecipe.all.dropFirst(3), id: \.name) { groundRecipeButton($0, ground) }
+                        }
                     }
                 }
                 ScrubFieldRow(marks: ["ground.height"]) {

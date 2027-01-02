@@ -114,4 +114,25 @@ nonisolated struct GroundEdgeFadeTests {
         let inside = GroundTests.pixel(of: GroundTests.onGround(-2, 1.5), camera: scene.camera)
         #expect(soft[inside] == whole[inside])
     }
+
+    /// The camera's ray decides with the pixel's stratified samples, so a faded rim is smooth
+    /// at a video's 32 samples: against a 1024-sample picture the fade's pixels are off by
+    /// 0.014 (root mean square) where independent draws gave 0.044 (measured, step 86).
+    @MainActor @Test func theFadeIsSmoothAtAVideosSamples() {
+        let scene = GroundTests.skyLitScene()
+        let hard = GroundTests.ground(radius: 6)
+        var faded = hard
+        faded.edgeFade = 0.5
+        let whole = GroundTests.averages(scene, ground: hard, samples: 256)
+        let settled = GroundTests.averages(scene, ground: faded, samples: 1024)
+        let quick = GroundTests.averages(scene, ground: faded, samples: 32)
+        var squares = 0.0, count = 0
+        for index in settled.indices where settled[index] - whole[index] > 0.1 && 1 - settled[index] > 0.1 {
+            squares += Double((quick[index] - settled[index]) * (quick[index] - settled[index]))
+            count += 1
+        }
+        let error = (squares / Double(max(count, 1))).squareRoot()
+        #expect(count > 300, "the fade's band has \(count) pixels")
+        #expect(error.isFinite && error < 0.025, "off by \(error) over \(count) pixels")
+    }
 }

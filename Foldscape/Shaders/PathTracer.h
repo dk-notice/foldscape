@@ -1209,7 +1209,7 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         }
         // The ground (step 24), if it is nearer than the shape.
         float tShape = marched.end == MarchEnd::leftBounds ? noGround : marched.t;
-        float tGround = groundDistance(ray.origin, ray.direction, lighting.ground, random);
+        float tGround = groundDistance(ray.origin, ray.direction, lighting.ground, random, bounce == 0);
         bool onGround = tGround < tShape;
         if (!onGround && marched.end == MarchEnd::leftBounds) {
             float3 skyLight = sky(ray.direction, lighting, bounce == 0);

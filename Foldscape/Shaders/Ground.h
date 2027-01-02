@@ -55,13 +55,18 @@ static inline float groundThere(float3 origin, float3 direction, float t, consta
 // 1 − that share, so the average over samples shows it that much there, shadows and bounced
 // light included. The random number is drawn only then: a whole ground draws none, so every
 // other picture keeps its random numbers.
+//
+// The camera's own ray (`fromCamera`) takes its number from the pixel's stratified samples
+// instead: of a pixel's 32 samples the share that meet the ground is then the share there to
+// within a sample, where independent draws would scatter it (at a half, by ±3 of 32), which
+// showed as grain on a faded rim and flickered in a video.
 static float groundDistance(float3 origin, float3 direction, constant GroundUniforms& ground,
-                            thread RandomStream& random)
+                            thread RandomStream& random, bool fromCamera = false)
 {
     float t = groundHit(origin, direction, ground);
     if (t < noGround) {
         float there = groundThere(origin, direction, t, ground);
-        if (there < 1.0 && random.next() >= there) return noGround;
+        if (there < 1.0 && (fromCamera ? random.sample1D(DimGroundThere) : random.next()) >= there) return noGround;
     }
     return t;
 }

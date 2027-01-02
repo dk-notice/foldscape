@@ -40,6 +40,11 @@ and background control; these need a real pointer or a key pressed mid-drag.
   switch the backdrop on, choose **Radial**, raise **Brightness**, give **Center** a light color
   (both colors start black) and drag **Pool size**: the pool behind the shape should grow and shrink. Then **Undo** twice: each drag should go back
   in one step. Page: [Sky and fog](features/sky-and-fog.md).
+- [ ] **The light ball's lower half under a Below color** (fixed 2027-01-01; the ball's
+  shading is tested, the ball itself was not looked at in the window). On **Light → Sky
+  Light** raise **Below amount** to 1 with **Below** black: the ball's lower half should go
+  dark from just under its middle, and its upper half stay as it was. Give **Below** a color:
+  the lower half should take it. Page: [Lights](features/lights.md).
 - [ ] **Fog's Start and tint, dragged** (step 87; an agent set them as numbers through
   `--control` and undid with its `undo`). On **World → Fog** switch fog on, set **Distance**
   to about 2 and drag **Start** up from 0: the shape's near side should clear as you drag,
@@ -135,6 +140,13 @@ editor before it reached the strip, so a real drag is untried.
 
 ## Camera and navigation
 
+- [ ] **A double-click and a scroll under Lens distortion** (fixed 2027-01-01; tested on
+  the view with its probes answered by the test, not with a real pointer on a real picture).
+  On **Post → Optics** set **Lens distortion** to `0.5`. Scroll in with the pointer on a
+  detail near a corner of the picture: the detail should stay under the pointer. Raise
+  **Aperture** (**Camera → Lens**), then double-click a detail near a corner: it should come into focus.
+  ⌘-double-click one: it should move to the middle of the picture. Page:
+  [Camera](features/camera.md).
 - [ ] **The Meter's shortcut and its look on an HDR screen** (Step 80, 2027-01-01; an agent
   pressed the button and the menu item through the control channel, which can't send
   ⌘-shortcuts or show HDR): open a preset, press ⌘E with the Light tab showing, and see a

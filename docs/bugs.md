@@ -9,15 +9,6 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
-- **A double-click or a scroll in the picture may ignore Lens Distortion** (2027-01-01; not
-  tried). The double-click that focuses the lens, the ⌘-double-click that sets the orbit
-  point and a scroll towards the pointer send the surface probe's ray through the pointer's
-  place in the unbent picture (`ViewportView.probe(at:)`, `probeForZoom(at:)`), where the
-  window shows the Shaded picture bent. A click with a light's In picture tool did the same,
-  was measured (up to `0.06` of the picture off at Lens distortion `0.5`) and is fixed
-  (`AppState.clickLight`, which maps the point with `ViewportRenderer.distorted` first): the
-  same mapping would go in these two probes. Off by nothing at the picture's middle and most
-  towards its corners.
 - **The Meter overexposes a small bright shape on pure black** (2027-01-01, batch-end code
   review; worked out from the code, not tried in the app). `ExposureMeter.brightEnd` takes
   the 99th percentile of every pixel, and only when that lands on black does it take the
@@ -52,24 +43,15 @@ bugs: they are under "Known limits" on the feature's page in
   known: with the tab open, edits sent through the control channel were followed every time,
   but a real mouse scrub of Repeat, Offset, Min or Max was not tried. Delete this entry if the
   owner doesn't see it again.
-- **An Undo while a key, a curve handle or a slider is being dragged leaves the rest of that
-  drag recording a step per movement** (seen in the code while fixing the review's #34,
-  2026-12-31; not reproduced). The undo discards the open drag (`discardActiveEditDrag`), but
-  the view's own drag state lives on, so each later movement is an edit of its own and clears
-  Redo. The Light Ball already guards against it (`pictureDragDiscards`); the ruler, the Curve
-  Editor and the sliders don't.
-- **Scrolling in right after the shape changes can head for the old shape's surface** (seen in
-  the code during review session C's code review, 2026-12-31; not reproduced). `ViewportView.zoom`
-  reuses the surface found for the scroll (`zoomAnchor`) while the camera is unchanged and the
-  pointer within 3 points, without checking that the shape is still the one measured. It needs
-  the shape changed with the pointer and camera still (a key, the control channel). A fix:
-  keep the fractal and placement with the anchor and drop it when they differ, as
-  `AppState.pictureStillShows` compares them.
-- **A frame the GPU failed to draw leaves its image as the one the histogram and the
-  eyedropper read** (same review, 2026-12-31; not reproduced). `ViewportRenderer.encodePresent`
-  sets `shownDriver` before the frame's outcome is known, and `frameFailed` doesn't put the
-  earlier one back. It shows only when a picture is given up after its retries, which no
-  plain run has been seen to do: opening the Color tab then counts the failed frame's image.
+- **After a frame the GPU failed to draw, the histogram already on screen stays as it was**
+  (noticed 2027-01-01 while fixing which image a failed frame leaves to read; not reproduced
+  with a real failure). The readers no longer take the failed frame's image, but nothing
+  counts the histogram again or clears it until a later refresh (reopening the Color tab,
+  the next good frame that is due one). Shows only after a picture is given up.
+- **An Undo in the middle of a key's drag leaves the cursor where the drag carried it**
+  (noticed 2027-01-01 while fixing the rest of that drag; so before the fix too). A dragged
+  key that carries the cursor with it goes back on ⌘Z, the cursor doesn't: it isn't part
+  of the document, so Undo has nothing to put back.
 - **A test failed once in a full run:**
   `ControlRegisterViewTests/aStopEditorKeepsItsControlsWhenItsStopChangesNumber` (2026-12-31,
   the first full run of review session C; it passed alone and in the next full run). The

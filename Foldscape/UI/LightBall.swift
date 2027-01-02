@@ -57,7 +57,8 @@ struct LightBall: View {
     private static let grabDistance: CGFloat = 13
 
     /// Pure-Swift spherical shading for the light ball: evaluates Lambert diffuse, soft specular,
-    /// grazing back-rim glow for rim lights (`inView.z < 0`), and sky hemisphere ambient in camera
+    /// grazing back-rim glow for rim lights (`inView.z < 0`), and sky hemisphere ambient (with
+    /// the sky's Below color under the ball's middle) in camera
     /// view space. Keeps `LightBall` free of Metal/Renderer imports and directly unit-testable.
     nonisolated struct Shading: Equatable {
         struct LightInput: Equatable {
@@ -70,7 +71,14 @@ struct LightBall: View {
         var lights: [LightInput]
         var skyHorizon: SIMD3<Double>
         var skyZenith: SIMD3<Double>
+        /// The sky's color under the horizon and how far it is taken there (step 85).
+        var skyBelow: SIMD3<Double>
+        var skyBelowAmount: Double
         var skyBrightness: Double
+
+        /// `SkyBelowFade` in PathTracer.h: how far under the horizon (in the direction's height)
+        /// the sky has fully taken its Below color, about 6°.
+        static let skyBelowFade = 0.1
 
         /// Evaluates sRGB `(r, g, b)` in `0...1` at normalized sphere point `(x, y)` (`x² + y² <= 1`),
         /// where `+x` is right, `+y` is up, and `+z` faces the camera.
@@ -93,7 +101,15 @@ struct LightBall: View {
             // Sky hemisphere ambient (horizon near equator/below, zenith overhead) plus a faint
             // darkroom floor so the sphere outline stays legible even on Pure Black with lights off.
             let upT = (ny * 0.5 + 0.5).clamped(to: 0...1)
-            let skyTint = (skyHorizon * (1.0 - upT) + skyZenith * upT).clampedComponents(to: 0...1)
+            var sky = skyHorizon * (1.0 - upT) + skyZenith * upT
+            // Under the horizon the sky goes to its Below color by that color's amount, as
+            // `sky()` in PathTracer.h takes it there: all of it from `skyBelowFade` down.
+            if skyBelowAmount > 0, ny < 0 {
+                let t = (-ny / Self.skyBelowFade).clamped(to: 0...1)
+                let share = skyBelowAmount.clamped(to: 0...1) * t * t * (3 - 2 * t)  // smoothstep
+                sky = sky * (1.0 - share) + skyBelow * share
+            }
+            let skyTint = sky.clampedComponents(to: 0...1)
             let skyFactor = min(max(0.0, skyBrightness), 4.0) * 0.42
             let darkFloor = 0.008 * (0.55 + 0.45 * nz)
             var radiance = skyTint * skyFactor + SIMD3<Double>(repeating: darkFloor)
@@ -243,6 +259,8 @@ struct LightBall: View {
             lights: inputs,
             skyHorizon: lighting.skyHorizon,
             skyZenith: lighting.skyZenith,
+            skyBelow: lighting.skyBelow,
+            skyBelowAmount: lighting.skyBelowAmount,
             // Soloed, the sky shows even when it is switched off, as a light does.
             skyBrightness: solo == .sky ? lighting.skyBrightness : solo == nil ? lighting.effectiveSkyBrightness : 0
         )

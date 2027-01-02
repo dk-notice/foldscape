@@ -136,6 +136,17 @@ struct RangeSheets {
             prepare: castsShadow, set: { $0.lighting.sunSize = $1 }),
         Row(name: "Sky brightness", bar: .skyBrightness,
             set: { $0.lighting.skyBrightness = $1 }),
+        Row(name: "Sky below amount", bar: .skyBelowAmount,
+            set: { $0.lighting.skyBelowAmount = $1 }, presets: ["Brain Coral", "Fossil Reliquary"]),
+        Row(name: "Backdrop pool size", bar: .backdropPoolSize,
+            prepare: {
+                $0.lighting.separateBackground = true
+                $0.lighting.backgroundBrightness = 1
+                $0.lighting.backgroundHorizon = [0.01, 0.01, 0.012]
+                $0.lighting.backgroundZenith = [0.3, 0.29, 0.27]
+                $0.lighting.backgroundRadial = 1
+            },
+            set: { $0.lighting.backgroundRadialSize = $1 }, presets: ["Brain Coral", "Fossil Reliquary"]),
         Row(name: "Halo", bar: .halo,
             prepare: facingTheSun, set: { $0.lighting.haloStrength = $1 }),
         Row(name: "Halo size", bar: .haloSize,

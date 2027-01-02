@@ -207,6 +207,9 @@ nonisolated struct Material: Codable, Equatable {
     var subsurfaceDepth = 0.15
     /// Linear subsurface scatter tint for volumetric random-walk SSS.
     var subsurfaceColour = ScreenColour.linear([0.95, 0.72, 0.55])
+    /// How strongly light scattered inside the solid keeps its direction (Henyey–Greenstein g;
+    /// 0: evenly in every direction, as before step 89). On screen: Subsurface's Directionality.
+    var subsurfaceAnisotropy = 0.0
 
     /// Above 1 a surface would reflect more light than reaches it.
     static let colourRange: ClosedRange<Double> = 0...1
@@ -219,6 +222,7 @@ nonisolated struct Material: Codable, Equatable {
     static let iorRange: ClosedRange<Double> = 1.0...2.5
     static let absorptionDepthRange: ClosedRange<Double> = 0.02...5.0
     static let subsurfaceDepthRange: ClosedRange<Double> = 0.01...1.0
+    static let subsurfaceAnisotropyRange: ClosedRange<Double> = 0...0.9
     static let slopeAngleRange: ClosedRange<Double> = 1...90
     static let gradientCountRange: ClosedRange<Int> = 2...8
     static let gradientPositionRange: ClosedRange<Double> = 0...1
@@ -326,6 +330,7 @@ nonisolated extension Material {
         subsurface = try c.decodeIfPresent(Double.self, forKey: .subsurface) ?? d.subsurface
         subsurfaceDepth = try c.decodeIfPresent(Double.self, forKey: .subsurfaceDepth) ?? d.subsurfaceDepth
         subsurfaceColour = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .subsurfaceColour) ?? d.subsurfaceColour
+        subsurfaceAnisotropy = try c.decodeIfPresent(Double.self, forKey: .subsurfaceAnisotropy) ?? d.subsurfaceAnisotropy
         // A file from before the mask: its drivers become one where they can (after every
         // value is read: the accent starts from the base finish and Micro-bump). Not when the
         // file's materials would become masks that don't blend (`SceneFile.contents(from:)`).
@@ -394,6 +399,7 @@ nonisolated extension Material {
         material.subsurface = subsurface.clamped(to: Self.amountRange)
         material.subsurfaceDepth = subsurfaceDepth.clamped(to: Self.subsurfaceDepthRange)
         material.subsurfaceColour = subsurfaceColour.clampedComponents(to: Self.colourRange)
+        material.subsurfaceAnisotropy = subsurfaceAnisotropy.clamped(to: Self.subsurfaceAnisotropyRange)
         return material
     }
 
@@ -521,6 +527,7 @@ nonisolated extension Material {
         material.subsurface = other.subsurface
         material.subsurfaceDepth = other.subsurfaceDepth
         material.subsurfaceColour = other.subsurfaceColour
+        material.subsurfaceAnisotropy = other.subsurfaceAnisotropy
         return material
     }
 

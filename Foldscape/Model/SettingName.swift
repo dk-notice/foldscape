@@ -183,6 +183,7 @@ nonisolated struct SettingName: Sendable {
         SettingName("material.subsurface", "Subsurface"),
         SettingName("material.subsurfaceDepth", "Subsurface depth", .number(significant: true)),
         SettingName("material.subsurfaceColour", "Subsurface color", .colour),
+        SettingName("material.subsurfaceAnisotropy", "Subsurface directionality"),
         SettingName("material.mask.source", "Mask source",
                     .choice { $0 == "off" ? "Off" : (Material.GradientSource(rawValue: $0)?.name ?? $0) }),
         SettingName("material.mask.position", "Mask position"),

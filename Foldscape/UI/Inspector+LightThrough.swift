@@ -52,7 +52,8 @@ extension Inspector {
         }, status: InspectorStatus.lightThrough(material),
                                 marks: ["material.translucency", "material.translucencyDepth", "material.translucencyColour",
                                         "material.transmission", "material.ior", "material.absorptionDepth",
-                                        "material.subsurface", "material.subsurfaceDepth", "material.subsurfaceColour"]) {
+                                        "material.subsurface", "material.subsurfaceDepth", "material.subsurfaceAnisotropy",
+                                        "material.subsurfaceColour"]) {
             groupRows(marks: ["material.translucency", "material.translucencyDepth", "material.translucencyColour"]) {
                 ScrubFieldRow(marks: ["material.translucency"]) {
                     scrubField("Backlight", \.material.translucency, range: Material.amountRange, bar: .translucency,
@@ -94,18 +95,23 @@ extension Inspector {
                     .environment(\.controlSection, "Light Through/Glass")
                 }
             }
-            groupRows(marks: ["material.subsurface", "material.subsurfaceDepth", "material.subsurfaceColour"]) {
+            groupRows(marks: ["material.subsurface", "material.subsurfaceDepth", "material.subsurfaceAnisotropy",
+                              "material.subsurfaceColour"]) {
                 ScrubFieldRow(marks: ["material.subsurface"]) {
                     scrubField("Subsurface", \.material.subsurface, range: Material.amountRange, bar: .subsurface,
                                help: "Multi-bounce volumetric subsurface scattering inside the solid for wax, marble, jade, or milky crystal. 0: off. \(Self.fullMetalHelp)")
                         .marked("material.subsurface")
                 }
                 if material.subsurface > 0 || state.filtersInspector {
-                    ScrubFieldRow(marks: ["material.subsurfaceDepth", "material.subsurfaceColour"]) {
+                    ScrubFieldRow(marks: ["material.subsurfaceDepth", "material.subsurfaceAnisotropy", "material.subsurfaceColour"]) {
                         scrubField("Depth", \.material.subsurfaceDepth, range: Material.subsurfaceDepthRange,
                                    bar: .subsurfaceDepth, owner: "Subsurface",
                                    help: "Mean free path in fractal units that light travels between scatters inside the volume. Larger values glow deeper through thick ridges.")
                             .marked("material.subsurfaceDepth")
+                        scrubField("Directionality", \.material.subsurfaceAnisotropy, range: Material.subsurfaceAnisotropyRange,
+                                   bar: .subsurfaceAnisotropy, owner: "Subsurface",
+                                   help: "How straight light keeps going inside the solid. Higher values make thin edges glow when lit from behind, while thick parts look as before. 0: scattered evenly.")
+                            .marked("material.subsurfaceAnisotropy")
                         colourTile("Color", title: "Subsurface Color", \.material.subsurfaceColour, range: Material.colourRange,
                                    help: "Color of light scattered inside the volume during multi-bounce subsurface scattering.")
                         .marked("material.subsurfaceColour")

@@ -188,6 +188,21 @@ struct DocsPictures {
         scenes.append(("feature-surface-coat-0", close))
         scenes.append(("feature-surface-coat-1", coated))
         scenes.append(("feature-surface-coat-gold", coatedGold))
+        // Subsurface's Directionality (step 89): the Megastructure's thin plates with the sun
+        // straight behind them and a dim sky (the default scene's parts are too thick for its
+        // Depth to show it), scattering evenly and mostly straight on.
+        var backlit = try SceneModel.megastructureFixture()
+        backlit.lighting.sunAzimuth = backlit.camera.yaw + 180
+        backlit.lighting.sunElevation = -backlit.camera.pitch + 8
+        backlit.lighting.sunFollowsCamera = false
+        backlit.lighting.skyBrightness *= 0.2
+        backlit.material.roughness = 0.3
+        backlit.material.subsurface = 1
+        backlit.material.subsurfaceDepth = 0.4
+        var forward = backlit
+        forward.material.subsurfaceAnisotropy = 0.75
+        scenes.append(("feature-surface-directionality-0", backlit))
+        scenes.append(("feature-surface-directionality-075", forward))
         scenes += try await lightSkyGroundScenes()
         scenes += cameraLensScenes()
         scenes += try mixerTimelineScenes()

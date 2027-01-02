@@ -120,6 +120,7 @@ nonisolated extension SliderTravel {
     static let absorptionDepth = SliderTravel(range: Material.absorptionDepthRange, scale: .logarithmic)
     static let subsurface = SliderTravel(range: Material.amountRange)
     static let subsurfaceDepth = SliderTravel(range: Material.subsurfaceDepthRange, scale: .logarithmic)
+    static let subsurfaceAnisotropy = SliderTravel(range: Material.subsurfaceAnisotropyRange)
     static let cutFaceColourAmount = SliderTravel(range: Material.amountRange)
     /// The Material Mask's band (step 70e-1). Most patterns run 0…1; a number past the bar's
     /// ends can still be typed (a band converted from a driver reaches past them).

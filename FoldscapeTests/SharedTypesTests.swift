@@ -202,6 +202,7 @@ nonisolated struct LightingUniformsLayoutTests {
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.maskTint) == 592)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.maskLow) == 608)
         #expect(MemoryLayout<MaterialUniforms>.offset(of: \.maskSetsBump) == 640)
+        #expect(MemoryLayout<MaterialUniforms>.offset(of: \.subsurfaceAnisotropy) == 644)
         #expect(MemoryLayout<MaterialUniforms>.stride == 656)
     }
 

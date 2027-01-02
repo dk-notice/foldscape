@@ -649,6 +649,9 @@ nonisolated extension Material {
         mix.subsurfaceColour = Blend.activeSide(a.subsurfaceColour, b.subsurfaceColour, t,
                                                 aOn: a.subsurface > 0, bOn: b.subsurface > 0,
                                                 with: Blend.vector)
+        mix.subsurfaceAnisotropy = Blend.activeSide(a.subsurfaceAnisotropy, b.subsurfaceAnisotropy, t,
+                                                    aOn: a.subsurface > 0, bOn: b.subsurface > 0,
+                                                    with: Blend.value)
         return mix
     }
 

@@ -444,6 +444,7 @@
       "slopeAmount" : 0.82,
       "slopeAngle" : 45,
       "subsurface" : 0,
+      "subsurfaceAnisotropy" : 0,
       "subsurfaceColour" : [
         0.8900054069935289,
         0.47699978456654196,

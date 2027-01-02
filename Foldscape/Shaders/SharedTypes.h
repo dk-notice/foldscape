@@ -576,6 +576,9 @@ typedef struct {
     float maskBump;             // the accent's Micro-bump amount; the base is `bump`
     float maskTintAmount;       // 0: the surface's own colour … 1: all `maskTint`
     uint32_t maskSetsBump;      // 1: `maskBump` differs from `bump`, so the amount is found per hit
+    // Henyey–Greenstein g for scattering inside the solid (step 89). 0: even, the lines and
+    // pictures from before it; up to 0.9: mostly straight on.
+    float subsurfaceAnisotropy;
 } MaterialUniforms;
 
 #endif

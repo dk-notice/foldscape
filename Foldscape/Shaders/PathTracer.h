@@ -938,9 +938,74 @@ static float3 uniformSphereDirection(float2 u)
     return float3(s * cos(phi), s * sin(phi), z);
 }
 
-// Direct light gathered at the exit point of a volumetric SSS random walk (Lambertian exit,
-// throughput already carries the volume's scatter albedo).
-static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
+// A direction scattered away from `forward` by the Henyey–Greenstein rule (step 89), for
+// light inside a solid that mostly keeps going: `g` is the mean cosine of the turn, above 0
+// (at 0 the callers keep uniformSphereDirection(), and the pictures from before the step).
+// The usual inverse of the rule's cumulative distribution (Pharr, Jakob & Humphreys,
+// "Physically Based Rendering", 11.3.1; Blender Cycles' random-walk subsurface samples the same).
+static float3 henyeyGreensteinDirection(float3 forward, float g, float2 u)
+{
+    float s = (1.0 - g * g) / (1.0 - g + 2.0 * g * u.x);
+    // Below a small g the quotient is two numbers near 1 subtracted and divided by 2g, mostly
+    // rounding error (a blend from 0 passes through such values): even scattering there.
+    float cosTheta = g < 1e-3 ? 2.0 * u.x - 1.0 : clamp((1.0 + g * g - s * s) / (2.0 * g), -1.0, 1.0);
+    float sinTheta = sqrt(max(1.0 - cosTheta * cosTheta, 0.0));
+    float phi = 2.0 * M_PI_F * u.y;
+    float3 a, b;
+    perpendiculars(forward, a, b);
+    return normalize(sinTheta * (cos(phi) * a + sin(phi) * b) + cosTheta * forward);
+}
+
+// How a subsurface walk leaves the solid with Directionality g (step 89). A walk that was
+// heading out squarely keeps near its heading with the chance `keep` × (heading · normal),
+// and otherwise leaves as matte light round the normal, as every walk does at g = 0.
+// `keep` is g on the camera's own ray and less on a path that has already been spread
+// (g × (1 − the path's blur), subsurfaceRandomWalk()): after a matte bounce the exit is
+// matte, or a small bright light seen by such a path would speckle, as a sharp highlight
+// does (the rule Gloss.lightAlpha keeps for the shine). Without
+// this (and the straight way in, subsurfaceRandomWalk()) Directionality changed nothing
+// that could be seen: a walk that forgets its direction at both ends lets the same light
+// through a slab whichever way it scatters inside (measured, step 89).
+// The kept heading is spread by a Henyey–Greenstein lobe of sharpness subsurfaceExitLobe(g),
+// and what falls on the wrong side of the surface is mirrored back, so no light is lost.
+// The chance hangs on the heading and the normal only, never on the direction drawn, so
+// sssExitShare() below is exactly π × the chance of each direction sssExitDirection()
+// draws: a light and the sky are taken in the same proportion (`SubsurfaceExitTests`).
+// The two ends and the lobe's sharpness are from a second reader's review of the first
+// trial (Gemini, 2027-01-01), which lost the mirrored light and dipped at middle values.
+static float subsurfaceExitLobe(float g)
+{
+    return 0.5 + (4.0 / 9.0) * g;
+}
+
+// The direction a walk heading `heading` leaves in, through a surface of normal `normal`.
+static float3 sssExitDirection(float3 normal, float3 heading, float g, float keep, thread RandomStream& random)
+{
+    float2 u = random.next2();
+    if (random.next() >= keep * saturate(dot(heading, normal))) return cosineDirection(normal, u);
+    float3 d = henyeyGreensteinDirection(heading, subsurfaceExitLobe(g), u);
+    float side = dot(d, normal);
+    if (side < 0.0) d -= 2.0 * side * normal;
+    return d;
+}
+
+// How much of a light in the direction `towards` that exit takes, in place of the matte
+// exit's `facing` (= normal · towards, above 0): the same two shares, the lobe counted
+// towards the light and towards its mirror image in the surface.
+static float sssExitShare(float facing, float3 normal, float3 heading, float3 towards, float g, float keep)
+{
+    float across = dot(heading, normal);
+    float kept = keep * saturate(across);
+    float along = dot(heading, towards);
+    float lobe = subsurfaceExitLobe(g);
+    return (1.0 - kept) * facing
+        + kept * (henyeyGreenstein(along, lobe) + henyeyGreenstein(along - 2.0 * facing * across, lobe));
+}
+
+// Direct light gathered at the exit point of a volumetric SSS random walk: a matte exit at
+// Directionality 0, sssExitShare() with it (throughput already carries the volume's scatter
+// albedo).
+static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal, float3 heading, float g, float keep,
                                  constant FractalUniforms& fractal, constant LightingUniforms& lighting,
                                  float tolerance, thread RandomStream& random)
 {
@@ -949,7 +1014,7 @@ static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
         float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random.next2());
         float facing = dot(normal, sunward);
         if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance, random)) {
-            total += lighting.sunLight * facing;
+            total += lighting.sunLight * (g > 0.0 ? sssExitShare(facing, normal, heading, sunward, g, keep) : facing);
         }
     }
     uint lightCount = min(lighting.lightCount, uint(MaxExtraLights));
@@ -960,35 +1025,59 @@ static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
         if (!extraLightReach(extra, p, origin, random.next2(), false, reach)) continue;
         float facing = dot(normal, reach.towards);
         if (facing > 0.0 && shadowUnoccluded(origin, reach.towards, reach.shadowDistance, fractal, lighting.ground, tolerance, random)) {
-            total += extra.light * reach.strength * facing;
+            total += extra.light * reach.strength * (g > 0.0 ? sssExitShare(facing, normal, heading, reach.towards, g, keep) : facing);
         }
     }
     return total;
 }
 
+// The most scatters one subsurface walk makes before its light is given up as lost, at
+// Directionality 0; a walk with it takes 1 / (1 − g) times as many, since its steps are that
+// much shorter (subsurfaceRandomWalk()).
+#define SubsurfaceWalkSteps 24u
+
 // Multi-bounce volumetric subsurface random walk inside the solid SDF (step 67b).
 // Returns true if the ray exited the solid (updating `ray`, `throughput`, and adding exit direct
-// light to `light`), or false if the walk was absorbed inside.
-static bool subsurfaceRandomWalk(float3 p, float3 geomNormal, float tolerance,
+// light to `light`), or false if the walk was absorbed inside. `blurBefore` is the path's
+// blur when it met the surface (0 for the camera's ray): Directionality's exit is sharp only
+// as far as the path still was (sssExitDirection()).
+static bool subsurfaceRandomWalk(float3 p, float3 geomNormal, float tolerance, float blurBefore,
                                  constant FractalUniforms& fractal, constant LightingUniforms& lighting,
                                  constant MaterialUniforms& material, thread RandomStream& random,
                                  thread Ray& ray, thread float3& throughput, thread float3& light)
 {
-    const float mfp = max(material.subsurfaceDepth * max(fractal.placement.size, 1e-4), 1e-4);
+    float mfp = max(material.subsurfaceDepth * max(fractal.placement.size, 1e-4), 1e-4);
     const float3 entryTint = sqrt(saturate(material.subsurfaceColour));
-    const float3 scatterAlbedo = sssSingleScatterAlbedo(entryTint);
+    float3 scatterAlbedo = sssSingleScatterAlbedo(entryTint);
+    // Directionality (step 89): each scatter turns the light only a little, so by itself it
+    // would reach 1 / (1 − g) times deeper and come out paler than the same Depth and Color
+    // without it. The steps are made that much shorter and each absorbs that much less
+    // (the similarity relation for the step, with the absorption along a path kept exactly),
+    // so a thick part looks as it did and a thin one lets more straight through.
+    const float g = material.subsurfaceAnisotropy;
+    const float keep = g * (1.0 - saturate(blurBefore));
+    uint maxWalk = SubsurfaceWalkSteps;
+    if (g > 0.0) {
+        mfp *= 1.0 - g;
+        scatterAlbedo = 1.0 - (1.0 - scatterAlbedo) * (1.0 - g);
+        maxWalk = uint(float(SubsurfaceWalkSteps) / (1.0 - g));
+    }
     throughput *= entryTint;
     float3 walkP = p - 4.0 * tolerance * geomNormal;
+    // The way in: at g = 0 matte round the inward normal; with Directionality the ray goes
+    // straight on with the chance g × how squarely it met the surface.
     float3 walkDir = cosineDirection(-geomNormal, random.next2());
-    for (uint walk = 0u; walk < 24u; walk++) {
+    if (g > 0.0 && random.next() < g * saturate(dot(ray.direction, -geomNormal))) walkDir = ray.direction;
+    for (uint walk = 0u; walk < maxWalk; walk++) {
         float tStep = -log(max(random.next(), 1e-6)) * mfp;
         March wm = march(Ray{walkP, walkDir}, fractal, 0.0, tolerance, 64u, tStep, 0.0, 4.0 * tolerance, -1.0);
         if (wm.end == MarchEnd::startedInside || wm.end == MarchEnd::hitSurface || wm.end == MarchEnd::ranOutOfSteps) {
             float3 exitP = (wm.end == MarchEnd::startedInside) ? walkP : (walkP + wm.t * walkDir);
             float3 exitNormal = surfaceNormal(exitP, fractal, tolerance);
             float3 exitOrigin = exitP + 4.0 * tolerance * exitNormal;
-            light += throughput * sssExitDirectLight(exitP, exitOrigin, exitNormal, fractal, lighting, tolerance, random);
-            ray = Ray{exitOrigin, cosineDirection(exitNormal, random.next2())};
+            light += throughput * sssExitDirectLight(exitP, exitOrigin, exitNormal, walkDir, g, keep, fractal, lighting, tolerance, random);
+            ray = Ray{exitOrigin, g > 0.0 ? sssExitDirection(exitNormal, walkDir, g, keep, random)
+                                          : cosineDirection(exitNormal, random.next2())};
             return true;
         }
         // Only scatter inside if the march actually reached `tStep`; if `leftBounds` stopped
@@ -996,7 +1085,8 @@ static bool subsurfaceRandomWalk(float3 p, float3 geomNormal, float tolerance,
         if (wm.t < tStep) return false;
         walkP = walkP + tStep * walkDir;
         throughput *= scatterAlbedo;
-        walkDir = uniformSphereDirection(random.next2());
+        walkDir = g > 0.0 ? henyeyGreensteinDirection(walkDir, g, random.next2())
+                          : uniformSphereDirection(random.next2());
         if (walk >= 3u) {
             float maxT = max3(throughput.x, throughput.y, throughput.z);
             if (maxT <= 0.0) return false;
@@ -1127,7 +1217,13 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                     float depthWorld = max(material.absorptionDepth * max(fractal.placement.size, 1e-4), 1e-4);
                     float3 sigmaA = -log(sqrt(max(volumeTint, float3(0.002)))) / depthWorld;
                     throughput *= exp(-sigmaA * tScatter) * sssSingleScatterAlbedo(material.subsurfaceColour);
-                    ray = Ray{ray.origin + tScatter * ray.direction, uniformSphereDirection(random.next2())};
+                    // Directionality here is the haze's own (step 89), with nothing made up
+                    // for it: each scatter is one of the path's bounces, which shorter steps
+                    // would use up.
+                    float g = material.subsurfaceAnisotropy;
+                    float3 scattered = g > 0.0 ? henyeyGreensteinDirection(ray.direction, g, random.next2())
+                                               : uniformSphereDirection(random.next2());
+                    ray = Ray{ray.origin + tScatter * ray.direction, scattered};
                     blur = 1.0;
                     if (bounces < 2u * uint(MaxBounces)) bounces += 1u;
                     float maxT = max3(throughput.x, throughput.y, throughput.z);
@@ -1656,8 +1752,9 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
                     blur = max(blur, spread);
                     ray = Ray{origin, gloss.mirrorDirection};
                 } else if (random.next() < sssShare) {
+                    float blurBefore = blur;
                     blur = 1.0;
-                    if (!subsurfaceRandomWalk(p, geomNormal, tolerance, fractal, lighting, material, random, ray, throughput, light)) {
+                    if (!subsurfaceRandomWalk(p, geomNormal, tolerance, blurBefore, fractal, lighting, material, random, ray, throughput, light)) {
                         break;
                     }
                     exitedSSS = true;
@@ -1688,8 +1785,9 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             }
         } else {
             if (sssShare > 0.0 && random.next() < sssShare) {
+                float blurBefore = blur;
                 blur = 1.0;
-                if (!subsurfaceRandomWalk(p, geomNormal, tolerance, fractal, lighting, material, random, ray, throughput, light)) {
+                if (!subsurfaceRandomWalk(p, geomNormal, tolerance, blurBefore, fractal, lighting, material, random, ray, throughput, light)) {
                     break;
                 }
                 exitedSSS = true;

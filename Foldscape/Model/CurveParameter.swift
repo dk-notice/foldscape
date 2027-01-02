@@ -434,6 +434,8 @@ nonisolated struct CurveParameter: Identifiable, Equatable, Sendable {
                range: Material.amountRange, \.material.subsurface),
         scalar("material.subsurfaceDepth", .surface, "Subsurface depth", isLogarithmic: true,
                range: Material.subsurfaceDepthRange, \.material.subsurfaceDepth),
+        scalar("material.subsurfaceAnisotropy", .surface, "Subsurface directionality",
+               range: Material.subsurfaceAnisotropyRange, \.material.subsurfaceAnisotropy),
         scalar("material.mask.position", .surface, "Mask position",
                range: MaterialMask.positionRange, display: 0...1, \.material.mask.position),
         scalar("material.mask.width", .surface, "Mask band width",

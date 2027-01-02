@@ -401,8 +401,7 @@ timings):
   (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
-  (Move → Light, names, Solo of a light, the sky and the glow, halve and double, stops), `HeadlightSheets` (opt-in sheet), `RangeSheets` (local distance and
-  radius bars, Full at, and a travelling light's three); `GalleryTests` and `ReferenceImageTests` cover the sun and sky in warm, neutral and
+  (Move → Light, names, Solo of a light, the sky and the glow, halve and double, stops), `HeadlightSheets` (opt-in sheet), `RangeSheets` (a local light's Radius and Full at bars, and a travelling light's two); `GalleryTests` and `ReferenceImageTests` cover the sun and sky in warm, neutral and
   orange colors.
 
 ## Known limits

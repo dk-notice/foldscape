@@ -268,9 +268,10 @@ All in `Foldscape/UI/`:
   a headlight brighter than 4, Grain above 5 %.
 - A logarithmic bar's range must start above zero and a curved bar's at zero (`SliderTravel`
   stops the app otherwise).
-- A bar's range suits the default scene and Megastructure. Three settings depend on how big
+- A bar's range suits the default scene and Megastructure. Some settings depend on how big
   the scene is and have a tile without a bar instead: Position (step 69c), the ground's
-  Height and fog's Distance (step 71-2).
+  Height and fog's Distance (step 71-2), the camera's Distance (step 72-1) and a local
+  light's Distance (step 82-2).
 - A tile without a bar still stops at the range its setting is clamped to (Position ±5,
   Height ±20, Distance 0.01–1000) and has no bar to show that an end was reached. Their
   speeds are first guesses, not chosen on sheets. Position and Height move by an amount a

@@ -7,7 +7,8 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 <!-- template:end intro -->
 
 - **The travelling light's bar ranges are unconfirmed** (2027-01-01, Step 78-1). The bars were
-  built as Distance 0 to 4, Radius 0 to 1 and Full at 0 to 4 for a Travels bulb, and Full at
-  0 to 15 for a Fixed or Turns one (`InspectorBars`). Range sheets were shown with the advice to
+  built as Radius 0 to 1 and Full at 0 to 4 for a Travels bulb, and Full at
+  0 to 15 for a Fixed or Turns one (`InspectorBars`; Distance's bar, 0 to 4, went in Step 82-2:
+  the tile has none). Range sheets were shown with the advice to
   keep them; the owner has not answered. Ask; if one should change, change the bar and render
   its sheet again (`TEST_RUNNER_RANGE_ROWS="Travelling,full at"`, `RangeSheets`).

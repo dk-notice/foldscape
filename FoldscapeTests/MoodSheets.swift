@@ -4,34 +4,36 @@ import simd
 @testable import Foldscape
 
 /// Candidates for the Macro Softbox and Backlit Coral moods (step 90): one sheet a mood, its
-/// candidates across and five scenes down. The scenes: the default shape; Brain Coral as
-/// saved and again as wax with Directionality (what the backlight is for); the
-/// Megastructure's thin plates as wax, the one view where Directionality shows plainly
-/// (`DocsPictures`); and the Megastructure whole, 48 units out, where a light that didn't
-/// keep its place and size with the camera would do nothing. Each candidate is a whole
-/// `LightingMood`, applied as the chip applies it. Use it again before changing either mood.
+/// candidates across and five scenes down (`scenes(withWax:)`). Each candidate is a whole
+/// `LightingMood`, applied as the chip applies it. `survey` renders every built-in preset
+/// under one candidate of each mood, to choose the scenes from. Use it again before changing
+/// either mood.
 /// Not a pass/fail test, and off unless asked for:
 ///
 ///     TEST_RUNNER_MOOD_SHEETS=1 scripts/test.sh MoodSheets
 ///
 /// Output: `$(getconf DARWIN_USER_TEMP_DIR)FoldscapeMoods/macro-softbox.png` and
-/// `backlit-coral.png`.
+/// `backlit-coral.png`, and `survey.png`.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["MOOD_SHEETS"] != nil))
 struct MoodSheets {
     static let output = URL(filePath: NSTemporaryDirectory()).appending(path: "FoldscapeMoods")
 
-    static func scenes() throws -> [(name: String, scene: SceneModel)] {
-        let coral = try SceneModel.builtInPreset("Brain Coral")
-        var waxCoral = coral
-        Self.makeWax(&waxCoral)
-        var plates = try SceneModel.megastructureFixture()
-        Self.makeWax(&plates)
-        var wide = try SceneModel.megastructureFixture()
-        wide.camera.distance = 48
-        plates.camera.distance = 18
-        return [("Default", SceneModel()), ("Brain Coral", coral), ("Coral, wax", waxCoral),
-                ("Plates, wax", plates), ("Megastructure", wide)]
+    /// The scenes, chosen on `survey`: floating specimens and close-ups, the pictures these
+    /// moods are for. The backlight's sheet has two of them again as wax with Directionality,
+    /// which is what that light is for.
+    static func scenes(withWax: Bool) throws -> [(name: String, scene: SceneModel)] {
+        func preset(_ name: String, wax: Bool = false) throws -> (name: String, scene: SceneModel) {
+            var scene = try SceneModel.builtInPreset(name)
+            if wax { Self.makeWax(&scene) }
+            return (wax ? "\(name), wax" : name, scene)
+        }
+        if withWax {
+            return [try preset("Fossil Reliquary"), try preset("Fossil Reliquary", wax: true),
+                    try preset("Brain Coral"), try preset("Undertow"), try preset("Undertow", wax: true)]
+        }
+        return [try preset("Fossil Reliquary"), try preset("Brain Coral"), try preset("Undertow"),
+                try preset("Shakudo Carapace"), try preset("Verdigris")]
     }
 
     /// Subsurface as the backlight wants it: deep for the part's thickness, mostly straight on.
@@ -120,15 +122,38 @@ struct MoodSheets {
     // MARK: Sheets
 
     @Test func macroSoftbox() throws {
-        try sheet("macro-softbox", Self.softboxCandidates())
+        try sheet("macro-softbox", Self.softboxCandidates(), scenes: Self.scenes(withWax: false))
     }
 
     @Test func backlitCoral() throws {
-        try sheet("backlit-coral", Self.backlitCandidates())
+        try sheet("backlit-coral", Self.backlitCandidates(), scenes: Self.scenes(withWax: true))
     }
 
-    private func sheet(_ name: String, _ candidates: [LightingMood]) throws {
-        let scenes = try Self.scenes()
+    /// Every built-in preset under one candidate of each mood, as saved and as wax: the sheet
+    /// to choose the comparison scenes from.
+    @Test func survey() throws {
+        let presets = PresetLibrary.standard.builtInPresets()
+        let softbox = Self.softboxCandidates()[2], backlit = Self.backlitCandidates()[2]
+        let grid = TileGrid(columns: 8, rows: (presets.count * 4 + 7) / 8, tileWidth: 300,
+                            tileHeight: 200, captionSize: 12)
+        var tile = 0
+        for preset in presets {
+            var wax = preset.scene
+            Self.makeWax(&wax)
+            for (label, base, mood) in [("softbox", preset.scene, softbox), ("softbox, wax", wax, softbox),
+                                        ("backlit", preset.scene, backlit), ("backlit, wax", wax, backlit)] {
+                var scene = base
+                scene.lighting = base.lighting.applying(mood)
+                grid.render(scene.clamped(), samples: 96, caption: "\(preset.name) · \(label)",
+                            column: tile % 8, row: tile / 8)
+                tile += 1
+            }
+        }
+        try grid.write("survey", into: Self.output)
+    }
+
+    private func sheet(_ name: String, _ candidates: [LightingMood],
+                       scenes: [(name: String, scene: SceneModel)]) throws {
         let grid = TileGrid(columns: candidates.count, rows: scenes.count, tileWidth: 360,
                             tileHeight: 240, captionSize: 13)
         for (row, (sceneName, base)) in scenes.enumerated() {

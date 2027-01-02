@@ -76,7 +76,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
   light: at the camera, all round, fall-off 0, brightness 0.25, size 30°.
 - **The light ball** is a live-lit sphere standing for the scene as the camera sees it, shaded in
   real time by every active directional and local light (sun + extra lights), headlight fill, and
-  sky tint (and showing only the soloed light while a **Solo** is on), with a dot per light in its
+  sky tint, its lower half taken to the sky's **Below** color by **Below amount**
+  ([Sky and fog](sky-and-fog.md)) (and showing only the soloed light while a **Solo** is on), with a dot per light in its
   color. A solid dot lights the side you see; a hollow ring shines from behind, towards the camera
   (rim light, tracing a grazing crescent along the sphere's edge). A local bulb shows a subtle
   outer halo around its dot or ring; a headlight is a diamond in the middle. The shown light has a

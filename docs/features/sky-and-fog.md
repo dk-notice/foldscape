@@ -239,7 +239,6 @@ Path tracing, bounces and the sun's shadow rays: [math.md, "Path tracing, briefl
 - The pool is centered on the shape's placed middle, not on what is in view: framed close on
   one corner of a large shape, its middle can be outside the picture. It has one falloff; its
   softness is not a setting.
-- The sun's ball in the Light tab ([Lights](lights.md)) doesn't show the Below color.
 - Extra lights have no sky halo and don't show as discs in the sky, though they do scatter in
   volumetric fog when Light shafts is above 0.
 

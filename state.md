@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 85 are done. **Next:** Step 86.
+- Steps 74 to 86 are done. **Next:** Step 87.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -116,6 +116,9 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   `scripts/docs-pictures.sh` (no picture may change, but for a difference that is only the
   compiler's rounding: owner, 2026-12-24, and how to tell): the gallery alone missed a few changed
   pixels in step 30a (`docs/howto.md`, "Checking a cleanup").
+- **How much of the ground is there comes from `groundThere()`,** never `ground.amount` alone;
+  a new way out of `radiance()` past the camera ray's ground hit applies `groundShare`
+  (`ground.md`, Decisions).
 - **A light's highlight goes through `Gloss.lightAlpha`,** which `radiance()` widens by the
   path's `blur` (step 31b): a new shiny layer must use it for its own
   highlight and set `blur` after its bounce, as the clear coat does (step 32), or the speckles come back
@@ -176,17 +179,15 @@ The reasons are on the pages named; not every page says whose choice it was.
   `composition-guides.md`, Decisions): the lock and the guides are viewing choices; the
   lock's shapes; the export sizes under it.
 - Steps 78-1 to 82-2 and 84 (2027-01-01; `lights.md`, Decisions, which says how each was
-  decided): the Placement picker, **Full at**, the bulb's close-up limits, a travelling
-  end's blend, Leave It Here, a Local light's beam and aim, the In picture tools and
-  `light-click`, a Local light counted from its aim, Kelvin sets a color, never
-  saved. Step 83: `light-guide.md`.
-- Step 80 (`lens-and-post.md`): the Meter's two numbers. Step 85 (`sky-and-fog.md`): the sky's
-  Below color, the radial backdrop. Both 2027-01-01; their Decisions say how each was made.
+  decided): a travelling or Local light, the In picture tools, Kelvin.
+  Step 83: `light-guide.md`.
+- Steps 80, 85 and 86 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
+  `ground.md`): the Meter's two numbers; the sky's Below color, the radial backdrop; the
+  ground's recipes, Edge fade's curve, the camera ray's mix.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).
-- Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post's six sections, a Reset each
-  and none for all of Post (recommended, owner OK'd); the color work first and Grain's own
-  section (owner).
+- Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions, which says who chose what): Post's
+  six sections, their order and Resets.
 - Steps 71b-1 to 71b-2b (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): the
   On switches, the Kind picker, the new bulb's start, Solo, stops, Sky off.
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its

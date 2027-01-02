@@ -293,6 +293,16 @@ struct RangeSheets {
             prepare: { $0.material.roughness = 0.3 }, set: { $0.material.subsurface = $1 }),
         Row(name: "Subsurface depth", bar: .subsurfaceDepth,
             prepare: { $0.material.roughness = 0.3; $0.material.subsurface = 1 }, set: { $0.material.subsurfaceDepth = $1 }),
+        // Lit from behind and a little above, on a dark backdrop, so what comes through the
+        // thin parts is most of the picture (step 89).
+        Row(name: "Subsurface directionality", bar: .subsurfaceAnisotropy,
+            prepare: {
+                $0.lighting.sunAzimuth = $0.camera.yaw + 180; $0.lighting.sunElevation = -$0.camera.pitch + 8
+                $0.lighting.sunFollowsCamera = false
+                $0.lighting.skyBrightness *= 0.2
+                $0.material.roughness = 0.3; $0.material.subsurface = 1; $0.material.subsurfaceDepth = 0.4
+            },
+            set: { $0.material.subsurfaceAnisotropy = $1 }, presets: ["Brain Coral", "Gossamer Cage"]),
         Row(name: "Slope amount", bar: .slopeAmount,
             set: { $0.material.slopeAmount = $1 }),
         // A red top color fully on, so where it starts is plain to see.

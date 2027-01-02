@@ -954,9 +954,28 @@ static float3 henyeyGreensteinDirection(float3 forward, float g, float2 u)
     return normalize(sinTheta * (cos(phi) * a + sin(phi) * b) + cosTheta * forward);
 }
 
+// PROTOTYPE: how much of a light a walk's exit takes with Directionality g: the matte share
+// (1 − g) by the cosine as before, the rest by how nearly the walk was heading for the light.
+static float sssExitShare(float facing, float along, float g)
+{
+    return (1.0 - g) * facing + g * henyeyGreenstein(along, g);
+}
+
+// A walk's first or last direction with Directionality g: with the chance g it keeps near
+// `heading` (turned back to the `normal` side if it leaves it), else matte round `normal`.
+static float3 sssEndDirection(float3 normal, float3 heading, float g, thread RandomStream& random)
+{
+    float2 u = random.next2();
+    if (random.next() >= g) return cosineDirection(normal, u);
+    float3 d = henyeyGreensteinDirection(heading, g, u);
+    float side = dot(d, normal);
+    if (side < 0.0) d -= 2.0 * side * normal;
+    return d;
+}
+
 // Direct light gathered at the exit point of a volumetric SSS random walk (Lambertian exit,
 // throughput already carries the volume's scatter albedo).
-static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
+static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal, float3 heading, float g,
                                  constant FractalUniforms& fractal, constant LightingUniforms& lighting,
                                  float tolerance, thread RandomStream& random)
 {
@@ -965,7 +984,7 @@ static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
         float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random.next2());
         float facing = dot(normal, sunward);
         if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance, random)) {
-            total += lighting.sunLight * facing;
+            total += lighting.sunLight * (g > 0.0 ? sssExitShare(facing, dot(heading, sunward), g) : facing);
         }
     }
     uint lightCount = min(lighting.lightCount, uint(MaxExtraLights));
@@ -976,7 +995,7 @@ static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal,
         if (!extraLightReach(extra, p, origin, random.next2(), false, reach)) continue;
         float facing = dot(normal, reach.towards);
         if (facing > 0.0 && shadowUnoccluded(origin, reach.towards, reach.shadowDistance, fractal, lighting.ground, tolerance, random)) {
-            total += extra.light * reach.strength * facing;
+            total += extra.light * reach.strength * (g > 0.0 ? sssExitShare(facing, dot(heading, reach.towards), g) : facing);
         }
     }
     return total;
@@ -1012,7 +1031,8 @@ static bool subsurfaceRandomWalk(float3 p, float3 geomNormal, float tolerance,
     }
     throughput *= entryTint;
     float3 walkP = p - 4.0 * tolerance * geomNormal;
-    float3 walkDir = cosineDirection(-geomNormal, random.next2());
+    float3 walkDir = g > 0.0 ? sssEndDirection(-geomNormal, ray.direction, g, random)
+                             : cosineDirection(-geomNormal, random.next2());
     for (uint walk = 0u; walk < maxWalk; walk++) {
         float tStep = -log(max(random.next(), 1e-6)) * mfp;
         March wm = march(Ray{walkP, walkDir}, fractal, 0.0, tolerance, 64u, tStep, 0.0, 4.0 * tolerance, -1.0);
@@ -1020,8 +1040,9 @@ static bool subsurfaceRandomWalk(float3 p, float3 geomNormal, float tolerance,
             float3 exitP = (wm.end == MarchEnd::startedInside) ? walkP : (walkP + wm.t * walkDir);
             float3 exitNormal = surfaceNormal(exitP, fractal, tolerance);
             float3 exitOrigin = exitP + 4.0 * tolerance * exitNormal;
-            light += throughput * sssExitDirectLight(exitP, exitOrigin, exitNormal, fractal, lighting, tolerance, random);
-            ray = Ray{exitOrigin, cosineDirection(exitNormal, random.next2())};
+            light += throughput * sssExitDirectLight(exitP, exitOrigin, exitNormal, walkDir, g, fractal, lighting, tolerance, random);
+            ray = Ray{exitOrigin, g > 0.0 ? sssEndDirection(exitNormal, walkDir, g, random)
+                                          : cosineDirection(exitNormal, random.next2())};
             return true;
         }
         // Only scatter inside if the march actually reached `tStep`; if `leftBounds` stopped

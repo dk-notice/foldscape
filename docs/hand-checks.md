@@ -25,6 +25,13 @@ and background control; these need a real pointer or a key pressed mid-drag.
   switch the backdrop on, choose **Radial**, raise **Brightness**, give **Center** a light color
   (both colors start black) and drag **Pool size**: the pool behind the shape should grow and shrink. Then **Undo** twice: each drag should go back
   in one step. Page: [Sky and fog](features/sky-and-fog.md).
+- [ ] **Fog's Start and tint, dragged** (step 87; an agent set them as numbers through
+  `--control` and undid with its `undo`). On **World → Fog** switch fog on, set **Distance**
+  to about 2 and drag **Start** up from 0: the shape's near side should clear as you drag,
+  from the front backwards. Drag **Tint amount** up: the **Tint** and **Tint brightness**
+  tiles should stop being dimmed and the haze take the Tint's color; pick another color in
+  the Tint's editor. Then **Undo**: each drag should go back in one step. Page:
+  [Sky and fog](features/sky-and-fog.md).
 - [ ] **The ground's Edge fade, dragged** (step 86; an agent set it as a number and pressed
   the recipe chips through `--control`, and undid a recipe and a Reset with its `undo`; the
   menu's Undo can't be read in a background window). On **World → Ground** switch the ground

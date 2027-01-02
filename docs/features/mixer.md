@@ -188,6 +188,8 @@ in the setting's range. The rules:
   and its stored values blend as if shown, so Swap A and B keeps them. One of those values does
   show: a fog that hugs the ground follows the ground's height even while the ground is hidden,
   so it glides between the two heights with the mix.
+- **The fog's Start and Tint amount** blend straight; the tint's color and brightness are
+  the end's that uses them (both, where both ends have a tint).
 - **The sky's Below color** fades in by its amount; its color is the end's that uses it. **A
   radial backdrop** grows out of one that is a fade (or out of the sky, where one end has no
   separate backdrop) at its own Pool size.

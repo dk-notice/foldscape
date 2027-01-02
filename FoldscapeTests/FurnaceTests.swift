@@ -198,19 +198,35 @@ struct FurnaceTests {
 
     /// Volumetric random-walk subsurface scattering with white scatter color creates no light
     /// in a white furnace (step 67b). Matte, satin, and a half-metal, where Subsurface shares
-    /// the matte light with the metal.
-    @Test(arguments: [(1.0, 0.0, 0.2), (0.3, 0.0, 0.15), (0.6, 0.5, 0.15)])
-    func aWhiteSubsurfaceBoxCreatesNoLight(roughness: Double, metal: Double, depth: Double) throws {
+    /// the matte light with the metal. With Directionality (step 89) too, whose walks take
+    /// more and shorter steps: no more light may be lost at their step cap than without it.
+    @Test(arguments: [(1.0, 0.0, 0.2, 0.0), (0.3, 0.0, 0.15, 0.0), (0.6, 0.5, 0.15, 0.0),
+                      (1.0, 0.0, 0.2, 0.9), (0.6, 0.5, 0.15, 0.5)])
+    func aWhiteSubsurfaceBoxCreatesNoLight(roughness: Double, metal: Double, depth: Double, directionality: Double) throws {
         var scene = Self.furnace(Self.box)
         scene.material.roughness = roughness
         scene.material.metal = metal
         scene.material.subsurface = 1
         scene.material.subsurfaceDepth = depth
         scene.material.subsurfaceColour = [1, 1, 1]
+        scene.material.subsurfaceAnisotropy = directionality
         let values = Self.averages(scene)
         try Self.expectNoLightCreated(values)
         let mean = values.reduce(0, +) / Float(values.count)
         #expect(mean >= 0.90, "too much light lost in white SSS: mean \(mean)")
+    }
+
+    /// Cloudy glass (Glass with Subsurface) creates no light, scattering evenly or mostly
+    /// straight on (Directionality, step 89).
+    @Test(arguments: [0.0, 0.8])
+    func aCloudyWhiteGlassBoxCreatesNoLight(directionality: Double) throws {
+        var scene = Self.furnace(Self.box)
+        scene.material.roughness = 0.1
+        scene.material.transmission = 1
+        scene.material.subsurface = 0.6
+        scene.material.subsurfaceColour = [1, 1, 1]
+        scene.material.subsurfaceAnisotropy = directionality
+        try Self.expectNoLightCreated(Self.averages(scene))
     }
 
     /// Subsurface takes the whole non-metal half of a half-metal surface (outside review T2 #1).

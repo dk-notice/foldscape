@@ -28,11 +28,14 @@ struct MaterialPresetTests {
         before.roughnessDriver.source = .curvature
         before.bump = 0.6
         before.translucency = 0.3
+        before.subsurfaceAnisotropy = 0.6
         let after = before.applying(preset)
         #expect(after.roughness == preset.roughness && after.metal == preset.metal)
         #expect(after.coat == preset.coat && after.coatRoughness == preset.coatRoughness)
         #expect(after.transmission == preset.transmission && after.subsurface == preset.subsurface)
         #expect(after.sheen == preset.sheen && after.translucency == 0)
+        // A material that scatters under the surface does it evenly (step 89).
+        #expect(preset.subsurface == 0 || after.subsurfaceAnisotropy == 0)
         #expect(after.bump == 0.6)
         #expect(!after.roughnessDriver.isEnabled && !after.metalDriver.isEnabled && !after.coatDriver.isEnabled)
         var reflectionPutBack = after

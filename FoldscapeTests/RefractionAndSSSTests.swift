@@ -191,4 +191,59 @@ struct RefractionAndSSSTests {
         #expect(opaqueVal < 1e-4, "Opaque backlit slab with black sky should be dark (\(opaqueVal))")
         #expect(sssVal > 0.15 && sssVal.isFinite, "Volumetric SSS slab should glow from the backlit sun (\(sssVal))")
     }
+
+    /// Directionality (step 89) sends the light straight on inside the solid, and in and out
+    /// of it: a thin slab with the sun right behind it glows far brighter, a thick one gains
+    /// much less (its light has lost its direction by the time it is through), and with the
+    /// sun well off to one side the thin slab is dimmer than without it, because that light
+    /// now goes on past the camera. A direction that was only kept inside the walk, or a
+    /// lobe pointing the wrong way, fails the first; a plain deeper reach fails the other two.
+    @Test func directionalityLightsAThinBacklitSlabAndNotAThickOne() {
+        func glow(thickness: Double, depth: Double, sunElevation: Double, directionality: Double) -> Float {
+            var fractal = Fractal.reference
+            fractal.iterations = 0
+            fractal.shape = BaseShape(kind: .slab, size: 1.5, thickness: thickness, rounding: 0)
+            var lighting = Lighting()
+            lighting.sunAzimuth = 0
+            lighting.sunElevation = sunElevation
+            lighting.sunFollowsCamera = false
+            lighting.sunSize = 1
+            lighting.sunBrightness = 4.0
+            lighting.sunColour = [1, 1, 1]
+            lighting.skyBrightness = 0
+            lighting.bounces = 4
+            var scene = SceneModel(
+                camera: OrbitCamera(target: [0, 0, 0], distance: 3.4, yaw: 0, pitch: 85, fieldOfView: 42),
+                fractal: fractal,
+                lighting: lighting
+            )
+            scene.material.gradientColours = Array(repeating: [0.2, 0.2, 0.2], count: Material.gradientColourCount)
+            scene.material.slopeAmount = 0
+            scene.material.roughness = 1.0
+            scene.material.subsurface = 1.0
+            scene.material.subsurfaceDepth = depth
+            scene.material.subsurfaceColour = [1.0, 0.75, 0.45]
+            scene.material.subsurfaceAnisotropy = directionality
+            let picture = Self.renderer.renderAccumulation(width: Self.width, height: Self.height, samples: 32,
+                                                           scene: scene, debugView: .shaded).averageBrightness(samples: 32)
+            // The middle of the slab, a hundred pixels: one pixel of 32 samples is too noisy.
+            var sum: Float = 0
+            for y in (Self.height / 2 - 5)..<(Self.height / 2 + 5) {
+                for x in (Self.width / 2 - 5)..<(Self.width / 2 + 5) { sum += picture[y * Self.width + x] }
+            }
+            return sum / 100
+        }
+        let thinPlain = glow(thickness: 0.1, depth: 0.35, sunElevation: -85, directionality: 0)
+        let thinForward = glow(thickness: 0.1, depth: 0.35, sunElevation: -85, directionality: 0.9)
+        let thickPlain = glow(thickness: 0.5, depth: 0.15, sunElevation: -85, directionality: 0)
+        let thickForward = glow(thickness: 0.5, depth: 0.15, sunElevation: -85, directionality: 0.9)
+        let sidePlain = glow(thickness: 0.1, depth: 0.35, sunElevation: -25, directionality: 0)
+        let sideForward = glow(thickness: 0.1, depth: 0.35, sunElevation: -25, directionality: 0.9)
+        let allFinite = [thinPlain, thinForward, thickPlain, thickForward, sidePlain, sideForward].allSatisfy { $0.isFinite }
+        #expect(allFinite)
+        #expect(thinForward > 2 * thinPlain, "thin, sun behind: \(thinPlain) without, \(thinForward) with")
+        #expect(thickForward / thickPlain < 0.6 * thinForward / thinPlain,
+                "the thick slab gained as much as the thin one: \(thickPlain) to \(thickForward)")
+        #expect(sideForward < 0.8 * sidePlain, "thin, sun to one side: \(sidePlain) without, \(sideForward) with")
+    }
 }

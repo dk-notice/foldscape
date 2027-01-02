@@ -155,6 +155,34 @@ nonisolated struct LightGuideTests {
         #expect(guide.isEmpty)
     }
 
+    /// The fault this catches: a line cut into pieces all the way to an end far off the
+    /// picture, which left one straight piece across a bent picture, or under pincushion (whose
+    /// far points can't be placed) no line at all.
+    @Test(.tags(.model)) func theLineToABulbBehindTheCameraFollowsABentPictureToItsEdge() throws {
+        let aspect = 1.6
+        let behind = Self.camera.position - 0.5 * Self.camera.forward + 0.4 * Self.camera.right + 0.1 * Self.camera.up
+        for bend in [Post.lensDistortionRange.upperBound, Post.lensDistortionRange.lowerBound] {
+            let shownAim = SIMD2<Double>(0.35, 0.2)
+            let aim = Self.point(shownAt: shownAim, depth: 3, aspect: aspect, bend: bend)
+            let light = Self.lights(at: behind, aimedAt: aim)[0]
+            // The same line in the picture before it is bent: straight, through these two points.
+            let straight = try #require(Self.guide(light, aspect: aspect, bend: 0)?.aimLine.first)
+            let (from, along) = (straight[0], simd_normalize(try #require(straight.last) - straight[0]))
+
+            let line = try #require(Self.guide(light, aspect: aspect, bend: bend)?.aimLine.first, "bend \(bend)")
+            #expect(simd_distance(try #require(line.last), shownAim) < 1e-6, "it ends on the aim")
+            let inPicture = line.filter { (0...1).contains($0.x) && (0...1).contains($0.y) }
+            #expect(inPicture.count >= 10, "bend \(bend): \(inPicture.count) points across the picture")
+            #expect(line.contains { !(0...1).contains($0.x) || !(0...1).contains($0.y) }, "bend \(bend): it runs off the picture")
+            // Each point shows a point of the straight line: where the present pass reads it.
+            let worst = inPicture.map { at -> Double in
+                let read = ViewportRenderer.distorted(at, aspect: aspect, amount: bend) - from
+                return abs(read.x * along.y - read.y * along.x)
+            }.max() ?? .infinity
+            #expect(worst < 1e-9, "bend \(bend)")
+        }
+    }
+
     // MARK: The beam's rim
 
     @Test(.tags(.model)) func aNarrowedBeamsRimIsRingedAtItsAim() throws {

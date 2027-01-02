@@ -65,8 +65,10 @@ struct ViewMenu: Commands {
                 }
             }
             // Step 83. A viewing choice too: the shown Local light's outline over the picture.
+            // Read here, in the body, like the values above, so the checkmark follows it.
+            let lightGuideIsOn = state.viewport.lightGuideIsOn
             Toggle("Light Guide", isOn: Binding(
-                get: { state.viewport.lightGuideIsOn },
+                get: { lightGuideIsOn },
                 set: { state.viewport.lightGuideIsOn = $0 }
             ))
             .keyboardShortcut("l", modifiers: [.command, .option])

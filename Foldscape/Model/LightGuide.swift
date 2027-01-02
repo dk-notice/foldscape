@@ -89,7 +89,11 @@ nonisolated extension LightGuide {
         /// How many points a circle is drawn through, and into how many pieces a line is cut
         /// so that the lens distortion's bend shows as a curve.
         static let circlePoints = 128
-        static let linePieces = 32
+        static let linePieces = 64
+        /// How far from the picture's middle, in picture sizes each way, a line is still cut
+        /// into pieces: a quarter of a picture past every edge. Everything the window shows
+        /// is read from inside the rendered picture, whichever way it is bent.
+        static let lineReach = 0.75
         /// A point further from the picture than this many picture sizes isn't placed: its
         /// numbers only get worse towards the camera's own plane, and nothing that far shows.
         static let farthestPlaced = 64.0
@@ -119,6 +123,9 @@ nonisolated extension LightGuide {
         /// The straight line between two world points, as far as it is ahead of the camera.
         /// A straight line is straight in the unbent picture, so it is cut into pieces there,
         /// evenly across the picture whatever the depths of its ends, and each point bent.
+        /// Only the stretch near the picture is cut up (`lineReach`): an end far off it (a
+        /// bulb behind the camera) would leave one long piece across all that shows, drawn
+        /// straight where the picture bends, and under pincushion nothing at all.
         func line(from a: SIMD3<Double>, to b: SIMD3<Double>) -> [Run] {
             let aheadA = simd_dot(a - camera.position, camera.forward)
             let aheadB = simd_dot(b - camera.position, camera.forward)
@@ -132,11 +139,64 @@ nonisolated extension LightGuide {
             // outside what shows, and the line still leaves the picture the right way.
             guard let start = placedEnd(of: from, towards: to), let end = placedEnd(of: to, towards: from),
                   start != end else { return [] }
-            let points = (0...Self.linePieces).map { piece in
-                LightGuide.bent(start + (end - start) * (Double(piece) / Double(Self.linePieces)),
-                                aspect: aspect, amount: lensDistortion)
+            guard let (near, far) = Self.clipped(start, end, within: Self.lineReach) else { return [] }
+            func bent(_ share: Double) -> SIMD2<Double>? {
+                LightGuide.bent(near + (far - near) * share, aspect: aspect, amount: lensDistortion)
             }
-            return Self.runs(through: points, closed: false)
+            // The last point that can be placed between a share that can and one that can't:
+            // a pincushion picture never reaches its far corners, and the line must run on
+            // to where that starts, which is outside what shows, not stop a piece short.
+            func edge(placed: Double, unplaced: Double) -> SIMD2<Double>? {
+                var (placed, unplaced) = (placed, unplaced)
+                for _ in 0..<30 {
+                    let middle = (placed + unplaced) / 2
+                    if bent(middle) != nil { placed = middle } else { unplaced = middle }
+                }
+                return bent(placed)
+            }
+            var runs: [Run] = []
+            var current: Run = []
+            var (lastShare, last) = (0.0, bent(0))
+            if let last { current.append(last) }
+            for piece in 1...Self.linePieces {
+                let share = Double(piece) / Double(Self.linePieces)
+                let next = bent(share)
+                switch (last, next) {
+                case (.some, .some(let point)):
+                    current.append(point)
+                case (.some, .none):
+                    if let end = edge(placed: lastShare, unplaced: share) { current.append(end) }
+                    runs.append(current)
+                    current = []
+                case (.none, .some(let point)):
+                    current = [edge(placed: share, unplaced: lastShare), point].compactMap { $0 }
+                case (.none, .none):
+                    break
+                }
+                (lastShare, last) = (share, next)
+            }
+            if !current.isEmpty { runs.append(current) }
+            return runs.filter { $0.count > 1 }
+        }
+
+        /// The part of the line from `a` to `b` (picture points) within `reach` of the
+        /// picture's middle each way, or nil when none of it is (Liang and Barsky's clipping).
+        static func clipped(_ a: SIMD2<Double>, _ b: SIMD2<Double>, within reach: Double)
+            -> (SIMD2<Double>, SIMD2<Double>)? {
+            var (enter, leave) = (0.0, 1.0)
+            let step = b - a
+            for axis in 0..<2 {
+                let (low, high) = (0.5 - reach, 0.5 + reach)
+                if step[axis] == 0 {
+                    guard a[axis] >= low, a[axis] <= high else { return nil }
+                    continue
+                }
+                let (first, second) = ((low - a[axis]) / step[axis], (high - a[axis]) / step[axis])
+                enter = max(enter, min(first, second))
+                leave = min(leave, max(first, second))
+            }
+            guard enter < leave else { return nil }
+            return (a + step * enter, a + step * leave)
         }
 
         /// `point` in the unbent picture, or, when it can't be placed, the point nearest it on

@@ -572,9 +572,25 @@ final class ViewportView: MTKView {
             completion(scene, nil)
             return
         }
-        let x = point.x / bounds.width
-        let y = 1 - point.y / bounds.height  // view points count up from the bottom; the image counts down
-        probeSurface(scene, x, y, size) { completion(scene, $0) }
+        let at = pictureRead(at: point, in: scene, pixelSize: size)
+        probeSurface(scene, at.x, at.y, size) { completion(scene, $0) }
+    }
+
+    /// Where the window reads `scene`'s picture under a view point, as an image point (0…1
+    /// across and down). The Shaded view is shown bent by Lens distortion while a probe's ray
+    /// goes through the unbent picture, so the probes ask here, as a light tool's click does
+    /// (`AppState.clickLight`): off the middle the pointer's own place is another part of the
+    /// shape (0.09 of the picture away a quarter in from a corner at Lens distortion 0.5).
+    private func pictureRead(at point: CGPoint, in scene: SceneModel, pixelSize: SIMD2<Int>) -> SIMD2<Double> {
+        let pointed = imagePoint(point)
+        return ViewportRenderer.distorted(SIMD2(pointed.x, pointed.y),
+                                          aspect: Double(pixelSize.x) / Double(pixelSize.y), amount: shownBend(of: scene))
+    }
+
+    /// How far the window shows `scene`'s picture bent: its Lens distortion in the Shaded view,
+    /// none in a debug view (the present pass bends only the Shaded picture).
+    private func shownBend(of scene: SceneModel) -> Double {
+        state.viewport.debugView == .shaded ? scene.post.lensDistortion : 0
     }
 
     /// Probes both the cursor's neighborhood and forward clearance (`Renderer.probeZoom`).
@@ -586,12 +602,11 @@ final class ViewportView: MTKView {
             completion(scene, SurfaceProbeResult())
             return
         }
-        let x = point.x / bounds.width
-        let y = 1 - point.y / bounds.height
+        let at = pictureRead(at: point, in: scene, pixelSize: size)
         if let probeZoom {
-            probeZoom(scene, x, y, size) { completion(scene, $0) }
+            probeZoom(scene, at.x, at.y, size) { completion(scene, $0) }
         } else if let probeSurface {
-            probeSurface(scene, x, y, size) { completion(scene, SurfaceProbeResult(surface: $0, nearestAhead: nil)) }
+            probeSurface(scene, at.x, at.y, size) { completion(scene, SurfaceProbeResult(surface: $0, nearestAhead: nil)) }
         } else {
             completion(scene, SurfaceProbeResult())
         }
@@ -644,14 +659,31 @@ final class ViewportView: MTKView {
     // MARK: Scrolling towards the pointer (step 22a)
 
     /// The surface and forward clearance found for the zoom under way. Stays valid while the
-    /// cursor stays put, only this zoom moves the camera, and we haven't consumed more than half
-    /// of the measured forward clearance (at which point a fresh probe refreshes clearance).
+    /// cursor stays put, only this zoom moves the camera, the shape is the one measured, and we
+    /// haven't consumed more than half of the measured forward clearance (at which point a
+    /// fresh probe refreshes clearance).
     private struct ZoomAnchor {
         var cursor: CGPoint
         var point: SIMD3<Double>?
         var measuredAhead: Double?
         var remainingAhead: Double?
         var camera: OrbitCamera  // the camera after the last zoom; anything else moving it ends the anchor
+        /// The shape the surface was found on: another one (a key, the control channel, an
+        /// inspector edit with the pointer left over the picture) has its surface elsewhere.
+        var fractal: Fractal
+        var placement: Placement
+        /// How far the picture was shown bent (`shownBend`): bent otherwise, another part of
+        /// the shape is under the same pointer.
+        var bend: Double
+
+        /// Whether the picture still is the one this was measured on and moved to since, as
+        /// `answerStillHolds` asks of a probe's answer: with `cameraOnly` (Custom Camera over a
+        /// playing clip, whose shape animates under a camera that stays put) the shape may
+        /// differ, or every tick of a scroll would probe again.
+        func stillHolds(for shown: SceneModel, bend shownBend: Double, cameraOnly: Bool) -> Bool {
+            guard camera == shown.camera, bend == shownBend else { return false }
+            return cameraOnly || (fractal == shown.fractal && placement == shown.placement)
+        }
     }
     private var zoomAnchor: ZoomAnchor?
     /// Zoom factors gathered while the probe is out (about a frame), applied when it answers,
@@ -685,7 +717,9 @@ final class ViewportView: MTKView {
         return state.pictureStillShows(scene)
     }
 
-    private func zoom(by factor: Double, at cursor: CGPoint) {
+    /// A scroll or a pinch at `cursor` (view points). Not private: the tests call it, since a
+    /// scroll or pinch event with a place in a view can't be made by hand.
+    func zoom(by factor: Double, at cursor: CGPoint) {
         pauseForCameraProbe()
         // Zooming out backs away from the orbit target (gently drifting toward the shape's placed
         // middle), so it needs no probe, and the surface found for zooming in is no longer under
@@ -699,7 +733,9 @@ final class ViewportView: MTKView {
             pendingZoom = pending * factor
             return
         }
-        if var anchor = zoomAnchor, anchor.camera == state.shownScene.camera,
+        if var anchor = zoomAnchor,
+           anchor.stillHolds(for: state.shownScene, bend: shownBend(of: state.shownScene),
+                             cameraOnly: state.usesCustomCamera && state.isPlaying),
            hypot(cursor.x - anchor.cursor.x, cursor.y - anchor.cursor.y) <= anchorSlack {
             let beforePos = anchor.camera.position
             let after = dolly(by: factor, towards: anchor.point, nearestAhead: anchor.remainingAhead)
@@ -745,7 +781,9 @@ final class ViewportView: MTKView {
                 }
                 zoomAnchor = keepAnchor
                     ? ZoomAnchor(cursor: cursor, point: result.surface,
-                                 measuredAhead: result.nearestAhead, remainingAhead: remaining, camera: after)
+                                 measuredAhead: result.nearestAhead, remainingAhead: remaining, camera: after,
+                                 fractal: scene.fractal, placement: scene.placement,
+                                 bend: self.shownBend(of: scene))
                     : nil
             }
             finishZoom(commit)

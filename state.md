@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 83 are done. **Next:** Step 84.
+- Steps 74 to 84 are done. **Next:** Step 85.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -175,11 +175,11 @@ The reasons are on the pages named; not every page says whose choice it was.
 - Steps 74 to 76 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, `final-render.md`,
   `composition-guides.md`, Decisions): the lock and the guides are viewing choices; the
   lock's shapes; the export sizes under it.
-- Steps 78-1 to 82-2 (2027-01-01; `lights.md`, Decisions, which says how each was
-  decided): the Placement picker, **Full at**, the bulb's
-  close-up limits, a travelling end's blend, Leave It Here, a Local light's beam and aim,
-  the In picture tools and `light-click`, a Local light counted from its aim (older aimed
-  scenes not converted). Step 83: `light-guide.md`.
+- Steps 78-1 to 82-2 and 84 (2027-01-01; `lights.md`, Decisions, which says how each was
+  decided): the Placement picker, **Full at**, the bulb's close-up limits, a travelling
+  end's blend, Leave It Here, a Local light's beam and aim, the In picture tools and
+  `light-click`, a Local light counted from its aim, Kelvin sets a color, never
+  saved. Step 83: `light-guide.md`.
 - Step 80 (recommended, owner OK'd, 2027-01-01; `lens-and-post.md`): the Meter's two numbers.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles, no longer collapsed (2026-12-19's choice).

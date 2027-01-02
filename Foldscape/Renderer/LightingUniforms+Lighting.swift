@@ -34,6 +34,17 @@ nonisolated extension LightingUniforms {
         separateBackground = lighting.separateBackground ? 1 : 0
         backgroundHorizon = simd_float3(lighting.backgroundHorizon * lighting.backgroundBrightness)
         backgroundZenith = simd_float3(lighting.backgroundZenith * lighting.backgroundBrightness)
+        skyBelow = simd_float4(simd_float3(lighting.skyBelow * lighting.effectiveSkyBrightness),
+                               Float(lighting.skyBelowAmount))
+        backgroundRadial = Float(lighting.backgroundRadial)
+        // The pool's middle is behind the shape: along the line from the camera through the
+        // shape's middle (straight ahead for a camera standing in that middle). Its size is a
+        // share of the picture's height, which spans 2 · tan(half the field of view).
+        let toShape = scene.placement.position - camera.position
+        let distance = simd_length(toShape)
+        let middle = distance > 1e-9 ? toShape / distance : camera.forward
+        let halfWayTangent = lighting.backgroundRadialSize * 2 * camera.tanHalfFieldOfView
+        backgroundPool = simd_float4(simd_float3(middle), Float(1 / halfWayTangent))
     }
 }
 

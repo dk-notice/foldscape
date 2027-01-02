@@ -44,6 +44,10 @@ nonisolated extension SliderTravel {
     /// sits at 55 %, so the small sizes, where a shadow's edge changes most, keep their room.
     static let lightSize = SliderTravel(range: Lighting.sunSizeRange, scale: .curved, power: 3)
     static let skyBrightness = SliderTravel(range: 0...2, scale: .curved)
+    static let skyBelowAmount = SliderTravel(range: Lighting.skyBelowAmountRange)
+    /// The backdrop pool's size, in picture heights: logarithmic, a small spot to a wash
+    /// wider than the frame.
+    static let backdropPoolSize = SliderTravel(range: 0.1...2, scale: .logarithmic)
     /// Curved so 0 mutes all surface emission, 0…2 has room around default 1, and strong boosts stay reachable.
     static let emissiveMultiplier = SliderTravel(range: 0...8, scale: .curved)
     static let halo = SliderTravel(range: 0...5)

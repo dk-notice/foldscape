@@ -34,6 +34,14 @@ nonisolated struct Lighting: Codable, Equatable {
     /// all `skyHorizon` from about 56° down, all `skyZenith` from about 56° up.
     var skyHorizon = Colours.cool.skyHorizon
     var skyZenith = Colours.cool.skyZenith
+    /// The sky below the horizon (step 85): how far it is taken towards `skyBelow`, so that a
+    /// floating shape's underside can fall into shadow. 0 leaves the sky as it was, the
+    /// horizon colour all the way down; 1 is all `skyBelow` once the fade is through
+    /// (`SkyBelowFade` in PathTracer.h). The sky above the horizon never changes with it.
+    var skyBelowAmount = 0.0
+    /// The colour the sky takes below the horizon, by `skyBelowAmount`; its brightness is the
+    /// sky's. Black by default: no light from below.
+    var skyBelow = SIMD3<Double>(0, 0, 0)
     /// The glow around the sun in the sky (and in the fog), as a multiple of the reference's
     /// (0.08 × the sun's light at its middle). 0 is off. Bounce rays never see it: they get the
     /// sun's light through next event estimation, and seeing it again would count it twice.
@@ -61,6 +69,14 @@ nonisolated struct Lighting: Codable, Equatable {
     /// Separate backdrop colours from horizon to zenith. Used only while `separateBackground` is on.
     var backgroundHorizon = SIMD3<Double>(0, 0, 0)
     var backgroundZenith = SIMD3<Double>(0, 0, 0)
+    /// How far the separate backdrop is a pool of light instead of a fade from below to above
+    /// (step 85): 0 is the fade, 1 a pool of `backgroundZenith` (its centre) behind the shape,
+    /// falling off to `backgroundHorizon` (its edge). The inspector sets 0 or 1; a blend
+    /// passes through what lies between, so one kind of backdrop turns into the other.
+    var backgroundRadial = 0.0
+    /// The pool's size: how far from its middle it is half way to the edge colour, as a share
+    /// of the picture's height, so it keeps its size in the frame at any zoom or lens.
+    var backgroundRadialSize = 0.5
     /// Master multiplier for all self-emitting surfaces (per-colour emission, Emission driver, and Cut Face).
     var emissiveMultiplier = 1.0
     /// The switch of all glowing surfaces (step 71b-2b): off, none glows, as at multiplier 0,
@@ -83,6 +99,9 @@ nonisolated struct Lighting: Codable, Equatable {
     /// (AGENTS.md rule; measured in step 5). The 8 must match `MaxBounces` in SharedTypes.h.
     static let bounceRange: ClosedRange<Int> = 1...8
     static let colourRange: ClosedRange<Double> = 0...1
+    static let skyBelowAmountRange: ClosedRange<Double> = 0...1
+    static let backgroundRadialRange: ClosedRange<Double> = 0...1
+    static let backgroundRadialSizeRange: ClosedRange<Double> = 0.05...4
     static let haloStrengthRange: ClosedRange<Double> = 0...20
     static let haloSizeRange: ClosedRange<Double> = 1...60
     static let emissiveMultiplierRange: ClosedRange<Double> = 0...20
@@ -157,6 +176,8 @@ nonisolated extension Lighting {
         skyIsOn = try c.decodeIfPresent(Bool.self, forKey: .skyIsOn) ?? d.skyIsOn
         skyHorizon = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyHorizon) ?? d.skyHorizon
         skyZenith = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyZenith) ?? d.skyZenith
+        skyBelowAmount = try c.decodeIfPresent(Double.self, forKey: .skyBelowAmount) ?? d.skyBelowAmount
+        skyBelow = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .skyBelow) ?? d.skyBelow
         bounces = try c.decodeIfPresent(Int.self, forKey: .bounces) ?? d.bounces
         sunFollowsCamera = try c.decodeIfPresent(Bool.self, forKey: .sunFollowsCamera) ?? d.sunFollowsCamera
         sunIsOn = try c.decodeIfPresent(Bool.self, forKey: .sunIsOn) ?? d.sunIsOn
@@ -167,6 +188,8 @@ nonisolated extension Lighting {
         backgroundBrightness = try c.decodeIfPresent(Double.self, forKey: .backgroundBrightness) ?? d.backgroundBrightness
         backgroundHorizon = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .backgroundHorizon) ?? d.backgroundHorizon
         backgroundZenith = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .backgroundZenith) ?? d.backgroundZenith
+        backgroundRadial = try c.decodeIfPresent(Double.self, forKey: .backgroundRadial) ?? d.backgroundRadial
+        backgroundRadialSize = try c.decodeIfPresent(Double.self, forKey: .backgroundRadialSize) ?? d.backgroundRadialSize
         emissiveMultiplier = try c.decodeIfPresent(Double.self, forKey: .emissiveMultiplier) ?? d.emissiveMultiplier
         emissiveIsOn = try c.decodeIfPresent(Bool.self, forKey: .emissiveIsOn) ?? d.emissiveIsOn
         fog = try c.decodeIfPresent(Fog.self, forKey: .fog) ?? d.fog
@@ -180,6 +203,8 @@ nonisolated extension Lighting {
         lighting.skyBrightness = skyBrightness.clamped(to: Self.skyBrightnessRange)
         lighting.skyHorizon = skyHorizon.clampedComponents(to: Self.colourRange)
         lighting.skyZenith = skyZenith.clampedComponents(to: Self.colourRange)
+        lighting.skyBelowAmount = skyBelowAmount.clamped(to: Self.skyBelowAmountRange)
+        lighting.skyBelow = skyBelow.clampedComponents(to: Self.colourRange)
         lighting.bounces = bounces.clamped(to: Self.bounceRange)
         lighting.lights = lights.prefix(Self.maxExtraLights).map { $0.clamped() }
         lighting.haloStrength = haloStrength.clamped(to: Self.haloStrengthRange)
@@ -187,6 +212,8 @@ nonisolated extension Lighting {
         lighting.backgroundBrightness = backgroundBrightness.clamped(to: Self.skyBrightnessRange)
         lighting.backgroundHorizon = backgroundHorizon.clampedComponents(to: Self.colourRange)
         lighting.backgroundZenith = backgroundZenith.clampedComponents(to: Self.colourRange)
+        lighting.backgroundRadial = backgroundRadial.clamped(to: Self.backgroundRadialRange)
+        lighting.backgroundRadialSize = backgroundRadialSize.clamped(to: Self.backgroundRadialSizeRange)
         lighting.emissiveMultiplier = emissiveMultiplier.clamped(to: Self.emissiveMultiplierRange)
         lighting.fog = fog.clamped()
         return lighting

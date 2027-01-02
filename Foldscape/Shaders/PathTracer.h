@@ -18,18 +18,43 @@
 #include "Gloss.h"
 using namespace metal;
 
+// How far below the horizon (in the direction's y) the sky has fully taken its Below colour
+// (step 85): a short fade, so the horizon's own colour still shows as a band.
+#define SkyBelowFade 0.35
+
 // The sky seen in a direction: a fade from the horizon colour to the zenith colour, halfway
 // at the horizon, all horizon colour from about 56° below it, all zenith from about 56° above.
+// Below the horizon it is then taken towards `skyBelow` by that colour's amount (step 85),
+// so less light comes from underneath; at amount 0 those lines don't run.
 // Camera rays (`cameraRay == true`, including camera-ray fog) use `backgroundHorizon` /
 // `backgroundZenith` instead when `separateBackground` is on, and also see a halo around the sun
-// (its size and strength are settings since step 25a). Bounce rays (`cameraRay == false`) always
+// (its size and strength are settings since step 25a). That backdrop can be a pool of light
+// (step 85, `backgroundRadial`): the zenith colour at its middle, behind the shape, falling
+// off to the horizon colour, half way at `1 / backgroundPool.w` (a Gaussian in the tangent of
+// the angle, so it is round and keeps its size anywhere in the picture). Bounce rays
+// (`cameraRay == false`) always
 // see the illumination sky and never see the halo: they get the sun's light through next event
 // estimation, and seeing it again in the sky would count it twice.
 static float3 sky(float3 direction, constant LightingUniforms& lighting, bool cameraRay)
 {
-    float3 horizon = (cameraRay && lighting.separateBackground != 0u) ? lighting.backgroundHorizon : lighting.skyHorizon;
-    float3 zenith = (cameraRay && lighting.separateBackground != 0u) ? lighting.backgroundZenith : lighting.skyZenith;
-    float3 colour = mix(horizon, zenith, saturate(direction.y * 0.6 + 0.5));
+    bool backdrop = cameraRay && lighting.separateBackground != 0u;
+    float3 horizon = backdrop ? lighting.backgroundHorizon : lighting.skyHorizon;
+    float3 zenith = backdrop ? lighting.backgroundZenith : lighting.skyZenith;
+    float up = saturate(direction.y * 0.6 + 0.5);
+    if (backdrop && lighting.backgroundRadial > 0.0) {
+        float along = dot(direction, lighting.backgroundPool.xyz);
+        float pool = 0.0;
+        if (along > 1e-4) {
+            float reach = sqrt(max(1.0 - along * along, 0.0)) / along * lighting.backgroundPool.w;
+            pool = exp2(-min(reach * reach, 60.0));
+        }
+        up = mix(up, pool, lighting.backgroundRadial);
+    }
+    float3 colour = mix(horizon, zenith, up);
+    if (!backdrop && lighting.skyBelow.w > 0.0 && direction.y < 0.0) {
+        colour = mix(colour, lighting.skyBelow.xyz,
+                     lighting.skyBelow.w * smoothstep(0.0, SkyBelowFade, -direction.y));
+    }
     if (cameraRay && lighting.haloStrength > 0.0) {
         colour += lighting.sunLight * lighting.haloStrength
                 * pow(max(dot(direction, lighting.sunDirection), 0.0), lighting.haloPower);

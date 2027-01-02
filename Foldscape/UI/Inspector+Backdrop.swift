@@ -20,22 +20,53 @@ extension Inspector {
                 set: { state.set(\.lighting.separateBackground, to: $0,
                                  actionName: $0 ? "Use Separate Backdrop" : "Use Sky as Backdrop") }
             ),
-            marks: ["separateBackground", "backgroundBrightness", "backgroundHorizon", "backgroundZenith"]
+            marks: ["separateBackground", "backgroundBrightness", "backgroundHorizon", "backgroundZenith",
+                    "backgroundRadial", "backgroundRadialSize"]
         ) {
+            // A blend passes through a backdrop part fade, part pool: past half it reads as the pool.
+            let isRadial = lighting.backgroundRadial >= 0.5
             if lighting.separateBackground || state.filtersInspector {
+                row("Shape", help: "Vertical: the backdrop fades from the Horizon color below to the Zenith color above. Radial: a soft pool of the Center color behind the shape, falling off to the Edge color, like a light on a studio's seamless paper.") {
+                    ControlPicker("Shape", selection: Binding(
+                        get: { isRadial },
+                        set: { radial in
+                            FileMenu.afterEditing {
+                                state.set(\.lighting.backgroundRadial, to: radial ? 1 : 0,
+                                          actionName: radial ? "Use Radial Backdrop" : "Use Vertical Backdrop")
+                            }
+                        }
+                    ), ["Vertical": false, "Radial": true])
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .controlSize(.small)
+                }
+                .marked("backgroundRadial")
                 ScrubFieldRow(marks: ["backgroundBrightness", "backgroundHorizon", "backgroundZenith"]) {
                     scrubField("Brightness", \.lighting.backgroundBrightness, range: Lighting.skyBrightnessRange,
                                bar: .skyBrightness, owner: "Backdrop",
                                help: "How bright the visible backdrop behind the shape is. 0 is pure black; does not change how the sky lights the shape.")
                         .marked("backgroundBrightness")
-                    colourTile("Horizon", title: "Backdrop Horizon", \.lighting.backgroundHorizon,
-                               range: Lighting.colourRange,
-                               help: "Horizon: the visible backdrop's color low down. " + Self.backdropHelp)
+                    // One pair of colors for both shapes: the pool's edge is what the fade
+                    // has below, its center what the fade has above.
+                    colourTile(isRadial ? "Edge" : "Horizon", title: isRadial ? "Backdrop Edge" : "Backdrop Horizon",
+                               \.lighting.backgroundHorizon, range: Lighting.colourRange,
+                               help: (isRadial ? "Edge: the backdrop's color away from the pool. "
+                                               : "Horizon: the visible backdrop's color low down. ") + Self.backdropHelp)
                         .marked("backgroundHorizon")
-                    colourTile("Zenith", title: "Backdrop Zenith", \.lighting.backgroundZenith,
-                               range: Lighting.colourRange,
-                               help: "Zenith: the visible backdrop's color overhead. " + Self.backdropHelp)
+                    colourTile(isRadial ? "Center" : "Zenith", title: isRadial ? "Backdrop Center" : "Backdrop Zenith",
+                               \.lighting.backgroundZenith, range: Lighting.colourRange,
+                               help: (isRadial ? "Center: the color in the middle of the pool, behind the shape. "
+                                               : "Zenith: the visible backdrop's color overhead. ") + Self.backdropHelp)
                         .marked("backgroundZenith")
+                }
+                if isRadial || state.filtersInspector {
+                    ScrubFieldRow(marks: ["backgroundRadialSize"]) {
+                        scrubField("Pool size", \.lighting.backgroundRadialSize,
+                                   range: Lighting.backgroundRadialSizeRange, bar: .backdropPoolSize,
+                                   owner: "Backdrop",
+                                   help: "How wide the pool of light is: how far from its middle it is half way to the Edge color, as a share of the picture's height. It keeps that size in the frame when you zoom or change the lens, and stays behind the shape.")
+                            .marked("backgroundRadialSize")
+                    }
                 }
             } else {
                 tileNote("The backdrop is the sky. Turn on above to give it a brightness and colors of its own.")
@@ -83,5 +114,5 @@ extension Inspector {
         .help("Opens Light → Sky Light, where the sky's brightness and colors are set. Changes nothing in the scene.")
     }
 
-    private static let backdropHelp = "The visible backdrop's colors near the horizon and overhead. Only camera rays and fog see it; the sky above still lights the shape."
+    private static let backdropHelp = "Only camera rays and fog see it; the sky above still lights the shape."
 }

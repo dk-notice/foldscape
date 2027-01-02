@@ -22,6 +22,10 @@ struct SliderRow: View {
     var defaultValue: Double? = nil
     var onReset: (() -> Void)? = nil
     var onDrag: (Bool) -> Void = { _ in }
+    /// Colors along the bar's bottom edge (`SliderBar.track`).
+    var track: [Color]? = nil
+    /// Shown before the number: "≈" when the value is only the nearest one.
+    var prefix = ""
 
     var body: some View {
         // No label column here (unlike the menus and checkboxes, `InspectorRow`): the bar gets
@@ -31,7 +35,10 @@ struct SliderRow: View {
         HStack(spacing: 4) {
             SliderBar(label: label, value: $value, travel: bar,
                       valueText: unit.isEmpty ? value.formatted(format) : "\(value.formatted(format)) \(unit)",
-                      defaultValue: defaultValue, onReset: onReset, onDrag: onDrag)
+                      defaultValue: defaultValue, onReset: onReset, onDrag: onDrag, track: track)
+            if !prefix.isEmpty {
+                Text(prefix).foregroundStyle(.secondary)
+            }
             NumberField(label: label, value: $value, format: format, registers: false)
                 .textFieldStyle(.plain)
                 .monospacedDigit()

@@ -166,7 +166,8 @@ extension Inspector {
                                      }
                                  },
                                  onDrag: drag("Change \(noun) Color"),
-                                 help: Self.lightColourHelp)
+                                 help: Self.lightColourHelp,
+                                 hasTemperature: true)
                 }
                 .marked(lightMark(choice, "sunColour", "lights[#].colour"))
             }
@@ -332,7 +333,7 @@ extension Inspector {
         }
     }
 
-    private static let lightColourHelp = "The light's color: everything it reaches takes on its tint. Mood's Warm, Neutral and Cool set the sun's too."
+    private static let lightColourHelp = "The light's color: everything it reaches takes on its tint. Click to pick one, by the wheel or by Temperature. Mood's Warm, Neutral and Cool set the sun's too."
 
     /// All the way round and from straight below to straight above. A typed azimuth past an end
     /// wraps (`Light.clamped()`); a scrub stops at the end.

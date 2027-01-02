@@ -1,6 +1,6 @@
 # State
 
-Updated: 2027-01-01
+Updated: 2027-01-02
 Last workflow retro: 2026-12-26 (`/workflow-retro`, after Step 70a)
 
 <!-- template:start state-rules -->
@@ -27,7 +27,10 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch G — Softboxes** (`docs/plan.md`): Steps 91 to 98, none started.
-- **Next:** `/triage` (`docs/howto.md`, "Picking the next batch"), then Step 91.
+- **Next:** Step 91. The triage before it is done (2027-01-02, bugs and tweaks only; the
+  ideas were not gone through): nine of the ten items the owner ticked are fixed, and the
+  stop editor's test that failed in full runs stays in `docs/bugs.md` with what was ruled out.
+  The fixes' checks for the owner are in `docs/hand-checks.md`.
 - Batch F (Steps 74 to 90) and its batch-end checks are in `docs/finished.md`; its checks
   for the owner are in `docs/hand-checks.md`.
 

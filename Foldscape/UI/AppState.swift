@@ -168,6 +168,11 @@ final class AppState {
     /// What the middle of the picture looks at, for the control channel's `probe-center`
     /// (`detailHeight`: the viewport's height in pixels, so the ray stops where the picture's does).
     @ObservationIgnored var measureCenter: ((SceneModel, _ detailHeight: Int) async -> Renderer.CenterProbe?)?
+    /// The surface in the picture on screen at an image point (0…1 across and down) and the way
+    /// it faces there, for a light's picture tools (`AppState+LightClick`); nil on the sky, with
+    /// the camera inside the shape, or before the shape's picture is there. Set by
+    /// `MetalViewport`; takes about a frame on the GPU.
+    @ObservationIgnored var measureSurfaceSpot: ((SceneModel, _ x: Double, _ y: Double) async -> SurfaceSpot?)?
     /// The gradient driver's raw value in the picture on screen at an image point (0…1 across
     /// and down), for the gradient ramp's eyedropper (`AppState+Eyedropper`); nil where the
     /// gradient colors nothing. Set by `MetalViewport`; answers at once, from the driver image.

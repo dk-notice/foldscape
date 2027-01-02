@@ -104,4 +104,35 @@ struct SurfaceProbeTests {
         #expect(point.x.isFinite && point.y.isFinite && point.z.isFinite, "non-finite probe \(point)")
         #expect(abs(point.y - 1) < 0.05, "expected top face y = 1, got \(point)")
     }
+
+    // MARK: The surface's normal (step 82)
+
+    static func spot(_ scene: SceneModel, x: Double, y: Double) async -> SurfaceSpot? {
+        await renderer.ensurePipeline(for: scene.fractal)
+        return await renderer.probeSpot(scene: scene, imageX: x, y: y, pixelSize: size)
+    }
+
+    /// The spot is the point `probeSurface` finds, with the way the face there looks: the
+    /// box's front face looks along +z, its top (seen from above) along +y.
+    @Test func aSpotHasTheFacesNormal() async throws {
+        let front = try #require(await Self.spot(Self.box, x: 0.45, y: 0.4))
+        #expect(front.point == (await Self.measure(Self.box, x: 0.45, y: 0.4)))
+        #expect(simd_distance(front.normal, [0, 0, 1]) < 1e-3, "front normal \(front.normal)")
+
+        var topDown = Self.box
+        topDown.camera.pitch = 60
+        let top = try #require(await Self.spot(topDown, x: 0.5, y: 0.5))
+        #expect(abs(top.point.y - 1) < 0.05 && simd_distance(top.normal, [0, 1, 0]) < 1e-3, "top \(top)")
+    }
+
+    /// The ground is a surface too: under the box, it looks up. The sky is no spot.
+    @Test func aSpotOnTheGroundLooksUpAndTheSkyIsNone() async throws {
+        var grounded = Self.box
+        grounded.ground.isShown = true
+        grounded.camera.pitch = 20
+        let ground = try #require(await Self.spot(grounded, x: 0.05, y: 0.95))
+        #expect(abs(ground.point.y - grounded.ground.height) < 0.02, "ground point \(ground.point)")
+        #expect(simd_distance(ground.normal, [0, 1, 0]) < 1e-3, "ground normal \(ground.normal)")
+        #expect(await Self.spot(Self.box, x: 0.02, y: 0.02) == nil)
+    }
 }

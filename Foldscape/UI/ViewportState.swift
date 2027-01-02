@@ -75,8 +75,8 @@ final class ViewportState {
     /// the ramp which color is under it, and a click there adds or finds a stop (`AppState+Eyedropper`).
     var eyedropperIsOn = false {
         didSet {
-            // One pointer, one eyedropper: the mask's goes off.
-            if eyedropperIsOn { maskEyedropperIsOn = false }
+            // One pointer, one tool: the mask's eyedropper and a light's tool go off.
+            if eyedropperIsOn { maskEyedropperIsOn = false; lightClickTool = nil }
             guard !eyedropperIsOn, oldValue else { return }
             showProbedRampPosition(nil)
             // A stop its last click lit up would otherwise stay lit: only the pointer's next
@@ -102,8 +102,18 @@ final class ViewportState {
     /// centers the band there (`AppState+Eyedropper`). Never on together with the ramp's.
     var maskEyedropperIsOn = false {
         didSet {
-            if maskEyedropperIsOn { eyedropperIsOn = false }
+            if maskEyedropperIsOn { eyedropperIsOn = false; lightClickTool = nil }
             if !maskEyedropperIsOn, oldValue { showProbedMaskValue(nil) }
+        }
+    }
+    /// The light's tool a click in the picture works with (step 82: Aim, Place or Highlight),
+    /// or nil. Like the eyedroppers, it takes the picture's clicks while it is on, so only one
+    /// of the three is on at a time. A viewing choice: not saved, not undone.
+    var lightClickTool: LightClickTool? {
+        didSet {
+            guard lightClickTool != nil else { return }
+            eyedropperIsOn = false
+            maskEyedropperIsOn = false
         }
     }
     /// The mask pattern's value under the mask eyedropper's pointer, or nil off the fractal.

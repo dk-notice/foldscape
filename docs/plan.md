@@ -61,16 +61,23 @@ Rules for Batches F to M:
 ### Batch F — Framing and the macro light
 
 A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop, and light sampling gathered in one place (Step 77, built); then a light that
-travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built), a beam and an aim for a Local light (Step 81-1, built), and a headlight that can be left behind as one (Step 81-2, built); then the sky, ground and
+travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built), a beam and an aim for a Local light (Step 81-1, built), and a headlight that can be left behind as one (Step 81-2, built), and a light aimed, placed or given its highlight by a click in the picture (Step 82, built); then the sky, ground and
 fog a studio shot needs; then the two moods that prove it.
 
-#### Step 82: Click to light a spot (`L13`)
+#### Step 82-2: A Local light orbits its aim
 
-Un-parked (owner, 2026-12-27; parked 2026-12-01). With the picked light: click to aim its
-beam at a point, to place a Local bulb a set distance off the surface there, or to put its
-highlight there. The surface probe has to return the hit's normal as well as its point.
-- To settle: how the three actions are offered beside the Move picker, which stays (no
-  click-to-select: `state.md`).
+Recommended, owner OK'd as a step of its own, 2027-01-01 (from the second opinions asked on
+Step 82). A Local light's Distance, Azimuth and Elevation are counted around its aim point
+instead of the middle of what it stands around, so the light ball, a picture drag,
+Front | Rim and the angle tiles swing the bulb about the spot it lights at a constant
+distance, and Distance is the distance to the aim (the Distance to Aim tile then goes). With
+the aim at that middle nothing changes, so a light that was never aimed stays as it is. It
+rewrites the place maths of Steps 78-1 to 81-2 (`Light.localPosition`, `held`, the blend,
+`asTravellingLocal`) and replaces the decision that a local light is stored around
+`placement.position` (`lights.md`, Decisions).
+- To settle: whether a scene whose light has a moved aim may change its look (older files
+  needn't keep theirs: `state.md`), and what Aim Here and the In picture Aim then do to the
+  numbers (the bulb stays and its angles are rewritten).
 
 #### Step 83: Light Guides (`L14`)
 

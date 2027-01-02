@@ -288,6 +288,27 @@ extension AppState {
         case .eyedropper(let command):
             return try eyedropperReply(command)
 
+        case .lightClick(let tool, let x, let y):
+            guard measureSurfaceSpot != nil else { throw ControlError("renderer surface probe is not ready") }
+            switch await clickLight(tool, atImageX: x, y: y) {
+            case .done(let spot):
+                func triple(_ v: SIMD3<Double>) -> String {
+                    [v.x, v.y, v.z].map { String(format: "%.7g", $0) }.joined(separator: ",")
+                }
+                var reply = "ok \(tool.rawValue) point=\(triple(spot.point)) normal=\(triple(spot.normal))"
+                if let light = scene.lighting.light(shownLight), light.kind == .local {
+                    let apart = light.distanceToAim(camera: shownScene.camera, around: shownScene.placement.position)
+                    reply += " distance-to-aim=\(String(format: "%.7g", apart))"
+                }
+                return reply
+            case .noSurface:
+                throw ControlError("no surface at that point (sky, the camera inside the shape, or the shader still preparing)")
+            case .notForThisLight:
+                throw ControlError(tool.needs)
+            case .outOfDate:
+                throw ControlError("the picture changed while the surface was measured")
+            }
+
         case .patch(let json):
             pause()  // so the patch starts from the frame shown, as `change` does
             let patched: SceneModel

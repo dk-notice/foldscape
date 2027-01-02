@@ -256,6 +256,12 @@ Use these gallery concepts to judge the ideas above alongside the planned
   cheap), porcelain that glows where the wall is thin (thickness: a guess, an extra march
   through the shape at each hit, so slower) → materials pass.
 
+- **Pull a placed light out by a drag** (2027-01-01, left out of step 82): with Place on,
+  press on the surface and drag to draw the bulb out along the way the surface faces, release
+  to leave it. Quicker by eye than the Distance to Aim tile, but it can't be typed and it takes
+  the drag the Move picker owns → only if the tile proves slow in use
+  ([Lights](features/lights.md)).
+
 ## Shapes and formulas
 
 - **Detail that grows as you zoom** (ray, 2026-11-30): add iterations where pixels can resolve them (up to

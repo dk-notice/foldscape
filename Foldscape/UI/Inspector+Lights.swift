@@ -74,6 +74,31 @@ extension Inspector {
         .frame(width: 132)
     }
 
+    /// The three tools that work by a click in the picture, one on at a time. A tool that
+    /// does nothing for this kind of light is grayed out, unless it is on: then a press still
+    /// switches it off.
+    private func lightClickButtons(for light: Light) -> some View {
+        HStack(spacing: 2) {
+            ForEach(LightClickTool.allCases, id: \.self) { tool in
+                let isOn = state.viewport.lightClickTool == tool
+                ControlButton(tool.controlName, isOn: isOn, action: {
+                    FileMenu.afterEditing { state.viewport.lightClickTool = isOn ? nil : tool }
+                }) {
+                    Text(tool.name)
+                        .pillSegment(isSelected: isOn, verticalPadding: 3, cornerRadius: 5)
+                        .foregroundStyle(isOn ? Color.accentColor : Color.primary)
+                }
+                .buttonStyle(.plain)
+                .help(tool.help)
+                .disabled(!tool.works(on: light) && !isOn)
+                .accessibilityLabel(tool.controlName)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 7))
+    }
+
     /// The sun back to its default; the extra lights go. The sky stays (Sky Light's own Reset).
     private func resetLights() {
         state.change(\.lighting, actionName: "Reset Lights") { $0 = $0.withDefaults(.lights) }
@@ -211,8 +236,8 @@ extension Inspector {
                 }
             }
             if !isSun && (light.kind == .local || filters) {
-                // Where a local light's beam points. Grayed out while it shines all round, where
-                // the aim shows nowhere; it can still be set on the timeline's way to a beam.
+                // Where a local light's beam points. Not grayed out while it shines all round
+                // (as it was until step 82): the aim is also what Distance to Aim measures to.
                 HStack(spacing: 4) {
                     tileButton("Aim Here",
                                help: "Point this light's beam at the point the camera orbits: the middle of the picture. The beam then stays on that spot when the bulb is moved.") {
@@ -224,8 +249,39 @@ extension Inspector {
                     }
                     .disabled(light.aimOffset == .zero)
                 }
-                .disabled(!light.hasBeam && dimsInertControls)
                 .marked(lightMark(choice, extra: "lights[#].aimOffset"))
+            }
+            if light.kind != .headlight && !filters {
+                // The tools that work by a click in the picture (step 82). A viewing choice,
+                // so nothing of it is on the timeline.
+                row("In picture", help: "Tools that work by a click on the surface in the picture: Aim points the beam at the spot, Place puts the bulb off the surface there, Highlight moves the light so its reflection lands there. One is on at a time; Escape switches it off.") {
+                    lightClickButtons(for: light)
+                }
+                // A tool works on the light in view: it goes off with its row (another tab, a
+                // collapsed section, a headlight picked), so no click moves a light nobody sees.
+                .onDisappear { state.viewport.lightClickTool = nil }
+            }
+            if light.kind == .local && !filters {
+                let travels = light.placement == .travels
+                let actionName = "Change Light Distance to Aim"
+                ScrubFieldRow {
+                    ScrubField(label: "Distance to Aim",
+                               value: Binding(
+                                   get: {
+                                       state.scene.lighting.light(choice)?
+                                           .distanceToAim(camera: state.activeViewportCamera,
+                                                          around: state.scene.placement.position) ?? 0
+                                   },
+                                   set: { state.setLightDistanceToAim(choice, $0, actionName: actionName) }),
+                               travel: travels ? .travellingLightDistanceToAim : .lightDistanceToAim,
+                               help: travels
+                                   ? "How far the bulb is from the spot it aims at, in camera distances. Changing it slides the bulb along the line between them; the aim stays. After Place in the picture, this is how far off the surface the bulb stands."
+                                   : "How far the bulb is from the spot it aims at, in world units. Changing it slides the bulb along the line between them; the aim stays. After Place in the picture, this is how far off the surface the bulb stands.",
+                               // Significant digits, not decimals: in a deep zoom the
+                               // distances that matter are far below 0.001.
+                               format: .number.precision(.significantDigits(1...4)),
+                               onDrag: drag(actionName))
+                }
             }
             if light.hasDirection || filters {
                 // The ball above aims by eye; these two are the same aim as numbers.

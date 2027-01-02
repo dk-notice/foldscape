@@ -119,6 +119,9 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     case answer(button: String, text: String?)
     case notice(clear: Bool)
     case eyedropper(EyedropperCommand)
+    /// A click in the picture with one of the picked light's tools (step 82): `x` and `y` are
+    /// a point of the picture, 0…1 across and down.
+    case lightClick(tool: LightClickTool, x: Double, y: Double)
 
     /// The gradient ramp's histogram, eyedropper and band highlight (step 70b-2), so a program
     /// can check them: `x` and `y` are a point of the picture, 0…1 across and down.
@@ -194,6 +197,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
       eyedropper mask at <x 0..1> <y 0..1>
       eyedropper mask pick <x 0..1> <y 0..1>
       eyedropper mask histogram
+      light-click aim|place|highlight <x 0..1> <y 0..1>
       patch <json>
       mutate shape|surface|colors|finish|light [gentle|medium|wild]
       variations open [shape|surface|colors|finish|light]
@@ -518,6 +522,14 @@ nonisolated enum ControlCommand: Equatable, Sendable {
             }
             return .success(.answer(button: button, text: nil))
 
+        case "light-click":
+            guard words.count == 3, let tool = LightClickTool(rawValue: words[0]),
+                  let x = Double(words[1]), let y = Double(words[2]),
+                  (0...1).contains(x), (0...1).contains(y) else {
+                return .failure(ControlError("usage: light-click aim|place|highlight <x 0..1> <y 0..1>"))
+            }
+            return .success(.lightClick(tool: tool, x: x, y: y))
+
         case "eyedropper":
             let usage = ControlError(
                 "usage: eyedropper at <x 0..1> <y 0..1>, eyedropper pick <x 0..1> <y 0..1> [new], "
@@ -776,7 +788,7 @@ nonisolated enum ControlCommand: Equatable, Sendable {
     var finishesTextEditing: Bool {
         switch self {
         case .render, .preset, .open, .save, .setCamera, .resetCamera, .frame, .getOut, .meter,
-             .probeCenter, .eyedropper, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerTracks, .mixerB, .shuffleB,
+             .probeCenter, .eyedropper, .lightClick, .patch, .mutate, .openVariations, .pin, .undo, .redo, .mixer, .mixerTracks, .mixerB, .shuffleB,
              .addKey, .duplicateKey, .closeLoop, .stretchKeys, .quickLoop, .time,
              .smoothTangents, .initKeys, .historyJump, .controls, .press, .setControl, .choose,
              .menus, .menu,

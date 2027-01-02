@@ -97,6 +97,13 @@ struct MetalViewport: NSViewRepresentable {
         state.measureCenter = { [renderer] scene, detailHeight in
             await renderer.probeCenter(scene: scene, detailHeight: detailHeight)
         }
+        state.measureSurfaceSpot = { [renderer, weak view] scene, x, y in
+            // At the picture's own size in pixels, so the ray stops where the picture's does.
+            guard let view else { return nil }
+            let size = SIMD2(Int(view.drawableSize.width), Int(view.drawableSize.height))
+            guard size.x > 0, size.y > 0 else { return nil }
+            return await renderer.probeSpot(scene: scene, imageX: x, y: y, pixelSize: size)
+        }
         state.measureLowestPoint = { [renderer] scene in await renderer.lowestPoint(scene: scene) }
         state.resolveMutation = { [renderer] scope, scene, strength, seed, aspect, shownScene in
             await renderer.safeMutation(scope: scope, of: scene, strength: strength, seed: seed,
@@ -129,5 +136,6 @@ struct MetalViewport: NSViewRepresentable {
         context.coordinator.readRenderInputs()
         view.isPaused = false
         view.eyedropperIsOn = state.viewport.eyedropperIsOn || state.viewport.maskEyedropperIsOn
+            || state.viewport.lightClickTool != nil
     }
 }

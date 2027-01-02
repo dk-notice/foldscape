@@ -6,6 +6,8 @@ import simd
 nonisolated struct SurfaceProbeResult: Equatable, Sendable {
     var surface: SIMD3<Double>?
     var nearestAhead: Double?
+    /// Which way the surface faces at `surface`, when the probe was asked for it (`probeSpot`).
+    var normal: SIMD3<Double>?
 }
 
 /// Finds the surface under a point of the window: for double-click to focus (step 8), ⌘-double-click
@@ -50,8 +52,26 @@ extension Renderer {
         runProbe(scene: scene, imageX: x, y: y, pixelSize: pixelSize, includeAhead: true, completion: completion)
     }
 
+    /// The surface at an image point with the way it faces there, for a light's picture tools
+    /// (step 82): the point `probeSurface` finds, and the normal the Normals view shows there,
+    /// rendered through the same tiny camera in the same GPU job, so no kernel changes for it.
+    /// The normal is the mean over the probe's taps that landed beside the point (a patch a few
+    /// pixels across): on a crinkled surface one pixel's normal can point well off the way the
+    /// surface faces as a whole, and a light is placed by that. Nil as `probeSurface`.
+    func probeSpot(scene: SceneModel, imageX x: Double, y: Double, pixelSize: SIMD2<Int>) async -> SurfaceSpot? {
+        await withCheckedContinuation { continuation in
+            runProbe(scene: scene, imageX: x, y: y, pixelSize: pixelSize, includeAhead: false,
+                     includeNormal: true) { result in
+                guard let point = result.surface, let normal = result.normal else {
+                    return continuation.resume(returning: nil)
+                }
+                continuation.resume(returning: SurfaceSpot(point: point, normal: normal))
+            }
+        }
+    }
+
     private func runProbe(scene: SceneModel, imageX x: Double, y: Double, pixelSize: SIMD2<Int>,
-                          includeAhead: Bool,
+                          includeAhead: Bool, includeNormal: Bool = false,
                           completion: @escaping @MainActor (SurfaceProbeResult) -> Void) {
         // The window never compiles a kernel itself (docs/features/rendering.md): a scroll or a
         // double-click while the shape's kernel was still compiling in the background compiled
@@ -99,12 +119,17 @@ extension Renderer {
         let aheadTex = includeAhead
             ? makeAccumulation(width: aheadWidth, height: aheadHeight, storageMode: .shared)
             : nil
+        let normalTex = includeNormal ? makeAccumulation(width: n, height: n, storageMode: .shared) : nil
         guard let commandBuffer = commandQueue.makeCommandBuffer() else {
             completion(SurfaceProbeResult())
             return
         }
         encodeSample(into: neighborhoodTex, sampleIndex: 0, on: commandBuffer, scene: scene,
                      debugView: .focusProbe, camera: probeCamera, detailHeight: detailHeight)
+        if let normalTex {
+            encodeSample(into: normalTex, sampleIndex: 0, on: commandBuffer, scene: scene,
+                         debugView: .normals, camera: probeCamera, detailHeight: detailHeight)
+        }
         if let aheadTex {
             var aheadCamera = CameraUniforms(camera, lens: scene.lens,
                                              aspect: Double(aheadWidth) / Double(aheadHeight))
@@ -118,6 +143,7 @@ extension Renderer {
         let origin = camera.position
         nonisolated(unsafe) let neighborhoodResult = neighborhoodTex
         nonisolated(unsafe) let aheadResult = aheadTex
+        nonisolated(unsafe) let normalResult = normalTex
         commandBuffer.addCompletedHandler { @Sendable buffer in
             guard buffer.status != .error else {
                 Task { @MainActor in completion(SurfaceProbeResult()) }
@@ -127,10 +153,20 @@ extension Renderer {
             neighborhoodResult.getBytes(&neighborhoodPixels,
                                         bytesPerRow: n * MemoryLayout<SIMD4<Float>>.stride,
                                         from: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0)
-            let surface = Self.pickNeighborhoodSurface(
+            let picked = Self.pickNeighborhoodSurface(
                 pixels: neighborhoodPixels, grid: n,
                 origin: origin, direction: direction, right: right, up: up,
                 probeTanHalf: probeTanHalf)
+            let surface = picked?.point
+            var normal: SIMD3<Double>?
+            if let normalResult, let picked {
+                var normalPixels = [SIMD4<Float>](repeating: .zero, count: n * n)
+                normalResult.getBytes(&normalPixels,
+                                      bytesPerRow: n * MemoryLayout<SIMD4<Float>>.stride,
+                                      from: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0)
+                normal = Self.meanNormal(distances: neighborhoodPixels, normals: normalPixels, grid: n,
+                                         picked: picked, probeTanHalf: probeTanHalf)
+            }
 
             var nearestAhead: Double?
             if let aheadResult {
@@ -144,10 +180,47 @@ extension Renderer {
                     nearestAhead = min(nearestAhead ?? alongRay, alongRay)
                 }
             }
-            let outcome = SurfaceProbeResult(surface: surface, nearestAhead: nearestAhead)
+            let outcome = SurfaceProbeResult(surface: surface, nearestAhead: nearestAhead, normal: normal)
             Task { @MainActor in completion(outcome) }
         }
         commandBuffer.commit()
+    }
+
+    /// The tap of the neighborhood the probe answers with: its world point, its place in the
+    /// grid and how far along its ray the surface is.
+    nonisolated private struct PickedTap {
+        var point: SIMD3<Double>
+        var index: Int
+        var alongRay: Double
+    }
+
+    /// The Normals view's color back as the normal it was made from (`normalsView()` in
+    /// `DebugViews.h`: each axis −1…1 as 0…1, then `decodeSRGB`).
+    nonisolated private static func normal(fromNormalsView colour: SIMD4<Float>) -> SIMD3<Double> {
+        func encoded(_ linear: Float) -> Double {
+            let value = Double(max(linear, 0))
+            return value <= 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1 / 2.4) - 0.055
+        }
+        return SIMD3(encoded(colour.x), encoded(colour.y), encoded(colour.z)) * 2 - 1
+    }
+
+    /// The mean normal of the taps that hit the surface beside the picked one: those no
+    /// farther from it along their rays than the patch is wide there, so a strand behind a
+    /// lacy gap doesn't join in. The picked tap's own normal when the others cancel out.
+    nonisolated private static func meanNormal(distances: [SIMD4<Float>], normals: [SIMD4<Float>], grid n: Int,
+                                               picked: PickedTap, probeTanHalf: Double) -> SIMD3<Double>? {
+        let own = normal(fromNormalsView: normals[picked.index])
+        guard simd_length(own) > 0.5 else { return nil }
+        let patchWidth = 2 * probeTanHalf * picked.alongRay
+        var sum = SIMD3<Double>()
+        for index in 0..<(n * n) {
+            let alongRay = Double(distances[index].x)
+            guard alongRay > 0, alongRay.isFinite, abs(alongRay - picked.alongRay) <= patchWidth else { continue }
+            let tap = normal(fromNormalsView: normals[index])
+            let length = simd_length(tap)
+            if length > 0.5 { sum += tap / length }
+        }
+        return simd_length(sum) > 0.2 ? simd_normalize(sum) : simd_normalize(own)
     }
 
     /// Picks the exact center pixel if it hit a surface; otherwise searches outward by ring
@@ -156,15 +229,15 @@ extension Renderer {
         pixels: [SIMD4<Float>], grid n: Int,
         origin: SIMD3<Double>, direction: SIMD3<Double>, right: SIMD3<Double>, up: SIMD3<Double>,
         probeTanHalf: Double
-    ) -> SIMD3<Double>? {
+    ) -> PickedTap? {
         let center = n / 2
         let centerHit = Double(pixels[center * n + center].x)
         if centerHit > 0 && centerHit.isFinite {
-            return origin + centerHit * direction
+            return PickedTap(point: origin + centerHit * direction, index: center * n + center, alongRay: centerHit)
         }
         var bestRingDist = Int.max
         var bestAlongRay = Double.infinity
-        var bestPoint: SIMD3<Double>?
+        var bestPoint: PickedTap?
         for row in 0..<n {
             for col in 0..<n where !(row == center && col == center) {
                 let alongRay = Double(pixels[row * n + col].x)
@@ -176,7 +249,7 @@ extension Renderer {
                     let ndcX = (Double(col) + 0.5) / Double(n) * 2 - 1
                     let ndcY = 1 - (Double(row) + 0.5) / Double(n) * 2
                     let rayDir = normalize(direction + ndcX * probeTanHalf * right + ndcY * probeTanHalf * up)
-                    bestPoint = origin + alongRay * rayDir
+                    bestPoint = PickedTap(point: origin + alongRay * rayDir, index: row * n + col, alongRay: alongRay)
                 }
             }
         }

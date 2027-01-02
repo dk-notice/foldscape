@@ -224,8 +224,9 @@ final class ViewportView: MTKView {
 
     // MARK: The eyedroppers: the gradient ramp's (step 70b-2) and the Material Mask's (step 70e-2)
 
-    /// True while either eyedropper is on, the gradient ramp's or the Material Mask's (step
-    /// 70e-2): mirrors `ViewportState` (`MetalViewport.updateNSView`), for the cursor.
+    /// True while a tool that takes the picture's clicks is on: either eyedropper, the gradient
+    /// ramp's or the Material Mask's (step 70e-2), or one of a light's tools (step 82). Mirrors
+    /// `ViewportState` (`MetalViewport.updateNSView`), for the cursor.
     var eyedropperIsOn = false {
         didSet {
             guard eyedropperIsOn != oldValue else { return }
@@ -256,7 +257,8 @@ final class ViewportView: MTKView {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        guard eyedropperIsOn else { return }
+        // A light's tool shows nothing under the pointer: only the eyedroppers read as it moves.
+        guard eyedropperIsOn, state.viewport.lightClickTool == nil else { return }
         if eyedropperLitAStop {
             eyedropperLitAStop = false
             state.viewport.highlightedStop = nil
@@ -283,6 +285,7 @@ final class ViewportView: MTKView {
         if eyedropperIsOn, event.keyCode == 53 {  // Escape
             state.viewport.eyedropperIsOn = false
             state.viewport.maskEyedropperIsOn = false
+            state.viewport.lightClickTool = nil
         } else {
             super.keyDown(with: event)
         }
@@ -363,7 +366,14 @@ final class ViewportView: MTKView {
             eyedropperPress = nil
             let at = imagePoint(press)
             let forcingNew = event.modifierFlags.contains(.shift)
+            // A light's tool measures the surface on the GPU: not while its kernel still compiles.
+            let lightTool = state.viewport.lightClickTool
+            let canProbe = lightTool == nil || shapeCanBeProbed()
             FileMenu.afterEditing { [state] in
+                if let lightTool {
+                    if canProbe { Task { await state.clickLight(lightTool, atImageX: at.x, y: at.y) } }
+                    return
+                }
                 if state.viewport.maskEyedropperIsOn {
                     state.centerMaskBand(atImageX: at.x, y: at.y)
                     return

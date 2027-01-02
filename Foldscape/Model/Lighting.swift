@@ -75,8 +75,9 @@ nonisolated struct Lighting: Codable, Equatable {
     /// passes through what lies between, so one kind of backdrop turns into the other.
     var backgroundRadial = 0.0
     /// The pool's size: how far from its middle it is half way to the edge colour, as a share
-    /// of the picture's height, so it keeps its size in the frame at any zoom or lens.
-    var backgroundRadialSize = 0.5
+    /// of the picture's height, so it keeps its size in the frame at any zoom or lens. The default was chosen on a
+    /// sheet (owner, 2027-01-01).
+    var backgroundRadialSize = 0.35
     /// Master multiplier for all self-emitting surfaces (per-colour emission, Emission driver, and Cut Face).
     var emissiveMultiplier = 1.0
     /// The switch of all glowing surfaces (step 71b-2b): off, none glows, as at multiplier 0,

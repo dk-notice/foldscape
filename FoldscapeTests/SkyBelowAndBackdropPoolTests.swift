@@ -98,7 +98,7 @@ struct SkyBelowAndBackdropPoolTests {
     // MARK: On the GPU
 
     /// With the Below colour black, the sky above the horizon is untouched, the sky well
-    /// below it is all but black (half way there at amount 0.5), and the box, lit from above only, is
+    /// below it is black (half way there at amount 0.5), and the box, lit from above only, is
     /// dimmer but still lit.
     @Test(.tags(.gpu)) func theBelowColourDarkensTheSkyUnderTheHorizonOnly() {
         let plain = Self.picture(Self.whiteBoxUnderAWhiteSky())
@@ -111,10 +111,9 @@ struct SkyBelowAndBackdropPoolTests {
         let top = (x: 1, y: 1), bottom = (x: 1, y: Self.size - 2), middle = (x: Self.size / 2, y: Self.size / 2)
         #expect(Self.pixel(plain, x: bottom.x, y: bottom.y).x > 0.99, "the sky as it was: white all the way down")
         #expect(Self.pixel(shaded, x: top.x, y: top.y) == Self.pixel(plain, x: top.x, y: top.y))
-        // The corner is 19° under the horizon, where the fade is all but through.
-        let dark = Self.pixel(shaded, x: bottom.x, y: bottom.y).max()
-        #expect(dark < 0.02)
-        #expect(abs(Self.pixel(half, x: bottom.x, y: bottom.y).x - (1 + dark) / 2) < 1e-3, "half way at amount 0.5")
+        // The corner is 19° under the horizon, well past the fade.
+        #expect(Self.pixel(shaded, x: bottom.x, y: bottom.y).max() < 1e-4)
+        #expect(abs(Self.pixel(half, x: bottom.x, y: bottom.y).x - 0.5) < 1e-3, "half way at amount 0.5")
         let lit = Self.pixel(plain, x: middle.x, y: middle.y).x, less = Self.pixel(shaded, x: middle.x, y: middle.y).x
         #expect(less < lit * 0.8 && less > lit * 0.2, "the box's face lost the light from below only: \(lit) → \(less)")
     }

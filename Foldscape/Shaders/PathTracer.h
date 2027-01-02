@@ -19,8 +19,9 @@
 using namespace metal;
 
 // How far below the horizon (in the direction's y) the sky has fully taken its Below colour
-// (step 85): a short fade, so the horizon's own colour still shows as a band.
-#define SkyBelowFade 0.35
+// (step 85): about 6°. Short, so that at amount 1 next to no light comes from underneath; a
+// weaker shadow is a lower amount (chosen on sheets against 0.35 and 0.8: owner, 2027-01-01).
+#define SkyBelowFade 0.1
 
 // The sky seen in a direction: a fade from the horizon colour to the zenith colour, halfway
 // at the horizon, all horizon colour from about 56° below it, all zenith from about 56° above.

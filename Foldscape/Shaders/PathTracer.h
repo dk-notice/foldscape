@@ -954,23 +954,46 @@ static float3 henyeyGreensteinDirection(float3 forward, float g, float2 u)
     return normalize(sinTheta * (cos(phi) * a + sin(phi) * b) + cosTheta * forward);
 }
 
-// PROTOTYPE: how much of a light a walk's exit takes with Directionality g: the matte share
-// (1 − g) by the cosine as before, the rest by how nearly the walk was heading for the light.
-static float sssExitShare(float facing, float along, float g)
+// How a subsurface walk leaves the solid with Directionality g (step 89). A walk that was
+// heading out squarely keeps near its heading with the chance g × (heading · normal), and
+// otherwise leaves as matte light round the normal, as every walk does at g = 0. Without
+// this (and the straight way in, subsurfaceRandomWalk()) Directionality changed nothing
+// that could be seen: a walk that forgets its direction at both ends lets the same light
+// through a slab whichever way it scatters inside (measured, step 89).
+// The kept heading is spread by a Henyey–Greenstein lobe of sharpness SubsurfaceExitLobe(g),
+// and what falls on the wrong side of the surface is mirrored back, so no light is lost.
+// The chance hangs on the heading and the normal only, never on the direction drawn, so
+// sssExitShare() below is exactly π × the chance of each direction sssExitDirection()
+// draws: a light and the sky are taken in the same proportion (`SubsurfaceExitTests`).
+// The two ends and the lobe's sharpness are from a second reader's review of the first
+// trial (Gemini, 2027-01-01), which lost the mirrored light and dipped at middle values.
+static float subsurfaceExitLobe(float g)
 {
-    return (1.0 - g) * facing + g * henyeyGreenstein(along, g);
+    return 0.5 + (4.0 / 9.0) * g;
 }
 
-// A walk's first or last direction with Directionality g: with the chance g it keeps near
-// `heading` (turned back to the `normal` side if it leaves it), else matte round `normal`.
-static float3 sssEndDirection(float3 normal, float3 heading, float g, thread RandomStream& random)
+// The direction a walk heading `heading` leaves in, through a surface of normal `normal`.
+static float3 sssExitDirection(float3 normal, float3 heading, float g, thread RandomStream& random)
 {
     float2 u = random.next2();
-    if (random.next() >= g) return cosineDirection(normal, u);
-    float3 d = henyeyGreensteinDirection(heading, g, u);
+    if (random.next() >= g * saturate(dot(heading, normal))) return cosineDirection(normal, u);
+    float3 d = henyeyGreensteinDirection(heading, subsurfaceExitLobe(g), u);
     float side = dot(d, normal);
     if (side < 0.0) d -= 2.0 * side * normal;
     return d;
+}
+
+// How much of a light in the direction `towards` that exit takes, in place of the matte
+// exit's `facing` (= normal · towards, above 0): the same two shares, the lobe counted
+// towards the light and towards its mirror image in the surface.
+static float sssExitShare(float facing, float3 normal, float3 heading, float3 towards, float g)
+{
+    float across = dot(heading, normal);
+    float kept = g * saturate(across);
+    float along = dot(heading, towards);
+    float lobe = subsurfaceExitLobe(g);
+    return (1.0 - kept) * facing
+        + kept * (henyeyGreenstein(along, lobe) + henyeyGreenstein(along - 2.0 * facing * across, lobe));
 }
 
 // Direct light gathered at the exit point of a volumetric SSS random walk (Lambertian exit,
@@ -984,7 +1007,7 @@ static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal, float3 
         float3 sunward = towardsLight(lighting.sunDirection, lighting.sunCosRadius, random.next2());
         float facing = dot(normal, sunward);
         if (facing > 0.0 && reachesSky(Ray{origin, sunward}, fractal, lighting.ground, tolerance, random)) {
-            total += lighting.sunLight * (g > 0.0 ? sssExitShare(facing, dot(heading, sunward), g) : facing);
+            total += lighting.sunLight * (g > 0.0 ? sssExitShare(facing, normal, heading, sunward, g) : facing);
         }
     }
     uint lightCount = min(lighting.lightCount, uint(MaxExtraLights));
@@ -995,7 +1018,7 @@ static float3 sssExitDirectLight(float3 p, float3 origin, float3 normal, float3 
         if (!extraLightReach(extra, p, origin, random.next2(), false, reach)) continue;
         float facing = dot(normal, reach.towards);
         if (facing > 0.0 && shadowUnoccluded(origin, reach.towards, reach.shadowDistance, fractal, lighting.ground, tolerance, random)) {
-            total += extra.light * reach.strength * (g > 0.0 ? sssExitShare(facing, dot(heading, reach.towards), g) : facing);
+            total += extra.light * reach.strength * (g > 0.0 ? sssExitShare(facing, normal, heading, reach.towards, g) : facing);
         }
     }
     return total;
@@ -1031,8 +1054,10 @@ static bool subsurfaceRandomWalk(float3 p, float3 geomNormal, float tolerance,
     }
     throughput *= entryTint;
     float3 walkP = p - 4.0 * tolerance * geomNormal;
-    float3 walkDir = g > 0.0 ? sssEndDirection(-geomNormal, ray.direction, g, random)
-                             : cosineDirection(-geomNormal, random.next2());
+    // The way in: at g = 0 matte round the inward normal; with Directionality the ray goes
+    // straight on with the chance g × how squarely it met the surface.
+    float3 walkDir = cosineDirection(-geomNormal, random.next2());
+    if (g > 0.0 && random.next() < g * saturate(dot(ray.direction, -geomNormal))) walkDir = ray.direction;
     for (uint walk = 0u; walk < maxWalk; walk++) {
         float tStep = -log(max(random.next(), 1e-6)) * mfp;
         March wm = march(Ray{walkP, walkDir}, fractal, 0.0, tolerance, 64u, tStep, 0.0, 4.0 * tolerance, -1.0);
@@ -1041,7 +1066,7 @@ static bool subsurfaceRandomWalk(float3 p, float3 geomNormal, float tolerance,
             float3 exitNormal = surfaceNormal(exitP, fractal, tolerance);
             float3 exitOrigin = exitP + 4.0 * tolerance * exitNormal;
             light += throughput * sssExitDirectLight(exitP, exitOrigin, exitNormal, walkDir, g, fractal, lighting, tolerance, random);
-            ray = Ray{exitOrigin, g > 0.0 ? sssEndDirection(exitNormal, walkDir, g, random)
+            ray = Ray{exitOrigin, g > 0.0 ? sssExitDirection(exitNormal, walkDir, g, random)
                                           : cosineDirection(exitNormal, random.next2())};
             return true;
         }

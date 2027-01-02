@@ -390,6 +390,16 @@ access below in its proposal, so one OK covers the plan and the check.
   The window's close, minimize and zoom buttons sit at the left of the title bar: click
   elsewhere on it.
 - Two menu presses sent back to back sometimes lose the second; repeat it.
+- A background scroll (`app_scroll`) arrives as a trackpad scroll, so it orbits. To zoom with
+  it, tick **View → Navigation → Trackpad Scroll Zooms** first (`scripts/control.sh menu`;
+  under `--control` the setting isn't remembered). Whether the spot under the pointer stayed
+  put can be measured: `light-click highlight <x> <y>` replies with the surface point there
+  (undo it after; an `error:` reply made no step, so don't undo that one).
+- An Undo in the middle of a drag (tried 2027-01-02): start a shell loop in the background
+  that reads the dragged value through `--control` (`controls`, or `keys`) until it leaves
+  its start value, then sends `undo` once; then send an `app_drag` with a `path` of 20
+  points. The `undo` lands while the button is down. It goes to the same undo manager as ⌘Z,
+  but it isn't the key press: that stays a hand check.
 - An Open panel (choosing a folder, step 14): ask for full-screen control for that step, ⇧⌘G, type the
   path, Return, click the panel's button; then release full-screen control.
 - A **Save panel** (a movie, step 14b) can't be driven at all: computer use refuses ⇧⌘G, paths in the

@@ -16,7 +16,10 @@ When a step leaves something that only a person can check, it adds an item here,
 
 - [ ] **⌘Z in the middle of a slider drag** (bug fix, 2027-01-01; only the rule is tested,
   `EditDragTests`: no test can drive a bar's gesture and no scripted pointer can press a key with
-  the button down): change
+  the button down; an agent, 2027-01-02, sent the Undo through `--control` while a scripted
+  drag of **Post → Vignette** was under way: both values went back and stayed, the Undo
+  History kept its rows and Redo, and the next drag was one step. Untried: a real ⌘Z, and
+  the other controls named below): change
   **Shape → Scale** once, then drag another bar (**Post → Vignette**) and, with the button still
   down, press ⌘Z; keep moving the mouse, then let go. You should see both values back where
   they were before and staying there while you move, **Edit → Redo** still offered, and the
@@ -44,11 +47,6 @@ and background control; these need a real pointer or a key pressed mid-drag.
   switch the backdrop on, choose **Radial**, raise **Brightness**, give **Center** a light color
   (both colors start black) and drag **Pool size**: the pool behind the shape should grow and shrink. Then **Undo** twice: each drag should go back
   in one step. Page: [Sky and fog](features/sky-and-fog.md).
-- [ ] **The light ball's lower half under a Below color** (fixed 2027-01-01; the ball's
-  shading is tested, the ball itself was not looked at in the window). On **Light → Sky
-  Light** raise **Below amount** to 1 with **Below** black: the ball's lower half should go
-  dark from just under its middle, and its upper half stay as it was. Give **Below** a color:
-  the lower half should take it. Page: [Lights](features/lights.md).
 - [ ] **Fog's Start and tint, dragged** (step 87; an agent set them as numbers through
   `--control` and undid with its `undo`). On **World → Fog** switch fog on, set **Distance**
   to about 2 and drag **Start** up from 0: the shape's near side should clear as you drag,
@@ -145,7 +143,10 @@ editor before it reached the strip, so a real drag is untried.
 ## Camera and navigation
 
 - [ ] **A double-click and a scroll under Lens distortion** (fixed 2027-01-01; tested on
-  the view with its probes answered by the test, not with a real pointer on a real picture).
+  the view with its probes answered by the test; an agent, 2027-01-02, scrolled and
+  double-clicked near two corners under background control and read the spot under the
+  pointer and the Focus through `--control`: the spot stayed within 0.001 and the Focus
+  matched the spot's depth. Untried: the ⌘-double-click, and how it looks to the eye).
   On **Post → Optics** set **Lens distortion** to `0.5`. Scroll in with the pointer on a
   detail near a corner of the picture: the detail should stay under the pointer. Raise
   **Aperture** (**Camera → Lens**), then double-click a detail near a corner: it should come into focus.
@@ -194,7 +195,10 @@ editor before it reached the strip, so a real drag is untried.
 ## Timeline and video
 
 - [ ] **⌘Z in the middle of a key drag** (bug fix, 2027-01-01; `UndoDuringDragTests` sends the
-  mouse events to the real ruler and Curve Editor, but not through a window on screen): make a
+  mouse events to the real ruler and Curve Editor, but not through a window on screen; an
+  agent, 2027-01-02, sent the Undo through `--control` while a scripted drag of a ruler key,
+  then of a Curve Editor dot, was under way: each key went back and stayed, Redo was kept,
+  and the ruler key's next drag was one step. Untried: a real ⌘Z, and a handle's knob): make a
   Turntable 360° loop, change **Shape → Scale** on a key, then drag a key along the ruler and,
   with the button still down, press ⌘Z; keep moving, then let go. You should see the key back
   where it was and staying there, the cursor not following the mouse, and **Edit → Redo** still

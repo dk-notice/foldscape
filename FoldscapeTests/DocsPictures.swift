@@ -411,6 +411,29 @@ struct DocsPictures {
         fog.lighting.fog.isShown = true
         scenes.append(("feature-fog-off", horizon))
         scenes.append(("feature-fog-on", fog))
+        // Fog's Start (step 87): the default scene on its ground in thick fog (Distance 2.8,
+        // half the camera's distance), beginning at the lens and at the orbit target.
+        var thick = ground
+        thick.lighting.fog.isShown = true
+        thick.lighting.fog.distance = 2.8
+        var started = thick
+        started.lighting.fog.start = 1
+        scenes.append(("feature-fog-start-off", thick))
+        scenes.append(("feature-fog-start-on", started))
+        // Fog's Tint (step 87): on a separate black backdrop, fog that begins just in front of
+        // the shape (Distance 1.7, Start 0.75) fades its far side to black, or to a warm tint.
+        var onBlack = SceneModel()
+        onBlack.lighting.separateBackground = true
+        onBlack.lighting.backgroundBrightness = 0
+        onBlack.lighting.fog.isShown = true
+        onBlack.lighting.fog.distance = 1.7
+        onBlack.lighting.fog.start = 0.75
+        var tinted = onBlack
+        tinted.lighting.fog.tintAmount = 1
+        tinted.lighting.fog.tint = [1, 0.7, 0.4]
+        tinted.lighting.fog.tintBrightness = 0.5
+        scenes.append(("feature-fog-tint-off", onBlack))
+        scenes.append(("feature-fog-tint-on", tinted))
         // Halo: the foggy view above with a low sun ahead and to one side, following the camera
         // (like step 25a's on-screen try), with the default halo and a strong, wide one. In the
         // default view the sun is off to the side (about 70° from where the camera looks), out of

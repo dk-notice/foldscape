@@ -23,7 +23,8 @@ nonisolated struct FogModelTests {
         let json = #"""
         { "format": "foldscape-scene", "version": 1, "scene": { "lighting": {
             "haloStrength": -3, "haloSize": 400,
-            "fog": { "isShown": true, "distance": 0, "hug": 99, "amount": 3, "scatter": 5, "anisotropy": 2 } } } }
+            "fog": { "isShown": true, "distance": 0, "hug": 99, "amount": 3, "scatter": 5, "anisotropy": 2,
+                     "tintAmount": 7, "tint": [3, -1, 0.5], "tintBrightness": 99, "start": -2 } } } }
         """#
         let lighting = try SceneFile.scene(from: Data(json.utf8)).lighting
         #expect(lighting.haloStrength == 0)
@@ -31,7 +32,9 @@ nonisolated struct FogModelTests {
         #expect(lighting.fog == Fog(isShown: true, distance: Fog.distanceRange.lowerBound,
                                     hug: Fog.hugRange.upperBound, amount: 1,
                                     scatter: Fog.scatterRange.upperBound,
-                                    anisotropy: Fog.anisotropyRange.upperBound))
+                                    anisotropy: Fog.anisotropyRange.upperBound,
+                                    tintAmount: 1, tint: [1, 0, 0.5],
+                                    tintBrightness: Fog.tintBrightnessRange.upperBound, start: 0))
     }
 
     /// Half dissolved at the far distance: ln 2 / distance × amount.
@@ -61,6 +64,23 @@ nonisolated struct FogModelTests {
         #expect(abs(fadingIn.anisotropy - 0.85) < 1e-9)
     }
 
+    /// The tint comes in by its amount, and its colour and brightness are the end's that uses
+    /// them: a fog with no tint holds a colour that shows nowhere, and blending towards it
+    /// would stain the other end's on the way (step 87). The start blends straight.
+    @Test func aTintFadesInByItsAmountAndKeepsItsColour() {
+        let plain = Fog(isShown: true, tint: [0, 1, 0], tintBrightness: 5)
+        let amber = Fog(isShown: true, tintAmount: 0.8, tint: [1, 0.6, 0.2], tintBrightness: 2, start: 1)
+        let mix = Fog.blend(plain, amber, 0.25)
+        #expect(abs(mix.tintAmount - 0.2) < 1e-12 && abs(mix.start - 0.25) < 1e-12)
+        #expect(mix.tint == amber.tint && mix.tintBrightness == amber.tintBrightness)
+
+        var blue = amber
+        blue.tint = [0.2, 0.6, 1]
+        blue.tintBrightness = 4
+        let between = Fog.blend(amber, blue, 0.5)
+        #expect(simd_distance(between.tint, [0.6, 0.6, 0.6]) < 1e-12 && abs(between.tintBrightness - 3) < 1e-12)
+    }
+
     /// Fog on one end only thins in, and the light's halo blends straight.
     @Test func fogOnOneEndThinsIn() {
         var a = Lighting(), b = Lighting()
@@ -79,11 +99,21 @@ nonisolated struct FogModelTests {
         var shown = Self.shown
         shown.scatter = 0.75
         shown.anisotropy = 0.8
-        let fog = FogUniforms(shown, groundHeight: -1.5)
+        let fog = FogUniforms(shown, groundHeight: -1.5, cameraDistance: 4)
         #expect(abs(fog.density - Float(log(2.0) / 20)) < 1e-7)
         #expect(fog.falloff == 2 && fog.height == -1.5)
         #expect(fog.scatter == 0.75 && fog.anisotropy == 0.8)
-        #expect(FogUniforms(Fog(), groundHeight: 0).density == 0)
+        #expect(FogUniforms(Fog(), groundHeight: 0, cameraDistance: 4).density == 0)
+        #expect(fog.start == 0, "no start of its own: at the lens, whatever the camera's distance")
+
+        // The start is in camera distances (step 87); the tint goes as light, colour × brightness.
+        var scene = SceneModel()
+        scene.camera.distance = 4
+        scene.lighting.fog = Fog(isShown: true, tintAmount: 0.5, tint: [1, 0.5, 0.25], tintBrightness: 2, start: 1.5)
+        let lighting = LightingUniforms(scene)
+        #expect(lighting.fog.start == 6)
+        #expect(lighting.fogTint == SIMD4<Float>(2, 1, 0.5, 0.5))
+        #expect(LightingUniforms(SceneModel()).fogTint.w == 0)
     }
 }
 
@@ -122,6 +152,51 @@ struct FogRenderTests {
         #expect((0.1...0.9).contains(c), "the test wants a middling fog, got clearance \(c)")
         let expected = Float(Double(clear) * c + (1 - c))
         #expect(abs(fogged - expected) < 0.02, "fogged \(fogged), expected \(expected) (clearance \(c))")
+    }
+
+    /// The fog's own colour (step 87): what the fog hides becomes the sky's white taken towards
+    /// the tint by its amount. At amount 1 the sky no longer counts, which is the fog that
+    /// shows on a black backdrop.
+    @Test(arguments: [0.5, 1.0])
+    func aTintedFogMixesItsOwnColourIn(amount: Double) {
+        var scene = GroundTests.skyLitScene()
+        let point = GroundTests.onGround(-6, 3)
+        let pixel = GroundTests.pixel(of: point, camera: scene.camera)
+        let clear = GroundTests.sharedAverages(scene, ground: GroundTests.ground(), samples: 128)[pixel]
+
+        scene.lighting.fog = Fog(isShown: true, distance: 12, tintAmount: amount, tint: [0.1, 0.1, 0.1], tintBrightness: 3)
+        let fogged = GroundTests.averages(scene, ground: GroundTests.ground(), samples: 128)[pixel]
+        let c = Self.clearance(scene.lighting.fog, groundHeight: Double(GroundTests.groundHeight),
+                               from: scene.camera.position, to: point)
+        let fogColour = 1 + (0.3 - 1) * amount
+        let expected = Float(Double(clear) * c + (1 - c) * fogColour)
+        #expect(abs(fogged - expected) < 0.02, "fogged \(fogged), expected \(expected) (clearance \(c))")
+    }
+
+    /// The fog begins its Start along the ray, in camera distances (step 87): a surface nearer
+    /// than that is as clear as with no fog, and one further is hidden by the fog from the
+    /// start on only. With fog hugging the ground, so the moved origin's height counts.
+    @Test func fogBeginsAtItsStart() {
+        var scene = GroundTests.skyLitScene()
+        let point = GroundTests.onGround(-6, 3)
+        let pixel = GroundTests.pixel(of: point, camera: scene.camera)
+        let clear = GroundTests.sharedAverages(scene, ground: GroundTests.ground(), samples: 128)[pixel]
+        let away = simd_length(point - scene.camera.position)
+
+        scene.lighting.fog = Fog(isShown: true, distance: 10, hug: 0.05, start: 0.5 * away / scene.camera.distance)
+        let halfWay = scene.camera.position + 0.5 * (point - scene.camera.position)
+        let c = Self.clearance(scene.lighting.fog, groundHeight: Double(GroundTests.groundHeight), from: halfWay, to: point)
+        let whole = Self.clearance(scene.lighting.fog, groundHeight: Double(GroundTests.groundHeight),
+                                   from: scene.camera.position, to: point)
+        #expect((0.1...0.9).contains(c) && c - whole > 0.05,
+                "the test wants a middling fog that the start visibly thins, got \(c) against \(whole)")
+        let fogged = GroundTests.averages(scene, ground: GroundTests.ground(), samples: 128)[pixel]
+        let expected = Float(Double(clear) * c + (1 - c))
+        #expect(abs(fogged - expected) < 0.02, "fogged \(fogged), expected \(expected) (clearance \(c))")
+
+        scene.lighting.fog.start = 1.5 * away / scene.camera.distance
+        let behind = GroundTests.averages(scene, ground: GroundTests.ground(), samples: 128)[pixel]
+        #expect(abs(behind - clear) < 1e-5, "nearer than the start nothing is hidden: \(behind) against \(clear)")
     }
 
     /// Looking level at an endless ground under a sky that fades from white at the horizon to dark
@@ -313,7 +388,7 @@ nonisolated struct FogClearanceTests {
         let ray = [SIMD4<Float>(SIMD3<Float>(start), 0),
                    SIMD4<Float>(SIMD3<Float>(direction), Float(simd_length(end - start)))]
         let clearance = Double(try gpu.run(try gpu.kernel("fogClearanceCheck"),
-                                           [.value(FogUniforms(fog, groundHeight: groundHeight)), .list(ray)], width: 1, as: Float.self)[0])
+                                           [.value(FogUniforms(fog, groundHeight: groundHeight, cameraDistance: 1)), .list(ray)], width: 1, as: Float.self)[0])
         #expect(clearance.isFinite && abs(clearance - expected) < 1e-3, "got \(clearance), the integral gives \(expected)")
     }
 
@@ -334,7 +409,7 @@ nonisolated struct FogClearanceTests {
                    SIMD4<Float>(SIMD3<Float>(direction), tMax)]
 
         for u: Float in [0.15, 0.5, 0.85] {
-            let res = try gpu.run(kernel, [.value(FogUniforms(fog, groundHeight: groundHeight)), .list(ray), .value(u)],
+            let res = try gpu.run(kernel, [.value(FogUniforms(fog, groundHeight: groundHeight, cameraDistance: 1)), .list(ray), .value(u)],
                                   width: 1, as: SIMD4<Float>.self)[0]
             let (tScatter, weight, tauAt, tauMax) = (res.x, res.y, res.z, res.w)
             let oneMinusT = 1.0 - exp(-tauMax)
@@ -363,6 +438,49 @@ nonisolated struct FogClearanceTests {
                 #expect(tScatter <= 1e-4, "tScatter \(tScatter) in fog past the cap (u \(u))")
             }
         }
+    }
+}
+
+extension FogClearanceTests {
+    /// `sampleCameraFogDistance()` (step 87) draws the scatter point from the stretch that has
+    /// fog, [start, tMax]: never nearer than the start, weighted by that stretch's fog alone,
+    /// and placed where the depth counted from the start is the one asked for.
+    /// The cases whose far end is down in the fog, so there is fog past the start, and whose
+    /// near end is not under the density's cap (`sampleDistanceInvertsOpticalDepth`).
+    @Test(arguments: cases.filter { $0.hug * $0.to <= 1 && -$0.hug * $0.from < 60 })
+    func aStartedFogScattersOnlyPastItsStart(_ test: Case) throws {
+        let groundHeight = -1.5
+        let origin = SIMD3(0, groundHeight + test.from, 0)
+        let end = SIMD3(test.sideways, groundHeight + test.to, 0)
+        let tMax = Float(simd_length(end - origin))
+        // Camera distance 1, so the start is in world units: 0.4 of the way along.
+        let fog = Fog(isShown: true, distance: log(2) / test.density, hug: test.hug, scatter: 0.75,
+                      start: Double(0.4 * tMax))
+        let uniforms = FogUniforms(fog, groundHeight: groundHeight, cameraDistance: 1)
+
+        let gpu = try TestGPU()
+        let kernel = try gpu.kernel("cameraFogSampleCheck")
+        let ray = [SIMD4<Float>(SIMD3<Float>(origin), 0),
+                   SIMD4<Float>(SIMD3<Float>(simd_normalize(end - origin)), tMax)]
+        for u: Float in [0.15, 0.5, 0.85] {
+            let res = try gpu.run(kernel, [.value(uniforms), .list(ray), .value(u)], width: 1, as: SIMD4<Float>.self)[0]
+            let (tScatter, weight, tauAt, tauMax) = (res.x, res.y, res.z, res.w)
+            #expect(tauMax.isFinite && tauAt.isFinite && weight.isFinite, "not a number")
+            let oneMinusT = 1 - exp(-tauMax)
+            try #require(oneMinusT > 1e-6, "no fog past the start (optical depth \(tauMax))")
+            #expect(tScatter >= uniforms.start - 1e-4 && tScatter <= tMax + 1e-4,
+                    "tScatter \(tScatter) out of [\(uniforms.start), \(tMax)] for u=\(u)")
+            #expect(abs(weight - Float(fog.scatter) * oneMinusT) < 1e-4, "weight \(weight)")
+            let expectedTau = min(-log(max(1 - u * oneMinusT, 1e-20)), tauMax)
+            #expect(abs(tauAt - expectedTau) < max(0.02, 0.02 * expectedTau),
+                    "depth \(tauAt) from the start to the scatter point, asked for \(expectedTau) (u \(u))")
+        }
+
+        // A ray that ends before the fog starts scatters nothing.
+        var short = ray
+        short[1].w = 0.3 * tMax
+        let none = try gpu.run(kernel, [.value(uniforms), .list(short), .value(Float(0.5))], width: 1, as: SIMD4<Float>.self)[0]
+        #expect(none.y == 0, "a ray that stops short of the start got weight \(none.y)")
     }
 }
 

@@ -1019,8 +1019,8 @@ static float3 volumetricFogLight(Ray ray, float tMax, constant FractalUniforms& 
                                  thread RandomStream& random)
 {
     float tScatter, weight;
-    if (!sampleFogDistance(ray.origin, ray.direction, tMax, lighting.fog,
-                           random.sample1D(DimFogDistance), tScatter, weight)) {
+    if (!sampleCameraFogDistance(ray.origin, ray.direction, tMax, lighting.fog,
+                                 random.sample1D(DimFogDistance), tScatter, weight)) {
         return 0.0;
     }
     float3 p = ray.origin + tScatter * ray.direction;
@@ -1243,7 +1243,9 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             if (bounce == 0) {
                 firstHit.albedo = skyLight;
                 if (!firstHitOnly && lighting.fog.density > 0.0 && lighting.fog.scatter > 0.0) {
+                    // The length is the fog's own, counted from where it starts (step 87).
                     float fogSkyMax = min(max(8.0 / max(lighting.fog.density, 1e-4), 100.0), 2000.0);
+                    if (lighting.fog.start > 0.0) fogSkyMax += lighting.fog.start;
                     light += volumetricFogLight(ray, fogSkyMax, fractal, lighting, pixelAngle, random);
                 }
             }
@@ -1339,10 +1341,14 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         }
         // Fog (step 25a) on the camera ray only: what it hides of this surface, and of all the light
         // that comes from it, is the sky in that direction (halo included), so far things melt into
-        // the sky. Bounce and shadow rays pass clear: picture fog, not a lit medium (Fog.h).
+        // the sky. It begins `fog.start` along the ray (step 87). Bounce and shadow rays pass clear: picture fog, not a lit medium (Fog.h).
         if (bounce == 0 && lighting.fog.density > 0.0) {
-            float clearance = fogClearance(ray.origin, ray.direction, t, lighting.fog);
+            float clearance = cameraFogClearance(ray.origin, ray.direction, t, lighting.fog);
             float3 fogColour = sky(ray.direction, lighting, true);
+            // A colour of the fog's own (step 87), by its amount; at 0 these lines don't run.
+            if (lighting.fogTint.w > 0.0) {
+                fogColour = mix(fogColour, lighting.fogTint.xyz, lighting.fogTint.w);
+            }
             light += (1.0 - clearance) * fogColour;
             throughput *= clearance;
             firstHit.albedo = mix(fogColour, albedo, clearance);

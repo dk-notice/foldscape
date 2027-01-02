@@ -27,7 +27,7 @@ Keeping it short without losing anything:
 ## Now
 
 **Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 86 are done. **Next:** Step 87.
+- Steps 74 to 87 are done. **Next:** Step 88.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (the Polish batch's known inputs) and `docs/hand-checks.md`.
 
@@ -135,6 +135,8 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   the running `stretch` in both `iterate()` and `iterate4D()` (or pre-iteration in `distanceEstimate()` for warps) and gets a case in `SafeDistanceTests`; one read under its own constant
   goes in `PipelineKey` like `boxAndSphereFolds` (`docs/features/shape.md`, Decisions).
 - **A new caller of `extraLightReach()` says whether it is fog** (`lights.md`, Decisions).
+- **Fog on the camera's ray goes through `cameraFogClearance()` and
+  `sampleCameraFogDistance()`** (its Start), light paths not (`sky-and-fog.md`).
 - **A new kind of light goes in `extraLightReach()`, `extraLightWeight()`,
   `LightClickTool.works(on:)` and `Light.putHighlight`**; a Local
   light's place is read with `Light.localPosition(camera:around:)`, never from its raw
@@ -176,18 +178,16 @@ The reasons are on the pages named; not every page says whose choice it was.
   that is the On switch every light has, on the Light Stack's Headlight row, and off keeps
   it in the scene (recommended, owner OK'd, 2026-12-27).
 - Steps 74 to 76 (recommended, owner OK'd, 2026-12-31; `aspect-lock.md`, `final-render.md`,
-  `composition-guides.md`, Decisions): the lock and the guides are viewing choices; the
-  lock's shapes; the export sizes under it.
-- Steps 78-1 to 82-2 and 84 (2027-01-01; `lights.md`, Decisions, which says how each was
-  decided): a travelling or Local light, the In picture tools, Kelvin.
+  `composition-guides.md`, Decisions): the aspect lock, its export sizes, the guides.
+- Steps 78-1 to 82-2 and 84 (2027-01-01; `lights.md`, Decisions): a travelling or Local
+  light, the In picture tools, Kelvin.
   Step 83: `light-guide.md`.
-- Steps 80, 85 and 86 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
-  `ground.md`): the Meter's two numbers; the sky's Below color, the radial backdrop; the
-  ground's recipes, Edge fade's curve, the camera ray's mix.
+- Steps 80, 85, 86 and 87 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
+  `ground.md`): the Meter; the sky's Below color, the radial backdrop, the fog's tint and
+  Start; the ground's recipes and Edge fade.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
-  always-visible tiles, no longer collapsed (2026-12-19's choice).
-- Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions, which says who chose what): Post's
-  six sections, their order and Resets.
+  always-visible tiles.
+- Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post's six sections.
 - Steps 71b-1 to 71b-2b (recommended, owner OK'd, 2026-12-27; `lights.md`, Decisions): the
   On switches, the Kind picker, the new bulb's start, Solo, stops, Sky off.
 - The headlight is first a low fill light for views from inside a shape (owner, 2026-12-02); its

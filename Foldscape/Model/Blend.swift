@@ -882,7 +882,9 @@ nonisolated extension Lighting {
 
 nonisolated extension Fog {
     /// Both shown: distance on a log scale (15 → 60 passes 30 halfway), hug, amount and scatter
-    /// straight; anisotropy keeps the active side when only one end has light shafts.
+    /// straight; anisotropy keeps the active side when only one end has light shafts. The tint's
+    /// amount and the start straight; the tint's colour and brightness are the end's that uses
+    /// them (as the sky's Below colour), so they never drift towards one that shows nowhere.
     /// Shown on one end only: that end's fog thinning in (or out) with the blend.
     static func blend(_ a: Fog, _ b: Fog, _ t: Double) -> Fog {
         Blend.fading(a, b, t, isShown: \.isShown, fade: \.amount) {
@@ -893,6 +895,12 @@ nonisolated extension Fog {
             mix.scatter = Blend.value(a.scatter, b.scatter, t)
             mix.anisotropy = Blend.activeSide(a.anisotropy, b.anisotropy, t,
                                               aOn: a.scatter > 0, bOn: b.scatter > 0, with: Blend.value)
+            mix.tintAmount = Blend.value(a.tintAmount, b.tintAmount, t)
+            let (aTinted, bTinted) = (a.tintAmount > 0, b.tintAmount > 0)
+            mix.tint = Blend.activeSide(a.tint, b.tint, t, aOn: aTinted, bOn: bTinted, with: Blend.vector)
+            mix.tintBrightness = Blend.activeSide(a.tintBrightness, b.tintBrightness, t,
+                                                  aOn: aTinted, bOn: bTinted, with: Blend.value)
+            mix.start = Blend.value(a.start, b.start, t)
             return mix
         }
     }

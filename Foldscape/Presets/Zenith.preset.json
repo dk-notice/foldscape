@@ -225,7 +225,15 @@
         "distance" : 40,
         "hug" : 0,
         "isShown" : false,
-        "scatter" : 0
+        "scatter" : 0,
+        "start" : 0,
+        "tint" : [
+          1,
+          1,
+          1
+        ],
+        "tintAmount" : 0,
+        "tintBrightness" : 1
       },
       "haloSize" : 13.70415528025014,
       "haloStrength" : 0,

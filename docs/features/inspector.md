@@ -38,7 +38,7 @@ how the number rows, color swatches and checkboxes behave. In short:
   on **Shape**, **Placement** sits at the bottom and individual **Mirror Planes** sit inside a
   collapsed disclosure under **Folds**. Inactive secondary rows (the ground's **Pattern**, **Wind direction** and **Water drift**
   at `Ripples = 0`, **Top color** / **Slope angle** at `Slope amount = 0`)
-  stay hidden until their parent control is above zero; a tile beside its parent's stays in place and dims instead (**Halo size** at `Halo = 0`, the sky's **Below** color at `Below amount = 0`, fog's **Directionality** at `Light shafts = 0`, **Ripple size** at `Ripples = 0`, the disc's **Radius** and **Edge fade** for an endless ground).
+  stay hidden until their parent control is above zero; a tile beside its parent's stays in place and dims instead (**Halo size** at `Halo = 0`, the sky's **Below** color at `Below amount = 0`, fog's **Directionality** at `Light shafts = 0`, its **Tint** and **Tint brightness** at `Tint amount = 0`, **Ripple size** at `Ripples = 0`, the disc's **Radius** and **Edge fade** for an endless ground).
 - At the top of five tabs sits a **Mutate** bar (Gentle / Medium / Wild strength, plus a 3×3
   Variations button) for exploring visually in one undo step ([Visual hunting studio](studio.md)):
   **Mutate Shape** on Fractal and Transform, **Mutate Light** on Light, and on Color and Surface
@@ -513,7 +513,7 @@ reasons are under Decisions, below.
   Radius), what it is made of (Color, Roughness, Metal), then ripples last, so the rows
   ripples add push nothing else down; no group heading, the Ripples tile's own name being
   one. A tile that shares a row with its parent dims where it does nothing instead of
-  appearing (Directionality, Ripple size, Radius, Wind direction for Rings), by Halo size's
+  appearing (Directionality, fog's Tint and Tint brightness since step 87, Ripple size, Radius, Wind direction for Rings), by Halo size's
   rule from step 71-1. Pattern and Shape stay the system's segmented pickers inside a tile:
   both fit at 280 points, and the control channel still `choose`s from them under the names
   they had. A key that changes only the backdrop opens World, and its red dot is World's
@@ -665,6 +665,8 @@ reasons are under Decisions, below.
     sheets chose the curve and kept the end the bar already had.
   - Chosen on `RangeSheets` (step 72-3): Aperture (0–8 % of 50 %, curved) and Chromatic
     aberration (0–2.5 % of 5 %, curved); [Lens and post](lens-and-post.md), Decisions.
+  - Chosen on `RangeSheets` (step 87): fog's Start (0–2 of 10) and Tint brightness (0–2 of
+    10, curved like Sky brightness); [Sky and fog](sky-and-fog.md), Decisions.
   - Fold Transforms' rotations and Rotation Step, ±45° of ±180°: "the small twists that
     give useful shapes" (a comment in `Inspector+FoldTransforms.swift`; no comparison recorded).
     Rotation Step was widened from ±30° because Megastructure's −40.7° sat pinned at the end

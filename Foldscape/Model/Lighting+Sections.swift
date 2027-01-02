@@ -17,7 +17,7 @@ nonisolated extension Lighting {
         case backdrop
         /// What holds for every light at once: Bounces and the emissive multiplier.
         case global
-        /// Distance and Hug ground; whether the fog shows is kept, as the other shown/hidden parts' are.
+        /// Every fog setting but the switch: whether the fog shows is kept, as the other shown/hidden parts' are.
         case fog
     }
 

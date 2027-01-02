@@ -51,6 +51,18 @@ struct RangeSheets {
         scene.lighting.fog.isShown = true
     }
 
+    /// Warm fog that begins just in front of the shape and thickens through its depth, in front
+    /// of a separate black backdrop (step 87): the front stays clear and the far side hazes.
+    nonisolated static func tintedFogOnBlack(_ scene: inout SceneModel) {
+        scene.lighting.separateBackground = true
+        scene.lighting.backgroundBrightness = 0
+        scene.lighting.fog.isShown = true
+        scene.lighting.fog.distance = scene.camera.distance * 0.3
+        scene.lighting.fog.start = 0.75
+        scene.lighting.fog.tint = [1, 0.7, 0.4]
+        scene.lighting.fog.tintBrightness = 0.5
+    }
+
     nonisolated static func facingTheSun(_ scene: inout SceneModel) {
         // The halo is around the sun: look towards it, from below, so it is in the picture.
         scene.camera.yaw = scene.lighting.sunAzimuth + 180
@@ -176,6 +188,16 @@ struct RangeSheets {
                 $0.lighting.fog.scatter = 0.8
             },
             set: { $0.lighting.fog.anisotropy = $1 }),
+        // Thick fog (half hidden half a camera distance in), so where it begins shows (step 87).
+        Row(name: "Fog start", bar: .fogStart,
+            prepare: { $0.lighting.fog.isShown = true; $0.lighting.fog.distance = $0.camera.distance * 0.5; $0.ground.isShown = true },
+            set: { $0.lighting.fog.start = $1 }, presets: ["Brain Coral", "Fossil Reliquary"]),
+        // The tint against a black backdrop, where a fog without one shows nothing.
+        Row(name: "Fog tint amount", bar: .fogTintAmount,
+            prepare: { tintedFogOnBlack(&$0) }, set: { $0.lighting.fog.tintAmount = $1 }, presets: ["Fossil Reliquary"]),
+        Row(name: "Fog tint brightness", bar: .fogTintBrightness,
+            prepare: { tintedFogOnBlack(&$0); $0.lighting.fog.tintAmount = 1 },
+            set: { $0.lighting.fog.tintBrightness = $1 }, presets: ["Fossil Reliquary"]),
         Row(name: "Ground height", bar: .groundHeight,
             prepare: { $0.ground.isShown = true }, set: { $0.ground.height = $1 }),
         Row(name: "Ground roughness", bar: .groundRoughness,

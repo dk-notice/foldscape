@@ -57,6 +57,11 @@ nonisolated extension SliderTravel {
     static let fogHug = SliderTravel(range: 0...4)
     static let fogScatter = SliderTravel(range: Fog.scatterRange)
     static let fogAnisotropy = SliderTravel(range: Fog.anisotropyRange)
+    static let fogTintAmount = SliderTravel(range: Fog.tintAmountRange)
+    /// As the sky's Brightness: the fog's own color is a light like the sky's.
+    static let fogTintBrightness = SliderTravel(range: 0...2, scale: .curved)
+    /// In camera distances: 1 is the orbit target, 2 well behind most shapes.
+    static let fogStart = SliderTravel(range: 0...2)
     /// The range sheets' row only: the tile has no bar since step 71-2 (`Inspector+Ground`).
     static let groundHeight = SliderTravel(range: -5...5)
     static let groundRoughness = SliderTravel(range: Ground.shineRange)

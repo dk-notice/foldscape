@@ -2,10 +2,11 @@ import Foundation
 
 /// Distance fog (step 25a): what the camera sees fades into the sky the further away it is. The
 /// fog takes the sky's colour in each direction, halo included, so an endless ground melts into the
-/// sky at the horizon and looking towards the sun the haze glows.
+/// sky at the horizon and looking towards the sun the haze glows; by `tintAmount` it takes a
+/// colour of its own instead (step 87), which shows on a black backdrop.
 ///
-/// Picture fog: only the camera's rays pass through it. It casts no light shafts and doesn't dim the
-/// sunlight reaching a surface (true fog needs volume path tracing; parked in docs/ideas.md).
+/// Picture fog: only the camera's rays pass through it, and it doesn't dim the sunlight reaching
+/// a surface. With `scatter` above 0 the lights also cast shafts through it (step 67a).
 /// Part of the light (`Lighting.fog`): saved, undone and carried by the mixer with it. Off by
 /// default; older files have none.
 ///
@@ -30,6 +31,17 @@ nonisolated struct Fog: Codable, Equatable {
     /// Henyey–Greenstein phase asymmetry (−0.8…0.95, step 67a): higher values concentrate bright
     /// forward-scattered god rays when looking toward a light; 0 gives even isotropic mist.
     var anisotropy: Double = 0.6
+    /// How far the fog's colour is taken from the visible background's towards `tint`, 0…1
+    /// (step 87). 0 is the fog as it always was, and changes no picture.
+    var tintAmount: Double = 0
+    /// The fog's own colour, by `tintAmount`, times `tintBrightness`: the light a wall of fog
+    /// thick enough to hide everything shows. White at brightness 1 by default, a pale mist.
+    var tint = SIMD3<Double>(1, 1, 1)
+    var tintBrightness: Double = 1
+    /// Where the fog begins in front of the camera, as a multiple of the camera's distance to
+    /// its orbit target, as `Lens.focus` is (step 87): 0 is at the lens; at 1 whatever is
+    /// nearer than the target stays clear. Measured along each ray.
+    var start: Double = 0
 
     /// Down to a hundredth of a unit, for haze in a close-up where the whole picture is a
     /// fraction of a unit deep (step 71-3).
@@ -38,6 +50,9 @@ nonisolated struct Fog: Codable, Equatable {
     static let amountRange: ClosedRange<Double> = 0...1
     static let scatterRange: ClosedRange<Double> = 0...1
     static let anisotropyRange: ClosedRange<Double> = -0.8...0.95
+    static let tintAmountRange: ClosedRange<Double> = 0...1
+    static let tintBrightnessRange = Lighting.skyBrightnessRange
+    static let startRange: ClosedRange<Double> = 0...10
 
     /// Whether the renderer draws it at all.
     var isVisible: Bool { isShown && amount > 0 }
@@ -45,6 +60,12 @@ nonisolated struct Fog: Codable, Equatable {
     /// The fog's thickness at the ground, per world unit: light crossing a stretch `s` of even fog
     /// keeps exp(−density · s), so it is half gone at `distance`. 0 when not drawn.
     var density: Double { isVisible ? log(2) / distance * amount : 0 }
+
+    /// The fog's own colour as light: `tint` × `tintBrightness`.
+    var tintLight: SIMD3<Double> { tint * tintBrightness }
+
+    /// Where the fog begins, in world units along a ray, for a camera `distance` from its target.
+    func startDistance(cameraDistance distance: Double) -> Double { start * distance }
 }
 
 // MARK: Loading
@@ -60,6 +81,10 @@ nonisolated extension Fog {
         amount = try c.decodeIfPresent(Double.self, forKey: .amount) ?? d.amount
         scatter = try c.decodeIfPresent(Double.self, forKey: .scatter) ?? d.scatter
         anisotropy = try c.decodeIfPresent(Double.self, forKey: .anisotropy) ?? d.anisotropy
+        tintAmount = try c.decodeIfPresent(Double.self, forKey: .tintAmount) ?? d.tintAmount
+        tint = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .tint) ?? d.tint
+        tintBrightness = try c.decodeIfPresent(Double.self, forKey: .tintBrightness) ?? d.tintBrightness
+        start = try c.decodeIfPresent(Double.self, forKey: .start) ?? d.start
     }
 
     func clamped() -> Fog {
@@ -69,6 +94,10 @@ nonisolated extension Fog {
         fog.amount = amount.clamped(to: Self.amountRange)
         fog.scatter = scatter.clamped(to: Self.scatterRange)
         fog.anisotropy = anisotropy.clamped(to: Self.anisotropyRange)
+        fog.tintAmount = tintAmount.clamped(to: Self.tintAmountRange)
+        fog.tint = tint.clampedComponents(to: Lighting.colourRange)
+        fog.tintBrightness = tintBrightness.clamped(to: Self.tintBrightnessRange)
+        fog.start = start.clamped(to: Self.startRange)
         return fog
     }
 }

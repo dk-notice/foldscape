@@ -218,6 +218,11 @@ Use these gallery concepts to judge the ideas above alongside the planned
   8 samples, likely because sharp guides meet a blurred picture; and the window's fade is ~4 % worse than
   raw between ~48 and 128 samples there. Ending the fade sooner for wide apertures was dropped from step
   16 (owner, 2026-11-30): a few seconds while settling. Measure with `SampleSheets` if it comes back.
+- **A built-in preset that holds the whole Backlit Coral look** (Claude suggested, 2027-01-01,
+  Step 90; the owner has not answered): the mood sets only the lights and the sky, so the
+  close-up of thin parts, Subsurface with Directionality and any fog must come from the scene.
+  Only a preset can hold those. A Lumen gallery scene with thin fins or petals is the likely
+  start (`FoldscapeTests/MoodScenes/`) → with the softbox moods of Step 98, or any time.
 - **HDR video** (Claude suggested, owner agreed to park, 2026-11-30): HEVC 10-bit with the HDR highlights,
   as the HEIC stills have (HLG or PQ). Needs 16-bit frames and the HDR stretch per frame → any time (video is built).
 - **Finer gradient bands**: weighting later iterations more in the orbit average turned the colour

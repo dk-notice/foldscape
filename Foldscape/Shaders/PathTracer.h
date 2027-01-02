@@ -1525,7 +1525,9 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
         // keep every bit. Lights and bounces both read `gloss`, so they share the split.
         float metalBelowGlass = metal;
         if (!onGround && metal > 0.0 && material.transmission > 0.0) {
-            metalBelowGlass = min(metal / (1.0 - (1.0 - metal) * material.transmission), 1.0);
+            // Metal over (metal + the non-metal Glass left): written so that the divisor is at
+            // least `metal`, never 0, and Glass 1 gives exactly 1.
+            metalBelowGlass = metal / (metal + (1.0 - metal) * (1.0 - material.transmission));
         }
         if (glossy) {
             gloss = glossAt(normal, -ray.direction, albedo, roughness, metalBelowGlass,

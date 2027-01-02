@@ -61,15 +61,8 @@ Rules for Batches F to M:
 ### Batch F — Framing and the macro light
 
 A locked frame and its composition guides first (Steps 74 to 76, built), so every later trial is judged in the same crop, and light sampling gathered in one place (Step 77, built); then a light that
-travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built), a beam and an aim for a Local light (Step 81-1, built), and a headlight that can be left behind as one (Step 81-2, built), and a light aimed, placed or given its highlight by a click in the picture (Step 82, built), and a Local light's place counted from its aim, so it swings round the spot it lights (Step 82-2, built); then the sky, ground and
+travels with the camera and keeps its size and falloff at any zoom, bright up to its bulb (Steps 78-1 and 78-2, built), and that blends with a pinned light and can be left where it is (Step 79, built), a Meter that sets Exposure from the picture when a close light swings it by stops (Step 80, built), a beam and an aim for a Local light (Step 81-1, built), and a headlight that can be left behind as one (Step 81-2, built), and a light aimed, placed or given its highlight by a click in the picture (Step 82, built), and a Local light's place counted from its aim, so it swings round the spot it lights (Step 82-2, built), and the Light Guide that draws the light over the picture (Step 83, built); then the sky, ground and
 fog a studio shot needs; then the two moods that prove it.
-
-#### Step 83: Light Guides (`L14`)
-
-A viewport-only outline of the picked light, drawn as the orbit pivot is so nothing SwiftUI
-watches changes each frame: its nominal radius, an aim line and a target cross, kept when the
-lamp is behind the camera. Checked with Lens Distortion on and a portrait crop. No wall
-occlusion yet (Step 118).
 
 #### Step 84: Kelvin (`L11`)
 
@@ -341,7 +334,7 @@ statements and every bit.
 
 #### Step 118: Light Guides that know the walls (`L14`)
 
-Step 83's outline drawn solid in open air and dimmed where the light is behind or inside the
+The [Light Guide](features/light-guide.md) (Step 83) drawn solid in open air and dimmed where the light is behind or inside the
 shape, from a sharp depth of the first hit.
 
 #### Step 119: Flags and black cards in the renderer (`L9`)

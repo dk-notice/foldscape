@@ -172,6 +172,7 @@ While a number box is being typed in, Undo steps back through the typing instead
 | Aspect Ratio → Free, 1:1 … Custom, Portrait | | Hold the picture to a shape, with a dark matte around it; **Portrait** stands it upright ([Aspect lock](features/aspect-lock.md)). Remembered across launches. |
 | Guides → Show Guides | ⌥⌘G | Hide or show the ticked [composition guides](features/composition-guides.md) without changing which are ticked. |
 | Guides → Thirds, Golden Ratio, Diagonals, Center Cross, Lock Screen Clock, Reels Safe Area | | Tick the guides drawn over the picture, several at once. The last two need their own frame (the upright iPhone; an upright `9:16`) and are greyed out elsewhere. Never in a saved image or video. Remembered across launches. |
+| Light Guide | ⌥⌘L | Draw the shown Local light over the picture while lights are worked on: its bulb, its aim and its beam ([Light Guide](features/light-guide.md)). On at first. Never in a saved image or video. Remembered across launches. |
 | Navigation → Trackpad Scroll Zooms | | Off (default): trackpad two-finger drag orbits (Shift pans) and Pinch zooms without coasting. On: trackpad scroll zooms toward the pointer (remembered across launches). |
 | Navigation → Invert Mouse Scroll Zoom | | Flip mouse scroll-wheel zoom direction (remembered across launches). |
 | Shaded, Normals, Steps, Depth, Distance Estimate, Albedo, Motion, Material Mask | ⌘1–⌘8 | What the picture shows ([debug views](how-it-works.md#debug-views)). |

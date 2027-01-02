@@ -58,6 +58,7 @@ struct ShortcutsPopover: View {
                             ("⌘1 – ⌘8", "Shaded and Debug views"),
                             ("⌘D", "Toggle Denoise"),
                             ("⌥⌘G", "Show or hide composition guides"),
+                            ("⌥⌘L", "Show or hide the Light Guide"),
                         ])
                         group("File, Timeline & Export", items: [
                             ("Space / ⌥Space", "Play or pause timeline"),

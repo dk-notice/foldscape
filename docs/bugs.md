@@ -9,6 +9,16 @@ bugs: they are under "Known limits" on the feature's page in
 [features/](features/).
 <!-- template:end intro -->
 
+- **A click in the picture ignores Lens Distortion** (2027-01-01, Step 83; reproduced through
+  the control channel). With **Post → Lens distortion** at `0.5`, `light-click aim 0.3 0.3`
+  aimed the light at a spot the window shows at `0.237, 0.237` (the Light Guide's cross and the
+  lit pool both sat there; with `-0.5`, a click at `0.72, 0.7` landed at `0.744, 0.722`). Off
+  by nothing at the picture's middle and most towards its corners. First guess at the cause:
+  the surface probe sends its ray through the clicked point of the unbent picture
+  (`measureSurfaceSpot`, `Renderer.probeSpot`), where the gradient's and the mask's
+  eyedroppers first map the point as the present pass does (`ViewportRenderer.distorted`).
+  A mouse click with an In picture tool goes the same way (`AppState.clickLight`); the
+  double-click that focuses the lens and the ⌘-double-click probably do too (not tried).
 - **Editing a key costs more the more keys a clip has** (measured 2027-01-01, same session):
   `39 ms` on the 973-key-time clip, `75 ms` at 1,000 key times with every track keyed and
   `0.3 s` at 5,000 (Release; `0.27 s` and `0.43 s` for the first two on Debug), where a ten-key

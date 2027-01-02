@@ -666,6 +666,7 @@ extension AppState {
             "size=\(size.x)x\(size.y)",
             "aspect=\(viewport.aspectLock.shortName)",
             "guides=\(viewport.compositionGuides.shortName(ratio: viewport.aspectLock.ratio))",
+            "light-guide=\(lightGuideText)",
             "denoise=\(onOff(viewport.denoise))",
             "hdr=\(onOff(viewport.hdr))",
             formatCamera(cam),
@@ -685,6 +686,19 @@ extension AppState {
     }
 
     private func onOff(_ on: Bool) -> String { on ? "on" : "off" }
+
+    /// The Light Guide drawn over the picture now (step 83): `none`, or where its parts are,
+    /// 0…1 across and down the picture: `bulb:0.412,0.305/aim:0.5,0.5`, a part that isn't
+    /// drawn left out (a bulb behind the camera), `/ring` after them when a beam's rim is.
+    private var lightGuideText: String {
+        guard let guide = lightGuideNow, !guide.isEmpty else { return "none" }
+        func place(_ name: String, _ at: SIMD2<Double>?) -> String? {
+            at.map { "\(name):\(String(format: "%.4g", $0.x)),\(String(format: "%.4g", $0.y))" }
+        }
+        let parts = [place("bulb", guide.bulb), place("aim", guide.aim), guide.beamRing.isEmpty ? nil : "ring"]
+        let text = parts.compactMap { $0 }.joined(separator: "/")
+        return text.isEmpty ? "line" : text
+    }
 
     /// The mixer's four weights, in the Tracks line's order: "shape=1.00 surface=0.50 …".
     private var mixerWeightsText: String {

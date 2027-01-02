@@ -85,7 +85,7 @@ The code is in three layers that never mix:
 | Layer | Folder | Rule |
 |---|---|---|
 | Model | `Foldscape/Model/` | Plain Swift data that can be saved and compared. Knows nothing about Metal or the window. |
-| Renderer | `Foldscape/Renderer/` + `Shaders/` | Owns every Metal object. Each frame it receives a frozen copy (a **snapshot**) of the scene and never changes it; it only reports progress back. |
+| Renderer | `Foldscape/Renderer/` + `Shaders/` | Owns every Metal object. Each frame it receives a frozen copy (a **snapshot**) of the scene and never changes it; it only reports back: progress, and the scene each frame of the window is drawn from. |
 | UI | `Foldscape/UI/` | SwiftUI views that edit the model. Only `MetalViewport` creates renderer objects. |
 
 This keeps the one source of truth (the model) simple: undo, saving, presets, the mixer and the
@@ -99,6 +99,7 @@ timeline all work on plain data and can be tested without a GPU.
 | Part | What it holds |
 |---|---|
 | `AspectLock` | The shape the window's picture is held to, and its fit into the room in whole pixels. A viewing choice kept beside the model's types because it is plain data; not part of `SceneModel`. |
+| `LightGuide` | Where the shown Local light's bulb, aim, aim line and beam rim fall in the window's picture, through the camera's projection and Lens Distortion's bend. Worked out from the scene for the window to draw; not stored anywhere. |
 | `CompositionGuides` | The guides laid over the window's picture: which are ticked, and each one's lines and covered areas as fractions of the picture. A viewing choice, like `AspectLock`. |
 | `ExportSizes` | The sizes the two render dialogs offer under the aspect lock: the window's, the locked shape's, and the destinations (an iPhone wallpaper, Reels, …). |
 | `OrbitCamera` | Target, distance, yaw, pitch, field of view; the position is worked out from them (as `Double`). `OrbitCamera+Framing` decides where Frame Shape and Get Out put it. |
@@ -133,7 +134,7 @@ refuses the file; in a timeline key or the mixer, that key or the mixer is left 
 |---|---|
 | `Renderer` | Builds the pipelines; `encodeSample` (one sample for every pixel) and `encodePresent` (to the screen); offscreen renders for tests. |
 | `PipelineKey`, `PipelineCache` | Which compiled kernel draws a shape (its function constants), for the renderer and the GPU test kernels that call `distanceEstimate()`, plus the disk-backed `MTLBinaryArchive` cache under `~/Library/Caches/` keyed to the build's shader library. |
-| `ViewportRenderer`, `ViewportOptions` | The window's drawing: when to restart, preview or refine, the denoiser, HDR; the viewing choices it reads each frame, as one value. |
+| `ViewportRenderer`, `ViewportOptions` | The window's drawing: when to restart, preview or refine, the denoiser, HDR; the viewing choices it reads each frame, as one value. It tells the window the scene each frame is drawn from (`onSceneDrawn`), which the Light Guide follows. |
 | `PreviewSize` | The moving preview's size: Auto (half, or down to a third when frames take too long), Full, or a fixed height. |
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
 | `DriverImage`, `DriverHistogram`, `MaskHistogram`, `DriverReadout`, `BandHighlight` | The gradient driver image (each pixel's driver value and the Material Mask pattern's value, written by the window's first sample) and what reads it: for the gradient ramp the histogram, the eyedropper and the band highlight in the present pass; for the Material Mask's band bar its histogram and eyedropper. |
@@ -150,7 +151,7 @@ refuses the file; in a timeline key or the mixer, that key or the mixer is left 
 | Files | Job |
 |---|---|
 | `AppState` and `AppState+*` | The app's state: the scene document (live scene, mixer, timeline and camera slots; its edit rules are `Model/SceneDocument.swift`) and the timeline's cursor, the scene the inspector edits (`scene`) and the one the picture shows (`shownScene`), viewing choices, the current file, undo, renders under way. Four areas of viewing choices are objects of their own, each held by `AppState` and none pointing back at it: the window's layout (workspace mode, panels and their widths, the inspector's tab, Clean Canvas) is `WorkspaceState` (`AppState.workspace`); the preset lists, the pinned snapshots and the Variations grid's choices are `StudioState` (`AppState.studio`); how the picture is shown (debug view, samples, Denoise, HDR, preview size, the aspect lock, scroll preferences, the Move picker, the picked light, the HUD notice, the renderer's progress) is `ViewportState` (`AppState.viewport`); and how the timeline strip is laid out (lanes, the Curve Editor, the hover preview over a key) is `TimelineViewState` (`AppState.timelineView`). What decides which scene is edited and shown stays in `AppState` beside the edit and undo rules: the cursor, the selected row, playback, Auto-Key, the unkeyed preview, the Custom Camera, and a camera, light or placement while a drag moves it. Each `+` file is one job: launch, files, autosave, timeline, single keys, lights, ground, fog, framing, final render, video, and the camera, light or fractal while a drag moves it. |
-| `ContentView`, `ViewportView`, `ViewportHUD`, `MetalViewport`, `PictureFrame`, `CompositionGuidesOverlay` | The window: picture (laid out at the aspect lock's shape inside a matte by `PictureFrame`, with the composition guides drawn over it by `CompositionGuidesOverlay`), strip, inspector, toolbar; floating canvas HUD (`MoveTargetPill`, `CameraSlotsPill`, `ViewportModeBorder`, `ViewportNoticeBanner`, `PinSnapshotPill`); mouse/trackpad gestures and `CALayer` pivot reticle; the bridge to the renderer. |
+| `ContentView`, `ViewportView`, `ViewportHUD`, `MetalViewport`, `PictureFrame`, `CompositionGuidesOverlay` | The window: picture (laid out at the aspect lock's shape inside a matte by `PictureFrame`, with the composition guides drawn over it by `CompositionGuidesOverlay`), strip, inspector, toolbar; floating canvas HUD (`MoveTargetPill`, `CameraSlotsPill`, `ViewportModeBorder`, `ViewportNoticeBanner`, `PinSnapshotPill`); mouse/trackpad gestures, the `CALayer` pivot reticle and the Light Guide's layers; the bridge to the renderer. |
 | `Inspector`, `InspectorTabBar`, `InspectorRows`, `Inspector+*`, `InspectorSection`, `InspectorTab`, `SliderRow`, `SliderBar`, `ScrubField`, `SliderTravel`, `InspectorBars`, `NumberField`, `ColourSwatch`, `LightBall` | The inspector: the panel, its tab bar, the row functions, one file per section, and its controls. |
 | `EditDrag`, `TypingHandoff`, `PanelResizeHandle`, `PillSegment` | Shared pieces: one value drag as one undo step; waiting for a typed number before a drag; a side panel's resize handle; a pill tab's label. |
 | `MixerStrip`, `TimelineRow`, `TimelineRuler`, `RulerKeysView`, `RulerKeys`, `TimelineCurveEditor`, `CurveKeysView`, `CurveKeys`, `TimeScale`, `KeyMark`, `ClockLayerView`, `MixLabel` | The strip under the picture, and the note over the picture while it shows a mix. |
@@ -167,7 +168,7 @@ exactly what the renderer reads (a drag SwiftUI doesn't observe wakes it through
 
 ### Viewing choices
 
-Viewing choices (debug view, samples, preview size, the aspect lock, the composition guides, Denoise, HDR, panel and timeline layout,
+Viewing choices (debug view, samples, preview size, the aspect lock, the composition guides, the Light Guide's switch, Denoise, HDR, panel and timeline layout,
 navigation preferences, HUD notices, pins, Undo History) live
 in `AppState` and the area objects it holds: not saved in files, not undone (ruler zoom and live
 panel-resize drags are each view's own state). The window's layout is `AppState.workspace`

@@ -50,7 +50,9 @@ Inspector → World tab, **Ground** section. Every row: [controls.md, World tab]
   0.08: black acrylic, which reflects from any angle where Obsidian and the waters reflect a few
   percent seen from above). A recipe sets Color, Roughness, Metal and Ripples (with the ripples'
   size and pattern when it has ripples); Height, Shape, Radius, Edge fade, Wind direction and
-  Water drift stay. A chip shows selected while the ground still has its values.
+  Water drift stay. A chip shows selected while the ground still has its values. The chips are
+  two rows of three, and are hidden while Show Only Animated Settings is on (they are not
+  settings).
 - **Height** (±20, on a tile without a bar: a drag moves it 0.01 a point) and **Touch Shape**, which measures the lowest point
   again: use it after moving or changing the fractal.
 - **Color** (mid grey by default).
@@ -74,7 +76,7 @@ Inspector → World tab, **Ground** section. Every row: [controls.md, World tab]
   moves with it. Edge fade is the share of the radius, counted in from the rim, over which the
   disc fades into what is behind it: 0 is a hard edge, 0.5 fades the outer half, 1 fades from
   the middle. Its shadows and reflections fade with it.
-- Reset puts color, roughness, metal, ripples, ripple size, pattern, shape, radius and edge fade back and keeps whether it shows and its height (it also makes
+- Reset puts color, roughness, metal, ripples, ripple size, pattern, wind direction, water drift, shape, radius and edge fade back and keeps whether it shows and its height (it also makes
   a half-dissolved ground whole).
 
 Double-clicking the ground focuses the lens on it, and ⌘-double-click orbits a spot on it, like the
@@ -149,11 +151,12 @@ fills it), then a wider and a narrow one close under the lowest point found so f
 so the passes refine it to about 0.001 × the fractal's size. If the shape changes while measuring,
 it measures again.
 
-**Dissolving:** a blend with a ground on one end gives it a hidden amount between 0 and 1. Each ray
-(camera, bounce and shadow alike) passes through it with chance 1 − amount, so the average shows the
-ground partly there, shadows included. The random number is drawn only when a ray meets a part-way
-ground, so every other picture keeps its random numbers and renders still repeat exactly. Show
-ground (off, then on) makes a dissolved ground whole again.
+**Dissolving:** a blend with a ground on one end gives it a hidden amount between 0 and 1. A
+bounce or shadow ray passes through it with chance 1 − amount, so the average shows the ground
+partly there, shadows included; the camera's own ray is treated as told under Edge fade, below.
+The random number is drawn only when a ray meets a part-way ground, so every other picture keeps
+its random numbers and renders still repeat exactly. Show ground (off, then on) makes a
+dissolved ground whole again.
 
 **Edge fade** (step 86) is the same dissolve with a share that depends on the place: whole up to
 1 − Edge fade of the radius from the disc's middle, gone at the rim, eased at both ends
@@ -317,21 +320,21 @@ Not verified:
   survives a change of Radius; default 0, so older pictures and the built-in presets keep every
   bit. The three functions that answer for a partly-there ground (`groundDistance`,
   `groundLetsBy`, `groundSeen`) all read `groundThere()`.
-- **The fade is eased (smoothstep)** (owner, on a sheet, 2027-01-01): a straight ramp showed a
-  faint line where the fade starts, and a long tail ((1 − x)²) made the disc look smaller than
-  its Radius.
+- **The fade is eased (the smoothstep curve)** (recommended, owner OK'd, 2027-01-01, from a
+  one-off sheet of three curves): a straight ramp showed a faint line where the fade starts,
+  and a long tail ((1 − x)²) made the disc look smaller than its Radius.
 - **The camera's ray mixes a partly-there ground with the sky; it doesn't draw a yes or no**
   (step 86; proposed by Gemini and ChatGPT in a second opinion, owner agreed to try it,
   2027-01-01). The fractal is marched before the ground is tested, so where it was missed, what
   is behind the ground is the sky's formula and needs no second path. At 32 samples a faded
   matte rim's error against a settled picture went from 0.044 (independent draws) to 0.014
-  (stratified draws), and a faded mirror's, scaled by the share left, from 2.7 to 1.4 times a
+  (stratified draws, which the ray still uses where it can't be mixed) to 0.005 (mixed), and a faded mirror's, scaled by the share left, from 2.7 to 1.4 times a
   whole mirror's (`GroundEdgeFadeTests`). The guides and one-look views get the same mix, and
   count the ground as a surface where it is at least half there.
 - **Recipes write plain numbers and are not saved as a choice** (step 86), like the Surface
   tab's materials and the Light tab's moods: every value stays editable and blends. A recipe
   is what the ground is made of; where it is and how far it reaches stay. The six and their
-  values were chosen by the owner on a sheet (2027-01-01; Dark Mirror proposed by Gemini: a
+  values: recommended, owner OK'd on a sheet, 2027-01-01 (Dark Mirror proposed by Gemini: a
   non-metal reflects about 4 % seen from above, so Obsidian and the waters could not give a
   plinth's reflection).
 - **The dissolve amount is saved,** like a shape morph, so Keep Mix part-way through a dissolve

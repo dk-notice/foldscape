@@ -16,20 +16,25 @@ nonisolated struct GroundEdgeFadeTests {
         Ground(isShown: true, height: -2, shape: .disc, radius: 4, edgeFade: edgeFade, amount: amount)
     }
 
-    /// What the shader says about rays that come down at a slant and meet the plane at
-    /// `fromMiddle` × the radius from the disc's middle: (how much is there or −1 for a miss,
-    /// the share of light let by, seen in a one-look view, the share of 4096 tries that met it).
-    static func answers(_ ground: Ground, fromMiddle: [Double]) throws -> [SIMD4<Float>] {
+    static let placement = Placement(position: [centre.x, 0, centre.y])
+
+    /// Rays that come down at a slant and meet the plane at each share of the radius from the
+    /// disc's middle, as the check kernels take them (origin, direction).
+    static func rays(_ ground: Ground, fromMiddle: [Double]) -> [SIMD4<Float>] {
         let direction = simd_normalize(SIMD3<Double>(0.3, -1, 0.2))
-        let rays = fromMiddle.flatMap { share -> [SIMD4<Float>] in
+        return fromMiddle.flatMap { share -> [SIMD4<Float>] in
             let meets = SIMD3(centre.x + share * ground.radius * 0.6, ground.height, centre.y + share * ground.radius * 0.8)
             let origin = meets - 5 * direction
             return [SIMD4(SIMD3<Float>(origin), 0), SIMD4(SIMD3<Float>(direction), 0)]
         }
+    }
+
+    /// What the shader says about those rays: (how much is there or −1 for a miss,
+    /// the share of light let by, seen in a one-look view, the share of 4096 tries that met it).
+    static func answers(_ ground: Ground, fromMiddle: [Double]) throws -> [SIMD4<Float>] {
         let gpu = try TestGPU()
-        let placement = Placement(position: [centre.x, 0, centre.y])
         let out = try gpu.run(try gpu.kernel("groundEdgeCheck"),
-                              [.value(GroundUniforms(ground, placement: placement)), .list(rays)],
+                              [.value(GroundUniforms(ground, placement: placement)), .list(rays(ground, fromMiddle: fromMiddle))],
                               width: fromMiddle.count, as: SIMD4<Float>.self)
         #expect(out.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && $0.w.isFinite })
         return out
@@ -70,6 +75,32 @@ nonisolated struct GroundEdgeFadeTests {
             }
         }
         #expect(wrong.isEmpty, "\(wrong)")
+    }
+
+    /// Where the camera's ray can't be mixed with the sky (the shape behind the ground, or
+    /// light shafts along the ray) it passes or not by a stratified sample of the pixel's: of
+    /// 32 samples the share that meet the ground is the share there to within one sample,
+    /// where independent draws are off by up to three.
+    @Test func theCamerasRayMeetsAFadedRimByStratifiedSamples() throws {
+        let shares = stride(from: 0.0, through: 1.0, by: 0.025).map { $0 }
+        let ground = Self.disc(edgeFade: 1)
+        let gpu = try TestGPU()
+        let met = try gpu.run(try gpu.kernel("groundCameraRayCheck"),
+                              [.value(GroundUniforms(ground, placement: Self.placement)),
+                               .list(Self.rays(ground, fromMiddle: shares))],
+                              width: shares.count, as: Float.self)
+        var wrong: [String] = []
+        for (share, met) in zip(shares, met) {
+            let there = Float(Self.expectedThere(fade: 1, fromMiddle: share))
+            if !met.isFinite || abs(met - there) > 1 / 32 + 1e-3 { wrong.append("\(share): there \(there), met \(met)") }
+        }
+        #expect(wrong.isEmpty, "\(wrong)")
+    }
+
+    /// A very small Edge fade is a hard edge, not a division by zero: 1 − 1e-9 is 1 as a Float.
+    @Test func aTinyFadeIsAHardEdge() throws {
+        let answers = try Self.answers(Self.disc(edgeFade: 1e-9), fromMiddle: [0.5, 0.999, 1.0, 1.05])
+        #expect(answers.map(\.x) == [1, 1, 1, -1] || answers.map(\.x) == [1, 1, -1, -1], "\(answers.map(\.x))")
     }
 
     /// A disc dissolving in during a blend (amount 0.5) with a faded rim: the two shares multiply.
@@ -115,9 +146,10 @@ nonisolated struct GroundEdgeFadeTests {
         #expect(soft[inside] == whole[inside])
     }
 
-    /// The camera's ray decides with the pixel's stratified samples, so a faded rim is smooth
-    /// at a video's 32 samples: against a 1024-sample picture the fade's pixels are off by
-    /// 0.014 (root mean square) where independent draws gave 0.044 (measured, step 86).
+    /// With only the sky behind it, a faded rim is smooth at a video's 32 samples: the camera's
+    /// ray meets the ground every time and is mixed with the sky. Against a 1024-sample
+    /// picture the fade's pixels are off by 0.005 (root mean square), where a yes or no
+    /// drawn for each sample gave 0.044 and a stratified one 0.014 (measured, step 86).
     @MainActor @Test func theFadeIsSmoothAtAVideosSamples() {
         let scene = GroundTests.skyLitScene()
         let hard = GroundTests.ground(radius: 6)
@@ -133,7 +165,7 @@ nonisolated struct GroundEdgeFadeTests {
         }
         let error = (squares / Double(max(count, 1))).squareRoot()
         #expect(count > 300, "the fade's band has \(count) pixels")
-        #expect(error.isFinite && error < 0.025, "off by \(error) over \(count) pixels")
+        #expect(error.isFinite && error < 0.010, "off by \(error) over \(count) pixels")
     }
 
     /// A mirror's reflection of the shape settles nearly as fast on a faded rim as on a whole
@@ -175,8 +207,8 @@ nonisolated struct GroundEdgeFadeTests {
         let fadedError = (fadedSquares / max(wholeLight, 1e-12)).squareRoot()
         let wholeError = (wholeSquares / max(wholeLight, 1e-12)).squareRoot()
         #expect(count > 300, "the fade changes \(count) pixels")
-        // Measured (step 86): the whole disc 0.19, the faded one 0.27; with one sample in so
-        // many passing through the ground instead, 0.53.
+        // Measured (step 86): the whole disc 0.194, the faded one 0.266 (1.4 times); with one
+        // sample in so many passing through the ground instead, 0.529 (2.7 times).
         #expect(fadedError < 1.8 * wholeError, "faded \(fadedError), whole \(wholeError), over \(count) pixels")
     }
 }

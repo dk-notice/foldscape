@@ -45,7 +45,10 @@ static inline float groundThere(float3 origin, float3 direction, float t, consta
     if (ground.edgeFade > 0.0 && ground.radius > 0.0) {
         float2 offset = origin.xz + t * direction.xz - ground.centre;
         float fromMiddle = length(offset) / ground.radius;
-        there *= 1.0 - smoothstep(1.0 - ground.edgeFade, 1.0, fromMiddle);
+        // smoothstep() by hand: its two edges are one number for a fade too small for a float
+        // to take from 1, and it then divides by zero. Here the only division is by the fade.
+        float through = saturate((fromMiddle - (1.0 - ground.edgeFade)) / ground.edgeFade);
+        there *= 1.0 - through * through * (3.0 - 2.0 * through);
     }
     return there;
 }

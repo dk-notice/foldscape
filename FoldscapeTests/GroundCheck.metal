@@ -29,3 +29,20 @@ kernel void groundEdgeCheck(constant GroundUniforms& ground [[buffer(0)]],
     }
     out[index] = float4(there, letsBy, seen, float(met) / float(tries));
 }
+
+// The camera's ray where it can't be mixed with the sky (groundDistance()'s `fromCamera`): the
+// share of one pixel's first 32 samples that meet the ground.
+kernel void groundCameraRayCheck(constant GroundUniforms& ground [[buffer(0)]],
+                                 const device GroundCheckRay* rays [[buffer(1)]],
+                                 device float* out [[buffer(2)]],
+                                 uint index [[thread_position_in_grid]])
+{
+    float3 origin = rays[index].origin.xyz, direction = rays[index].direction.xyz;
+    const uint samples = 32u;
+    uint met = 0u;
+    for (uint i = 0u; i < samples; i++) {
+        RandomStream random(uint2(index, 7u), i);
+        if (groundDistance(origin, direction, ground, random, true) < noGround) met++;
+    }
+    out[index] = float(met) / float(samples);
+}

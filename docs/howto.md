@@ -102,6 +102,9 @@ Read before adding or changing a test.
   the source checks `InspectorCheckboxTests`, `InspectorHelpTests` and `InspectorMarkTests` read
   `Foldscape/UI` (`InspectorCheckboxTests` also `Foldscape/FoldscapeApp.swift` and `AppDelegate.swift`); `BuiltInPresetTests` reads `Foldscape/Presets`, and its `writePresetsOut` writes
   it.)
+- A scene file stored for a test is `.json` unless it is meant as a gallery picture:
+  `GalleryTests` renders every `.foldscape` in the test bundle and wants a stored reference
+  for each (`FoldscapeTests/MoodScenes/`, step 90).
 - Never put a failing-prone `#expect` inside a per-pixel loop: each failure is symbolicated (~0.1 s)
   and the run looks hung for minutes. Count mismatches, expect once.
 - Furnace and reference tests check the raw image; offscreen renders never denoise. There's no stored

@@ -23,6 +23,7 @@ that has them is tagged `step-notes-archive`.
 | Batch C (Renderer Performance & Sampling Efficiency) | none (no release) | 61a–62 | Conservative 8 × 8 beam prepass, capped bounce cones, Space Warp `Tile` seam fix, Owen-scrambled Sobol-Burley sampling, unbiased Russian Roulette, stochastic indirect light selection, uniform iterations (21× fewer pipelines), disk-backed `MTLBinaryArchive` cache, adaptive export sampling |
 | Batch D (3D Color, Materials, Studio Lighting & Optics) | none at its end (`v2.2` mid-batch, after 66b) | 63–67b | 21 3D-native palettes and seven new coloring drivers, a true geode cut face, a separate background and local lights, bloom and lens optics, micro-bump and water motion, light shafts in fog, glass and subsurface scattering; a control channel that works the whole app (controls, menus, alerts, exact-size renders, timeline keys, video to a path) |
 | Batch E (Inspector redesign) | none (no release) | 68a–73-4 | An inspector of eight tabs with every number on a tile that is dragged, typed into or reset; a gradient ramp edited by hand with a histogram, an eyedropper and a band highlight; saved palettes; a Material Mask with a band bar; a Light Stack with On and Solo for every light, the sky and glowing surfaces; a Sphere base shape, mirror planes that can be reordered, and Colors and Finish scopes for Mutate and Variations; the Mixer, menus and timeline ruler brought into line |
+| Batch F (Framing and the macro light) | none (no release) | 74–90 | A picture locked to a shape, with export sizes and composition guides that follow it; a Local light that travels with the camera, with a beam and an aim, set by a click in the picture and drawn by the Light Guide; the Meter; Kelvin for a light's color; a lower sky color and a radial backdrop; ground recipes; fog with a tint, a start and a scale that holds in close-ups; subsurface light that keeps its direction; the Macro Softbox and Backlit Coral moods |
 
 ## Finished steps
 
@@ -678,3 +679,68 @@ One line per check: when, what it covered, how many points came back and where e
   before (the two together for `1271 s`, then `Slice4DTests` alone in `135 s`), and macOS's
   shader cache kept their kernels. API validation
   was not run again (clean on 2026-12-30, before the fix).
+- 2027-01-01, "Is the part done?" check (end of Batch F, Steps 74 to 90). The batch has no
+  "done when" list, so its paragraph in `docs/plan.md` was gone through step by step: each of
+  its 19 steps and sub-steps has its row above, with the tests and the run in the app its
+  merge commit names, and the full test run passed (below). Still open, for the owner: 14
+  of the batch's checks in `docs/hand-checks.md` (dragging the new tiles, the moods and the
+  guides by eye, the Meter's shortcut and an HDR screen, the Lock Screen guide against a
+  real one).
+- 2027-01-01, fresh-eyes code review (end of Batch F, one Opus helper reading only the code,
+  the README and `AGENTS.md`): 6 points, all checked against the code. Fixed, one, already
+  in `docs/bugs.md`: a click with a light's Aim, Place or Highlight tool ignored Lens
+  distortion (`LightSpotTests/aClickIsMeasuredWhereTheBentPictureIsRead`, seen to fail with
+  the mapping switched off); the double-click and scroll probes, not tried, stay in
+  `docs/bugs.md`. To `docs/bugs.md`, one: the Meter reads the dark end of a bright shape
+  that covers just over 1 % of a black picture (the fix moves what the owner chose on
+  sheets). One test added for a point already parked in `docs/ideas.md` ("Profiling and code
+  cleanup": the surface's answer to a light is written twice in `PathTracer.h`):
+  `ExtraLightTests/directionalLightMatchesTheSunOnEverySurfaceLayer`, seen to fail with the
+  coat left out of one copy. Not taken, three (`docs/ideas.md`, "Not taken", two lines):
+  the sky behind a tinted fog is not tinted (the owner's choice on sheets, step 87), and a
+  Placement switch, fog's Scale with camera and a key added mid-blend are held to the
+  tiles' ranges in a very deep zoom (both Known limits on their pages).
+- 2027-01-01, Metal validation run, API validation (end of Batch F, whole suite, 1,342 tests
+  / 1,310 active, before the review's fixes): clean (`95 s`, `Metal API Validation
+  Enabled`, all passed; warnings only of the known kinds in `docs/howto.md`).
+- 2027-01-01, Metal validation run, shader validation (end of Batch F, same tests, before
+  the review's fixes): the whole suite ran to its end in `2076 s` (`Metal GPU Validation
+  Enabled`) with zero `Invalid Metal usage` faults, no failed compile and no crash of
+  Apple's compiler. 1,303 passed and 7 failed, none a shader fault. Six are the kinds seen
+  at the end of Batch E: `PipelineCacheTests`'s three hit assertions, `GalleryTests` on
+  `Bioluminescent Cavern` (`0.97` of 255), the `0.00014` in
+  `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene`, and
+  `ViewportRendererTests/aShapeThatNeedsANewKernelNeverCompilesOnTheMainThread` out of its
+  30 s. The seventh is new and of that last kind:
+  `ControlVideoTests/onlyTheNewestWaitGoesOnWaiting` was still waiting after its 60 s. Both
+  passed together alone under validation (`30 s`). Another copy of Foldscape (an art copy)
+  was open throughout.
+- 2027-01-01, dependency audit (end of Batch F): not run; the project has no outside
+  packages.
+- 2027-01-01, trimming `state.md` and `docs/plan.md` (end of Batch F, one Sonnet helper's
+  list): `state.md` 247 lines and 17,999 bytes before (its limit is 18,000), 236 lines and
+  about 17,100 bytes after. "Now" rewritten for Batch G. Deleted as written in full
+  elsewhere: "Left open" (the same pointers are under "Where things are"), "Batches F to M"
+  (`docs/plan.md`, "Rules for Batches F to M"), the float-precision limit
+  (`docs/features/shape.md`, Known limits) and the git hooks line (`AGENTS.md`). Two rules
+  a test enforces moved to `docs/features/files-and-presets.md`, Decisions: a new document
+  part (`EveryDocumentPartTests`) and the built-in presets storing every setting
+  (`BuiltInPresetTests`). Left: the helper's other 12 "repeats another doc" findings and
+  three more test-enforced rules, all in the rule sections (about 3,500 bytes if a later
+  trim needs them; the new-setting rules would first need writing on `mixer.md`,
+  `timeline-and-video.md` and `rendering.md`). No line was found untrue. `docs/plan.md`
+  468 lines before, 462 after (Batch F's section deleted; its opening now says A to F are
+  built).
+- 2027-01-01, test time (end of Batch F, measured only; the lean pass ran on 2026-12-25):
+  1,342 tests (1,310 active, 32 opt-in skipped) in `40 s` including the build, against
+  1,145 in `46 s` on 2026-12-30. The slowest groups alone: `ControlRegisterViewTests` `4 s`,
+  `MutationTests` `3 s`, `ControlDispatchTests` and `VideoRenderTests` `2 s` each. No test
+  failed in the plain run or under API validation. The two that failed once in Step 90's
+  first full run beside another copy of the app were looked at.
+  `ViewportRendererControlTests/waitForSamplesTimesOutWhenTargetNotReached` asked for 16
+  samples of a target of 32 and drove no frames, but waiting wakes the view, which then
+  draws by itself (4 samples inside the 40 ms, seen here): it now asks for a target no run
+  reaches, and still failed on a planted fault (the timeout's message changed). That 16
+  frames were drawn before a late timeout is the likely cause, not confirmed.
+  `ExposureMeterTests/theWindowsPictureIsMeteredAsShown` was read and no cause found; it
+  passed in every run here, with the other copy open.

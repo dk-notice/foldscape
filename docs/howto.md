@@ -214,8 +214,8 @@ What the reference and gallery tests render and their tolerance: [testing.md](te
 ## Metal validation run
 
 Apple's two runtime checks, run on the whole test suite at the end of each batch (`docs/plan.md`,
-Part 2) or after a risky renderer change. Not every run: the second took `1588 s` on 2026-12-31
-against `36 s` for a plain run, and longer when its kernels are new to macOS's shader cache.
+Part 2) or after a risky renderer change. Not every run: the second took `2076 s` on 2027-01-01
+against `40 s` for a plain run, and longer when its kernels are new to macOS's shader cache.
 `man MetalValidation` lists every setting; the test host needs the `TEST_RUNNER_` prefix.
 
 ```bash
@@ -239,8 +239,9 @@ TEST_RUNNER_MTL_SHADER_VALIDATION=1 TEST_RUNNER_MTL_SHADER_VALIDATION_REPORT_TO_
   kinds on 2026-12-24): `PipelineCacheTests`'s three hit assertions (validation compiles past
   the binary archive), `GalleryTests` on `Bioluminescent Cavern` and
   `Slice4DTests/threeDAndZeroedFourDMatchOnDefaultScene` (the instrumented shaders round
-  differently), and a `ViewportRendererTests` test that can run out of its 30 s in a full run:
-  run that one again alone.
+  differently), and a test that waits for a frame and can run out of its time in a full run
+  (one in `ViewportRendererTests`; one in `ControlVideoTests` too on 2027-01-01):
+  run those again alone.
 - Another copy of Foldscape being started or quit during the run may end it: on 2026-12-31 the
   test host quit with exit code 0 twenty minutes in, when another tool restarted its art copy
   (the cause was not proven; the next two runs were left alone and finished).

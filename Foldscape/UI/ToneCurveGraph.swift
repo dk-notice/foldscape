@@ -105,7 +105,9 @@ struct ToneCurveGraph: View {
                     .onChanged { gesture in
                         drag.location = gesture.location
                         drag.rect = rect
-                        let movement = drag.edit.moved(isTyping: FileMenu.isTyping)
+                        let movement = drag.edit.moved(isTyping: FileMenu.isTyping, drops: DroppedEditDrags.count)
+                        // An undo with the button still down dropped this drag: the rest of it moves nothing.
+                        if movement == .dropped { return }
                         if movement != .underway { drag.index = nearestAnchor(for: gesture.startLocation, in: rect) }
                         switch movement {
                         case .open:
@@ -126,6 +128,8 @@ struct ToneCurveGraph: View {
                             }
                         case .underway:
                             if drag.edit.isOpen { apply() }
+                        case .dropped:
+                            break
                         }
                     }
                     .onEnded { _ in gestureEnded() }

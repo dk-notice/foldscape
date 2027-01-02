@@ -182,7 +182,7 @@ struct MaskBandBarView: View {
                 // A press on the band that hasn't moved yet changes nothing: no undo step.
                 if !drag.edit.isOpen, !drag.edit.isWaitingForTyping,
                    drag.bar.dragged(drag.start, by: drag.part, from: drag.from, to: drag.to) == drag.start { return }
-                switch drag.edit.moved(isTyping: FileMenu.isTyping) {
+                switch drag.edit.moved(isTyping: FileMenu.isTyping, drops: DroppedEditDrags.count) {
                 case .open:
                     beginDrag()
                     apply()
@@ -201,6 +201,9 @@ struct MaskBandBarView: View {
                     }
                 case .underway:
                     if drag.edit.isOpen { apply() }
+                case .dropped:
+                    // An undo with the button still down dropped this drag: the rest of it moves nothing.
+                    break
                 }
             }
             .onEnded { _ in gestureEnded() }

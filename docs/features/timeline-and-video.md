@@ -287,9 +287,13 @@ view over the part of the ruler in view:
 `TimelineRuler` keeps what each of those leads to: the drag's undo step and snapping, the
 selection, the menu's items, the tooltip's text. An undo with the button still down drops the
 drag's step without the ruler hearing of it (the key is still there, so the keys view has
-nothing to cancel): the ruler asks `AppState.editDragWasDropped` at each movement and moves
-nothing more, neither the key nor the cursor that travels with it. The Curve Editor does the
-same for a key and for a handle.
+nothing to cancel): the ruler notes the count of dropped drags at the drag's start
+(`DroppedEditDrags`, [Inspector](inspector.md), Decisions) and, once it differs, moves nothing
+more, neither the key nor the cursor that travels with it. The Curve Editor does the same for a
+key (a Camera key's value, written past undo, included) and for a handle. A mouse-up lost to an
+alert or another app ends a key drag when the window loses the keyboard, on the ruler as in the
+Curve Editor: left open until the next press, the drag's undo step took in every edit made
+meanwhile.
 
 **The Curve Editor on a clip with many keys** (the third session, 2027-01-01). The same cure,
 and one of its own:
@@ -504,7 +508,7 @@ lighter than the PNGs.
   `TimelineActionsTests` (Quick Loops, Close Loop, Duplicate Key, Stretch Keys to Length, Auto-Key OFF preview/commit/discard, Custom Camera playback override, Go to End),
   `CurveEditorTests` (cubic Bézier solver, legacy easing bit-identity, handle JSON omission/round-trip/clamping, `Smooth Tangents`, `Init Keys [0,1]`, `CurveParameter` catalog/unrolling, `AppState` 2D drag/handles/undo/Camera key persistence, and `--control` curve commands),
   `SceneDocumentTests` (where an edit goes), `TimelineUndoTests` (undo, selection, opening a file),
-  `UndoDuringDragTests` (the real ruler and Curve Editor in unshown windows, mouse events sent to their keys views: after an undo mid-drag the rest of a key's or a handle's drag moves nothing, the cursor stays and Redo stays),
+  `UndoDuringDragTests` (the real ruler and Curve Editor in unshown windows, mouse events sent to their keys views: after an undo mid-drag the rest of a key's, a Camera key's or a handle's drag moves nothing, the cursor stays and Redo stays; a key added, a control-channel edit and a file opened meanwhile all land; a ruler drag whose mouse-up is lost ends when the window loses the keyboard),
   `TrackTests` (the tracks), `LaneTests`, `FullTurnsTests`,
   `RulerZoomTests`, `RulerKeysTests` (the key under a point, the keys in a stretch, what a press, a drag and a vanished key report, the accessibility children), `CurveKeysTests` (the same for the Curve Editor's dots and knobs, and a double-click), `KeyChangesTests` (a key's tooltip lines and names), `SettingMarksTests` and
   `InspectorMarkTests` (what the inspector marks), `SectionKeysTests` (◀ ◆ ▶ on a tab),

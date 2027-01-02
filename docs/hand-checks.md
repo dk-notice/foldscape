@@ -14,13 +14,17 @@ When a step leaves something that only a person can check, it adds an item here,
 
 ## Inspector
 
-- [ ] **⌘Z in the middle of a slider drag** (bug fix, 2027-01-01; `UndoDuringDragTests` makes
-  the calls a bar makes, and no scripted pointer can press a key with the button down): change
+- [ ] **⌘Z in the middle of a slider drag** (bug fix, 2027-01-01; only the rule is tested,
+  `EditDragTests`: no test can drive a bar's gesture and no scripted pointer can press a key with
+  the button down): change
   **Shape → Scale** once, then drag another bar (**Post → Vignette**) and, with the button still
   down, press ⌘Z; keep moving the mouse, then let go. You should see both values back where
   they were before and staying there while you move, **Edit → Redo** still offered, and the
   Undo History (⌥⌘Z) with no new rows. A new drag on the bar then works as usual. The same on
-  a number tile (**Shape → Center**) and the color wheel in a swatch's popover.
+  a number tile (**Shape → Center**), the tone curve (**Post**), a pin of the gradient ramp (pull it
+  down past the tear-off point after the ⌘Z and let go: no stop is removed) and the color wheel
+  in a swatch's popover: there the wheel's knob and the H, S and B boxes should go back to the
+  color before the drag, and a Brightness drag after it should keep that hue.
   → `docs/features/inspector.md`
 
 From the fixes of 2026-12-31 (the outside review's session B). An agent checked the tab switch,

@@ -31,6 +31,8 @@ struct TimelineRuler: View {
     /// The dragged key and its row, its time when its drag began, and whether the cursor sat on it then (then
     /// it moves with it); nil while no key is being dragged.
     @State private var keyDrag: (id: Timeline.Moment.ID, row: KeyRow, start: Double, movesCursor: Bool, keyTimes: [Double])?
+    /// `DroppedEditDrags.count` when the key drag began: once it differs, an undo has dropped it.
+    @State private var dropsAtPress = 0
     /// A key drag started while typing waits for the typed value to commit first.
     @State private var typingHandoff = TypingHandoff()
     /// What the cursor or key last snapped to: the trackpad ticks when it catches a new one.
@@ -307,7 +309,7 @@ struct TimelineRuler: View {
         guard keyDrag != nil || abs(translation) >= 2 else { return }
         // An undo dropped this drag with the button still down: the key stays where the undo
         // left it, and so does the cursor, until the button comes up (`endKeyDrag`).
-        if keyDrag != nil, state.editDragWasDropped { return }
+        if keyDrag != nil, DroppedEditDrags.count != dropsAtPress { return }
         // The key moves during the drag: measure from where it was when the drag began.
         if keyDrag == nil {
             switch typingHandoff.request(isTyping: FileMenu.isTyping) {
@@ -324,6 +326,7 @@ struct TimelineRuler: View {
             // moves, they would hold the key's own last position, and it stuck to it.
             let keyTimes = row == .allKeys ? [] : state.timeline.snapTimes(forKeyAt: key.time, in: row.tracks)
             keyDrag = (key.id, row, key.time, Timeline.isSameMoment(state.currentTime, key.time), keyTimes)
+            dropsAtPress = DroppedEditDrags.count
             state.beginEditDrag()
         }
         let (_, _, start, movesCursor, keyTimes) = keyDrag!

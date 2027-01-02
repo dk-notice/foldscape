@@ -46,7 +46,7 @@ struct ColourWheel: View {
             .onChanged { gesture in
                 let radius = diameter / 2
                 drag.point = SIMD2((gesture.location.x - radius) / radius, (gesture.location.y - radius) / radius)
-                switch drag.edit.moved(isTyping: FileMenu.isTyping) {
+                switch drag.edit.moved(isTyping: FileMenu.isTyping, drops: DroppedEditDrags.count) {
                 case .open:
                     onDrag(true)
                     apply()
@@ -64,6 +64,10 @@ struct ColourWheel: View {
                     }
                 case .underway:
                     if drag.edit.isOpen { apply() }
+                case .dropped:
+                    // An undo with the button still down dropped this drag: the rest of it
+                    // picks nothing, and the popover shows the scene's color again.
+                    break
                 }
             }
             .onEnded { _ in gestureEnded() })

@@ -96,7 +96,9 @@ an aspect-matched forward cone (7 rows tall, width scaled to the viewport's aspe
 target scale about the surface point along its ray so that spot stays on its pixel, and
 `OrbitCamera.surfaceAwareDollyFactor` scales/caps step travel against `nearestAhead` so a wheel tick
 over a gap or far wall slows smoothly near a front edge instead of punching inside. The anchor is
-reused while the pointer stays within 3 points, nothing else moves the camera, and more than half
+reused while the pointer stays within 3 points, nothing else moves the camera, the fractal and its
+placement are the ones measured (a key or the control channel can change the shape under a still
+pointer), and more than half
 the measured clearance remains (refreshing once half the gap closes). A wheel click that arrives
 while the probe is out (about a frame) waits for its answer. ⌘-double-click and double-click focus
 use the same 5 × 5 neighborhood fallback (`probeSurface`).

@@ -654,14 +654,25 @@ final class ViewportView: MTKView {
     // MARK: Scrolling towards the pointer (step 22a)
 
     /// The surface and forward clearance found for the zoom under way. Stays valid while the
-    /// cursor stays put, only this zoom moves the camera, and we haven't consumed more than half
-    /// of the measured forward clearance (at which point a fresh probe refreshes clearance).
+    /// cursor stays put, only this zoom moves the camera, the shape is the one measured, and we
+    /// haven't consumed more than half of the measured forward clearance (at which point a
+    /// fresh probe refreshes clearance).
     private struct ZoomAnchor {
         var cursor: CGPoint
         var point: SIMD3<Double>?
         var measuredAhead: Double?
         var remainingAhead: Double?
         var camera: OrbitCamera  // the camera after the last zoom; anything else moving it ends the anchor
+        /// The shape the surface was found on: another one (a key, the control channel, an
+        /// inspector edit with the pointer left over the picture) has its surface elsewhere.
+        var fractal: Fractal
+        var placement: Placement
+
+        /// Whether the picture still is the one this was measured on and moved to since, as
+        /// `AppState.pictureStillShows` asks of a probe's answer.
+        func stillHolds(for shown: SceneModel) -> Bool {
+            camera == shown.camera && fractal == shown.fractal && placement == shown.placement
+        }
     }
     private var zoomAnchor: ZoomAnchor?
     /// Zoom factors gathered while the probe is out (about a frame), applied when it answers,
@@ -711,7 +722,7 @@ final class ViewportView: MTKView {
             pendingZoom = pending * factor
             return
         }
-        if var anchor = zoomAnchor, anchor.camera == state.shownScene.camera,
+        if var anchor = zoomAnchor, anchor.stillHolds(for: state.shownScene),
            hypot(cursor.x - anchor.cursor.x, cursor.y - anchor.cursor.y) <= anchorSlack {
             let beforePos = anchor.camera.position
             let after = dolly(by: factor, towards: anchor.point, nearestAhead: anchor.remainingAhead)
@@ -757,7 +768,8 @@ final class ViewportView: MTKView {
                 }
                 zoomAnchor = keepAnchor
                     ? ZoomAnchor(cursor: cursor, point: result.surface,
-                                 measuredAhead: result.nearestAhead, remainingAhead: remaining, camera: after)
+                                 measuredAhead: result.nearestAhead, remainingAhead: remaining, camera: after,
+                                 fractal: scene.fractal, placement: scene.placement)
                     : nil
             }
             finishZoom(commit)

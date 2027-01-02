@@ -293,8 +293,8 @@ struct RangeSheets {
             prepare: { $0.material.roughness = 0.3 }, set: { $0.material.subsurface = $1 }),
         Row(name: "Subsurface depth", bar: .subsurfaceDepth,
             prepare: { $0.material.roughness = 0.3; $0.material.subsurface = 1 }, set: { $0.material.subsurfaceDepth = $1 }),
-        // Lit from behind and a little above, on a dark backdrop, so what comes through the
-        // thin parts is most of the picture (step 89).
+        // The sun straight behind the shape, a little above the line of sight, and a dim sky,
+        // so what comes through the thin parts shows (step 89): Megastructure's plates most.
         Row(name: "Subsurface directionality", bar: .subsurfaceAnisotropy,
             prepare: {
                 $0.lighting.sunAzimuth = $0.camera.yaw + 180; $0.lighting.sunElevation = -$0.camera.pitch + 8
@@ -302,7 +302,7 @@ struct RangeSheets {
                 $0.lighting.skyBrightness *= 0.2
                 $0.material.roughness = 0.3; $0.material.subsurface = 1; $0.material.subsurfaceDepth = 0.4
             },
-            set: { $0.material.subsurfaceAnisotropy = $1 }, presets: ["Brain Coral", "Gossamer Cage"]),
+            set: { $0.material.subsurfaceAnisotropy = $1 }),
         Row(name: "Slope amount", bar: .slopeAmount,
             set: { $0.material.slopeAmount = $1 }),
         // A red top color fully on, so where it starts is plain to see.

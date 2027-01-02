@@ -109,6 +109,7 @@ nonisolated struct EverySettingTests {
         scene.material.subsurfaceDepth = 0.35
         scene.material.subsurfaceColour = [0.3, 0.85, 0.65]
         scene.ground.rippleAngle = 45
+        scene.ground.edgeFade = 0.4
         scene.ground.ripplePhase = 2.5
         scene.lens.bokehBlades = 6
         scene.lens.bokehRotation = 25
@@ -176,6 +177,7 @@ nonisolated struct EverySettingTests {
         scene.ground = Ground(isShown: true, height: -0.5, colour: [0.6, 0.5, 0.2], roughness: 0.9, metal: 0.1, shape: .endless, radius: 2,
                               amount: 0.5, ripples: 0.05, rippleSize: 0.2, ripplePattern: .waves,
                               rippleAngle: -30, ripplePhase: 0.5)
+        scene.ground.edgeFade = 0.15
         scene.material.cutFace = CutFace(isEnabled: true, amount: 0.4, colour: [0.8, 0.2, 0.4],
                                          colourAmount: 0.25, roughness: 0.7, metal: 0.2, coat: 0.9, emission: 1.0)
         scene.material.roughnessDriver = MaterialDriver(source: .strata, rangeMin: 0.05, rangeMax: 0.95, low: 0.6, high: 0.2)

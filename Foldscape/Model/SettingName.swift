@@ -275,6 +275,7 @@ nonisolated struct SettingName: Sendable {
         SettingName("ground.ripplePhase", "Water drift"),
         SettingName("ground.shape", "Ground shape", word),
         SettingName("ground.radius", "Ground radius", .number(significant: true)),
+        SettingName("ground.edgeFade", "Ground edge fade"),
     ]
 
     private static let lens: [SettingName] = [

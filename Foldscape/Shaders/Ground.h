@@ -34,25 +34,46 @@ static float groundHit(float3 origin, float3 direction, constant GroundUniforms&
     return t;
 }
 
-// The ground as the path tracer meets it. While it dissolves in during a blend (amount below 1)
-// each ray passes through with probability 1 − amount, so the average over samples shows it
-// that much there, shadows and bounced light included. The random number is drawn only then:
-// a whole ground draws none, so every other picture keeps its random numbers.
+// How much of the ground is there where the ray meets it, `t` along (from groundHit()), 0…1:
+// its `amount` (below 1 while it dissolves in during a blend), and on a disc with an Edge fade
+// (step 86) less towards the rim: whole up to 1 − edgeFade of the radius, gone at the radius,
+// eased at both ends (smoothstep) so neither end of the fade shows as a line. With no Edge
+// fade this is `amount` itself, so those pictures keep every bit.
+static inline float groundThere(float3 origin, float3 direction, float t, constant GroundUniforms& ground)
+{
+    float there = ground.amount;
+    if (ground.edgeFade > 0.0 && ground.radius > 0.0) {
+        float2 offset = origin.xz + t * direction.xz - ground.centre;
+        float fromMiddle = length(offset) / ground.radius;
+        there *= 1.0 - smoothstep(1.0 - ground.edgeFade, 1.0, fromMiddle);
+    }
+    return there;
+}
+
+// The ground as the path tracer meets it. Where it is only partly there (dissolving in during
+// a blend, or towards a faded rim: groundThere()) each ray passes through with probability
+// 1 − that share, so the average over samples shows it that much there, shadows and bounced
+// light included. The random number is drawn only then: a whole ground draws none, so every
+// other picture keeps its random numbers.
 static float groundDistance(float3 origin, float3 direction, constant GroundUniforms& ground,
                             thread RandomStream& random)
 {
     float t = groundHit(origin, direction, ground);
-    if (t < noGround && ground.amount < 1.0 && random.next() >= ground.amount) return noGround;
+    if (t < noGround) {
+        float there = groundThere(origin, direction, t, ground);
+        if (there < 1.0 && random.next() >= there) return noGround;
+    }
     return t;
 }
 
 // The share of a light the ground lets by on the way from `origin`: all of it, or what a ground
-// still dissolving in lets through. For light that takes no shadow march (translucency's
+// partly there lets through. For light that takes no shadow march (translucency's
 // backlight). The share, not a random yes or no as in groundDistance(): it draws no random
 // number, so pictures without this case keep theirs.
 static inline float groundLetsBy(float3 origin, float3 direction, float distance, constant GroundUniforms& ground)
 {
-    return groundHit(origin, direction, ground) < distance ? 1.0 - saturate(ground.amount) : 1.0;
+    float t = groundHit(origin, direction, ground);
+    return t < distance ? 1.0 - saturate(groundThere(origin, direction, t, ground)) : 1.0;
 }
 
 // Shadow rays: does the ground block the way within `distance` (noGround for a far light)?
@@ -62,11 +83,12 @@ static bool groundBlocks(float3 origin, float3 direction, float distance, consta
     return groundDistance(origin, direction, ground, random) < distance;
 }
 
-// The ground for pictures that take one look (debug views, the surface probe): there once it is
-// at least half dissolved in.
+// The ground for pictures that take one look (debug views, the surface probe): there where it
+// is at least half there (half dissolved in, or the inner half of a faded rim).
 static inline float groundSeen(float3 origin, float3 direction, constant GroundUniforms& ground)
 {
-    return ground.amount >= 0.5 ? groundHit(origin, direction, ground) : noGround;
+    float t = groundHit(origin, direction, ground);
+    return t < noGround && groundThere(origin, direction, t, ground) >= 0.5 ? t : noGround;
 }
 
 constant float3 groundNormal = float3(0.0, 1.0, 0.0);

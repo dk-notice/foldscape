@@ -191,6 +191,7 @@
         0.022,
         0.042
       ],
+      "edgeFade" : 0,
       "height" : -1.12,
       "isShown" : true,
       "metal" : 0.45,

@@ -406,6 +406,7 @@ typedef struct {
     GroundRipple ripplePattern;
     float rippleAngle;    // wind direction in radians (0 runs along +x) for Waves & Choppy (step 66b)
     float ripplePhase;    // water drift in wave cycles (keyframeable on Timeline; 0 is static)
+    float edgeFade;       // a disc's rim dissolves over this share of its radius (step 86); 0 is a hard edge
 } GroundUniforms;
 
 // Distance fog (Model/Fog, step 25a, Fog.h): thickest at `height`, thinning above it.

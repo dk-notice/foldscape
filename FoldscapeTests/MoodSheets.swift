@@ -21,13 +21,15 @@ struct MoodSheets {
 
     /// The scenes: ten pictures from the Lumen gallery (https://dk-notice.github.io/lumen/),
     /// chosen by the owner's wish from its collections as the kind these moods are for, and
-    /// stored without their timelines in `FoldscapeTests/MoodScenes/`. For the softbox, matte
+    /// stored without their timelines in `FoldscapeTests/MoodScenes/`, as `.json`: every
+    /// `.foldscape` in the test bundle is one of `GalleryTests`' pictures and needs a stored
+    /// reference. For the softbox, matte
     /// specimens and close-ups of bone, porcelain and coral. For the backlight, thin fins,
     /// petals and sheets: the two from The Thin Places have Subsurface of their own, the
     /// other three are made wax with Directionality, which is what that light is for.
     static func scenes(withWax: Bool) throws -> [(name: String, scene: SceneModel)] {
         func stored(_ name: String, wax: Bool = false) throws -> (name: String, scene: SceneModel) {
-            let url = try #require(Bundle(for: MoodSceneToken.self).url(forResource: name, withExtension: "foldscape"),
+            let url = try #require(Bundle(for: MoodSceneToken.self).url(forResource: name, withExtension: "json"),
                                    "no stored scene \(name)")
             var scene = try SceneFile.contents(from: Data(contentsOf: url)).scene
             if wax { Self.makeWax(&scene) }

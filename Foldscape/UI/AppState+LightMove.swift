@@ -157,13 +157,15 @@ extension AppState {
     /// (`Light.asTravellingLocal`). It is remembered as a removed headlight is, so switching
     /// the headlight on again brings one with the settings this one had.
     func leaveLightHere(_ choice: LightChoice) {
+        // First: while a clip plays, `scene` is still the one from where Play began, and the
+        // light to leave (and the headlight to remember) is the one of the moment it stops at.
+        pause()
         guard let light = scene.lighting.light(choice) else { return }
         switch light.kind {
         case .local:
             guard light.placement != .fixed else { return }
             setLightPlacement(choice, .fixed, actionName: "Leave Light Here")
         case .headlight:
-            pause()
             let camera = shownScene.camera
             let centre = shownScene.placement.position
             viewport.lastHeadlight = light

@@ -160,7 +160,7 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
     dimmed.
   - **Fall-off:** how fast the light fades with distance. 0 lights near and far alike, which is
     what a fill light wants; 1 is a real lamp, four times as bright at half the distance.
-  - **Leave It Here:** the headlight becomes a **Fixed** local light in the same row, standing
+  - **Leave It Here** (under Distance and Size): the headlight becomes a **Fixed** local light in the same place in the list of lights, standing
     where the headlight was, with the same bulb, fall-off, color and beam, shining the way
     the camera looked: the picture doesn't change, and the camera can then move on without
     it. One undo step, "Leave Headlight Here". Its numbers are the local light's from then
@@ -261,7 +261,7 @@ Distance and is a point at the camera). Each sample takes a point on the disc th
 shadows' edges as the sun's disc does.
 A headlight is the same lamp as a local light that travels with the camera
 (`Light.asTravellingLocal`): on the camera's line of sight, 1 − Distance camera distances from
-its target, with Radius Distance × tan(Size / 2), Full at 1 and its aim one camera distance
+its target (past the target, Distance − 1 on the far side), with Radius Distance × tan(Size / 2), Full at 1 and its aim one camera distance
 straight ahead of the bulb. The renderer gets the same numbers from either, which is what
 **Leave It Here** and a blend between the two kinds use.
 Point/headlight shadow rays (`shadowUnoccluded()`) pass `tMax = distance` into `march()` so rays
@@ -341,7 +341,7 @@ timings):
   `TravellingLightTests` (a local light that travels with the camera: switching Placement leaves
   it where it is, it keeps its place, size and fall-off in the frame through orbit, tilt, pan
   and zoom, saving, an older file's light, blending, a travelling end handed over to a fixed or
-  turning one in place in a blend, the Timeline and the Mixer, Leave It Here, its beam kept on the same spot through a Placement switch and a blend, and on the GPU; a headlight sent to the renderer as the local light it is written as, left behind with Leave It Here, and handed over to a local light in a blend without dimming), `SamplingTests`
+  turning one in place in a blend, the Timeline and the Mixer, Leave It Here, its beam kept on the same spot through a Placement switch and a blend, and on the GPU; a headlight sent to the renderer as the local light it is written as, left behind with Leave It Here, also while a clip plays, and handed over to a local light in a blend without dimming), `SamplingTests`
   (multi-light indirect transport linearity for directional, headlight, and point/finite-radius local
   bulbs), `SunControlTests` (Follows camera, sun drags), `LightBallTests` (the
   ball, its sides, live shading), `LightingMoodTests` (the four moods), `LightHandlingTests`
@@ -366,7 +366,10 @@ timings):
   moving camera it is not a straight line through the world, and its size and fall-off follow
   the zoom until the blend ends.
 - Between a Headlight key and a Local key the light is a local one, so the inspector shows a
-  local light's tiles there, and the Light Stack's Headlight row shows no headlight.
+  local light's tiles there, and the Light Stack's Headlight row shows no headlight. The Curve
+  Editor's lines for its Distance, Radius, Full at, angles and aim step at the Headlight key:
+  the key holds the headlight's own numbers, and the blend starts from the local light the
+  headlight is read as.
 - A headlight left behind by a camera more than 1000 units from its target gets a **Full at**
   of 1000, the tile's limit, where the headlight's was the camera's distance: with a Fall-off
   above 0 the light left is dimmer than the headlight was.
@@ -396,7 +399,8 @@ timings):
 - A light exactly side-on has no side: rounding decides whether the next ball drag starts in
   front or behind. Typed angles can put it there, and so can a picture drag to straight up or
   down in view space at any camera pitch; a ball drag can't.
-- Keep Mix halfway between two different kinds keeps a light at (near) brightness 0.
+- Keep Mix halfway between a Directional light and a Local light or a Headlight keeps a light
+  at (near) brightness 0. (A Headlight and a Local light blend as one lamp.)
 - The headlight stays on the camera's view: it can be carried ahead, not to the side, and not
   aimed away from the view.
 - A headlight's Distance is a share of the orbit distance, which inside a hollow may be much more than the

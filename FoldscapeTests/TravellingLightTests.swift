@@ -587,4 +587,33 @@ nonisolated struct TravellingLightTests {
             #expect(Lighting.blend(from, to, 1, frames: frames) == to)
         }
     }
+
+    /// Pressed while a clip plays, the button works on the moment playback stops at: until
+    /// the pause the scene is still the one from where Play began, and the headlight
+    /// remembered for the Headlight row would be that moment's, not the one left.
+    @Test(.tags(.model)) @MainActor func leaveItHereWhilePlayingRemembersTheHeadlightOfThatMoment() throws {
+        let (state, undoManager) = AppState.forTestsWithUndo()
+        var start = SceneModel()
+        start.lighting.lights = [Self.headlight(ahead: 0.4, beamWidth: 40)]
+        start.lighting.lights[0].brightness = 1
+        var end = start
+        end.lighting.lights[0].brightness = 5
+        var timeline = Timeline()
+        timeline.addKey(start, at: 0, in: [.lights])
+        timeline.addKey(end, at: 6, in: [.lights])
+        undoManager.asOneEvent {
+            state.load(start, mixer: Mixer(), timeline: timeline, from: nil, actionName: "Open Scene", countsAsSaved: true)
+        }
+        #expect(state.scene.lighting.lights[0].brightness == 1)
+        // Three seconds into playing from the start: the clock set back, not waited for.
+        state.playback = Playback(startTime: 0, startInstant: .now - .seconds(3))
+
+        undoManager.asOneEvent { state.leaveLightHere(.extra(0)) }
+        #expect(state.isPlaying == false)
+        let left = state.scene.lighting.lights[0]
+        #expect(left.kind == .local && left.brightness > 2 && left.brightness < 5)
+        let remembered = try #require(state.viewport.lastHeadlight)
+        #expect(abs(remembered.brightness - left.brightness) < 1e-9,
+                "remembered at brightness \(remembered.brightness), left at \(left.brightness)")
+    }
 }

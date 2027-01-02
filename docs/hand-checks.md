@@ -39,6 +39,11 @@ and background control; these need a real pointer or a key pressed mid-drag.
   the button still down, press ⌥⌘1. Come back with ⌥⌘5. You should see the sun where you left
   it, the Azimuth and Elevation tiles still working, and one **Undo** ("Move Sun") putting it
   back. Page: [Lights](features/lights.md).
+- [ ] **The Light Guide while a light is dragged** (**Light**, Step 83; an agent saw it still,
+  placed by the control channel, not in motion): show a Local light, set **Move** to **Light**
+  and drag in the picture, then orbit with **Move** on **Camera** and the Light tab open. You
+  should see the circle, line and cross move with the light and stay on the picture through the
+  orbit, without trailing it visibly. Page: [Light Guide](features/light-guide.md).
 - [ ] **A Local light's Distance tile and a ball drag's Undo** (**Light**, Step 82-2,
   2027-01-01; an agent set the tile through the control channel and dragged the ball in the
   background, where the Undo menu can't be read): add a light (**+**), switch **Place** on

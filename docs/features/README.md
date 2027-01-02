@@ -30,6 +30,7 @@ works" is in [math.md](../math.md), and the terms (KIFS, distance estimate, samp
 | [Ground](ground.md) | the ground plane: endless or a disc, Touch Shape; matte or shiny, up to a mirror; ripples |
 | [Camera](camera.md) | orbiting, zooming towards the pointer, double-clicks, Frame Shape, Get Out |
 | [Aspect lock](aspect-lock.md) | holding the picture to a shape (`16:9`, `4:5`, an iPhone screen, Custom) with a matte around it |
+| [Light Guide](light-guide.md) | the shown Local light drawn over the picture: its bulb's circle, a line to its aim, a cross on the aim and a narrowed beam's ring |
 | [Composition guides](composition-guides.md) | lines over the picture to compose by (thirds, golden ratio, diagonals, center cross) and what an iPhone's Lock Screen or the Reels app covers |
 | [Lens and post](lens-and-post.md) | depth of field, exposure and tone mapping, grade, grain, HDR |
 | [Rendering](rendering.md) | how the window picture builds up: samples, the denoiser, the smaller preview while moving |

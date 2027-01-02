@@ -703,7 +703,9 @@ reasons are under Decisions, below.
   `endEditDrag`) keeps the flag, and `AppState` ignores edits between the undo and the drag's
   end. That holds for every drag built on those two calls (bars, tiles, the color wheel, the
   ramp, the band bar, the mixer); the test makes a bar's calls. Before, each movement after the
-  undo was an undo step of its own and cleared Redo.
+  undo was an undo step of its own and cleared Redo. It leans on the rule `EditDrag`
+  already keeps: a drag that opened its step always reports its end, also when its row goes
+  away. One that didn't would leave every edit ignored until the next drag began.
 - **Value drags are built on `EditDrag`** (step 68a-2). It holds the open-once, close-once and
   wait-for-typing rules that each fixed a real bug, as a value with tests. A new draggable number
   uses it rather than its own flags. The tone curve's graph and the color wheel use it too: both

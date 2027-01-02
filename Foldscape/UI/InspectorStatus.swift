@@ -225,7 +225,8 @@ nonisolated enum InspectorStatus {
     static func fog(_ fog: Fog) -> String? {
         guard fog.isShown else { return nil }
         // Two digits, not one decimal: a close-up's 0.03 would read "d 0" (step 71-3).
-        return "d \(fog.distance.formatted(.number.precision(.significantDigits(1...2))))"
+        // "×": a multiple of the camera's distance (step 88).
+        return "d \(fog.distance.formatted(.number.precision(.significantDigits(1...2))))\(fog.scalesWithCamera ? "×" : "")"
     }
 
     static func ground(_ ground: Ground) -> String? {

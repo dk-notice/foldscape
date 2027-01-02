@@ -31,7 +31,7 @@ extension Inspector {
                                // percent of 0.02 would not show, and the scrub would look stuck.
                                format: .number.precision(.significantDigits(1...3)),
                                owner: "Fog",
-                               help: "How far away things are half hidden. Smaller: thicker fog.")
+                               help: "How far away things are half hidden. Smaller: thicker fog. With Scale with camera on, a multiple of the camera's distance to its target.")
                         .marked("fog.distance")
                     scrubField("Start", \.lighting.fog.start, range: Fog.startRange, bar: .fogStart,
                                actionName: "Change Fog Start", resetName: "Reset Fog Start",
@@ -39,9 +39,19 @@ extension Inspector {
                         .marked("fog.start")
                     scrubField("Hug ground", \.lighting.fog.hug, range: Fog.hugRange, bar: .fogHug,
                                actionName: "Change Fog Hug", resetName: "Reset Fog Hug",
-                               help: "0: even haze everywhere. Higher: mist that lies low at the ground's height and thins upward, even with the ground hidden.")
+                               help: "0: even haze everywhere. Higher: mist that lies low at the ground's height and thins upward, even with the ground hidden. With Scale with camera on, it thins over camera distances.")
                         .marked("fog.hug")
                 }
+                checkbox("Scale with camera", isOn: fog.scalesWithCamera,
+                         help: "Counts Distance and Hug ground in camera distances instead of world units, so the haze and its light shafts look the same as you zoom in: for close-ups. Off: the fog belongs to the world, and thins as the camera closes in. Switching rewrites the two numbers so the picture stays.") {
+                    state.setFogScalesWithCamera($0)
+                }
+                // Outside a labelled row a checkbox would take the inspector's row style
+                // itself, its title in the label column (as `foldSwitch` says).
+                .toggleStyle(.checkbox)
+                .labeledContentStyle(.automatic)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .marked("fog.scalesWithCamera")
                 ScrubFieldRow(marks: ["fog.scatter", "fog.anisotropy"]) {
                     scrubField("Light shafts", \.lighting.fog.scatter, range: Fog.scatterRange, bar: .fogScatter,
                                actionName: "Change Light Shafts", resetName: "Reset Light Shafts",

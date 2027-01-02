@@ -13,7 +13,7 @@ import Foundation
 /// `nonisolated` because the model is plain data (see `OrbitCamera`).
 nonisolated struct Fog: Codable, Equatable {
     var isShown = false
-    /// How far away, in world units, a surface is half hidden (at the ground's height when the fog
+    /// How far away, in world units (camera distances with `scalesWithCamera`), a surface is half hidden (at the ground's height when the fog
     /// hugs the ground). Twice as far, three quarters hidden. The default 40 only veils the default
     /// scene (camera ~6 away), yet an endless ground still melts into the sky.
     var distance: Double = 40
@@ -42,6 +42,11 @@ nonisolated struct Fog: Codable, Equatable {
     /// its orbit target, as `Lens.focus` is (step 87): 0 is at the lens; at 1 whatever is
     /// nearer than the target stays clear. Measured along each ray.
     var start: Double = 0
+    /// `distance` and `hug` count in camera distances instead of world units (step 88), so the
+    /// haze and its light shafts look the same in the frame as the camera closes in: at
+    /// distance 1 a surface at the orbit target is half hidden, at any zoom. Off, the fog
+    /// belongs to the world, which a flight through a landscape wants.
+    var scalesWithCamera = false
 
     /// Down to a hundredth of a unit, for haze in a close-up where the whole picture is a
     /// fraction of a unit deep (step 71-3).
@@ -57,9 +62,36 @@ nonisolated struct Fog: Codable, Equatable {
     /// Whether the renderer draws it at all.
     var isVisible: Bool { isShown && amount > 0 }
 
-    /// The fog's thickness at the ground, per world unit: light crossing a stretch `s` of even fog
-    /// keeps exp(−density · s), so it is half gone at `distance`. 0 when not drawn.
-    var density: Double { isVisible ? log(2) / distance * amount : 0 }
+    /// What `distance` and `hug` are multiples of, in world units: the camera's distance to its
+    /// target while the fog scales with the camera, else 1.
+    func unit(cameraDistance: Double) -> Double { scalesWithCamera ? cameraDistance : 1 }
+
+    /// The fog's thickness at the ground, per world unit, for a camera `cameraDistance` from its
+    /// target: light crossing a stretch `s` of even fog keeps exp(−density · s), so it is half
+    /// gone at `distance` (× the camera's distance when the fog scales with it). 0 when not drawn.
+    func density(cameraDistance: Double) -> Double {
+        isVisible ? log(2) / (distance * unit(cameraDistance: cameraDistance)) * amount : 0
+    }
+
+    /// How quickly the fog thins with height, per world unit: `hug`, or `hug` per camera
+    /// distance when the fog scales with the camera, so a low mist keeps its depth in the frame.
+    func falloff(cameraDistance: Double) -> Double { hug / unit(cameraDistance: cameraDistance) }
+
+    /// The same fog with `scalesWithCamera` set: `distance` and `hug` are rewritten in the new
+    /// terms for a camera `cameraDistance` from its target, so the picture stays as it is.
+    /// `keepsInRange` holds them to the tiles' ranges, which can change the picture at the
+    /// ends (a world distance of 1000 seen from 0.001 away is a million camera distances); a
+    /// blend passes false, as `Light.held` does.
+    func scalingWithCamera(_ scales: Bool, cameraDistance: Double, keepsInRange: Bool = true) -> Fog {
+        guard scales != scalesWithCamera else { return self }
+        var fog = self
+        // World units per old unit, over world units per new unit.
+        let factor = scales ? 1 / cameraDistance : cameraDistance
+        fog.distance = distance * factor
+        fog.hug = hug / factor
+        fog.scalesWithCamera = scales
+        return keepsInRange ? fog.clamped() : fog
+    }
 
     /// The fog's own colour as light: `tint` × `tintBrightness`.
     var tintLight: SIMD3<Double> { tint * tintBrightness }
@@ -85,6 +117,7 @@ nonisolated extension Fog {
         tint = try c.decodeIfPresent(SIMD3<Double>.self, forKey: .tint) ?? d.tint
         tintBrightness = try c.decodeIfPresent(Double.self, forKey: .tintBrightness) ?? d.tintBrightness
         start = try c.decodeIfPresent(Double.self, forKey: .start) ?? d.start
+        scalesWithCamera = try c.decodeIfPresent(Bool.self, forKey: .scalesWithCamera) ?? d.scalesWithCamera
     }
 
     func clamped() -> Fog {

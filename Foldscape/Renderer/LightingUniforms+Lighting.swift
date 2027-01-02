@@ -51,9 +51,11 @@ nonisolated extension LightingUniforms {
 
 nonisolated extension FogUniforms {
     /// The fog thickest at the ground's height, which it keeps while the ground is hidden, and
-    /// beginning its `start` × the camera's distance along each camera ray.
+    /// beginning its `start` × the camera's distance along each camera ray. The shader gets
+    /// world units whether or not the fog scales with the camera (step 88).
     nonisolated init(_ fog: Fog, groundHeight: Double, cameraDistance: Double) {
-        self.init(density: Float(fog.density), falloff: Float(fog.hug), height: Float(groundHeight),
+        self.init(density: Float(fog.density(cameraDistance: cameraDistance)),
+                  falloff: Float(fog.falloff(cameraDistance: cameraDistance)), height: Float(groundHeight),
                   scatter: Float(fog.scatter), anisotropy: Float(fog.anisotropy),
                   start: Float(fog.startDistance(cameraDistance: cameraDistance)))
     }

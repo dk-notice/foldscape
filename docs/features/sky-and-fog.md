@@ -344,6 +344,14 @@ Not verified:
   the picture stays (`Fog.scalingWithCamera`), as a light's Leave It Here does. Rejected: a
   render test of it, since the shader gets the same numbers as from a world fog and the
   uniforms are checked.
+- **A blend that reads the camera on the Sky track takes the Camera track's** (step 88): a
+  Sky key holds no camera of its own, so between a key whose fog scales with the camera and
+  one whose doesn't, `Timeline.scene(at:over:)` hands `Track.scene(at:)` the view at the two
+  keys' times and now (`lightFrame`, as for the Lights track), and the track asks for it
+  only on such a stretch, since it costs a camera at three times. Another Sky setting that
+  comes to count in the camera's terms needs the same. Code that needs the fog's thickness
+  reads `Fog.density(cameraDistance:)` and `Fog.falloff(cameraDistance:)`, never `distance`
+  or `hug` raw.
 - **Emissive multiplier lives on `Lighting` (Light → Global) rather than `Material`** (step 65a). It
   balances self-emission alongside sun, extra lights, and sky fill in one place, scales every
   emissive source uniformly (per-color, Emission driver, and Cut Face), and lets Solo mute surface

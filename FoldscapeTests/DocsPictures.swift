@@ -434,6 +434,20 @@ struct DocsPictures {
         tinted.lighting.fog.tintBrightness = 0.5
         scenes.append(("feature-fog-tint-off", onBlack))
         scenes.append(("feature-fog-tint-on", tinted))
+        // Scale with camera (step 88): a fog set up on the whole shape (Distance 30, the camera
+        // 5.6 away), then the camera moved in to 0.3 from a point on the shape's near side.
+        // In world units the haze is gone; switched on before the move in, it is as it was.
+        var hazy = SceneModel()
+        hazy.lighting.fog.isShown = true
+        hazy.lighting.fog.distance = 30
+        var scaledHaze = hazy
+        scaledHaze.lighting.fog = hazy.lighting.fog.scalingWithCamera(true, cameraDistance: hazy.camera.distance)
+        for (name, scene) in [("feature-fog-scale-off", hazy), ("feature-fog-scale-on", scaledHaze)] {
+            var close = scene
+            close.camera.target = [-1.08481, 0.59701, -0.78816]
+            close.camera.distance = 0.3
+            scenes.append((name, close))
+        }
         // Halo: the foggy view above with a low sun ahead and to one side, following the camera
         // (like step 25a's on-screen try), with the default halo and a strong, wide one. In the
         // default view the sun is off to the side (about 70° from where the camera looks), out of

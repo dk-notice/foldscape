@@ -32,6 +32,13 @@ and background control; these need a real pointer or a key pressed mid-drag.
   tiles should stop being dimmed and the haze take the Tint's color; pick another color in
   the Tint's editor. Then **Undo**: each drag should go back in one step. Page:
   [Sky and fog](features/sky-and-fog.md).
+- [ ] **Fog's Scale with camera, clicked** (step 88; an agent switched it through
+  `--control` and undid with its `undo`). On **World → Fog** switch fog on, set **Distance**
+  to about 15, then tick **Scale with camera**: the picture should not change, and Distance
+  should read about 2.7 (15 ÷ the camera's distance). Zoom in close to the surface: the haze
+  should stay; untick it and the haze should stay too, with Distance now small. **Undo**
+  from the menu: each click should go back in one step. Page:
+  [Sky and fog](features/sky-and-fog.md).
 - [ ] **The ground's Edge fade, dragged** (step 86; an agent set it as a number and pressed
   the recipe chips through `--control`, and undid a recipe and a Reset with its `undo`; the
   menu's Undo can't be read in a background window). On **World → Ground** switch the ground

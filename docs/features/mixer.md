@@ -188,6 +188,10 @@ in the setting's range. The rules:
   and its stored values blend as if shown, so Swap A and B keeps them. One of those values does
   show: a fog that hugs the ground follows the ground's height even while the ground is hidden,
   so it glides between the two heights with the mix.
+- **A fog that scales with the camera against one that doesn't:** Distance and Hug ground
+  are blended in camera distances, each end written for its own camera, and the switch flips
+  at the halfway point with the two numbers rewritten for the camera of that moment, so the
+  thickness never jumps (as a light blending into or out of Travels with camera).
 - **The fog's Start and Tint amount** blend straight where fog shows at both ends (or at
   neither); the tint's color and brightness are the end's that uses them (both, where both
   ends have a tint). Fog at one end only keeps that end's Start and tint whole while it thins in.

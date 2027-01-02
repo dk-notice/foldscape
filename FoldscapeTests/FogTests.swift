@@ -567,4 +567,19 @@ struct FogUndoTests {
         state.setFogShown(true)
         #expect(state.scene.lighting.fog.amount == 1 && state.scene.lighting.fog.isShown)
     }
+
+    /// Scale with camera (step 88) rewrites Distance and Hug ground for the camera as it
+    /// stands, so the renderer's fog is unchanged, and is one undo step.
+    @Test func scalingWithTheCameraKeepsThePictureAndIsOneStep() {
+        let world = Fog(isShown: true, distance: 2, hug: 1.5)
+        state.set(\.lighting.fog, to: world, actionName: "Change Fog")
+        let before = LightingUniforms(state.scene).fog
+        state.setFogScalesWithCamera(true)
+        let fog = state.scene.lighting.fog
+        #expect(fog.scalesWithCamera && fog.distance != world.distance, "the default camera is not 1 away")
+        let after = LightingUniforms(state.scene).fog
+        #expect(abs(after.density / before.density - 1) < 1e-6 && abs(after.falloff / before.falloff - 1) < 1e-6)
+        undoManager.undo()
+        #expect(state.scene.lighting.fog == world)
+    }
 }

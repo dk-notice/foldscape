@@ -85,7 +85,7 @@ The code is in three layers that never mix:
 | Layer | Folder | Rule |
 |---|---|---|
 | Model | `Foldscape/Model/` | Plain Swift data that can be saved and compared. Knows nothing about Metal or the window. |
-| Renderer | `Foldscape/Renderer/` + `Shaders/` | Owns every Metal object. Each frame it receives a frozen copy (a **snapshot**) of the scene and never changes it; it only reports progress back. |
+| Renderer | `Foldscape/Renderer/` + `Shaders/` | Owns every Metal object. Each frame it receives a frozen copy (a **snapshot**) of the scene and never changes it; it only reports back: progress, and the scene each frame of the window is drawn from. |
 | UI | `Foldscape/UI/` | SwiftUI views that edit the model. Only `MetalViewport` creates renderer objects. |
 
 This keeps the one source of truth (the model) simple: undo, saving, presets, the mixer and the
@@ -99,6 +99,7 @@ timeline all work on plain data and can be tested without a GPU.
 | Part | What it holds |
 |---|---|
 | `AspectLock` | The shape the window's picture is held to, and its fit into the room in whole pixels. A viewing choice kept beside the model's types because it is plain data; not part of `SceneModel`. |
+| `LightGuide` | Where the shown Local light's bulb, aim, aim line and beam rim fall in the window's picture, through the camera's projection and Lens Distortion's bend. Worked out from the scene for the window to draw; not stored anywhere. |
 | `CompositionGuides` | The guides laid over the window's picture: which are ticked, and each one's lines and covered areas as fractions of the picture. A viewing choice, like `AspectLock`. |
 | `ExportSizes` | The sizes the two render dialogs offer under the aspect lock: the window's, the locked shape's, and the destinations (an iPhone wallpaper, Reels, …). |
 | `OrbitCamera` | Target, distance, yaw, pitch, field of view; the position is worked out from them (as `Double`). `OrbitCamera+Framing` decides where Frame Shape and Get Out put it. |
@@ -133,7 +134,7 @@ refuses the file; in a timeline key or the mixer, that key or the mixer is left 
 |---|---|
 | `Renderer` | Builds the pipelines; `encodeSample` (one sample for every pixel) and `encodePresent` (to the screen); offscreen renders for tests. |
 | `PipelineKey`, `PipelineCache` | Which compiled kernel draws a shape (its function constants), for the renderer and the GPU test kernels that call `distanceEstimate()`, plus the disk-backed `MTLBinaryArchive` cache under `~/Library/Caches/` keyed to the build's shader library. |
-| `ViewportRenderer`, `ViewportOptions` | The window's drawing: when to restart, preview or refine, the denoiser, HDR; the viewing choices it reads each frame, as one value. |
+| `ViewportRenderer`, `ViewportOptions` | The window's drawing: when to restart, preview or refine, the denoiser, HDR; the viewing choices it reads each frame, as one value. It tells the window the scene each frame is drawn from (`onSceneDrawn`), which the Light Guide follows. |
 | `PreviewSize` | The moving preview's size: Auto (half, or down to a third when frames take too long), Full, or a fixed height. |
 | `Denoiser`, `GuideImages` | MetalFX and the guide images it needs. |
 | `DriverImage`, `DriverHistogram`, `MaskHistogram`, `DriverReadout`, `BandHighlight` | The gradient driver image (each pixel's driver value and the Material Mask pattern's value, written by the window's first sample) and what reads it: for the gradient ramp the histogram, the eyedropper and the band highlight in the present pass; for the Material Mask's band bar its histogram and eyedropper. |

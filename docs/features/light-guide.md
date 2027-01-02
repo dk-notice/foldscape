@@ -9,7 +9,7 @@ it aims at and how wide its beam is while you place it:
   middle (the dot alone for a point light, Radius `0`);
 - a **line** from the bulb to the spot it aims at;
 - a **cross** on that spot;
-- for a narrowed beam (**Beam width** under 360°), a **dashed ring** about the aim: the
+- for a narrowed beam (**Beam width** of 150° or less), a **dashed ring** about the aim: the
   beam's rim at the aim's distance.
 
 It is a layer of the window only: no saved image, video, pin or thumbnail has it, and showing
@@ -18,8 +18,9 @@ or moving it never restarts the picture.
 ## How to use it
 
 - Show a Local light in the Light tab ([Lights](lights.md)). The guide is drawn while lights
-  are being worked on: while the **Light** tab is showing, the toolbar's **Move** picker is on
-  **Light**, or one of the light's **In picture** tools is on. In any other tab it is hidden.
+  are being worked on: while the **Light** tab is showing (with the inspector open), the
+  toolbar's **Move** picker is on **Light**, or one of the light's **In picture** tools is on.
+  Otherwise it is hidden, so it is out of the way in any other tab.
 - **View → Light Guide** (`⌥⌘L`) switches it off altogether, or on again. On at first;
   remembered across launches. It is not part of the scene: not saved in a scene file, not
   undone.
@@ -35,7 +36,8 @@ or moving it never restarts the picture.
 The [control channel](control-channel.md)'s `state` reports the guide drawn now as
 `light-guide=` (`none`, or for example `bulb:0.412,0.305/aim:0.5,0.5/ring`: the bulb's and the
 aim's places, 0 to 1 across and down the picture, a part that isn't drawn left out, and `ring`
-when a beam's rim is drawn). `capture-window` shows the guide and `capture` doesn't.
+when a beam's rim is drawn; `line` when only a line or an outline is, with neither middle
+in front of the camera). `capture-window` shows the guide and `capture` doesn't.
 
 ## How it works
 
@@ -51,8 +53,10 @@ quadratic for pincushion, a few Newton steps for barrel). Only the Shaded view i
   lines from the eye touch the ball, which is nearer the camera and smaller than the ball's
   equator. It is drawn through 128 points, each projected, so it is right off-center, close
   up and in a bent picture.
-- **The aim line** is cut where it passes behind the camera, and drawn in 32 pieces spaced
-  evenly across the picture, so it bows with a bent picture.
+- **The aim line** is cut where it passes behind the camera. The stretch of it within a
+  quarter of a picture of the picture's edges is drawn in 64 pieces spaced evenly across the
+  picture, so it bows with a bent picture however far off its ends are. A pincushion picture
+  never shows its far corners: there the line runs on to the last point that can be placed.
 - **The beam's ring** is a circle about the aim, square to the beam, of radius
   *distance × tan(beam width ÷ 2)*. A beam wider than 150° gets none: the ring would be
   several pictures wide.
@@ -72,7 +76,8 @@ the picture's view, so they end at the picture's edge under any [aspect lock](as
   `ViewportState.swift` (the switch), `ViewMenu.swift`.
 - Tests: `LightGuideTests` (the bulb, the aim and the line's ends drawn where the picture
   shows them, in a wide and an upright picture, unbent and at both ends of Lens Distortion's
-  range, for a light held each way; the line bowing with the picture; the outline touching
+  range, for a light held each way; the line bowing with the picture, and following a bent
+  picture to its edge with the bulb behind the camera; the outline touching
   the bulb's ball; no outline for a point light or from inside the bulb; a bulb behind the
   camera; the ring's size and which beams get one; which lights have a guide, when it is
   drawn, the switch remembered, and `state`'s line).

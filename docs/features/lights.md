@@ -150,7 +150,8 @@ Inspector → Light tab, **Lights** section. Every row: [controls.md, Light tab]
     other (keyed there with Auto-Key on, or once the previewed edit is keyed), and from the
     key before it the lamp then rides with the camera and stops where it was left.
 - **The Light Guide** draws the shown Local light over the picture while the Light tab is
-  open: its bulb, a line to its aim, a cross on the aim and a narrowed beam's rim
+  open, Move is on Light or an In picture tool is on: its bulb, a line to its aim, a cross
+  on the aim and the rim of a beam of 150° or less
   ([Light Guide](light-guide.md)).
 - **In picture** (a row of three switches above Azimuth and Elevation, one on at a time): the
   tools that work by a click on the surface, the ground included. While one is on the pointer

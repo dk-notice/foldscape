@@ -191,8 +191,8 @@ Not verified:
   the Exposure the built-in presets were saved with while pulling a bulb twelve times too
   bright back by 1.4 stops. At 95 % a sky-backed picture's sky goes white; at 80 % every
   scene comes out darker than it was saved.
-- **The Meter's percentile is of the lit pixels; pure black is never counted** (owner agreed
-  to the fix, 2027-01-01). At first the percentile was of every pixel, and of the lit ones
+- **The Meter's percentile is of the lit pixels; pure black is never counted** (recommended,
+  owner OK'd on the before and after `MeterSheets`, 2027-01-01). At first the percentile was of every pixel, and of the lit ones
   only when it fell on black. A shape on a black sky was then read at its bright end while
   it covered under 1 % of the picture and at its darkest pixels just over 1 %: on
   `MeterSheets`, the default under the Pure Black mood metered +1.47 EV from 6 times as far

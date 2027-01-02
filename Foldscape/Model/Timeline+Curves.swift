@@ -128,7 +128,7 @@ nonisolated extension Timeline {
                         if let cam = camera(at: tTime) { s.camera = cam }
                         sampledScene = s
                     } else {
-                        sampledScene = track.scene(at: tTime, lightFrame: track.name == .lights ? lightFrame(over: live) : nil,
+                        sampledScene = track.scene(at: tTime, lightFrame: track.name == .lights || track.name == .sky ? lightFrame(over: live) : nil,
                                                    sunIsLit: sunIsLit(for: track)) ?? live
                     }
                     var raw = parameter.get(sampledScene)

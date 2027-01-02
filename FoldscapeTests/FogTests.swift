@@ -8,6 +8,8 @@ import simd
 @Suite(.tags(.model))
 nonisolated struct FogModelTests {
     static let shown = Fog(isShown: true, distance: 20, hug: 2)
+    /// Three different camera distances: two fogs held alike blend the same whatever they are.
+    static let cameras = (a: 3.0, b: 0.2, mix: 1.0)
 
     /// A file from before step 25a has no fog and the reference's halo.
     @Test func olderFilesHaveNoFogAndTheOldHalo() throws {
@@ -24,7 +26,8 @@ nonisolated struct FogModelTests {
         { "format": "foldscape-scene", "version": 1, "scene": { "lighting": {
             "haloStrength": -3, "haloSize": 400,
             "fog": { "isShown": true, "distance": 0, "hug": 99, "amount": 3, "scatter": 5, "anisotropy": 2,
-                     "tintAmount": 7, "tint": [3, -1, 0.5], "tintBrightness": 99, "start": -2 } } } }
+                     "tintAmount": 7, "tint": [3, -1, 0.5], "tintBrightness": 99, "start": -2,
+                     "scalesWithCamera": true } } } }
         """#
         let lighting = try SceneFile.scene(from: Data(json.utf8)).lighting
         #expect(lighting.haloStrength == 0)
@@ -34,32 +37,102 @@ nonisolated struct FogModelTests {
                                     scatter: Fog.scatterRange.upperBound,
                                     anisotropy: Fog.anisotropyRange.upperBound,
                                     tintAmount: 1, tint: [1, 0, 0.5],
-                                    tintBrightness: Fog.tintBrightnessRange.upperBound, start: 0))
+                                    tintBrightness: Fog.tintBrightnessRange.upperBound, start: 0,
+                                    scalesWithCamera: true))
     }
 
     /// Half dissolved at the far distance: ln 2 / distance × amount.
     @Test func densityHalvesTheLightAtTheDistance() {
-        #expect(abs(Self.shown.density * 20 - log(2)) < 1e-12)
+        let density = Self.shown.density(cameraDistance: 3)
+        #expect(abs(density * 20 - log(2)) < 1e-12, "in world units, whatever the camera's distance")
         var thin = Self.shown
         thin.amount = 0.25
-        #expect(abs(thin.density - Self.shown.density / 4) < 1e-12)
-        #expect(Fog().density == 0)
+        #expect(abs(thin.density(cameraDistance: 3) - density / 4) < 1e-12)
+        #expect(Fog().density(cameraDistance: 3) == 0)
+    }
+
+    /// Scaled with the camera (step 88), Distance and Hug ground count in camera distances:
+    /// half hidden at distance × the camera's, and thinning over that much height. Switching
+    /// rewrites both numbers, so the fog the renderer gets is the one it had.
+    @Test func aFogThatScalesWithTheCameraCountsInCameraDistances() {
+        var scaled = Self.shown
+        scaled.scalesWithCamera = true
+        #expect(abs(scaled.density(cameraDistance: 0.5) * 20 * 0.5 - log(2)) < 1e-12)
+        #expect(scaled.falloff(cameraDistance: 0.5) == 4)
+
+        // Within the tiles' ranges at both zooms; past them the numbers are held there.
+        for camera in [0.05, 4.0] {
+            let switched = Self.shown.scalingWithCamera(true, cameraDistance: camera)
+            #expect(switched.scalesWithCamera && switched.distance != Self.shown.distance)
+            #expect(abs(switched.density(cameraDistance: camera) / Self.shown.density(cameraDistance: camera) - 1) < 1e-12)
+            #expect(abs(switched.falloff(cameraDistance: camera) / Self.shown.falloff(cameraDistance: camera) - 1) < 1e-12)
+            let back = switched.scalingWithCamera(false, cameraDistance: camera)
+            #expect(abs(back.distance - 20) < 1e-9 && abs(back.hug - 2) < 1e-9 && !back.scalesWithCamera)
+        }
+        #expect(Self.shown.scalingWithCamera(false, cameraDistance: 3) == Self.shown)
+    }
+
+    /// One end scales with the camera and the other doesn't: the fog's thickness and its
+    /// thinning with height move steadily between the two ends' while the camera moves too,
+    /// and don't jump where the switch flips, at the halfway point.
+    @Test func aBlendBetweenAScaledAndAWorldFogNeverJumps() {
+        let world = Fog(isShown: true, distance: 12, hug: 1)
+        let scaled = Fog(isShown: true, distance: 2, hug: 3, scalesWithCamera: true)
+        let cameras = (a: 6.0, b: 0.5)
+        func mix(_ t: Double) -> (fog: Fog, density: Double, falloff: Double) {
+            let camera = Blend.logScale(cameras.a, cameras.b, t)
+            let fog = Fog.blend(world, scaled, t, cameraDistances: (cameras.a, cameras.b, camera))
+            return (fog, fog.density(cameraDistance: camera), fog.falloff(cameraDistance: camera))
+        }
+        #expect(mix(0).fog == world && mix(1).fog == scaled)
+        #expect(!mix(0.499).fog.scalesWithCamera && mix(0.501).fog.scalesWithCamera)
+        // Thicker and hugging more at the scaled end here: both rise all the way.
+        let steps = stride(from: 0.0, through: 1.0, by: 0.01).map(mix)
+        #expect(zip(steps, steps.dropFirst()).allSatisfy { $0.density < $1.density && $0.falloff < $1.falloff })
+        let (before, after) = (mix(0.4999), mix(0.5001))
+        #expect(abs(after.density / before.density - 1) < 0.01 && abs(after.falloff / before.falloff - 1) < 0.01)
+    }
+
+    /// On the Timeline the Sky track holds no camera: between a key with a world fog and one
+    /// with a scaled fog, the blend reads the Camera track's camera at each key's time and now.
+    /// Here the two keys are the same haze in the frame (half hidden two camera distances
+    /// out), so it stays that all the way in, through the switch's flip.
+    @Test func skyKeysHeldDifferentlyBlendWithTheCameraTracksCamera() {
+        let live = SceneModel()
+        var timeline = Timeline()
+        var view = live
+        view.camera.distance = 6
+        timeline.addKey(view, at: 0, in: [.camera])
+        view.camera.distance = 0.5
+        timeline.addKey(view, at: 4, in: [.camera])
+        var foggy = live
+        foggy.lighting.fog = Fog(isShown: true, distance: 12, hug: 0.5)
+        timeline.addKey(foggy, at: 0, in: [.sky])
+        foggy.lighting.fog = Fog(isShown: true, distance: 2, hug: 3, scalesWithCamera: true)
+        timeline.addKey(foggy, at: 4, in: [.sky])
+
+        for time in [0.0, 1, 1.9, 2.1, 3, 4] {
+            let scene = timeline.scene(at: time, over: live)
+            let camera = scene.camera.distance, fog = scene.lighting.fog
+            #expect(abs(fog.density(cameraDistance: camera) * camera * 2 / log(2) - 1) < 1e-9, "thickness at \(time)")
+            #expect(abs(fog.falloff(cameraDistance: camera) * camera / 3 - 1) < 1e-9, "hug at \(time)")
+        }
     }
 
     @Test func twoFogsBlendDistanceOnALogScale() {
         let a = Fog(isShown: true, distance: 10, hug: 0, scatter: 0.2, anisotropy: 0.2)
         let b = Fog(isShown: true, distance: 40, hug: 4, scatter: 0.8, anisotropy: 0.8)
-        let mix = Fog.blend(a, b, 0.5)
+        let mix = Fog.blend(a, b, 0.5, cameraDistances: Self.cameras)
         #expect(abs(mix.distance - 20) < 1e-9)
         #expect(mix.hug == 2)
         #expect(abs(mix.scatter - 0.5) < 1e-9)
         #expect(abs(mix.anisotropy - 0.5) < 1e-9)
-        #expect(Fog.blend(a, a, 0.3) == a)
+        #expect(Fog.blend(a, a, 0.3, cameraDistances: Self.cameras) == a)
 
         // When only one end has light shafts, its anisotropy is kept instead of drifting toward the off end.
         let plain = Fog(isShown: true, distance: 10, hug: 0, scatter: 0, anisotropy: -0.5)
         let shafts = Fog(isShown: true, distance: 10, hug: 0, scatter: 1, anisotropy: 0.85)
-        let fadingIn = Fog.blend(plain, shafts, 0.25)
+        let fadingIn = Fog.blend(plain, shafts, 0.25, cameraDistances: Self.cameras)
         #expect(abs(fadingIn.scatter - 0.25) < 1e-9)
         #expect(abs(fadingIn.anisotropy - 0.85) < 1e-9)
     }
@@ -70,14 +143,14 @@ nonisolated struct FogModelTests {
     @Test func aTintFadesInByItsAmountAndKeepsItsColour() {
         let plain = Fog(isShown: true, tint: [0, 1, 0], tintBrightness: 5)
         let amber = Fog(isShown: true, tintAmount: 0.8, tint: [1, 0.6, 0.2], tintBrightness: 2, start: 1)
-        let mix = Fog.blend(plain, amber, 0.25)
+        let mix = Fog.blend(plain, amber, 0.25, cameraDistances: Self.cameras)
         #expect(abs(mix.tintAmount - 0.2) < 1e-12 && abs(mix.start - 0.25) < 1e-12)
         #expect(mix.tint == amber.tint && mix.tintBrightness == amber.tintBrightness)
 
         var blue = amber
         blue.tint = [0.2, 0.6, 1]
         blue.tintBrightness = 4
-        let between = Fog.blend(amber, blue, 0.5)
+        let between = Fog.blend(amber, blue, 0.5, cameraDistances: Self.cameras)
         #expect(simd_distance(between.tint, [0.6, 0.6, 0.6]) < 1e-12 && abs(between.tintBrightness - 3) < 1e-12)
     }
 
@@ -114,6 +187,13 @@ nonisolated struct FogModelTests {
         #expect(lighting.fog.start == 6)
         #expect(lighting.fogTint == SIMD4<Float>(2, 1, 0.5, 0.5))
         #expect(LightingUniforms(SceneModel()).fogTint.w == 0)
+
+        // Scaled with the camera (step 88), the shader still gets world units: the fog of
+        // distance 2 seen from 4 away is the world fog of distance 8, hugging a quarter as much.
+        var scaled = Self.shown
+        (scaled.distance, scaled.scalesWithCamera) = (2, true)
+        let sent = FogUniforms(scaled, groundHeight: 0, cameraDistance: 4)
+        #expect(abs(sent.density - Float(log(2.0) / 8)) < 1e-7 && sent.falloff == 0.5)
     }
 }
 
@@ -131,7 +211,9 @@ struct FogRenderTests {
         var depth = 0.0
         for i in 0..<steps {
             let y = origin.y + (point.y - origin.y) * (Double(i) + 0.5) / Double(steps)
-            depth += fog.density * exp(-fog.hug * (y - groundHeight)) * length / Double(steps)
+            // World units: these fogs don't scale with the camera, so its distance is no matter.
+            let thickness: Double = fog.density(cameraDistance: 1) * exp(-fog.hug * (y - groundHeight))
+            depth += thickness * length / Double(steps)
         }
         return exp(-depth)
     }
@@ -510,5 +592,20 @@ struct FogUndoTests {
         state.setFogShown(false)
         state.setFogShown(true)
         #expect(state.scene.lighting.fog.amount == 1 && state.scene.lighting.fog.isShown)
+    }
+
+    /// Scale with camera (step 88) rewrites Distance and Hug ground for the camera as it
+    /// stands, so the renderer's fog is unchanged, and is one undo step.
+    @Test func scalingWithTheCameraKeepsThePictureAndIsOneStep() {
+        let world = Fog(isShown: true, distance: 2, hug: 1.5)
+        state.set(\.lighting.fog, to: world, actionName: "Change Fog")
+        let before = LightingUniforms(state.scene).fog
+        state.setFogScalesWithCamera(true)
+        let fog = state.scene.lighting.fog
+        #expect(fog.scalesWithCamera && fog.distance != world.distance, "the default camera is not 1 away")
+        let after = LightingUniforms(state.scene).fog
+        #expect(abs(after.density / before.density - 1) < 1e-6 && abs(after.falloff / before.falloff - 1) < 1e-6)
+        undoManager.undo()
+        #expect(state.scene.lighting.fog == world)
     }
 }

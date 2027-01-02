@@ -266,6 +266,7 @@ nonisolated struct SettingName: Sendable {
         SettingName("fog.tint", "Fog tint", .colour),
         SettingName("fog.tintBrightness", "Fog tint brightness"),
         SettingName("fog.start", "Fog start"),
+        SettingName("fog.scalesWithCamera", "Fog scales with camera", .onOff),
         SettingName("ground.isShown", "Ground", .onOff),
         SettingName("ground.amount", "Ground fade", percent),
         SettingName("ground.height", "Ground height"),

@@ -853,7 +853,8 @@ nonisolated extension Lighting {
                                             aOn: a.sunIsOn, bOn: b.sunIsOn, with: Blend.value)
         mix.haloSize = Blend.activeSide(a.haloSize, b.haloSize, t,
                                         aOn: a.sunIsOn, bOn: b.sunIsOn, with: Blend.value)
-        mix.fog = .blend(a.fog, b.fog, t)
+        mix.fog = .blend(a.fog, b.fog, t, cameraDistances: (frames.a.camera.distance, frames.b.camera.distance,
+                                                            frames.mix.camera.distance))
         mix.lights = (0..<max(a.lights.count, b.lights.count)).map { index in
             let lightA = a.lights.indices.contains(index) ? a.lights[index] : nil
             let lightB = b.lights.indices.contains(index) ? b.lights[index] : nil
@@ -886,8 +887,21 @@ nonisolated extension Fog {
     /// amount and the start straight; the tint's colour and brightness are the end's that uses
     /// them (as the sky's Below colour), so they never drift towards one that shows nowhere.
     /// Shown on one end only: that end's fog thinning in (or out) with the blend.
-    static func blend(_ a: Fog, _ b: Fog, _ t: Double) -> Fog {
+    /// One end scales with the camera and the other doesn't (step 88): their distances and hugs
+    /// are in different terms, so both are written in camera distances for their own end's
+    /// camera, blended there, and the switch flips at the halfway point with the mix written
+    /// back for the camera of that moment, so the fog's thickness never jumps (as a light
+    /// blending into or out of travelling, `Light.blendIntoOrOutOfTravelling`).
+    static func blend(_ a: Fog, _ b: Fog, _ t: Double,
+                      cameraDistances: (a: Double, b: Double, mix: Double)) -> Fog {
         Blend.fading(a, b, t, isShown: \.isShown, fade: \.amount) {
+            guard a.scalesWithCamera == b.scalesWithCamera else {
+                let mix = blend(a.scalingWithCamera(true, cameraDistance: cameraDistances.a, keepsInRange: false),
+                                b.scalingWithCamera(true, cameraDistance: cameraDistances.b, keepsInRange: false),
+                                t, cameraDistances: cameraDistances)
+                return mix.scalingWithCamera(Blend.choice(a.scalesWithCamera, b.scalesWithCamera, t),
+                                             cameraDistance: cameraDistances.mix, keepsInRange: false)
+            }
             var mix = a
             mix.distance = Blend.logScale(a.distance, b.distance, t)
             mix.hug = Blend.value(a.hug, b.hug, t)

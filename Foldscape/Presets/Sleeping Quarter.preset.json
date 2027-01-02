@@ -233,6 +233,7 @@
         "distance" : 7.6,
         "hug" : 0,
         "isShown" : true,
+        "scalesWithCamera" : false,
         "scatter" : 0,
         "start" : 0,
         "tint" : [

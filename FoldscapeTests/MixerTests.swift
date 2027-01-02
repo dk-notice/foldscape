@@ -357,7 +357,9 @@ nonisolated struct MixerTests {
     @Test(.tags(.model)) func swapKeepsTheStoredValuesOfPartsHiddenAtBothEnds() {
         var fogA = Fog(), fogB = Fog()
         fogA.hug = 0; fogB.hug = 2
-        let fog = Fog.blend(fogA, fogB, 0.25), fogSwapped = Fog.blend(fogB, fogA, 0.75)
+        let cameras = (a: 1.0, b: 1.0, mix: 1.0)
+        let fog = Fog.blend(fogA, fogB, 0.25, cameraDistances: cameras)
+        let fogSwapped = Fog.blend(fogB, fogA, 0.75, cameraDistances: cameras)
         #expect(fog.isShown == false && abs(fog.hug - 0.5) < 1e-12 && abs(fogSwapped.hug - 0.5) < 1e-12)
 
         var groundA = Ground(), groundB = Ground()

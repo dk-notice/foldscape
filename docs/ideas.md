@@ -258,7 +258,7 @@ Use these gallery concepts to judge the ideas above alongside the planned
 
 - **Pull a placed light out by a drag** (2027-01-01, left out of step 82): with Place on,
   press on the surface and drag to draw the bulb out along the way the surface faces, release
-  to leave it. Quicker by eye than the Distance to Aim tile, but it can't be typed and it takes
+  to leave it. Quicker by eye than the Distance tile, but it can't be typed and it takes
   the drag the Move picker owns → only if the tile proves slow in use
   ([Lights](features/lights.md)).
 

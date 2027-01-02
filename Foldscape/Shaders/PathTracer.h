@@ -1515,8 +1515,20 @@ static inline float3 radiance(Ray ray, March marched, constant FractalUniforms& 
             if (widening > 0.0) coatSpread = sqrt(min(coat.alpha * coat.alpha + widening, 1.0));
             coat.lightAlpha = max(max(coat.lightAlpha, coatSpread), highlightAlphaAfterMatte * blur);
         }
+        // Glass takes the non-metal's part of the surface: Glass × (1 − Metal) of the light
+        // below the coat and the sheen (`transShare`, further down). What it leaves is the
+        // metal, whole, and the non-metal's part Glass didn't take, so that rest is more of a
+        // metal than the surface is: Metal over what is left. At Metal 0.5, Glass 1 that is a
+        // full metal: half glass and half metal. Blending the rest by Metal itself counted
+        // Metal twice (half glass, a quarter metal, a quarter plain non-metal; fixed
+        // 2027-01-01). Without Glass or without Metal nothing here runs, so those pictures
+        // keep every bit. Lights and bounces both read `gloss`, so they share the split.
+        float metalBelowGlass = metal;
+        if (!onGround && metal > 0.0 && material.transmission > 0.0) {
+            metalBelowGlass = min(metal / (1.0 - (1.0 - metal) * material.transmission), 1.0);
+        }
         if (glossy) {
-            gloss = glossAt(normal, -ray.direction, albedo, roughness, metal,
+            gloss = glossAt(normal, -ray.direction, albedo, roughness, metalBelowGlass,
                             random.sample2D(dimBase + DimGlossFacet));
             spread = gloss.alpha;
             if (widening > 0.0) spread = sqrt(min(gloss.alpha * gloss.alpha + widening, 1.0));

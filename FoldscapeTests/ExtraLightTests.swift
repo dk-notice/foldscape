@@ -214,7 +214,8 @@ nonisolated struct ExtraLightTests {
     /// would change the sun's light the moment any extra light is added. Direct light only
     /// (Bounces 1): that is the part written twice.
     @Test(.tags(.gpu), arguments: [
-        "gloss", "metal", "coat", "sheen", "translucency", "glass", "subsurface", "coat, sheen and subsurface",
+        "gloss", "metal", "coat", "sheen", "translucency", "glass", "glass on a half-metal", "subsurface",
+        "coat, sheen and subsurface",
     ])
     @MainActor func directionalLightMatchesTheSunOnEverySurfaceLayer(_ layer: String) {
         var sunLit = Self.boxScene()
@@ -230,6 +231,8 @@ nonisolated struct ExtraLightTests {
         case "sheen": sunLit.material.sheen = 1
         case "translucency": sunLit.material.translucency = 1
         case "glass": (sunLit.material.roughness, sunLit.material.transmission) = (0.3, 0.8)
+        case "glass on a half-metal":
+            (sunLit.material.roughness, sunLit.material.metal, sunLit.material.transmission) = (0.3, 0.5, 0.8)
         case "subsurface": sunLit.material.subsurface = 0.8
         default:
             (sunLit.material.roughness, sunLit.material.coat) = (0.4, 1)

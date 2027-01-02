@@ -678,7 +678,9 @@ Not verified:
   have a backdrop and its notice alone hid the hint.
 - **A mood's chip compares what a local light reads** (step 90): its Placement, Distance,
   Radius, Full at, Fall-off, beam and aim, for a Local light only. A directional light keeps
-  whatever those fields hold, so they are not compared for it.
+  whatever those fields hold, so they are not compared for it. A mood with a new kind of
+  light, or a new number a light reads, adds it to `Lighting.matches(_:)`, or its chip
+  stays lit after that number changes.
 - **A mood is the lights and the sky; the backdrop is not part of what it matches** (step
   71-2). A mood's chip stays lit with a separate backdrop on, kept through the mood or switched
   on afterwards (until then it went out): the backdrop is World's, and a chip that went out

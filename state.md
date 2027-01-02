@@ -26,10 +26,8 @@ Keeping it short without losing anything:
 
 ## Now
 
-**Batch F — Framing and the macro light** (Steps 74 to 90, `docs/plan.md`) is under way.
-- Steps 74 to 90 done: every step of the batch is built. **Next:** Batch F's batch-end
-  checks (`docs/howto.md`, "Batch-end checks"), a stretch for making pictures, then Batch G
-  (Step 91).
+**Batch F — Framing and the macro light** (`docs/plan.md`): Steps 74 to 90 built.
+- **Next:** batch-end checks, then Batch G.
 - **Left open:** `docs/bugs.md`, `docs/tweaks.md`, `docs/ideas.md`,
   `docs/plan.md` (Polish batch inputs) and `docs/hand-checks.md`.
 
@@ -151,12 +149,6 @@ Only what a step in any area must respect, one line each. How a feature behaves,
   `TravellingLightTests.difference` (`lights.md`, Decisions).
 - **A light read from JSON without `aimOffset` opens all round** (an older file's; not a
   headlight): code writing one as JSON adds it, as `ScenePatch` does.
-- **A scene file stored for a test is `.json`** unless it is meant as a gallery picture:
-  `GalleryTests` renders every `.foldscape` in the test bundle and wants a stored reference
-  for each (`FoldscapeTests/MoodScenes/`, step 90).
-- **A mood with a new kind of light or a new number a light reads** adds it to what
-  `Lighting.matches(_:)` compares, or the chip stays lit after that number changes
-  (`lights.md`, Decisions).
 - **Post never restarts the picture** (`docs/features/lens-and-post.md`).
 - **What the window reads back about the first hit comes out of the path tracer's own
   functions** (the gradient driver image, step 70b-2: an output of `surfaceColour()`), never a
@@ -191,10 +183,8 @@ The reasons are on the pages named; not every page says whose choice it was.
   `composition-guides.md`, Decisions): the aspect lock, its export sizes, the guides.
 - Steps 78-1 to 84 but 80 (2027-01-01; `lights.md`, Decisions; 83: `light-guide.md`): a
   travelling or Local light, the In picture tools, Kelvin.
-- Steps 80 and 85 to 89 (2027-01-01; Decisions in `lens-and-post.md`, `sky-and-fog.md`,
-  `ground.md`, `surface.md`): Meter; sky, backdrop, fog; ground; Directionality.
-- Step 90 (2027-01-01; `lights.md`, Decisions): the two macro moods' reach (lights and sky
-  only) and their values, chosen on `MoodSheets`.
+- Steps 80 and 85 to 90 (2027-01-01; `lens-and-post.md`, `sky-and-fog.md`,
+  `ground.md`, `surface.md`, `lights.md`): Meter; sky, backdrop, fog; ground; Directionality; moods.
 - Step 72-1 (recommended, owner OK'd, 2026-12-27; `camera.md`): the camera's numbers are
   always-visible tiles.
 - Step 72-2 (2026-12-27; `lens-and-post.md`, Decisions): Post's six sections.
